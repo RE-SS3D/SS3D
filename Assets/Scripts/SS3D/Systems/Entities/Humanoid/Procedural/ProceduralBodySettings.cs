@@ -133,6 +133,60 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("The head nods with the upper body's vertical lag, degrees per metre.")]
         public float HeadNodPerMetre = 70f;
 
+        [Header("Stances")]
+        [Tooltip("Key poses for the combat stances. Armed melee, the rifle and the pistol are the Animator-driven Human's "
+            + "own held poses, captured in the procedural viewer with a walking pose per direction of travel; unarmed melee "
+            + "is the SS3D-Art guard. Without a captured pistol pose the pistol hold starts from the standing pose and "
+            + "reaches the arms out to the grip.")]
+        public string MeleePose = "Melee";
+        public string MeleeWeaponPose = "MeleeWeapon";
+        public string RiflePose = "RifleAim";
+        public string PistolPose = "PistolAim";
+        [Tooltip("Seconds a change of stance takes to blend.")]
+        public float StanceBlendSeconds = 0.25f;
+        [Tooltip("Share of the walking arm swing, hang, spread and hand motion an unarmed melee guard keeps (1 = a free arm).")]
+        [Range(0f, 1f)]
+        public float MeleeArmFreedom = 0.3f;
+        [Tooltip("Fingers close round a held weapon's grip by this much past the pose, at each joint, degrees.")]
+        public float GripFingerCurl = 30f;
+        [Tooltip("Unarmed melee, both fists come up to guard at this point from their shoulder joints, metres (out to "
+            + "their side, up, forward).")]
+        public Vector3 MeleeGuardOffset = new(-0.1f, -0.3f, 0.26f);
+
+        [Header("Aim")]
+        [Tooltip("Share of the aim turn the spine takes; the chest takes the rest (as the game's ranged aim correction).")]
+        [Range(0f, 1f)]
+        public float AimSpineShare = 0.4f;
+        [Tooltip("Largest torso turn toward the aim, degrees: past it the body turning (combat facing) has to carry it.")]
+        public float AimMaxYaw = 35f;
+        [Tooltip("Largest torso pitch toward the aim, degrees.")]
+        public float AimMaxPitch = 60f;
+        [Tooltip("Rate the aim point follows its target, per second (exponential); the correction itself is exact every frame.")]
+        public float AimSmoothing = 14f;
+        [Tooltip("Rate the aim fades in and out when combat starts or ends, per second.")]
+        public float AimBlendRate = 8f;
+        [Tooltip("Aim points closer than this to the muzzle (or chest) aim straight ahead, metres.")]
+        public float MinAimDistance = 1f;
+        [Tooltip("Share of the head's turn toward the aim point (the game's look-at head weight).")]
+        [Range(0f, 1f)]
+        public float HeadLookWeight = 0.65f;
+        public float MaxHeadLookYaw = 70f;
+        public float MaxHeadLookPitch = 45f;
+        [Tooltip("Melee turns only this share of the aim's pitch into the torso: a guard watches, it does not point.")]
+        [Range(0f, 1f)]
+        public float MeleePitchShare = 0.4f;
+
+        [Header("Pistol hold")]
+        [Tooltip("The grip sits this far out along the aim line from the base of the neck, metres.")]
+        public float PistolReach = 0.5f;
+        [Tooltip("And this far below the aim line, metres (sights just under the eyes).")]
+        public float PistolDrop = 0.12f;
+        [Tooltip("The torso takes this share of the aim's pitch; the arms raise or lower the gun for the rest.")]
+        [Range(0f, 1f)]
+        public float PistolPitchShare = 0.4f;
+        [Tooltip("The support hand cups the gun hand: this far toward its own side, below and ahead of it, metres.")]
+        public Vector3 SupportHandOffset = new(0.045f, -0.035f, 0.01f);
+
         [Header("Standing")]
         [Tooltip("Breaths per second; the chest lifts and the shoulders rise a little on each.")]
         public float BreathRate = 0.22f;

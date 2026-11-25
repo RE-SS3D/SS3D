@@ -15,6 +15,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly Vector3[] _restLocalPositions;
         private readonly Dictionary<string, int> _boneIndex = new();
         private readonly Dictionary<HumanoidKeyPose, int[]> _poseMaps = new();
+        private readonly Quaternion[] _blendScratch;
+        private readonly Vector4[] _mixSums;
+        private readonly float[] _mixCovered;
+        private readonly int[] _armBonesLeft;
+        private readonly int[] _armBonesRight;
+        private readonly int[] _parentIndex;
+        private readonly int[] _mirrorIndex;
+        private readonly Quaternion[] _mirrorCorrection;
+        private readonly Quaternion[] _mirrorScratch;
 
         private ProceduralRig(Transform root, Transform armature)
         {
@@ -22,6 +31,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Armature = armature;
             Transform[] all = armature.GetComponentsInChildren<Transform>(true);
             _bones = all;
+            _blendScratch = new Quaternion[all.Length];
+            _mixSums = new Vector4[all.Length];
+            _mixCovered = new float[all.Length];
             _restLocalRotations = new Quaternion[all.Length];
             _restLocalPositions = new Vector3[all.Length];
             for (int i = 0; i < all.Length; i++)
@@ -52,6 +64,127 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Bone(HumanoidBoneNames.UpperArmRight), Bone(HumanoidBoneNames.ForearmRight), Bone(HumanoidBoneNames.HandRight), -forward);
             FingersLeft = FindFingers(true);
             FingersRight = FindFingers(false);
+            GripFingersLeft = FindGripFingers(true);
+            GripFingersRight = FindGripFingers(false);
+            HoldLeft = Bone(HumanoidBoneNames.HoldLeft);
+            HoldRight = Bone(HumanoidBoneNames.HoldRight);
+            HandAxesLeft = MeasureHandAxes(ArmLeft.End, FingersLeft, -1f);
+            HandAxesRight = MeasureHandAxes(ArmRight.End, FingersRight, 1f);
+            _armBonesLeft = BonesUnder(ShoulderLeft);
+            _armBonesRight = BonesUnder(ShoulderRight);
+
+            // Mirroring: each bone's partner across the body (itself on the centre line), and the turn that takes the
+            // partner's rest rotation, reflected, onto the bone's own (the two sides' local axes need not mirror).
+            _parentIndex = new int[all.Length];
+            _mirrorIndex = new int[all.Length];
+            _mirrorCorrection = new Quaternion[all.Length];
+            _mirrorScratch = new Quaternion[all.Length];
+            Quaternion toRoot = Quaternion.Inverse(root.rotation);
+            for (int i = 0; i < all.Length; i++)
+            {
+                _parentIndex[i] = all[i].parent != null && _boneIndex.TryGetValue(all[i].parent.name, out int parent) ? parent : -1;
+                _mirrorIndex[i] = _boneIndex.TryGetValue(MirrorName(all[i].name), out int partner) ? partner : i;
+            }
+
+            for (int i = 0; i < all.Length; i++)
+            {
+                Quaternion partnerRest = toRoot * all[_mirrorIndex[i]].rotation;
+                _mirrorCorrection[i] = Quaternion.Inverse(Reflect(partnerRest)) * (toRoot * all[i].rotation);
+            }
+        }
+
+        /// <summary>A root-space rotation reflected across the body's centre plane (left and right swap).</summary>
+        public static Quaternion Reflect(Quaternion rotation) => new(rotation.x, -rotation.y, -rotation.z, rotation.w);
+
+        /// <summary>A root-space point or offset reflected across the body's centre plane.</summary>
+        public static Vector3 Reflect(Vector3 point) => new(-point.x, point.y, point.z);
+
+        /// <summary>The bone name on the other side (<c>_l</c>/<c>_r</c>, <c>.l</c>/<c>.r</c>), or the name itself on the centre line.</summary>
+        public static string MirrorName(string name)
+        {
+            if (name.Length < 2)
+            {
+                return name;
+            }
+
+            string stem = name.Substring(0, name.Length - 2);
+            return name.Substring(name.Length - 2) switch
+            {
+                "_l" => stem + "_r",
+                "_r" => stem + "_l",
+                ".l" => stem + ".r",
+                ".r" => stem + ".l",
+                _ => name,
+            };
+        }
+
+        /// <summary>
+        /// <paramref name="pose"/> mirrored across the body (a right-handed hold becomes the left-handed one), named
+        /// <paramref name="name"/>. Writes the rig's bones; apply the frame's pose afterwards.
+        /// </summary>
+        public HumanoidKeyPose Mirror(HumanoidKeyPose pose, string name)
+        {
+            ApplyPose(pose);
+            Quaternion toRoot = Quaternion.Inverse(Root.rotation);
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                _blendScratch[i] = toRoot * _bones[i].rotation;
+            }
+
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                _mirrorScratch[i] = Reflect(_blendScratch[_mirrorIndex[i]]) * _mirrorCorrection[i];
+            }
+
+            List<string> names = new();
+            List<Quaternion> rotations = new();
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                if (!_bones[i].IsChildOf(Hips))
+                {
+                    continue;
+                }
+
+                int parent = _parentIndex[i];
+                names.Add(_bones[i].name);
+                rotations.Add(parent >= 0 ? Quaternion.Inverse(_mirrorScratch[parent]) * _mirrorScratch[i] : _mirrorScratch[i]);
+            }
+
+            int hips = _boneIndex[Hips.name];
+            return new HumanoidKeyPose(name, Reflect(pose.HipsPosition), _mirrorScratch[hips], names.ToArray(), rotations.ToArray());
+        }
+
+        /// <summary>
+        /// A local rotation of <paramref name="bone"/>'s partner across the body, as <paramref name="bone"/>'s own local
+        /// rotation in the mirrored pose (a right hand's finger joint onto the left hand's).
+        /// </summary>
+        public Quaternion MirrorLocalRotation(Transform bone, Quaternion partnerLocal)
+        {
+            int i = _boneIndex[bone.name];
+            int parent = _parentIndex[i];
+            Quaternion parentCorrection = parent >= 0 ? _mirrorCorrection[parent] : Quaternion.identity;
+            return Quaternion.Inverse(parentCorrection) * Reflect(partnerLocal) * _mirrorCorrection[i];
+        }
+
+        /// <summary>
+        /// A pose in the frame of <paramref name="bone"/>'s partner across the body (an item in the right hand) as the
+        /// mirrored pose in <paramref name="bone"/>'s own frame (the item in the left hand).
+        /// </summary>
+        public void MirrorInBone(Transform bone, ref Vector3 position, ref Quaternion rotation)
+        {
+            Quaternion correction = Quaternion.Inverse(_mirrorCorrection[_boneIndex[bone.name]]);
+            position = correction * Reflect(position);
+            rotation = correction * Reflect(rotation);
+        }
+
+        /// <summary>
+        /// The pose of <paramref name="hand"/>'s partner in an item's frame (the right hand on a rifle) as
+        /// <paramref name="hand"/>'s pose on the mirrored item.
+        /// </summary>
+        public void MirrorHandOnItem(Transform hand, ref Vector3 position, ref Quaternion rotation)
+        {
+            position = Reflect(position);
+            rotation = Reflect(rotation) * _mirrorCorrection[_boneIndex[hand.name]];
         }
 
         /// <summary>The character root: the floor point under the body, facing the body's forward.</summary>
@@ -77,6 +210,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public IReadOnlyList<Transform[]> FingersLeft { get; }
         public IReadOnlyList<Transform[]> FingersRight { get; }
+
+        /// <summary>
+        /// Every finger's joints for a held-item grip, thumb, index, middle, ring (<see cref="HumanoidBoneNames.GripFingers"/>),
+        /// knuckle out; null when a joint is missing.
+        /// </summary>
+        public Transform[][] GripFingersLeft { get; }
+        public Transform[][] GripFingersRight { get; }
+
+        /// <summary>The hands' item displays (<see cref="HumanoidBoneNames.HoldLeft"/>); null when the model has none.</summary>
+        public Transform HoldLeft { get; }
+        public Transform HoldRight { get; }
+
+        /// <summary>Each hand's finger direction and palm normal in its own bone's space, from the rest pose.</summary>
+        public HandAxes HandAxesLeft { get; }
+        public HandAxes HandAxesRight { get; }
 
         /// <summary>Binds the rig under <paramref name="root"/>; false (with a reason) when a required bone is missing.</summary>
         public static bool TryCreate(Transform root, out ProceduralRig rig, out string error)
@@ -150,6 +298,169 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Root.rotation * pose.HipsRotation);
         }
 
+        /// <summary>
+        /// Writes <paramref name="from"/> blended toward <paramref name="to"/> by <paramref name="t"/>: every bone's local
+        /// rotation slerped, the hips' root-space position and rotation interpolated.
+        /// </summary>
+        public void ApplyPoseBlend(HumanoidKeyPose from, HumanoidKeyPose to, float t)
+        {
+            if (from == null || from == to || t >= 1f)
+            {
+                ApplyPose(to);
+                return;
+            }
+
+            if (t <= 0f)
+            {
+                ApplyPose(from);
+                return;
+            }
+
+            ApplyPose(from);
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                _blendScratch[i] = _bones[i].localRotation;
+            }
+
+            ApplyPose(to);
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                if (_bones[i] != Hips)
+                {
+                    _bones[i].localRotation = Quaternion.Slerp(_blendScratch[i], _bones[i].localRotation, t);
+                }
+            }
+
+            Hips.SetPositionAndRotation(
+                Root.TransformPoint(Vector3.Lerp(from.HipsPosition, to.HipsPosition, t)),
+                Root.rotation * Quaternion.Slerp(from.HipsRotation, to.HipsRotation, t));
+        }
+
+        /// <summary>
+        /// Writes a weighted mix of key poses: every bone's local rotation and the hips' root-space pose averaged by
+        /// weight (a bone a pose does not cover counts as the rest pose). The poses are a stance and its walking poses,
+        /// close enough that normalised sums match nested slerps. Returns the mixed hips pose in root space.
+        /// </summary>
+        public void ApplyPoseMix(IReadOnlyList<HumanoidKeyPose> poses, IReadOnlyList<float> weights, out Vector3 hipsPosition, out Quaternion hipsRotation)
+        {
+            float total = 0f;
+            hipsPosition = Vector3.zero;
+            Vector4 hipsSum = Vector4.zero;
+            Quaternion hipsReference = Quaternion.identity;
+            System.Array.Clear(_mixSums, 0, _mixSums.Length);
+            System.Array.Clear(_mixCovered, 0, _mixCovered.Length);
+            for (int k = 0; k < poses.Count; k++)
+            {
+                float weight = weights[k];
+                HumanoidKeyPose pose = poses[k];
+                if (weight <= 0f || pose == null)
+                {
+                    continue;
+                }
+
+                if (total <= 0f)
+                {
+                    hipsReference = pose.HipsRotation;
+                }
+
+                total += weight;
+                hipsPosition += pose.HipsPosition * weight;
+                hipsSum += Aligned(pose.HipsRotation, hipsReference) * weight;
+                int[] map = GetPoseMap(pose);
+                for (int i = 0; i < map.Length; i++)
+                {
+                    int bone = map[i];
+                    if (bone >= 0)
+                    {
+                        _mixSums[bone] += Aligned(pose.GetLocalRotation(i), _restLocalRotations[bone]) * weight;
+                        _mixCovered[bone] += weight;
+                    }
+                }
+            }
+
+            if (total <= 0f)
+            {
+                hipsPosition = Vector3.zero;
+                hipsRotation = Quaternion.identity;
+                return;
+            }
+
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                _bones[i].localPosition = _restLocalPositions[i];
+                if (_bones[i] == Hips)
+                {
+                    continue;
+                }
+
+                Vector4 sum = _mixSums[i] + (Aligned(_restLocalRotations[i], _restLocalRotations[i]) * (total - _mixCovered[i]));
+                _bones[i].localRotation = ToRotation(sum);
+            }
+
+            hipsPosition /= total;
+            hipsRotation = ToRotation(hipsSum);
+            Hips.SetPositionAndRotation(Root.TransformPoint(hipsPosition), Root.rotation * hipsRotation);
+        }
+
+        /// <summary>
+        /// Carries one arm (the shoulder and everything under it) toward <paramref name="pose"/>'s by
+        /// <paramref name="weight"/>, as an Animator layer masked to that arm would.
+        /// </summary>
+        public void BlendArmToward(HumanoidKeyPose pose, bool left, float weight)
+        {
+            if (pose == null || weight <= 0f)
+            {
+                return;
+            }
+
+            int[] map = GetPoseMap(pose);
+            foreach (int bone in left ? _armBonesLeft : _armBonesRight)
+            {
+                Quaternion target = _restLocalRotations[bone];
+                for (int i = 0; i < map.Length; i++)
+                {
+                    if (map[i] == bone)
+                    {
+                        target = pose.GetLocalRotation(i);
+                        break;
+                    }
+                }
+
+                _bones[bone].localRotation = Quaternion.Slerp(_bones[bone].localRotation, target, weight);
+            }
+        }
+
+        private int[] BonesUnder(Transform top)
+        {
+            List<int> indices = new();
+            if (top == null)
+            {
+                return indices.ToArray();
+            }
+
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                if (_bones[i].IsChildOf(top))
+                {
+                    indices.Add(i);
+                }
+            }
+
+            return indices.ToArray();
+        }
+
+        private static Vector4 Aligned(Quaternion rotation, Quaternion reference)
+        {
+            Vector4 v = new(rotation.x, rotation.y, rotation.z, rotation.w);
+            return Quaternion.Dot(rotation, reference) < 0f ? -v : v;
+        }
+
+        private static Quaternion ToRotation(Vector4 sum)
+        {
+            Vector4 n = sum.normalized;
+            return new Quaternion(n.x, n.y, n.z, n.w);
+        }
+
         /// <summary>A world-space point expressed in root space (yaw frame on the floor, no scale).</summary>
         public Vector3 ToRootSpace(Vector3 worldPoint) => Quaternion.Inverse(Root.rotation) * (worldPoint - Root.position);
 
@@ -170,6 +481,45 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             _poseMaps[pose] = map;
             return map;
+        }
+
+        /// <summary>
+        /// The finger direction (wrist to middle knuckle) and palm normal, local to the hand bone. <paramref name="side"/>
+        /// is -1 for the left hand: across the knuckles (index to ring) turns the other way on that hand.
+        /// </summary>
+        private static HandAxes MeasureHandAxes(Transform hand, IReadOnlyList<Transform[]> fingers, float side)
+        {
+            if (fingers.Count < 3)
+            {
+                return default;
+            }
+
+            Vector3 finger = (fingers[1][0].position - hand.position).normalized;
+            Vector3 across = fingers[0][0].position - fingers[2][0].position;
+            Vector3 palm = Vector3.Cross(finger, across).normalized * side;
+            Quaternion inverse = Quaternion.Inverse(hand.rotation);
+            Vector3 thumbSide = Vector3.ProjectOnPlane(across, finger).normalized;
+            return new HandAxes(inverse * finger, inverse * palm, inverse * thumbSide);
+        }
+
+        private Transform[][] FindGripFingers(bool left)
+        {
+            string[] fingers = HumanoidBoneNames.GripFingers;
+            Transform[][] joints = new Transform[fingers.Length][];
+            for (int f = 0; f < fingers.Length; f++)
+            {
+                joints[f] = new Transform[HumanoidBoneNames.FingerJoints];
+                for (int j = 0; j < HumanoidBoneNames.FingerJoints; j++)
+                {
+                    joints[f][j] = Bone(HumanoidBoneNames.FingerJoint(fingers[f], j + 1, left));
+                    if (joints[f][j] == null)
+                    {
+                        return null;
+                    }
+                }
+            }
+
+            return joints;
         }
 
         private List<Transform[]> FindFingers(bool left)

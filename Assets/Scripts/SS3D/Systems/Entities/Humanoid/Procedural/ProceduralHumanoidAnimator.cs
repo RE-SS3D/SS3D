@@ -4,8 +4,9 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
-    /// Animates the SS3D humanoid with no clips: a stance key pose, a gait planned against the real floor, two-bone
-    /// leg IK, a moving posture, pelvis and spine motion, arm swing and a stabilised head, written to the bones in LateUpdate.
+    /// Animates the SS3D humanoid with no clips: a stance key pose (cross-faded between the combat stances), a gait
+    /// planned against the real floor, two-bone leg IK, a moving posture, pelvis and spine motion, arm swing, an aim
+    /// layer (torso, pistol grip, head) and a stabilised head, written to the bones in LateUpdate.
     /// It reads only how the root moves, so whatever moves the root (the player controller, network interpolation,
     /// the viewer's driver) drives it. Disables the Animator on its object while enabled.
     /// </summary>
@@ -14,7 +15,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// Effort: Documents/architecture/2026-11_procedural-humanoid-animation.md.
     /// </remarks>
     [DisallowMultipleComponent]
-    public sealed class ProceduralHumanoidAnimator : MonoBehaviour
+    public sealed partial class ProceduralHumanoidAnimator : MonoBehaviour
     {
         private const float TeleportDistance = 2f;
         /// <summary>
@@ -39,15 +40,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private bool _disabledAnimator;
         private GroundProbe _probe;
 
-        private FootGeometry _leftGeometry;
-        private FootGeometry _rightGeometry;
         private FootPose _leftPose;
         private FootPose _rightPose;
-        private Quaternion _headRootRotation;
-        private float _stancePelvisYaw;
-        private float _stanceShoulderYaw;
-        private float _stanceArmHangLeft;
-        private float _stanceArmHangRight;
 
         private bool _hasLastRoot;
         private Vector3 _lastRootPosition;
@@ -153,8 +147,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return;
             }
 
+            if (TryShowPreviewPose())
+            {
+                return;
+            }
+
             TrackRoot(dt);
-            _rig.ApplyPose(_stance);
+            UpdateStance(dt);
+            ApplyStancePose(dt);
             _gaitGenerator.Tick(new GaitInput
             {
                 RootPosition = transform.position,
@@ -166,16 +166,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             UpdateBlends(dt);
             TrackFloor(dt);
-            ComputeFootPose(_gaitGenerator.Left, _leftGeometry, ref _leftPose, dt);
-            ComputeFootPose(_gaitGenerator.Right, _rightGeometry, ref _rightPose, dt);
+            ComputeFootPose(_gaitGenerator.Left, _measure.Left, ref _leftPose, dt);
+            ComputeFootPose(_gaitGenerator.Right, _measure.Right, ref _rightPose, dt);
             _idleTime += dt;
             float pelvisYaw = PlacePelvis(dt);
             TrackTorso(dt);
             BendSpine(pelvisYaw);
-            SolveLeg(_rig.LegLeft, _rig.ToesLeft, _gaitGenerator.Left, _leftGeometry, ref _leftPose);
-            SolveLeg(_rig.LegRight, _rig.ToesRight, _gaitGenerator.Right, _rightGeometry, ref _rightPose);
+            SolveLeg(_rig.LegLeft, _rig.ToesLeft, _gaitGenerator.Left, _measure.Left, ref _leftPose);
+            SolveLeg(_rig.LegRight, _rig.ToesRight, _gaitGenerator.Right, _measure.Right, ref _rightPose);
             PoseArms(dt);
+            ApplyAim(dt);
             StabilizeHead();
+            LookAtAim();
 
             if (_debugDraw)
             {
@@ -204,19 +206,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return true;
         }
 
-        /// <summary>Reads the stance's feet, head and stance width in root space, then plants the feet.</summary>
+        /// <summary>Reads the standing stance's feet, head and width in root space, then plants the feet.</summary>
         private void MeasureStance()
         {
-            _rig.ApplyPose(_stance);
-            _leftGeometry = FootGeometry.Measure(_rig, _rig.LegLeft.End, _rig.ToesLeft, _body.HeelBack);
-            _rightGeometry = FootGeometry.Measure(_rig, _rig.LegRight.End, _rig.ToesRight, _body.HeelBack);
-            _headRootRotation = _rig.ToRootSpace(_rig.Head.rotation);
-            _stancePelvisYaw = AcrossYaw(_rig.LegLeft.Upper, _rig.LegRight.Upper);
-            _stanceShoulderYaw = AcrossYaw(_rig.ArmLeft.Upper, _rig.ArmRight.Upper);
-            _stanceArmHangLeft = HangAngle(_rig.ArmLeft);
-            _stanceArmHangRight = HangAngle(_rig.ArmRight);
+            RefreshPoses();
+            _stanceFrom = _stance;
+            _stanceTo = _stance;
+            _stanceBlend = 1f;
+            _measure = MeasurePose(_stance);
 
-            _gaitGenerator = new GaitGenerator(_gait, _leftGeometry.AnkleRoot, _rightGeometry.AnkleRoot);
+            _gaitGenerator = new GaitGenerator(_gait, _measure.Left.AnkleRoot, _measure.Right.AnkleRoot);
             _gaitGenerator.Reset(transform.position, transform.eulerAngles.y, _probe);
             _smoothedFloorY = transform.position.y;
             _hasLastRoot = false;
@@ -292,7 +291,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             float runBlend = _gaitGenerator.RunBlend;
             _posture = SpinePosture.Lerp(_body.WalkPosture, _body.RunPosture, runBlend).Scaled(_moveBlend);
-            _squareUp = _moveBlend * _body.SquareUpWhileMoving;
+            // Combat stances keep their own twist and shape; the walking posture is a Peaceful one.
+            float peaceful = 1f - _combatBlend;
+            _posture = _posture.Scaled(peaceful);
+            _squareUp = _moveBlend * _body.SquareUpWhileMoving * peaceful;
             float targetLean = Mathf.Clamp(_forwardAcceleration * _body.AccelerationLean, -_body.MaxAccelerationLean, _body.MaxAccelerationLean);
             _lean = Mathf.SmoothDamp(_lean, targetLean, ref _leanSmoothing, _body.LeanSmoothing, Mathf.Infinity, dt);
 
@@ -366,7 +368,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 right = transform.right;
             float leftAhead = Vector3.Dot(gait.Left.Point - transform.position, forward);
             float rightAhead = Vector3.Dot(gait.Right.Point - transform.position, forward);
-            float yaw = Mathf.Clamp((leftAhead - rightAhead) * _body.PelvisYawPerMetre, -_body.MaxPelvisYaw, _body.MaxPelvisYaw);
+            // A staggered stance (a fighting stance's lead foot) already turns its hips: only stagger beyond the
+            // stance's own turns the pelvis.
+            float stanceStagger = (_measure.Left.AnkleRoot.z - _measure.Right.AnkleRoot.z) * (1f - _moveBlend);
+            float yaw = Mathf.Clamp((leftAhead - rightAhead - stanceStagger) * _body.PelvisYawPerMetre, -_body.MaxPelvisYaw, _body.MaxPelvisYaw);
             float roll = _body.PelvisRoll * (SwingArc(gait.Left) - SwingArc(gait.Right));
 
             // Standing: a slow shift of weight from foot to foot; the unweighted side's hip drops.
@@ -375,7 +380,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             sway += idle * _body.IdleSway * idleWave;
             roll += idle * _body.IdleSwayRoll * idleWave;
 
-            Vector3 hipsRoot = _stance.HipsPosition + new Vector3(sway, bob - crouch, 0f);
+            // The stance pose's hips (with its walking poses mixed in as the body moves).
+            Vector3 hipsRoot = _poseHipsPosition + new Vector3(sway, bob - crouch, 0f);
             Vector3 hips = transform.TransformPoint(hipsRoot);
             hips.y += _smoothedFloorY - transform.position.y;
 
@@ -388,10 +394,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // Weight: the spring may dip below what the legs need (the knees give), never rise above it.
             hips.y = Mathf.Min(_hipsWeight.Update(hips.y, dt, _body.HipsWeightSpring), hips.y);
 
-            Quaternion rotation = Quaternion.AngleAxis(yaw - (_stancePelvisYaw * _squareUp), Vector3.up)
+            Quaternion rotation = Quaternion.AngleAxis(yaw - (_measure.PelvisYaw * _squareUp), Vector3.up)
                 * Quaternion.AngleAxis(roll + (_bank * 0.5f), forward)
                 * Quaternion.AngleAxis((_lean * 0.3f) + _posture.Hips, right)
-                * transform.rotation * _stance.HipsRotation;
+                * transform.rotation * _poseHipsRotation;
             _rig.Hips.SetPositionAndRotation(hips, rotation);
             return yaw;
         }
@@ -435,7 +441,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 forward = transform.forward;
             Vector3 right = transform.right;
             // Counters the hips' stride turn, and takes back the share of the stance's twist the hips no longer hold.
-            float counterYaw = (-pelvisYaw * _body.ChestCounterYaw) + ((_stancePelvisYaw - _stanceShoulderYaw) * _squareUp);
+            float counterYaw = (-pelvisYaw * _body.ChestCounterYaw) + ((_measure.PelvisYaw - _measure.ShoulderYaw) * _squareUp);
             float roll = _body.PelvisRoll * (SwingArc(_gaitGenerator.Left) - SwingArc(_gaitGenerator.Right));
 
             float max = _body.MaxTorsoFollow;
@@ -525,17 +531,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // Moving, both arms swing about one hang, wherever the stance holds them. A chest pitched forward by the
             // posture carries them back with it, so they take that back too.
             float armHang = Mathf.Lerp(_body.WalkArmHang, _body.RunArmHang, runBlend);
-            float hangLeft = (_moveBlend * (armHang - _stanceArmHangLeft)) + _posture.ChestPitch;
-            float hangRight = (_moveBlend * (armHang - _stanceArmHangRight)) + _posture.ChestPitch;
-            PoseShoulder(_rig.ShoulderLeft, swing * _body.ShoulderSwingShare, -breath * _body.BreathShoulderLift);
-            PoseShoulder(_rig.ShoulderRight, swing * _body.ShoulderSwingShare, breath * _body.BreathShoulderLift);
-            PoseArm(_rig.ArmLeft, swing + hangLeft, Mathf.Max(0f, leftFlex), -spread, -(flare + leftCross));
-            PoseArm(_rig.ArmRight, -swing + hangRight, Mathf.Max(0f, rightFlex), spread, flare + rightCross);
+            float hangLeft = (_moveBlend * (armHang - _measure.ArmHangLeft)) + _posture.ChestPitch;
+            float hangRight = (_moveBlend * (armHang - _measure.ArmHangRight)) + _posture.ChestPitch;
+            float freeLeft = _armFreeLeft;
+            float freeRight = _armFreeRight;
+            PoseShoulder(_rig.ShoulderLeft, swing * _body.ShoulderSwingShare * freeLeft, -breath * _body.BreathShoulderLift);
+            PoseShoulder(_rig.ShoulderRight, swing * _body.ShoulderSwingShare * freeRight, breath * _body.BreathShoulderLift);
+            PoseArm(_rig.ArmLeft, (swing + hangLeft) * freeLeft, Mathf.Max(0f, leftFlex) * freeLeft, -spread * freeLeft, -(flare + leftCross) * freeLeft);
+            PoseArm(_rig.ArmRight, (-swing + hangRight) * freeRight, Mathf.Max(0f, rightFlex) * freeRight, spread * freeRight, (flare + rightCross) * freeRight);
 
             float droop = Mathf.Lerp(_body.IdleWristDroop, Mathf.Lerp(_body.WalkWristDroop, _body.RunWristDroop, runBlend), _moveBlend);
             float curl = Mathf.Lerp(_body.IdleFingerCurl, Mathf.Lerp(_body.WalkFingerCurl, _body.RunFingerCurl, runBlend), _moveBlend);
-            PoseHand(_rig.ArmLeft.End, _rig.FingersLeft, swing + hangLeft, ref _wristLeft, droop, curl, dt);
-            PoseHand(_rig.ArmRight.End, _rig.FingersRight, -swing + hangRight, ref _wristRight, droop, curl, dt);
+            PoseHand(_rig.ArmLeft.End, _rig.FingersLeft, swing + hangLeft, ref _wristLeft, droop * freeLeft, freeLeft,
+                Mathf.Lerp(_gripCurlLeft, curl, freeLeft), dt);
+            PoseHand(_rig.ArmRight.End, _rig.FingersRight, -swing + hangRight, ref _wristRight, droop * freeRight, freeRight,
+                Mathf.Lerp(_gripCurlRight, curl, freeRight), dt);
         }
 
         /// <summary>Turns the shoulder girdle about the vertical (with the arms) and lifts it about the forward axis (breath).</summary>
@@ -564,13 +574,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// The hand at the wrist: it hangs <paramref name="droop"/> forward of the pose's and trails the arm's swing
-        /// (<paramref name="armSwing"/>, degrees forward) through a spring. The fingers curl <paramref name="curl"/> more
-        /// at each joint.
+        /// (<paramref name="armSwing"/>, degrees forward) through a spring, by <paramref name="lagShare"/> of the lag (a
+        /// gripping hand does not flop). The fingers curl <paramref name="curl"/> more at each joint.
         /// </summary>
         private void PoseHand(Transform hand, IReadOnlyList<Transform[]> fingers, float armSwing, ref SecondOrderFloat wrist,
-            float droop, float curl, float dt)
+            float droop, float lagShare, float curl, float dt)
         {
-            float lag = Mathf.Clamp(wrist.Update(armSwing, dt, _body.WristSpring) - armSwing, -_body.MaxWristLag, _body.MaxWristLag);
+            float lag = lagShare * Mathf.Clamp(wrist.Update(armSwing, dt, _body.WristSpring) - armSwing, -_body.MaxWristLag, _body.MaxWristLag);
             hand.rotation = Quaternion.AngleAxis(-(droop + lag), transform.right) * hand.rotation;
 
             if (Mathf.Abs(curl) < 0.01f)
@@ -599,7 +609,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void StabilizeHead()
         {
-            Quaternion level = transform.rotation * _headRootRotation;
+            Quaternion level = transform.rotation * _measure.HeadRootRotation;
             _rig.Head.rotation = Quaternion.Slerp(_rig.Head.rotation, level, _body.HeadStabilization);
             float nod = Mathf.Clamp(_torsoLag.y * _body.HeadNodPerMetre, -4f, 4f);
             _rig.Head.rotation = Quaternion.AngleAxis(nod, transform.right) * _rig.Head.rotation;
@@ -640,6 +650,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ProceduralDebugLines.Add(root, root + (_velocity * 0.5f), Color.white);
             DrawChain(_rig.LegLeft, Color.green);
             DrawChain(_rig.LegRight, Color.green);
+            DrawAimDebug();
         }
 
         private static void DrawFoot(FootState foot, FootPose pose, Color color)
@@ -687,6 +698,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     HeelOffset = -toeDirection * heelBack,
                     FootRoot = rig.ToRootSpace(foot.rotation),
                     ToesRoot = rig.ToRootSpace(toes.rotation),
+                };
+            }
+
+            public static FootGeometry Lerp(FootGeometry a, FootGeometry b, float t)
+            {
+                return new FootGeometry
+                {
+                    AnkleRoot = Vector3.Lerp(a.AnkleRoot, b.AnkleRoot, t),
+                    AnkleOffset = Vector3.Lerp(a.AnkleOffset, b.AnkleOffset, t),
+                    BallOffset = Vector3.Lerp(a.BallOffset, b.BallOffset, t),
+                    HeelOffset = Vector3.Lerp(a.HeelOffset, b.HeelOffset, t),
+                    FootRoot = Quaternion.Slerp(a.FootRoot, b.FootRoot, t),
+                    ToesRoot = Quaternion.Slerp(a.ToesRoot, b.ToesRoot, t),
                 };
             }
 

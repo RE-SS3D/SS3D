@@ -6,7 +6,8 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Editor
 {
     /// <summary>
-    /// Bakes the SS3D-Art stance takes into <see cref="HumanoidKeyPoseLibrary"/> data for the procedural animator.
+    /// Bakes the SS3D-Art stance takes into <see cref="HumanoidKeyPoseLibrary"/> data for the procedural animator
+    /// (replacing those poses only; the viewer's captured combat stances stay).
     /// Static, no menu (editor-tooling tier B): call <see cref="BakeStances"/> from code after re-importing the source.
     /// Each take is sampled on its own model; the pose keeps local bone rotations (the source shares the Human's
     /// bone frames) and the hips pose relative to the model root, which absorbs the source's root frame and units.
@@ -52,7 +53,12 @@ namespace SS3D.Systems.Entities.Editor
                 AssetDatabase.CreateAsset(library, LibraryPath);
             }
 
-            library.SetPoses(poses);
+            // Only the baked poses are replaced: the viewer's captures of the twin's combat stances stay.
+            foreach (HumanoidKeyPose pose in poses)
+            {
+                library.SetPose(pose);
+            }
+
             EditorUtility.SetDirty(library);
             AssetDatabase.SaveAssetIfDirty(library);
             return library;
@@ -66,19 +72,8 @@ namespace SS3D.Systems.Entities.Editor
                 throw new System.InvalidOperationException($"Pose '{poseName}' has no '{HumanoidBoneNames.Hips}' bone.");
             }
 
-            List<string> names = new();
-            List<Quaternion> rotations = new();
-            foreach (Transform bone in hips.GetComponentsInChildren<Transform>(true))
-            {
-                names.Add(bone.name);
-                rotations.Add(bone.localRotation);
-            }
-
-            // Root space without the root's scale (the source imports in centimetres under a 100× root).
-            Quaternion inverseRoot = Quaternion.Inverse(root.rotation);
-            Vector3 hipsPosition = inverseRoot * (hips.position - root.position);
-            Quaternion hipsRotation = inverseRoot * hips.rotation;
-            return new HumanoidKeyPose(poseName, hipsPosition, hipsRotation, names.ToArray(), rotations.ToArray());
+            // Root space without the root's scale (the source imports in centimetres under a 100x root).
+            return HumanoidKeyPose.Capture(poseName, root, hips);
         }
 
         private static Transform FindDeep(Transform parent, string childName)

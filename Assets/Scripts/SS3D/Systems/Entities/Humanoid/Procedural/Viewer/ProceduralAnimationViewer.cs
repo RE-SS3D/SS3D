@@ -1,43 +1,77 @@
+using System.Collections.Generic;
+using Coimbra;
 using SS3D.Systems.Entities.Character;
 using SS3D.Systems.Entities.Data;
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
+    /// <summary>The stance the viewer puts both bodies in (Rifle and Pistol are the game's Ranged mode).</summary>
+    public enum ViewerStance
+    {
+        Peaceful,
+        Melee,
+        Rifle,
+        Pistol,
+    }
+
+    /// <summary>Where the aim point comes from.</summary>
+    public enum ViewerAimMode
+    {
+        Off,
+        /// <summary>Under the mouse cursor (raised by the aim height when it lands on a floor).</summary>
+        Mouse,
+        /// <summary>A target that sweeps round the body and up and down.</summary>
+        Sweep,
+        /// <summary>A target dummy standing in the lane.</summary>
+        Fixed,
+    }
+
     /// <summary>
     /// Offline viewer for the procedural animator (Assets/Content/Scenes/ProceduralAnimationViewer.unity). Builds
     /// the course, a procedural Human and an Animator-driven twin, a camera and a light at runtime, and drives
-    /// both bodies with the same <see cref="ViewerLocomotionDriver"/>, one per lane. No session, no subsystems.
+    /// both bodies with the same <see cref="ViewerLocomotionDriver"/>, one per lane, in the same stance, holding the
+    /// same item and aiming at the same point. No session, no subsystems. The debug panel (H) sets everything.
     /// </summary>
     /// <remarks>
-    /// Keys: 1–7 programs (Manual, Walk course, Run course, Strafe box, Start/stop, Turn in place, Circle);
-    /// WASD move (Manual), Shift run, Tab strafe; Space pause, period steps a paused frame, [ and ] time scale;
-    /// G debug lines; F focus (both, procedural, twin); R restart; right mouse orbits, wheel zooms.
+    /// Keys: H debug panel; 1–8 programs (Manual, Walk course, Run course, Strafe box, Start/stop, Turn in place,
+    /// Circle, Aim sweep); C stance; V aim mode; WASD move (Manual), Shift run, Tab strafe; Space pause, period steps a
+    /// paused frame, [ and ] time scale; G debug lines; F focus (both, procedural, twin); R restart; right mouse orbits,
+    /// wheel zooms.
     /// </remarks>
-    public sealed class ProceduralAnimationViewer : MonoBehaviour
+    [DefaultExecutionOrder(100)]
+    public sealed partial class ProceduralAnimationViewer : MonoBehaviour
     {
         private const float ProceduralLaneX = -1.5f;
         private const float TwinLaneX = 1.5f;
+        private const int UpperBodyLayer = 1;
         private static readonly float[] TimeScales = { 0.1f, 0.25f, 0.5f, 1f };
+        private static readonly Vector3 FixedAimPoint = new(0f, 1.4f, 7.5f);
+        private static readonly int RifleAimIdleState = Animator.StringToHash("Rifle Aim Idle");
+        private static readonly int PistolAimIdleState = Animator.StringToHash(PistolStanceAnimation.AimIdleState);
+        private static readonly int HoldDefaultState = Animator.StringToHash("Hold Default");
 
         [SerializeField] private GameObject _humanPrefab;
         [SerializeField] private HumanoidKeyPoseLibrary _poseLibrary;
+        [Tooltip("Procedural grips per item (where each hand holds it, finger shapes). Edited live in Item positioning mode.")]
+        [SerializeField] private HeldItemPoseLibrary _heldItemPoses;
+        [Tooltip("Item prefabs the bodies can hold. Guns go by their profile's hold style (rifle or pistol); anything else is melee.")]
+        [SerializeField] private GameObject[] _heldItems = new GameObject[0];
         [SerializeField] private ViewerProgram _program = ViewerProgram.WalkCourse;
+        [SerializeField] private ViewerStance _stance = ViewerStance.Peaceful;
+        [SerializeField] private ViewerAimMode _aimMode = ViewerAimMode.Mouse;
+        [Tooltip("A mouse aim on the floor is raised this far, metres (about chest height).")]
+        [SerializeField] private float _aimHeight = 1.3f;
         [SerializeField] private bool _run;
         [SerializeField] private bool _showTwin = true;
         [SerializeField] private ViewerLocomotionDriver _driver = new();
 
-        [Header("Live (read only)")]
-        [SerializeField] private float _speed;
-        [SerializeField] private float _strideFrequency;
-        [SerializeField] private float _dutyFactor;
-        [SerializeField] private int _steps;
-        [SerializeField] private string _problem;
-
         private GameObject _procedural;
         private GameObject _twin;
         private Animator _twinAnimator;
+        private readonly HashSet<int> _twinParameters = new();
         private ProceduralHumanoidAnimator _proceduralAnimator;
         private ViewerOrbitCamera _camera;
         private ViewerProgram _activeProgram;
@@ -48,6 +82,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private bool _stepFrame;
         private int _focus;
 
+        private GameObject _weapon;
+        private bool _weaponInLeftHand;
+        private bool _offHandBusy;
+        private bool _heldDirty = true;
+        private readonly List<GameObject> _heldCopies = new();
+        private Transform _proceduralMuzzle;
+        private string _previewPose;
+
+        private Vector3 _aimLane;
+        private bool _hasAim;
+        private float _aimTime;
+        private Transform _aimMarkerProcedural;
+        private Transform _aimMarkerTwin;
+
+        private HumanoidCombatMode _twinMode;
+        private bool _twinPistolStance;
+        private float _twinPistol;
+        private float _twinUpperWeight;
+
         public ProceduralHumanoidAnimator ProceduralAnimator => _proceduralAnimator;
         public ViewerLocomotionDriver Driver => _driver;
 
@@ -56,6 +109,41 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             get => _program;
             set => _program = value;
         }
+
+        public ViewerStance Stance
+        {
+            get => _stance;
+            set
+            {
+                _heldDirty |= _stance != value;
+                _stance = value;
+            }
+        }
+
+        public ViewerAimMode AimMode
+        {
+            get => _aimMode;
+            set => _aimMode = value;
+        }
+
+        /// <summary>The item prefab held in the current stance (null in Peaceful).</summary>
+        public GameObject Weapon => _stance == ViewerStance.Peaceful ? null : _weapon;
+
+        /// <summary>The aim point in the procedural body's lane, world space; false when nothing is aimed at.</summary>
+        public bool TryGetAimPoint(out Vector3 point)
+        {
+            point = _aimLane + LaneOffset(ProceduralLaneX);
+            return _hasAim;
+        }
+
+        private static HumanoidCombatMode ModeOf(ViewerStance stance) => stance switch
+        {
+            ViewerStance.Melee => HumanoidCombatMode.Melee,
+            ViewerStance.Rifle or ViewerStance.Pistol => HumanoidCombatMode.Ranged,
+            _ => HumanoidCombatMode.Peaceful,
+        };
+
+        private static Vector3 LaneOffset(float laneX) => new(laneX, 0f, 0f);
 
         private void Start()
         {
@@ -69,6 +157,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             ViewerCourse.Build(transform, new[] { ProceduralLaneX, TwinLaneX });
             CreateLight();
             CreateCamera();
+            _aimMarkerProcedural = CreateAimMarker("Aim Target (procedural)");
+            _aimMarkerTwin = CreateAimMarker("Aim Target (twin)");
 
             // The Animator must never evaluate on the procedural body: the rig reads its hinges from the rest pose.
             _procedural = OfflineHumanoid.Instantiate(
@@ -81,12 +171,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             _twin = OfflineHumanoid.Instantiate(_humanPrefab, transform, "Animator Human");
             _twinAnimator = _twin.GetComponent<Animator>();
+            foreach (AnimatorControllerParameter parameter in _twinAnimator.parameters)
+            {
+                _twinParameters.Add(parameter.nameHash);
+            }
+
+            // Close-ups (item positioning) would cull the hands: their skinned meshes keep T-pose bounds, out at
+            // shoulder height. Viewer copies only; the prefab is untouched (entities map, Pitfalls).
+            foreach (SkinnedMeshRenderer skin in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                skin.updateWhenOffscreen = true;
+            }
 
             Restart();
             UnityEngine.Debug.Log("[ProceduralAnimationViewer] Procedural body on the left lane (x -1.5), Animator twin on the right (x +1.5). "
-                + "Keys: 1-7 programs (Manual, Walk course, Run course, Strafe box, Start/stop, Turn in place, Circle); "
-                + "WASD + Shift run + Tab strafe (Manual); Space pause, '.' step, [ ] time scale; G debug lines; F focus; R restart; "
-                + "right mouse orbit, wheel zoom.", this);
+                + "H toggles the debug panel (program, stance, weapon, aim, key-pose preview, view, time).", this);
         }
 
         private void OnDestroy()
@@ -108,16 +207,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             float dt = Time.deltaTime;
+            UpdateHeldItems();
+            ApplyHeldItemPose();
+            UpdateAim(dt);
             if (dt > 0f)
             {
-                _driver.Tick(_program, ReadManualInput(), _run || IsShiftHeld(), _manualStrafe, _manualStrafeYaw, dt);
+                _driver.Tick(_program, ReadManualInput(), _run || IsShiftHeld(), _manualStrafe, _manualStrafeYaw, CombatFacingYaw(), dt);
                 SnapToGround();
             }
 
             PlaceBodies();
-            DriveTwin();
+            UpdateAimMarkers();
+            DriveProcedural();
+            DriveTwin(dt);
             UpdateCamera();
-            UpdateReadout();
 
             if (_stepFrame)
             {
@@ -132,6 +235,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _driver.Position = new Vector3(0f, 0f, 2f);
             _driver.Yaw = 0f;
             _driver.ResetProgram();
+            _aimTime = 0f;
             SnapToGround();
             PlaceBodies();
         }
@@ -139,9 +243,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void PlaceBodies()
         {
             Quaternion rotation = Quaternion.Euler(0f, _driver.Yaw, 0f);
-            _procedural.transform.SetPositionAndRotation(new Vector3(ProceduralLaneX, 0f, 0f) + _driver.Position, rotation);
+            _procedural.transform.SetPositionAndRotation(LaneOffset(ProceduralLaneX) + _driver.Position, rotation);
             _twin.SetActive(_showTwin);
-            _twin.transform.SetPositionAndRotation(new Vector3(TwinLaneX, 0f, 0f) + _driver.Position, rotation);
+            _twin.transform.SetPositionAndRotation(LaneOffset(TwinLaneX) + _driver.Position, rotation);
         }
 
         /// <summary>Puts the root on the floor under it, as the CharacterController's step offset does.</summary>
@@ -157,8 +261,200 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _driver.Position = position;
         }
 
-        /// <summary>The parameters <c>AnimationOrchestrator</c> sets for locomotion, from the same driver state.</summary>
-        private void DriveTwin()
+        /// <summary>
+        /// The item for the stance (the chosen one if it suits, else the first that does), copied into both bodies'
+        /// gun hand, and a melee item into the other hand when a pistol is held with the off hand busy.
+        /// </summary>
+        private void UpdateHeldItems()
+        {
+            if (!_heldDirty)
+            {
+                return;
+            }
+
+            _heldDirty = false;
+            foreach (GameObject copy in _heldCopies)
+            {
+                copy.Dispose(true);
+            }
+
+            _heldCopies.Clear();
+            _proceduralMuzzle = null;
+            ClearHeldGrip();
+            if (_stance == ViewerStance.Peaceful)
+            {
+                return;
+            }
+
+            ViewerItemKind kind = KindFor(_stance);
+            if (_weapon == null || ViewerHeldItem.KindOf(_weapon) != kind)
+            {
+                _weapon = FirstItem(kind);
+            }
+
+            if (_weapon != null)
+            {
+                Hold(_weapon, _weaponInLeftHand, true);
+            }
+
+            GameObject offHandItem = _stance == ViewerStance.Pistol && _offHandBusy ? FirstItem(ViewerItemKind.Melee) : null;
+            if (offHandItem != null)
+            {
+                Hold(offHandItem, !_weaponInLeftHand, false);
+            }
+        }
+
+        private void Hold(GameObject prefab, bool leftHand, bool isWeapon)
+        {
+            ProceduralRig rig = _proceduralAnimator.Rig;
+            Transform proceduralDisplay = rig != null ? (leftHand ? rig.HoldLeft : rig.HoldRight) : null;
+            if (proceduralDisplay != null)
+            {
+                GameObject pivot = ViewerHeldItem.Attach(prefab, proceduralDisplay, leftHand, out Transform muzzle, out Transform itemRoot);
+                _heldCopies.Add(isWeapon ? AdoptGrip(prefab, pivot, itemRoot, leftHand) : pivot);
+                if (isWeapon)
+                {
+                    _proceduralMuzzle = muzzle;
+                }
+            }
+
+            Transform twinDisplay = FindDeep(_twin.transform, leftHand ? HumanoidBoneNames.HoldLeft : HumanoidBoneNames.HoldRight);
+            if (twinDisplay != null)
+            {
+                _heldCopies.Add(ViewerHeldItem.Attach(prefab, twinDisplay, leftHand, out _, out Transform twinItemRoot));
+                if (isWeapon)
+                {
+                    _twinItemRoot = twinItemRoot;
+                }
+            }
+        }
+
+        private static ViewerItemKind KindFor(ViewerStance stance) => stance switch
+        {
+            ViewerStance.Rifle => ViewerItemKind.Rifle,
+            ViewerStance.Pistol => ViewerItemKind.Pistol,
+            _ => ViewerItemKind.Melee,
+        };
+
+        private GameObject FirstItem(ViewerItemKind kind)
+        {
+            foreach (GameObject item in _heldItems)
+            {
+                if (item != null && ViewerHeldItem.KindOf(item) == kind)
+                {
+                    return item;
+                }
+            }
+
+            return null;
+        }
+
+        private void UpdateAim(float dt)
+        {
+            _aimTime += dt;
+            switch (_aimMode)
+            {
+                case ViewerAimMode.Off:
+                    _hasAim = false;
+                    break;
+                case ViewerAimMode.Mouse:
+                    UpdateMouseAim();
+                    break;
+                case ViewerAimMode.Sweep:
+                {
+                    float yaw = 100f * Mathf.Sin(0.55f * _aimTime);
+                    float height = 1.35f + (0.9f * Mathf.Sin((0.37f * _aimTime) + 1f));
+                    _aimLane = _driver.Position + (Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 4f) + (Vector3.up * height);
+                    _hasAim = true;
+                    break;
+                }
+
+                case ViewerAimMode.Fixed:
+                    _aimLane = FixedAimPoint;
+                    _hasAim = true;
+                    break;
+            }
+        }
+
+        private void UpdateMouseAim()
+        {
+            Mouse mouse = Mouse.current;
+            Camera viewCamera = _camera != null ? _camera.GetComponent<Camera>() : null;
+            if (mouse == null || viewCamera == null)
+            {
+                return;
+            }
+
+            Vector2 screen = mouse.position.ReadValue();
+            if (IsOverPanel(screen))
+            {
+                return;
+            }
+
+            Ray ray = viewCamera.ScreenPointToRay(screen);
+            if (!Physics.Raycast(ray, out RaycastHit hit, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                return;
+            }
+
+            // Into lane space from whichever lane the cursor is over.
+            float laneX = Mathf.Abs(hit.point.x - ProceduralLaneX) <= Mathf.Abs(hit.point.x - TwinLaneX) ? ProceduralLaneX : TwinLaneX;
+            _aimLane = hit.point - LaneOffset(laneX);
+            if (hit.normal.y > 0.7f)
+            {
+                _aimLane.y += _aimHeight;
+            }
+
+            _hasAim = true;
+        }
+
+        /// <summary>In a combat stance the body faces its aim (strafing), as the game faces the mouse in combat.</summary>
+        private float? CombatFacingYaw()
+        {
+            if (_stance == ViewerStance.Peaceful || !_hasAim || !string.IsNullOrEmpty(_previewPose))
+            {
+                return null;
+            }
+
+            Vector3 toAim = _aimLane - _driver.Position;
+            toAim.y = 0f;
+            return toAim.sqrMagnitude > 0.09f ? Mathf.Atan2(toAim.x, toAim.z) * Mathf.Rad2Deg : _driver.Yaw;
+        }
+
+        private void UpdateAimMarkers()
+        {
+            bool show = _hasAim && _aimMode != ViewerAimMode.Off && _stance != ViewerStance.Peaceful;
+            _aimMarkerProcedural.gameObject.SetActive(show);
+            _aimMarkerTwin.gameObject.SetActive(show && _showTwin);
+            _aimMarkerProcedural.position = _aimLane + LaneOffset(ProceduralLaneX);
+            _aimMarkerTwin.position = _aimLane + LaneOffset(TwinLaneX);
+        }
+
+        private void DriveProcedural()
+        {
+            HumanoidCombatMode mode = ModeOf(_stance);
+            _proceduralAnimator.PreviewPose = _previewPose;
+            _proceduralAnimator.Combat = new ProceduralCombatState
+            {
+                Mode = mode,
+                ArmHold = Weapon != null ? ArmHoldPose.Weapon : ArmHoldPose.Default,
+                PistolHold = _stance == ViewerStance.Pistol,
+                WeaponInLeftHand = _weaponInLeftHand,
+                OffHandBusy = _stance == ViewerStance.Pistol && _offHandBusy,
+                HasAimPoint = _hasAim,
+                AimPoint = _aimLane + LaneOffset(ProceduralLaneX),
+                Muzzle = mode == HumanoidCombatMode.Ranged ? _proceduralMuzzle : null,
+                PrimaryGrip = _heldPose != null && _heldPose.Anchor != HeldItemAnchor.PrimaryHand ? _primaryGrip : null,
+                SecondaryGrip = _heldPose != null && _heldPose.HasSecondary ? _secondaryGrip : null,
+                PrimaryFingers = _heldPose?.PrimaryFingers,
+                SecondaryFingers = _heldPose != null && _heldPose.HasSecondary ? _heldPose.SecondaryFingers : null,
+                GripBaseLeft = FingerBaseFor(true),
+                GripBaseRight = FingerBaseFor(false),
+            };
+        }
+
+        /// <summary>The parameters <c>AnimationOrchestrator</c> sets for locomotion and combat, from the same viewer state.</summary>
+        private void DriveTwin(float dt)
         {
             if (_twinAnimator == null || !_twin.activeSelf)
             {
@@ -168,17 +464,83 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Vector2 gait = _driver.LocalGait;
             float speed = _driver.TargetMovement.magnitude;
             bool strafing = _driver.Strafing;
-            _twinAnimator.SetBool(Animations.Humanoid.CombatMode, strafing);
-            _twinAnimator.SetInteger(Animations.Humanoid.CombatStance, strafing ? 1 : 0);
-            _twinAnimator.SetFloat(Animations.Humanoid.VelX, gait.x);
-            _twinAnimator.SetFloat(Animations.Humanoid.VelZ, gait.y);
-            _twinAnimator.SetFloat(Animations.Humanoid.MovementSpeed, speed);
-            _twinAnimator.SetFloat(Animations.Humanoid.Turn, _driver.Turn);
-            _twinAnimator.SetFloat(Animations.Humanoid.LocoRate, 1f);
+            if (_twinGait != Vector2.zero)
+            {
+                // Stance capture: the twin walks or runs one way where it stands (its clips have no root motion here).
+                gait = _twinGait;
+                speed = _twinGait.magnitude;
+                strafing = false;
+            }
+
+            HumanoidCombatMode mode = ModeOf(_stance);
+            bool combat = mode.IsCombat();
+            bool pistol = _stance == ViewerStance.Pistol;
+
+            SetTwinBool(Animations.Humanoid.CombatMode, combat || strafing);
+            SetTwinInt(Animations.Humanoid.CombatStance, combat ? (int)mode : strafing ? 1 : 0);
+            SetTwinFloat(Animations.Humanoid.VelX, gait.x);
+            SetTwinFloat(Animations.Humanoid.VelZ, gait.y);
+            SetTwinFloat(Animations.Humanoid.RangedVelX, _weaponInLeftHand ? -gait.x : gait.x);
+            SetTwinFloat(Animations.Humanoid.MovementSpeed, speed);
+            SetTwinFloat(Animations.Humanoid.Turn, _driver.Turn);
+            SetTwinFloat(Animations.Humanoid.LocoRate, 1f);
+            SetTwinInt(Animations.Humanoid.ArmHold, combat && Weapon != null ? (int)ArmHoldPose.Weapon : (int)ArmHoldPose.Default);
+            SetTwinBool(Animations.Humanoid.MirrorUpperBody, _weaponInLeftHand);
+
+            _twinPistol = Mathf.MoveTowards(_twinPistol, pistol ? 1f : 0f, dt / PistolStanceAnimation.BlendSeconds);
+            SetTwinFloat(Animations.Humanoid.PistolHold, _twinPistol);
+            _twinUpperWeight = Mathf.MoveTowards(_twinUpperWeight, combat ? 1f : 0f, dt * 6f);
+            if (_twinAnimator.layerCount > UpperBodyLayer)
+            {
+                _twinAnimator.SetLayerWeight(UpperBodyLayer, _twinUpperWeight);
+            }
+
+            // As AnimationOrchestrator.ApplyCombat: entering Ranged cross-fades to the aim idle for the hold.
+            if (mode == HumanoidCombatMode.Ranged && (_twinMode != HumanoidCombatMode.Ranged || _twinPistolStance != pistol))
+            {
+                _twinAnimator.CrossFadeInFixedTime(pistol ? PistolAimIdleState : RifleAimIdleState, 0.1f, UpperBodyLayer);
+            }
+            else if (mode == HumanoidCombatMode.Melee && _twinMode == HumanoidCombatMode.Ranged)
+            {
+                _twinAnimator.CrossFadeInFixedTime(HoldDefaultState, 0.1f, UpperBodyLayer);
+            }
+
+            _twinMode = mode;
+            _twinPistolStance = pistol;
+        }
+
+        private void SetTwinFloat(int hash, float value)
+        {
+            if (_twinParameters.Contains(hash))
+            {
+                _twinAnimator.SetFloat(hash, value);
+            }
+        }
+
+        private void SetTwinInt(int hash, int value)
+        {
+            if (_twinParameters.Contains(hash))
+            {
+                _twinAnimator.SetInteger(hash, value);
+            }
+        }
+
+        private void SetTwinBool(int hash, bool value)
+        {
+            if (_twinParameters.Contains(hash))
+            {
+                _twinAnimator.SetBool(hash, value);
+            }
         }
 
         private void UpdateCamera()
         {
+            if (TryGetPositioningFocus(out Vector3 hands))
+            {
+                _camera.Target = hands;
+                return;
+            }
+
             Vector3 procedural = _procedural.transform.position;
             Vector3 twin = _twin.transform.position;
             Vector3 target = _focus switch
@@ -190,21 +552,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _camera.Target = target + (Vector3.up * 0.9f);
         }
 
-        private void UpdateReadout()
-        {
-            GaitGenerator gait = _proceduralAnimator.Gait;
-            _problem = _proceduralAnimator.Problem;
-            if (gait == null)
-            {
-                return;
-            }
-
-            _speed = gait.Speed;
-            _strideFrequency = gait.StrideFrequency;
-            _dutyFactor = gait.DutyFactor;
-            _steps = gait.Left.StepCount + gait.Right.StepCount;
-        }
-
         private void HandleKeys()
         {
             Keyboard keyboard = Keyboard.current;
@@ -213,13 +560,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            Key[] programKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7 };
+            Key[] programKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8 };
             for (int i = 0; i < programKeys.Length; i++)
             {
                 if (keyboard[programKeys[i]].wasPressedThisFrame)
                 {
                     _program = (ViewerProgram)i;
                 }
+            }
+
+            if (keyboard.hKey.wasPressedThisFrame)
+            {
+                _showPanel = !_showPanel;
+            }
+
+            if (keyboard.cKey.wasPressedThisFrame)
+            {
+                Stance = (ViewerStance)(((int)_stance + 1) % 4);
+            }
+
+            if (keyboard.vKey.wasPressedThisFrame)
+            {
+                _aimMode = (ViewerAimMode)(((int)_aimMode + 1) % 4);
             }
 
             if (keyboard.tabKey.wasPressedThisFrame)
@@ -230,14 +592,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             if (keyboard.spaceKey.wasPressedThisFrame)
             {
-                _paused = !_paused;
-                Time.timeScale = _paused ? 0f : TimeScales[_timeScaleIndex];
+                TogglePause();
             }
 
-            if (keyboard.periodKey.wasPressedThisFrame && _paused)
+            if (keyboard.periodKey.wasPressedThisFrame)
             {
-                Time.timeScale = TimeScales[_timeScaleIndex];
-                _stepFrame = true;
+                StepFrame();
             }
 
             if (keyboard.leftBracketKey.wasPressedThisFrame)
@@ -264,6 +624,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 Restart();
             }
+        }
+
+        private void TogglePause()
+        {
+            _paused = !_paused;
+            Time.timeScale = _paused ? 0f : TimeScales[_timeScaleIndex];
+        }
+
+        private void StepFrame()
+        {
+            if (!_paused)
+            {
+                return;
+            }
+
+            Time.timeScale = TimeScales[_timeScaleIndex];
+            _stepFrame = true;
         }
 
         private void SetTimeScaleIndex(int index)
@@ -319,6 +696,44 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             Keyboard keyboard = Keyboard.current;
             return keyboard != null && keyboard.leftShiftKey.isPressed;
+        }
+
+        private static Transform FindDeep(Transform parent, string childName)
+        {
+            if (parent.name == childName)
+            {
+                return parent;
+            }
+
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                Transform found = FindDeep(parent.GetChild(i), childName);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+
+            return null;
+        }
+
+        private Transform CreateAimMarker(string markerName)
+        {
+            GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            marker.name = markerName;
+            DestroyImmediate(marker.GetComponent<Collider>());
+            marker.transform.SetParent(transform, false);
+            marker.transform.localScale = Vector3.one * 0.09f;
+            Renderer markerRenderer = marker.GetComponent<Renderer>();
+            Material material = markerRenderer.material;
+            material.color = new Color(1f, 0.2f, 0.8f);
+            if (material.HasProperty("_BaseColor"))
+            {
+                material.SetColor("_BaseColor", new Color(1f, 0.2f, 0.8f));
+            }
+
+            marker.SetActive(false);
+            return marker.transform;
         }
 
         private void CreateLight()

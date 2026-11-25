@@ -34,7 +34,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public float Distance
         {
             get => _distance;
-            set => _distance = Mathf.Clamp(value, 1.2f, 30f);
+            set => _distance = Mathf.Clamp(value, 0.4f, 30f);
         }
 
         private void LateUpdate()

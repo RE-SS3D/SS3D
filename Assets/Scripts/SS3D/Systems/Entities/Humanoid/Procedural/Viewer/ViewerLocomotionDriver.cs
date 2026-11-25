@@ -19,6 +19,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         TurnInPlace = 5,
         /// <summary>Walks a circle, to show lean into the turn.</summary>
         Circle = 6,
+        /// <summary>Stands while the aim target sweeps round and up and down (pick a combat stance and Sweep aim).</summary>
+        AimSweep = 7,
     }
 
     /// <summary>
@@ -69,8 +71,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _turnTarget = Yaw;
         }
 
-        /// <summary>Advances one frame of <paramref name="program"/>; <paramref name="manualInput"/> is used by Manual only.</summary>
-        public void Tick(ViewerProgram program, Vector2 manualInput, bool run, bool manualStrafe, float manualFacingYaw, float dt)
+        /// <summary>
+        /// Advances one frame of <paramref name="program"/>; <paramref name="manualInput"/> is used by Manual only. With
+        /// <paramref name="combatFacingYaw"/> the body is in a combat stance aiming that way: it strafes, turning toward it
+        /// at the combat rate, as <c>HumanoidController</c> faces the mouse in combat.
+        /// </summary>
+        public void Tick(ViewerProgram program, Vector2 manualInput, bool run, bool manualStrafe, float manualFacingYaw, float? combatFacingYaw, float dt)
         {
             _programTime += dt;
             Vector2 input = Vector2.zero;
@@ -114,6 +120,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
                     facing = _turnTarget;
                     break;
+                case ViewerProgram.AimSweep:
+                    break;
                 case ViewerProgram.Circle:
                 {
                     Vector2 centre = new(0f, 4f);
@@ -123,6 +131,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     input = (tangent.normalized - (offset.normalized * Mathf.Clamp(radiusError, -1f, 1f))).normalized;
                     break;
                 }
+            }
+
+            if (combatFacingYaw.HasValue)
+            {
+                strafe = true;
+                turnInPlace = false;
+                facing = combatFacingYaw.Value;
             }
 
             Move(input, run, strafe, facing, turnInPlace, dt);

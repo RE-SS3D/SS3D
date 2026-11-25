@@ -31,8 +31,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public const string ForearmRight = "forearm_r";
         public const string HandRight = "hand_r";
 
+        /// <summary>The hands' item displays: a held item's grip sits here (calibrated <c>GripSocket</c>).</summary>
+        public const string HoldLeft = "hold.l";
+        public const string HoldRight = "hold.r";
+
         /// <summary>The fingers the hands curl (the thumb keeps the pose's); three joints each, from the knuckle out.</summary>
         public static readonly string[] CurlingFingers = { "index", "middle", "ring" };
+
+        /// <summary>The fingers a held-item grip shapes, thumb included (<see cref="HeldItemPoseLibrary"/> order).</summary>
+        public static readonly string[] GripFingers = { "thumb", "index", "middle", "ring" };
 
         public const int FingerJoints = 3;
 

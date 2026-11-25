@@ -151,7 +151,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ProceduralAnimationViewer
   _humanPrefab: {fileID: 6415765038646171405, guid: 1c3eed1ea37ecc1448e41270cdc63486, type: 3}
   _poseLibrary: {fileID: 11400000, guid: 2875dc6ea1cdf404ca44ca99417ac99a, type: 2}
+  _heldItemPoses: {fileID: 11400000, guid: f71bca00be5f23048b27c13f01e20816, type: 2}
+  _heldItems:
+  - {fileID: 4945023127613724458, guid: b25f51097d8c9b35ba76f8697fefa2ca, type: 3}
+  - {fileID: 4945023127613724458, guid: da0ac476bdec040da9fd564bb9dd5cef, type: 3}
+  - {fileID: 4945023127613724458, guid: 2dba6d04d674f53eca17cdf7eaaba294, type: 3}
+  - {fileID: 4945023127613724458, guid: 4099749ffee23ec59ab069d60911690f, type: 3}
+  - {fileID: 4945023127613724458, guid: aec0826f17bb77248bca41c8e9b3312d, type: 3}
+  - {fileID: 4945023127613724458, guid: bafabc47401d80ecf9713c038311eeec, type: 3}
+  - {fileID: 4945023127613724458, guid: b35a2498ed516c0ad8a703bd70069a85, type: 3}
+  - {fileID: 1888703706215615217, guid: 97dce40f8d2611022992adb6518078e8, type: 3}
+  - {fileID: 1888703706215615217, guid: 7becfab153276864f9fc7636a839d837, type: 3}
+  - {fileID: 3794527162878356835, guid: 411b513efc8f06a40aecfc47d0c5fc5a, type: 3}
   _program: 1
+  _stance: 0
+  _aimMode: 1
+  _aimHeight: 1.3
   _run: 0
   _showTwin: 1
   _driver:
@@ -164,11 +179,6 @@ MonoBehaviour:
     FacingTurnRate: 15
     CombatTurnRate: 3.5
     TurnVelocityScale: 4
-  _speed: 0
-  _strideFrequency: 0
-  _dutyFactor: 0
-  _steps: 0
-  _problem: 
 --- !u!4 &468909420
 Transform:
   m_ObjectHideFlags: 0
