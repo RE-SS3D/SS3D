@@ -1,0 +1,629 @@
+using System;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural
+{
+    /// <summary>Finds the floor under a point. Returns false when there is none (the gait then keeps the root's height).</summary>
+    public delegate bool GroundProbe(Vector3 point, out Vector3 groundPoint, out Vector3 groundNormal);
+
+    /// <summary>Tunables for <see cref="GaitGenerator"/>. Speeds in m/s; stride frequency in full strides (two steps) per second.</summary>
+    [Serializable]
+    public sealed class GaitSettings
+    {
+        [Tooltip("Below this planar speed the body stands and only takes correction steps.")]
+        public float MoveThreshold = 0.15f;
+        [Tooltip("Speed the walk values apply at (Peaceful walk is 1.5 m/s).")]
+        public float WalkSpeed = 1.5f;
+        [Tooltip("Speed the run values apply at (Peaceful run is 4 m/s).")]
+        public float RunSpeed = 4f;
+
+        public float SlowStrideFrequency = 0.7f;
+        public float WalkStrideFrequency = 1.1f;
+        public float RunStrideFrequency = 1.7f;
+        [Tooltip("Stepping sideways or backward, the stride quickens by up to this share (shorter, quicker steps): a leg "
+            + "reaches much less far to the side than ahead, so a sideways stride the length of a forward one leaves the "
+            + "trailing foot out of reach.")]
+        public float OffAxisCadence = 0.6f;
+        [Tooltip("Fraction of a stride each foot is on the floor. Above 0.5 both feet overlap (walk); below, the body flies (run).")]
+        public float WalkDutyFactor = 0.56f;
+        public float RunDutyFactor = 0.32f;
+
+        [Tooltip("Half the distance between the feet across the body while moving.")]
+        public float WalkHalfWidth = 0.06f;
+        public float RunHalfWidth = 0.045f;
+        [Tooltip("Smallest gap kept between the feet across the body, so side steps do not cross the legs.")]
+        public float MinFootGap = 0.11f;
+        [Tooltip("A side step pulls a landing back to its own side of the other foot by at most this much, metres. A step "
+            + "that would need more (strafing faster than a shuffle keeps up) crosses over instead.")]
+        public float MaxSideStepPull = 0.15f;
+        [Tooltip("A foot crossing the other lands at least this far in front of or behind it, metres, and a swing that "
+            + "passes the other foot bows round it by as much, so the legs pass instead of going through each other.")]
+        public float CrossOverClearance = 0.25f;
+        [Tooltip("Furthest a foot lands from its hip along the ground.")]
+        public float MaxStepReach = 0.62f;
+        [Tooltip("How far ahead of the hip a foot lands, as a fraction of the distance the body travels while it is down. 0.5 centres the stance under the hip; less leaves room for the heel-to-toe roll.")]
+        public float LeadFraction = 0.4f;
+        [Tooltip("LeadFraction at run speed: running lands further ahead, so the trailing leg does not reach as far back.")]
+        public float RunLeadFraction = 0.45f;
+
+        public float WalkStepHeight = 0.08f;
+        public float RunStepHeight = 0.2f;
+
+        [Tooltip("Standing: a foot steps when it is further than this from its rest spot.")]
+        public float IdleStepDistance = 0.13f;
+        [Tooltip("Standing: a foot steps when it is turned further than this from the body.")]
+        public float IdleStepYaw = 32f;
+        public float IdleStepDuration = 0.28f;
+        public float IdleStepHeight = 0.06f;
+        [Tooltip("A foot stays down at least this long before a correction step.")]
+        public float IdleMinPlantedTime = 0.08f;
+
+        [Tooltip("A foot never faces further than this from the body: a planted one pivots in place, a swinging one turns with the body.")]
+        public float MaxFootTwist = 50f;
+        [Tooltip("Fastest a swing's landing spot may move while the foot is in the air, m/s. A sudden reversal bends the swing instead of snapping it.")]
+        public float MaxRetargetSpeed = 6f;
+        [Tooltip("Moving, a planted foot further than this from its hip (a turnaround, a sudden change of direction) steps at once "
+            + "instead of waiting for its turn in the stride, metres.")]
+        public float CatchUpDistance = 0.66f;
+    }
+
+    /// <summary>Per-frame input: where the character root is and how it moves.</summary>
+    public struct GaitInput
+    {
+        public Vector3 RootPosition;
+        public float RootYaw;
+        /// <summary>Planar world velocity, m/s.</summary>
+        public Vector3 Velocity;
+        /// <summary>Yaw rate, degrees per second (positive turns right).</summary>
+        public float YawRate;
+        public float DeltaTime;
+    }
+
+    /// <summary>One foot: planted on the floor, or swinging between two plants.</summary>
+    public sealed class FootState
+    {
+        public FootState(float side)
+        {
+            Side = side;
+        }
+
+        /// <summary>-1 for the left foot, +1 for the right.</summary>
+        public float Side { get; }
+
+        public bool IsSwinging { get; internal set; }
+        /// <summary>True for a stride step while moving, false for a standing correction step.</summary>
+        public bool IsGaitStep { get; internal set; }
+
+        /// <summary>Floor point under the ankle where the foot is (or will be) planted.</summary>
+        public Vector3 PlantPoint { get; internal set; }
+        public float PlantYaw { get; internal set; }
+        public Vector3 PlantNormal { get; internal set; } = Vector3.up;
+        /// <summary>Seconds since the foot last landed.</summary>
+        public float PlantedTime { get; internal set; }
+
+        internal Vector3 SwingFromPoint;
+        internal float SwingFromYaw;
+        internal Vector3 SwingFromNormal = Vector3.up;
+        internal float SwingElapsed;
+        internal float SwingDuration;
+        internal float SwingHeight;
+        /// <summary>Sideways offset at the middle of the swing (a crossing foot bows round the other).</summary>
+        internal Vector3 SwingBulge;
+
+        /// <summary>Where the swing will land (equals the plant while planted).</summary>
+        public Vector3 TargetPoint { get; internal set; }
+        public float TargetYaw { get; internal set; }
+        public Vector3 TargetNormal { get; internal set; } = Vector3.up;
+
+        /// <summary>Current floor-level point under the ankle (along the swing path while swinging).</summary>
+        public Vector3 Point { get; internal set; }
+        /// <summary>Height above <see cref="Point"/> the foot is lifted.</summary>
+        public float Lift { get; internal set; }
+        public float Yaw { get; internal set; }
+        public Vector3 Normal { get; internal set; } = Vector3.up;
+        /// <summary>0..1 through the current swing; 0 while planted.</summary>
+        public float SwingProgress { get; internal set; }
+        public int StepCount { get; internal set; }
+    }
+
+    /// <summary>
+    /// Plans where and when the feet step. Moving, a stride clock sets lift-off times from speed and each swing aims
+    /// at where its hip will be when it lands; standing, a foot steps only when it drifts or twists too far from its
+    /// rest spot. A planted foot never moves, so the feet cannot slide.
+    /// </summary>
+    public sealed class GaitGenerator
+    {
+        private const float LeftPhaseOffset = 0f;
+        private const float RightPhaseOffset = 0.5f;
+        private const float RetargetUntil = 0.85f;
+        /// <summary>
+        /// Where in the leading foot's swing window the stride clock starts, from standing. A first step is short and
+        /// quick, and the trailing foot's turn comes sooner, before the body has carried on far past it.
+        /// </summary>
+        private const float FirstStepHeadStart = 0.45f;
+        /// <summary>Turning this fast (degrees per second) or faster, stepping off-axis gets no quicker cadence.</summary>
+        private const float OffAxisTurnRate = 90f;
+        /// <summary>Fastest a swinging foot turns relative to the body, degrees per second.</summary>
+        private const float MaxSwingTurnRate = 720f;
+
+        private Vector3 _leftRest;
+        private Vector3 _rightRest;
+        private int _cycle;
+        private int _leftLiftCycle = int.MinValue;
+        private int _rightLiftCycle = int.MinValue;
+
+        /// <summary>Standing feet rest <paramref name="idleHalfWidth"/> either side of the root.</summary>
+        public GaitGenerator(GaitSettings settings, float idleHalfWidth)
+            : this(settings, new Vector3(-idleHalfWidth, 0f, 0f), new Vector3(idleHalfWidth, 0f, 0f))
+        {
+        }
+
+        /// <summary>Standing feet rest at these root-space floor offsets (a stance pose's feet).</summary>
+        public GaitGenerator(GaitSettings settings, Vector3 leftRest, Vector3 rightRest)
+        {
+            Settings = settings;
+            Left = new FootState(-1f);
+            Right = new FootState(1f);
+            SetIdleStance(leftRest, rightRest);
+        }
+
+        public GaitSettings Settings { get; }
+        public FootState Left { get; }
+        public FootState Right { get; }
+
+        /// <summary>Stride phase 0..1: the left foot lifts at 0, the right at 0.5.</summary>
+        public float Phase { get; private set; }
+        public float StrideFrequency { get; private set; }
+        public float DutyFactor { get; private set; }
+        public float Speed { get; private set; }
+        /// <summary>0 at walk speed and below, 1 at run speed.</summary>
+        public float RunBlend { get; private set; }
+        public bool IsMoving { get; private set; }
+
+        /// <summary>Sets where standing feet rest, as root-space floor offsets.</summary>
+        public void SetIdleStance(Vector3 leftRest, Vector3 rightRest)
+        {
+            _leftRest = new Vector3(leftRest.x, 0f, leftRest.z);
+            _rightRest = new Vector3(rightRest.x, 0f, rightRest.z);
+        }
+
+        /// <summary>Where <paramref name="foot"/> rests when standing at this root.</summary>
+        public Vector3 IdleRestSpot(FootState foot, Vector3 rootPosition, float rootYaw)
+        {
+            Vector3 offset = foot.Side < 0f ? _leftRest : _rightRest;
+            return rootPosition + (Quaternion.Euler(0f, rootYaw, 0f) * offset);
+        }
+
+        /// <summary>Plants both feet at their rest spots around the root.</summary>
+        public void Reset(Vector3 rootPosition, float rootYaw, GroundProbe probe)
+        {
+            Phase = 0f;
+            IsMoving = false;
+            PlantAtRest(Left, rootPosition, rootYaw, probe);
+            PlantAtRest(Right, rootPosition, rootYaw, probe);
+        }
+
+        public void Tick(in GaitInput input, GroundProbe probe)
+        {
+            float dt = Mathf.Max(0f, input.DeltaTime);
+            Vector3 planar = input.Velocity;
+            planar.y = 0f;
+            Speed = planar.magnitude;
+            RunBlend = Mathf.InverseLerp(Settings.WalkSpeed, Settings.RunSpeed, Speed);
+            // Quicker steps for strafing and backing up, not for a body turning to face where it goes (a turnaround
+            // passes through travelling backward, and cutting a swing short there lands it behind the turned body).
+            float turning = Mathf.Clamp01(Mathf.Abs(input.YawRate) / OffAxisTurnRate);
+            StrideFrequency = FrequencyForSpeed(Speed) * (1f + (Settings.OffAxisCadence * OffAxis(planar, input.RootYaw) * (1f - turning)));
+            DutyFactor = Mathf.Lerp(Settings.WalkDutyFactor, Settings.RunDutyFactor, RunBlend);
+
+            // Hysteresis: a reversal passes through zero speed without dropping out of the gait.
+            bool moving = IsMoving ? Speed > Settings.MoveThreshold * 0.5f : Speed > Settings.MoveThreshold;
+            if (moving)
+            {
+                if (!IsMoving)
+                {
+                    StartMoving(input);
+                }
+
+                AdvancePhase(dt);
+                TryCatchUpStep(input);
+            }
+            else if (!Left.IsSwinging && !Right.IsSwinging)
+            {
+                TryStartCorrectionStep(input, probe);
+            }
+
+            IsMoving = moving;
+            UpdateFoot(Left, Right, input, probe, dt);
+            UpdateFoot(Right, Left, input, probe, dt);
+        }
+
+        /// <summary>0 travelling the way the body faces, 1 sideways or backward.</summary>
+        private static float OffAxis(Vector3 planarVelocity, float rootYaw)
+        {
+            if (planarVelocity.sqrMagnitude < 1e-4f)
+            {
+                return 0f;
+            }
+
+            Vector3 facing = Quaternion.Euler(0f, rootYaw, 0f) * Vector3.forward;
+            return Mathf.Clamp01(1f - Vector3.Dot(planarVelocity.normalized, facing));
+        }
+
+        private float FrequencyForSpeed(float speed)
+        {
+            if (speed <= Settings.WalkSpeed)
+            {
+                float t = Mathf.InverseLerp(Settings.MoveThreshold, Settings.WalkSpeed, speed);
+                return Mathf.Lerp(Settings.SlowStrideFrequency, Settings.WalkStrideFrequency, t);
+            }
+
+            return Mathf.Lerp(Settings.WalkStrideFrequency, Settings.RunStrideFrequency, RunBlend);
+        }
+
+        /// <summary>The foot furthest behind its next landing spot leads, and lifts this tick on a short first step.</summary>
+        private void StartMoving(in GaitInput input)
+        {
+            Vector3 direction = input.Velocity.normalized;
+            float leftBehind = -Vector3.Dot(Left.PlantPoint - input.RootPosition, direction);
+            float rightBehind = -Vector3.Dot(Right.PlantPoint - input.RootPosition, direction);
+            bool leftLeads = !Left.IsSwinging && (Right.IsSwinging || leftBehind >= rightBehind);
+            Phase = (leftLeads ? LeftPhaseOffset : RightPhaseOffset) + (FirstStepHeadStart * (1f - DutyFactor));
+            _cycle++;
+            _leftLiftCycle = int.MinValue;
+            _rightLiftCycle = int.MinValue;
+        }
+
+        /// <summary>
+        /// Each foot owns a swing window that opens at its phase offset. It lifts at the start of the window, or
+        /// late within the first half if the other foot was still in the air, and lands when the window closes.
+        /// </summary>
+        private void AdvancePhase(float dt)
+        {
+            float next = Phase + (StrideFrequency * dt);
+            while (next >= 1f)
+            {
+                next -= 1f;
+                _cycle++;
+            }
+
+            Phase = next;
+            float height = Mathf.Lerp(Settings.WalkStepHeight, Settings.RunStepHeight, RunBlend);
+            TryLift(Left, Right, LeftPhaseOffset, ref _leftLiftCycle, height);
+            TryLift(Right, Left, RightPhaseOffset, ref _rightLiftCycle, height);
+        }
+
+        /// <summary>
+        /// A planted foot left far behind (the body turned around, or changed direction faster than the stride) steps
+        /// now, and the stride clock moves so this step is its own: the gait carries on in rhythm from here.
+        /// </summary>
+        private void TryCatchUpStep(in GaitInput input)
+        {
+            if (Left.IsSwinging && Right.IsSwinging)
+            {
+                return;
+            }
+
+            float halfWidth = Mathf.Lerp(Settings.WalkHalfWidth, Settings.RunHalfWidth, RunBlend);
+            float leftError = Left.IsSwinging ? 0f : PlanarDistance(Left.PlantPoint, RestSpot(Left, input.RootPosition, input.RootYaw, halfWidth));
+            float rightError = Right.IsSwinging ? 0f : PlanarDistance(Right.PlantPoint, RestSpot(Right, input.RootPosition, input.RootYaw, halfWidth));
+            bool leftWorst = leftError >= rightError;
+            FootState foot = leftWorst ? Left : Right;
+            FootState other = leftWorst ? Right : Left;
+            float error = Mathf.Max(leftError, rightError);
+            // Walking keeps a foot down, but a foot this far out cannot wait for the other to land: a quick hop, as
+            // people do when they spin round mid-stride.
+            bool urgent = error > Settings.CatchUpDistance + 0.1f;
+            if (error < Settings.CatchUpDistance || foot.PlantedTime < Settings.IdleMinPlantedTime || (!urgent && !CanLift(other)))
+            {
+                return;
+            }
+
+            float offset = leftWorst ? LeftPhaseOffset : RightPhaseOffset;
+            Phase = offset;
+            _cycle++;
+            if (leftWorst)
+            {
+                _leftLiftCycle = _cycle;
+            }
+            else
+            {
+                _rightLiftCycle = _cycle;
+            }
+
+            float duration = (1f - DutyFactor) / Mathf.Max(0.05f, StrideFrequency);
+            BeginSwing(foot, true, duration, Mathf.Lerp(Settings.WalkStepHeight, Settings.RunStepHeight, RunBlend));
+        }
+
+        private static float PlanarDistance(Vector3 a, Vector3 b)
+        {
+            a.y = 0f;
+            b.y = 0f;
+            return Vector3.Distance(a, b);
+        }
+
+        private void TryLift(FootState foot, FootState other, float offset, ref int lastLiftCycle, float height)
+        {
+            float footPhase = Mathf.Repeat(Phase - offset, 1f);
+            int windowCycle = Phase >= offset ? _cycle : _cycle - 1;
+            float swingWindow = 1f - DutyFactor;
+            if (foot.IsSwinging || lastLiftCycle == windowCycle || footPhase > swingWindow * 0.5f || !CanLift(other))
+            {
+                return;
+            }
+
+            lastLiftCycle = windowCycle;
+            float duration = (swingWindow - footPhase) / Mathf.Max(0.05f, StrideFrequency);
+            BeginSwing(foot, true, duration, height);
+        }
+
+        /// <summary>Walking keeps a foot down at all times; running lets both leave the floor.</summary>
+        private bool CanLift(FootState other) => !other.IsSwinging || DutyFactor < 0.5f;
+
+        private void TryStartCorrectionStep(in GaitInput input, GroundProbe probe)
+        {
+            float leftError = CorrectionError(Left, input);
+            float rightError = CorrectionError(Right, input);
+            FootState foot = leftError >= rightError ? Left : Right;
+            float error = Mathf.Max(leftError, rightError);
+            if (error < 1f || foot.PlantedTime < Settings.IdleMinPlantedTime)
+            {
+                return;
+            }
+
+            BeginSwing(foot, false, Settings.IdleStepDuration, Settings.IdleStepHeight);
+        }
+
+        /// <summary>How far a planted foot is from its rest spot, as a multiple of the step thresholds (above 1 steps).</summary>
+        private float CorrectionError(FootState foot, in GaitInput input)
+        {
+            Vector3 rest = IdleRestSpot(foot, input.RootPosition, input.RootYaw);
+            Vector3 offset = foot.PlantPoint - rest;
+            offset.y = 0f;
+            float distanceError = offset.magnitude / Mathf.Max(0.01f, Settings.IdleStepDistance);
+            float yawError = Mathf.Abs(Mathf.DeltaAngle(foot.PlantYaw, input.RootYaw)) / Mathf.Max(1f, Settings.IdleStepYaw);
+            return Mathf.Max(distanceError, yawError);
+        }
+
+        private static void BeginSwing(FootState foot, bool gaitStep, float duration, float height)
+        {
+            foot.IsSwinging = true;
+            foot.IsGaitStep = gaitStep;
+            foot.SwingFromPoint = foot.PlantPoint;
+            foot.SwingFromYaw = foot.PlantYaw;
+            foot.SwingFromNormal = foot.PlantNormal;
+            foot.SwingBulge = Vector3.zero;
+            foot.SwingElapsed = 0f;
+            foot.SwingDuration = Mathf.Max(0.05f, duration);
+            foot.SwingHeight = height;
+            foot.StepCount++;
+        }
+
+        private void UpdateFoot(FootState foot, FootState other, in GaitInput input, GroundProbe probe, float dt)
+        {
+            if (!foot.IsSwinging)
+            {
+                // Pivot in place (the plant point does not move) rather than wind the leg up.
+                float twist = Mathf.DeltaAngle(foot.PlantYaw, input.RootYaw);
+                if (Mathf.Abs(twist) > Settings.MaxFootTwist)
+                {
+                    foot.PlantYaw = input.RootYaw - (Mathf.Sign(twist) * Settings.MaxFootTwist);
+                }
+
+                foot.PlantedTime += dt;
+                foot.Point = foot.PlantPoint;
+                foot.Yaw = foot.PlantYaw;
+                foot.Normal = foot.PlantNormal;
+                foot.Lift = 0f;
+                foot.SwingProgress = 0f;
+                foot.TargetPoint = foot.PlantPoint;
+                foot.TargetYaw = foot.PlantYaw;
+                foot.TargetNormal = foot.PlantNormal;
+                return;
+            }
+
+            foot.SwingElapsed += dt;
+            if (foot.IsGaitStep && IsMoving)
+            {
+                // A stride step lands by the time its swing window closes. Speeding up closes it sooner, so a first step
+                // planned while the body was still slow keeps up instead of leaving the planted foot far behind.
+                float footPhase = Mathf.Repeat(Phase - (foot == Left ? LeftPhaseOffset : RightPhaseOffset), 1f);
+                float window = 1f - DutyFactor;
+                if (footPhase < window)
+                {
+                    float remaining = (window - footPhase) / Mathf.Max(0.05f, StrideFrequency);
+                    foot.SwingDuration = Mathf.Min(foot.SwingDuration, foot.SwingElapsed + remaining);
+                }
+            }
+
+            float t = Mathf.Clamp01(foot.SwingElapsed / foot.SwingDuration);
+            bool firstTick = foot.SwingElapsed <= dt;
+            if (t < RetargetUntil || firstTick)
+            {
+                Retarget(foot, other, input, probe, firstTick ? float.PositiveInfinity : Settings.MaxRetargetSpeed * dt);
+            }
+
+            float s = t * t * (3f - (2f * t));
+            Vector3 from = foot.SwingFromPoint;
+            Vector3 to = foot.TargetPoint;
+            Vector3 point = Vector3.Lerp(from, to, s) + (foot.SwingBulge * Mathf.Sin(t * Mathf.PI));
+            // Rise early onto a higher floor, stay high until late onto a lower one.
+            float vertical = to.y >= from.y ? 1f - ((1f - t) * (1f - t)) : t * t;
+            point.y = Mathf.Lerp(from.y, to.y, vertical);
+            // The arc peaks early (toe clearance), and earlier when running (the heel kicks up behind).
+            float arc = Mathf.Sin(Mathf.Pow(t, Mathf.Lerp(0.85f, 0.6f, RunBlend)) * Mathf.PI);
+            float climb = Mathf.Max(0f, to.y - from.y) * 0.35f;
+
+            foot.Point = point;
+            foot.Lift = (foot.SwingHeight + climb) * arc;
+            foot.Yaw = TurnSwingingFoot(foot, input, s, dt);
+            foot.Normal = Vector3.Slerp(foot.SwingFromNormal, foot.TargetNormal, s);
+            foot.SwingProgress = t;
+
+            if (t >= 1f)
+            {
+                foot.IsSwinging = false;
+                foot.PlantPoint = foot.TargetPoint;
+                foot.PlantYaw = foot.Yaw;
+                foot.PlantNormal = foot.TargetNormal;
+                foot.PlantedTime = 0f;
+                foot.Point = foot.PlantPoint;
+                foot.Lift = 0f;
+                foot.SwingProgress = 0f;
+            }
+        }
+
+        /// <summary>
+        /// Turns a swinging foot toward its landing facing, never further than <see cref="GaitSettings.MaxFootTwist"/>
+        /// from the body. Worked as a twist from the body that keeps to the foot's side and changes at a bounded rate:
+        /// a yaw clamped to whichever side of the body is nearer flips across when the body spins past the foot, and
+        /// the knee flips with it.
+        /// </summary>
+        private float TurnSwingingFoot(FootState foot, in GaitInput input, float s, float dt)
+        {
+            float max = Settings.MaxFootTwist;
+            float twist = Mathf.DeltaAngle(input.RootYaw, foot.Yaw);
+            float wanted = Mathf.DeltaAngle(input.RootYaw, Mathf.LerpAngle(foot.SwingFromYaw, foot.TargetYaw, s));
+            wanted = Mathf.Clamp(twist + Mathf.DeltaAngle(twist, wanted), -max, max);
+            twist = Mathf.Clamp(Mathf.MoveTowards(twist, wanted, MaxSwingTurnRate * dt), -max, max);
+            return input.RootYaw + twist;
+        }
+
+        /// <summary>Re-aims the swing; the landing spot moves at most <paramref name="maxMove"/> metres this tick.</summary>
+        private void Retarget(FootState foot, FootState other, in GaitInput input, GroundProbe probe, float maxMove)
+        {
+            Vector3 point;
+            float yaw;
+            if (foot.IsGaitStep)
+            {
+                float remaining = Mathf.Max(0f, foot.SwingDuration - foot.SwingElapsed);
+                float frequency = Mathf.Max(0.05f, StrideFrequency);
+                float stanceTime = DutyFactor / frequency;
+                yaw = input.RootYaw + Mathf.Clamp(input.YawRate * remaining, -60f, 60f);
+                Vector3 landingRoot = input.RootPosition + (input.Velocity * remaining);
+                float halfWidth = Mathf.Lerp(Settings.WalkHalfWidth, Settings.RunHalfWidth, RunBlend);
+                Vector3 hipSpot = RestSpot(foot, landingRoot, yaw, halfWidth);
+                float leadFraction = Mathf.Lerp(Settings.LeadFraction, Settings.RunLeadFraction, RunBlend);
+                Vector3 lead = Vector3.ClampMagnitude(input.Velocity * (stanceTime * leadFraction), Settings.MaxStepReach);
+                point = hipSpot + lead;
+                point = KeepFeetApart(foot, other, point, landingRoot, yaw);
+                foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, BulgePast(foot, other, point, landingRoot, yaw), maxMove);
+            }
+            else
+            {
+                yaw = input.RootYaw;
+                point = IdleRestSpot(foot, input.RootPosition, input.RootYaw);
+            }
+
+            Vector3 normal = Vector3.up;
+            if (probe != null && probe(point, out Vector3 ground, out Vector3 groundNormal))
+            {
+                point = ground;
+                normal = groundNormal;
+            }
+            else
+            {
+                point.y = input.RootPosition.y;
+            }
+
+            foot.TargetPoint = Vector3.MoveTowards(foot.TargetPoint, point, maxMove);
+            foot.TargetYaw = yaw;
+            foot.TargetNormal = normal;
+        }
+
+        /// <summary>
+        /// Keeps the landing on its own side of the other foot, so a side step does not cross the legs. When that would
+        /// pull the step back too far (fast strafing, or a body turned round so the other foot is on this one's side),
+        /// the foot crosses over instead, landing clear in front of or behind the other foot, whichever way it was going.
+        /// </summary>
+        private Vector3 KeepFeetApart(FootState foot, FootState other, Vector3 point, Vector3 frameOrigin, float frameYaw)
+        {
+            Quaternion frame = Quaternion.Euler(0f, frameYaw, 0f);
+            Quaternion inverse = Quaternion.Inverse(frame);
+            Vector3 local = inverse * (point - frameOrigin);
+            Vector3 otherLocal = inverse * (other.Point - frameOrigin);
+            float shortfall = Settings.MinFootGap - (foot.Side * (local.x - otherLocal.x));
+            if (shortfall <= 0f)
+            {
+                return point;
+            }
+
+            if (shortfall <= Settings.MaxSideStepPull)
+            {
+                local.x += foot.Side * shortfall;
+            }
+            else
+            {
+                float clearance = Settings.CrossOverClearance;
+                local.z = local.z >= otherLocal.z ? Mathf.Max(local.z, otherLocal.z + clearance) : Mathf.Min(local.z, otherLocal.z - clearance);
+            }
+
+            return frameOrigin + (frame * local);
+        }
+
+        /// <summary>
+        /// A swing that passes the other foot (starts on one side of it and lands on the other) bows round it, in front or
+        /// behind, whichever side its path already passes on, by as much as it needs to clear it. World offset at mid-swing.
+        /// </summary>
+        private Vector3 BulgePast(FootState foot, FootState other, Vector3 target, Vector3 frameOrigin, float frameYaw)
+        {
+            Quaternion frame = Quaternion.Euler(0f, frameYaw, 0f);
+            Quaternion inverse = Quaternion.Inverse(frame);
+            Vector3 start = inverse * (foot.SwingFromPoint - frameOrigin);
+            Vector3 end = inverse * (target - frameOrigin);
+            Vector3 otherLocal = inverse * (other.Point - frameOrigin);
+            float startSide = start.x - otherLocal.x;
+            float endSide = end.x - otherLocal.x;
+            if (startSide * endSide >= 0f)
+            {
+                return Vector3.zero;
+            }
+
+            // Where along the path it passes the other foot, and how far in front of (or behind) it that is.
+            float u = startSide / (startSide - endSide);
+            float along = Mathf.Lerp(start.z, end.z, u) - otherLocal.z;
+            float need = Settings.CrossOverClearance - Mathf.Abs(along);
+            if (need <= 0f)
+            {
+                return Vector3.zero;
+            }
+
+            // The bulge peaks at mid-swing; scale it up when the path passes the other foot early or late.
+            float bulge = Mathf.Min(need / Mathf.Max(0.5f, Mathf.Sin(u * Mathf.PI)), 2f * Settings.CrossOverClearance);
+            return frame * new Vector3(0f, 0f, along >= 0f ? bulge : -bulge);
+        }
+
+        private static Vector3 RestSpot(FootState foot, Vector3 rootPosition, float rootYaw, float halfWidth)
+        {
+            return rootPosition + (Quaternion.Euler(0f, rootYaw, 0f) * new Vector3(foot.Side * halfWidth, 0f, 0f));
+        }
+
+        private void PlantAtRest(FootState foot, Vector3 rootPosition, float rootYaw, GroundProbe probe)
+        {
+            Vector3 point = IdleRestSpot(foot, rootPosition, rootYaw);
+            Vector3 normal = Vector3.up;
+            if (probe != null && probe(point, out Vector3 ground, out Vector3 groundNormal))
+            {
+                point = ground;
+                normal = groundNormal;
+            }
+            else
+            {
+                point.y = rootPosition.y;
+            }
+
+            foot.IsSwinging = false;
+            foot.PlantPoint = point;
+            foot.PlantYaw = rootYaw;
+            foot.PlantNormal = normal;
+            foot.PlantedTime = Settings.IdleMinPlantedTime;
+            foot.Point = point;
+            foot.Yaw = rootYaw;
+            foot.Normal = normal;
+            foot.Lift = 0f;
+            foot.TargetPoint = point;
+            foot.TargetYaw = rootYaw;
+            foot.TargetNormal = normal;
+        }
+    }
+}

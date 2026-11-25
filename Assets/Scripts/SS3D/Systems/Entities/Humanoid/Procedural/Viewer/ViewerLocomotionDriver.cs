@@ -1,0 +1,189 @@
+using System;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
+{
+    /// <summary>Scripted movement for the viewer. Each one exercises one part of the gait.</summary>
+    public enum ViewerProgram
+    {
+        /// <summary>WASD relative to the camera, Shift runs, Tab strafes.</summary>
+        Manual = 0,
+        /// <summary>Walks the course end to end and back: ramp, stairs down, stairs up, ramp down.</summary>
+        WalkCourse = 1,
+        RunCourse = 2,
+        /// <summary>Strafes a square facing one way: side, back and diagonal steps.</summary>
+        StrafeBox = 3,
+        /// <summary>Walks and stops, to show starts, stops and the settle steps after them.</summary>
+        StartStop = 4,
+        /// <summary>Stands and turns 90° at a time, to show the correction steps.</summary>
+        TurnInPlace = 5,
+        /// <summary>Walks a circle, to show lean into the turn.</summary>
+        Circle = 6,
+    }
+
+    /// <summary>
+    /// The viewer's stand-in for <c>HumanoidController</c>: moves a lane-relative root with the game's speeds,
+    /// ramp times and turn rates, and reports the Animator parameters the game would publish. Both bodies in the
+    /// viewer follow the same driver, one per lane.
+    /// </summary>
+    [Serializable]
+    public sealed class ViewerLocomotionDriver
+    {
+        /// <summary>Gait units the game uses (TargetMovement magnitude).</summary>
+        public const float WalkGait = 0.3f;
+        public const float RunGait = 1f;
+
+        [Tooltip("HumanoidController._movementSpeed on Human.prefab.")]
+        public float MovementSpeed = 5f;
+        public float PeacefulRunFactor = 0.8f;
+        public float CombatWalkFactor = 0.7f;
+        public float CombatRunFactor = 0.5f;
+        public float AccelerationTime = 0.1f;
+        public float DecelerationTime = 0.08f;
+        [Tooltip("Peaceful turn toward movement, per second (Slerp rate).")]
+        public float FacingTurnRate = 15f;
+        [Tooltip("Strafing turn toward the facing yaw, per second (Slerp rate).")]
+        public float CombatTurnRate = 3.5f;
+        public float TurnVelocityScale = 4f;
+
+        private float _programTime;
+        private int _waypoint;
+        private float _turnTarget;
+
+        /// <summary>Root position relative to the lane origin.</summary>
+        public Vector3 Position { get; set; } = new(0f, 0f, 2f);
+        public float Yaw { get; set; }
+        /// <summary>Eased movement in gait units (walk 0.3, run 1.0), world planar.</summary>
+        public Vector3 TargetMovement { get; private set; }
+        public Vector3 Velocity { get; private set; }
+        public bool Strafing { get; private set; }
+        public float Turn { get; private set; }
+
+        /// <summary>Animator VelX/VelZ, body-local gait units, as <c>PublishLocomotionVelocity</c> sends them.</summary>
+        public Vector2 LocalGait { get; private set; }
+
+        public void ResetProgram()
+        {
+            _programTime = 0f;
+            _waypoint = 0;
+            _turnTarget = Yaw;
+        }
+
+        /// <summary>Advances one frame of <paramref name="program"/>; <paramref name="manualInput"/> is used by Manual only.</summary>
+        public void Tick(ViewerProgram program, Vector2 manualInput, bool run, bool manualStrafe, float manualFacingYaw, float dt)
+        {
+            _programTime += dt;
+            Vector2 input = Vector2.zero;
+            bool strafe = false;
+            float facing = Yaw;
+            bool turnInPlace = false;
+
+            switch (program)
+            {
+                case ViewerProgram.Manual:
+                    input = manualInput;
+                    strafe = manualStrafe;
+                    facing = manualFacingYaw;
+                    break;
+                case ViewerProgram.WalkCourse:
+                case ViewerProgram.RunCourse:
+                    run = program == ViewerProgram.RunCourse;
+                    input = FollowWaypoints(new[] { new Vector2(0f, 2f), new Vector2(0f, 31f) }, 0.6f);
+                    break;
+                case ViewerProgram.StrafeBox:
+                    strafe = true;
+                    facing = 0f;
+                    input = FollowWaypoints(
+                        new[] { new Vector2(-0.8f, 1.5f), new Vector2(0.8f, 1.5f), new Vector2(0.8f, 4.5f), new Vector2(-0.8f, 4.5f), new Vector2(0.8f, 1.5f) },
+                        0.15f);
+                    break;
+                case ViewerProgram.StartStop:
+                {
+                    float cycle = Mathf.Repeat(_programTime, 5.6f);
+                    float direction = Mathf.Repeat(_programTime, 11.2f) < 5.6f ? 1f : -1f;
+                    input = cycle < 2f ? new Vector2(0f, direction) : Vector2.zero;
+                    break;
+                }
+                case ViewerProgram.TurnInPlace:
+                    turnInPlace = true;
+                    if (_programTime > 1.6f)
+                    {
+                        _programTime = 0f;
+                        _turnTarget += 90f;
+                    }
+
+                    facing = _turnTarget;
+                    break;
+                case ViewerProgram.Circle:
+                {
+                    Vector2 centre = new(0f, 4f);
+                    Vector2 offset = new Vector2(Position.x, Position.z) - centre;
+                    Vector2 tangent = new(offset.y, -offset.x);
+                    float radiusError = offset.magnitude - 2.2f;
+                    input = (tangent.normalized - (offset.normalized * Mathf.Clamp(radiusError, -1f, 1f))).normalized;
+                    break;
+                }
+            }
+
+            Move(input, run, strafe, facing, turnInPlace, dt);
+        }
+
+        private Vector2 FollowWaypoints(Vector2[] points, float tolerance)
+        {
+            Vector2 here = new(Position.x, Position.z);
+            Vector2 target = points[_waypoint % points.Length];
+            if (Vector2.Distance(here, target) < tolerance)
+            {
+                _waypoint++;
+                target = points[_waypoint % points.Length];
+            }
+
+            Vector2 toTarget = target - here;
+            return toTarget.sqrMagnitude > 0.0001f ? toTarget.normalized : Vector2.zero;
+        }
+
+        private void Move(Vector2 input, bool run, bool strafe, float facingYaw, bool turnInPlace, float dt)
+        {
+            Strafing = strafe;
+            float gait = input.sqrMagnitude > 0.0001f ? (run ? RunGait : WalkGait) : 0f;
+            Vector2 direction = input.sqrMagnitude > 0.0001f ? input.normalized : Vector2.zero;
+            Vector3 newTarget = new Vector3(direction.x, 0f, direction.y) * gait;
+
+            bool slowing = newTarget.sqrMagnitude < TargetMovement.sqrMagnitude;
+            float rampTime = Mathf.Max(0.001f, slowing ? DecelerationTime : AccelerationTime);
+            TargetMovement = Vector3.MoveTowards(TargetMovement, newTarget, RunGait / rampTime * dt);
+
+            float factor = strafe ? (run ? CombatRunFactor : CombatWalkFactor) : (run ? PeacefulRunFactor : 1f);
+            Velocity = TargetMovement * (MovementSpeed * factor);
+            Position += Velocity * dt;
+
+            float previousYaw = Yaw;
+            Quaternion current = Quaternion.Euler(0f, Yaw, 0f);
+            if (strafe)
+            {
+                Yaw = Quaternion.Slerp(current, Quaternion.Euler(0f, facingYaw, 0f), dt * CombatTurnRate).eulerAngles.y;
+            }
+            else if (turnInPlace)
+            {
+                Yaw = Quaternion.Slerp(current, Quaternion.Euler(0f, facingYaw, 0f), dt * FacingTurnRate * 0.5f).eulerAngles.y;
+            }
+            else if (TargetMovement.sqrMagnitude > 0.0001f)
+            {
+                Yaw = Quaternion.Slerp(current, Quaternion.LookRotation(TargetMovement), dt * FacingTurnRate).eulerAngles.y;
+            }
+
+            float magnitude = TargetMovement.magnitude;
+            if (magnitude > 0.01f && strafe)
+            {
+                Vector3 local = Quaternion.Inverse(Quaternion.Euler(0f, Yaw, 0f)) * TargetMovement.normalized;
+                LocalGait = new Vector2(local.x, local.z) * magnitude;
+            }
+            else
+            {
+                LocalGait = new Vector2(0f, magnitude > 0.01f ? magnitude : 0f);
+            }
+
+            Turn = Mathf.Clamp(Mathf.DeltaAngle(previousYaw, Yaw) / Mathf.Max(0.01f, TurnVelocityScale), -1f, 1f);
+        }
+    }
+}
