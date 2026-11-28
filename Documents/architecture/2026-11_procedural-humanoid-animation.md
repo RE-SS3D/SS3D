@@ -2,7 +2,7 @@
 > Touches systems: entities, core-subsystems (the `StandaloneSceneMarker` opt-out)
 > Status: in-progress
 
-**Progress:** Decisions 1–4 settled with the owner on 2026-11-24. Phase 1 (viewer and procedural locomotion) was built on 2026-11-25. The owner's first look check found it stiff, with the legs flickering and twisting in the walk course's turnaround; a second pass the same day added secondary motion and fixed the turnaround, a third gave walking and running their own posture, a fourth took the arms off the body's sides, and a fifth loosened the hands and brought the running forearms across the body. The owner accepted the look the same day, and Phase 1 closed after a check of every viewer program fixed strafing (findings below). Phase 2 (stances and aim) started the same day with decisions 9–13: stances, aim, combat strafing, held weapons with authored grips and the debug panel are built and pass their tests (findings below). The owner's first look found the baton and M4 grips off and the positioning gizmos and controls unclear; grips now start from the twin's animation (decision 14) and the positioning tools were reworked. The second look found the baton still clearly off: the armed stances themselves did not match the game's clips, so they are now captured from the twin too. The owner accepted that, and Phase 2 closed the same day after a close-out pass: walking and running poses for every direction, the pistol from the twin, every item's grip, left-handed holds mirrored, and a check of every program in every stance (findings below). Phase 3 (actions) was planned with the owner on 2026-11-26 (decisions 15–22). Its first group, the melee swings, was built on 2026-11-27 and waits for the owner's look; the throws followed the same day, and the interactions, recoil and the rifle reload on 2026-11-28 (findings below).
+**Progress:** Decisions 1–4 settled with the owner on 2026-11-24. Phase 1 (viewer and procedural locomotion) was built on 2026-11-25. The owner's first look check found it stiff, with the legs flickering and twisting in the walk course's turnaround; a second pass the same day added secondary motion and fixed the turnaround, a third gave walking and running their own posture, a fourth took the arms off the body's sides, and a fifth loosened the hands and brought the running forearms across the body. The owner accepted the look the same day, and Phase 1 closed after a check of every viewer program fixed strafing (findings below). Phase 2 (stances and aim) started the same day with decisions 9–13: stances, aim, combat strafing, held weapons with authored grips and the debug panel are built and pass their tests (findings below). The owner's first look found the baton and M4 grips off and the positioning gizmos and controls unclear; grips now start from the twin's animation (decision 14) and the positioning tools were reworked. The second look found the baton still clearly off: the armed stances themselves did not match the game's clips, so they are now captured from the twin too. The owner accepted that, and Phase 2 closed the same day after a close-out pass: walking and running poses for every direction, the pistol from the twin, every item's grip, left-handed holds mirrored, and a check of every program in every stance (findings below). Phase 3 (actions) was planned with the owner on 2026-11-26 (decisions 15–22). Its first group, the melee swings, was built on 2026-11-27 and waits for the owner's look; the throws followed the same day, and the interactions, recoil and the rifle reload, and the hit reactions on 2026-11-28 (findings below). Every Phase 3 group is now built; the phase waits for the owner's look.
 
 # Procedural humanoid animation (Nov 2026)
 
@@ -163,7 +163,7 @@ Plan:
   - A gun's off-hand item (pistol with the off hand busy) uses the game's placement, not a grip; the viewer's twin doesn't play the game's Off Hand layers, so it still cups the pistol with that hand.
   - The game's Animator: the Hold Weapon state keeps the last stance's off arm (above), and its mirrored left-handed baton and rifle look wrong. Both are outside this effort (Out of scope).
 
-### Phase 3 — actions (in progress)
+### Phase 3 — actions (built, waiting for the owner's look)
 
 Decisions settled with the owner on 2026-11-26. The timing tables stay the gameplay source of truth: a hit resolves when the windup ends ([combat.md](../design/combat.md) §2), and stagger follows §5.
 
@@ -307,6 +307,48 @@ Plan:
 - **Tests:** `ProceduralActionTests` (now 26 cases) adds the captured reload, timed by `RifleReloadClipTiming` with the controller's blend times, and the pistol kick against `EvaluateShotKick`'s peak and length. `SecondOrderDynamicsTests` (now 12) adds three on `SpringKick`: the peak where its shape puts it, then settling; the same motion at 20, 60 and 144 fps; and kicks adding up.
 - **Not covered yet:** a left-handed rifle reload (the game requires the M4 in the right hand, and poses the magazine on the left hand only); shots and reloads while running; a shot during a throw or reach (the game cannot fire then).
 
+**Hit reactions (built 2026-11-28):**
+
+- **Code:**
+  - **State:** `ProceduralCombatState.FlinchSequence` changes once per hit, as the game's Flinch trigger does. `FlinchStrength` is 0–3 (`HitReaction.FlinchStrength`), and `Staggered` is the game's Staggered state. `HitDirection` is the way the hit travels; the game sends none yet, so without it a hit comes from the front.
+  - **Flinch:** `ProceduralHumanoidAnimator.Reactions.cs` kicks a torso spring away from the hit, 5–24° by strength (`FlinchMinDegrees`, `FlinchMaxDegrees`; `FlinchSpring` 1.4 Hz, damping 0.5, peaking at 137 ms). The spine and chest share the tip (`FlinchSpineShare`). The head and upper arms follow through a slower spring (`FlinchTrailSpring`, `FlinchHeadTrail`, `FlinchArmTrail`): they lag, then swing past and settle. The support hand stays on a two-handed item, as with recoil. A flinch never touches the action.
+  - **Stagger:** a hit that arrives with `Staggered` (or `Staggered` on its own) tips the torso 30° (`StaggerDegrees`). It cuts the action off over 0.1 s (`StaggerCutSeconds`) and lets go of a held loop. No action starts until the stagger ends; the game's capabilities take the hands away.
+  - **Stumble:** `GaitGenerator.Stumble` steps one foot 30 cm along the hit (`StumbleDistance`). The foot in the air takes it, landing the push away from where it was going to land. With both feet down, the foot on the side the push goes toward steps, so the legs do not cross (decision 20's "the hit side's", read that way; see Open questions). The step keeps its landing however the body moves.
+  - **After the stumble:** standing, the correction step brings the foot back under the body. Walking, the stumble keeps the rest of the swing's time, and the stride runs faster while it is in the air by as much as the step went back against the walk. The other foot may then lift late in its turn.
+  - **Frame order:** the reactions run last, after the recoil. The body's position never moves.
+  - **Viewer:** `ProceduralAnimationViewer.Hits.cs` adds the Hits part of the Actions section. J flinches at the chosen strength (Twitch, Light, Hard, Heavy); K staggers for the server's time (0.55–0.85 s, a slider). The hit can come from the front, left, right or back.
+  - **Twin:** the viewer plays the twin's Flinch trigger and Additive layer as `AnimationOrchestrator` does (`AdditiveLayerWeight`).
+  - **While staggered:** neither body runs, swings, throws, interacts, fires or reloads.
+  - **Report:** the viewer reports how far each body's chest and head moved after a hit, and when.
+- **The game's flinch is two clips, not a jolt:** every Flinch trigger takes the Base Layer to a whole-body hit clip, picked by stance: Getting Hit in Peaceful (4.6 s, leaving at 3.2 s), Standing React Large Gut in Melee (1.6 s, leaving at 1.1 s), Hit Reaction in Ranged (0.43 s). It also lays the gut clip over the upper body on the Additive layer, at 0.3–0.75 by strength for 0.45 s, held at 0.75 while staggered. Peaceful's and Melee's clips double the body forward whichever way the hit came; the procedural body is pushed away from the hit.
+- **Size and timing** (standing, a hit from the front; the head's largest move in root space, and when):
+
+| Hit | Procedural head | Twin head |
+  |---|---|---|
+  | Peaceful, strength 0 | 2.4 cm at 119 ms | 7.6 cm at 449 ms |
+  | Peaceful, strength 1 | 5.6 cm at 137 ms | 10.8 cm at 448 ms |
+  | Peaceful, strength 2 | 8.5 cm at 142 ms | 14.7 cm at 436 ms |
+  | Peaceful, strength 3 | 11.4 cm at 134 ms | 17.9 cm at 449 ms |
+  | Peaceful, stagger | 14.2 cm at 141 ms | 19.9 cm at 611 ms |
+  | Melee, strength 3 | 11.4 cm at 141 ms | 25.1 cm at 441 ms |
+  | Melee, stagger | 14.2 cm at 131 ms | 37.9 cm at 489 ms |
+  | Rifle, strength 3 | 11.2 cm at 145 ms | 17.2 cm at 441 ms |
+  | Rifle, stagger | 13.8 cm at 139 ms | 19.4 cm at 646 ms |
+
+  The procedural jolt is quicker and smaller than the twin's clips, and its chest is back within 2 cm by 0.2–0.26 s. The flinch sizes were set by eye on a contact sheet (the head trails, then whips through); the twin's clips run 0.3–3.2 s.
+
+- **Stumble:** standing, the stepping foot lands exactly 30 cm along the push, and one more step brings it back under the body, with knees at most 5 m/s. Hit from the front, the right foot steps back; from the left, the right foot steps right; from the right, the left foot steps left.
+- **Cut:** a stagger 0.2 s into a swing, a reload or a throw takes the action's weight to zero 108–113 ms later. A new action sent during the stagger does not start, and a flinch mid-swing leaves the swing playing.
+- **Feet:**
+  - **Strafing the box** with a hard flinch and a stagger every 3 s: planted-foot misses over 3 cm are 2.0–3.0% (plain strafing 0.9–1.7%), with no knee over 10 m/s. The worst misses (23–37 cm) last a few frames just after a stagger.
+  - **Walking the course at full speed** with the same hits: misses are 1.7–10.2% (plain walking 0.6–7.7%), with worst misses of 23–52 cm 0.4–0.6 s after some staggers. In one run three frames had a knee at 16–17 m/s, on the stairs.
+  - **Why:** the body keeps walking forward at full speed through a backward stumble, since the server never slows a staggered body, so a planted foot is sometimes left reaching behind.
+  - **How it got there:** before the quick stride and the late lift this was 13–18%, with emergency hops.
+- **Tests:**
+  - **`GaitGeneratorTests`** (now 33 cases) adds three. A standing stumble steps the push-side foot along the push and back. A walking stumble is taken by the foot in the air and the walk carries on, a foot always down. A stumble without a push does nothing.
+  - **`ProceduralActionTests`** (now 29) adds three: the flinch grows with strength and the stagger jolts hardest, a hit without a direction pushes backward, and the flinch spring peaks at the flinch and settles.
+- **Not covered yet:** hits while running (a staggered body cannot run; a flinch while running is untested); a stagger on stairs; hits while kneeling (a stagger lets go of the loop).
+
 ### Later phases (planned, not grilled)
 
 - **Phase 4 — floor states:** Downed crawl and falls, including the knockdown fall and its get-up (decision 15); get-up from the ragdoll; sitting; injured movement (limp, injured arms, the injured wave).
@@ -323,5 +365,7 @@ Plan:
 - Whether the server needs the procedural pose (hit detection on bone colliders) or only clients do. To check before Phase 5.
 - The swings' strike frames: at the strike mark the baton is out to the side or behind the head, nowhere near the target (melee findings, Phase 3). Either the procedural swing gets its own contact mark where the baton actually passes in front, still landing on the server's hit time, or the clips or `MeleeSwingAnimation`'s strike frames change in the game.
 - Throws from a combat stance go out to the side (throw findings, Phase 3): the clip rides on the fighting stance's turned hips, so in Melee the hand lets go 0.65 m to the right and only 0.11 m ahead, 56–74 cm from where the game launches the item, and the game's twist does not help because the body already faces the target. The procedural twist could measure from the hips' facing instead of the root's, so a throw goes at its target from any stance (a deviation from the twin), or the game's twist could change the same way. The owner deferred this on 2026-11-28.
+- The stagger's stumbling foot when both feet are down: decision 20 says "the hit side's". The procedural body steps with the foot on the side the push goes toward (a hit from the left pushes right, and the right foot steps), so the legs never cross; the foot on the side the hit came from would have to cross over. Which the owner meant (hit reaction findings, Phase 3).
+- The flinch's look: the game's flinch clips double the body forward whichever way the hit came, for up to 3.2 s in Peaceful, while the procedural flinch pushes the torso away from the hit for about a second (decision 20). The flinch sizes (5–24°, a stagger 30°) were set by eye against the twin and are for the owner's look.
 - The standing Peaceful idle: the twin's idle clip turns the hips 7.2° to the left of the procedural body's, which moves every upper-body action 3–8 cm in root space (throw, melee and interaction findings) and puts the right-handed locker reaches past the reach's 30 cm limit. Whether the procedural Peaceful stance should take the clip's turn.
 - The art index (`Documents/art-asset-index.*`) predates this import and about 125 other in-game assets since 2026-11-14, among them uncommitted UI icons. It was not regenerated here, so `HumanStancesDef.fbx` still shows as available for import.

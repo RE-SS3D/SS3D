@@ -240,6 +240,31 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             + "the recoil; the support hand stays on the rifle).")]
         public float RifleKickHandsBack = 0.015f;
 
+        [Header("Hit reactions")]
+        [Tooltip("The flinch's spring (Response unused): a hit kicks it once, sized so the torso tips the amounts below at its peak, "
+            + "then it rebounds a little and settles.")]
+        public SpringShape FlinchSpring = new(1.4f, 0.5f, 0f);
+        [Tooltip("How far the weakest flinch (strength 0, a pistol round) tips the torso away from the hit at its peak, degrees.")]
+        public float FlinchMinDegrees = 5f;
+        [Tooltip("How far the strongest flinch (strength 3, just short of a stagger) tips the torso at its peak, degrees.")]
+        public float FlinchMaxDegrees = 24f;
+        [Tooltip("How far a stagger tips the torso at its peak, degrees.")]
+        public float StaggerDegrees = 30f;
+        [Range(0f, 1f)]
+        [Tooltip("Share of the torso's tip on the spine; the chest takes the rest.")]
+        public float FlinchSpineShare = 0.4f;
+        [Tooltip("The head and arms follow the torso's jolt through this spring (Response unused): they lag behind it, then "
+            + "swing past and settle.")]
+        public SpringShape FlinchTrailSpring = new(1.2f, 0.45f, 0f);
+        [Tooltip("How much of that lag the head shows (1: it keeps its place in the world as the torso moves under it, at first).")]
+        public float FlinchHeadTrail = 0.5f;
+        [Tooltip("How much of that lag the upper arms show.")]
+        public float FlinchArmTrail = 0.5f;
+        [Tooltip("A stagger's stumble step goes this far along the hit, metres.")]
+        public float StumbleDistance = 0.3f;
+        [Tooltip("A stagger cuts the action playing off over this long, seconds.")]
+        public float StaggerCutSeconds = 0.1f;
+
         [Header("Standing")]
         [Tooltip("Breaths per second; the chest lifts and the shoulders rise a little on each.")]
         public float BreathRate = 0.22f;

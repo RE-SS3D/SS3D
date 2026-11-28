@@ -65,7 +65,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public HumanoidActionLibrary ActionLibrary => _actionLibrary;
 
         /// <summary>Swings play in the Melee stance, with the held weapon or the fists.</summary>
-        public bool CanSwing => _stance == ViewerStance.Melee && _proceduralAnimator != null && !CapturingActions && !FullBodyInteractionPlaying;
+        public bool CanSwing => _stance == ViewerStance.Melee && _proceduralAnimator != null && !CapturingActions && !FullBodyInteractionPlaying
+            && !Staggered;
 
         public bool CapturingActions => _actionCapture != null;
 
@@ -212,6 +213,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             state.ActionTarget = throwing ? _throwTargetLane + LaneOffset(ProceduralLaneX) : ZonePoint(_zonesProcedural);
             state.StrikePoint = _proceduralStrikePoint;
             state.ShotSequence = _shotSequence;
+            DriveProceduralHits(ref state);
             DriveProceduralInteractions(ref state);
         }
 
@@ -1044,6 +1046,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             GUILayout.Label("Guns", SmallLabel());
             DrawGuns();
+
+            GUILayout.Label("Hits", SmallLabel());
+            DrawHits();
 
             string action = _proceduralAnimator.ActionName;
             if (action != null)

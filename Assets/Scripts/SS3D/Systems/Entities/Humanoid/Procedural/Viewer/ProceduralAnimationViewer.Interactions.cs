@@ -59,7 +59,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private string _contactTwin;
 
         /// <summary>Interactions play unless the viewer is capturing.</summary>
-        public bool CanInteract => _proceduralAnimator != null && _proceduralAnimator.Rig != null && !CapturingActions;
+        public bool CanInteract => _proceduralAnimator != null && _proceduralAnimator.Rig != null && !CapturingActions && !Staggered;
 
         /// <summary>A floor bend or a held loop holds the whole body: nothing else plays over it.</summary>
         public bool FullBodyInteractionPlaying => _kneeling || _workingAtWall || Time.time < _interactFullBodyUntil;

@@ -65,7 +65,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private string _releaseTwin;
 
         /// <summary>Throws play in every stance: the held item, or <see cref="_throwable"/> from an empty hand.</summary>
-        public bool CanThrow => _proceduralAnimator != null && _proceduralAnimator.Rig != null && !CapturingActions && !FullBodyInteractionPlaying;
+        public bool CanThrow => _proceduralAnimator != null && _proceduralAnimator.Rig != null && !CapturingActions && !FullBodyInteractionPlaying
+            && !Staggered;
 
         /// <summary>What a throw throws now: the held item, else the viewer's throwable.</summary>
         public GameObject ThrownItemPrefab => Weapon != null ? Weapon : _throwable;

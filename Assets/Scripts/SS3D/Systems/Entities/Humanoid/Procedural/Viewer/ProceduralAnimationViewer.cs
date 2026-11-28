@@ -40,7 +40,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// <remarks>
     /// Keys: H debug panel; 1–8 programs (Manual, Walk course, Run course, Strafe box, Start/stop, Turn in place,
     /// Circle, Aim sweep); C stance; V aim mode; Q swing (Melee), T throw, E pick up, X fire (held, at the gun's rate), Z reload
-    /// (Rifle); WASD move (Manual), Shift run, Tab strafe; Space pause, period steps a paused frame, [ and ] time scale; G debug
+    /// (Rifle), J flinch, K stagger; WASD move (Manual), Shift run, Tab strafe; Space pause, period steps a paused frame, [ and ] time scale; G debug
     /// lines; F focus (both, procedural, twin); R restart; right mouse orbits, wheel zooms.
     /// </remarks>
     [DefaultExecutionOrder(100)]
@@ -220,7 +220,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             UpdateAim(dt);
             if (dt > 0f)
             {
-                _driver.Tick(_program, ReadManualInput(), _run || IsShiftHeld(), _manualStrafe, _manualStrafeYaw, CombatFacingYaw(), dt);
+                // A staggered body cannot run (the game's capabilities).
+                _driver.Tick(_program, ReadManualInput(), (_run || IsShiftHeld()) && !Staggered, _manualStrafe, _manualStrafeYaw, CombatFacingYaw(), dt);
                 SnapToGround();
             }
 
@@ -517,6 +518,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             SetTwinInt(Animations.Humanoid.ArmHold, combat && Weapon != null ? (int)ArmHoldPose.Weapon : (int)ArmHoldPose.Default);
             SetTwinBool(Animations.Humanoid.MirrorUpperBody, _weaponInLeftHand);
             DriveTwinInteractions();
+            DriveTwinHits(dt);
 
             _twinPistol = Mathf.MoveTowards(_twinPistol, pistol ? 1f : 0f, dt / PistolStanceAnimation.BlendSeconds);
             SetTwinFloat(Animations.Humanoid.PistolHold, _twinPistol);
@@ -638,6 +640,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (keyboard.zKey.wasPressedThisFrame)
             {
                 Reload();
+            }
+
+            if (keyboard.jKey.wasPressedThisFrame)
+            {
+                Flinch();
+            }
+
+            if (keyboard.kKey.wasPressedThisFrame)
+            {
+                Stagger();
             }
 
             if (keyboard.tabKey.wasPressedThisFrame)

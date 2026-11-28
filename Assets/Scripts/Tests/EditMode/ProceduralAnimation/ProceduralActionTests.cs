@@ -425,7 +425,7 @@ namespace EditorTests
         {
             ProceduralBodySettings body = new();
             SpringKick kick = default;
-            kick.Kick(ProceduralHumanoidAnimator.ShotKickSpeed(body.ShotKick));
+            kick.Kick(ProceduralHumanoidAnimator.KickSpeed(body.ShotKick));
             float peak = 0f;
             float peakTime = 0f;
             float lastOverTenth = 0f;
@@ -451,6 +451,54 @@ namespace EditorTests
             Assert.That(lastOverTenth, Is.LessThan(PistolStanceAnimation.ShotKickTotalSeconds));
             float gameOverTenth = PistolStanceAnimation.ShotKickRiseSeconds + (PistolStanceAnimation.ShotKickDecaySeconds * Mathf.Log(PistolStanceAnimation.ShotKickDegrees / 0.1f));
             Assert.That(lastOverTenth, Is.EqualTo(gameOverTenth).Within(0.03f), "Settles about when the game's kick does.");
+        }
+
+        [Test]
+        public void Flinch_GrowsWithStrength_AndAStaggerJoltsHardest()
+        {
+            ProceduralBodySettings body = new();
+            float previous = 0f;
+            for (int strength = 0; strength <= 3; strength++)
+            {
+                float degrees = ProceduralHumanoidAnimator.FlinchDegrees(strength, body);
+                Assert.That(degrees, Is.GreaterThan(previous), $"Strength {strength} jolts harder than the one below.");
+                previous = degrees;
+            }
+
+            Assert.That(ProceduralHumanoidAnimator.FlinchDegrees(0, body), Is.EqualTo(body.FlinchMinDegrees));
+            Assert.That(ProceduralHumanoidAnimator.FlinchDegrees(3, body), Is.EqualTo(body.FlinchMaxDegrees));
+            Assert.That(body.StaggerDegrees, Is.GreaterThan(body.FlinchMaxDegrees));
+            Assert.That(body.StumbleDistance, Is.LessThanOrEqualTo(0.3f), "Decision 20: a stumble step of at most 30 cm.");
+        }
+
+        [Test]
+        public void HitWithoutADirection_PushesTheBodyBackward()
+        {
+            Vector3 facing = new(1f, 0f, 1f);
+            Vector3 push = ProceduralHumanoidAnimator.PushDirection(false, Vector3.zero, facing);
+            Assert.That(Vector3.Distance(push, -facing.normalized), Is.LessThan(1e-5f), "The game sends no direction yet: from the front.");
+
+            push = ProceduralHumanoidAnimator.PushDirection(true, new Vector3(0f, -3f, 2f), facing);
+            Assert.That(Vector3.Distance(push, Vector3.forward), Is.LessThan(1e-5f), "Along the hit, flat.");
+        }
+
+        [Test]
+        public void FlinchSpring_PeaksAtTheFlinch_ThenSettles()
+        {
+            ProceduralBodySettings body = new();
+            SpringKick kick = default;
+            float degrees = ProceduralHumanoidAnimator.FlinchDegrees(3, body);
+            kick.Kick(degrees * ProceduralHumanoidAnimator.KickSpeed(body.FlinchSpring));
+            float peak = 0f;
+            float last = 0f;
+            for (float t = 0f; t < 1.5f; t += 1f / 60f)
+            {
+                last = kick.Step(1f / 60f, body.FlinchSpring);
+                peak = Mathf.Max(peak, last);
+            }
+
+            Assert.That(peak, Is.EqualTo(degrees).Within(0.05f));
+            Assert.That(Mathf.Abs(last), Is.LessThan(0.5f), "A flinch is over within a second and a half.");
         }
 
         [Test]

@@ -35,8 +35,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ? _actionTime / _action.Source.Length
             : -1f;
 
-        /// <summary>The kick a shot gives the spring: a lone shot's value peaks at exactly 1.</summary>
-        public static float ShotKickSpeed(SpringShape shape)
+        /// <summary>The kick that makes a spring at rest peak at exactly 1 (a lone shot's, a hit's).</summary>
+        public static float KickSpeed(SpringShape shape)
         {
             float peak = SpringKick.PeakPerSpeed(shape);
             return peak > 0f ? 1f / peak : 0f;
@@ -58,7 +58,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _shotSequence = _combat.ShotSequence;
                 if (HoldsGun)
                 {
-                    _shotKick.Kick(ShotKickSpeed(_body.ShotKick));
+                    _shotKick.Kick(KickSpeed(_body.ShotKick));
                 }
             }
 
@@ -70,13 +70,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             bool left = _combat.WeaponInLeftHand;
             TwoBoneChain gunArm = left ? _rig.ArmLeft : _rig.ArmRight;
-            TwoBoneChain support = left ? _rig.ArmRight : _rig.ArmLeft;
             float side = left ? -1f : 1f;
-            // The support hand holds a rifle, and a pistol unless that hand holds something else.
-            bool supporting = !_combat.PistolHold || !_combat.OffHandBusy;
             Transform gunHand = gunArm.End;
-            Vector3 supportOffset = Quaternion.Inverse(gunHand.rotation) * (support.End.position - gunHand.position);
-            Quaternion supportTurn = Quaternion.Inverse(gunHand.rotation) * support.End.rotation;
+            bool supporting = TryHoldSupportGrip(out SupportGrip grip);
 
             if (_combat.PistolHold)
             {
@@ -96,8 +92,51 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             if (supporting)
             {
-                support.Solve(gunHand.position + (gunHand.rotation * supportOffset), ElbowPole(-side));
-                support.End.rotation = gunHand.rotation * supportTurn;
+                RestoreSupportGrip(grip);
+            }
+        }
+
+        /// <summary>
+        /// The other hand holds the held item too: a rifle, a pistol unless that hand holds something else, or any item with a
+        /// secondary grip. Notes where it holds it, relative to the holding hand, to put it back there after that hand moves.
+        /// </summary>
+        private bool TryHoldSupportGrip(out SupportGrip grip)
+        {
+            bool left = _combat.WeaponInLeftHand;
+            TwoBoneChain holding = left ? _rig.ArmLeft : _rig.ArmRight;
+            TwoBoneChain support = left ? _rig.ArmRight : _rig.ArmLeft;
+            bool supporting = _combat.SecondaryGrip != null || (HoldsGun && (!_combat.PistolHold || !_combat.OffHandBusy));
+            grip = supporting
+                ? new SupportGrip(holding, support, left ? 1f : -1f,
+                    Quaternion.Inverse(holding.End.rotation) * (support.End.position - holding.End.position),
+                    Quaternion.Inverse(holding.End.rotation) * support.End.rotation)
+                : default;
+            return supporting;
+        }
+
+        /// <summary>Puts the support hand back where it held the item, on the holding hand as it is now.</summary>
+        private void RestoreSupportGrip(in SupportGrip grip)
+        {
+            Transform hand = grip.Holding.End;
+            grip.Support.Solve(hand.position + (hand.rotation * grip.Offset), ElbowPole(grip.SupportSide));
+            grip.Support.End.rotation = hand.rotation * grip.Turn;
+        }
+
+        private readonly struct SupportGrip
+        {
+            public readonly TwoBoneChain Holding;
+            public readonly TwoBoneChain Support;
+            public readonly float SupportSide;
+            public readonly Vector3 Offset;
+            public readonly Quaternion Turn;
+
+            public SupportGrip(TwoBoneChain holding, TwoBoneChain support, float supportSide, Vector3 offset, Quaternion turn)
+            {
+                Holding = holding;
+                Support = support;
+                SupportSide = supportSide;
+                Offset = offset;
+                Turn = turn;
             }
         }
     }

@@ -333,5 +333,67 @@ namespace EditorTests
             Vector3 rightLocal = sim.Gait.Right.PlantPoint - sim.Position;
             Assert.That(rightLocal.x - leftLocal.x, Is.GreaterThan(sim.Gait.Settings.MinFootGap));
         }
+
+        [TestCase(1f, 0f, 1f)]
+        [TestCase(-1f, 0f, -1f)]
+        [TestCase(0f, -1f, 1f)]
+        public void StandingStumble_StepsTheFootOnThePushSide_AlongThePush_ThenBack(float pushX, float pushZ, float expectedSide)
+        {
+            Simulation sim = new();
+            sim.Run(Vector3.zero, 0f, 0.5f);
+            Vector3 push = new Vector3(pushX, 0f, pushZ).normalized * 0.3f;
+
+            FootState foot = sim.Gait.Stumble(push, sim.Position, sim.Yaw, FlatFloor);
+
+            Assert.IsNotNull(foot);
+            Assert.AreEqual(expectedSide, foot.Side, "With both feet down, the foot on the side the push goes toward steps (a straight push: the right).");
+            Vector3 start = foot.PlantPoint;
+            Assert.IsTrue(foot.IsStumbling);
+            sim.Run(Vector3.zero, 0f, sim.Gait.Settings.StumbleStepDuration + Dt);
+            Assert.IsFalse(foot.IsSwinging, "The stumble step has landed.");
+            Assert.That(Vector3.Distance(foot.PlantPoint, start + push), Is.LessThan(0.001f), "It lands the push away from where it stood.");
+
+            sim.Run(Vector3.zero, 0f, 1.5f);
+            Vector3 rest = sim.Gait.IdleRestSpot(foot, sim.Position, sim.Yaw);
+            Assert.That(Vector3.Distance(foot.PlantPoint, rest), Is.LessThan(sim.Gait.Settings.IdleStepDistance),
+                "Standing, the next step brings the foot back under the body.");
+        }
+
+        [Test]
+        public void WalkingStumble_IsTakenByTheFootInTheAir_AndTheWalkCarriesOn()
+        {
+            Simulation sim = new();
+            float speed = sim.Gait.Settings.WalkSpeed;
+            Vector3 velocity = new(0f, 0f, speed);
+            sim.Run(velocity, 0f, 2f);
+            while (sim.Gait.Left.IsSwinging == sim.Gait.Right.IsSwinging)
+            {
+                sim.Run(velocity, 0f, Dt);
+            }
+
+            FootState inAir = sim.Gait.Left.IsSwinging ? sim.Gait.Left : sim.Gait.Right;
+            Vector3 landing = inAir.TargetPoint;
+            Vector3 push = new(0.3f, 0f, 0f);
+
+            FootState foot = sim.Gait.Stumble(push, sim.Position, sim.Yaw, FlatFloor);
+
+            Assert.AreSame(inAir, foot, "The foot already in the air stumbles.");
+            int lifts = sim.LiftSides.Count;
+            sim.Run(velocity, 0f, sim.Gait.Settings.StumbleStepDuration + Dt);
+            Assert.IsFalse(foot.IsSwinging);
+            Assert.That(Vector3.Distance(foot.PlantPoint, landing + push), Is.LessThan(0.15f),
+                "It lands about the push away from where it was going to land (kept off the other foot).");
+            sim.Run(velocity, 0f, 3f);
+            Assert.That(sim.LiftSides.Count - lifts, Is.GreaterThan(5), "The walk carries on.");
+            Assert.IsFalse(sim.SawNoFootDownWhileWalking, "Walking still keeps a foot down.");
+        }
+
+        [Test]
+        public void Stumble_WithoutAPush_DoesNothing()
+        {
+            Simulation sim = new();
+            Assert.IsNull(sim.Gait.Stumble(Vector3.zero, sim.Position, sim.Yaw, FlatFloor));
+            Assert.IsFalse(sim.Gait.Left.IsSwinging || sim.Gait.Right.IsSwinging);
+        }
     }
 }

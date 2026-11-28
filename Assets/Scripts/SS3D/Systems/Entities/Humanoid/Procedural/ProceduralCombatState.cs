@@ -41,6 +41,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// (in <see cref="HumanoidCombatMode.Ranged"/> with a gun).
         /// </summary>
         public int ShotSequence;
+        /// <summary>
+        /// Changes for every hit reaction, as the game's Flinch trigger does (a stagger sends one too): each change jolts the
+        /// body once, by <see cref="FlinchStrength"/>, or as a stagger when <see cref="Staggered"/> is set with it.
+        /// </summary>
+        public int FlinchSequence;
+        /// <summary>The hit's flinch strength, 0 to 3 (the game's <c>HitReaction.FlinchStrength</c>; a stagger sends 3).</summary>
+        public byte FlinchStrength;
+        /// <summary>
+        /// The body is staggered (the game's <c>BodyState.Staggered</c>, for the server's stagger time): it stumbles one step
+        /// when this starts, the action playing is cut off, and no action or held loop starts until it ends.
+        /// </summary>
+        public bool Staggered;
+        /// <summary>The hit has a direction (the game does not send one yet, Phase 5); without it a hit comes from the front.</summary>
+        public bool HasHitDirection;
+        /// <summary>Which way the hit travels, world space: it pushes the body this way.</summary>
+        public Vector3 HitDirection;
         /// <summary>A swing's windup, seconds (the weapon's, scaled by exertion; 0 plays at natural speed).</summary>
         public float ActionWindup;
         /// <summary>

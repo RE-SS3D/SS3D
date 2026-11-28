@@ -46,6 +46,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Vector3 _strikeTipRoot;
         private bool _hasStrikeTip;
         private bool _actionMovedOut;
+        // A stagger cut the action off: it blends out quickly.
+        private bool _actionCutOff;
         private Vector3 _reachHandRoot;
         private bool _hasReachHand;
         // A standing reach's contact pose on the torso: the spine's and chest's local turns there and the hand off the chest
@@ -210,7 +212,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             else if (_combat.ActionSequence != _actionSequence)
             {
                 _actionSequence = _combat.ActionSequence;
-                StartAction();
+                // A staggered body has no hands (the game's capabilities): nothing starts until the stagger ends.
+                if (!_combat.Staggered)
+                {
+                    StartAction();
+                }
             }
 
             bool swinging = false;
@@ -244,6 +250,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     blendOut = Mathf.Min(blendOut, _body.WholeBodyMoveExitSeconds);
                 }
 
+                if (_actionCutOff)
+                {
+                    leaving = true;
+                    blendOut = Mathf.Min(blendOut, _body.StaggerCutSeconds);
+                }
+
                 if (leaving)
                 {
                     _actionWeight = Mathf.MoveTowards(_actionWeight, 0f, dt / Mathf.Max(0.001f, blendOut));
@@ -266,7 +278,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private void UpdateLoop(float dt)
         {
-            string wanted = _combat.Kneeling ? LoopStateName(InteractionAnimation.Kneel)
+            // The game holds a loop only while the body is on its feet in Locomotion, so a stagger lets go of it.
+            string wanted = _combat.Staggered ? null
+                : _combat.Kneeling ? LoopStateName(InteractionAnimation.Kneel)
                 : _combat.WorkingAtWall ? LoopStateName(InteractionAnimation.WallWork)
                 : null;
             HumanoidAction source = null;
@@ -344,6 +358,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actionWeight = 1f;
             _actionTime = 0f;
             _actionMovedOut = false;
+            _actionCutOff = false;
             // Only a swing's windup stretches (to the weapon's); a throw plays at clip speed, as the game's do.
             bool swing = _actionKind == ProceduralAction.Swing;
             _actionWindupRate = swing && prepared.HasMark ? ActionClock.WindupRate(prepared.Mark, _combat.ActionWindup) : 1f;

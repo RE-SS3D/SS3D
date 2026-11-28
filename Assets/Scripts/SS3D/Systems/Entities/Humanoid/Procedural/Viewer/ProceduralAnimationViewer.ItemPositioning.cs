@@ -432,6 +432,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             TrackThrows();
             TrackContacts();
             TrackGuns();
+            TrackHits();
             if (!_itemPositioning || _heldItemRoot == null || _heldPose == null || _proceduralAnimator == null || _proceduralAnimator.Rig == null)
             {
                 return;

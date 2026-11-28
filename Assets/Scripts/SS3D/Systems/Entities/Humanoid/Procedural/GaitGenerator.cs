@@ -65,6 +65,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("Moving, a planted foot further than this from its hip (a turnaround, a sudden change of direction) steps at once "
             + "instead of waiting for its turn in the stride, metres.")]
         public float CatchUpDistance = 0.66f;
+        [Tooltip("A stumble step (a stagger's forced step) takes this long, seconds, and lifts the foot this high, metres.")]
+        public float StumbleStepDuration = 0.25f;
+        [Tooltip("Moving, a stumble by a foot already in the air keeps the rest of its swing, but takes at least this long, seconds.")]
+        public float StumbleMinDuration = 0.15f;
+        public float StumbleStepHeight = 0.05f;
     }
 
     /// <summary>Per-frame input: where the character root is and how it moves.</summary>
@@ -93,6 +98,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public bool IsSwinging { get; internal set; }
         /// <summary>True for a stride step while moving, false for a standing correction step.</summary>
         public bool IsGaitStep { get; internal set; }
+        /// <summary>The foot is in a stumble step: forced by a stagger, it lands where the push sent it, wherever the body goes.</summary>
+        public bool IsStumbling => IsSwinging && IsStumble;
 
         /// <summary>Floor point under the ankle where the foot is (or will be) planted.</summary>
         public Vector3 PlantPoint { get; internal set; }
@@ -109,6 +116,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal float SwingHeight;
         /// <summary>Sideways offset at the middle of the swing (a crossing foot bows round the other).</summary>
         internal Vector3 SwingBulge;
+        /// <summary>A stumble step: its landing is fixed when it starts.</summary>
+        internal bool IsStumble;
+        /// <summary>How high the foot was when a swing in the air was turned into this one; the lift eases down from it.</summary>
+        internal float SwingLiftFrom;
 
         /// <summary>Where the swing will land (equals the plant while planted).</summary>
         public Vector3 TargetPoint { get; internal set; }
@@ -151,6 +162,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private int _cycle;
         private int _leftLiftCycle = int.MinValue;
         private int _rightLiftCycle = int.MinValue;
+        private Vector3 _planarVelocity;
+        // After a stumble against the way the body walks, the stride runs this much faster for this long.
+        private float _stumbleCadence = 1f;
+        private float _stumbleCadenceLeft;
+        // A stumble kept the other foot down through its turn: it may lift late in its swing window, not only in the first half.
+        private bool _stumbleLateLift;
 
         /// <summary>Standing feet rest <paramref name="idleHalfWidth"/> either side of the root.</summary>
         public GaitGenerator(GaitSettings settings, float idleHalfWidth)
@@ -214,6 +231,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // passes through travelling backward, and cutting a swing short there lands it behind the turned body).
             float turning = Mathf.Clamp01(Mathf.Abs(input.YawRate) / OffAxisTurnRate);
             StrideFrequency = FrequencyForSpeed(Speed) * (1f + (Settings.OffAxisCadence * OffAxis(planar, input.RootYaw) * (1f - turning)));
+            _planarVelocity = planar;
+            if (_stumbleCadenceLeft > 0f)
+            {
+                StrideFrequency *= _stumbleCadence;
+                _stumbleCadenceLeft -= dt;
+            }
             DutyFactor = Mathf.Lerp(Settings.WalkDutyFactor, Settings.RunDutyFactor, RunBlend);
 
             // Hysteresis: a reversal passes through zero speed without dropping out of the gait.
@@ -259,6 +282,88 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             return Mathf.Lerp(Settings.WalkStrideFrequency, Settings.RunStrideFrequency, RunBlend);
+        }
+
+        /// <summary>
+        /// A stumble (a stagger): one quick step along <paramref name="push"/>, flat, its length the step's. The foot in the air
+        /// takes it (the one less far through its swing when both are); with both down, the foot on the side the push goes
+        /// toward, so the legs do not cross. It lands <paramref name="push"/> from where it was going to land (or from where it
+        /// stands), kept on its own side of the other foot, and turns no further. A foot in the air keeps its height and eases
+        /// down. Moving, it keeps the rest of its swing's time, and the stride runs quicker while it is in the air by as much as
+        /// the step went back against the walk, so neither foot is left behind; standing, the correction step brings the foot
+        /// back under the body. Returns the
+        /// stumbling foot, or null for no push.
+        /// </summary>
+        public FootState Stumble(Vector3 push, Vector3 rootPosition, float rootYaw, GroundProbe probe)
+        {
+            push.y = 0f;
+            if (push.sqrMagnitude < 1e-6f)
+            {
+                return null;
+            }
+
+            FootState foot;
+            if (Left.IsSwinging != Right.IsSwinging)
+            {
+                foot = Left.IsSwinging ? Left : Right;
+            }
+            else if (Left.IsSwinging)
+            {
+                foot = Left.SwingProgress <= Right.SwingProgress ? Left : Right;
+            }
+            else
+            {
+                Vector3 right = Quaternion.Euler(0f, rootYaw, 0f) * Vector3.right;
+                foot = Vector3.Dot(push, right) >= 0f ? Right : Left;
+            }
+
+            FootState other = foot == Left ? Right : Left;
+            bool inAir = foot.IsSwinging;
+            Vector3 from = inAir ? foot.Point : foot.PlantPoint;
+            float yaw = inAir ? foot.Yaw : foot.PlantYaw;
+            Vector3 fromNormal = inAir ? foot.Normal : foot.PlantNormal;
+            float lift = inAir ? foot.Lift : 0f;
+            Vector3 point = KeepFeetApart(foot, other, (inAir ? foot.TargetPoint : foot.PlantPoint) + push, rootPosition, rootYaw);
+            Vector3 normal = Vector3.up;
+            if (probe != null && probe(point, out Vector3 ground, out Vector3 groundNormal))
+            {
+                point = ground;
+                normal = groundNormal;
+            }
+            else
+            {
+                point.y = from.y;
+            }
+
+            // Moving, the stride keeps its rhythm: a foot in the air lands about when it was going to (no sooner than the
+            // quickest stumble), so the planted foot still lifts in its turn instead of being left behind the walking body.
+            float duration = Settings.StumbleStepDuration;
+            if (IsMoving && inAir)
+            {
+                duration = Mathf.Clamp(foot.SwingDuration - foot.SwingElapsed, Settings.StumbleMinDuration, Settings.StumbleStepDuration);
+            }
+
+            // A step back against the way the body walks leaves the foot that much further behind the walking body: the
+            // stride catches the time up while the foot is in the air (quick steps, as people take when they stumble).
+            float back = Speed > Settings.MoveThreshold ? Mathf.Max(0f, -Vector3.Dot(push, _planarVelocity / Speed)) : 0f;
+            if (IsMoving && back > 0f)
+            {
+                _stumbleCadence = 1f + (back / Speed / duration);
+                _stumbleCadenceLeft = duration;
+            }
+
+            _stumbleLateLift = IsMoving;
+
+            BeginSwing(foot, false, duration, Settings.StumbleStepHeight);
+            foot.SwingFromPoint = from;
+            foot.SwingFromYaw = yaw;
+            foot.SwingFromNormal = fromNormal;
+            foot.SwingLiftFrom = lift;
+            foot.IsStumble = true;
+            foot.TargetPoint = point;
+            foot.TargetYaw = yaw;
+            foot.TargetNormal = normal;
+            return foot;
         }
 
         /// <summary>The foot furthest behind its next landing spot leads, and lifts this tick on a short first step.</summary>
@@ -347,12 +452,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float footPhase = Mathf.Repeat(Phase - offset, 1f);
             int windowCycle = Phase >= offset ? _cycle : _cycle - 1;
             float swingWindow = 1f - DutyFactor;
-            if (foot.IsSwinging || lastLiftCycle == windowCycle || footPhase > swingWindow * 0.5f || !CanLift(other))
+            float lateLimit = _stumbleLateLift ? 0.95f : 0.5f;
+            if (foot.IsSwinging || lastLiftCycle == windowCycle || footPhase > swingWindow * lateLimit || !CanLift(other))
             {
                 return;
             }
 
             lastLiftCycle = windowCycle;
+            _stumbleLateLift = false;
             float duration = (swingWindow - footPhase) / Mathf.Max(0.05f, StrideFrequency);
             BeginSwing(foot, true, duration, height);
         }
@@ -396,6 +503,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             foot.SwingElapsed = 0f;
             foot.SwingDuration = Mathf.Max(0.05f, duration);
             foot.SwingHeight = height;
+            foot.SwingLiftFrom = 0f;
+            foot.IsStumble = false;
             foot.StepCount++;
         }
 
@@ -438,7 +547,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             float t = Mathf.Clamp01(foot.SwingElapsed / foot.SwingDuration);
             bool firstTick = foot.SwingElapsed <= dt;
-            if (t < RetargetUntil || firstTick)
+            // A stumble's landing was fixed when it started.
+            if (!foot.IsStumble && (t < RetargetUntil || firstTick))
             {
                 Retarget(foot, other, input, probe, firstTick ? float.PositiveInfinity : Settings.MaxRetargetSpeed * dt);
             }
@@ -455,7 +565,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float climb = Mathf.Max(0f, to.y - from.y) * 0.35f;
 
             foot.Point = point;
-            foot.Lift = (foot.SwingHeight + climb) * arc;
+            foot.Lift = Mathf.Max((foot.SwingHeight + climb) * arc, foot.SwingLiftFrom * (1f - s));
             foot.Yaw = TurnSwingingFoot(foot, input, s, dt);
             foot.Normal = Vector3.Slerp(foot.SwingFromNormal, foot.TargetNormal, s);
             foot.SwingProgress = t;
@@ -463,6 +573,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (t >= 1f)
             {
                 foot.IsSwinging = false;
+                foot.IsStumble = false;
                 foot.PlantPoint = foot.TargetPoint;
                 foot.PlantYaw = foot.Yaw;
                 foot.PlantNormal = foot.TargetNormal;

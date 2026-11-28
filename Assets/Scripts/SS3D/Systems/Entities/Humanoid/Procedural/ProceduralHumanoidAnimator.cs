@@ -154,6 +154,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             TrackRoot(dt);
             UpdateStance(dt);
+            UpdateReactions();
             UpdateAction(dt);
             ApplyStancePose(dt);
             ApplyActionPose();
@@ -185,6 +186,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             StabilizeHead();
             LookAtAim();
             ApplyRecoil(dt);
+            ApplyReactions(dt);
             RecordFinalPose();
 
             if (_debugDraw)
