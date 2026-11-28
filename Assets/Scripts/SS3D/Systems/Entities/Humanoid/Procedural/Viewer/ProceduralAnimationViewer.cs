@@ -25,8 +25,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         Mouse,
         /// <summary>A target that sweeps round the body and up and down.</summary>
         Sweep,
-        /// <summary>A target dummy standing in the lane.</summary>
+        /// <summary>A fixed point down the lane.</summary>
         Fixed,
+        /// <summary>The selected zone of the target dummy (Actions; Manual program).</summary>
+        Dummy,
     }
 
     /// <summary>
@@ -37,7 +39,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// </summary>
     /// <remarks>
     /// Keys: H debug panel; 1–8 programs (Manual, Walk course, Run course, Strafe box, Start/stop, Turn in place,
-    /// Circle, Aim sweep); C stance; V aim mode; WASD move (Manual), Shift run, Tab strafe; Space pause, period steps a
+    /// Circle, Aim sweep); C stance; V aim mode; Q swing (Melee); WASD move (Manual), Shift run, Tab strafe; Space pause, period steps a
     /// paused frame, [ and ] time scale; G debug lines; F focus (both, procedural, twin); R restart; right mouse orbits,
     /// wheel zooms.
     /// </remarks>
@@ -126,8 +128,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             set => _aimMode = value;
         }
 
-        /// <summary>The item prefab held in the current stance (null in Peaceful).</summary>
-        public GameObject Weapon => _stance == ViewerStance.Peaceful ? null : _weapon;
+        /// <summary>The item prefab held in the current stance (null in Peaceful, and in Melee when empty-handed).</summary>
+        public GameObject Weapon => _stance == ViewerStance.Peaceful || (_stance == ViewerStance.Melee && _emptyHanded) ? null : _weapon;
 
         /// <summary>The aim point in the procedural body's lane, world space; false when nothing is aimed at.</summary>
         public bool TryGetAimPoint(out Vector3 point)
@@ -155,6 +157,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             ViewerCourse.Build(transform, new[] { ProceduralLaneX, TwinLaneX });
+            BuildDummies();
             CreateLight();
             CreateCamera();
             _aimMarkerProcedural = CreateAimMarker("Aim Target (procedural)");
@@ -167,7 +170,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 "Procedural Human",
                 copy => copy.GetComponent<Animator>().enabled = false);
             _proceduralAnimator = _procedural.AddComponent<ProceduralHumanoidAnimator>();
-            _proceduralAnimator.Configure(_poseLibrary);
+            _proceduralAnimator.Configure(_poseLibrary, _actionLibrary);
 
             _twin = OfflineHumanoid.Instantiate(_humanPrefab, transform, "Animator Human");
             _twinAnimator = _twin.GetComponent<Animator>();
@@ -209,6 +212,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             float dt = Time.deltaTime;
             UpdateHeldItems();
             ApplyHeldItemPose();
+            UpdateDummies();
             UpdateAim(dt);
             if (dt > 0f)
             {
@@ -280,8 +284,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             _heldCopies.Clear();
             _proceduralMuzzle = null;
+            _proceduralStrikePoint = null;
+            _twinStrikePoint = null;
             ClearHeldGrip();
-            if (_stance == ViewerStance.Peaceful)
+            if (_stance == ViewerStance.Peaceful || (_stance == ViewerStance.Melee && _emptyHanded))
             {
                 return;
             }
@@ -302,6 +308,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 Hold(offHandItem, !_weaponInLeftHand, false);
             }
+
+            UpdateStrikePoints();
         }
 
         private void Hold(GameObject prefab, bool leftHand, bool isWeapon)
@@ -373,6 +381,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     _aimLane = FixedAimPoint;
                     _hasAim = true;
                     break;
+                case ViewerAimMode.Dummy:
+                    _hasAim = TryGetDummyAim(out _aimLane);
+                    break;
             }
         }
 
@@ -434,7 +445,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             HumanoidCombatMode mode = ModeOf(_stance);
             _proceduralAnimator.PreviewPose = _previewPose;
-            _proceduralAnimator.Combat = new ProceduralCombatState
+            ProceduralCombatState state = new()
             {
                 Mode = mode,
                 ArmHold = Weapon != null ? ArmHoldPose.Weapon : ArmHoldPose.Default,
@@ -451,6 +462,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 GripBaseLeft = FingerBaseFor(true),
                 GripBaseRight = FingerBaseFor(false),
             };
+            DriveProceduralAction(ref state);
+            _proceduralAnimator.Combat = state;
         }
 
         /// <summary>The parameters <c>AnimationOrchestrator</c> sets for locomotion and combat, from the same viewer state.</summary>
@@ -461,6 +474,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
+            TickTwinSwingTempo();
             Vector2 gait = _driver.LocalGait;
             float speed = _driver.TargetMovement.magnitude;
             bool strafing = _driver.Strafing;
@@ -581,7 +595,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             if (keyboard.vKey.wasPressedThisFrame)
             {
-                _aimMode = (ViewerAimMode)(((int)_aimMode + 1) % 4);
+                _aimMode = (ViewerAimMode)(((int)_aimMode + 1) % 5);
+            }
+
+            if (keyboard.qKey.wasPressedThisFrame)
+            {
+                Swing();
             }
 
             if (keyboard.tabKey.wasPressedThisFrame)

@@ -14,7 +14,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private const float PanelWidth = 340f;
         private static readonly string[] ProgramNames = { "Manual", "Walk course", "Run course", "Strafe box", "Start/stop", "Turn in place", "Circle", "Aim sweep" };
         private static readonly string[] StanceNames = { "Peaceful", "Melee", "Rifle", "Pistol" };
-        private static readonly string[] AimNames = { "Off", "Mouse", "Sweep", "Fixed" };
+        private static readonly string[] AimNames = { "Off", "Mouse", "Sweep", "Fixed", "Dummy" };
         private static readonly string[] FocusNames = { "Both", "Procedural", "Twin" };
         private static readonly string[] TimeNames = { "0.1x", "0.25x", "0.5x", "1x" };
 
@@ -77,6 +77,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 GUILayout.Label("Aim drives a combat stance; Peaceful ignores it.", SmallLabel());
             }
+
+            Section("Actions");
+            DrawActions();
 
             Section("Key pose preview");
             DrawPosePicker();
@@ -156,6 +159,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     _weapon = choices[picked];
                     _heldDirty = true;
                 }
+            }
+
+            if (_stance == ViewerStance.Melee)
+            {
+                EmptyHanded = GUILayout.Toggle(_emptyHanded, "Empty-handed (fists)");
             }
 
             GUILayout.BeginHorizontal();

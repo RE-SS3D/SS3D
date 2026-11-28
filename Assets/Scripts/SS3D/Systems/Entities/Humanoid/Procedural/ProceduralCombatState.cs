@@ -3,12 +3,34 @@ using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
+    /// <summary>A one-shot the body plays, as the snapshot's <see cref="AnimationTriggerId"/>.</summary>
+    public enum ProceduralAction
+    {
+        None = 0,
+        /// <summary>A melee swing; <see cref="ProceduralCombatState.ActionVariant"/> picks it (<see cref="MeleeSwingAnimation.Variants"/>).</summary>
+        Swing = 1,
+    }
+
     /// <summary>
     /// What the body is doing with its hands and eyes, the procedural counterpart of the combat fields of
-    /// <see cref="BodyAnimationSnapshot"/>: the stance, the pistol hold, which hand holds the gun, and where to aim.
+    /// <see cref="BodyAnimationSnapshot"/>: the stance, the pistol hold, which hand holds the gun, where to aim, and the
+    /// action it plays.
     /// </summary>
     public struct ProceduralCombatState
     {
+        /// <summary>The last action started. A new one starts each time <see cref="ActionSequence"/> changes.</summary>
+        public ProceduralAction Action;
+        public byte ActionVariant;
+        /// <summary>Changes for every new action, as the snapshot's trigger sequence does (a repeat restarts the action).</summary>
+        public int ActionSequence;
+        /// <summary>A swing's windup, seconds (the weapon's, scaled by exertion; 0 plays at natural speed).</summary>
+        public float ActionWindup;
+        /// <summary>The action has a point to reach: a swing pulls the weapon's striking end toward it.</summary>
+        public bool HasActionTarget;
+        /// <summary>World point the action reaches for (the aimed zone of a swing). The game does not send it yet (Phase 5).</summary>
+        public Vector3 ActionTarget;
+        /// <summary>The held weapon's striking end (its far end), if any; fists strike with the knuckles.</summary>
+        public Transform StrikePoint;
         public HumanoidCombatMode Mode;
         /// <summary>What the active hand holds (the game's <c>ArmHold</c>): a melee <see cref="ArmHoldPose.Weapon"/> is raised ready.</summary>
         public ArmHoldPose ArmHold;

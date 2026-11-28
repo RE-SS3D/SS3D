@@ -154,7 +154,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             TrackRoot(dt);
             UpdateStance(dt);
+            UpdateAction(dt);
             ApplyStancePose(dt);
+            ApplyActionPose();
             _gaitGenerator.Tick(new GaitInput
             {
                 RootPosition = transform.position,
@@ -176,6 +178,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             SolveLeg(_rig.LegRight, _rig.ToesRight, _gaitGenerator.Right, _measure.Right, ref _rightPose);
             PoseArms(dt);
             ApplyAim(dt);
+            ApplyStrikePull();
             StabilizeHead();
             LookAtAim();
 
@@ -533,8 +536,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float armHang = Mathf.Lerp(_body.WalkArmHang, _body.RunArmHang, runBlend);
             float hangLeft = (_moveBlend * (armHang - _measure.ArmHangLeft)) + _posture.ChestPitch;
             float hangRight = (_moveBlend * (armHang - _measure.ArmHangRight)) + _posture.ChestPitch;
-            float freeLeft = _armFreeLeft;
-            float freeRight = _armFreeRight;
+            // An action holds the arms it plays: no walking swing on them.
+            float freeLeft = _armFreeLeft * (1f - ActionOwnership);
+            float freeRight = _armFreeRight * (1f - ActionOwnership);
             PoseShoulder(_rig.ShoulderLeft, swing * _body.ShoulderSwingShare * freeLeft, -breath * _body.BreathShoulderLift);
             PoseShoulder(_rig.ShoulderRight, swing * _body.ShoulderSwingShare * freeRight, breath * _body.BreathShoulderLift);
             PoseArm(_rig.ArmLeft, (swing + hangLeft) * freeLeft, Mathf.Max(0f, leftFlex) * freeLeft, -spread * freeLeft, -(flare + leftCross) * freeLeft);
@@ -651,6 +655,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             DrawChain(_rig.LegLeft, Color.green);
             DrawChain(_rig.LegRight, Color.green);
             DrawAimDebug();
+            DrawActionDebug();
         }
 
         private static void DrawFoot(FootState foot, FootPose pose, Color color)

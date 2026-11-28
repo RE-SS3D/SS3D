@@ -187,6 +187,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("The support hand cups the gun hand: this far toward its own side, below and ahead of it, metres.")]
         public Vector3 SupportHandOffset = new(0.045f, -0.035f, 0.01f);
 
+        [Header("Actions")]
+        [Tooltip("During a swing the torso's turn toward the aim steps aside at this rate per second, and comes back after "
+            + "(the game's look-at body weight during a swing); the head keeps looking.")]
+        public float SwingAimStepAsideRate = 6f;
+        [Tooltip("Furthest a swing's striking end is pulled toward its target by the arm, metres. Beyond it the swing plays as captured.")]
+        public float MaxStrikePull = 0.25f;
+        [Tooltip("Seconds of the follow-through over which the strike pull eases off after contact.")]
+        public float StrikePullRecoverySeconds = 0.4f;
+
         [Header("Standing")]
         [Tooltip("Breaths per second; the chest lifts and the shoulders rise a little on each.")]
         public float BreathRate = 0.22f;

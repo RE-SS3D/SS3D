@@ -298,6 +298,42 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Root.rotation * pose.HipsRotation);
         }
 
+        /// <summary>The rig's bone index for each name (-1 where the rig has none), for <see cref="ApplyRotations"/>.</summary>
+        public int[] BoneMap(IReadOnlyList<string> boneNames)
+        {
+            int[] map = new int[boneNames.Count];
+            for (int i = 0; i < map.Length; i++)
+            {
+                map[i] = _boneIndex.TryGetValue(boneNames[i], out int index) ? index : -1;
+            }
+
+            return map;
+        }
+
+        /// <summary>
+        /// As <see cref="ApplyPose"/>, from raw data: local rotations by <paramref name="map"/> (<see cref="BoneMap"/>; other
+        /// bones keep their rest rotation) and the hips at a root-space pose. Allocates nothing.
+        /// </summary>
+        public void ApplyRotations(int[] map, Quaternion[] rotations, Vector3 hipsPosition, Quaternion hipsRotation)
+        {
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                _bones[i].localRotation = _restLocalRotations[i];
+                _bones[i].localPosition = _restLocalPositions[i];
+            }
+
+            for (int i = 0; i < map.Length; i++)
+            {
+                int bone = map[i];
+                if (bone >= 0 && _bones[bone] != Hips)
+                {
+                    _bones[bone].localRotation = rotations[i];
+                }
+            }
+
+            Hips.SetPositionAndRotation(Root.TransformPoint(hipsPosition), Root.rotation * hipsRotation);
+        }
+
         /// <summary>
         /// Writes <paramref name="from"/> blended toward <paramref name="to"/> by <paramref name="t"/>: every bone's local
         /// rotation slerped, the hips' root-space position and rotation interpolated.
@@ -542,6 +578,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             return fingers;
+        }
+
+        /// <summary>The bone named <paramref name="boneName"/>, or null.</summary>
+        public Transform FindBone(string boneName) => Bone(boneName);
+
+        /// <summary>
+        /// The bones an upper-body action takes over, as the Animator's upper-body mask: the spine, chest, both shoulders,
+        /// arms, hands and fingers. Not the neck and head (they stay on the stance) or the hands' item displays.
+        /// </summary>
+        public Transform[] UpperBodyBones()
+        {
+            List<Transform> bones = new();
+            foreach (Transform bone in _bones)
+            {
+                if (bone.IsChildOf(Spine) && !bone.IsChildOf(Neck) && bone != HoldLeft && bone != HoldRight
+                    && (HoldLeft == null || !bone.IsChildOf(HoldLeft)) && (HoldRight == null || !bone.IsChildOf(HoldRight)))
+                {
+                    bones.Add(bone);
+                }
+            }
+
+            return bones.ToArray();
         }
 
         private Transform Bone(string boneName)

@@ -428,6 +428,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>After the animator has posed the body: wire hands at both grips, the item's outline, reach errors.</summary>
         private void LateUpdate()
         {
+            TrackTwinSwing();
             if (!_itemPositioning || _heldItemRoot == null || _heldPose == null || _proceduralAnimator == null || _proceduralAnimator.Rig == null)
             {
                 return;

@@ -357,12 +357,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             Vector3 aimPoint = _smoothedAimPoint;
-            if (_meleeGuardBlend > 0.001f)
+            // A swing holds the arms (no guard) and the torso turns back from the aim while it plays (the head keeps looking).
+            float guard = _meleeGuardBlend * (1f - ActionOwnership);
+            if (guard > 0.001f)
             {
-                PoseMeleeGuard(_meleeGuardBlend);
+                PoseMeleeGuard(guard);
             }
 
-            if (_aimBlend > 0.001f)
+            float torsoAim = _aimBlend * (1f - _swingAimAside);
+            if (torsoAim > 0.001f)
             {
                 // The muzzle aims the torso for a rifle, and for any gun the body places (its hands follow the gun).
                 bool rifle = _combat.Mode == HumanoidCombatMode.Ranged && _combat.Muzzle != null
@@ -378,15 +381,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     Vector3 desired = AimDirection(origin, aimPoint);
                     float yawError = Vector3.SignedAngle(Flatten(reference), Flatten(desired), Vector3.up);
                     float pitchError = (Elevation(desired) - Elevation(reference)) * pitchShare;
-                    float yaw = Mathf.Clamp(totalYaw + (yawError * _aimBlend), -_body.AimMaxYaw, _body.AimMaxYaw);
-                    float pitch = Mathf.Clamp(totalPitch + (pitchError * _aimBlend), -_body.AimMaxPitch, _body.AimMaxPitch);
+                    float yaw = Mathf.Clamp(totalYaw + (yawError * torsoAim), -_body.AimMaxYaw, _body.AimMaxYaw);
+                    float pitch = Mathf.Clamp(totalPitch + (pitchError * torsoAim), -_body.AimMaxPitch, _body.AimMaxPitch);
                     TurnForAim(_rig.Spine, _body.AimSpineShare, yaw - totalYaw, pitch - totalPitch);
                     TurnForAim(_rig.Chest, 1f - _body.AimSpineShare, yaw - totalYaw, pitch - totalPitch);
                     totalYaw = yaw;
                     totalPitch = pitch;
                 }
             }
-            else
+            else if (_aimBlend <= 0.001f)
             {
                 _hasSmoothedAim = false;
             }
