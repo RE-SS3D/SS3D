@@ -257,7 +257,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
             }
 
-            if (now >= _throwRestoreAt)
+            // Negative infinity: no throw waits to put its item back.
+            if (!float.IsNegativeInfinity(_throwRestoreAt) && now >= _throwRestoreAt)
             {
                 _throwRestoreAt = float.NegativeInfinity;
                 DropUnreleasedThrow();

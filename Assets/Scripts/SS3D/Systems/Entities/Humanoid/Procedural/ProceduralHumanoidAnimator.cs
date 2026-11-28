@@ -184,6 +184,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ApplyReach();
             StabilizeHead();
             LookAtAim();
+            ApplyRecoil(dt);
             RecordFinalPose();
 
             if (_debugDraw)

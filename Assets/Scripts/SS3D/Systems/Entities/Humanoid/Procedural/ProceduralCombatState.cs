@@ -17,6 +17,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// state instead: <see cref="ProceduralCombatState.Kneeling"/> and <see cref="ProceduralCombatState.WorkingAtWall"/>.
         /// </summary>
         Interact = 3,
+        /// <summary>
+        /// The rifle reload (<c>RifleReloadClipTiming</c>). Plays only in <see cref="HumanoidCombatMode.Ranged"/> with a rifle, as the
+        /// controller's transition requires (the pistol has no reload clip).
+        /// </summary>
+        Reload = 4,
     }
 
     /// <summary>
@@ -31,6 +36,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public byte ActionVariant;
         /// <summary>Changes for every new action, as the snapshot's trigger sequence does (a repeat restarts the action).</summary>
         public int ActionSequence;
+        /// <summary>
+        /// Changes for every shot fired, as the game's muzzle flash reaches every peer: each change kicks the body's recoil once
+        /// (in <see cref="HumanoidCombatMode.Ranged"/> with a gun).
+        /// </summary>
+        public int ShotSequence;
         /// <summary>A swing's windup, seconds (the weapon's, scaled by exertion; 0 plays at natural speed).</summary>
         public float ActionWindup;
         /// <summary>

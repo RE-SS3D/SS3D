@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Entities.Humanoid.Procedural.Viewer;
@@ -417,6 +418,67 @@ namespace EditorTests
             Assert.That(ProceduralHumanoidAnimator.ReachWeight(contact * 0.5f, contact, recovery), Is.InRange(0.3f, 0.7f));
             Assert.That(ProceduralHumanoidAnimator.ReachWeight(contact, contact, recovery), Is.EqualTo(1f).Within(1e-5f), "The hand is on the target at contact.");
             Assert.That(ProceduralHumanoidAnimator.ReachWeight(contact + recovery, contact, recovery), Is.EqualTo(0f).Within(1e-5f));
+        }
+
+        [Test]
+        public void PistolShotKick_MatchesTheGamesPeakAndLength()
+        {
+            ProceduralBodySettings body = new();
+            SpringKick kick = default;
+            kick.Kick(ProceduralHumanoidAnimator.ShotKickSpeed(body.ShotKick));
+            float peak = 0f;
+            float peakTime = 0f;
+            float lastOverTenth = 0f;
+            const float step = 1f / 240f;
+            for (float t = step; t < 1f; t += step)
+            {
+                float degrees = kick.Step(step, body.ShotKick) * body.PistolKickDegrees;
+                if (degrees > peak)
+                {
+                    peak = degrees;
+                    peakTime = t;
+                }
+
+                if (degrees > 0.1f)
+                {
+                    lastOverTenth = t;
+                }
+            }
+
+            // PistolStanceAnimation.EvaluateShotKick: up to its peak at its rise time, under 0.1 degrees by its total.
+            Assert.That(peak, Is.EqualTo(PistolStanceAnimation.ShotKickDegrees).Within(0.05f));
+            Assert.That(peakTime, Is.EqualTo(PistolStanceAnimation.ShotKickRiseSeconds).Within(0.005f));
+            Assert.That(lastOverTenth, Is.LessThan(PistolStanceAnimation.ShotKickTotalSeconds));
+            float gameOverTenth = PistolStanceAnimation.ShotKickRiseSeconds + (PistolStanceAnimation.ShotKickDecaySeconds * Mathf.Log(PistolStanceAnimation.ShotKickDegrees / 0.1f));
+            Assert.That(lastOverTenth, Is.EqualTo(gameOverTenth).Within(0.03f), "Settles about when the game's kick does.");
+        }
+
+        [Test]
+        public void HumanActions_HoldTheReload_TimedByTheClipTable()
+        {
+            HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionsPath);
+            Assert.IsNotNull(library, $"No action library at {ActionsPath}.");
+            Assert.IsTrue(library.TryGet(ProceduralHumanoidAnimator.ReloadActionName, out HumanoidAction action),
+                "No reload captured (viewer: Capture the reload from the twin).");
+
+            Assert.AreEqual(ActionBodyPart.UpperBody, action.Part);
+            Assert.That(action.Length, Is.EqualTo(RifleReloadClipTiming.ClipSeconds).Within(1e-4f));
+            // The controller's transitions: in over 0.1 s, out from the ready time over 0.15 s.
+            Assert.That(action.BlendInSeconds, Is.EqualTo(0.1f).Within(1e-4f));
+            Assert.That(action.BlendOutStart, Is.EqualTo(RifleReloadClipTiming.ReadySeconds).Within(1e-3f));
+            Assert.That(action.BlendOutSeconds, Is.EqualTo(0.15f).Within(1e-4f));
+
+            float[] times = action.KeyTimes();
+            Assert.That(action.Marks.Count, Is.EqualTo(ProceduralAnimationViewer.ReloadMarks.Length));
+            foreach ((string name, float seconds) in ProceduralAnimationViewer.ReloadMarks)
+            {
+                Assert.IsTrue(action.TryGetMark(name, out float mark), $"The reload has no '{name}' mark.");
+                Assert.That(mark, Is.EqualTo(seconds).Within(1e-4f), name);
+                Assert.That(System.Array.Exists(times, t => Mathf.Abs(t - mark) < 1e-4f), $"The reload has no key at {name}.");
+            }
+
+            Assert.IsFalse(action.TryGetMark(HumanoidAction.StrikeMark, out _) || action.TryGetMark(HumanoidAction.ReleaseMark, out _)
+                || action.TryGetMark(HumanoidAction.ContactMark, out _), "The reload has only its own marks.");
         }
     }
 }

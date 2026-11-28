@@ -222,6 +222,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("Seconds that early exit takes (the controller's entry crossfade).")]
         public float WholeBodyMoveExitSeconds = 0.15f;
 
+        [Header("Recoil")]
+        [Tooltip("The shot kick's spring (Response unused): each shot kicks it once, sized so a lone shot peaks at the gun's "
+            + "amounts below. The default peaks 30 ms after the shot and settles as the game's pistol kick does "
+            + "(PistolStanceAnimation.EvaluateShotKick); shots closer together add up.")]
+        public SpringShape ShotKick = new(4.83f, 1.3f, 0f);
+        [Tooltip("A pistol shot pitches the forearms up this far at the kick's peak, degrees (PistolStanceAnimation.ShotKickDegrees); "
+            + "the support hand stays on the gun.")]
+        public float PistolKickDegrees = 9f;
+        [Tooltip("A rifle shot pitches the spine and chest back this far at the kick's peak, degrees: the arms and the rifle ride "
+            + "the chest, so the muzzle climbs as much.")]
+        public float RifleKickDegrees = 2.5f;
+        [Range(0f, 1f)]
+        [Tooltip("Share of the rifle kick's pitch on the spine; the chest takes the rest.")]
+        public float RifleKickSpineShare = 0.4f;
+        [Tooltip("A rifle shot pushes both hands back along the barrel this far at the kick's peak, metres (the arms give with "
+            + "the recoil; the support hand stays on the rifle).")]
+        public float RifleKickHandsBack = 0.015f;
+
         [Header("Standing")]
         [Tooltip("Breaths per second; the chest lifts and the shoulders rise a little on each.")]
         public float BreathRate = 0.22f;

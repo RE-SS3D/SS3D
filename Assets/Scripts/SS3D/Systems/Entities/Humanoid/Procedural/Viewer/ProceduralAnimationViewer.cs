@@ -39,9 +39,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// </summary>
     /// <remarks>
     /// Keys: H debug panel; 1–8 programs (Manual, Walk course, Run course, Strafe box, Start/stop, Turn in place,
-    /// Circle, Aim sweep); C stance; V aim mode; Q swing (Melee), T throw, E pick up; WASD move (Manual), Shift run, Tab strafe; Space pause, period steps a
-    /// paused frame, [ and ] time scale; G debug lines; F focus (both, procedural, twin); R restart; right mouse orbits,
-    /// wheel zooms.
+    /// Circle, Aim sweep); C stance; V aim mode; Q swing (Melee), T throw, E pick up, X fire (held, at the gun's rate), Z reload
+    /// (Rifle); WASD move (Manual), Shift run, Tab strafe; Space pause, period steps a paused frame, [ and ] time scale; G debug
+    /// lines; F focus (both, procedural, twin); R restart; right mouse orbits, wheel zooms.
     /// </remarks>
     [DefaultExecutionOrder(100)]
     public sealed partial class ProceduralAnimationViewer : MonoBehaviour
@@ -213,6 +213,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             float dt = Time.deltaTime;
             TickThrows();
             TickInteractions();
+            TickGuns();
             UpdateHeldItems();
             ApplyHeldItemPose();
             UpdateDummies();
@@ -289,6 +290,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _proceduralWeaponCopy = null;
             _twinWeaponCopy = null;
             _proceduralMuzzle = null;
+            _twinMuzzle = null;
+            _proceduralMagazine = default;
+            _twinMagazine = default;
             _proceduralStrikePoint = null;
             _twinStrikePoint = null;
             ClearHeldGrip();
@@ -330,18 +334,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 {
                     _proceduralMuzzle = muzzle;
                     _proceduralWeaponCopy = copy;
+                    _proceduralMagazine = new HeldMagazine(prefab, itemRoot);
                 }
             }
 
             Transform twinDisplay = FindDeep(_twin.transform, leftHand ? HumanoidBoneNames.HoldLeft : HumanoidBoneNames.HoldRight);
             if (twinDisplay != null)
             {
-                GameObject copy = ViewerHeldItem.Attach(prefab, twinDisplay, leftHand, out _, out Transform twinItemRoot);
+                GameObject copy = ViewerHeldItem.Attach(prefab, twinDisplay, leftHand, out Transform twinMuzzle, out Transform twinItemRoot);
                 _heldCopies.Add(copy);
                 if (isWeapon)
                 {
                     _twinItemRoot = twinItemRoot;
                     _twinWeaponCopy = copy;
+                    _twinMuzzle = twinMuzzle;
+                    _twinMagazine = new HeldMagazine(prefab, twinItemRoot);
                 }
             }
         }
@@ -621,6 +628,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (keyboard.eKey.wasPressedThisFrame)
             {
                 InteractByName("Pickup");
+            }
+
+            if (keyboard.xKey.wasPressedThisFrame)
+            {
+                Fire();
+            }
+
+            if (keyboard.zKey.wasPressedThisFrame)
+            {
+                Reload();
             }
 
             if (keyboard.tabKey.wasPressedThisFrame)

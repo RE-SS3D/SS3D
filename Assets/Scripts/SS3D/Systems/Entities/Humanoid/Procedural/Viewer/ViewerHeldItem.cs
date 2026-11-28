@@ -85,6 +85,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return pivot;
         }
 
+        /// <summary>
+        /// The copy of <paramref name="source"/> (a transform inside <paramref name="prefab"/>, such as a gun's magazine) under
+        /// <paramref name="itemRoot"/>, the prefab root's copy that <see cref="Attach(GameObject, Transform, bool, out Transform, out Transform)"/>
+        /// returned; null when there is none.
+        /// </summary>
+        public static Transform FindInCopy(GameObject prefab, Transform source, Transform itemRoot)
+        {
+            if (prefab == null || source == null || itemRoot == null || source == prefab.transform)
+            {
+                return null;
+            }
+
+            return itemRoot.Find(PathFrom(prefab.transform, source));
+        }
+
         private static Transform CopyVisual(Transform source, Transform parent)
         {
             GameObject copy = new(source.name);

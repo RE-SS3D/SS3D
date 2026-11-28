@@ -2,7 +2,7 @@
 > Touches systems: entities, core-subsystems (the `StandaloneSceneMarker` opt-out)
 > Status: in-progress
 
-**Progress:** Decisions 1–4 settled with the owner on 2026-11-24. Phase 1 (viewer and procedural locomotion) was built on 2026-11-25. The owner's first look check found it stiff, with the legs flickering and twisting in the walk course's turnaround; a second pass the same day added secondary motion and fixed the turnaround, a third gave walking and running their own posture, a fourth took the arms off the body's sides, and a fifth loosened the hands and brought the running forearms across the body. The owner accepted the look the same day, and Phase 1 closed after a check of every viewer program fixed strafing (findings below). Phase 2 (stances and aim) started the same day with decisions 9–13: stances, aim, combat strafing, held weapons with authored grips and the debug panel are built and pass their tests (findings below). The owner's first look found the baton and M4 grips off and the positioning gizmos and controls unclear; grips now start from the twin's animation (decision 14) and the positioning tools were reworked. The second look found the baton still clearly off: the armed stances themselves did not match the game's clips, so they are now captured from the twin too. The owner accepted that, and Phase 2 closed the same day after a close-out pass: walking and running poses for every direction, the pistol from the twin, every item's grip, left-handed holds mirrored, and a check of every program in every stance (findings below). Phase 3 (actions) was planned with the owner on 2026-11-26 (decisions 15–22). Its first group, the melee swings, was built on 2026-11-27 and waits for the owner's look; the throws followed the same day, and the interactions on 2026-11-28 (findings below).
+**Progress:** Decisions 1–4 settled with the owner on 2026-11-24. Phase 1 (viewer and procedural locomotion) was built on 2026-11-25. The owner's first look check found it stiff, with the legs flickering and twisting in the walk course's turnaround; a second pass the same day added secondary motion and fixed the turnaround, a third gave walking and running their own posture, a fourth took the arms off the body's sides, and a fifth loosened the hands and brought the running forearms across the body. The owner accepted the look the same day, and Phase 1 closed after a check of every viewer program fixed strafing (findings below). Phase 2 (stances and aim) started the same day with decisions 9–13: stances, aim, combat strafing, held weapons with authored grips and the debug panel are built and pass their tests (findings below). The owner's first look found the baton and M4 grips off and the positioning gizmos and controls unclear; grips now start from the twin's animation (decision 14) and the positioning tools were reworked. The second look found the baton still clearly off: the armed stances themselves did not match the game's clips, so they are now captured from the twin too. The owner accepted that, and Phase 2 closed the same day after a close-out pass: walking and running poses for every direction, the pistol from the twin, every item's grip, left-handed holds mirrored, and a check of every program in every stance (findings below). Phase 3 (actions) was planned with the owner on 2026-11-26 (decisions 15–22). Its first group, the melee swings, was built on 2026-11-27 and waits for the owner's look; the throws followed the same day, and the interactions, recoil and the rifle reload on 2026-11-28 (findings below).
 
 # Procedural humanoid animation (Nov 2026)
 
@@ -270,6 +270,42 @@ Plan:
   - the cyclic curve's wrap;
   - the reach's limit and weight.
 - **Not covered yet:** an interaction while the off hand holds something; reaches while running; a whole-body reach on stairs (the clip's feet are flat).
+
+**Recoil and the rifle reload (built 2026-11-28):**
+
+- **Code:**
+  - **Shots:** `ProceduralCombatState.ShotSequence` changes once per shot, as the game's muzzle flash reaches every peer. Each change kicks one spring (`SpringKick`, stepped exactly, so it moves the same at any frame rate; kicks closer together add up). `ProceduralHumanoidAnimator.ApplyRecoil` runs last in the frame, after the head's look.
+  - **Pistol:** the gun forearm pitches up by the kick, as the game's IK kick does (`PistolKickDegrees`).
+  - **Rifle:** the spine and chest pitch back (`RifleKickDegrees`, `RifleKickSpineShare`) and both hands push back along the barrel (`RifleKickHandsBack`).
+  - **Support hand:** with either gun it is solved back to where it held the gun relative to the gun hand, so it stays on the gun.
+  - **Spring:** `ShotKick` (4.83 Hz, damping 1.3) is fitted to `PistolStanceAnimation.EvaluateShotKick`: its slow decay is the game's 70 ms, and its peak lands at 30 ms.
+  - **Reload:** `ProceduralAction.Reload` plays the captured "Reload Rifle" as an upper-body action, only in Ranged with a rifle (the controller's transition needs the Ranged stance; the pistol has no reload clip). It blends in over 0.1 s and out from `ReadySeconds` over 0.15 s (the controller's transitions). The torso's aim and the rifle's grips give way while it plays, as for any action, as the game's aim correction does during its reload.
+  - **Reload timing:** `ProceduralHumanoidAnimator.ReloadNormalizedTime` gives the magazine's presentation the reload's time, as the game reads its reload state. `TryGetMarkTime` gives when the action passed any of its marks.
+  - **Viewer:** `ProceduralAnimationViewer.Guns.cs` adds the Guns part of the Actions section. X fires, and held fires again at the gun's cooldown, as the game's held fire button does; Z reloads the rifle.
+  - **Twin:** the viewer plays the twin's rifle fire clip and reload, and for a pistol a copy of `HumanoidIkController.ApplyShotKick`.
+  - **Magazine:** each body's magazine moves into its left hand between the grab and the insert, by `ReloadMagazineHandoff.HandWeight`, as the game poses it.
+  - **Shot report:** the viewer reports each muzzle's climb after a lone shot.
+- **Capture:** "Capture the reload from the twin" captures standing in Rifle with the M4, right-handed. Its keys keep both hands, the muzzle and the left middle finger (the magazine rides the left hand) within 2 cm: 32 keys, worst 2.0 cm. All six of `RifleReloadClipTiming`'s marks are keys (`ProceduralAnimationViewer.ReloadMarks`).
+- **Timing:** every reload mark lands within a frame, +2 to +15 ms (the twin's +16 to +29 ms). The timing check now runs the reload after the interactions, and the whole check passes.
+- **Reload match** (standing in Rifle, right-handed, while both bodies are fully in the reload):
+  - **Root space:** both hands are within 0.8–1.1 cm of the twin's on average (worst 2.4), the muzzle 1.9 (worst 3.7), the magazine 1.1 (worst 2.2) and the left middle finger 1.2 (worst 2.5).
+  - **Relative to the hips:** the hands are within 0.7–1.0 cm (worst 2.6) and the muzzle 2.6 (worst 5.3).
+  - **Magazine:** while carried it sits 7.6 cm from the left hand on both bodies.
+- **Recoil** (standing, aim off; muzzle pitch from the frame before the shot):
+
+  | Shots | Procedural | Twin |
+  |---|---|---|
+  | Pistol, one shot | +8.7° at 36 ms | +7.9° at 36 ms |
+  | Pistol, five 0.25 s apart | +10.9° at most | +9.9° at most |
+  | Rifle, one shot | +2.5° at 31 ms, back within 0.1° by about 270 ms | −1.5° at 140 ms |
+  | Rifle, ten at the M4's 0.12 s | climbs to +4.0° | about −1.3° throughout |
+
+  - **Support hand:** the procedural body's stays within 0.03 cm of its place on the gun hand. The twin's drifts 2 cm with a pistol, because the game turns both forearms by the same angle about their own elbows.
+  - **The game's rifle fire clip barely moves the gun:** `Mix_FiringRifle` (0.27 s) dips the muzzle 1.6° and drops it 3 cm. Its exit restarts Rifle Aim Idle, so each shot also jumps the idle's breathing phase (the chest stays 3° lower for about a second). The procedural rifle kick climbs instead. Its size (2.5°, 1.5 cm back) is a starting value for the owner's look, not a match.
+- **Feet:** walking the course in Rifle with a reload every 3.2 s and a burst between, or in Pistol with a burst every 1.6 s, the planted-foot misses over 3 cm stay in the course's run-to-run range. That range was 0.6–7.5% across eleven runs, the pistol without a shot fired at 7.3%. The worst misses stay at the known spots (the ramp at about 13 s, the turnaround at about 19 s), and no knee went over 15 m/s. The kick and the reload move only bones above the hips, after the legs are solved.
+- **Fixed on the way:** since the throws, the viewer rebuilt both bodies' held items every frame whenever no throw was waiting to put its item back (`TickThrows` compared the time with a negative-infinity "nothing pending" value). That cost a rebuild per frame and would have broken the item positioning handles. Earlier measurements were not affected: the rebuild never ran during a throw, and it refreshed the muzzle and strike points each time.
+- **Tests:** `ProceduralActionTests` (now 26 cases) adds the captured reload, timed by `RifleReloadClipTiming` with the controller's blend times, and the pistol kick against `EvaluateShotKick`'s peak and length. `SecondOrderDynamicsTests` (now 12) adds three on `SpringKick`: the peak where its shape puts it, then settling; the same motion at 20, 60 and 144 fps; and kicks adding up.
+- **Not covered yet:** a left-handed rifle reload (the game requires the M4 in the right hand, and poses the magazine on the left hand only); shots and reloads while running; a shot during a throw or reach (the game cannot fire then).
 
 ### Later phases (planned, not grilled)
 

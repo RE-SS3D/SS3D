@@ -75,6 +75,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private float _loopTime;
         private float _loopWeight;
 
+        // When the playing (or last) action passed each of its marks (Time.time; negative infinity before it has).
+        private const int MaxTimedMarks = 8;
+        private readonly float[] _markTimes = new float[MaxTimedMarks];
+        private HumanoidAction _markedAction;
+
         public HumanoidActionLibrary ActionLibrary => _actionLibrary;
 
         /// <summary>The playing action's name (its Animator state), or null.</summary>
@@ -97,6 +102,31 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// infinity before it has.
         /// </summary>
         public float ActionMarkTime => _actionMarkTime;
+
+        /// <summary>
+        /// When the playing (or last) action passed its mark named <paramref name="markName"/> (<see cref="Time.time"/>); false
+        /// when it has no such mark or has not passed it yet. Covers every mark (the reload's six), not only the main one.
+        /// </summary>
+        public bool TryGetMarkTime(string markName, out float time)
+        {
+            time = float.NegativeInfinity;
+            if (_markedAction == null)
+            {
+                return false;
+            }
+
+            IReadOnlyList<ActionMark> marks = _markedAction.Marks;
+            for (int i = 0; i < marks.Count && i < MaxTimedMarks; i++)
+            {
+                if (marks[i].Name == markName)
+                {
+                    time = _markTimes[i];
+                    return !float.IsNegativeInfinity(time);
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>The playing (or last) action's kind.</summary>
         public ProceduralAction ActionKind => _actionKind;
@@ -192,6 +222,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 {
                     _actionPassedMark = true;
                     _actionMarkTime = Time.time;
+                }
+
+                IReadOnlyList<ActionMark> marks = source.Marks;
+                for (int i = 0; i < marks.Count && i < MaxTimedMarks; i++)
+                {
+                    if (float.IsNegativeInfinity(_markTimes[i]) && _actionTime >= marks[i].Time)
+                    {
+                        _markTimes[i] = Time.time;
+                    }
                 }
 
                 _actionSnapshotWeight = Mathf.MoveTowards(_actionSnapshotWeight, 0f, dt / Mathf.Max(0.001f, source.BlendInSeconds));
@@ -312,6 +351,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // This frame advances the clock by a whole frame, as the Animator does on the frame its trigger is set.
             _actionStartTime = Time.time - Time.deltaTime;
             _actionMarkTime = float.NegativeInfinity;
+            _markedAction = source;
+            for (int i = 0; i < MaxTimedMarks; i++)
+            {
+                _markTimes[i] = float.NegativeInfinity;
+            }
+
             if (_actionKind == ProceduralAction.Throw || _actionKind == ProceduralAction.Interact)
             {
                 // The game fixes the throw's (or interaction's) yaw when it starts: from the feet to the target.
@@ -345,6 +390,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 ProceduralAction.Swing when MeleeSwingAnimation.TryGetSwing(variant, out MeleeSwingAnimation.Swing swing) => swing.StateName,
                 ProceduralAction.Throw when ThrowAnimation.TryGetClip(variant, out ThrowAnimation.Clip clip) => clip.StateName,
                 ProceduralAction.Interact when InteractionAnimation.TryGetClip(variant, out InteractionAnimation.Clip entry) => entry.StateName,
+                // The controller's reload transition needs the Ranged stance; the pistol has no reload clip.
+                ProceduralAction.Reload when _combat.Mode == HumanoidCombatMode.Ranged && !_combat.PistolHold => ReloadActionName,
                 _ => null,
             };
             return actionName != null && _actionLibrary.TryGet(actionName, out HumanoidAction action) ? action : null;

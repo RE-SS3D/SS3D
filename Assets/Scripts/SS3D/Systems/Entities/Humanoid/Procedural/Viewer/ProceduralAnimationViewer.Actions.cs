@@ -211,6 +211,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             state.HasActionTarget = throwing || (_strikePull && DummyVisible);
             state.ActionTarget = throwing ? _throwTargetLane + LaneOffset(ProceduralLaneX) : ZonePoint(_zonesProcedural);
             state.StrikePoint = _proceduralStrikePoint;
+            state.ShotSequence = _shotSequence;
             DriveProceduralInteractions(ref state);
         }
 
@@ -390,6 +391,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             CaptureFromTwin(ActionGroup.Interactions);
         }
 
+        /// <summary>Starts capturing the rifle reload from the twin (a few seconds).</summary>
+        public void CaptureReloadFromTwin()
+        {
+            CaptureFromTwin(ActionGroup.Reload);
+        }
+
         private void CaptureFromTwin(ActionGroup group)
         {
             if (_actionCapture != null || _actionLibrary == null || _twin == null || _proceduralAnimator == null || _proceduralAnimator.Rig == null)
@@ -430,6 +437,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     Stance = ViewerStance.Melee;
                     _weapon = PreferredMeleeItem();
                 }
+                else if (group == ActionGroup.Reload)
+                {
+                    Stance = ViewerStance.Rifle;
+                    _weapon = PreferredRifle();
+                }
                 else
                 {
                     Stance = ViewerStance.Peaceful;
@@ -438,7 +450,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _heldDirty = true;
                 Restart();
                 ResetTwin();
-                _captureStatus = group == ActionGroup.Swings ? "The twin settles into the melee stance..." : "The twin settles into the standing idle...";
+                _captureStatus = group switch
+                {
+                    ActionGroup.Swings => "The twin settles into the melee stance...",
+                    ActionGroup.Reload => "The twin settles into the rifle stance...",
+                    _ => "The twin settles into the standing idle...",
+                };
                 List<string> contacts = new();
                 yield return new WaitForSeconds(StanceSettleSeconds);
 
@@ -451,7 +468,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
 
                 Func<ProceduralRig, Vector3> tip;
-                if (group == ActionGroup.Swings)
+                if (group == ActionGroup.Reload)
+                {
+                    if (Weapon == null || _twinMuzzle == null)
+                    {
+                        _captureStatus = "No rifle on the viewer to capture the reload with.";
+                        yield break;
+                    }
+
+                    // The rifle's muzzle; the left hand's middle finger is tracked too, since the magazine rides that hand.
+                    Vector3 muzzleInHand = hand.InverseTransformPoint(_twinMuzzle.position);
+                    tip = rig => rig.ArmRight.End.TransformPoint(muzzleInHand);
+                }
+                else if (group == ActionGroup.Swings)
                 {
                     if (Weapon == null || _twinStrikePoint == null)
                     {
@@ -519,6 +548,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 yield break;
             }
 
+            if (group == ActionGroup.Reload)
+            {
+                ActionMark[] marks = new ActionMark[ReloadMarks.Length];
+                for (int i = 0; i < marks.Length; i++)
+                {
+                    marks[i] = new ActionMark(ReloadMarks[i].Name, ReloadMarks[i].Seconds);
+                }
+
+                yield return CaptureSpec.Plain(ProceduralHumanoidAnimator.ReloadActionName, RifleReloadClipTiming.ClipSeconds, null, 0f,
+                    ReloadBlendInSeconds, RifleReloadClipTiming.Normalized(RifleReloadClipTiming.ReadySeconds), ReloadBlendOutSeconds, marks);
+                yield break;
+            }
+
             if (group == ActionGroup.Throws)
             {
                 foreach (ThrowAnimation.Clip clip in ThrowAnimation.Variants)
@@ -550,24 +592,33 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             float length = spec.Length;
             float mark = spec.Mark;
             bool hasMark = spec.MarkName != null;
+            // Every timing mark is a sample and a key: the main one, and any others (the reload's).
+            List<float> markTimes = new();
+            if (hasMark)
+            {
+                markTimes.Add(mark);
+            }
+
+            foreach (ActionMark extra in spec.ExtraMarks)
+            {
+                markTimes.Add(extra.Time);
+            }
+
             List<float> times = new();
             for (int i = 0; i / ActionSampleRate < length; i++)
             {
                 float t = i / ActionSampleRate;
-                if (!hasMark || Mathf.Abs(t - mark) > 0.5f / ActionSampleRate)
+                if (!markTimes.Exists(m => Mathf.Abs(t - m) <= 0.5f / ActionSampleRate))
                 {
                     times.Add(t);
                 }
             }
 
-            if (hasMark)
-            {
-                times.Add(mark);
-            }
-
+            times.AddRange(markTimes);
             times.Add(length);
             times.Sort();
             int markIndex = hasMark ? times.IndexOf(mark) : -1;
+            int[] forced = markTimes.ConvertAll(m => times.IndexOf(m)).ToArray();
 
             // Each moment of the clip on the twin: an Upper Body clip at full weight (Peaceful keeps it at zero) over its
             // standing legs, a whole-body clip on the Base Layer with the Upper Body at zero.
@@ -580,13 +631,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             // Where the samples put both hands and the item's tip (and the feet and head), posed on the procedural rig (the same skeleton).
             bool wholeBody = spec.Part != ActionBodyPart.UpperBody;
+            bool leftFinger = spec.ExtraMarks.Length > 0;
             ProceduralRig rig = _proceduralAnimator.Rig;
             Vector3[][] reference = new Vector3[samples.Count][];
             contactHand = Vector3.zero;
             for (int i = 0; i < samples.Count; i++)
             {
                 rig.ApplyPose(samples[i]);
-                reference[i] = TrackedPoints(rig, tip, wholeBody);
+                reference[i] = TrackedPoints(rig, tip, wholeBody, leftFinger);
                 if (i == markIndex && rig.HoldRight != null)
                 {
                     contactHand = rig.ToRootSpace(rig.HoldRight.position);
@@ -596,7 +648,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             int[] map = rig.BoneMap(samples[0].BoneNames);
             Quaternion[] scratch = new Quaternion[samples[0].BoneCount];
             bool cyclic = spec.Part == ActionBodyPart.Loop;
-            List<int> keys = ActionKeyPicker.Pick(samples.Count, hasMark ? new[] { markIndex } : Array.Empty<int>(), ActionKeyTolerance, keyIndices =>
+            List<int> keys = ActionKeyPicker.Pick(samples.Count, forced, ActionKeyTolerance, keyIndices =>
             {
                 ActionCurve curve = new(Select(times, keyIndices), Select(samples, keyIndices), cyclic);
                 float[] misses = new float[samples.Count];
@@ -604,7 +656,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 {
                     curve.Evaluate(times[i], scratch, out Vector3 hipsPosition, out Quaternion hipsRotation);
                     rig.ApplyRotations(map, scratch, hipsPosition, hipsRotation);
-                    Vector3[] points = TrackedPoints(rig, tip, wholeBody);
+                    Vector3[] points = TrackedPoints(rig, tip, wholeBody, leftFinger);
                     for (int p = 0; p < points.Length; p++)
                     {
                         misses[i] = Mathf.Max(misses[i], Vector3.Distance(points[p], reference[i][p]));
@@ -615,7 +667,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }, out worst);
 
             keyCount = keys.Count;
-            ActionMark[] marks = hasMark ? new[] { new ActionMark(spec.MarkName, mark) } : Array.Empty<ActionMark>();
+            List<ActionMark> marks = new(spec.ExtraMarks);
+            if (hasMark)
+            {
+                marks.Insert(0, new ActionMark(spec.MarkName, mark));
+            }
+
             return HumanoidAction.FromPoses(spec.StateName, length, spec.Part, spec.BlendIn, spec.BlendOutStart,
                 spec.BlendOut, marks, Select(times, keys), Select(samples, keys));
         }
@@ -652,9 +709,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return HumanoidKeyPose.Capture(stateName, _twin.transform, hips);
         }
 
-        /// <summary>Both hands and the item's tip (in the right hand) in the rig's root space, and for a whole-body clip both feet and the head.</summary>
-        private static Vector3[] TrackedPoints(ProceduralRig rig, Func<ProceduralRig, Vector3> tip, bool wholeBody = false)
+        /// <summary>
+        /// Both hands and the item's tip (in the right hand) in the rig's root space; for a whole-body clip both feet and the head
+        /// too, and with <paramref name="leftFinger"/> the left middle finger's last joint (the left hand's turn, for the reload's magazine).
+        /// </summary>
+        private static Vector3[] TrackedPoints(ProceduralRig rig, Func<ProceduralRig, Vector3> tip, bool wholeBody = false, bool leftFinger = false)
         {
+            if (leftFinger)
+            {
+                return new[]
+                {
+                    rig.ToRootSpace(rig.ArmLeft.End.position),
+                    rig.ToRootSpace(rig.ArmRight.End.position),
+                    rig.ToRootSpace(tip(rig)),
+                    rig.ToRootSpace(MiddleFingerEnd(rig, true)),
+                };
+            }
+
             if (!wholeBody)
             {
                 return new[]
@@ -679,13 +750,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The right middle finger's last joint (the hand itself when the rig has no fingers).</summary>
         private static Vector3 MiddleFingerEnd(ProceduralRig rig)
         {
-            IReadOnlyList<Transform[]> fingers = rig.FingersRight;
+            return MiddleFingerEnd(rig, false);
+        }
+
+        /// <summary>The right or left middle finger's last joint (the hand itself when the rig has no fingers).</summary>
+        private static Vector3 MiddleFingerEnd(ProceduralRig rig, bool left)
+        {
+            IReadOnlyList<Transform[]> fingers = left ? rig.FingersLeft : rig.FingersRight;
             if (fingers.Count > 1 && fingers[1].Length > 0)
             {
                 return fingers[1][fingers[1].Length - 1].position;
             }
 
-            return rig.ArmRight.End.position;
+            return (left ? rig.ArmLeft : rig.ArmRight).End.position;
         }
 
         private static List<T> Select<T>(IReadOnlyList<T> items, IReadOnlyList<int> indices)
@@ -700,6 +777,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>The stun baton when the viewer has it (the swings' reference weapon), else the first melee item.</summary>
+        /// <summary>The first rifle with a magazine (the M4's reload is the one the clip was measured on).</summary>
+        private GameObject PreferredRifle()
+        {
+            foreach (GameObject item in _heldItems)
+            {
+                if (item != null && ViewerHeldItem.KindOf(item) == ViewerItemKind.Rifle
+                    && item.TryGetComponent(out RangedWeaponItemExtension gun) && gun.Magazine != null)
+                {
+                    return item;
+                }
+            }
+
+            return FirstItem(ViewerItemKind.Rifle);
+        }
+
         private GameObject PreferredMeleeItem()
         {
             foreach (GameObject item in _heldItems)
@@ -823,7 +915,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     yield return new WaitForSeconds(entry.PlaySeconds - entry.ContactSeconds + 0.5f);
                 }
 
-                _timingResults.Insert(0, failures == 0 ? "Every strike, release and contact within one frame of the game's." : $"{failures} marks off by more than a frame.");
+                Stance = ViewerStance.Rifle;
+                _weapon = PreferredRifle();
+                _heldDirty = true;
+                yield return new WaitForSeconds(1.5f);
+                _largestFrame = 0f;
+                float reloadStarted = Time.time;
+                Reload();
+                yield return new WaitForSeconds(RifleReloadClipTiming.ReadySeconds + 0.3f);
+                bool reloaded = _proceduralAnimator.ActionStartTime >= reloadStarted - 0.0001f;
+                for (int i = 0; i < ReloadMarks.Length; i++)
+                {
+                    (string markName, float seconds) = ReloadMarks[i];
+                    float procedural = reloaded && _proceduralAnimator.TryGetMarkTime(markName, out float passed)
+                        ? passed - _proceduralAnimator.ActionStartTime - seconds
+                        : float.PositiveInfinity;
+                    float twin = TryGetTwinReloadMark(i, out float twinSince) ? twinSince - seconds : float.PositiveInfinity;
+                    failures += RecordTiming(ProceduralHumanoidAnimator.ReloadActionName, markName, seconds, procedural, twin) ? 0 : 1;
+                }
+
+                _timingResults.Insert(0, failures == 0 ? "Every strike, release, contact and reload mark within one frame of the game's." : $"{failures} marks off by more than a frame.");
             }
             finally
             {
@@ -855,6 +966,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             float procedural = _proceduralAnimator.ActionMarkTime - _proceduralAnimator.ActionStartTime - expected;
             float twin = _twinMarkCrossed - _twinActionStart - expected;
+            return RecordTiming(label, mark, expected, procedural, twin);
+        }
+
+        /// <summary>As above, with each body's lateness given (seconds after <paramref name="expected"/>; infinity when it never passed).</summary>
+        private bool RecordTiming(string label, string mark, float expected, float procedural, float twin)
+        {
             float frame = Mathf.Max(_largestFrame, 1f / 60f);
             // The twin is the reference, not the test: its Animator starts a triggered state a little late.
             bool pass = Mathf.Abs(procedural) <= frame + 0.001f;
@@ -925,6 +1042,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             GUILayout.Label("Interactions", SmallLabel());
             DrawInteractions();
 
+            GUILayout.Label("Guns", SmallLabel());
+            DrawGuns();
+
             string action = _proceduralAnimator.ActionName;
             if (action != null)
             {
@@ -944,12 +1064,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
             if (GUILayout.Button("Capture the interactions from the twin"))
             {
                 CaptureInteractionsFromTwin();
             }
 
-            if (GUILayout.Button(CheckingTiming ? "Checking the timing..." : "Run the strike, release and contact timing check (about 40 s)"))
+            if (GUILayout.Button("Capture the reload from the twin"))
+            {
+                CaptureReloadFromTwin();
+            }
+
+            GUILayout.EndHorizontal();
+            if (GUILayout.Button(CheckingTiming ? "Checking the timing..." : "Run the strike, release, contact and reload timing check (about 45 s)"))
             {
                 RunTimingCheck();
             }
@@ -975,6 +1102,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Swings,
             Throws,
             Interactions,
+            Reload,
         }
 
         /// <summary>One action to capture: its clip (and return segment), length, timing mark and the controller's blend times.</summary>
@@ -999,10 +1127,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             /// <summary>Action time at which the controller starts its crossfade into the return.</summary>
             public readonly float ReturnStart;
             public readonly float ReturnBlend;
+            /// <summary>Timing marks beside the main one (the reload's), each a key.</summary>
+            public readonly ActionMark[] ExtraMarks;
 
             private CaptureSpec(string stateName, float length, string markName, float mark, float blendIn, float blendOutStart, float blendOut,
-                ActionBodyPart part, float clipLength, string returnStateName, float returnLength, float returnStart, float returnBlend)
+                ActionBodyPart part, float clipLength, string returnStateName, float returnLength, float returnStart, float returnBlend,
+                ActionMark[] extraMarks = null)
             {
+                ExtraMarks = extraMarks ?? Array.Empty<ActionMark>();
                 StateName = stateName;
                 Length = length;
                 MarkName = markName;
@@ -1019,9 +1151,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             /// <summary>An Upper Body clip on its own, leaving at <paramref name="exitTime"/> (normalized) over <paramref name="blendOut"/>.</summary>
-            public static CaptureSpec Plain(string stateName, float length, string markName, float mark, float blendIn, float exitTime, float blendOut)
+            public static CaptureSpec Plain(string stateName, float length, string markName, float mark, float blendIn, float exitTime, float blendOut,
+                ActionMark[] extraMarks = null)
             {
-                return new CaptureSpec(stateName, length, markName, mark, blendIn, exitTime * length, blendOut, ActionBodyPart.UpperBody, length, null, 0f, 0f, 0f);
+                return new CaptureSpec(stateName, length, markName, mark, blendIn, exitTime * length, blendOut, ActionBodyPart.UpperBody, length, null,
+                    0f, 0f, 0f, extraMarks);
             }
 
             /// <summary>
