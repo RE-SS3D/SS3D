@@ -78,6 +78,7 @@ namespace SS3D.Systems.Furniture
         static readonly int ColorId = Shader.PropertyToID("_Color");
 
         private AirLockDoorInteraction _cachedDoorInteraction;
+        private AirLockPryInteraction _cachedPryInteraction;
         private IInteraction[] _cachedDoorInteractions;
 
         [SerializeField]
@@ -245,7 +246,8 @@ namespace SS3D.Systems.Furniture
         {
             _cachedDoorInteraction ??= new AirLockDoorInteraction(this);
             _cachedDoorInteraction.Name = IsOpen ? "Close" : "Open";
-            _cachedDoorInteractions ??= new IInteraction[] { _cachedDoorInteraction };
+            _cachedPryInteraction ??= new AirLockPryInteraction(this);
+            _cachedDoorInteractions ??= new IInteraction[] { _cachedDoorInteraction, _cachedPryInteraction };
             return _cachedDoorInteractions;
         }
 
@@ -405,6 +407,28 @@ namespace SS3D.Systems.Furniture
             _closeHeldOccupants.Clear();
             CancelCloseTimer();
             SetOpen(true);
+            return true;
+        }
+
+        /// <summary>
+        /// A crowbar on a door with no power: forces it open if it's shut, shut if it's open, ignoring
+        /// access (tgstation <c>try_to_crowbar</c>, unpowered branch). A powered door's motors resist,
+        /// so it refuses. The door then stays where it was put: with no power there is no proximity
+        /// pass and no close timer to move it again.
+        /// </summary>
+        [Server]
+        public bool ServerPryWithoutPower()
+        {
+            // Not gated on PanelsInMotion: that flag only drives off-camera culling, and prying a door
+            // mid-swing just sends it back the other way.
+            if (IsPowered)
+            {
+                return false;
+            }
+
+            CancelCloseTimer();
+            _closeHeldOccupants.Clear();
+            SetOpen(!_isOpen, ignorePower: true);
             return true;
         }
 
@@ -590,9 +614,9 @@ namespace SS3D.Systems.Furniture
         }
 
         [Server]
-        private void SetOpen(bool open)
+        private void SetOpen(bool open, bool ignorePower = false)
         {
-            if (open && !IsPowered)
+            if (open && !IsPowered && !ignorePower)
             {
                 return;
             }
