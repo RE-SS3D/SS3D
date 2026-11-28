@@ -173,6 +173,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _twinPistolStance = false;
             _twinPistol = 0f;
             _twinUpperWeight = 0f;
+            _twinThrowLayerUntil = float.NegativeInfinity;
+            _twinInteractUpperUntil = float.NegativeInfinity;
+            _twinInteractFullBodyUntil = float.NegativeInfinity;
         }
 
         private void SaveKeyPoses()

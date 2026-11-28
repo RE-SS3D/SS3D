@@ -9,6 +9,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         None = 0,
         /// <summary>A melee swing; <see cref="ProceduralCombatState.ActionVariant"/> picks it (<see cref="MeleeSwingAnimation.Variants"/>).</summary>
         Swing = 1,
+        /// <summary>A throw; <see cref="ProceduralCombatState.ActionVariant"/> picks it (<see cref="ThrowAnimation.Variants"/>).</summary>
+        Throw = 2,
+        /// <summary>
+        /// An interaction one-shot; <see cref="ProceduralCombatState.ActionVariant"/> picks its clip (<see cref="InteractionAnimation.All"/>,
+        /// after the moving fallback of <see cref="InteractionAnimation.ResolvePlayback"/>). The held loops (kneel, wall work) are
+        /// state instead: <see cref="ProceduralCombatState.Kneeling"/> and <see cref="ProceduralCombatState.WorkingAtWall"/>.
+        /// </summary>
+        Interact = 3,
     }
 
     /// <summary>
@@ -25,10 +33,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public int ActionSequence;
         /// <summary>A swing's windup, seconds (the weapon's, scaled by exertion; 0 plays at natural speed).</summary>
         public float ActionWindup;
-        /// <summary>The action has a point to reach: a swing pulls the weapon's striking end toward it.</summary>
+        /// <summary>
+        /// The action has a point to reach: a swing pulls the weapon's striking end toward it, a throw turns the torso
+        /// toward it, an interaction turns the torso toward it and puts the hand on it at contact.
+        /// </summary>
         public bool HasActionTarget;
-        /// <summary>World point the action reaches for (the aimed zone of a swing). The game does not send it yet (Phase 5).</summary>
+        /// <summary>
+        /// World point the action reaches for: the aimed zone of a swing (the game does not send it yet, Phase 5), where a
+        /// throw lands (the game's throw sends it), the item or surface an interaction touches (the game sends only the
+        /// yaw toward it yet, Phase 5).
+        /// </summary>
         public Vector3 ActionTarget;
+        /// <summary>Down on one knee, working (the game's <c>InteractKneel</c>): the kneel loop holds the whole body.</summary>
+        public bool Kneeling;
+        /// <summary>Both hands working at a wall (the game's <c>InteractWork</c>): the wall-work loop holds the whole body.</summary>
+        public bool WorkingAtWall;
         /// <summary>The held weapon's striking end (its far end), if any; fists strike with the knuckles.</summary>
         public Transform StrikePoint;
         public HumanoidCombatMode Mode;

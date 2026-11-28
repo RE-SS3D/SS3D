@@ -150,6 +150,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ProceduralAnimationViewer
   _actionLibrary: {fileID: 11400000, guid: fbcb4bfc3389db240a021ba270aa4575, type: 2}
+  _throwable: {fileID: 2402587210622244651, guid: f811d1b8a792159e396e4b258540cd7e, type: 3}
   _humanPrefab: {fileID: 6415765038646171405, guid: 1c3eed1ea37ecc1448e41270cdc63486, type: 3}
   _poseLibrary: {fileID: 11400000, guid: 2875dc6ea1cdf404ca44ca99417ac99a, type: 2}
   _heldItemPoses: {fileID: 11400000, guid: f71bca00be5f23048b27c13f01e20816, type: 2}

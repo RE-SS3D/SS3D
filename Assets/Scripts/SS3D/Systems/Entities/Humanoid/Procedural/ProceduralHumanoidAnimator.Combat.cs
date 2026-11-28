@@ -364,12 +364,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 PoseMeleeGuard(guard);
             }
 
-            float torsoAim = _aimBlend * (1f - _swingAimAside);
+            // The muzzle aims the torso for a rifle, and for any gun the body places (its hands follow the gun). An action
+            // holds the arms and carries the gun with them (a throw), so the muzzle stops steering the torso while it plays.
+            bool rifle = _combat.Mode == HumanoidCombatMode.Ranged && _combat.Muzzle != null
+                && (!_combat.PistolHold || _pistolCaptured || _combat.PrimaryGrip != null);
+            float holding = 1f - ActionOwnership;
+            float torsoAim = _aimBlend * (1f - _swingAimAside) * (rifle ? holding : 1f);
             if (torsoAim > 0.001f)
             {
-                // The muzzle aims the torso for a rifle, and for any gun the body places (its hands follow the gun).
-                bool rifle = _combat.Mode == HumanoidCombatMode.Ranged && _combat.Muzzle != null
-                    && (!_combat.PistolHold || _pistolCaptured || _combat.PrimaryGrip != null);
                 float pitchShare = _combat.Mode == HumanoidCombatMode.Melee ? _body.MeleePitchShare
                     : _combat.PistolHold && !_pistolCaptured ? _body.PistolPitchShare : 1f;
                 float totalYaw = 0f;
@@ -394,20 +396,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _hasSmoothedAim = false;
             }
 
-            if (_pistolBlend > 0.001f && _combat.PrimaryGrip == null)
+            // The gun's arm poses and grips give way to an action, which holds both arms (the off hand leaves a rifle's grip).
+            float pistolPose = _pistolBlend * holding;
+            if (pistolPose > 0.001f && _combat.PrimaryGrip == null)
             {
-                PosePistol(aimPoint, _pistolBlend);
+                PosePistol(aimPoint, pistolPose);
             }
 
             bool weaponLeft = _combat.WeaponInLeftHand;
-            if (_primaryGripBlend > 0.001f && _combat.PrimaryGrip != null)
+            float primaryGrip = _primaryGripBlend * holding;
+            if (primaryGrip > 0.001f && _combat.PrimaryGrip != null)
             {
-                GripWithOtherHand(weaponLeft ? _rig.ArmLeft : _rig.ArmRight, weaponLeft ? -1f : 1f, _combat.PrimaryGrip, _primaryGripBlend);
+                GripWithOtherHand(weaponLeft ? _rig.ArmLeft : _rig.ArmRight, weaponLeft ? -1f : 1f, _combat.PrimaryGrip, primaryGrip);
             }
 
-            if (_secondaryBlend > 0.001f && _combat.SecondaryGrip != null)
+            float secondaryGrip = _secondaryBlend * holding;
+            if (secondaryGrip > 0.001f && _combat.SecondaryGrip != null)
             {
-                GripWithOtherHand(weaponLeft ? _rig.ArmRight : _rig.ArmLeft, weaponLeft ? 1f : -1f, _combat.SecondaryGrip, _secondaryBlend);
+                GripWithOtherHand(weaponLeft ? _rig.ArmRight : _rig.ArmLeft, weaponLeft ? 1f : -1f, _combat.SecondaryGrip, secondaryGrip);
             }
 
             if (_primaryFingerBlend > 0.001f && _combat.PrimaryFingers != null)
@@ -415,9 +421,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 ShapeFingers(weaponLeft, _combat.PrimaryFingers, _primaryFingerBlend);
             }
 
-            if (_secondaryBlend > 0.001f && _combat.SecondaryFingers != null)
+            if (secondaryGrip > 0.001f && _combat.SecondaryFingers != null)
             {
-                ShapeFingers(!weaponLeft, _combat.SecondaryFingers, _secondaryBlend);
+                ShapeFingers(!weaponLeft, _combat.SecondaryFingers, secondaryGrip);
             }
 
             if (_combat.Muzzle != null && _combat.Mode == HumanoidCombatMode.Ranged)
@@ -600,7 +606,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float pitch = Mathf.Clamp(Elevation(look), -_body.MaxHeadLookPitch, _body.MaxHeadLookPitch);
             Quaternion level = transform.rotation * _measure.HeadRootRotation;
             Quaternion target = Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.AngleAxis(-pitch, transform.right) * level;
-            _rig.Head.rotation = Quaternion.Slerp(_rig.Head.rotation, target, _body.HeadLookWeight * _aimBlend);
+            _rig.Head.rotation = Quaternion.Slerp(_rig.Head.rotation, target, _body.HeadLookWeight * _aimBlend * (1f - WholeBodyWeight));
         }
 
         private Vector3 AimPointOrAhead()

@@ -2,12 +2,16 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
+using SS3D.Systems.Entities.Humanoid.Procedural.Viewer;
 using UnityEditor;
 using UnityEngine;
 
 namespace EditorTests
 {
-    /// <summary>Phase 3 pieces of the procedural animator that run without Play Mode: the action curve, key picking, swing timing, the captured swings.</summary>
+    /// <summary>
+    /// Phase 3 pieces of the procedural animator that run without Play Mode: the action curve, key picking, swing timing,
+    /// the captured swings and throws, the throw twist and the viewer's held facing.
+    /// </summary>
     public class ProceduralActionTests
     {
         private const string ActionsPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanActions.asset";
@@ -189,6 +193,67 @@ namespace EditorTests
         }
 
         [Test]
+        public void HumanActions_HoldTheTwoThrows_TimedByTheGamesTable()
+        {
+            HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionsPath);
+            Assert.IsNotNull(library, $"No action library at {ActionsPath}.");
+
+            foreach (ThrowAnimation.Clip clip in ThrowAnimation.Variants)
+            {
+                Assert.IsTrue(library.TryGet(clip.StateName, out HumanoidAction action), $"No '{clip.StateName}' captured (viewer: Capture the throws from the twin).");
+                Assert.AreEqual(ActionBodyPart.UpperBody, action.Part);
+                Assert.That(action.Length, Is.EqualTo(clip.LengthSeconds).Within(1e-4f));
+                Assert.IsFalse(action.TryGetMark(HumanoidAction.StrikeMark, out _), $"{clip.StateName} has a strike: its tempo would stretch.");
+                Assert.IsTrue(action.TryGetMark(HumanoidAction.ReleaseMark, out float release), $"{clip.StateName} has no release mark.");
+                Assert.That(release, Is.EqualTo(clip.ReleaseSeconds).Within(1e-4f));
+                Assert.That(action.BlendInSeconds, Is.EqualTo(ThrowAnimation.EntrySeconds).Within(1e-4f));
+                Assert.That(action.BlendOutStart, Is.EqualTo(ThrowAnimation.ExitTime * clip.LengthSeconds).Within(1e-3f), "Not the controller's exit time.");
+                Assert.That(action.BlendOutSeconds, Is.EqualTo(ThrowAnimation.ExitSeconds).Within(1e-4f));
+
+                float[] times = action.KeyTimes();
+                Assert.That(times.Length, Is.GreaterThan(3));
+                Assert.That(times[0], Is.EqualTo(0f).Within(1e-4f));
+                Assert.That(times[times.Length - 1], Is.EqualTo(clip.LengthSeconds).Within(1e-4f));
+                Assert.That(System.Array.Exists(times, t => Mathf.Abs(t - release) < 1e-4f), $"{clip.StateName} has no key at its release.");
+                CollectionAssert.IsOrdered(times);
+            }
+        }
+
+        [TestCase(0f, 30f, 1f, 30f)]
+        [TestCase(0f, 120f, 1f, 70f)]
+        [TestCase(0f, -100f, 0.5f, -35f)]
+        [TestCase(350f, 10f, 1f, 20f)]
+        [TestCase(90f, 90f, 1f, 0f)]
+        public void ThrowTwist_TurnsByWhatTheFacingLeaves_UpToSeventyDegrees(float bodyYaw, float targetYaw, float blend, float expected)
+        {
+            Assert.That(ProceduralHumanoidAnimator.ThrowTwistTarget(bodyYaw, targetYaw, 70f, blend), Is.EqualTo(expected).Within(1e-3f));
+        }
+
+        [Test]
+        public void HeldFacing_KeepsAStandingBodyTurned_AndWalkingInPeacefulEndsIt()
+        {
+            // As HumanoidController.HoldFacing for a throw: the body snaps to the target and stays while it stands.
+            ViewerLocomotionDriver driver = new();
+            driver.HoldFacing(90f, 0.5f);
+            Assert.That(driver.Yaw, Is.EqualTo(90f).Within(1e-3f));
+            for (int i = 0; i < 10; i++)
+            {
+                driver.Tick(ViewerProgram.Manual, Vector2.zero, false, false, 0f, null, 1f / 60f);
+            }
+
+            Assert.That(driver.Yaw, Is.EqualTo(90f).Within(1e-3f), "Standing, the held facing let go early.");
+            Assert.IsTrue(driver.IsFacingHeld);
+
+            for (int i = 0; i < 30; i++)
+            {
+                driver.Tick(ViewerProgram.Manual, Vector2.up, false, false, 0f, null, 1f / 60f);
+            }
+
+            Assert.IsFalse(driver.IsFacingHeld, "Walking in Peaceful kept the held facing.");
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(driver.Yaw, 0f)), Is.LessThan(10f), "The body did not turn to its movement.");
+        }
+
+        [Test]
         public void MirroredSwing_PutsTheLeftHandWhereTheRightWasReflected()
         {
             ProceduralRig rig = CreateRig();
@@ -226,6 +291,132 @@ namespace EditorTests
             {
                 CollectionAssert.DoesNotContain(names, bone);
             }
+        }
+
+        [Test]
+        public void WholeBodyBones_AreEveryBoneBelowTheHips_ButTheItemDisplays()
+        {
+            ProceduralRig rig = CreateRig();
+            List<string> names = new();
+            foreach (Transform bone in rig.WholeBodyBones())
+            {
+                names.Add(bone.name);
+            }
+
+            foreach (string bone in new[] { HumanoidBoneNames.Spine, HumanoidBoneNames.Head, HumanoidBoneNames.ThighLeft, HumanoidBoneNames.FootRight, HumanoidBoneNames.HandLeft })
+            {
+                CollectionAssert.Contains(names, bone);
+            }
+
+            foreach (string bone in new[] { HumanoidBoneNames.Hips, HumanoidBoneNames.HoldLeft, HumanoidBoneNames.HoldRight })
+            {
+                CollectionAssert.DoesNotContain(names, bone);
+            }
+        }
+
+        [Test]
+        public void HumanActions_HoldTheInteractions_TimedByTheGamesTable()
+        {
+            HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionsPath);
+            Assert.IsNotNull(library, $"No action library at {ActionsPath}.");
+
+            foreach (InteractionAnimation.Clip clip in InteractionAnimation.All)
+            {
+                Assert.IsTrue(library.TryGet(clip.StateName, out HumanoidAction action), $"No '{clip.StateName}' captured (viewer: Capture the interactions from the twin).");
+                float[] times = action.KeyTimes();
+                Assert.That(times.Length, Is.GreaterThan(3));
+                Assert.That(times[0], Is.EqualTo(0f).Within(1e-4f));
+                Assert.That(times[times.Length - 1], Is.EqualTo(action.Length).Within(1e-4f));
+                CollectionAssert.IsOrdered(times);
+
+                if (clip.Loop)
+                {
+                    Assert.AreEqual(ActionBodyPart.Loop, action.Part, clip.StateName);
+                    Assert.That(action.Length, Is.EqualTo(clip.LengthSeconds).Within(1e-4f));
+                    Assert.That(action.BlendInSeconds, Is.EqualTo(InteractionAnimation.KneelBlendSeconds).Within(1e-4f));
+                    Assert.That(action.BlendOutSeconds, Is.EqualTo(InteractionAnimation.KneelBlendSeconds).Within(1e-4f));
+                    Assert.That(action.Marks.Count, Is.EqualTo(0), $"{clip.StateName} is a loop: no marks.");
+                    continue;
+                }
+
+                Assert.That(action.BlendInSeconds, Is.EqualTo(InteractionAnimation.EntrySeconds).Within(1e-4f));
+                if (clip.WaitsForContact)
+                {
+                    Assert.IsTrue(action.TryGetMark(HumanoidAction.ContactMark, out float contact), $"{clip.StateName} has no contact mark.");
+                    Assert.That(contact, Is.EqualTo(clip.ContactSeconds).Within(1e-4f));
+                    Assert.That(System.Array.Exists(times, t => Mathf.Abs(t - contact) < 1e-4f), $"{clip.StateName} has no key at its contact.");
+                }
+                else
+                {
+                    Assert.IsFalse(action.TryGetMark(HumanoidAction.ContactMark, out _), $"{clip.StateName} is instant: no contact.");
+                }
+
+                if (clip.FullBody)
+                {
+                    Assert.AreEqual(ActionBodyPart.WholeBody, action.Part, clip.StateName);
+                    Assert.That(action.Length, Is.EqualTo(clip.LengthSeconds).Within(1e-4f));
+                    Assert.That(action.BlendOutStart, Is.EqualTo(InteractionAnimation.ExitTime * clip.LengthSeconds).Within(1e-3f), "Not the controller's exit time.");
+                    Assert.That(action.BlendOutSeconds, Is.EqualTo(InteractionAnimation.ExitSeconds).Within(1e-4f));
+                    continue;
+                }
+
+                // A reach plays through its return segment (the controller's crossfade into it) and fades as the
+                // orchestrator fades the Upper Body layer after it in Peaceful.
+                float length = clip.HasReturn ? clip.LengthSeconds - InteractionAnimation.ReturnBlendSeconds + clip.ReturnSeconds : clip.LengthSeconds;
+                Assert.AreEqual(ActionBodyPart.UpperBody, action.Part, clip.StateName);
+                Assert.That(action.Length, Is.EqualTo(length).Within(1e-4f), clip.StateName);
+                Assert.That(action.BlendOutStart, Is.EqualTo(Mathf.Min(clip.PlaySeconds, length)).Within(1e-3f), "Not the layer's fade.");
+                Assert.That(action.BlendOutSeconds, Is.EqualTo(InteractionAnimation.LayerFadeOutSeconds).Within(1e-4f));
+            }
+        }
+
+        [Test]
+        public void CyclicCurve_RunsOnAcrossTheWrap_WithoutAKink()
+        {
+            // One cycle of a lopsided sway (the last key is the first again): rising faster out of the wrap than into it, so
+            // a one-shot curve's one-sided end slopes would kink there.
+            const float cycle = 2f;
+            float[] times = { 0f, 0.5f, 1f, 1.5f, 2f };
+            HumanoidKeyPose[] keys = { OneBone(0f), OneBone(30f), OneBone(10f), OneBone(-20f), OneBone(0f) };
+            ActionCurve looping = new(times, keys, true);
+            ActionCurve once = new(times, keys);
+            Quaternion[] pose = new Quaternion[1];
+
+            float Yaw(ActionCurve curve, float t)
+            {
+                curve.Evaluate(t, pose, out _, out _);
+                return Mathf.DeltaAngle(0f, pose[0].eulerAngles.y);
+            }
+
+            Assert.IsTrue(looping.Cyclic);
+            Assert.That(Yaw(looping, cycle + 0.3f), Is.EqualTo(Yaw(looping, 0.3f)).Within(1e-3f), "The cycle does not wrap.");
+
+            // The speed just before the wrap carries on just after it; the one-shot curve's end slopes are one-sided.
+            const float h = 0.02f;
+            float before = (Yaw(looping, cycle) - Yaw(looping, cycle - h)) / h;
+            float after = (Yaw(looping, h) - Yaw(looping, 0f)) / h;
+            Assert.That(after, Is.EqualTo(before).Within(Mathf.Abs(before) * 0.1f + 0.5f), "The loop kinks at its wrap.");
+            Assert.That(before, Is.GreaterThan(10f), "The sway should be rising through the wrap.");
+            float onceBefore = (Yaw(once, cycle) - Yaw(once, cycle - h)) / h;
+            float onceAfter = (Yaw(once, h) - Yaw(once, 0f)) / h;
+            Assert.That(Mathf.Abs(onceAfter - onceBefore), Is.GreaterThan(5f), "The test's keys are too even to tell a wrap from two ends.");
+        }
+
+        [Test]
+        public void Reach_CarriesTheHandAtMostItsLimit_InFromTheStartAndOutAfterContact()
+        {
+            Vector3 hand = new(0.2f, 1f, 0.4f);
+            Assert.That(Vector3.Distance(ProceduralHumanoidAnimator.ReachCorrection(hand, hand + new Vector3(0f, -0.1f, 0.1f), 0.3f), new Vector3(0f, -0.1f, 0.1f)), Is.LessThan(1e-5f));
+            Vector3 far = ProceduralHumanoidAnimator.ReachCorrection(hand, hand + new Vector3(0f, 0.8f, 0f), 0.3f);
+            Assert.That(far.magnitude, Is.EqualTo(0.3f).Within(1e-5f), "A target beyond the limit is reached only as far as the limit.");
+            Assert.That(far.normalized.y, Is.EqualTo(1f).Within(1e-5f));
+
+            const float contact = 0.4f;
+            const float recovery = 0.35f;
+            Assert.That(ProceduralHumanoidAnimator.ReachWeight(0f, contact, recovery), Is.EqualTo(0f).Within(1e-5f));
+            Assert.That(ProceduralHumanoidAnimator.ReachWeight(contact * 0.5f, contact, recovery), Is.InRange(0.3f, 0.7f));
+            Assert.That(ProceduralHumanoidAnimator.ReachWeight(contact, contact, recovery), Is.EqualTo(1f).Within(1e-5f), "The hand is on the target at contact.");
+            Assert.That(ProceduralHumanoidAnimator.ReachWeight(contact + recovery, contact, recovery), Is.EqualTo(0f).Within(1e-5f));
         }
     }
 }

@@ -104,6 +104,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return new HumanoidKeyPose(name, hips / samples.Count, ToRotation(hipsRotation), names, rotations);
         }
 
+        /// <summary>
+        /// A pose between two captures of the same bones (a crossfade's moment): every rotation slerped and the hips' pose
+        /// interpolated by <paramref name="t"/>.
+        /// </summary>
+        public static HumanoidKeyPose Blend(string name, HumanoidKeyPose from, HumanoidKeyPose to, float t)
+        {
+            if (from == null || to == null || from.BoneCount != to.BoneCount)
+            {
+                throw new ArgumentException("Blended poses must hold the same bones.");
+            }
+
+            Quaternion[] rotations = new Quaternion[from.BoneCount];
+            for (int i = 0; i < rotations.Length; i++)
+            {
+                rotations[i] = Quaternion.Slerp(from._localRotations[i], to._localRotations[i], t);
+            }
+
+            string[] names = new string[from.BoneCount];
+            Array.Copy(from._boneNames, names, names.Length);
+            return new HumanoidKeyPose(name, Vector3.Lerp(from._hipsPosition, to._hipsPosition, t),
+                Quaternion.Slerp(from._hipsRotation, to._hipsRotation, t), names, rotations);
+        }
+
         private static void AddBones(Transform bone, List<string> names, List<Quaternion> rotations)
         {
             names.Add(bone.name);

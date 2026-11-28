@@ -39,7 +39,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// </summary>
     /// <remarks>
     /// Keys: H debug panel; 1–8 programs (Manual, Walk course, Run course, Strafe box, Start/stop, Turn in place,
-    /// Circle, Aim sweep); C stance; V aim mode; Q swing (Melee); WASD move (Manual), Shift run, Tab strafe; Space pause, period steps a
+    /// Circle, Aim sweep); C stance; V aim mode; Q swing (Melee), T throw, E pick up; WASD move (Manual), Shift run, Tab strafe; Space pause, period steps a
     /// paused frame, [ and ] time scale; G debug lines; F focus (both, procedural, twin); R restart; right mouse orbits,
     /// wheel zooms.
     /// </remarks>
@@ -158,6 +158,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             ViewerCourse.Build(transform, new[] { ProceduralLaneX, TwinLaneX });
             BuildDummies();
+            BuildReachMarkers();
             CreateLight();
             CreateCamera();
             _aimMarkerProcedural = CreateAimMarker("Aim Target (procedural)");
@@ -210,6 +211,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             float dt = Time.deltaTime;
+            TickThrows();
+            TickInteractions();
             UpdateHeldItems();
             ApplyHeldItemPose();
             UpdateDummies();
@@ -283,6 +286,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _heldCopies.Clear();
+            _proceduralWeaponCopy = null;
+            _twinWeaponCopy = null;
             _proceduralMuzzle = null;
             _proceduralStrikePoint = null;
             _twinStrikePoint = null;
@@ -319,20 +324,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (proceduralDisplay != null)
             {
                 GameObject pivot = ViewerHeldItem.Attach(prefab, proceduralDisplay, leftHand, out Transform muzzle, out Transform itemRoot);
-                _heldCopies.Add(isWeapon ? AdoptGrip(prefab, pivot, itemRoot, leftHand) : pivot);
+                GameObject copy = isWeapon ? AdoptGrip(prefab, pivot, itemRoot, leftHand) : pivot;
+                _heldCopies.Add(copy);
                 if (isWeapon)
                 {
                     _proceduralMuzzle = muzzle;
+                    _proceduralWeaponCopy = copy;
                 }
             }
 
             Transform twinDisplay = FindDeep(_twin.transform, leftHand ? HumanoidBoneNames.HoldLeft : HumanoidBoneNames.HoldRight);
             if (twinDisplay != null)
             {
-                _heldCopies.Add(ViewerHeldItem.Attach(prefab, twinDisplay, leftHand, out _, out Transform twinItemRoot));
+                GameObject copy = ViewerHeldItem.Attach(prefab, twinDisplay, leftHand, out _, out Transform twinItemRoot);
+                _heldCopies.Add(copy);
                 if (isWeapon)
                 {
                     _twinItemRoot = twinItemRoot;
+                    _twinWeaponCopy = copy;
                 }
             }
         }
@@ -500,10 +509,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             SetTwinFloat(Animations.Humanoid.LocoRate, 1f);
             SetTwinInt(Animations.Humanoid.ArmHold, combat && Weapon != null ? (int)ArmHoldPose.Weapon : (int)ArmHoldPose.Default);
             SetTwinBool(Animations.Humanoid.MirrorUpperBody, _weaponInLeftHand);
+            DriveTwinInteractions();
 
             _twinPistol = Mathf.MoveTowards(_twinPistol, pistol ? 1f : 0f, dt / PistolStanceAnimation.BlendSeconds);
             SetTwinFloat(Animations.Humanoid.PistolHold, _twinPistol);
-            _twinUpperWeight = Mathf.MoveTowards(_twinUpperWeight, combat ? 1f : 0f, dt * 6f);
+            _twinUpperWeight = TwinUpperBodyWeight(combat, dt);
             if (_twinAnimator.layerCount > UpperBodyLayer)
             {
                 _twinAnimator.SetLayerWeight(UpperBodyLayer, _twinUpperWeight);
@@ -601,6 +611,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (keyboard.qKey.wasPressedThisFrame)
             {
                 Swing();
+            }
+
+            if (keyboard.tKey.wasPressedThisFrame)
+            {
+                Throw();
+            }
+
+            if (keyboard.eKey.wasPressedThisFrame)
+            {
+                InteractByName("Pickup");
             }
 
             if (keyboard.tabKey.wasPressedThisFrame)

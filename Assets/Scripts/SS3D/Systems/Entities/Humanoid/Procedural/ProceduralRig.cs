@@ -602,6 +602,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return bones.ToArray();
         }
 
+        /// <summary>
+        /// The bones a whole-body action takes over besides the hips (placed by their root-space pose): every bone below the
+        /// hips, not the hands' item displays.
+        /// </summary>
+        public Transform[] WholeBodyBones()
+        {
+            List<Transform> bones = new();
+            foreach (Transform bone in _bones)
+            {
+                if (bone != Hips && bone.IsChildOf(Hips) && bone != HoldLeft && bone != HoldRight
+                    && (HoldLeft == null || !bone.IsChildOf(HoldLeft)) && (HoldRight == null || !bone.IsChildOf(HoldRight)))
+                {
+                    bones.Add(bone);
+                }
+            }
+
+            return bones.ToArray();
+        }
+
         private Transform Bone(string boneName)
         {
             return _boneIndex.TryGetValue(boneName, out int index) ? _bones[index] : null;

@@ -195,6 +195,32 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float MaxStrikePull = 0.25f;
         [Tooltip("Seconds of the follow-through over which the strike pull eases off after contact.")]
         public float StrikePullRecoverySeconds = 0.4f;
+        [Tooltip("During a throw or a standing reach the spine and chest turn toward the target by whatever the body's facing "
+            + "leaves, up to this many degrees (the game's throw twist, HumanoidIkController).")]
+        public float ThrowMaxTwist = 70f;
+        [Tooltip("The spine's share of the throw twist; the chest takes the rest.")]
+        public float ThrowTwistSpineShare = 0.4f;
+        [Tooltip("How fast the throw twist comes in while a throw plays and goes after, per second.")]
+        public float ThrowTwistBlendRate = 8f;
+        [Tooltip("How fast the twist follows its target (exponential rate per second, the game's ranged aim smoothing).")]
+        public float ThrowTwistSmoothing = 14f;
+        [Tooltip("Furthest an interaction's hand is carried toward its target at contact, metres. Beyond it the reach plays as captured.")]
+        public float MaxReach = 0.3f;
+        [Tooltip("Seconds after contact over which the reach's correction eases off.")]
+        public float ReachRecoverySeconds = 0.35f;
+        [Tooltip("Share of the reach's correction the torso takes by leaning from the spine; the arm takes the rest, and the torso "
+            + "leans further where the arm cannot reach.")]
+        public float ReachLeanShare = 0.4f;
+        [Tooltip("Furthest the torso leans to help a reach, degrees.")]
+        public float MaxReachLean = 30f;
+        [Tooltip("Furthest a whole-body reach (a floor bend) sinks its hips for a target below its hand, or carries them toward one "
+            + "the lean cannot reach, metres; the legs bend and the feet stay put.")]
+        public float MaxReachCrouch = 0.25f;
+        [Tooltip("A whole-body one-shot (a floor bend) leaves for the walk as soon as the body moves faster than this, m/s "
+            + "(the controller's exit on Speed).")]
+        public float WholeBodyMoveExitSpeed = 0.1f;
+        [Tooltip("Seconds that early exit takes (the controller's entry crossfade).")]
+        public float WholeBodyMoveExitSeconds = 0.15f;
 
         [Header("Standing")]
         [Tooltip("Breaths per second; the chest lifts and the shoulders rise a little on each.")]

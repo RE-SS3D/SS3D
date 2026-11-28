@@ -8,7 +8,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// A smooth curve through timed key poses that all hold the same bones: each bone's rotation, the hips' rotation and
     /// the hips' position follow a cubic (Hermite) curve through their keys, so the speed changes gradually instead of
     /// jumping at each key. A key's slope is that of the parabola through it and its two neighbours, which keeps unevenly
-    /// spaced keys from overshooting much. Rotations are interpolated as aligned 4-vectors and normalised.
+    /// spaced keys from overshooting much. Rotations are interpolated as aligned 4-vectors and normalised. A cyclic curve
+    /// (a loop's cycle, its last key the same moment as its first) takes the end keys' slopes across the wrap, so the
+    /// motion runs on smoothly from the last key into the first, and wraps its time into the cycle.
     /// </summary>
     public sealed class ActionCurve
     {
@@ -19,9 +21,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly Vector4[][] _slopes;
         private readonly Vector3[] _hips;
         private readonly Vector3[] _hipsSlopes;
+        private readonly bool _cyclic;
 
-        public ActionCurve(IReadOnlyList<float> times, IReadOnlyList<HumanoidKeyPose> poses)
+        public ActionCurve(IReadOnlyList<float> times, IReadOnlyList<HumanoidKeyPose> poses, bool cyclic = false)
         {
+            _cyclic = cyclic && poses != null && poses.Count > 2;
             if (times == null || poses == null || times.Count != poses.Count || poses.Count == 0)
             {
                 throw new ArgumentException("A curve needs at least one key, with a time for each.");
@@ -75,10 +79,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _slopes[k] = new Vector4[bones + 1];
                 for (int b = 0; b <= bones; b++)
                 {
-                    _slopes[k][b] = Slope(k, i => _values[i][b]);
+                    _slopes[k][b] = Slope(k, i => _values[i][b], true);
                 }
 
-                _hipsSlopes[k] = Slope(k, i => (Vector4)_hips[i]);
+                _hipsSlopes[k] = Slope(k, i => (Vector4)_hips[i], false);
             }
         }
 
@@ -92,13 +96,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         public float EndTime => _times[_times.Length - 1];
 
+        /// <summary>The curve wraps (a loop's cycle).</summary>
+        public bool Cyclic => _cyclic;
+
         /// <summary>
-        /// The pose at <paramref name="time"/> (held at the first or last key outside them): every bone's local rotation
-        /// into <paramref name="rotations"/> (one per bone, in <see cref="BoneNames"/> order) and the hips' root-space pose.
+        /// The pose at <paramref name="time"/> (held at the first or last key outside them, or wrapped into the cycle for a
+        /// cyclic curve): every bone's local rotation into <paramref name="rotations"/> (one per bone, in <see cref="BoneNames"/>
+        /// order) and the hips' root-space pose.
         /// </summary>
         public void Evaluate(float time, Quaternion[] rotations, out Vector3 hipsPosition, out Quaternion hipsRotation)
         {
             int bones = _boneNames.Length;
+            if (_cyclic)
+            {
+                float cycle = _times[_times.Length - 1] - _times[0];
+                time = _times[0] + Mathf.Repeat(time - _times[0], cycle);
+            }
+
             if (_times.Length == 1 || time <= _times[0])
             {
                 Hold(0, rotations, out hipsPosition, out hipsRotation);
@@ -176,13 +190,33 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return low;
         }
 
-        /// <summary>The slope at key <paramref name="k"/>: the parabola's through it and its neighbours (one-sided at the ends).</summary>
-        private Vector4 Slope(int k, Func<int, Vector4> value)
+        /// <summary>
+        /// The slope at key <paramref name="k"/>: the parabola's through it and its neighbours (one-sided at the ends, across
+        /// the wrap for a cyclic curve). <paramref name="rotation"/>: the values are rotations, aligned across the wrap.
+        /// </summary>
+        private Vector4 Slope(int k, Func<int, Vector4> value, bool rotation)
         {
             int last = _times.Length - 1;
             if (last == 0)
             {
                 return Vector4.zero;
+            }
+
+            if (_cyclic && (k == 0 || k == last))
+            {
+                // Across the wrap: the key before the first is the one before the last (the last key is the first again).
+                float wrapBefore = _times[last] - _times[last - 1];
+                float wrapAfter = _times[1] - _times[0];
+                Vector4 here = value(k);
+                Vector4 incoming = (value(last) - value(last - 1)) / wrapBefore;
+                Vector4 outgoing = (value(1) - value(0)) / wrapAfter;
+                if (rotation)
+                {
+                    incoming = Aligned(incoming, value(last), here);
+                    outgoing = Aligned(outgoing, value(0), here);
+                }
+
+                return ((incoming * wrapAfter) + (outgoing * wrapBefore)) / (wrapBefore + wrapAfter);
             }
 
             if (k == 0)
@@ -200,6 +234,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector4 slopeBefore = (value(k) - value(k - 1)) / before;
             Vector4 slopeAfter = (value(k + 1) - value(k)) / after;
             return ((slopeBefore * after) + (slopeAfter * before)) / (before + after);
+        }
+
+        /// <summary>
+        /// A difference taken on <paramref name="side"/>'s side of the 4-sphere, turned onto <paramref name="reference"/>'s
+        /// (q and -q are one rotation: a loop's last key can sit on the other side from its first).
+        /// </summary>
+        private static Vector4 Aligned(Vector4 difference, Vector4 side, Vector4 reference)
+        {
+            return Vector4.Dot(side, reference) < 0f ? -difference : difference;
         }
 
         private static Quaternion ToRotation(Vector4 value)

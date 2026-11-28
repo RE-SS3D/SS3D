@@ -52,6 +52,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>A swing's contact: the moment the server resolves the hit (the end of the windup).</summary>
         public const string StrikeMark = "Strike";
 
+        /// <summary>A throw's release: the moment the item leaves the hand (the server launches it then).</summary>
+        public const string ReleaseMark = "Release";
+
+        /// <summary>An interaction's contact: the hand reaches the item, surface or handle (the server runs the interaction then).</summary>
+        public const string ContactMark = "Contact";
+
         [SerializeField] private string _name;
         [SerializeField] private float _length;
         [SerializeField] private ActionBodyPart _part;

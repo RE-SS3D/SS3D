@@ -178,9 +178,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             SolveLeg(_rig.LegRight, _rig.ToesRight, _gaitGenerator.Right, _measure.Right, ref _rightPose);
             PoseArms(dt);
             ApplyAim(dt);
+            ApplyThrowTwist(dt);
             ApplyStrikePull();
+            ApplyWholeBodyPose();
+            ApplyReach();
             StabilizeHead();
             LookAtAim();
+            RecordFinalPose();
 
             if (_debugDraw)
             {
@@ -613,9 +617,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void StabilizeHead()
         {
+            // A whole-body action or loop keeps its own head (a floor bend looks down at the floor).
+            float free = 1f - WholeBodyWeight;
             Quaternion level = transform.rotation * _measure.HeadRootRotation;
-            _rig.Head.rotation = Quaternion.Slerp(_rig.Head.rotation, level, _body.HeadStabilization);
-            float nod = Mathf.Clamp(_torsoLag.y * _body.HeadNodPerMetre, -4f, 4f);
+            _rig.Head.rotation = Quaternion.Slerp(_rig.Head.rotation, level, _body.HeadStabilization * free);
+            float nod = Mathf.Clamp(_torsoLag.y * _body.HeadNodPerMetre, -4f, 4f) * free;
             _rig.Head.rotation = Quaternion.AngleAxis(nod, transform.right) * _rig.Head.rotation;
         }
 

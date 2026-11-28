@@ -51,6 +51,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private float _programTime;
         private int _waypoint;
         private float _turnTarget;
+        private float _heldFacingYaw;
+        private float _heldFacingSeconds;
 
         /// <summary>Root position relative to the lane origin.</summary>
         public Vector3 Position { get; set; } = new(0f, 0f, 2f);
@@ -61,6 +63,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public bool Strafing { get; private set; }
         public float Turn { get; private set; }
 
+        /// <summary>The program or the keys ask to move this frame (the game's <c>HasMovementInput</c>).</summary>
+        public bool HasMovementInput { get; private set; }
+
+        /// <summary>A held facing (a throw's) still overrides the facing, as <c>HumanoidController.IsFacingHeld</c>.</summary>
+        public bool IsFacingHeld => _heldFacingSeconds > 0f;
+
         /// <summary>Animator VelX/VelZ, body-local gait units, as <c>PublishLocomotionVelocity</c> sends them.</summary>
         public Vector2 LocalGait { get; private set; }
 
@@ -69,6 +77,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _programTime = 0f;
             _waypoint = 0;
             _turnTarget = Yaw;
+            _heldFacingSeconds = 0f;
+        }
+
+        /// <summary>
+        /// As <c>HumanoidController.HoldFacing</c>: snaps the body to <paramref name="yaw"/> and keeps it there for
+        /// <paramref name="seconds"/> while it stands or strafes; walking in Peaceful ends the hold.
+        /// </summary>
+        public void HoldFacing(float yaw, float seconds)
+        {
+            _heldFacingYaw = yaw;
+            _heldFacingSeconds = Mathf.Max(0f, seconds);
+            Yaw = yaw;
         }
 
         /// <summary>
@@ -160,6 +180,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void Move(Vector2 input, bool run, bool strafe, float facingYaw, bool turnInPlace, float dt)
         {
             Strafing = strafe;
+            HasMovementInput = input.sqrMagnitude > 0.0001f;
             float gait = input.sqrMagnitude > 0.0001f ? (run ? RunGait : WalkGait) : 0f;
             Vector2 direction = input.sqrMagnitude > 0.0001f ? input.normalized : Vector2.zero;
             Vector3 newTarget = new Vector3(direction.x, 0f, direction.y) * gait;
@@ -174,7 +195,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             float previousYaw = Yaw;
             Quaternion current = Quaternion.Euler(0f, Yaw, 0f);
-            if (strafe)
+            if (_heldFacingSeconds > 0f && !strafe && TargetMovement.sqrMagnitude > 0.0001f)
+            {
+                // Walking in Peaceful turns the body to its movement and ends the hold.
+                _heldFacingSeconds = 0f;
+            }
+
+            if (_heldFacingSeconds > 0f)
+            {
+                _heldFacingSeconds -= dt;
+                Yaw = _heldFacingYaw;
+            }
+            else if (strafe)
             {
                 Yaw = Quaternion.Slerp(current, Quaternion.Euler(0f, facingYaw, 0f), dt * CombatTurnRate).eulerAngles.y;
             }
