@@ -40,7 +40,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// <remarks>
     /// Keys: H debug panel; 1–8 programs (Manual, Walk course, Run course, Strafe box, Start/stop, Turn in place,
     /// Circle, Aim sweep); C stance; V aim mode; Q swing (Melee), T throw, E pick up, X fire (held, at the gun's rate), Z reload
-    /// (Rifle), J flinch, K stagger, N go down or stand up; WASD move (Manual, crawls while Downed), Shift run, Tab strafe; Space pause, period steps a paused frame, [ and ] time scale; G debug
+    /// (Rifle), J flinch, K stagger, N go down or stand up, B knock down; WASD move (Manual, crawls while Downed), Shift run, Tab strafe; Space pause, period steps a paused frame, [ and ] time scale; G debug
     /// lines; F focus (both, procedural, twin); R restart; right mouse orbits, wheel zooms.
     /// </remarks>
     [DefaultExecutionOrder(100)]
@@ -213,6 +213,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             float dt = Time.deltaTime;
+            TickKnockdown(dt);
             TickThrows();
             TickInteractions();
             TickGuns();
@@ -228,9 +229,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _driver.SpeedMultiplier = MovementMultiplier;
                 _driver.Frozen = !_proceduralAnimator.BodyCanMove;
                 Vector2 input = ProneAiming ? Vector2.zero : ReadManualInput();
-                _driver.Tick(ProneAiming ? ViewerProgram.Manual : _program, input, (_run || IsShiftHeld()) && !Staggered && !_downed, _manualStrafe,
-                    _manualStrafeYaw, CombatFacingYaw(), dt);
-                SnapToGround();
+                _driver.Tick(ProneAiming ? ViewerProgram.Manual : _program, input,
+                    (_run || IsShiftHeld()) && !Staggered && CurrentPresentation == ProceduralPresentation.Standing, _manualStrafe, _manualStrafeYaw,
+                    CombatFacingYaw(), dt);
+                if (!TwinRagdolled)
+                {
+                    // A ragdoll's root follows its hips instead (the twin's AlignToHips).
+                    SnapToGround();
+                }
             }
 
             PlaceBodies();
@@ -264,7 +270,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             Quaternion rotation = Quaternion.Euler(0f, _driver.Yaw, 0f);
             _procedural.transform.SetPositionAndRotation(LaneOffset(ProceduralLaneX) + _driver.Position, rotation);
-            _twin.SetActive(_showTwin);
+            // The procedural body copies the twin's ragdoll, so the twin stays while it runs.
+            _twin.SetActive(_showTwin || _twinRagdoll != TwinRagdollState.Walking);
+            if (TwinRagdolled)
+            {
+                // Its root follows its own hips; the driver follows it.
+                return;
+            }
+
             // The twin's root keeps its own offset while a Downed sequence moves it differently from the procedural body's.
             _twin.transform.SetPositionAndRotation(LaneOffset(TwinLaneX) + _driver.Position + _twinRootOffset,
                 Quaternion.Euler(0f, _driver.Yaw + _twinYawOffset, 0f));
@@ -538,10 +551,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             SetTwinInt(Animations.Humanoid.ArmHold, combat && Weapon != null ? (int)ArmHoldPose.Weapon : (int)ArmHoldPose.Default);
             SetTwinBool(Animations.Humanoid.MirrorUpperBody, _weaponInLeftHand);
             // As AnimationOrchestrator.ApplyLocomotion and ApplyFullBodyOverride: Downed crawls on Full Body Override.
-            SetTwinBool(Animations.Humanoid.IsCrawling, _downed);
+            bool downed = CurrentPresentation == ProceduralPresentation.Downed;
+            SetTwinBool(Animations.Humanoid.IsCrawling, downed);
             if (_twinAnimator.layerCount > FullBodyOverrideLayer)
             {
-                _twinAnimator.SetLayerWeight(FullBodyOverrideLayer, _downed ? 1f : 0f);
+                _twinAnimator.SetLayerWeight(FullBodyOverrideLayer, downed ? 1f : 0f);
             }
 
             DriveTwinInteractions();
@@ -678,6 +692,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (keyboard.kKey.wasPressedThisFrame)
             {
                 Stagger();
+            }
+
+            if (keyboard.bKey.wasPressedThisFrame)
+            {
+                KnockDown();
             }
 
             if (keyboard.nKey.wasPressedThisFrame)

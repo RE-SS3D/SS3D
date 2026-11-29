@@ -2,7 +2,7 @@
 > Touches systems: entities, core-subsystems (the `StandaloneSceneMarker` opt-out)
 > Status: in-progress
 
-**Progress:** Decisions 1–4 settled with the owner on 2026-11-24. Phase 1 (viewer and procedural locomotion) was built on 2026-11-25. The owner's first look check found it stiff, with the legs flickering and twisting in the walk course's turnaround; a second pass the same day added secondary motion and fixed the turnaround, a third gave walking and running their own posture, a fourth took the arms off the body's sides, and a fifth loosened the hands and brought the running forearms across the body. The owner accepted the look the same day, and Phase 1 closed after a check of every viewer program fixed strafing (findings below). Phase 2 (stances and aim) started the same day with decisions 9–13: stances, aim, combat strafing, held weapons with authored grips and the debug panel are built and pass their tests (findings below). The owner's first look found the baton and M4 grips off and the positioning gizmos and controls unclear; grips now start from the twin's animation (decision 14) and the positioning tools were reworked. The second look found the baton still clearly off: the armed stances themselves did not match the game's clips, so they are now captured from the twin too. The owner accepted that, and Phase 2 closed the same day after a close-out pass: walking and running poses for every direction, the pistol from the twin, every item's grip, left-handed holds mirrored, and a check of every program in every stance (findings below). Phase 3 (actions) was planned with the owner on 2026-11-26 (decisions 15–22). Its first group, the melee swings, was built on 2026-11-27 and waits for the owner's look; the throws followed the same day, and the interactions, recoil and the rifle reload, and the hit reactions on 2026-11-28 (findings below). Every Phase 3 group is now built; the phase waits for the owner's look. Phase 4 (floor states) was planned with the owner on 2026-11-28 (decisions 23–41). Its first group, injured movement, was built the same day, and the second, Downed from standing, on 2026-11-29 (findings below); both wait for the owner's look.
+**Progress:** Decisions 1–4 settled with the owner on 2026-11-24. Phase 1 (viewer and procedural locomotion) was built on 2026-11-25. The owner's first look check found it stiff, with the legs flickering and twisting in the walk course's turnaround; a second pass the same day added secondary motion and fixed the turnaround, a third gave walking and running their own posture, a fourth took the arms off the body's sides, and a fifth loosened the hands and brought the running forearms across the body. The owner accepted the look the same day, and Phase 1 closed after a check of every viewer program fixed strafing (findings below). Phase 2 (stances and aim) started the same day with decisions 9–13: stances, aim, combat strafing, held weapons with authored grips and the debug panel are built and pass their tests (findings below). The owner's first look found the baton and M4 grips off and the positioning gizmos and controls unclear; grips now start from the twin's animation (decision 14) and the positioning tools were reworked. The second look found the baton still clearly off: the armed stances themselves did not match the game's clips, so they are now captured from the twin too. The owner accepted that, and Phase 2 closed the same day after a close-out pass: walking and running poses for every direction, the pistol from the twin, every item's grip, left-handed holds mirrored, and a check of every program in every stance (findings below). Phase 3 (actions) was planned with the owner on 2026-11-26 (decisions 15–22). Its first group, the melee swings, was built on 2026-11-27 and waits for the owner's look; the throws followed the same day, and the interactions, recoil and the rifle reload, and the hit reactions on 2026-11-28 (findings below). Every Phase 3 group is now built; the phase waits for the owner's look. Phase 4 (floor states) was planned with the owner on 2026-11-28 (decisions 23–41). Its first group, injured movement, was built the same day, and the second and third, Downed from standing and the ragdoll, on 2026-11-29 (findings below). Every Phase 4 group is now built; the phase waits for the owner's look.
 
 # Procedural humanoid animation (Nov 2026)
 
@@ -349,7 +349,7 @@ Plan:
   - **`ProceduralActionTests`** (now 29) adds three: the flinch grows with strength and the stagger jolts hardest, a hit without a direction pushes backward, and the flinch spring peaks at the flinch and settles.
 - **Not covered yet:** hits while running (a staggered body cannot run; a flinch while running is untested); a stagger on stairs; hits while kneeling (a stagger lets go of the loop).
 
-### Phase 4 — floor states (in progress)
+### Phase 4 — floor states (built, waiting for the owner's look)
 
 Decisions settled with the owner on 2026-11-28.
 
@@ -505,6 +505,46 @@ Decisions settled with the owner on 2026-11-28.
 - **Prone aim** (Pistol, going down standing, a fixed aim ahead then the sweeping aim): the muzzle points within 1.2° of a fixed aim and 2.1° of a sweeping one once the aim is in, and the crawl stays off throughout. The twin crawls with its pistol in the crawling hand (the game draws no prone aim).
 - **Tests:** `ProceduralDownedTests` (new, 9 cases): the root travel's sampling and its frame-by-frame total, the crawl clock and weight, the bone blend's root (`AlignRootToFrame`), the floor line on a ramp and a step, `GaitGenerator.PlantAt`, the captured falls' travel and timing, and the lying loops and get-ups as the controller plays them.
 - **Not covered yet:** going down mid-roll or mid-get-up and standing up mid-fall (written as the game does them, not measured); the prone aim face up; floor following on a face-up body; the twin's crawl turning its spine to the aim (not copied, decision 37); a body that falls off a ledge (the game drops it 2 m a second during a fall; the viewer's driver snaps to the floor).
+
+**Ragdoll (built 2026-11-29, waiting for the owner's look):**
+
+- **Code:** `ProceduralHumanoidAnimator.Floor.cs` adds a `Ragdolled` phase for Collapsed and Dead (decision 29). The body shows its bones as the ragdoll left them that frame: it reads them before its layers run and writes them back over what the layers wrote, so its gait, stance and actions run on unseen and the get-up plants the feet afresh. Recovering records that pose and blends from it over 0.5 s, as `Ragdoll.BonesReset` does: into the get-up for the hips' facing (then the get-up as from Downed, control back at 80%), or straight into lying while the body is still Downed. `LateUpdate` now calls a public `Tick(dt)`, so a test can step a body.
+  - **The joints stretch:** a ragdoll's joints pull its bones 1–2 cm off their rest offsets (thighs, shins, the head), and the stance pass puts every bone back at rest each frame. Lying ragdolled, the body keeps the stretch, and the blend eases it out over 0.5 s, as `RagdollPoseBlend` lerps the bones' positions. In Phase 5 the ragdoll will stretch the procedural body's own bones, and without this the get-up would snap them back 2 cm.
+  - **No floor tilt on a get-up from a ragdoll:** a ragdoll already lies on the floor as it is, so the floor tilt (decision 32) only comes in when it lies down Downed, and a get-up from it has none to take off. With the tilt, the get-up started up to 6.9 cm off the twin's on the course's 9° ramp.
+- **Viewer:** `ProceduralAnimationViewer.Ragdoll.cs` adds Knock down (B; the taser's 2.5 s, the longer of that and the time left, as `ServerKnockdownAtLeast`), Collapse (Critical, until Recover), Recover and Kill to the Floor section, with a status line. The presentation follows the game's order: dead, then a collapse (Critical or a knockdown's timer), then Downed, then standing. A knockdown that runs out on a Downed body lies back down, as a client sees it (but see the server's case below).
+  - **The twin's ragdoll** (decision 28): its 13 ragdoll bones' rigidbodies and colliders come back on (the trigger hit boxes stay off), and a copy of `Ragdoll` runs it. That copy turns the Animator off, pushes the body by 3× its movement as a velocity change on every part (only from standing), keeps the root under the hips (`AlignToHips`), and blends with the game's bone blend on recovery. A restart puts its bones back at the prefab's offsets.
+  - **The procedural body copies it** (decision 38): every frame the twin lies, the driver follows its root and the procedural body takes its pose, every bone's local pose with the stretch, so both bodies get up from the same pose. As the ragdoll starts, the procedural body eases into the twin's pose over 0.1 s. That ease is viewer only: the two bodies' poses differ at that moment, while in the game the ragdoll starts from the procedural pose itself. The twin stays shown while its ragdoll runs.
+- **Against the twin** (knockdowns standing, walking and running along the course, 12 in a row, two of them ending on the ramp):
+
+  | | Face down (11 runs) | Face up (1 run) |
+  |---|---|---|
+  | Control back after recovery | 2.17–2.30 s, same frame on both | 2.076 s, same frame on both |
+  | Pose while ragdolled | identical | identical |
+  | The blend from the ragdoll | 0.0 cm | 0.0 cm |
+  | Get-up to the hand-off (mean / worst) | 0.3–0.4 / 1.8–2.0 cm | 0.4 / 1.9 cm |
+  | Fastest point in the blend, procedural / twin | 2.1–2.8 m/s on both | 3.0 / 3.0 m/s |
+  | Fastest point in the get-up itself, procedural / twin | 6.7–7.0 / 6.4–6.6 m/s | 6.4 / 6.3 m/s |
+
+  Points are as for Downed; control back varies with the frame times (14–27 ms). No get-up pops (decision 40): from every ragdoll pose, the fastest point in the blend moves less than half as fast as the get-up itself moves it.
+  - **Collapsing from lying, then recovering while Downed:** both bodies lie back down within 0.49 s in the same pose on a flat floor (0.0 cm). On the ramp they are 7.4 cm apart at worst, which is the procedural body tilting to the slope (decision 32).
+  - **Death:** both bodies stay ragdolled in the same pose.
+  - **Interrupted:** a knockdown 0.5 s into a get-up sends both bodies back to the ragdoll, and the second get-up hands back on the same frame, within 1.8 cm. A collapse 1 s into a Downed fall lies back down the same on both.
+  - **The knockdown's first 0.2 s:** the fastest point on the procedural body moves 6.5–11.9 m/s, the twin's 3.9–12.5 m/s. The difference is the viewer's ease.
+- **Read from the game's code, not measured: a knockdown that runs out on a Downed body may stand it up on the server.**
+  - **The nested writes:** `ServerRecover` writes Locomotion. The knockdown change re-applies health's presentation inside that write (`HumanHealthController.HandleKnockdownChanged`), which writes Downed and starts the blend into lying.
+  - **The outer write wins:** the outer write then applies Locomotion over it. The state is now `BonesReset`, so it starts the get-up while the presentation stays Downed.
+  - **Clients:** they see only the last value (Downed) and lie down.
+  - Not checked in a round.
+- **Tests:** `ProceduralRagdollTests` (new, 4 cases) steps a procedural body over a floor in Edit Mode. It checks that:
+  - ragdolled, the body shows the bones as the ragdoll leaves them, stretch included, and cannot move;
+  - getting up starts from that pose without a jump, picks the get-up from the stomach, and hands control back within 2.5 frames of the game's time;
+  - the stretch eases out over the blend;
+  - recovering while Downed lies down without getting up.
+- **Not covered yet:**
+  - the ragdoll's floor support (the game turns gravity off with no deck under the hips, `UpdateRagdollGravity`; the viewer always has a floor);
+  - the wind and blast shoves;
+  - a ragdoll on the stairs;
+  - the knockdown's push into a wall.
 
 ### Later phases (planned, not grilled)
 

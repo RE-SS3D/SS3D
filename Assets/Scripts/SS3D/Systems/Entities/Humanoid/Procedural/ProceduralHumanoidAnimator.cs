@@ -141,7 +141,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void LateUpdate()
         {
-            float dt = Time.deltaTime;
+            Tick(Time.deltaTime);
+        }
+
+        /// <summary>Advances the body by <paramref name="dt"/> seconds and poses it: LateUpdate calls it with the frame's time, tests step it.</summary>
+        public void Tick(float dt)
+        {
             if (dt <= 0f || !EnsureStance())
             {
                 return;

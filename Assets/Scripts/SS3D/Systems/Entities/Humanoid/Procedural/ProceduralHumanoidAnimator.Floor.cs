@@ -20,6 +20,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         BlendingUp,
         /// <summary>Playing the get-up; control comes back at 80% and the stance takes over over the rest.</summary>
         GettingUp,
+        /// <summary>A ragdoll holds the body (Collapsed or Dead): the body shows its bones as the ragdoll left them and writes none.</summary>
+        Ragdolled,
     }
 
     /// <summary>
@@ -33,7 +35,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// onto its belly over the same blend. Standing up blends into the get-up for its facing, plays it (at the game's 2.5×,
     /// captured so), and hands control back at 80%, the stance taking over across the rest while the feet plant where the
     /// get-up leaves them. Lying and crawling, the body follows the floor (probes under the hips and chest). With a one-handed
-    /// gun and an aim, the gun arm reaches toward the aim from the lying pose and the head looks.
+    /// gun and an aim, the gun arm reaches toward the aim from the lying pose and the head looks. A ragdoll (Collapsed or Dead,
+    /// decisions 29 and 38) holds the bones: the body shows them as the ragdoll left them that frame, and recovering blends from that
+    /// pose into the get-up for the hips' facing, or into lying when the body is still Downed, as <c>Ragdoll.BonesReset</c> does.
     /// </summary>
     public sealed partial class ProceduralHumanoidAnimator
     {
@@ -85,6 +89,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Vector3 _pendingRootShift;
         private float _pendingRootTurn;
         private bool _hasPendingRootShift;
+        private Quaternion[] _ragdollPose;
+        /// <summary>The bones' local positions as the ragdoll left them: its joints stretch a little (1-2 cm measured).</summary>
+        private Vector3[] _ragdollPositions;
+        private Vector3[] _floorFromPositions;
+        /// <summary>The running blend starts from a ragdoll: the bones' stretched positions ease back to rest over it, as the game's bone blend does.</summary>
+        private bool _floorFromRagdoll;
+        private Vector3 _ragdollHips;
+        private Quaternion _ragdollHipsRotation = Quaternion.identity;
 
         /// <summary>Where the body is between standing and lying.</summary>
         public ProceduralFloorPhase FloorPhase => _floorPhase;
@@ -212,8 +224,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _floorPresentation = presentation;
                 _floorLastRoot = transform.position;
                 _floorLastYaw = transform.eulerAngles.y;
-                // A body that starts Downed (a late joiner) snaps to lying, as the game's does.
-                if (presentation == ProceduralPresentation.Downed && _floorPhase == ProceduralFloorPhase.None)
+                // A body that starts Downed (a late joiner) snaps to lying, as the game's does; one that starts ragdolled lies as the ragdoll does.
+                if (IsRagdolled(presentation))
+                {
+                    GoRagdolled();
+                }
+                else if (presentation == ProceduralPresentation.Downed && _floorPhase == ProceduralFloorPhase.None)
                 {
                     LieDown(false, true);
                 }
@@ -252,21 +268,51 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 case ProceduralFloorPhase.GettingUp:
                     TickGetUp(dt);
                     break;
+                case ProceduralFloorPhase.Ragdolled:
+                    CaptureRagdollPose();
+                    break;
             }
 
-            // Into lying the tilt comes in with the blend, out of it it goes with the blend (the held pose starts untilted).
+            // Into lying the tilt comes in with the blend, out of it it goes with the blend (the held pose starts untilted). A ragdoll
+            // already lies on the floor as it is, so a get-up from one has no tilt to take off.
             bool following = _floorPhase == ProceduralFloorPhase.Lying || _floorPhase == ProceduralFloorPhase.Rolling;
             _floorFollow = following ? 1f
                 : _floorPhase == ProceduralFloorPhase.BlendingDown ? _floorBlend
-                : _floorPhase == ProceduralFloorPhase.BlendingUp ? 1f - _floorBlend
+                : _floorPhase == ProceduralFloorPhase.BlendingUp && !_floorFromRagdoll ? 1f - _floorBlend
                 : 0f;
         }
 
+        private static bool IsRagdolled(ProceduralPresentation presentation) =>
+            presentation == ProceduralPresentation.Collapsed || presentation == ProceduralPresentation.Dead;
+
         private void OnPresentationChanged(ProceduralPresentation presentation)
         {
+            if (IsRagdolled(presentation))
+            {
+                if (_floorPhase != ProceduralFloorPhase.Ragdolled)
+                {
+                    GoRagdolled();
+                }
+
+                return;
+            }
+
             bool down = presentation == ProceduralPresentation.Downed;
             switch (_floorPhase)
             {
+                case ProceduralFloorPhase.Ragdolled:
+                    // Recovering blends from the ragdoll's pose as the bones hold it now (the game's bone blend captures the same):
+                    // into lying for the hips' facing while still Downed, else into the get-up for it. The joints' stretch eases out
+                    // over the blend too.
+                    RecordFinalPose();
+                    for (int b = 0; b < _wholeBodyBones.Length; b++)
+                    {
+                        _floorFromPositions[b] = _wholeBodyBones[b].localPosition;
+                    }
+
+                    BeginFloorBlend(down ? ProceduralFloorPhase.BlendingDown : ProceduralFloorPhase.BlendingUp, down);
+                    _floorFromRagdoll = _floorPhase == ProceduralFloorPhase.BlendingDown || _floorPhase == ProceduralFloorPhase.BlendingUp;
+                    break;
                 case ProceduralFloorPhase.None:
                     if (down)
                     {
@@ -295,6 +341,60 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
                     break;
             }
+        }
+
+        /// <summary>
+        /// A ragdoll takes the body (decision 29): the floor pose stops (a fall, a blend, lying, a get-up) and the body shows the
+        /// bones as the ragdoll leaves them each frame. The gait and the layers under it keep running unseen; the get-up plants the
+        /// feet afresh where it leaves them.
+        /// </summary>
+        private void GoRagdolled()
+        {
+            _floorPhase = ProceduralFloorPhase.Ragdolled;
+            _floorFromRagdoll = false;
+            _floorWeight = 1f;
+            _floorOneShot = null;
+            _floorControlBack = false;
+            _floorFading = false;
+            _floorFollow = 0f;
+            _floorTilt = Quaternion.identity;
+            _floorRise = 0f;
+            _pendingRootTravel = Vector3.zero;
+        }
+
+        /// <summary>The bones as the ragdoll left them this frame, before anything of the body's writes them.</summary>
+        private void CaptureRagdollPose()
+        {
+            if (_ragdollPose == null || _ragdollPose.Length != _wholeBodyBones.Length)
+            {
+                _ragdollPose = new Quaternion[_wholeBodyBones.Length];
+                _ragdollPositions = new Vector3[_wholeBodyBones.Length];
+            }
+
+            for (int b = 0; b < _wholeBodyBones.Length; b++)
+            {
+                _ragdollPose[b] = _wholeBodyBones[b].localRotation;
+                _ragdollPositions[b] = _wholeBodyBones[b].localPosition;
+            }
+
+            _ragdollHips = _rig.Hips.position;
+            _ragdollHipsRotation = _rig.Hips.rotation;
+        }
+
+        /// <summary>Puts the ragdoll's pose back over whatever the body's layers wrote this frame.</summary>
+        private void WriteRagdollPose()
+        {
+            if (_ragdollPose == null)
+            {
+                return;
+            }
+
+            for (int b = 0; b < _wholeBodyBones.Length; b++)
+            {
+                _wholeBodyBones[b].SetLocalPositionAndRotation(_ragdollPositions[b], _ragdollPose[b]);
+            }
+
+            _rig.Hips.SetPositionAndRotation(_ragdollHips, _ragdollHipsRotation);
         }
 
         /// <summary>The fall for the gait, cross-fading in from the pose the body last showed, as the controller's fall states do.</summary>
@@ -353,6 +453,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private void BeginFloorBlend(ProceduralFloorPhase phase, bool intoDowned)
         {
+            _floorFromRagdoll = false;
             // The pose the body shows now, held: its hips as the floor pose placed them before tilting them onto the floor.
             bool wasFollowing = _floorPhase == ProceduralFloorPhase.Lying || _floorPhase == ProceduralFloorPhase.Rolling;
             Vector3 hipsWorld = wasFollowing ? transform.TransformPoint(_floorShownHips) : _finalHipsWorldPosition;
@@ -413,6 +514,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 return;
             }
+
+            _floorFromRagdoll = false;
 
             if (_floorPhase == ProceduralFloorPhase.BlendingUp)
             {
@@ -616,6 +719,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private void ApplyFloorPose(float dt)
         {
+            if (_floorPhase == ProceduralFloorPhase.Ragdolled)
+            {
+                WriteRagdollPose();
+                _proneAim = 0f;
+                _proneAimError = -1f;
+                return;
+            }
+
             if (_floorPhase == ProceduralFloorPhase.None || _floorWeight <= 0f)
             {
                 _proneAim = 0f;
@@ -641,6 +752,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     for (int b = 0; b < _floorPose.Length; b++)
                     {
                         _floorPose[b] = Quaternion.Lerp(_floorFrom[b], _floorTo[b], _floorBlend);
+                    }
+
+                    if (_floorFromRagdoll)
+                    {
+                        // The layers under the floor pose put the bones at their rest positions this frame: ease out of the stretch.
+                        for (int b = 0; b < _wholeBodyBones.Length; b++)
+                        {
+                            Transform bone = _wholeBodyBones[b];
+                            bone.localPosition = Vector3.Lerp(_floorFromPositions[b], bone.localPosition, _floorBlend);
+                        }
                     }
 
                     hips = Vector3.Lerp(_floorFromHips, _floorToHips, _floorBlend);
@@ -852,6 +973,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _floorFrom = new Quaternion[_wholeBodyBones.Length];
             _floorTo = new Quaternion[_wholeBodyBones.Length];
             _floorMix = new Quaternion[_wholeBodyBones.Length];
+            _floorFromPositions = new Vector3[_wholeBodyBones.Length];
         }
     }
 }

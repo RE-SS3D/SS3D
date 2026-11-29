@@ -26,6 +26,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private enum TwinRagdollState
         {
             Walking,
+            Ragdoll,
             BonesReset,
             StandingUp,
         }
@@ -40,7 +41,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private Transform _twinHips;
         private Transform _twinArmature;
         private TwinRagdollState _twinRagdoll;
-        private bool _twinPresentationDowned;
         private bool _twinFalling;
         private bool _twinWasFalling;
         private bool _twinInDownedPose;
@@ -70,16 +70,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public bool CapturingDowned => _downedCapture != null;
 
         /// <summary>Health's movement multiplier: the crawl's while Downed (it replaces the injuries'), else the injuries' and a help-up's unsteadiness.</summary>
-        private float MovementMultiplier => _downed ? HealthConstants.DownedCrawlSpeedMultiplier
+        private float MovementMultiplier => CurrentPresentation == ProceduralPresentation.Downed ? HealthConstants.DownedCrawlSpeedMultiplier
             : InjurySpeedMultiplier * (Time.time < _unsteadyUntil ? HealthConstants.UnsteadySpeedMultiplier : 1f);
 
         /// <summary>Downed with a one-handed gun and an aim: the body stops crawling and aims from the floor (decision 37).</summary>
-        private bool ProneAiming => _downed && _stance == ViewerStance.Pistol && _hasAim;
+        private bool ProneAiming => CurrentPresentation == ProceduralPresentation.Downed && _stance == ViewerStance.Pistol && _hasAim;
 
         /// <summary>Goes Downed: the fall for the current gait.</summary>
         public void GoDown()
         {
-            if (!CapturingActions && !CapturingInjuries && !CapturingDowned)
+            if (!CapturingActions && !CapturingInjuries && !CapturingDowned && !_dead)
             {
                 _downed = true;
             }
@@ -110,7 +110,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _twinRootOffset = Vector3.zero;
             _twinYawOffset = 0f;
             _twinRagdoll = TwinRagdollState.Walking;
-            _twinPresentationDowned = false;
             _twinFalling = false;
             _twinWasFalling = false;
             _twinInDownedPose = false;
@@ -128,6 +127,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _twinSink?.Take();
+            ResetRagdoll();
             _proceduralAnimator?.ResetFloor();
         }
 
@@ -150,6 +150,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _twinPoseBlend = new RagdollPoseBlend(bones.ToArray());
+            SetUpTwinRagdoll();
         }
 
         /// <summary>
@@ -179,7 +180,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             // Both standing again: the twin eases back onto the driver.
             bool bothUp = _proceduralAnimator.FloorPhase == ProceduralFloorPhase.None && _twinRagdoll == TwinRagdollState.Walking
-                && !_twinInDownedPose && !_twinFalling && !_downed;
+                && !_twinInDownedPose && !_twinFalling && CurrentPresentation == ProceduralPresentation.Standing;
             if (bothUp)
             {
                 _twinRootOffset = Vector3.MoveTowards(_twinRootOffset, Vector3.zero, TwinOffsetFadeRate * Time.deltaTime);
@@ -187,19 +188,33 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        /// <summary>The twin's copy of <c>Ragdoll</c>'s Downed timeline, run before its Animator evaluates. False while its drivers are off.</summary>
+        /// <summary>
+        /// The twin's copy of <c>Ragdoll</c>'s timeline (Downed and the ragdoll), run before its Animator evaluates. False while its
+        /// drivers are off.
+        /// </summary>
         private bool TickTwinFloor()
         {
-            if (_twinPresentationDowned != _downed)
+            ProceduralPresentation presentation = CurrentPresentation;
+            if (_twinPresentation != presentation)
             {
-                _twinPresentationDowned = _downed;
-                TwinApplyPresentation(_downed);
+                ProceduralPresentation previous = _twinPresentation;
+                _twinPresentation = presentation;
+                if (_twinRagdoll == TwinRagdollState.Ragdoll)
+                {
+                    // The pose both bodies get up from (decision 38), as the ragdoll leaves it this frame.
+                    CopyRagdollToProcedural(1f);
+                }
+
+                TwinApplyPresentation(presentation, previous);
             }
 
             switch (_twinRagdoll)
             {
                 case TwinRagdollState.Walking:
                     TwinTickDownedPose();
+                    break;
+                case TwinRagdollState.Ragdoll:
+                    TwinRagdollBehavior();
                     break;
                 case TwinRagdollState.BonesReset:
                     if (_twinPoseBlend.Tick(Time.deltaTime, GetUpAnimation.BlendInSeconds))
@@ -224,31 +239,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return _twinDriversOn;
         }
 
-        private void TwinApplyPresentation(bool down)
+        /// <summary>As <c>Ragdoll.ApplyPresentation</c> (the push only from standing, as <c>ServerSetPresentation</c> decides it).</summary>
+        private void TwinApplyPresentation(ProceduralPresentation next, ProceduralPresentation previous)
         {
-            if (down)
+            if (IsRagdolled(next))
             {
-                switch (_twinRagdoll)
+                if (next == ProceduralPresentation.Dead)
                 {
-                    case TwinRagdollState.Walking:
-                        if (!_twinInDownedPose && !_twinFalling)
-                        {
-                            TwinStartFall();
-                        }
-
-                        break;
-                    default:
-                        if (_twinRagdoll == TwinRagdollState.BonesReset && _twinBlendIntoDowned)
-                        {
-                            break;
-                        }
-
-                        // Mid get-up: back down from the current pose.
-                        TwinFreezePose();
-                        TwinBonesReset(true);
-                        break;
+                    _twinDead = true;
                 }
 
+                TwinApplyCollapse(next == ProceduralPresentation.Collapsed && previous == ProceduralPresentation.Standing);
+                return;
+            }
+
+            if (_twinDead)
+            {
+                return;
+            }
+
+            if (next == ProceduralPresentation.Downed)
+            {
+                TwinEnterDowned();
                 return;
             }
 
@@ -262,6 +274,42 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             else if (_twinRagdoll != TwinRagdollState.Walking)
             {
                 TwinBonesReset(false);
+            }
+            else
+            {
+                _twinControllerOn = true;
+                _twinDriversOn = true;
+                _twinAnimator.enabled = true;
+                SetTwinPhysics(false);
+            }
+        }
+
+        /// <summary>As <c>Ragdoll.EnterDowned</c>: fall from standing, blend a ragdoll straight into lying, or go back down mid get-up.</summary>
+        private void TwinEnterDowned()
+        {
+            switch (_twinRagdoll)
+            {
+                case TwinRagdollState.Walking:
+                    if (!_twinInDownedPose && !_twinFalling)
+                    {
+                        TwinStartFall();
+                    }
+
+                    return;
+                case TwinRagdollState.Ragdoll:
+                    // Critical or a knockdown already has the body on the floor.
+                    TwinBonesReset(true);
+                    return;
+                default:
+                    if (_twinRagdoll == TwinRagdollState.BonesReset && _twinBlendIntoDowned)
+                    {
+                        return;
+                    }
+
+                    // Mid get-up: back down from the current pose.
+                    TwinFreezePose();
+                    TwinBonesReset(true);
+                    return;
             }
         }
 
@@ -305,8 +353,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>As <c>Ragdoll.BonesReset</c>: the game's bone blend into the lying frame (turning the root) or the get-up's first frame.</summary>
         private void TwinBonesReset(bool intoDowned)
         {
+            if (_twinDead)
+            {
+                return;
+            }
+
             _twinRagdoll = TwinRagdollState.BonesReset;
             _twinBlendIntoDowned = intoDowned;
+            SetTwinPhysics(false);
             bool facingDown = _twinHips.forward.y < 0f;
             _twinGetUp = GetUpAnimation.For(facingDown);
             string target = _twinGetUp.StateName;
@@ -387,7 +441,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             GUILayout.Label("Downed", SmallLabel());
             GUILayout.BeginHorizontal();
-            GUI.enabled = !_downed && !CapturingActions && !CapturingInjuries && !CapturingDowned;
+            GUI.enabled = !_downed && !_dead && !CapturingActions && !CapturingInjuries && !CapturingDowned;
             if (GUILayout.Button("Go down (N)"))
             {
                 GoDown();
