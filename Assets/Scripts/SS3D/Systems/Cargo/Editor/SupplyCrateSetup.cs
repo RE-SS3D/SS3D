@@ -36,11 +36,8 @@ namespace SS3D.Systems.Cargo.Editor
         private const string MapItemFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Storage";
         private const string ExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Storage/";
 
-        private const string Description =
-            "A crate of supplies from the off-station supplier, with a packing slip saying what is inside and who "
-            + "ordered it. It is too heavy to lift, so push or drag it where it is wanted. Most lids come off by hand. "
-            + "A wooden crate is nailed shut and needs a crowbar, and a crate with a lock topper opens for the orderer's "
-            + "ID or one from the right department. Once it is open, its contents can be taken out or put back.";
+        // The fallback: a crate names its own style when examined (SupplyCrate.Describe).
+        private const string Description = "A supply crate. Too heavy to pick up.";
 
         // Keep in step with ItemSizeWeightTable ("Functional/Storage/Objects/Crates/SupplyCrate").
         private const float Weight = 60f;

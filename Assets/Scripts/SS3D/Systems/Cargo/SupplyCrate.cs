@@ -28,7 +28,7 @@ namespace SS3D.Systems.Cargo
     /// <item>a secure crate (the lock topper, red light lit) unlocks for the orderer's ID or an ID with the pack's
     /// lock access, and then opens by hand. The same ID locks it again.</item>
     /// </list>
-    /// Examine reads the packing slip (order, orderer, manifest) and the lock. While it is open, a few of the items
+    /// Examine names its style, then what it contains, how it opens and who ordered it. While it is open, a few of the items
     /// show inside (<see cref="SupplyCrateContentsPreview"/>).
     /// </summary>
     /// <remarks>
@@ -37,7 +37,7 @@ namespace SS3D.Systems.Cargo
     /// look, lid animation, lights and contents preview are client presentation, driven by SyncVars. Built by
     /// <c>SupplyCrateSetup</c>, as a small and a large prefab.
     /// </remarks>
-    public sealed class SupplyCrate : InteractionTargetNetworkBehaviour, IStorageAccessGate, IExamineContentProvider
+    public sealed class SupplyCrate : InteractionTargetNetworkBehaviour, IStorageAccessGate, IExamineContentProvider, IExamineDescriptionProvider
     {
         /// <summary>Seconds a crowbar takes to pry a wooden crate's lid off.</summary>
         public const float PrySeconds = 1.5f;
@@ -194,7 +194,7 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// Server: packs the crate for <paramref name="pack"/>: its style and lock, its packing slip and its contents
+        /// Server: packs the crate for <paramref name="pack"/>: its style and lock, its manifest and orderer, and its contents
         /// in the storage. What the grid cannot take is set down beside the crate rather than lost. A secure crate
         /// opens for <paramref name="orderer"/>'s ID as well as one with the pack's lock access.
         /// </summary>
@@ -318,8 +318,22 @@ namespace SS3D.Systems.Cargo
                 new LockInteraction(this), new CloseInteraction(this),
             };
 
+        /// <summary>"A medical crate. Too heavy to pick up.": the description names the crate's style.</summary>
+        public string Describe(string staticDescription)
+        {
+            int style = Mathf.Clamp(_style, 0, ExamineCargoKeys.Styles.Length - 1);
+            (string key, string english) = ExamineCargoKeys.Styles[style];
+            return ExamineText.Get(ExamineCargoKeys.Description, ExamineCargoKeys.DescriptionFallback, ExamineText.Get(key, english));
+        }
+
+        /// <summary>What it contains, how it opens, and who ordered it.</summary>
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
+            if (!string.IsNullOrEmpty(_manifest))
+            {
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Manifest, ExamineCargoKeys.ManifestFallback, _manifest)));
+            }
+
             if (_open)
             {
                 sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Open, ExamineCargoKeys.OpenFallback)));
@@ -343,13 +357,8 @@ namespace SS3D.Systems.Cargo
 
             if (_orderId > 0)
             {
-                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Order, ExamineCargoKeys.OrderFallback, _orderId, _packName,
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Order, ExamineCargoKeys.OrderFallback, _orderId,
                     string.IsNullOrEmpty(_orderedBy) ? "Unknown" : _orderedBy)));
-            }
-
-            if (!string.IsNullOrEmpty(_manifest))
-            {
-                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Manifest, ExamineCargoKeys.ManifestFallback, _manifest)));
             }
         }
 

@@ -2431,6 +2431,66 @@ MonoBehaviour:
     m_Key: examine.cargo.crate_unlocked
     m_Metadata:
       m_Items: []
+  - m_Id: 304651851270426624
+    m_Key: examine.cargo.crate_description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729792
+    m_Key: examine.cargo.crate_style.plain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729793
+    m_Key: examine.cargo.crate_style.engineering
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729794
+    m_Key: examine.cargo.crate_style.electrical
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729795
+    m_Key: examine.cargo.crate_style.freezer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729796
+    m_Key: examine.cargo.crate_style.hydroponics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729797
+    m_Key: examine.cargo.crate_style.medical
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729798
+    m_Key: examine.cargo.crate_style.oxygen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729799
+    m_Key: examine.cargo.crate_style.personal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729800
+    m_Key: examine.cargo.crate_style.plasma
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729801
+    m_Key: examine.cargo.crate_style.radiation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729802
+    m_Key: examine.cargo.crate_style.science
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729803
+    m_Key: examine.cargo.crate_style.security
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729804
+    m_Key: examine.cargo.crate_style.weapons
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729805
+    m_Key: examine.cargo.crate_style.wooden
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

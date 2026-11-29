@@ -2454,12 +2454,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 304566190609764352
-    m_Localized: A crate of supplies from the off-station supplier, with a packing
-      slip saying what is inside and who ordered it. It is too heavy to lift, so
-      push or drag it where it is wanted. Most lids come off by hand. A wooden crate
-      is nailed shut and needs a crowbar, and a crate with a lock topper opens for
-      the orderer's ID or one from the right department. Once it is open, its contents
-      can be taken out or put back.
+    m_Localized: A supply crate. Too heavy to pick up.
     m_Metadata:
       m_Items: []
   - m_Id: 304566192656584704
@@ -2474,44 +2469,103 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 304566270041493504
-    m_Localized: Its lid is <k=warn>nailed shut</k>. A crowbar would pry it off.
+    m_Localized: '<k=warn>Nailed shut</k>: it needs a crowbar.'
     m_Metadata:
       m_Items: []
   - m_Id: 304566270125379584
-    m_Localized: It is <k=danger>locked</k>. It opens for an ID with {0} access.
+    m_Localized: '<k=danger>Locked</k>: opens for {0} access.'
     m_Metadata:
       m_Items: []
   - m_Id: 304566270125379585
-    m_Localized: It is <k=good>open</k>.
+    m_Localized: <k=good>Open</k>.
     m_Metadata:
       m_Items: []
   - m_Id: 304566270125379586
-    m_Localized: 'Packing slip: order #{0}, {1}, ordered by {2}.'
+    m_Localized: Ordered by {1} (order #{0}).
     m_Metadata:
       m_Items: []
   - m_Id: 304566270125379587
-    m_Localized: 'Contents: {0}.'
+    m_Localized: It contains {0}.
     m_Metadata:
       m_Items: []
   - m_Id: 304642540070735872
-    m_Localized: It is closed. The lid comes off by hand.
+    m_Localized: The lid comes off by hand.
     m_Metadata:
       m_Items: []
   - m_Id: 304642540154621952
-    m_Localized: It is <k=danger>locked</k>. It opens for {0}'s ID.
+    m_Localized: '<k=danger>Locked</k>: opens for {0}''s ID.'
     m_Metadata:
       m_Items: []
   - m_Id: 304642540154621953
-    m_Localized: It is <k=danger>locked</k>. It opens for {0}'s ID or an ID with
-      {1} access.
+    m_Localized: '<k=danger>Locked</k>: opens for {0}''s ID or {1} access.'
     m_Metadata:
       m_Items: []
   - m_Id: 304642540154621954
-    m_Localized: It is <k=danger>locked</k>. Any ID opens it.
+    m_Localized: '<k=danger>Locked</k>: any ID opens it.'
     m_Metadata:
       m_Items: []
   - m_Id: 304642540154621955
-    m_Localized: Its lock is <k=good>open</k>. The lid comes off by hand.
+    m_Localized: <k=good>Unlocked</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851270426624
+    m_Localized: '{0}. Too heavy to pick up.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729792
+    m_Localized: A supply crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729793
+    m_Localized: An engineering crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729794
+    m_Localized: An electrical crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729795
+    m_Localized: A freezer crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729796
+    m_Localized: A hydroponics crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729797
+    m_Localized: A medical crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729798
+    m_Localized: An oxygen crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729799
+    m_Localized: A personal crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729800
+    m_Localized: A plasma crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729801
+    m_Localized: A radiation crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729802
+    m_Localized: A science crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729803
+    m_Localized: A security crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729804
+    m_Localized: A weapons crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729805
+    m_Localized: A wooden crate
     m_Metadata:
       m_Items: []
   references:

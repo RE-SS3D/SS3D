@@ -81,6 +81,11 @@ namespace SS3D.Tests
                 Assert.AreEqual(CargoOrderState.Delivered, order.State);
                 Assert.AreEqual(SupplyManifest.Describe(pack), crate.Manifest, "The manifest is the pack's");
                 Assert.AreEqual(pack.CrateStyle, crate.Style, "It ships in the pack's crate style");
+                StringAssert.StartsWith(SS3D.Systems.Examine.ExamineCargoKeys.Styles[(int)pack.CrateStyle].English, crate.Describe(string.Empty),
+                    "Examine names the crate's style");
+                System.Collections.Generic.List<SS3D.Systems.Examine.ExamineSection> lines = new();
+                crate.AppendSections(null, lines);
+                StringAssert.Contains(SupplyManifest.Describe(pack), lines[0].Text, "and then what it contains");
                 Assert.IsFalse(crate.IsSecure, "An unlocked pack ships without the lock topper");
                 Assert.IsFalse(crate.IsOpen, "It arrives closed");
                 Assert.IsFalse(crate.AllowsStorageAccess, "Its contents can't be reached while closed");
