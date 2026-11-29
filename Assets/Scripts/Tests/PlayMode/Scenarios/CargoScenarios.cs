@@ -5,6 +5,7 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Systems.Cargo;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -34,6 +35,17 @@ namespace SS3D.Tests
             CargoConsoleController console = consoleObject.GetComponent<CargoConsoleController>();
             Assert.IsNotNull(console, "The console prefab carries its controller");
             Assert.IsNotNull(padObject.GetComponent<CargoPad>(), "The pad prefab carries CargoPad");
+
+            MachineScreenVideo screen = consoleObject.GetComponent<MachineScreenVideo>();
+            Assert.IsNotNull(screen, "The console plays its screen video");
+            Assert.IsNotNull(screen.Clip, "The screen has the supply video");
+            Assert.Less(screen.MaterialIndex, consoleObject.GetComponent<MeshRenderer>().sharedMaterials.Length, "The screen slot exists");
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                yield return WaitFor(() => console.IsPowered, "the console's APC powers it");
+                // A console that was already powered when it spawned never sees the status change (regression guard).
+                yield return WaitFor(() => screen.IsLit, "a powered console shows its video", 1f);
+            }
 
             SupplyCatalog shipped = console.Catalog;
             Assert.IsNotNull(shipped, "The console is wired to the supply catalog");

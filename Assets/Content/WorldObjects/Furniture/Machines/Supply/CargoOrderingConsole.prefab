@@ -17,10 +17,11 @@ GameObject:
   - component: {fileID: -6400919321394903666}
   - component: {fileID: -7700000000000000001}
   - component: {fileID: 7822853192344291767}
-  - component: {fileID: 7683702864430538188}
-  - component: {fileID: 7311120208792215306}
-  - component: {fileID: 7926793573028181552}
-  - component: {fileID: 8041404454651304265}
+  - component: {fileID: 8129073075193208274}
+  - component: {fileID: 4063424997269215420}
+  - component: {fileID: 9162884093599298419}
+  - component: {fileID: 2634899864010427937}
+  - component: {fileID: 8816825792599988171}
   m_Layer: 0
   m_Name: CargoOrderingConsole
   m_TagString: Untagged
@@ -77,9 +78,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
-  - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
-  - {fileID: 2100000, guid: f77678b3139dc0348bd3b33809839e7c, type: 2}
-  - {fileID: 2100000, guid: 74425a37eae99c946a92da0339e05c48, type: 2}
+  - {fileID: 2100000, guid: ee4ec4dae86d5d44f979056e34995a47, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -127,8 +126,8 @@ MonoBehaviour:
   _networkBehaviours:
   - {fileID: -6290800912275539549}
   - {fileID: 7822853192344291767}
-  - {fileID: 7311120208792215306}
-  - {fileID: 7926793573028181552}
+  - {fileID: 4063424997269215420}
+  - {fileID: 2634899864010427937}
   <ParentNetworkObject>k__BackingField: {fileID: 0}
   <ChildNetworkObjects>k__BackingField: []
   SerializedTransformProperties:
@@ -194,7 +193,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f8c2a1b9e3d7c5486f0a2b1d4e6c908, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _consumerBehaviour: {fileID: 7311120208792215306}
+  _consumerBehaviour: {fileID: 4063424997269215420}
   _renderers:
   - {fileID: 2658310835758749971}
   _panelIndicators: []
@@ -225,7 +224,7 @@ MonoBehaviour:
   _syncMapId: 0
   _syncIntegrityRemaining: -1
   _syncIntegrityStage: 0
---- !u!65 &7683702864430538188
+--- !u!65 &8129073075193208274
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -244,9 +243,9 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.9777192, y: 1.5666136, z: 0.90521467}
-  m_Center: {x: 0, y: 0.7833068, z: 0}
---- !u!114 &7311120208792215306
+  m_Size: {x: 0.71398205, y: 1.3975983, z: 0.7228696}
+  m_Center: {x: 0, y: 0.69879913, z: 0}
+--- !u!114 &4063424997269215420
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -264,7 +263,25 @@ MonoBehaviour:
   _powerConsumption: 0.5
   _channel: 1
   _powerStatus: 0
---- !u!114 &7926793573028181552
+--- !u!114 &9162884093599298419
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2658310835758749969}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4919564ac1e08aa44948590b38230cf7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.MachineScreenVideo
+  _clip: {fileID: 32900000, guid: 3f1ddc5cdab3a7f4eaad119cf898924f, type: 3}
+  _renderer: {fileID: 2658310835758749971}
+  _materialIndex: 1
+  _power: {fileID: 4063424997269215420}
+  _litTemplate: {fileID: 2100000, guid: 394ec7e54532b2d49b1b543bad8e2197, type: 2}
+  _offMaterial: {fileID: 2100000, guid: ee4ec4dae86d5d44f979056e34995a47, type: 2}
+--- !u!114 &2634899864010427937
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -283,7 +300,7 @@ MonoBehaviour:
   _modelLabel: "NT-SUP \xB7 supply requisitions"
   _catalog: {fileID: 11400000, guid: dff2fc941aff89a45be370ebcbc325be, type: 2}
   _crate: {fileID: 11400000, guid: 6617c7b6de627ac4f889412b73534d3b, type: 2}
---- !u!114 &8041404454651304265
+--- !u!114 &8816825792599988171
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

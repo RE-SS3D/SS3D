@@ -9,11 +9,7 @@ Exports the cargo ordering content from a local SS3D-Art checkout:
   bounds centre over the origin and its base on y = 0. The lock plates are modelled off to one side in the
   source file; they are moved onto the recess in the crate's front face. The crate colour variants
   (medical, engineering, ...), the big crates and the modelers-kit room planes are left out.
-- Assets/Art/Models/Furniture/Machines/Computers/Consoles.fbx: one mesh, `CargoConsole`, the supply console
-  (base, upper, glass, screen, ID display, module and the Cargo keyboard and mini display), joined so it has one
-  submesh per material (Palette05, Palette05 Emission, Palette05 Glass, Screen). The keyboard and mini display
-  are modelled in a row of variants below the console; the Cargo ones are moved up onto its slots. The bounds
-  centre is over the origin and the base on y = 0.
+The cargo ordering console's model is Eiko's retro Cargo Computer: see Tools/export_classic_computers.py.
 
 Unity side: SS3D -> Cargo -> Run Content Prefab Recipes (SS3D.Systems.Cargo.Editor.CargoContentPrefabRecipes).
 """
@@ -27,28 +23,12 @@ root = Path(__file__).resolve().parents[1]
 
 # Blender units are metres. The lock plate sits on the crate's recessed front panel (Blender -Y is the front).
 LOCK_SHIFT = Vector((0.0, 0.28, 0.30))
-# The keyboard / mini-display variants are a row one metre apart; Cargo is the fourth, three metres below its slot.
-CARGO_ROW_SHIFT = Vector((0.0, 3.0, 0.0))
 
 # body, lid, lock: one exported set per crate form.
 CRATE_SETS = (
     ('CrateSmall', 'CrateSmallLid', 'CrateSmallLock'),
     ('CrateSecuritySmall', 'CrateSecuritySmallLid', 'CrateSecuritySmallLock'),
 )
-
-# object name: shift applied after baking to world space.
-CONSOLE_PARTS = {
-    'ConsoleBase': None,
-    'ConsoleUpper': None,
-    'ConsoleGlass': None,
-    'ConsoleScreen': None,
-    'ConsoleMiniDisplayBase': None,
-    'ConsoleMiniDisplayIDSlot': None,
-    'ConsoleModuleCircuit': None,
-    'ConsoleKeyboardCargo': CARGO_ROW_SHIFT,
-    'ConsoleMiniDisplayScreenCargo': CARGO_ROW_SHIFT,
-}
-
 
 def open_blend(relative):
     bpy.ops.wm.open_mainfile(filepath=str(source / 'Assets/Models' / relative))
@@ -118,23 +98,3 @@ for body_name, lid_name, lock_name in CRATE_SETS:
     shift(lock, LOCK_SHIFT)
     exports += [body, lid, lock]
 export(exports, root / 'Assets/Art/Models/Furniture/Storage/Crates.fbx')
-
-# Console: bake every part (with its slot shift), join, then put the base on the floor and centre it.
-open_blend('Furniture/Machines/Computers/Consoles.blend')
-keep_only(list(CONSOLE_PARTS))
-parts = [bpy.data.objects[name] for name in CONSOLE_PARTS]
-bake_all(parts, lambda _: Vector((0.0, 0.0, 0.0)))
-for name, offset in CONSOLE_PARTS.items():
-    if offset is not None:
-        shift(bpy.data.objects[name], offset)
-bpy.ops.object.select_all(action='DESELECT')
-for part in parts:
-    part.select_set(True)
-console = bpy.data.objects['ConsoleBase']
-bpy.context.view_layer.objects.active = console
-bpy.ops.object.join()
-console.name = 'CargoConsole'
-console.data.name = 'CargoConsole'
-low, high = bounds([console])
-shift(console, -Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z)))
-export([console], root / 'Assets/Art/Models/Furniture/Machines/Computers/Consoles.fbx')

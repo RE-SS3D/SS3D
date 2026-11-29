@@ -33,7 +33,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
   - Interactions: Pry open (crowbar, 3 s), Unlock (ID with the pack's access), Close (re-locks a locked crate).
   - Manifest and state on examine (`ExamineCargoKeys`).
 - `Assets/Scripts/SS3D/Systems/Cargo/CargoPad.cs`: the delivery point. The console uses the nearest pad, else the tile in front of it.
-- Recipes: `Assets/Scripts/SS3D/Systems/Cargo/Editor/CargoContentPrefabRecipes.cs` (**SS3D → Cargo → Run Content Prefab Recipes**, batch `RunAllBatch`). It builds the catalog, crate, pad and console prefabs, and their item and map-editor registration. Art comes from `Tools/export_cargo.py` (SS3D-Art `Crates.blend`, `Consoles.blend`).
+- Recipes: `Assets/Scripts/SS3D/Systems/Cargo/Editor/CargoContentPrefabRecipes.cs` (**SS3D → Cargo → Run Content Prefab Recipes**, batch `RunAllBatch`). It builds the catalog, crate, pad and console prefabs, and their item and map-editor registration. Crate art comes from `Tools/export_cargo.py` (SS3D-Art `Crates.blend`). The console is Eiko's retro Cargo Computer (`ClassicComputers.fbx`, exported from `ClassicComputers.blend` by `Tools/export_classic_computers.py`). Its screen plays `Art/Videos/Consoles/ConsoleSupply.webm` through [furniture](furniture.md)'s `MachineScreenVideo`.
 
 ## Extension points
 
@@ -45,7 +45,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
 
 - **Stipends post when they fall due, not when they're read.** Any call to `Tick(t)` posts every stipend due by `t`, each stamped with its own second. A test that ticks far ahead and then checks the balance gets the stipends too.
 - **The ledger keeps the first catalog it saw for a round.** To swap catalogs in a test, call `CargoLedger.Shared.Sync(<other round>, null)` first (`CargoScenarios` does).
-- **Shape keys in SS3D-Art parts:** a mesh with shape keys imports into Unity as a `SkinnedMeshRenderer`, and `ImportedItemPrefab.BakeMesh` then finds no `MeshFilter` ("Sequence contains no matching element"). Blender also ignores vertex positions written under shape keys. `export_cargo.py` clears them before baking.
+- **Shape keys in SS3D-Art parts:** a mesh with shape keys imports into Unity as a `SkinnedMeshRenderer`, and `ImportedItemPrefab.BakeMesh` then finds no `MeshFilter` ("Sequence contains no matching element"). Blender also ignores vertex positions written under shape keys. Both export scripts clear them before baking.
 - **Folder cycles:** Cargo must not reference StructuralDamage (it already depends on Furniture and others), nor anything that depends on Cargo. `SystemsFolderCycleTests` ratchets the pair count.
 
 ## Tests
