@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace SS3D.Systems.Entities.Humanoid.Body
 {
     /// <summary>
@@ -92,16 +94,21 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             TryGetClip(variant, out Clip clip) ? clip.ReleaseSeconds : Variants[Overhand].ReleaseSeconds;
 
         /// <summary>
-        /// Seconds the throw keeps the Upper Body layer up: until the arm is back at the side when the clip says
-        /// when (the layer then fades before the exit blend, whose hold pose raised the hands for a moment after a
-        /// throw), else the clip plus its exit blend.
+        /// Seconds the throw keeps the Upper Body layer up before it fades out over
+        /// <see cref="InteractionAnimation.LayerFadeOutSeconds"/>. When the clip says when the arm is back at the
+        /// side, the fade runs while the arm comes down and ends as it arrives, well before the exit blend (whose
+        /// hold pose raised the hands for a moment after a throw); else the clip plus its exit blend.
         /// </summary>
         public static float PlaySeconds(int variant)
         {
             Clip clip = TryGetClip(variant, out Clip found) ? found : Variants[Overhand];
-            return clip.RestFrame > clip.FirstFrame
-                ? (clip.RestFrame - clip.FirstFrame) / ClipFps
-                : (clip.LengthSeconds * ExitTime) + ExitSeconds;
+            if (clip.RestFrame <= clip.FirstFrame)
+            {
+                return (clip.LengthSeconds * ExitTime) + ExitSeconds;
+            }
+
+            float fadeEnd = Mathf.Min((clip.RestFrame - clip.FirstFrame) / ClipFps, clip.LengthSeconds * ExitTime);
+            return Mathf.Max(clip.ReleaseSeconds + (1f / ClipFps), fadeEnd - InteractionAnimation.LayerFadeOutSeconds);
         }
     }
 }

@@ -222,7 +222,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
 
                 MovePlayer();
-                // Eased magnitude, not the gait target: animation and world speed ramp together.
+                // Eased magnitude, not the gait target: animation and world speed ramp together (scaled to the
+                // share actually moved, see MovedShare).
                 PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
             }
             else
@@ -333,7 +334,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
 
                 MovePlayer();
-                // Eased magnitude, not the gait target: animation and world speed ramp together.
+                // Eased magnitude, not the gait target: animation and world speed ramp together (scaled to the
+                // share actually moved, see MovedShare).
                 PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
             }
             else
@@ -423,8 +425,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 ? SprintExertion.MovementSpeedFactor(_staminaController.ExertionPenalty)
                 : 1f;
 
-            _characterController.Move(
-                TargetMovement * (_movementSpeed * healthMultiplier * GaitSpeedFactor() * exertionFactor * GearSpeedFactor * Time.deltaTime));
+            Vector3 step = TargetMovement * (_movementSpeed * healthMultiplier * GaitSpeedFactor() * exertionFactor * GearSpeedFactor * Time.deltaTime);
+            Vector3 before = transform.position;
+            _characterController.Move(step);
+            TrackMovedShare(step, transform.position - before);
         }
 
         /// <summary>
