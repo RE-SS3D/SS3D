@@ -75,6 +75,43 @@ namespace SS3D.Editor
             {
                 Debug.Log($"[HumanoidLocomotionBlendSetup] Baked {baked} hand-keyed clip(s) to humanoid.");
             }
+
+            foreach (string path in paths)
+            {
+                BakeRootIntoPose(AssetDatabase.LoadAssetAtPath<AnimationClip>(path));
+            }
+        }
+
+        /// <summary>
+        /// Keeps the body's root rotation and position in the pose, as authored. Left out, the Animator pulls the
+        /// body's small per-step yaw out as root motion, which the human does not apply, so the whole figure turned
+        /// toward the back foot on every step (Eiko's playtest). The Mixamo clips are imported the same way.
+        /// </summary>
+        private static void BakeRootIntoPose(AnimationClip clip)
+        {
+            if (clip == null)
+            {
+                return;
+            }
+
+            AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+            if (settings.loopTime && settings.loopBlendOrientation && settings.keepOriginalOrientation
+                && settings.loopBlendPositionY && settings.keepOriginalPositionY
+                && settings.loopBlendPositionXZ && settings.keepOriginalPositionXZ)
+            {
+                return;
+            }
+
+            settings.loopTime = true;
+            settings.loopBlendOrientation = true;
+            settings.keepOriginalOrientation = true;
+            settings.loopBlendPositionY = true;
+            settings.keepOriginalPositionY = true;
+            settings.loopBlendPositionXZ = true;
+            settings.keepOriginalPositionXZ = true;
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
+            EditorUtility.SetDirty(clip);
+            AssetDatabase.SaveAssetIfDirty(clip);
         }
 
         /// <summary>

@@ -39,10 +39,17 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             /// </summary>
             public readonly bool HandKeyed;
 
+            /// <summary>
+            /// Source frame where the arm is back at the side; 0 when unknown. The Upper Body layer fades out from
+            /// here, so the state's exit blend into the hold pose never shows.
+            /// </summary>
+            public readonly int RestFrame;
+
             public Clip(string stateName, string file, string clipName, int firstFrame, int lastFrame, int releaseFrame,
-                bool handKeyed = false)
+                bool handKeyed = false, int restFrame = 0)
             {
                 HandKeyed = handKeyed;
+                RestFrame = restFrame;
                 StateName = stateName;
                 File = file;
                 ClipName = clipName;
@@ -62,10 +69,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         {
             // Hand-keyed overhand throw (the ThrowItem take): wound up behind the head by 7, the hand passes the head
             // moving forward at 8 (release), the arm is back at the side by 20.
-            new("Throw", HandKeyedActions, "ThrowItem", 0, 30, 8, handKeyed: true),
+            new("Throw", HandKeyedActions, "ThrowItem", 0, 30, 8, handKeyed: true, restFrame: 20),
             // Explosives use the same throw: no hand-keyed lob exists. (Was Mixamo "Throw Grenade While Running",
             // frames 36–64, release 51.)
-            new("Throw Grenade", HandKeyedActions, "ThrowItem", 0, 30, 8, handKeyed: true),
+            new("Throw Grenade", HandKeyedActions, "ThrowItem", 0, 30, 8, handKeyed: true, restFrame: 20),
         };
 
         public static bool TryGetClip(int variant, out Clip clip)
@@ -84,9 +91,17 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public static float ReleaseSeconds(int variant) =>
             TryGetClip(variant, out Clip clip) ? clip.ReleaseSeconds : Variants[Overhand].ReleaseSeconds;
 
-        /// <summary>Seconds the throw keeps the Upper Body layer up (clip plus its exit blend).</summary>
-        public static float PlaySeconds(int variant) =>
-            (TryGetClip(variant, out Clip clip) ? clip.LengthSeconds : Variants[Overhand].LengthSeconds) * ExitTime
-            + ExitSeconds;
+        /// <summary>
+        /// Seconds the throw keeps the Upper Body layer up: until the arm is back at the side when the clip says
+        /// when (the layer then fades before the exit blend, whose hold pose raised the hands for a moment after a
+        /// throw), else the clip plus its exit blend.
+        /// </summary>
+        public static float PlaySeconds(int variant)
+        {
+            Clip clip = TryGetClip(variant, out Clip found) ? found : Variants[Overhand];
+            return clip.RestFrame > clip.FirstFrame
+                ? (clip.RestFrame - clip.FirstFrame) / ClipFps
+                : (clip.LengthSeconds * ExitTime) + ExitSeconds;
+        }
     }
 }
