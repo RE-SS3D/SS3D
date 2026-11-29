@@ -2449,6 +2449,49 @@ MonoBehaviour:
       on its own once the doorway is clear.
     m_Metadata:
       m_Items: []
+  - m_Id: 304566190530072576
+    m_Localized: Supply crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566190609764352
+    m_Localized: A crate of supplies from the off-station supplier, with a packing
+      slip that lists what is inside. It is too heavy to lift, so push or drag it
+      where it is wanted. A plain crate is pried open with a crowbar; one with a
+      keypad lock opens for an ID with the right access. Once it is open, its contents
+      can be taken out or put back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566192656584704
+    m_Localized: Supply ordering console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566192656584705
+    m_Localized: The cargo bay's supply console. Order crates from the off-station
+      supplier against the station budget; an order over the approval limit waits
+      for a Head of Staff's ID. An approved crate arrives on the cargo pad after
+      a short delay.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270041493504
+    m_Localized: It is <k=warn>sealed</k>. A crowbar would pry it open.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270125379584
+    m_Localized: It is <k=danger>locked</k>. It opens for an ID with {0} access.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270125379585
+    m_Localized: It is <k=good>open</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270125379586
+    m_Localized: 'Packing slip: order #{0}, {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270125379587
+    m_Localized: 'Contents: {0}.'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

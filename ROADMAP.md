@@ -18,7 +18,7 @@ do end to end. Each goal is split into **slices**, the smaller pieces that have 
 | [Test server](#test-server) | Download a release, click join, play with others on a live server | 7 of 8 done, 1 partial |
 | [Map authoring](#map-authoring) | Build your own station in a release build and hand it in | 11 of 14 done, 3 partial |
 | [Nuclear Operatives round](#nuclear-operatives-round) | Play a full Nuke Ops round from spawn to end screen | 11 of 15 done, 3 partial |
-| [Station round](#station-round) | Play a short, bare-bones SS13 shift with jobs and antagonists | 1 of 7 done, 2 partial |
+| [Station round](#station-round) | Play a short, bare-bones SS13 shift with jobs and antagonists | 1 of 7 done, 3 partial |
 
 What already works, system by system, is in the
 [coverage table](Documents/architecture/INDEX.md#coverage-table).
@@ -97,7 +97,7 @@ What already works, system by system, is in the
 | 🟡 | S4 | Radio and chat (radio feed and out-of-character chat work; headsets don't gate it yet) |
 | ⬜ | S5 | Traitors hide among the crew, with objectives; Security can arrest |
 | ⬜ | S6 | The round can end by evacuation shuttle |
-| ⬜ | S7 | Minimal engineering and cargo jobs |
+| 🟡 | S7 | Minimal engineering and cargo jobs (supplies can be ordered and delivered) |
 
 **Finish line (S8):** all of the above, on top of a working Nuke Ops round.
 

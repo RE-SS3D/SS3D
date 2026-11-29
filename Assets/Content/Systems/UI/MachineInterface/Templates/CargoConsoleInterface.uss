@@ -1,0 +1,577 @@
+/* Supply ordering console: a station machine, so it keeps the diegetic chassis and shares the diegetic/ss3d tokens
+   (no syndicate recolour like the uplink). */
+
+.diegetic-device-shell.cargo-interface {
+    width: 860px;
+}
+
+.cargo__colhead {
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: var(--ss3d-text-secondary);
+}
+
+/* ---------- unpowered ---------- */
+
+.cargo__power-notice {
+    display: none;
+    font-size: 9px;
+    letter-spacing: 2px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    border-radius: var(--ss3d-radius-sm);
+    border-left-width: 3px;
+    border-left-color: var(--ss3d-feedback-danger);
+    background-color: var(--ss3d-feedback-danger-bg);
+    color: var(--ss3d-feedback-danger);
+}
+
+.cargo__power-notice--visible {
+    display: flex;
+}
+
+.cargo-interface--unpowered .cargo__body {
+    opacity: 0.45;
+}
+
+/* ---------- banners (refusal / notice) ---------- */
+
+.cargo__banner {
+    display: none;
+    flex-direction: row;
+    align-items: center;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+    border-radius: var(--ss3d-radius-sm);
+    border-left-width: 3px;
+}
+
+.cargo__banner--visible {
+    display: flex;
+}
+
+.cargo__banner--danger {
+    background-color: var(--ss3d-feedback-danger-bg);
+    border-left-color: var(--ss3d-feedback-danger);
+}
+
+.cargo__banner--info {
+    background-color: var(--ss3d-feedback-info-bg);
+    border-left-color: var(--ss3d-ramp-blue-300);
+}
+
+.cargo__banner-kicker {
+    font-size: 8px;
+    letter-spacing: 2px;
+    margin-right: 12px;
+    color: rgb(209, 122, 122);
+}
+
+.cargo__banner--info .cargo__banner-kicker {
+    color: rgb(143, 176, 214);
+}
+
+.cargo__banner-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 13.5px;
+    color: var(--ss3d-text-primary);
+    white-space: normal;
+}
+
+.cargo__banner-dismiss {
+    font-size: 12px;
+    color: var(--ss3d-text-secondary);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 1px;
+    border-color: var(--ss3d-border-default);
+    border-radius: var(--ss3d-radius-sm);
+    padding: 2px 8px;
+    margin: 0 0 0 10px;
+}
+
+/* ---------- header ---------- */
+
+.cargo__header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-bottom: 10px;
+}
+
+.cargo__header-text {
+    flex-shrink: 1;
+}
+
+.cargo__title {
+    font-size: 24px;
+    letter-spacing: 2px;
+    color: var(--ss3d-text-primary);
+}
+
+.cargo__location {
+    font-size: 14px;
+    color: var(--ss3d-text-secondary);
+    margin-top: 2px;
+}
+
+.cargo__balance {
+    align-items: flex-end;
+    flex-shrink: 0;
+    margin-left: 16px;
+}
+
+.cargo__kicker {
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: var(--ss3d-text-secondary);
+}
+
+.cargo__balance-value {
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.cargo__balance-number {
+    font-size: 34px;
+    color: var(--ss3d-text-primary);
+}
+
+.cargo__balance-number--zero {
+    color: var(--ss3d-feedback-danger);
+}
+
+.cargo__balance-unit {
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: var(--ss3d-text-secondary);
+    margin: 0 0 6px 6px;
+}
+
+.cargo__rule {
+    font-size: 12px;
+    color: var(--ss3d-text-secondary);
+    padding: 8px 0 10px;
+    margin-bottom: 10px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-color: var(--ss3d-border-subtle);
+    white-space: normal;
+}
+
+/* ---------- tab strip ---------- */
+
+.cargo__tabstrip {
+    flex-direction: row;
+    align-items: flex-end;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--ss3d-accent-rust);
+}
+
+.cargo__tab {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin: 0 2px 0 0;
+    padding: 8px 14px 7px;
+    border-width: 0;
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background-color: var(--ss3d-diegetic-panel-raised);
+}
+
+.cargo__tab-label {
+    font-size: 17px;
+    letter-spacing: 1px;
+    color: var(--ss3d-text-secondary);
+}
+
+.cargo__tab-count {
+    font-size: 11px;
+    margin-left: 8px;
+    padding: 1px 5px;
+    border-radius: 2px;
+    background-color: var(--ss3d-diegetic-inset);
+    color: var(--ss3d-text-primary);
+}
+
+.cargo__tab-count--attention {
+    color: var(--ss3d-feedback-warning);
+}
+
+.cargo__tab--active {
+    background-color: var(--ss3d-accent-rust);
+}
+
+.cargo__tab--active .cargo__tab-label,
+.cargo__tab--active .cargo__tab-count {
+    color: var(--ss3d-text-on-accent);
+}
+
+.cargo__tab--active .cargo__tab-count {
+    background-color: rgba(0, 0, 0, 0.3);
+}
+
+/* ---------- panel ---------- */
+
+.cargo__panel {
+    background-color: var(--ss3d-diegetic-panel-body);
+    border-bottom-left-radius: var(--ss3d-radius-md);
+    border-bottom-right-radius: var(--ss3d-radius-md);
+    margin-bottom: 8px;
+}
+
+.cargo__page {
+    display: none;
+}
+
+.cargo__panel-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 16px;
+    background-color: var(--ss3d-diegetic-panel-raised);
+}
+
+.cargo__panel-title {
+    font-size: 15px;
+    letter-spacing: 1px;
+    color: var(--ss3d-text-primary);
+}
+
+.cargo__panel-readout {
+    font-size: 12px;
+    color: var(--ss3d-text-secondary);
+}
+
+.cargo__empty {
+    font-size: 13px;
+    color: var(--ss3d-text-secondary);
+    padding: 24px 16px;
+    white-space: normal;
+}
+
+/* Machine panels load no default runtime theme, so a ScrollView's viewport does not clip on its own. No border-radius
+   here: radius + overflow hidden renders as a white block. */
+.cargo__scroll {
+    height: 320px;
+}
+
+.cargo__scroll .unity-scroll-view__content-viewport {
+    overflow: hidden;
+}
+
+/* Rows keep their height and overflow into the scroll instead of shrinking to fit the viewport. */
+.cargo__scroll .unity-scroll-view__content-container,
+.cargo__scroll .unity-scroll-view__content-container > VisualElement,
+.cargo__row,
+.cargo__card {
+    flex-shrink: 0;
+}
+
+.cargo__scroll .unity-scroller--vertical {
+    width: 8px;
+    margin-left: 4px;
+}
+
+.cargo__scroll .unity-base-slider__tracker {
+    background-color: var(--ss3d-diegetic-inset);
+    border-radius: 4px;
+    border-width: 0;
+}
+
+.cargo__scroll .unity-base-slider__dragger {
+    background-color: var(--ss3d-diegetic-border-default);
+    border-radius: 4px;
+    border-width: 0;
+    min-height: 24px;
+}
+
+.cargo__scroll .unity-scroller__low-button,
+.cargo__scroll .unity-scroller__high-button {
+    display: none;
+}
+
+/* ---------- catalog ---------- */
+
+.cargo__categories {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 10px 12px 2px;
+}
+
+.cargo__category {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin: 0 6px 8px 0;
+    padding: 4px 10px;
+    border-width: 1px;
+    border-color: var(--ss3d-border-default);
+    border-radius: var(--ss3d-radius-sm);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.cargo__category--active {
+    background-color: var(--ss3d-accent-rust);
+    border-color: var(--ss3d-accent-rust);
+}
+
+.cargo__category-label {
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: var(--ss3d-text-secondary);
+}
+
+.cargo__category-count {
+    font-size: 10px;
+    margin-left: 8px;
+    color: var(--ss3d-text-tertiary);
+}
+
+.cargo__category--active .cargo__category-label,
+.cargo__category--active .cargo__category-count {
+    color: var(--ss3d-text-on-accent);
+}
+
+.cargo__card {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--ss3d-border-subtle);
+}
+
+.cargo__card--dim .cargo__card-name,
+.cargo__card--dim .cargo__card-cost {
+    color: var(--ss3d-text-secondary);
+}
+
+.cargo__card-info {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.cargo__card-title-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.cargo__card-name {
+    font-size: 17px;
+    letter-spacing: 1px;
+    color: var(--ss3d-text-primary);
+    margin-right: 10px;
+}
+
+.cargo__card-manifest {
+    font-size: 12px;
+    color: var(--ss3d-feedback-info);
+    margin-top: 3px;
+    white-space: normal;
+}
+
+.cargo__card-desc {
+    font-size: 13px;
+    color: var(--ss3d-text-secondary);
+    margin-top: 3px;
+    white-space: normal;
+}
+
+.cargo__card-buy {
+    flex-shrink: 0;
+    align-items: flex-end;
+    width: 130px;
+    margin-left: 16px;
+}
+
+.cargo__card-cost {
+    font-size: 16px;
+    color: var(--ss3d-text-primary);
+    margin-bottom: 6px;
+}
+
+.cargo__badge {
+    font-size: 8px;
+    letter-spacing: 1px;
+    padding: 2px 6px;
+    margin: 2px 6px 2px 0;
+    border-radius: 2px;
+    border-width: 1px;
+}
+
+.cargo__badge--lock {
+    color: var(--ss3d-feedback-warning);
+    background-color: var(--ss3d-feedback-warning-bg);
+    border-color: var(--ss3d-feedback-warning-border);
+}
+
+.cargo__badge--approval {
+    color: var(--ss3d-feedback-info);
+    background-color: var(--ss3d-feedback-info-bg);
+    border-color: var(--ss3d-feedback-info-border);
+}
+
+/* The shared SteelButton rule is one class; two classes here win without caring about load order. */
+.cargo__action .steel-button__control {
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 11px;
+}
+
+/* ---------- table rows (orders, ledger) ---------- */
+
+.cargo__row {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 16px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--ss3d-border-subtle);
+}
+
+.cargo__row--head {
+    padding-top: 8px;
+    padding-bottom: 6px;
+}
+
+.cargo__cell {
+    font-size: 13px;
+    color: var(--ss3d-text-secondary);
+    white-space: normal;
+}
+
+.cargo__cell--strong {
+    color: var(--ss3d-text-primary);
+}
+
+.cargo__cell--muted {
+    font-size: 11px;
+    color: var(--ss3d-text-tertiary);
+}
+
+.cargo__col-id {
+    width: 48px;
+    flex-shrink: 0;
+}
+
+.cargo__col-pack {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: 12px;
+}
+
+.cargo__col-by {
+    width: 120px;
+    flex-shrink: 0;
+    margin-right: 12px;
+}
+
+.cargo__col-state {
+    width: 96px;
+    flex-shrink: 0;
+    align-items: flex-start;
+}
+
+.cargo__col-decided {
+    width: 120px;
+    flex-shrink: 0;
+    margin-right: 12px;
+}
+
+.cargo__col-actions {
+    width: 176px;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cargo__col-actions .cargo__action {
+    margin-left: 6px;
+}
+
+.cargo__arrives {
+    color: var(--ss3d-feedback-info);
+    -unity-text-align: middle-right;
+}
+
+.cargo__chip {
+    font-size: 8px;
+    letter-spacing: 1px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    border-width: 1px;
+}
+
+.cargo__chip--pending {
+    color: var(--ss3d-feedback-warning);
+    background-color: var(--ss3d-feedback-warning-bg);
+    border-color: var(--ss3d-feedback-warning-border);
+}
+
+.cargo__chip--approved {
+    color: var(--ss3d-feedback-info);
+    background-color: var(--ss3d-feedback-info-bg);
+    border-color: var(--ss3d-feedback-info-border);
+}
+
+.cargo__chip--denied {
+    color: var(--ss3d-feedback-danger);
+    background-color: var(--ss3d-feedback-danger-bg);
+    border-color: var(--ss3d-feedback-danger-border);
+}
+
+.cargo__chip--delivered {
+    color: var(--ss3d-feedback-success);
+    background-color: var(--ss3d-feedback-success-bg);
+    border-color: var(--ss3d-feedback-success-border);
+}
+
+/* ---------- ledger ---------- */
+
+.cargo__col-n {
+    width: 44px;
+    flex-shrink: 0;
+}
+
+.cargo__col-time {
+    width: 56px;
+    flex-shrink: 0;
+}
+
+.cargo__col-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: 12px;
+}
+
+.cargo__col-delta {
+    width: 80px;
+    flex-shrink: 0;
+    -unity-text-align: middle-right;
+}
+
+.cargo__col-after {
+    width: 100px;
+    flex-shrink: 0;
+    margin-left: 12px;
+    -unity-text-align: middle-right;
+}
+
+.cargo__delta--plus {
+    color: var(--ss3d-feedback-success);
+}
+
+.cargo__delta--minus {
+    color: var(--ss3d-feedback-danger);
+}
+
+.cargo__delta--zero {
+    color: var(--ss3d-text-tertiary);
+}

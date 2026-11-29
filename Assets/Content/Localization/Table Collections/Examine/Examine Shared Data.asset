@@ -2375,6 +2375,42 @@ MonoBehaviour:
     m_Key: structures.doors.external_airlock.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 304566190530072576
+    m_Key: items.storage.supply_crate.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566190609764352
+    m_Key: items.storage.supply_crate.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566192656584704
+    m_Key: furniture.machines.supply.cargo_ordering_console.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566192656584705
+    m_Key: furniture.machines.supply.cargo_ordering_console.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270041493504
+    m_Key: examine.cargo.crate_sealed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270125379584
+    m_Key: examine.cargo.crate_locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270125379585
+    m_Key: examine.cargo.crate_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270125379586
+    m_Key: examine.cargo.crate_order
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270125379587
+    m_Key: examine.cargo.crate_manifest
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -1,0 +1,306 @@
+using System.Collections.Generic;
+
+namespace SS3D.Systems.Cargo
+{
+    public enum CargoOrderState : byte
+    {
+        /// <summary>Over the threshold: waiting for an approver at the console. Nothing deducted yet.</summary>
+        Pending = 0,
+
+        /// <summary>Paid for; the crate is on its way to the cargo pad.</summary>
+        Approved = 1,
+
+        /// <summary>Turned down at the console. Cost nothing.</summary>
+        Denied = 2,
+
+        /// <summary>The crate is on the pad.</summary>
+        Delivered = 3,
+    }
+
+    public enum CargoLedgerKind : byte
+    {
+        Order = 0,
+        Approved = 1,
+        Denied = 2,
+        Stipend = 3,
+        Delivered = 4,
+    }
+
+    public enum CargoRefusal : byte
+    {
+        None = 0,
+        NoSuchPack,
+        CannotAfford,
+        NoSuchOrder,
+        NotPending,
+        NoAuthority,
+    }
+
+    public sealed class CargoOrder
+    {
+        public int Id;
+        public string PackId;
+        public string PackName;
+        public int Cost;
+        public string OrderedBy;
+        public int OrderedAtSeconds;
+        public CargoOrderState State;
+        public string DecidedBy;
+
+        /// <summary>Round time the crate is due on the pad; meaningful once approved.</summary>
+        public int DueAtSeconds;
+    }
+
+    public sealed class CargoLedgerEntry
+    {
+        public int Number;
+        public int RoundSeconds;
+        public CargoLedgerKind Kind;
+
+        /// <summary>The line as the ledger tab shows it, e.g. "Order #3: Medical resupply, by Ada Price".</summary>
+        public string Text;
+
+        /// <summary>Credits in (positive) or out (negative); 0 for lines that move nothing.</summary>
+        public int Delta;
+
+        public int BalanceAfter;
+    }
+
+    /// <summary>
+    /// The station's shared cargo budget, its orders and its ledger (cargo.md §2–§4). Every credit that moves is
+    /// a ledger line with a reason: an order paid, an approval, a stipend. A denial and a pending order are lines
+    /// too, though they move nothing. Plain C# so the rules are EditMode-testable; one <see cref="Shared"/>
+    /// instance per server, reset when the round changes (the same round-keyed shape as the uplink's squad stock).
+    /// </summary>
+    public sealed class CargoLedger
+    {
+        public static readonly CargoLedger Shared = new();
+
+        private readonly List<CargoOrder> _orders = new();
+        private readonly List<CargoLedgerEntry> _entries = new();
+        private readonly List<CargoOrder> _dueScratch = new();
+        private SupplyCatalog _rules;
+        private int _roundId = int.MinValue;
+        private int _nextOrderId = 1;
+        private int _stipendsPaid;
+
+        public int Balance { get; private set; }
+
+        public IReadOnlyList<CargoOrder> Orders => _orders;
+
+        public IReadOnlyList<CargoLedgerEntry> Entries => _entries;
+
+        /// <summary>
+        /// Binds the ledger to this round and these rules. A new round id (or a first call) starts over from the
+        /// catalog's starting budget; within a round, the first catalog seen keeps the rules.
+        /// </summary>
+        public void Sync(int roundId, SupplyCatalog rules)
+        {
+            if (roundId == _roundId && _rules != null)
+            {
+                return;
+            }
+
+            _roundId = roundId;
+            _rules = rules;
+            _orders.Clear();
+            _entries.Clear();
+            _nextOrderId = 1;
+            _stipendsPaid = 0;
+            Balance = rules != null ? rules.StartingBudget : 0;
+        }
+
+        /// <summary>
+        /// Places an order for <paramref name="pack"/>. At or under the approval threshold it's paid at once and
+        /// approved; over it, it waits for an approver and nothing is deducted (§2, §3).
+        /// </summary>
+        public CargoRefusal TryOrder(SupplyPack pack, string orderedBy, int roundSeconds, out CargoOrder order)
+        {
+            order = null;
+            if (pack == null || _rules == null)
+            {
+                return CargoRefusal.NoSuchPack;
+            }
+
+            bool needsApproval = pack.Cost > _rules.ApprovalThreshold;
+            if (!needsApproval && pack.Cost > Balance)
+            {
+                return CargoRefusal.CannotAfford;
+            }
+
+            order = new CargoOrder
+            {
+                Id = _nextOrderId++,
+                PackId = pack.Id,
+                PackName = pack.Name,
+                Cost = pack.Cost,
+                OrderedBy = Who(orderedBy),
+                OrderedAtSeconds = roundSeconds,
+                State = CargoOrderState.Pending,
+            };
+            _orders.Add(order);
+
+            if (needsApproval)
+            {
+                Post(roundSeconds, CargoLedgerKind.Order, $"Order #{order.Id}: {order.PackName}, by {order.OrderedBy} (awaiting approval)", 0);
+                return CargoRefusal.None;
+            }
+
+            Approve(order, null, roundSeconds);
+            return CargoRefusal.None;
+        }
+
+        /// <summary>
+        /// Approves pending order <paramref name="orderId"/> for <paramref name="approver"/>, who the caller has
+        /// already checked holds the approval access (<paramref name="hasAuthority"/>). Deducts the cost now.
+        /// </summary>
+        public CargoRefusal TryApprove(int orderId, string approver, bool hasAuthority, int roundSeconds)
+        {
+            CargoOrder order = Find(orderId);
+            if (order == null)
+            {
+                return CargoRefusal.NoSuchOrder;
+            }
+
+            if (order.State != CargoOrderState.Pending)
+            {
+                return CargoRefusal.NotPending;
+            }
+
+            if (!hasAuthority)
+            {
+                return CargoRefusal.NoAuthority;
+            }
+
+            if (order.Cost > Balance)
+            {
+                return CargoRefusal.CannotAfford;
+            }
+
+            Approve(order, Who(approver), roundSeconds);
+            return CargoRefusal.None;
+        }
+
+        /// <summary>Denies pending order <paramref name="orderId"/>. It costs nothing (§2).</summary>
+        public CargoRefusal TryDeny(int orderId, string approver, bool hasAuthority, int roundSeconds)
+        {
+            CargoOrder order = Find(orderId);
+            if (order == null)
+            {
+                return CargoRefusal.NoSuchOrder;
+            }
+
+            if (order.State != CargoOrderState.Pending)
+            {
+                return CargoRefusal.NotPending;
+            }
+
+            if (!hasAuthority)
+            {
+                return CargoRefusal.NoAuthority;
+            }
+
+            order.State = CargoOrderState.Denied;
+            order.DecidedBy = Who(approver);
+            Post(roundSeconds, CargoLedgerKind.Denied, $"Order #{order.Id}: {order.PackName}, denied by {order.DecidedBy}", 0);
+            return CargoRefusal.None;
+        }
+
+        /// <summary>
+        /// Posts every standard operations stipend due by <paramref name="roundSeconds"/>, each as its own line
+        /// stamped with the moment it fell due (§4), and returns the approved orders now due on the pad. The
+        /// caller spawns each crate and then calls <see cref="MarkDelivered"/>. Safe to call every frame.
+        /// </summary>
+        public IReadOnlyList<CargoOrder> Tick(int roundSeconds)
+        {
+            _dueScratch.Clear();
+            if (_rules == null)
+            {
+                return _dueScratch;
+            }
+
+            if (_rules.Stipend > 0)
+            {
+                int interval = _rules.StipendIntervalSeconds;
+                while ((_stipendsPaid + 1) * interval <= roundSeconds)
+                {
+                    _stipendsPaid++;
+                    Post(_stipendsPaid * interval, CargoLedgerKind.Stipend, "Standard operations stipend", _rules.Stipend);
+                }
+            }
+
+            foreach (CargoOrder order in _orders)
+            {
+                if (order.State == CargoOrderState.Approved && order.DueAtSeconds <= roundSeconds)
+                {
+                    _dueScratch.Add(order);
+                }
+            }
+
+            return _dueScratch;
+        }
+
+        /// <summary>The order's crate is on the pad.</summary>
+        public void MarkDelivered(CargoOrder order, int roundSeconds)
+        {
+            if (order == null || order.State != CargoOrderState.Approved)
+            {
+                return;
+            }
+
+            order.State = CargoOrderState.Delivered;
+            Post(roundSeconds, CargoLedgerKind.Delivered, $"Order #{order.Id}: {order.PackName}, delivered to the cargo pad", 0);
+        }
+
+        public CargoOrder Find(int orderId)
+        {
+            foreach (CargoOrder order in _orders)
+            {
+                if (order.Id == orderId)
+                {
+                    return order;
+                }
+            }
+
+            return null;
+        }
+
+        public static string Explain(CargoRefusal refusal) => refusal switch
+        {
+            CargoRefusal.None => string.Empty,
+            CargoRefusal.NoSuchPack => "That pack isn't in the catalog.",
+            CargoRefusal.CannotAfford => "Insufficient funds in the station budget.",
+            CargoRefusal.NoSuchOrder => "That order no longer exists.",
+            CargoRefusal.NotPending => "That order has already been decided.",
+            CargoRefusal.NoAuthority => "Approval needs a Head of Staff's ID.",
+            _ => "Refused.",
+        };
+
+        private void Approve(CargoOrder order, string approver, int roundSeconds)
+        {
+            order.State = CargoOrderState.Approved;
+            order.DecidedBy = approver;
+            order.DueAtSeconds = roundSeconds + (_rules != null ? _rules.DeliverySeconds : 0);
+            string text = approver == null
+                ? $"Order #{order.Id}: {order.PackName}, by {order.OrderedBy}"
+                : $"Order #{order.Id}: {order.PackName}, approved by {approver}";
+            Post(roundSeconds, approver == null ? CargoLedgerKind.Order : CargoLedgerKind.Approved, text, -order.Cost);
+        }
+
+        private void Post(int roundSeconds, CargoLedgerKind kind, string text, int delta)
+        {
+            Balance += delta;
+            _entries.Add(new CargoLedgerEntry
+            {
+                Number = _entries.Count + 1,
+                RoundSeconds = roundSeconds,
+                Kind = kind,
+                Text = text,
+                Delta = delta,
+                BalanceAfter = Balance,
+            });
+        }
+
+        private static string Who(string name) => string.IsNullOrWhiteSpace(name) ? "Unknown" : name.Trim();
+    }
+}

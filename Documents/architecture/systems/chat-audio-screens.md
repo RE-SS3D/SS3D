@@ -53,6 +53,7 @@ HUD feed yet.
 - Mode-pip fading hints (comms.md §5); whisper presence-while-typing for other viewers.
 - OOC/LOOC lines in the in-round `CommsFeedView` (§7 typography); mute/ban moderation; persistent history.
 - PDA log / history ([comms.md](../../design/comms.md) §9).
+- A station device speaking on a department radio channel: server `CommsSubSystem.SendDeviceRadio(channelId, sender, text)` (the cargo console announces pending orders on `Supply`, [cargo](cargo.md)).
 - Channel radial; headset/ID gating (MVP2 S4) — replaces interim Tab + slash prefixes.
 - More compose prefixes: set `CommsChannel.ComposePrefix` (or Radio Abbreviation fallback) +
   `AvailableInCompose` / announcement writability flags.
