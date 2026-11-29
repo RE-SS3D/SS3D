@@ -322,7 +322,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 Left = FootGeometry.Measure(_rig, _rig.LegLeft.End, _rig.ToesLeft, _body.HeelBack),
                 Right = FootGeometry.Measure(_rig, _rig.LegRight.End, _rig.ToesRight, _body.HeelBack),
-                HipsPosition = pose.HipsPosition,
+                HipsPosition = pose.HipsPosition * _rig.BodyScale,
                 HipsRotation = pose.HipsRotation,
                 HeadRootRotation = _rig.ToRootSpace(_rig.Head.rotation),
                 PelvisYaw = AcrossYaw(_rig.LegLeft.Upper, _rig.LegRight.Upper),

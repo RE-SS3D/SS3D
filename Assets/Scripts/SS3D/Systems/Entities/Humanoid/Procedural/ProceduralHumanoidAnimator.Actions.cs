@@ -557,12 +557,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (_action != null && _action.WholeBody)
             {
                 _action.Curve.Evaluate(_actionTime, _action.Scratch, out Vector3 hipsPosition, out Quaternion hipsRotation);
+                hipsPosition *= _rig.BodyScale;
                 BlendWholeBody(_action, hipsPosition + (Vector3.up * floor), hipsRotation, _actionSnapshotWeight, _actionWeight);
             }
 
             if (_loop != null && _loopWeight > 0f)
             {
                 _loop.Curve.Evaluate(_loopTime, _loop.Scratch, out Vector3 hipsPosition, out Quaternion hipsRotation);
+                hipsPosition *= _rig.BodyScale;
                 BlendWholeBody(_loop, hipsPosition + (Vector3.up * floor), hipsRotation, 0f, _loopWeight);
             }
         }
@@ -661,6 +663,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             Quaternion[] pose = _action.Scratch;
             _action.Curve.Evaluate(_action.Mark, pose, out Vector3 hipsPosition, out Quaternion hipsRotation);
+            hipsPosition *= _rig.BodyScale;
             if (_action.WholeBody)
             {
                 // Writes the rig; this frame's pose is applied afterwards.

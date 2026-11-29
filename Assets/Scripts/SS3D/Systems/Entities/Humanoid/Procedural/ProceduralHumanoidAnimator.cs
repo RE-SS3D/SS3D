@@ -15,6 +15,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// Effort: Documents/architecture/2026-11_procedural-humanoid-animation.md.
     /// </remarks>
     [DisallowMultipleComponent]
+    // After the Animator and HumanoidIkController (0), before HumanoidReachIk (20), which reaches over the procedural pose.
+    [DefaultExecutionOrder(10)]
     public sealed partial class ProceduralHumanoidAnimator : MonoBehaviour
     {
         private const float TeleportDistance = 2f;
@@ -33,6 +35,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [SerializeField] private bool _debugDraw = true;
 
         private ProceduralRig _rig;
+        private bool _overAnimator;
+        private float _coverWeight = 1f;
+        private readonly AnimatorUnderlay _underlay = new();
+        /// <summary>
+        /// The game's turn lean (decision 45): it replaces the body's own lean into acceleration and bank into turns, and its lean
+        /// with speed stays off, since the moving posture leans the walk and the run.
+        /// </summary>
+        private readonly TurnLeanModel _turnLean = new() { PitchPerSpeed = 0f };
+        private Vector3 _turnLeanLastRoot;
         private string _rigError;
         private GaitGenerator _gaitGenerator;
         private HumanoidKeyPose _stance;
@@ -92,6 +103,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         public ProceduralBodySettings BodySettings => _body;
 
+        /// <summary>Raised once the body has its pose for the frame (end of LateUpdate): what rides on the bones can follow it.</summary>
+        public event System.Action Posed;
+
+        /// <summary>What the foot and floor probes stand on. In the game it leaves out the bodies' own colliders.</summary>
+        public LayerMask GroundMask
+        {
+            get => _groundMask;
+            set => _groundMask = value;
+        }
+
         /// <summary>Why the animator is not running, or null when it is.</summary>
         public string Problem => _rig == null ? _rigError : _stance == null ? $"No '{_stancePose}' pose in the library." : null;
 
@@ -130,8 +151,40 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _disabledAnimator = false;
         }
 
+        /// <summary>
+        /// The game's procedural body (Phase 5, decision 48): the Animator keeps evaluating underneath as the game's timing
+        /// source, and this body draws over it in LateUpdate, laying the Animator's pose back over what it does not cover
+        /// (<see cref="CoverWeight"/>). Call right after adding the component; the rig was read from the pose the bones held
+        /// then, so put them at rest first (<c>Animator.WriteDefaultValues</c>).
+        /// </summary>
+        public void RunOverAnimator()
+        {
+            _overAnimator = true;
+            if (_disabledAnimator && _animator != null)
+            {
+                _animator.enabled = true;
+            }
+
+            _disabledAnimator = false;
+        }
+
+        /// <summary>
+        /// Over the Animator: how much of the body this one draws (1: all of it; 0: the Animator's pose shows). The game's
+        /// bridge lowers it for states the procedural body does not cover yet.
+        /// </summary>
+        public float CoverWeight
+        {
+            get => _coverWeight;
+            set => _coverWeight = Mathf.Clamp01(value);
+        }
+
         private void DisableAnimator()
         {
+            if (_overAnimator)
+            {
+                return;
+            }
+
             if (_animator != null && _animator.enabled)
             {
                 _animator.enabled = false;
@@ -147,6 +200,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Advances the body by <paramref name="dt"/> seconds and poses it: LateUpdate calls it with the frame's time, tests step it.</summary>
         public void Tick(float dt)
         {
+            // A character's height scales the armature (it can arrive after the body does): the stance's measures follow it.
+            if (_rig != null && _rig.RefreshBodyScale() && _stance != null)
+            {
+                MeasureStance();
+            }
+
             if (dt <= 0f || !EnsureStance())
             {
                 return;
@@ -155,6 +214,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (TryShowPreviewPose())
             {
                 return;
+            }
+
+            bool underlay = _overAnimator && _coverWeight < 0.999f;
+            if (underlay)
+            {
+                // The Animator wrote this frame's pose before LateUpdate: keep it for what this body does not cover.
+                EnsureBones();
+                _underlay.Capture(_wholeBodyBones, _rig.Hips);
             }
 
             TrackRoot(dt);
@@ -199,7 +266,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ApplyRecoil(dt);
             ApplyReactions(dt);
             ApplyFloorPose(dt);
+            ApplyTurnLean(dt);
+            if (underlay)
+            {
+                _underlay.Blend(1f - _coverWeight);
+            }
+
             RecordFinalPose();
+            Posed?.Invoke();
 
             if (_debugDraw)
             {
@@ -256,6 +330,31 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             Vector3 down = _rig.ToRootSpace(arm.Lower.position) - _rig.ToRootSpace(arm.Upper.position);
             return Mathf.Atan2(down.z, -down.y) * Mathf.Rad2Deg;
+        }
+
+        /// <summary>
+        /// Banks into turns and pitches into starts and stops (the game's <c>HumanoidTurnLean</c>, decision 45): the whole skeleton
+        /// rotated about the feet after the pose. On the floor it settles and nothing is applied.
+        /// </summary>
+        private void ApplyTurnLean(float dt)
+        {
+            if ((transform.position - _turnLeanLastRoot).sqrMagnitude > 1f)
+            {
+                // A teleport (a restart, a respawn) is no acceleration.
+                _turnLean.Reset();
+            }
+
+            _turnLeanLastRoot = transform.position;
+            _turnLean.Step(transform.position, transform.forward, dt);
+            if (_floorPhase != ProceduralFloorPhase.None)
+            {
+                _turnLean.Settle();
+                return;
+            }
+
+            Quaternion lean = transform.rotation * Quaternion.Euler(_turnLean.Pitch, 0f, _turnLean.Roll) * Quaternion.Inverse(transform.rotation);
+            Vector3 pivot = transform.position;
+            _rig.Hips.SetPositionAndRotation(pivot + (lean * (_rig.Hips.position - pivot)), lean * _rig.Hips.rotation);
         }
 
         /// <summary>Settles every spring where the body is now (first frame, teleports).</summary>
@@ -321,10 +420,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float peaceful = 1f - Mathf.Max(_combatBlend, _injuredBlend);
             _posture = _posture.Scaled(peaceful);
             _squareUp = _moveBlend * _body.SquareUpWhileMoving * peaceful;
-            float targetLean = Mathf.Clamp(_forwardAcceleration * _body.AccelerationLean, -_body.MaxAccelerationLean, _body.MaxAccelerationLean);
+            // The game's turn lean (ApplyTurnLean) leans into acceleration and banks into turns now (decision 45): these stay at rest.
+            float targetLean = 0f;
             _lean = Mathf.SmoothDamp(_lean, targetLean, ref _leanSmoothing, _body.LeanSmoothing, Mathf.Infinity, dt);
 
-            float targetBank = -Mathf.Clamp(speed * _yawRate * Mathf.Deg2Rad * _body.TurnBank, -_body.MaxTurnBank, _body.MaxTurnBank);
+            float targetBank = 0f;
             _bank = Mathf.SmoothDamp(_bank, targetBank, ref _bankSmoothing, _body.LeanSmoothing, Mathf.Infinity, dt);
         }
 

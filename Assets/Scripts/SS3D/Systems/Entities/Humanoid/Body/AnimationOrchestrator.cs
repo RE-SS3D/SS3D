@@ -18,6 +18,8 @@ namespace SS3D.Systems.Entities.Humanoid
     public class AnimationOrchestrator : Actor
     {
         public event Action<AnimationTriggerId> OnTriggerFired;
+        /// <summary>A one-shot (trigger, variant, windup) starts here as the Animator starts it: the owner's prediction, else the echo.</summary>
+        public event Action<AnimationTriggerId, byte, byte> OnOneShotStarted;
 
         [SerializeField] private HumanoidController _movementController;
         [SerializeField] private HumanoidBodyStateMachine _bodyStateMachine;
@@ -431,6 +433,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _animator.ResetTrigger(hash);
             _animator.SetTrigger(hash);
+            OnOneShotStarted?.Invoke(trigger, variant, attackWindup);
             return variant;
         }
 
@@ -869,6 +872,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _animator.SetTrigger(hash);
             }
 
+            OnOneShotStarted?.Invoke(trigger, attackVariant, attackWindup);
             OnTriggerFired?.Invoke(trigger);
         }
 

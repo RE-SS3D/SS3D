@@ -261,6 +261,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return true;
         }
 
+        /// <summary>
+        /// The armature's scale against the root: a character's height in the game (<c>HumanoidMorphApplier</c> scales the
+        /// armature 0.88–1.12), 1 in the viewer. Key poses and actions hold the hips where a body of scale 1 has them, so the rig
+        /// and the animator scale those by this; everything measured off the live body already carries it.
+        /// </summary>
+        public float BodyScale { get; private set; } = 1f;
+
+        /// <summary>Reads <see cref="BodyScale"/> again; true when it changed (the stance's measures are then stale).</summary>
+        public bool RefreshBodyScale()
+        {
+            float root = Mathf.Max(1e-4f, Root.lossyScale.y);
+            float scale = Hips.parent != null ? Hips.parent.lossyScale.y / root : 1f;
+            if (Mathf.Abs(scale - BodyScale) < 1e-4f)
+            {
+                return false;
+            }
+
+            BodyScale = scale;
+            return true;
+        }
+
         /// <summary>Puts every bone back to its rest local pose.</summary>
         public void ResetToRest()
         {
@@ -294,7 +315,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             Hips.SetPositionAndRotation(
-                Root.TransformPoint(pose.HipsPosition),
+                Root.TransformPoint(pose.HipsPosition * BodyScale),
                 Root.rotation * pose.HipsRotation);
         }
 
@@ -368,7 +389,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             Hips.SetPositionAndRotation(
-                Root.TransformPoint(Vector3.Lerp(from.HipsPosition, to.HipsPosition, t)),
+                Root.TransformPoint(Vector3.Lerp(from.HipsPosition, to.HipsPosition, t) * BodyScale),
                 Root.rotation * Quaternion.Slerp(from.HipsRotation, to.HipsRotation, t));
         }
 
@@ -433,7 +454,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _bones[i].localRotation = ToRotation(sum);
             }
 
-            hipsPosition /= total;
+            hipsPosition *= BodyScale / total;
             hipsRotation = ToRotation(hipsSum);
             Hips.SetPositionAndRotation(Root.TransformPoint(hipsPosition), Root.rotation * hipsRotation);
         }

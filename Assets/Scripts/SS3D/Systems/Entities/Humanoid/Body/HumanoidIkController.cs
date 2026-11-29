@@ -107,6 +107,17 @@ namespace SS3D.Systems.Entities.Humanoid
         public void PlayShotKick()
         {
             _shotKickStartTime = Time.time;
+            OnShotKick?.Invoke();
+        }
+
+        /// <summary>A shot was fired from this body (every peer, rifle or pistol): the procedural body's recoil kicks once.</summary>
+        public event System.Action OnShotKick;
+
+        /// <summary>The yaw a throw or a reach turns the torso toward (degrees, world) for two seconds after it starts; false after.</summary>
+        public bool TryGetThrowAimYaw(out float yaw)
+        {
+            yaw = _localThrowYaw;
+            return Time.time < _localThrowYawUntil;
         }
 
         /// <summary>Ranged stance with a body that can pose: enables post-animation rifle aim correction.</summary>
@@ -126,6 +137,39 @@ namespace SS3D.Systems.Entities.Humanoid
                 _hasSmoothedLookTarget = false;
                 _meleeAttackIkBlend = 0f;
             }
+        }
+
+        /// <summary>
+        /// The point the combat look-at and the ranged aim correction aim at: the owner's precise point, else rebuilt from the
+        /// synced yaw and pitch, as the look-at builds it. False out of combat. The procedural body aims at it.
+        /// </summary>
+        public bool TryGetCombatAimPoint(out Vector3 point)
+        {
+            point = default;
+            if (!_combatLookActive)
+            {
+                return false;
+            }
+
+            if (_hasWorldAimPoint)
+            {
+                point = _worldAimPoint;
+                return true;
+            }
+
+            Transform head = _rig != null ? _rig.Head : null;
+            if (head == null && _animator != null && _animator.isHuman)
+            {
+                head = _animator.GetBoneTransform(HumanBodyBones.Head);
+            }
+
+            if (head == null)
+            {
+                return false;
+            }
+
+            point = head.position + (AimDirection(_aimYaw, _aimPitch) * _lookDistance);
+            return true;
         }
 
         /// <summary>

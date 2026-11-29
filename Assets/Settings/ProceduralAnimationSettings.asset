@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b97306ec04788d648a249dce5a849579, type: 3}
+  m_Name: ProceduralAnimationSettings
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.Procedural.ProceduralAnimationSettings
+  _preload: 1
+  _type: 2
+  KeyPoses: {fileID: 11400000, guid: 2875dc6ea1cdf404ca44ca99417ac99a, type: 2}
+  Actions: {fileID: 11400000, guid: fbcb4bfc3389db240a021ba270aa4575, type: 2}
+  HeldItemPoses: {fileID: 11400000, guid: f71bca00be5f23048b27c13f01e20816, type: 2}
+  OnByDefault: 1

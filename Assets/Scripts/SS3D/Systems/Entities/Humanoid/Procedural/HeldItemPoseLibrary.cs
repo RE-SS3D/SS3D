@@ -150,6 +150,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return false;
         }
 
+        /// <summary>The grip for an item in the game, matched by its prefab's name (a spawned copy's name ends in "(Clone)").</summary>
+        public bool TryGetByName(string itemName, out HeldItemPose pose)
+        {
+            const string clone = "(Clone)";
+            string name = itemName.EndsWith(clone, System.StringComparison.Ordinal) ? itemName.Substring(0, itemName.Length - clone.Length).TrimEnd() : itemName;
+            foreach (HeldItemPose candidate in _poses)
+            {
+                if (candidate != null && candidate.Item != null && candidate.Item.name == name)
+                {
+                    pose = candidate;
+                    return true;
+                }
+            }
+
+            pose = null;
+            return false;
+        }
+
         public int IndexOf(GameObject item)
         {
             for (int i = 0; i < _poses.Count; i++)

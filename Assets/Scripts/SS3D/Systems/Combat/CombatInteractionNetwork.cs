@@ -312,6 +312,7 @@ namespace SS3D.Systems.Combat
             bool landed = false;
             if (resolved && hitLiving && health != null)
             {
+                health.ServerNoteHitFrom(firePosition);
                 ServerApplyLivingHit(weapon.Profile, health, zone);
                 if (weapon.Profile.VisualStyle != RangedVisualStyle.Ballistic)
                 {

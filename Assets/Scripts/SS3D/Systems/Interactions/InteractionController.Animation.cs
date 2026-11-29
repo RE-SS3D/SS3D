@@ -251,6 +251,9 @@ namespace SS3D.Systems.Interactions
             }
         }
 
+        /// <summary>An interaction clip (after the moving fallback) started on this peer, and the point it acts on.</summary>
+        public event System.Action<int, Vector3> OnInteractionAnimationPlayed;
+
         /// <summary>Peers other than the owner (who played it at the click): the clip or reach, and the torso twist.</summary>
         [ObserversRpc(ExcludeOwner = true)]
         private void RpcPlayInteractionAnimation(byte clip, float yaw, Vector3 point) => PlayInteractionLocally(clip, yaw, point);
@@ -274,7 +277,11 @@ namespace SS3D.Systems.Interactions
             _ikController?.SetThrowAimYaw(yaw);
             if (!InteractionAnimation.UsesReachIk(clip))
             {
-                _animationOrchestrator?.PlayInteraction(clip);
+                int played = _animationOrchestrator != null ? _animationOrchestrator.PlayInteraction(clip) : InteractionAnimation.None;
+                if (played != InteractionAnimation.None)
+                {
+                    OnInteractionAnimationPlayed?.Invoke(played, point);
+                }
             }
             else if (TryGetComponent(out HumanoidReachIk reach))
             {

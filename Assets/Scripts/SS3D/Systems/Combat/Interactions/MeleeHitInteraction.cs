@@ -179,6 +179,7 @@ namespace SS3D.Systems.Combat.Interactions
             bool landed = false;
             if (TryResolveConnectHit(hand, out HumanHealthController health, out BodyZone zone))
             {
+                health.ServerNoteHitFrom(hand.transform.position);
                 ServerApplyLivingHit(_profile, health, zone);
                 landed = true;
             }

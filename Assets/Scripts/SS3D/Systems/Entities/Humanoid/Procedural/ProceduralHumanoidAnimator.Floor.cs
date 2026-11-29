@@ -435,7 +435,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float before = _floorClock;
             _floorClock = Mathf.Min(_floorClock + dt, source.Length);
             _floorSnapshotWeight = Mathf.MoveTowards(_floorSnapshotWeight, 0f, dt / Mathf.Max(0.001f, source.BlendInSeconds));
-            if (source.HasRootPath)
+            if (source.HasRootPath && !_overAnimator)
             {
                 // The whole of the fall's root motion from its first frame: the controller's cross-fade out of Empty Override (which
                 // has none) does not scale it down (measured on the twin).
@@ -629,6 +629,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Moves the root to line a frame up (a teleport the gait must not read as speed) and records it for the root's mover.</summary>
         private void MoveRootForFloor(Vector3 position, Quaternion rotation)
         {
+            if (_overAnimator)
+            {
+                // In the game Ragdoll moves the root for its own bone blend (RagdollPoseBlend.Begin) the same frame: the
+                // blend starts from the root it left.
+                return;
+            }
+
             Vector3 shift = position - transform.position;
             float turn = Mathf.DeltaAngle(transform.eulerAngles.y, rotation.eulerAngles.y);
             if (shift.sqrMagnitude < 1e-10f && Mathf.Abs(turn) < 1e-4f)
@@ -663,6 +670,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private void SampleWhole(PreparedAction action, float time, Quaternion[] pose, out Vector3 hips, out Quaternion hipsRotation)
         {
             action.Curve.Evaluate(time, action.Scratch, out hips, out hipsRotation);
+            hips *= _rig.BodyScale;
             int[] channels = action.WholeChannels;
             for (int b = 0; b < _wholeBodyBones.Length; b++)
             {

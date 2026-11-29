@@ -4,6 +4,7 @@ using FishNet.Object.Synchronizing;
 using SS3D.Core.Behaviours;
 using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using System;
 using UnityEngine;
 
@@ -52,8 +53,20 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         [SyncVar(OnChange = nameof(SyncInjuredLeg))]
         private float _injuredLeg;
 
+        /// <summary>Where the last flinch or stagger came from (<see cref="HitDirectionCode"/>). Ahead of the sequence it rides with.</summary>
+        [SyncVar]
+        private byte _hitDirection;
+
         [SyncVar(OnChange = nameof(SyncTriggerSequence))]
         private byte _triggerSequence;
+
+        /// <summary>
+        /// The procedural body draws this humanoid on every peer, over the Animator that keeps evaluating underneath
+        /// (procedural humanoid animation effort, Phase 5, decision 50). Server-set: the <c>procedural</c> console command, or
+        /// <see cref="ProceduralAnimationSettings.OnByDefault"/> for every body that spawns.
+        /// </summary>
+        [SyncVar(OnChange = nameof(SyncProceduralBody))]
+        private bool _proceduralBody;
 
         [SerializeField] private float _staggerDuration = 0.3f;
         [SerializeField] private float _seatProximityDistance = 0.5f;
@@ -78,12 +91,49 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public HumanoidCombatMode CombatMode => _snapshot.CombatMode;
         public byte TriggerSequence => _triggerSequence;
 
+        /// <summary>Where the last flinch or stagger came from, relative to the body (<see cref="HitDirectionCode"/>; 0: unknown).</summary>
+        public byte HitDirection => _hitDirection;
+
+        /// <summary>The procedural body draws this humanoid (see <see cref="ServerSetProceduralBody"/>).</summary>
+        public bool ProceduralBody => _proceduralBody;
+
         protected override void OnAwake()
         {
             base.OnAwake();
             _orchestrator = GetComponent<AnimationOrchestrator>();
             _ragdoll = GetComponent<Ragdoll>();
         }
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            ProceduralAnimationSettings settings = Coimbra.ScriptableSettings.GetOrFind<ProceduralAnimationSettings>();
+            if (settings != null && settings.OnByDefault)
+            {
+                _proceduralBody = true;
+            }
+
+            ApplyProceduralBody();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            ApplyProceduralBody();
+        }
+
+        /// <summary>Draws this humanoid with the procedural body on every client, or back with the Animator alone.</summary>
+        [Server]
+        public void ServerSetProceduralBody(bool on)
+        {
+            _proceduralBody = on;
+            ApplyProceduralBody();
+        }
+
+        private void SyncProceduralBody(bool previous, bool next, bool asServer) => ApplyProceduralBody();
+
+        /// <summary>Every peer runs it, the server too, so the hit zones follow the body as it is drawn (decision 49).</summary>
+        private void ApplyProceduralBody() => ProceduralGameBody.Apply(gameObject, _proceduralBody);
 
         public override void OnStartNetwork()
         {
@@ -519,9 +569,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         }
 
         [Server]
-        public void ApplyStagger(float duration = -1f)
+        public void ApplyStagger(float duration = -1f, Vector3? hitFrom = null)
         {
             _staggerTimer = duration > 0f ? duration : _staggerDuration;
+            NoteHitFrom(hitFrom);
             // Pack Flinch (+ Staggered) before sequence bump — SyncTriggerSequence OnChange
             // rebuilds from packed snapshot and would wipe ActiveTrigger if sequence came first.
             _snapshot.ActiveTrigger = AnimationTriggerId.Flinch;
@@ -547,14 +598,19 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// (combat.md §5). <paramref name="strength"/> 0–3 scales the jolt.
         /// </summary>
         [Server]
-        public void ApplyFlinch(byte strength)
+        public void ApplyFlinch(byte strength, Vector3? hitFrom = null)
         {
+            NoteHitFrom(hitFrom);
             // Pack the trigger before the sequence bump, as in ApplyStagger.
             _snapshot.ActiveTrigger = AnimationTriggerId.Flinch;
             _snapshot.AttackVariant = (byte)(strength & 0x3);
             ApplyLocalSnapshot();
             _triggerSequence++;
         }
+
+        private void NoteHitFrom(Vector3? hitFrom) => _hitDirection = hitFrom.HasValue
+            ? HitDirectionCode.Encode(transform.position, transform.rotation, hitFrom.Value)
+            : HitDirectionCode.Unknown;
 
         public bool CanPerformAction()
         {
