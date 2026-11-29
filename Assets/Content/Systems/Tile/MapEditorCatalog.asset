@@ -1581,6 +1581,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: SupplyCrateLarge
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: SurgeryAirlock
     Mode: 0
     Subcategory: 102

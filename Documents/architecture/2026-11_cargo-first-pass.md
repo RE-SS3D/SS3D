@@ -21,6 +21,13 @@ Exports, the cargo shuttle, PDA notifications and hand trucks are later passes (
 - **D5 — The crate is a heavy Item.** It's spawned with `ItemSubSystem.SpawnItemAtRest` and is too heavy to lift, like the Syndicate bomb. It carries `Draggable`, so it moves the way other heavy items do.
 - **D6 — Delivery point.** Crates arrive on the nearest `CargoPad` to the console, or in front of the console when the map has no pad.
 - **D7 — Catalog content is data.** Packs, prices, the threshold, the stipend and the delivery delay live on `SupplyCatalog.asset` (§12: a balancing pass, not code).
+- **D8 — How a crate opens follows tgstation, not cargo.md §5's crowbar.** §5 says a standard crate is pried open with a crowbar. Eiko asked for tg's behaviour instead:
+  - an ordinary crate's lid comes off by hand;
+  - a wooden crate (tg's large crate) is nailed shut and needs a crowbar;
+  - a secure crate (the lock topper, or a Personal, Plasma, Security or Weapons lid) opens for the orderer's ID (tg's account-locked crates) or an ID with the pack's lock access (tg's `access`).
+  
+  Because the orderer can open their own secure crate, both weapons packs sit over the approval threshold, so a weapons crate always needs Command's approval first. The owner should confirm this against §5.
+- **D9 — The pack picks the crate's style and size**, as tg's `crate_type` does. 14 styles from Eiko's crates.blend, each small and large. Auto size ships more than six items in the large crate.
 
 ## Key files
 

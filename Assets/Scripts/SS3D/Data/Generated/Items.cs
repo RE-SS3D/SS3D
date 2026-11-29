@@ -188,6 +188,7 @@ namespace SS3D.Data.Generated
         public const string SupplyAirlock = "df4fadad2e440b678a6498464062c064";
         public const string SupplyAirlockGlass = "c1bc9e998c907032baffafeada44c893";
         public const string SupplyCrate = "59ac4c9e46c8e794da547e8c778d4c3b";
+        public const string SupplyCrateLarge = "f10452106b59c9848ba6527e89bf7754";
         public const string SurgeryAirlock = "0c31beba7ae1c9eb09d4198d0eab5a8d";
         public const string SurgeryAirlockGlass = "feea20a91ee07ca20931c4c3e4f152de";
         public const string SyndicateHardsuit = "e5e035169e67c766b8bc119007b84634";

@@ -2455,9 +2455,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 304566190609764352
     m_Localized: A crate of supplies from the off-station supplier, with a packing
-      slip that lists what is inside. It is too heavy to lift, so push or drag it
-      where it is wanted. A plain crate is pried open with a crowbar; one with a
-      keypad lock opens for an ID with the right access. Once it is open, its contents
+      slip saying what is inside and who ordered it. It is too heavy to lift, so
+      push or drag it where it is wanted. Most lids come off by hand. A wooden crate
+      is nailed shut and needs a crowbar, and a crate with a lock topper opens for
+      the orderer's ID or one from the right department. Once it is open, its contents
       can be taken out or put back.
     m_Metadata:
       m_Items: []
@@ -2490,6 +2491,19 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 304566270125379587
     m_Localized: 'Contents: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304633517535629312
+    m_Localized: Large supply crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304633517611126784
+    m_Localized: A crate of supplies from the off-station supplier, with a packing
+      slip saying what is inside and who ordered it. It is too heavy to lift, so
+      push or drag it where it is wanted. Most lids come off by hand. A wooden crate
+      is nailed shut and needs a crowbar, and a crate with a lock topper opens for
+      the orderer's ID or one from the right department. Once it is open, its contents
+      can be taken out or put back.
     m_Metadata:
       m_Items: []
   references:

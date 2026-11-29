@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Coimbra;
 using DG.Tweening;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -13,27 +14,33 @@ using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace SS3D.Systems.Cargo
 {
     /// <summary>
     /// The crate an approved order arrives in (cargo.md §5): an <see cref="Item"/> too heavy to lift, dragged
-    /// where it is wanted, that holds the pack's contents in its storage. It starts closed and its storage is
-    /// shut while it is: a plain crate is pried open with a crowbar, a locked one opens for an ID with the pack's
-    /// lock access (the ID check is <see cref="IdAccessSubSystem.CheckAccess"/>, as the locker's). Examine reads
-    /// the manifest and whether it is sealed, locked or open.
+    /// where it is wanted, that holds the pack's contents in its storage. Its pack picks its style (one of Eiko's
+    /// crate models) and whether it ships ID-locked. It starts closed, and its storage is shut while it is:
+    /// <list type="bullet">
+    /// <item>an ordinary crate's lid comes off by hand;</item>
+    /// <item>a wooden crate is nailed shut and pried open with a crowbar;</item>
+    /// <item>a secure crate (the lock topper, red light lit) unlocks for the orderer's ID or an ID with the pack's
+    /// lock access, and then opens by hand. The same ID locks it again.</item>
+    /// </list>
+    /// Examine reads the packing slip (order, orderer, manifest) and the lock. While it is open, a few of the items
+    /// show inside (<see cref="SupplyCrateContentsPreview"/>).
     /// </summary>
     /// <remarks>
     /// Storage rides on the <see cref="IStorageAccessGate"/> the way a locker's does: the container's own Store and
-    /// View interactions come from its <c>ContainerInteractive</c> and hide themselves while the gate is shut.
-    /// Built by <c>SupplyCrateSetup</c>.
+    /// View interactions come from its <c>ContainerInteractive</c> and hide themselves while the gate is shut. The
+    /// look, lid animation, lights and contents preview are client presentation, driven by SyncVars. Built by
+    /// <c>SupplyCrateSetup</c>, as a small and a large prefab.
     /// </remarks>
     public sealed class SupplyCrate : InteractionTargetNetworkBehaviour, IStorageAccessGate, IExamineContentProvider
     {
-        /// <summary>Seconds a crowbar takes to pry the lid off.</summary>
-        public const float PrySeconds = 3f;
-
-        private const float LidSeconds = 0.4f;
+        /// <summary>Seconds a crowbar takes to pry a wooden crate's lid off.</summary>
+        public const float PrySeconds = 1.5f;
 
         /// <summary>Contents that do not fit the crate's grid are set down this far to its side.</summary>
         private const float OverflowDistance = 0.9f;
@@ -43,43 +50,64 @@ namespace SS3D.Systems.Cargo
         private AttachedContainer _storage;
 
         [SerializeField]
-        [Tooltip("Draws the crate body (the root's mesh). Swapped for the secure body on a locked crate.")]
+        [Tooltip("Draws the crate body (the root's mesh).")]
         private MeshFilter _body;
 
         [SerializeField]
+        [Tooltip("The lid's pivot, at its base centre: it stretches and squashes from there.")]
         private Transform _lid;
 
         [SerializeField]
-        [Tooltip("The lid's mesh, swapped for the secure lid on a locked crate.")]
         private MeshFilter _lidMesh;
 
         [SerializeField]
-        private Mesh _secureBodyMesh;
+        private MeshRenderer _lidRenderer;
 
         [SerializeField]
-        private Mesh _secureLidMesh;
+        [Tooltip("Every style's meshes for this crate's size.")]
+        private SupplyCrateLook[] _looks = System.Array.Empty<SupplyCrateLook>();
 
         [SerializeField]
-        [Tooltip("Latch plate of a plain crate.")]
-        private GameObject _latch;
+        private Material _palette;
 
         [SerializeField]
-        [Tooltip("Keypad plate of a locked crate.")]
-        private GameObject _idLock;
+        private Material _greenLit;
 
         [SerializeField]
-        [Tooltip("The lid's local pose once open.")]
-        private Vector3 _lidOpenPosition;
+        private Material _greenDark;
 
         [SerializeField]
-        private Vector3 _lidOpenEuler = new(-110f, 0f, 0f);
+        private Material _redLit;
+
+        [SerializeField]
+        private Material _redDark;
+
+        [SerializeField]
+        [Tooltip("The packing the previewed items rest on.")]
+        private Material _packing;
 
         [SyncVar(OnChange = nameof(OnOpenChanged))]
         private bool _open;
 
-        // AccessLevel's bits; 0 is a plain crate. An int because every level fits and SyncVar needs no enum writer.
-        [SyncVar(OnChange = nameof(OnLockChanged))]
+        [SyncVar(OnChange = nameof(OnLookChanged))]
+        private int _style;
+
+        [SyncVar(OnChange = nameof(OnSecureChanged))]
+        private bool _secure;
+
+        [SyncVar(OnChange = nameof(OnLockedChanged))]
+        private bool _locked;
+
+        // AccessLevel's bits; 0 is no department. An int because every level fits and SyncVar needs no enum writer.
+        [SyncVar]
         private int _lockAccess;
+
+        // CrewRecordId.Value of the orderer's ID; 0 when they carried none.
+        [SyncVar]
+        private uint _ownerRecord;
+
+        [SyncVar]
+        private string _orderedBy = string.Empty;
 
         [SyncVar]
         private int _orderId;
@@ -90,18 +118,30 @@ namespace SS3D.Systems.Cargo
         [SyncVar]
         private string _manifest = string.Empty;
 
-        private Vector3 _lidClosedPosition;
-        private Quaternion _lidClosedRotation = Quaternion.identity;
-        private Mesh _plainBodyMesh;
-        private Mesh _plainLidMesh;
+        private Vector3 _lidBase;
+        private Vector2Int _lights = new(-1, -1);
+        private Transform _preview;
+        private int _previewCount = -1;
         private IInteraction[] _interactions;
 
         public bool IsOpen => _open;
 
-        /// <summary>True for a crate sealed with an ID lock rather than a latch.</summary>
-        public bool IsLocked => _lockAccess != 0;
+        public SupplyCrateStyle Style => (SupplyCrateStyle)_style;
+
+        /// <summary>True for a crate with the ID lock topper, locked or not.</summary>
+        public bool IsSecure => _secure;
+
+        /// <summary>True while a secure crate's lock holds its lid shut.</summary>
+        public bool IsLocked => _secure && _locked;
+
+        /// <summary>A wooden crate: pried open with a crowbar rather than opened by hand.</summary>
+        public bool NeedsCrowbar => SupplyCrateStyles.NeedsCrowbar(Style);
 
         public AccessLevel LockAccess => (AccessLevel)(ulong)_lockAccess;
+
+        public CrewRecordId OrdererRecord => new(_ownerRecord);
+
+        public string OrderedBy => _orderedBy;
 
         public int OrderId => _orderId;
 
@@ -109,6 +149,18 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>The printed manifest ("2× Medkit, 1× Health Scanner"); empty until the crate is packed.</summary>
         public string Manifest => _manifest;
+
+        /// <summary>How many items the open crate shows inside it (client presentation).</summary>
+        public int PreviewCount => SupplyCrateContentsPreview.ItemCount(_preview);
+
+        /// <summary>True when the lid is drawn: closed, or still mid-animation.</summary>
+        public bool LidShown => _lid != null && _lid.gameObject.activeSelf;
+
+        /// <summary>The lid mesh drawn now: the style's lid, or its secure lid.</summary>
+        public Mesh LidMesh => _lidMesh != null ? _lidMesh.sharedMesh : null;
+
+        /// <summary>The lid's materials as drawn now, lock lights included.</summary>
+        public Material[] LidMaterials => _lidRenderer != null ? _lidRenderer.sharedMaterials : System.Array.Empty<Material>();
 
         /// <inheritdoc />
         public bool AllowsStorageAccess => _open;
@@ -121,29 +173,29 @@ namespace SS3D.Systems.Cargo
                 _storage = GetComponentInChildren<AttachedContainer>(true);
             }
 
-            if (_lid != null)
-            {
-                _lidClosedPosition = _lid.localPosition;
-                _lidClosedRotation = _lid.localRotation;
-            }
-
-            _plainBodyMesh = _body != null ? _body.sharedMesh : null;
-            _plainLidMesh = _lidMesh != null ? _lidMesh.sharedMesh : null;
+            _lidBase = _lid != null ? _lid.localPosition : Vector3.zero;
         }
 
         public override void OnStartClient()
         {
             base.OnStartClient();
-            ApplyLockVisual();
+            ApplyLook();
             ApplyLid(false);
         }
 
+        public override void OnStopClient()
+        {
+            base.OnStopClient();
+            ClearPreview();
+        }
+
         /// <summary>
-        /// Server: packs the crate for <paramref name="pack"/>: its manifest and lock, and its contents in the
-        /// storage. What the grid cannot take is set down beside the crate rather than lost.
+        /// Server: packs the crate for <paramref name="pack"/>: its style and lock, its packing slip and its contents
+        /// in the storage. What the grid cannot take is set down beside the crate rather than lost. A secure crate
+        /// opens for <paramref name="orderer"/>'s ID as well as one with the pack's lock access.
         /// </summary>
         [Server]
-        public void ServerPack(SupplyPack pack, int orderId)
+        public void ServerPack(SupplyPack pack, int orderId, string orderedBy = null, CrewRecordId orderer = default)
         {
             if (pack == null)
             {
@@ -153,7 +205,12 @@ namespace SS3D.Systems.Cargo
             _orderId = orderId;
             _packName = pack.Name ?? string.Empty;
             _manifest = SupplyManifest.Describe(pack);
+            _orderedBy = string.IsNullOrWhiteSpace(orderedBy) ? string.Empty : orderedBy.Trim();
+            _ownerRecord = orderer.Value;
             _lockAccess = (int)(ulong)pack.LockAccess;
+            _style = (int)pack.CrateStyle;
+            _secure = pack.IsSecure;
+            _locked = _secure;
             _open = false;
 
             if (!SubSystems.TryGet(out ItemSubSystem items))
@@ -187,11 +244,11 @@ namespace SS3D.Systems.Cargo
             }
         }
 
-        /// <summary>Server: lifts the lid. False when it is already open.</summary>
+        /// <summary>Server: takes the lid off. False when it is already open or a lock holds it.</summary>
         [Server]
         public bool ServerOpen()
         {
-            if (_open)
+            if (_open || IsLocked)
             {
                 return false;
             }
@@ -200,25 +257,15 @@ namespace SS3D.Systems.Cargo
             return true;
         }
 
-        /// <summary>Server: opens a locked crate for an ID with its lock access. False without the access.</summary>
+        /// <summary>Server: releases a secure crate's lock for <paramref name="inventory"/>'s ID. False without the right ID.</summary>
         [Server]
-        public bool ServerTryUnlock(HumanInventory inventory)
-        {
-            if (_open || !IsLocked || inventory == null || !SubSystems.TryGet(out IdAccessSubSystem idAccess))
-            {
-                return false;
-            }
+        public bool ServerTryUnlock(HumanInventory inventory) => ServerTrySetLocked(inventory, false);
 
-            if (!idAccess.CheckAccess(inventory, new AccessMask(LockAccess), GetComponent<IAuthLogDevice>()).Passed)
-            {
-                return false;
-            }
+        /// <summary>Server: locks a closed secure crate again for the right ID.</summary>
+        [Server]
+        public bool ServerTryLock(HumanInventory inventory) => ServerTrySetLocked(inventory, true);
 
-            _open = true;
-            return true;
-        }
-
-        /// <summary>Server: shuts the lid, closing any storage panel showing the crate. A locked crate locks again.</summary>
+        /// <summary>Server: puts the lid back on, closing any storage panel showing the crate. The lock stays as it was.</summary>
         [Server]
         public bool ServerClose()
         {
@@ -232,8 +279,40 @@ namespace SS3D.Systems.Cargo
             return true;
         }
 
+        /// <summary>
+        /// Server: whether <paramref name="inventory"/> carries an ID this crate's lock answers to: the orderer's
+        /// (tgstation's account-locked crates), or one with the pack's lock access (its secure crates). A crate with
+        /// neither, such as one placed from the map editor, answers to any ID.
+        /// </summary>
+        [Server]
+        public bool ServerAcceptsId(HumanInventory inventory)
+        {
+            if (inventory == null)
+            {
+                return false;
+            }
+
+            bool hasId = AccessCredentialResolver.TryResolveBoundRecord(inventory, out CrewRecordId record, out _);
+            if (hasId && _ownerRecord != CrewRecordId.None && record.Value == _ownerRecord)
+            {
+                return true;
+            }
+
+            if (_lockAccess != 0)
+            {
+                return SubSystems.TryGet(out IdAccessSubSystem idAccess)
+                    && idAccess.CheckAccess(inventory, new AccessMask(LockAccess), GetComponent<IAuthLogDevice>()).Passed;
+            }
+
+            return hasId && _ownerRecord == CrewRecordId.None;
+        }
+
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
-            _interactions ??= new IInteraction[] { new PryInteraction(this), new UnlockInteraction(this), new CloseInteraction(this) };
+            _interactions ??= new IInteraction[]
+            {
+                new OpenInteraction(this), new PryInteraction(this), new UnlockInteraction(this),
+                new LockInteraction(this), new CloseInteraction(this),
+            };
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
@@ -241,24 +320,64 @@ namespace SS3D.Systems.Cargo
             {
                 sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Open, ExamineCargoKeys.OpenFallback)));
             }
+            else if (NeedsCrowbar)
+            {
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Sealed, ExamineCargoKeys.SealedFallback)));
+            }
             else if (IsLocked)
             {
-                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Locked, ExamineCargoKeys.LockedFallback, LockAccess)));
+                sections.Add(LockedSection());
+            }
+            else if (_secure)
+            {
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Unlocked, ExamineCargoKeys.UnlockedFallback)));
             }
             else
             {
-                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Sealed, ExamineCargoKeys.SealedFallback)));
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Closed, ExamineCargoKeys.ClosedFallback)));
             }
 
             if (_orderId > 0)
             {
-                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Order, ExamineCargoKeys.OrderFallback, _orderId, _packName)));
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Order, ExamineCargoKeys.OrderFallback, _orderId, _packName,
+                    string.IsNullOrEmpty(_orderedBy) ? "Unknown" : _orderedBy)));
             }
 
             if (!string.IsNullOrEmpty(_manifest))
             {
                 sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Manifest, ExamineCargoKeys.ManifestFallback, _manifest)));
             }
+        }
+
+        private ExamineSection LockedSection()
+        {
+            bool owner = _ownerRecord != CrewRecordId.None && !string.IsNullOrEmpty(_orderedBy);
+            bool access = _lockAccess != 0;
+            if (owner && access)
+            {
+                return new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedBoth, ExamineCargoKeys.LockedBothFallback, _orderedBy, LockAccess));
+            }
+
+            if (owner)
+            {
+                return new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedOrderer, ExamineCargoKeys.LockedOrdererFallback, _orderedBy));
+            }
+
+            return access
+                ? new ExamineSection(ExamineText.Get(ExamineCargoKeys.Locked, ExamineCargoKeys.LockedFallback, LockAccess))
+                : new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedAnyId, ExamineCargoKeys.LockedAnyIdFallback));
+        }
+
+        [Server]
+        private bool ServerTrySetLocked(HumanInventory inventory, bool locked)
+        {
+            if (!_secure || _open || _locked == locked || !ServerAcceptsId(inventory))
+            {
+                return false;
+            }
+
+            _locked = locked;
+            return true;
         }
 
         /// <summary>
@@ -295,57 +414,200 @@ namespace SS3D.Systems.Cargo
             }
         }
 
-        private void OnLockChanged(int previous, int next, bool asServer)
+        // The look and lights are idempotent, so they apply on either side: a host shows them at once instead of a
+        // tick later, when its client side catches up.
+        private void OnLookChanged(int previous, int next, bool asServer) => ApplyLook();
+
+        private void OnSecureChanged(bool previous, bool next, bool asServer) => ApplyLook();
+
+        private void OnLockedChanged(bool previous, bool next, bool asServer) => ApplyLights();
+
+        // On a slow client the items can reach the storage after the lid comes off, and anyone can take them out while
+        // it is open: keep the preview in step with the count.
+        private void LateUpdate()
         {
-            if (!asServer)
+            if (_open && _storage != null && _previewCount != _storage.ItemCount && IsClient)
             {
-                ApplyLockVisual();
+                RefreshPreview();
             }
         }
 
+        /// <summary>Draws the body and lid of this crate's style, with the lock topper when it is secure.</summary>
+        private void ApplyLook()
+        {
+            SupplyCrateLook look = FindLook(Style) ?? FindLook(SupplyCrateStyle.Plain);
+            if (look == null)
+            {
+                return;
+            }
+
+            if (_body != null && look.Body != null)
+            {
+                _body.sharedMesh = look.Body;
+            }
+
+            bool secureLid = _secure && look.SecureLid != null;
+            Mesh lid = secureLid ? look.SecureLid : look.Lid;
+            _lights = secureLid ? look.SecureLidLights : look.LidLights;
+            _lidBase = look.LidBase;
+            if (_lidMesh != null && lid != null)
+            {
+                _lidMesh.sharedMesh = lid;
+            }
+
+            if (_lid != null && !DOTween.IsTweening(_lid))
+            {
+                _lid.localPosition = _lidBase;
+            }
+
+            ApplyLights();
+        }
+
+        /// <summary>Red lit while locked, green lit once unlocked: the topper's two lights.</summary>
+        private void ApplyLights()
+        {
+            if (_lidRenderer == null || _lidMesh == null || _lidMesh.sharedMesh == null)
+            {
+                return;
+            }
+
+            Material[] materials = new Material[_lidMesh.sharedMesh.subMeshCount];
+            for (int i = 0; i < materials.Length; i++)
+            {
+                materials[i] = _palette;
+            }
+
+            bool locked = IsLocked;
+            if (_lights.x >= 0 && _lights.x < materials.Length)
+            {
+                materials[_lights.x] = locked ? _greenDark : _greenLit;
+            }
+
+            if (_lights.y >= 0 && _lights.y < materials.Length)
+            {
+                materials[_lights.y] = locked ? _redLit : _redDark;
+            }
+
+            _lidRenderer.sharedMaterials = materials;
+        }
+
+        private SupplyCrateLook FindLook(SupplyCrateStyle style)
+        {
+            foreach (SupplyCrateLook look in _looks)
+            {
+                if (look != null && look.Style == style)
+                {
+                    return look;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Opening: the lid braces, stretches up as it is pulled, pops free and vanishes. Closing: it drops back on
+        /// and squashes before settling.
+        /// </summary>
         private void ApplyLid(bool animate)
         {
             if (_lid == null)
             {
+                RefreshPreview();
                 return;
             }
 
-            DOTween.Kill(_lid);
-            Vector3 position = _open ? _lidOpenPosition : _lidClosedPosition;
-            Quaternion rotation = _open ? Quaternion.Euler(_lidOpenEuler) : _lidClosedRotation;
+            _lid.DOKill();
             if (!animate)
             {
-                _lid.localPosition = position;
-                _lid.localRotation = rotation;
+                _lid.localPosition = _lidBase;
+                _lid.localScale = Vector3.one;
+                _lid.gameObject.SetActive(!_open);
+                RefreshPreview();
                 return;
             }
 
-            _lid.DOLocalMove(position, LidSeconds).SetEase(Ease.OutCubic);
-            _lid.DOLocalRotateQuaternion(rotation, LidSeconds).SetEase(Ease.OutCubic);
+            _lid.gameObject.SetActive(true);
+            Sequence sequence = DOTween.Sequence().SetTarget(_lid).SetLink(gameObject);
+            if (_open)
+            {
+                _lid.localPosition = _lidBase;
+                _lid.localScale = Vector3.one;
+                RefreshPreview();
+                sequence.Append(_lid.DOScale(new Vector3(1.06f, 0.8f, 1.06f), 0.07f).SetEase(Ease.OutQuad));
+                sequence.Append(_lid.DOScale(new Vector3(0.86f, 1.6f, 0.86f), 0.13f).SetEase(Ease.OutQuad));
+                sequence.Append(_lid.DOLocalMoveY(_lidBase.y + 0.3f, 0.16f).SetEase(Ease.OutQuad));
+                sequence.Join(_lid.DOScale(Vector3.zero, 0.16f).SetEase(Ease.InBack));
+                sequence.OnComplete(() =>
+                {
+                    _lid.gameObject.SetActive(false);
+                    _lid.localPosition = _lidBase;
+                    _lid.localScale = Vector3.one;
+                });
+                return;
+            }
+
+            _lid.localPosition = _lidBase + (Vector3.up * 0.45f);
+            _lid.localScale = new Vector3(0.9f, 1.2f, 0.9f);
+            sequence.Append(_lid.DOLocalMoveY(_lidBase.y, 0.16f).SetEase(Ease.InQuad));
+            sequence.Join(_lid.DOScale(new Vector3(0.95f, 1.1f, 0.95f), 0.16f));
+            sequence.AppendCallback(RefreshPreview);
+            sequence.Append(_lid.DOScale(new Vector3(1.2f, 0.6f, 1.2f), 0.06f).SetEase(Ease.OutQuad));
+            sequence.Append(_lid.DOScale(Vector3.one, 0.3f).SetEase(Ease.OutElastic));
         }
 
-        /// <summary>Shows the latch or the keypad and the matching body and lid meshes.</summary>
-        private void ApplyLockVisual()
+        /// <summary>Shows a few of the items inside an open crate (<see cref="SupplyCrateContentsPreview"/>).</summary>
+        private void RefreshPreview()
         {
-            bool locked = IsLocked;
-            if (_latch != null)
+            ClearPreview();
+            if (!_open || _storage == null)
             {
-                _latch.SetActive(!locked);
+                return;
             }
 
-            if (_idLock != null)
+            _previewCount = _storage.ItemCount;
+            if (_body != null && _body.sharedMesh != null && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
             {
-                _idLock.SetActive(locked);
+                _preview = SupplyCrateContentsPreview.Build(transform, _body.sharedMesh.bounds, _storage, _packing);
+            }
+        }
+
+        private void ClearPreview()
+        {
+            _previewCount = -1;
+            if (_preview == null)
+            {
+                return;
             }
 
-            if (_body != null && (locked ? _secureBodyMesh : _plainBodyMesh) is Mesh body)
-            {
-                _body.sharedMesh = body;
-            }
+            _preview.gameObject.Dispose(true);
+            _preview = null;
+        }
 
-            if (_lidMesh != null && (locked ? _secureLidMesh : _plainLidMesh) is Mesh lid)
+        private sealed class OpenInteraction : IInteraction
+        {
+            private readonly SupplyCrate _crate;
+            public OpenInteraction(SupplyCrate crate) => _crate = crate;
+
+            public int Priority => 35;
+
+            public string GetName(InteractionEvent e) => "Open crate";
+
+            public string GetGenericName() => "SupplyCrateOpen";
+
+            public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Open;
+
+            public bool CanInteract(InteractionEvent e) =>
+                _crate != null && !_crate.IsOpen && !_crate.IsLocked && !_crate.NeedsCrowbar
+                && InteractionExtensions.RangeCheck(e);
+
+            public bool Start(InteractionEvent e, InteractionReference reference)
             {
-                _lidMesh.sharedMesh = lid;
+                if (CanInteract(e))
+                {
+                    _crate.ServerOpen();
+                }
+
+                return false;
             }
         }
 
@@ -368,7 +630,7 @@ namespace SS3D.Systems.Cargo
             public override Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Open;
 
             public override bool CanInteract(InteractionEvent e) =>
-                _crate != null && !_crate.IsOpen && !_crate.IsLocked
+                _crate != null && !_crate.IsOpen && _crate.NeedsCrowbar
                 && ConstructionTool.Is(e.Source as Item, ConstructionToolKind.Crowbar)
                 && InteractionExtensions.RangeCheck(e);
 
@@ -384,7 +646,7 @@ namespace SS3D.Systems.Cargo
             private readonly SupplyCrate _crate;
             public UnlockInteraction(SupplyCrate crate) => _crate = crate;
 
-            public int Priority => 30;
+            public int Priority => 40;
 
             public string GetName(InteractionEvent e) => "Unlock";
 
@@ -409,6 +671,35 @@ namespace SS3D.Systems.Cargo
             }
         }
 
+        private sealed class LockInteraction : IInteraction
+        {
+            private readonly SupplyCrate _crate;
+            public LockInteraction(SupplyCrate crate) => _crate = crate;
+
+            public int Priority => 15;
+
+            public string GetName(InteractionEvent e) => "Lock";
+
+            public string GetGenericName() => "SupplyCrateLock";
+
+            public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Get(SS3D.Data.Generated.InteractionIcons.Lock);
+
+            public bool CanInteract(InteractionEvent e) =>
+                _crate != null && _crate.IsSecure && !_crate.IsLocked && !_crate.IsOpen
+                && e.Source.GetComponentInParent<HumanInventory>() != null
+                && InteractionExtensions.RangeCheck(e);
+
+            public bool Start(InteractionEvent e, InteractionReference reference)
+            {
+                if (CanInteract(e))
+                {
+                    _crate.ServerTryLock(e.Source.GetComponentInParent<HumanInventory>());
+                }
+
+                return false;
+            }
+        }
+
         private sealed class CloseInteraction : IInteraction
         {
             private readonly SupplyCrate _crate;
@@ -420,7 +711,7 @@ namespace SS3D.Systems.Cargo
 
             public string GetGenericName() => "SupplyCrateClose";
 
-            public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Open;
+            public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Get(SS3D.Data.Generated.InteractionIcons.Close);
 
             public bool CanInteract(InteractionEvent e) =>
                 _crate != null && _crate.IsOpen && InteractionExtensions.RangeCheck(e);

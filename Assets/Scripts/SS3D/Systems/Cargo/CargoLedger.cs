@@ -43,6 +43,10 @@ namespace SS3D.Systems.Cargo
         public string PackName;
         public int Cost;
         public string OrderedBy;
+
+        /// <summary>The orderer's crew record (<c>CrewRecordId.Value</c>), set by the console; zero when they carried no ID.</summary>
+        public uint OrderedByRecord;
+
         public int OrderedAtSeconds;
         public CargoOrderState State;
         public string DecidedBy;

@@ -2411,6 +2411,14 @@ MonoBehaviour:
     m_Key: examine.cargo.crate_manifest
     m_Metadata:
       m_Items: []
+  - m_Id: 304633517535629312
+    m_Key: items.storage.supply_crate_large.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304633517611126784
+    m_Key: items.storage.supply_crate_large.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

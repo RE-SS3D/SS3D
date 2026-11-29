@@ -1295,6 +1295,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f10452106b59c9848ba6527e89bf7754
+    m_Address: SupplyCrateLarge
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f2493b5478dd8e946ba98861f533362e
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelWindowReinforced.prefab
     m_ReadOnly: 0

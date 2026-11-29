@@ -34,6 +34,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 8b24dd8aaf23acb41b038d6e4394f749, type: 2}
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
+    _crateStyle: 5
+    _crateSize: 0
+    _secure: 0
   - _id: medical-trauma
     _category: Medical
     _name: Trauma response kit
@@ -50,17 +53,23 @@ MonoBehaviour:
     - {fileID: 11400000, guid: e28b644ad26ceae45acf3ceb84b8cbff, type: 2}
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
+    _crateStyle: 5
+    _crateSize: 0
+    _secure: 0
   - _id: medical-defib
     _category: Medical
     _name: Portable defibrillator
     _cost: 800
-    _description: A portable defibrillator with a spare scanner and patches. Heart
-      stopped? Start here.
+    _description: 'A portable defibrillator with a spare scanner and patches. Heart
+      stopped? Start here. Locked: Medical access.'
     _contents:
     - {fileID: 11400000, guid: 4cc1691fd8fca4e7a840b0538053bab8, type: 2}
     - {fileID: 11400000, guid: 8b24dd8aaf23acb41b038d6e4394f749, type: 2}
     - {fileID: 11400000, guid: 1a9f9df755637c3478bf4649e7ab04fd, type: 2}
     - {fileID: 11400000, guid: 1a9f9df755637c3478bf4649e7ab04fd, type: 2}
+    _crateStyle: 5
+    _crateSize: 0
+    _secure: 0
   - _id: engineering-tools
     _category: Engineering
     _name: Engineering toolkit
@@ -78,11 +87,15 @@ MonoBehaviour:
     - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
     - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
     - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    _crateStyle: 1
+    _crateSize: 0
+    _secure: 0
   - _id: engineering-materials
     _category: Engineering
     _name: Construction materials
     _cost: 600
-    _description: Steel and glass sheets and rods for building and repairs.
+    _description: 'Steel and glass sheets and rods for building and repairs. Nailed
+      shut: bring a crowbar.'
     _contents:
     - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
     - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
@@ -94,6 +107,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
     - {fileID: 11400000, guid: 3f647cba5228eee4c96dcb4d68c089af, type: 2}
     - {fileID: 11400000, guid: 3f647cba5228eee4c96dcb4d68c089af, type: 2}
+    _crateStyle: 13
+    _crateSize: 0
+    _secure: 0
   - _id: engineering-hazard
     _category: Engineering
     _name: Hazard gear
@@ -110,6 +126,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 78d20e2cb9c3219f48a440ae5ac1902e, type: 2}
     - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
     - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+    _crateStyle: 9
+    _crateSize: 0
+    _secure: 0
   - _id: security-armor
     _category: Security
     _name: Riot armor
@@ -124,6 +143,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
     - {fileID: 11400000, guid: 1d46e679073c04069896f66c8d13dd94, type: 2}
     - {fileID: 11400000, guid: 1d46e679073c04069896f66c8d13dd94, type: 2}
+    _crateStyle: 11
+    _crateSize: 0
+    _secure: 0
   - _id: security-sidearms
     _category: Security
     _name: Security sidearms
@@ -133,15 +155,21 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
     - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
     - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
+    _crateStyle: 12
+    _crateSize: 0
+    _secure: 0
   - _id: security-tasers
     _category: Security
     _name: Taser crate
-    _cost: 450
+    _cost: 600
     _description: 'Three tasers. Locked: Security access.'
     _contents:
     - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
     - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
     - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
+    _crateStyle: 12
+    _crateSize: 0
+    _secure: 0
   - _id: supplies-oxygen
     _category: Supplies
     _name: Emergency oxygen
@@ -156,6 +184,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
     - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
     - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
+    _crateStyle: 6
+    _crateSize: 0
+    _secure: 0
   - _id: supplies-lighting
     _category: Supplies
     _name: Lighting replacements
@@ -174,11 +205,14 @@ MonoBehaviour:
     - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
     - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
     - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
+    _crateStyle: 2
+    _crateSize: 0
+    _secure: 0
   - _id: supplies-snacks
     _category: Supplies
     _name: Snack crate
     _cost: 150
-    _description: Donk pockets and a few cans.
+    _description: Donk pockets and a few cans, kept cold.
     _contents:
     - {fileID: 11400000, guid: 5ebf0777f77019c469729ac80e12720b, type: 2}
     - {fileID: 11400000, guid: 5ebf0777f77019c469729ac80e12720b, type: 2}
@@ -192,3 +226,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
     - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
     - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
+    _crateStyle: 3
+    _crateSize: 0
+    _secure: 0
