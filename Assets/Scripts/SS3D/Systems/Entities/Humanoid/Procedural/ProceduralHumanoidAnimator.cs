@@ -154,10 +154,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             TrackRoot(dt);
             UpdateStance(dt);
+            UpdateInjuries(dt);
             UpdateReactions();
+            UpdateWave();
             UpdateAction(dt);
             ApplyStancePose(dt);
             ApplyActionPose();
+            ApplyHurtingOverlay(dt);
             _gaitGenerator.Tick(new GaitInput
             {
                 RootPosition = transform.position,
@@ -165,6 +168,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Velocity = _velocity,
                 YawRate = _yawRate,
                 DeltaTime = dt,
+                LimpFoot = LimpSign,
+                Limp = _limp,
             }, _probe);
 
             UpdateBlends(dt);
@@ -296,13 +301,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private void UpdateBlends(float dt)
         {
             float speed = _gaitGenerator.Speed;
-            float targetMove = _gaitGenerator.IsMoving ? Mathf.InverseLerp(_gait.MoveThreshold, _gait.WalkSpeed * 0.6f, speed) : 0f;
+            // A limping body walks slower (health's movement multiplier, down to 0.35 at a disabled leg) and is fully walking
+            // sooner, as the game's blend tree goes by its gait input, not its speed.
+            float fullMove = _gait.WalkSpeed * 0.6f * Mathf.Lerp(1f, _body.LimpSlowestShare, _limp);
+            float targetMove = _gaitGenerator.IsMoving ? Mathf.InverseLerp(_gait.MoveThreshold, Mathf.Max(_gait.MoveThreshold + 0.05f, fullMove), speed) : 0f;
             _moveBlend = Mathf.SmoothDamp(_moveBlend, targetMove, ref _moveBlendSmoothing, 0.12f, Mathf.Infinity, dt);
 
             float runBlend = _gaitGenerator.RunBlend;
             _posture = SpinePosture.Lerp(_body.WalkPosture, _body.RunPosture, runBlend).Scaled(_moveBlend);
-            // Combat stances keep their own twist and shape; the walking posture is a Peaceful one.
-            float peaceful = 1f - _combatBlend;
+            // Combat stances and the Injured stance keep their own twist and shape (their walking poses are captured); the
+            // walking posture is a healthy Peaceful one.
+            float peaceful = 1f - Mathf.Max(_combatBlend, _injuredBlend);
             _posture = _posture.Scaled(peaceful);
             _squareUp = _moveBlend * _body.SquareUpWhileMoving * peaceful;
             float targetLean = Mathf.Clamp(_forwardAcceleration * _body.AccelerationLean, -_body.MaxAccelerationLean, _body.MaxAccelerationLean);
@@ -353,11 +362,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 float trailing = Vector3.Dot(behind, _velocity.sqrMagnitude > 0.01f ? _velocity.normalized : transform.forward);
                 float lift = Mathf.Max(0f, trailing - _body.HeelLiftDeadZone) * _body.HeelLiftPerMetre * _moveBlend;
                 pitch -= Mathf.Min(lift, _body.MaxHeelLift);
+                pitch += LimpFootPitch(foot);
             }
 
             pose.Pitch = pitch;
             pose.Frame = Quaternion.FromToRotation(Vector3.up, foot.Normal) * Quaternion.Euler(0f, foot.Yaw, 0f);
-            pose.Ground = foot.Point + (Vector3.up * foot.Lift);
+            pose.Ground = foot.Point + (Vector3.up * (foot.Lift + LimpHover(foot)));
             pose.Ankle = geometry.AnkleAt(pose.Ground, pose.Frame, pitch);
         }
 
@@ -391,7 +401,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             roll += idle * _body.IdleSwayRoll * idleWave;
 
             // The stance pose's hips (with its walking poses mixed in as the body moves).
-            Vector3 hipsRoot = _poseHipsPosition + new Vector3(sway, bob - crouch, 0f);
+            Vector3 hipsRoot = _poseHipsPosition + new Vector3(sway, bob - crouch + LimpHipsLift(), _injuredHipsShift);
             Vector3 hips = transform.TransformPoint(hipsRoot);
             hips.y += _smoothedFloorY - transform.position.y;
 
@@ -459,7 +469,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float followRoll = Mathf.Clamp(-_torsoLag.x * _body.TorsoSideBendPerMetre, -max, max);
             float breath = Mathf.Sin(2f * Mathf.PI * _body.BreathRate * _idleTime) * Mathf.Lerp(1f, 0.4f, _moveBlend);
             float pitch = _lean * 0.35f;
-            float bend = (_bank * 0.25f) + (followRoll * 0.5f);
+            float bend = (_bank * 0.25f) + (followRoll * 0.5f) + LimpLean();
 
             _rig.Spine.rotation = Quaternion.AngleAxis(counterYaw * 0.4f, Vector3.up)
                 * Quaternion.AngleAxis((-roll * 0.6f) + bend, forward)

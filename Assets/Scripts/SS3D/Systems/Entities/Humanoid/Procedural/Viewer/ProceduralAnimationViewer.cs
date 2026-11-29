@@ -220,7 +220,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             UpdateAim(dt);
             if (dt > 0f)
             {
-                // A staggered body cannot run (the game's capabilities).
+                // A staggered body cannot run (the game's capabilities); injuries slow it (health's movement multiplier).
+                _driver.SpeedMultiplier = InjurySpeedMultiplier;
                 _driver.Tick(_program, ReadManualInput(), (_run || IsShiftHeld()) && !Staggered, _manualStrafe, _manualStrafeYaw, CombatFacingYaw(), dt);
                 SnapToGround();
             }
@@ -481,6 +482,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             };
             DriveProceduralAction(ref state);
             _proceduralAnimator.Combat = state;
+            DriveProceduralBody();
         }
 
         /// <summary>The parameters <c>AnimationOrchestrator</c> sets for locomotion and combat, from the same viewer state.</summary>
@@ -518,6 +520,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             SetTwinInt(Animations.Humanoid.ArmHold, combat && Weapon != null ? (int)ArmHoldPose.Weapon : (int)ArmHoldPose.Default);
             SetTwinBool(Animations.Humanoid.MirrorUpperBody, _weaponInLeftHand);
             DriveTwinInteractions();
+            DriveTwinInjuries();
             DriveTwinHits(dt);
 
             _twinPistol = Mathf.MoveTowards(_twinPistol, pistol ? 1f : 0f, dt / PistolStanceAnimation.BlendSeconds);

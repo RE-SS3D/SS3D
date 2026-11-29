@@ -27,6 +27,13 @@ namespace EditorTests
             public bool SawBothFeetDown = true;
             public bool SawFlight;
             public bool SawNoFootDownWhileWalking;
+            public float LimpFoot;
+            public float Limp;
+            /// <summary>Highest lift each foot reached in a stride step (left, right).</summary>
+            public readonly float[] MaxLift = new float[2];
+            /// <summary>Sum and count of how far ahead of the root each foot landed from a stride step (left, right).</summary>
+            public readonly float[] LandingAhead = new float[2];
+            public readonly int[] Landings = new int[2];
 
             private readonly Dictionary<FootState, Vector3> _plants = new();
 
@@ -57,10 +64,14 @@ namespace EditorTests
                     Velocity = velocity,
                     YawRate = yawRate,
                     DeltaTime = Dt,
+                    LimpFoot = LimpFoot,
+                    Limp = Limp,
                 }, FlatFloor);
 
                 Record(Gait.Left, leftWasSwinging);
                 Record(Gait.Right, rightWasSwinging);
+                Measure(Gait.Left, 0, leftWasSwinging, velocity);
+                Measure(Gait.Right, 1, rightWasSwinging, velocity);
                 bool leftAir = Gait.Left.IsSwinging;
                 bool rightAir = Gait.Right.IsSwinging;
                 if (leftAir && rightAir)
@@ -70,6 +81,20 @@ namespace EditorTests
                     {
                         SawNoFootDownWhileWalking = true;
                     }
+                }
+            }
+
+            private void Measure(FootState foot, int side, bool wasSwinging, Vector3 velocity)
+            {
+                if (foot.IsSwinging && foot.IsGaitStep)
+                {
+                    MaxLift[side] = Mathf.Max(MaxLift[side], foot.Lift);
+                }
+
+                if (wasSwinging && !foot.IsSwinging && velocity.sqrMagnitude > 0.01f)
+                {
+                    LandingAhead[side] += Vector3.Dot(foot.PlantPoint - Position, velocity.normalized);
+                    Landings[side]++;
                 }
             }
 
@@ -332,6 +357,33 @@ namespace EditorTests
             Vector3 leftLocal = sim.Gait.Left.PlantPoint - sim.Position;
             Vector3 rightLocal = sim.Gait.Right.PlantPoint - sim.Position;
             Assert.That(rightLocal.x - leftLocal.x, Is.GreaterThan(sim.Gait.Settings.MinFootGap));
+        }
+
+        [TestCase(1f)]
+        [TestCase(-1f)]
+        public void Limping_TheBadFootDragsLow_AndLandsShort(float limpFoot)
+        {
+            Simulation sim = new() { LimpFoot = limpFoot, Limp = 1f };
+            Vector3 velocity = new(0f, 0f, sim.Gait.Settings.WalkSpeed * 0.6f);
+
+            sim.Run(velocity, 0f, 6f);
+
+            int bad = limpFoot < 0f ? 0 : 1;
+            int good = 1 - bad;
+            Assert.That(sim.MaxLift[bad], Is.LessThan(sim.MaxLift[good] * (sim.Gait.Settings.LimpSwingHeight + 0.05f)),
+                "At a full limp the bad foot's swing barely leaves the floor.");
+            Assert.That(sim.Landings[bad], Is.GreaterThan(2));
+            Assert.That(sim.LandingAhead[bad] / sim.Landings[bad], Is.LessThan(sim.LandingAhead[good] / sim.Landings[good]),
+                "The bad foot lands less far ahead.");
+            Assert.IsFalse(sim.SawNoFootDownWhileWalking, "Walking still keeps a foot down.");
+        }
+
+        [Test]
+        public void NoLimp_LeavesBothFeetAlike()
+        {
+            Simulation sim = new() { LimpFoot = 1f, Limp = 0f };
+            sim.Run(new Vector3(0f, 0f, sim.Gait.Settings.WalkSpeed * 0.6f), 0f, 6f);
+            Assert.That(sim.MaxLift[1], Is.EqualTo(sim.MaxLift[0]).Within(0.01f));
         }
 
         [TestCase(1f, 0f, 1f)]

@@ -1050,6 +1050,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             GUILayout.Label("Hits", SmallLabel());
             DrawHits();
 
+            GUILayout.Label("Floor", SmallLabel());
+            DrawFloor();
+
             string action = _proceduralAnimator.ActionName;
             if (action != null)
             {
@@ -1161,6 +1164,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 return new CaptureSpec(stateName, length, markName, mark, blendIn, exitTime * length, blendOut, ActionBodyPart.UpperBody, length, null,
                     0f, 0f, 0f, extraMarks);
+            }
+
+            /// <summary>A Base Layer clip over the whole body, leaving at <paramref name="exitTime"/> (normalized) over <paramref name="blendOut"/>.</summary>
+            public static CaptureSpec Whole(string stateName, float length, float blendIn, float exitTime, float blendOut)
+            {
+                return new CaptureSpec(stateName, length, null, 0f, blendIn, exitTime * length, blendOut, ActionBodyPart.WholeBody, length, null, 0f, 0f, 0f);
             }
 
             /// <summary>

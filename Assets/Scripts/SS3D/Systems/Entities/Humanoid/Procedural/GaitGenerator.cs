@@ -69,6 +69,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float StumbleStepDuration = 0.25f;
         [Tooltip("Moving, a stumble by a foot already in the air keeps the rest of its swing, but takes at least this long, seconds.")]
         public float StumbleMinDuration = 0.15f;
+        [Tooltip("At a full limp the bad leg's swing lifts this share of a normal step's height: it drags along the floor "
+            + "(the twin's injured walk drags it 1-2 cm up).")]
+        public float LimpSwingHeight = 0.15f;
+        [Tooltip("At a full limp the bad leg lands this share of a normal step's lead ahead of its hip (the twin's injured walk: "
+            + "its bad foot travels 52 cm a stride to the good one's 61).")]
+        public float LimpStepShare = 0.85f;
         public float StumbleStepHeight = 0.05f;
     }
 
@@ -82,6 +88,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Yaw rate, degrees per second (positive turns right).</summary>
         public float YawRate;
         public float DeltaTime;
+        /// <summary>The limping leg: -1 the left, +1 the right, 0 none.</summary>
+        public float LimpFoot;
+        /// <summary>How much it limps, 0 to 1.</summary>
+        public float Limp;
     }
 
     /// <summary>One foot: planted on the floor, or swinging between two plants.</summary>
@@ -163,6 +173,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private int _leftLiftCycle = int.MinValue;
         private int _rightLiftCycle = int.MinValue;
         private Vector3 _planarVelocity;
+        private float _limpFoot;
+        private float _limp;
         // After a stumble against the way the body walks, the stride runs this much faster for this long.
         private float _stumbleCadence = 1f;
         private float _stumbleCadenceLeft;
@@ -232,6 +244,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float turning = Mathf.Clamp01(Mathf.Abs(input.YawRate) / OffAxisTurnRate);
             StrideFrequency = FrequencyForSpeed(Speed) * (1f + (Settings.OffAxisCadence * OffAxis(planar, input.RootYaw) * (1f - turning)));
             _planarVelocity = planar;
+            _limpFoot = input.LimpFoot;
+            _limp = Mathf.Clamp01(input.Limp);
             if (_stumbleCadenceLeft > 0f)
             {
                 StrideFrequency *= _stumbleCadence;
@@ -437,7 +451,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             float duration = (1f - DutyFactor) / Mathf.Max(0.05f, StrideFrequency);
-            BeginSwing(foot, true, duration, Mathf.Lerp(Settings.WalkStepHeight, Settings.RunStepHeight, RunBlend));
+            BeginSwing(foot, true, duration, Mathf.Lerp(Settings.WalkStepHeight, Settings.RunStepHeight, RunBlend) * LimpShare(foot, Settings.LimpSwingHeight));
+        }
+
+        /// <summary>A share of a normal step for the limping leg (<paramref name="full"/> at a full limp), 1 for the other.</summary>
+        private float LimpShare(FootState foot, float full)
+        {
+            return _limp > 0f && _limpFoot != 0f && Mathf.Sign(_limpFoot) == foot.Side ? Mathf.Lerp(1f, full, _limp) : 1f;
         }
 
         private static float PlanarDistance(Vector3 a, Vector3 b)
@@ -461,7 +481,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             lastLiftCycle = windowCycle;
             _stumbleLateLift = false;
             float duration = (swingWindow - footPhase) / Mathf.Max(0.05f, StrideFrequency);
-            BeginSwing(foot, true, duration, height);
+            BeginSwing(foot, true, duration, height * LimpShare(foot, Settings.LimpSwingHeight));
         }
 
         /// <summary>Walking keeps a foot down at all times; running lets both leave the floor.</summary>
@@ -615,7 +635,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 float halfWidth = Mathf.Lerp(Settings.WalkHalfWidth, Settings.RunHalfWidth, RunBlend);
                 Vector3 hipSpot = RestSpot(foot, landingRoot, yaw, halfWidth);
                 float leadFraction = Mathf.Lerp(Settings.LeadFraction, Settings.RunLeadFraction, RunBlend);
-                Vector3 lead = Vector3.ClampMagnitude(input.Velocity * (stanceTime * leadFraction), Settings.MaxStepReach);
+                Vector3 lead = Vector3.ClampMagnitude(input.Velocity * (stanceTime * leadFraction), Settings.MaxStepReach) * LimpShare(foot, Settings.LimpStepShare);
                 point = hipSpot + lead;
                 point = KeepFeetApart(foot, other, point, landingRoot, yaw);
                 foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, BulgePast(foot, other, point, landingRoot, yaw), maxMove);

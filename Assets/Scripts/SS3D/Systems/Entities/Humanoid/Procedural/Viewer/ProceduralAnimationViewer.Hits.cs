@@ -150,7 +150,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            _twinAdditive.Target = Staggered ? StaggerAdditiveWeight : 0f;
+            _twinAdditive.Target = Staggered ? Mathf.Max(TwinInjuryAdditive, StaggerAdditiveWeight) : TwinInjuryAdditive;
             _twinAnimator.SetLayerWeight(AdditiveLayer, _twinAdditive.Tick(dt, AdditiveWeightLerp, Time.time));
         }
 

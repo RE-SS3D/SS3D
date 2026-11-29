@@ -128,6 +128,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             AddStanceToMix(_stanceFrom, 1f - stance);
             AddStanceToMix(_stanceTo, stance);
             _rig.ApplyPoseMix(_mixPoses, _mixWeights, out _poseHipsPosition, out _poseHipsRotation);
+            MixInjuredStance();
 
             // A pistol with the off hand busy: that arm leaves the two-handed pose for the standing one (the game's
             // Off Hand layer holds it there).

@@ -1,0 +1,43 @@
+using SS3D.Systems.Entities.Humanoid.Body;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural
+{
+    /// <summary>How the body is presented, as the game's <c>Ragdoll.Presentation</c> (<c>BodyPresentationState</c>) says.</summary>
+    public enum ProceduralPresentation
+    {
+        /// <summary>On its feet (the game's Locomotion).</summary>
+        Standing = 0,
+        /// <summary>On the floor, conscious, crawling (health.md §4).</summary>
+        Downed = 1,
+        /// <summary>A ragdoll that gets up again (a knockdown, Critical, unconscious).</summary>
+        Collapsed = 2,
+        /// <summary>A ragdoll for good.</summary>
+        Dead = 3,
+    }
+
+    /// <summary>
+    /// What health and the ragdoll make of the body, the procedural counterpart of the body fields of
+    /// <see cref="BodyAnimationSnapshot"/> plus the ragdoll's presentation (Phase 4, decision 30 of
+    /// Documents/architecture/2026-11_procedural-humanoid-animation.md): the limp, the injuries and the wave.
+    /// </summary>
+    public struct ProceduralBodyState
+    {
+        public ProceduralPresentation Presentation;
+        /// <summary>The leg the body limps on (the game's <c>LimpSide</c>, from leg damage past 30% of its limit).</summary>
+        public LimpSide LimpSide;
+        /// <summary>
+        /// How hurt the legs are, 0 to 1 (the game's <c>InjuredLeg</c>: the worse leg's damage fraction, or the shock stumble
+        /// when that is higher). It picks the injured idle and scales the limp.
+        /// </summary>
+        public float InjuredLeg;
+        /// <summary>Each arm's damage fraction, 0 to 1 (the game's <c>InjuredArmLeft</c> and <c>InjuredArmRight</c>).</summary>
+        public float InjuredArmLeft;
+        public float InjuredArmRight;
+        /// <summary>Changes for every injured wave (the game's Emote trigger while limping): each change plays it once.</summary>
+        public int WaveSequence;
+
+        /// <summary>The worse arm's damage fraction.</summary>
+        public readonly float InjuredArm => Mathf.Max(InjuredArmLeft, InjuredArmRight);
+    }
+}

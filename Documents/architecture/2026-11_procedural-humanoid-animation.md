@@ -1,8 +1,8 @@
-> Implements: owner request, 2026-11-24 (no design doc covers body animation). Keeps the gameplay timing contracts of [2026-11_humanoid-animation-pass.md](2026-11_humanoid-animation-pass.md) (strike, release and contact times). Phase 3 follows [combat.md](../design/combat.md) §2 (windup, hit, recovery) and §5 (stagger).
+> Implements: owner request, 2026-11-24 (no design doc covers body animation). Keeps the gameplay timing contracts of [2026-11_humanoid-animation-pass.md](2026-11_humanoid-animation-pass.md) (strike, release and contact times). Phase 3 follows [combat.md](../design/combat.md) §2 (windup, hit, recovery) and §5 (stagger). Phase 4 follows [health.md](../design/health.md) §4 (Downed, getting back up) and §5 (a limp, both legs down), [combat.md](../design/combat.md) §5 (knockdown) and [stamina.md](../design/stamina.md) §3 (collapse).
 > Touches systems: entities, core-subsystems (the `StandaloneSceneMarker` opt-out)
 > Status: in-progress
 
-**Progress:** Decisions 1–4 settled with the owner on 2026-11-24. Phase 1 (viewer and procedural locomotion) was built on 2026-11-25. The owner's first look check found it stiff, with the legs flickering and twisting in the walk course's turnaround; a second pass the same day added secondary motion and fixed the turnaround, a third gave walking and running their own posture, a fourth took the arms off the body's sides, and a fifth loosened the hands and brought the running forearms across the body. The owner accepted the look the same day, and Phase 1 closed after a check of every viewer program fixed strafing (findings below). Phase 2 (stances and aim) started the same day with decisions 9–13: stances, aim, combat strafing, held weapons with authored grips and the debug panel are built and pass their tests (findings below). The owner's first look found the baton and M4 grips off and the positioning gizmos and controls unclear; grips now start from the twin's animation (decision 14) and the positioning tools were reworked. The second look found the baton still clearly off: the armed stances themselves did not match the game's clips, so they are now captured from the twin too. The owner accepted that, and Phase 2 closed the same day after a close-out pass: walking and running poses for every direction, the pistol from the twin, every item's grip, left-handed holds mirrored, and a check of every program in every stance (findings below). Phase 3 (actions) was planned with the owner on 2026-11-26 (decisions 15–22). Its first group, the melee swings, was built on 2026-11-27 and waits for the owner's look; the throws followed the same day, and the interactions, recoil and the rifle reload, and the hit reactions on 2026-11-28 (findings below). Every Phase 3 group is now built; the phase waits for the owner's look.
+**Progress:** Decisions 1–4 settled with the owner on 2026-11-24. Phase 1 (viewer and procedural locomotion) was built on 2026-11-25. The owner's first look check found it stiff, with the legs flickering and twisting in the walk course's turnaround; a second pass the same day added secondary motion and fixed the turnaround, a third gave walking and running their own posture, a fourth took the arms off the body's sides, and a fifth loosened the hands and brought the running forearms across the body. The owner accepted the look the same day, and Phase 1 closed after a check of every viewer program fixed strafing (findings below). Phase 2 (stances and aim) started the same day with decisions 9–13: stances, aim, combat strafing, held weapons with authored grips and the debug panel are built and pass their tests (findings below). The owner's first look found the baton and M4 grips off and the positioning gizmos and controls unclear; grips now start from the twin's animation (decision 14) and the positioning tools were reworked. The second look found the baton still clearly off: the armed stances themselves did not match the game's clips, so they are now captured from the twin too. The owner accepted that, and Phase 2 closed the same day after a close-out pass: walking and running poses for every direction, the pistol from the twin, every item's grip, left-handed holds mirrored, and a check of every program in every stance (findings below). Phase 3 (actions) was planned with the owner on 2026-11-26 (decisions 15–22). Its first group, the melee swings, was built on 2026-11-27 and waits for the owner's look; the throws followed the same day, and the interactions, recoil and the rifle reload, and the hit reactions on 2026-11-28 (findings below). Every Phase 3 group is now built; the phase waits for the owner's look. Phase 4 (floor states) was planned with the owner on 2026-11-28 (decisions 23–41), and its first group, injured movement, was built the same day (findings below).
 
 # Procedural humanoid animation (Nov 2026)
 
@@ -349,9 +349,123 @@ Plan:
   - **`ProceduralActionTests`** (now 29) adds three: the flinch grows with strength and the stagger jolts hardest, a hit without a direction pushes backward, and the flinch spring peaks at the flinch and settles.
 - **Not covered yet:** hits while running (a staggered body cannot run; a flinch while running is untested); a stagger on stairs; hits while kneeling (a stagger lets go of the loop).
 
+### Phase 4 — floor states (in progress)
+
+Decisions settled with the owner on 2026-11-28.
+
+**How the game does it today** (read from the code, not measured):
+
+- **Downed:** animated, not a ragdoll (`Ragdoll.Downed.cs`, `DownedAnimation`, Full Body Override layer).
+  - **Fall:** a standing body falls by its gait, moving the controller by the clip's root motion. Standing, Dying lasts 3.5 s; walking, Walking To Dying lasts 2.3 s and travels about 2 m; running, Rifle Run To Dying lasts 1.5 s and travels about 3.4 m.
+  - **Lying:** a 0.5 s bone blend into lying, face down (a still pose from Dying) or face up (Laying Breathless).
+  - **Crawl:** a 1D blend by speed from the still pose to Zombie Crawl, at 0.375 m/s. A face-up body rolls onto its belly with the same 0.5 s blend the first time it crawls.
+  - **Standing up:** the get-up below.
+- **Knockdown, Critical, Unconscious and death:** physics ragdolls with no fall clip (Collapsed, Dead).
+  - **Recovery:** a 0.5 s blend into the first frame of Stand Up From Back or Standing Up From Stomach (`GetUpAnimation`, picked by the hips' facing). The clip plays at 2.5×, and control returns at 80%, about 2.1 s face up and 2.2 s face down after recovery.
+  - **The root:** it follows the hips while ragdolled (`AlignToHips`).
+- **Injured movement:**
+  - **Limp:** one Injured Locomotion tree replaces the Base Layer while `LimpSide` is set (leg damage over 30% of its limit), in every stance. It is not mirrored, so both sides limp alike.
+  - **Idle:** by `InjuredLeg` (injured idle, or the stumble idle at 0.7).
+  - **Arms:** arm injury shows only as the Additive layer's hurting idle, weighted 0.15–0.55 by the worse arm. `InjuredArmLeft` and `InjuredArmRight` reach the Animator but nothing uses them.
+  - **Wave:** a rare injured wave when a leg is badly hurt and the body stands still.
+- **Sitting:** wired but unreachable. No prefab or scene has a `SeatAnchor`, nothing creates a `SitInteraction`, and the Sit and Stand Up clips are generic copies of the idle that pose nothing on the humanoid rig.
+- **The viewer has no ragdoll:** `OfflineHumanoid` strips `Ragdoll` and makes every bone's rigidbody kinematic with no collisions.
+
+23. **Scope.**
+    - **In:** Downed (the three falls, lying face down and face up, the crawl, the roll-over, standing up); the ragdoll hand-off for knockdown, Critical and death, and both get-ups; injured movement (the limp, the injured idles, the arm-injury overlay, the wave).
+    - **Out:** sitting (nothing reaches it and nothing to match; revisit when a seat exists), the injured jump and turns (no callers), the shelved lying clips (cough, seizure, sleeping).
+    - **Moved here from Phase 3** (decision 15): the knockdown fall and get-up, and injured movement.
+24. **One-shots are captured from the twin,** as decision 16's actions are. The three falls, both lying poses, both get-ups and the wave become whole-body timed key poses with the hips' motion.
+25. **The crawl is the captured Zombie Crawl loop.** The body follows the floor; hands and knees are not planted. A procedural four-limb crawl gait comes only if the owner's look asks for planted hands.
+26. **Injured movement is a captured stance plus a procedural limp.** The limp goes on the leg that is actually hurt, a deliberate deviation from the twin.
+27. **Arm injury copies the game's hurting overlay.** A per-arm guard using `InjuredArmLeft` and `InjuredArmRight` is a later improvement.
+28. **The viewer gets a local ragdoll.** The copies' bone rigidbodies, joints and colliders turn back on for a knockdown, viewer only. A viewer driver runs the game's timeline: the push from movement, the timer, and the root following the hips.
+29. **The ragdoll hand-off follows the game's timing.**
+    - **While ragdolled:** the procedural animator writes no bones and drops its gait.
+    - **On recovery:** it blends from the ragdoll's pose into the get-up the game would pick by the hips' facing: 0.5 s blend, 2.5× playback, control back at 80%. The feet then go to the gait where the clip leaves them.
+    - **Into Downed:** recovering into Downed blends straight into lying. A body that starts Downed (a late joiner) snaps to lying, as the game's does.
+    - **Why:** when the hands come back is a gameplay contract, as strike times are in Phase 3.
+30. **Floor states arrive as state.** A `ProceduralBodyState`, separate from `ProceduralCombatState`, is shaped like the snapshot's body fields plus the ragdoll's presentation. It carries the presentation (standing, Downed, Collapsed, Dead), `LimpSide`, `InjuredLeg`, each arm's injury, and a wave with its own sequence number. The viewer fills it (decision 3).
+31. **The falls' travel is exposed.** The capture records each fall's root path from the clip's root motion, and the procedural fall exposes it frame by frame as a root delta. Whatever moves the root applies it: the viewer's driver moves both bodies by it, and in Phase 5 the controller will, as `Ragdoll.OnAnimatorMove` does today.
+32. **Lying and crawling bodies follow the floor.** Probes under the chest and hips tilt the body to the floor and keep the hips on it (a deviation from the twin, whose lying clips ignore the slope).
+33. **The crawl's clock follows distance.** The cycle advances by distance travelled, at the rate that matches the game's at full crawl speed, so slower crawling does not slide the hands more. Turning in place advances it too, and a stopped body blends to the still pose over the game's blend. Full-speed crawling matches the twin; slower crawling and turning deviate.
+34. **The Injured stance is captured like the armed stances** (decision 14).
+    - **Standing:** the idle by severity (the injured idle, and the stumble idle from 0.7).
+    - **Moving:** walking and running poses in each direction.
+    - **In use:** while limping it replaces the base stance on the legs, hips and spine. In combat the combat stance's upper body stays on top, as the twin's Upper Body layer does.
+35. **The limp is measured, then put on the gait.**
+    - **Reference:** the twin's injured walk (how long each foot is planted, the hip drop, the trunk lean). At full injury the procedural gait limps by that much.
+    - **Mechanics:** the bad leg spends less time planted, the hips drop and the trunk leans over it while it bears weight, and the good leg's step shortens. (Expected before measuring; the measurement corrected it, see the injured movement findings: the bad foot hovers while the body passes over it, and the hips rise over it.)
+    - **Scale:** from no limp at the game's limp line (30% of a leg's damage limit) to full at a disabled leg, on the leg `LimpSide` names.
+    - **Speed:** the server already slows the body (0.35–0.85×), and the gait follows the root.
+36. **The hurting overlay is additive.** The capture keeps each upper-body bone's rotation offset from the clip's reference frame, played as a loop. It is weighted by `AnimationOrchestrator.ApplyInjuries`' formula (0.15–0.55 by the worse arm, a quarter of the arm's injury when a leg is past 0.65 and worse) and moves at 8 per second. It is not raised for a stagger, since decision 20's springs cover those.
+37. **Downed with a one-handed gun takes a prone aim** ([health.md](../design/health.md) §4: a Downed body can still fire a one-handed weapon). With an aim the body stops crawling, the gun arm reaches toward the aim by IK from the lying pose, and the head looks. Held items stay in the hands, crawling or not. The twin turns its crawl pose's spine to the aim, which the procedural body does not copy.
+38. **Both bodies get up from one ragdoll pose.** Only the twin's ragdoll is simulated, and its bone pose and root are copied onto the procedural body every frame while it is down. Both bodies then get up from the same pose: the twin through a copy of the game's get-up, the procedural body through its own.
+39. **The viewer's Floor section:**
+    - **Downed:** a button that falls by the current gait; crawling with WASD at the game's crawl speed with no running; Stand up; Help up.
+    - **Ragdoll:** Knock down (2.5 s, with the push from movement), Collapse (Critical, untimed), Recover, Kill.
+    - **Injury:** sliders for each leg's and arm's damage and the shock stumble.
+    - **Wave:** a button.
+    - **Twin:** driven as the game drives it, including copies of `Ragdoll`'s fall, lying, roll-over and get-up logic.
+40. **Done when,** for each group, checked in the viewer:
+    - the captured one-shots and loops keep both hands, both feet, the head and the hips within 3 cm of the twin on average and 6 cm at worst, wherever the twin is the reference;
+    - the fall's end and the get-up's control return land within one frame of the game's;
+    - a get-up starts from any ragdoll pose without a visible pop (no bone faster than the get-up's own motion);
+    - at full injury the limp matches the twin's measured asymmetry within 20%, on the correct side;
+    - limping adds no foot faults on the quality probe;
+    - EditMode tests cover the root travel, the crawl clock and the limp's scaling;
+    - the owner judges it against the twin.
+41. **Build order:**
+    1. Injured movement (the stance, the limp, the overlay, the wave); it extends locomotion and needs no ragdoll. The owner looks after this group.
+    2. Downed from standing (the falls with their travel, lying, the roll-over, the crawl, the prone aim, standing up).
+    3. The viewer ragdoll with knockdown, collapse and death, and both get-ups.
+
+    Each group closes with the twin comparison; the owner's look closes the phase.
+
+**Injured movement (built 2026-11-28, waiting for the owner's look):**
+
+- **The game's limp, measured** (the twin's Injured Locomotion at a walk, sampled over its clip):
+  - **One side only:** the clips limp on the right leg whatever `LimpSide` says (one unmirrored tree), so a left-leg wound limps on the right.
+  - **The bad leg bears no weight.** While the body passes over it, the bad foot is held off the floor: its heel about 11 cm up on average and its toes 9 cm, against the good foot's heel at 5 cm (a healthy walk's at 3.5–4). It is then dragged forward along the floor, 1–2 cm up. The good leg carries the body in hops.
+  - **Hips:** they swing 7.6 cm over a stride (a healthy walk's 1.4), 2 cm down while the good leg bears the body alone and 2 cm up while the bad one is down, and sit about 6 cm lower.
+  - **Chest:** 2.4 cm toward the bad side of the hips while that leg is down, 0.4 cm while the good one is.
+  - **Steps:** the bad foot travels 52 cm a stride to the good one's 61.
+  - **Against decision 35's expectation:** the bad leg's planted time is not shorter (each foot travels back under the body 58% of the stride), the hips rise over the bad leg instead of dropping, and the good leg's steps are longer. The procedural limp follows the measurement, as decision 35 says.
+- **Code:**
+  - **State:** `ProceduralBodyState` (presentation, `LimpSide`, `InjuredLeg`, each arm's injury, `WaveSequence`), set on `ProceduralHumanoidAnimator.BodyState`.
+  - **The Injured stance:** `ProceduralHumanoidAnimator.Injuries.cs` mixes it in under the stance while the body limps (over 0.2 s, the controller's limp transitions): the injured idle, turning into the stumble idle as `InjuredLeg` passes 0.55–0.7, and the walking and running poses by direction. In Peaceful it takes the whole body; in a combat stance the stance keeps the spine, chest, shoulders and arms, as the game's Upper Body layer does over Injured Locomotion. The healthy walking posture stands aside for it, as for the armed stances.
+  - **Mirrored for the left:** the twin's injured clips limp on the right; a left limp takes every Injured pose (and the wave) mirrored.
+  - **Feet and hips under the stance:** the feet stand where the Injured stance puts them but keep the base stance's foot shape (the averaged idles hold the feet off the floor at moments). The walking poses carry their feet about 10 cm behind the root where the gait centres its steps on it, so the hips come forward by that much (without it the hips sat 11 cm behind the feet and sank up to 25 cm to reach the leading foot).
+  - **Walking pace:** a limping body walks slower (health's multiplier, down to 0.35 at a disabled leg) and counts as fully walking at that share of the healthy walking speed (`LimpSlowestShare`), as the game's blend tree goes by its gait input.
+  - **The limp** (`LimpAmount`: none at the game's limp line, 30% of a leg's limit, full at a disabled leg; eased at `LimpBlendRate`):
+    - the bad foot's swing lifts 15% of a normal step and lands 85% as far ahead (`GaitGenerator`, `GaitInput.LimpFoot` and `Limp`, `LimpSwingHeight`, `LimpStepShare`);
+    - while planted, the bad foot stays where it is but rises off the floor on a smooth bump over its stance, up to 8 cm (`LimpHover`), and tips 10° onto its toes (`LimpHeelLift`);
+    - the hips rise over the bad leg and drop over the good one (`LimpHipsSeeSaw`, 3.5 cm at the swing's peak);
+    - the chest rocks over whichever leg bears the body, 20° each way at the swing's peak (`LimpLean`), which outweighs the healthy walk's own sway of the chest away from the planted foot.
+  - **Hurting overlay:** the Additive layer's hurting idle as offsets laid over the upper body (`ApplyHurtingOverlay`, after the action), weighted by `AnimationOrchestrator.ApplyInjuries`' formula (`HurtingOverlayTarget`) and moving at 8 per second, the same for both arms (the game's).
+  - **Wave:** `ProceduralBodyState.WaveSequence` plays the captured injured wave as a whole-body action (`ProceduralAction.Wave`) while limping, not staggered. It leaves for the walk when the body moves, as the floor bends do; the game's plays on to its exit with the feet sliding.
+  - **Viewer:** `ProceduralAnimationViewer.Floor.cs` adds the Floor section's injuries: sliders for each leg's and arm's damage (a share of the 75-brute disabled line, with its wound tier) and the shock, Healthy, Wave, and a readout. From them the viewer works out what the game would send (`HumanoidBodyStateBridge`'s limp side and `InjuredLeg`, health's movement multiplier on the driver's speed), drives both bodies, and gives the twin's Additive layer the game's injury weight under a stagger's or flinch's.
+- **Capture:** "Capture the Injured stance, wave and hurting overlay from the twin" captures limping on the right in Peaceful.
+  - **Stance:** the injured idle (at `InjuredLeg` 0.4) and the stumble idle (0.75), each averaged over its whole clip (9.3 and 5.1 s). One moment of the injured idle had caught the hips 8 cm high, the feet 17 cm off the floor. Then walking and running in each direction, averaged over a cycle in place, as for the armed stances: 18 poses.
+  - **Wave:** 28 keys (worst 1.9 cm), whole-body, at the controller's 0.05 s entry and 85% exit over 0.1 s.
+  - **Overlay:** each moment of the Additive layer's "Empty Additive" state, with the layer at full weight against none, the Base Layer held still: 50 keys, keeping both hands and both middle fingers within 1.0 cm when laid over the standing pose.
+- **Limp against the twin** (the walk course's first straight in Peaceful at a disabled leg, speed 0.35×; the procedural planted feet against the twin's backward-travel phase):
+
+  | | Twin | Right limp | Left limp |
+  |---|---|---|---|
+  | Bad foot above the good one, planted | 5.8 cm | 7.0 cm | 4.8 cm |
+  | Hips, good leg alone / bad leg alone | 2.0 down / 2.0 up | 2.4 / 2.1 | 1.9 / 2.4 |
+  | Chest toward the bad side, good leg alone / bad leg alone | 0.4 / 2.4 cm | 0.4 / 2.7 | 0.4 / 2.7 |
+  | Hips range | 7.6 cm | 7.3 cm | 7.3 cm |
+
+  Averaged over both sides each is within 20% of the twin's. The right limp's foot is 21% high and the left's 17% low, from the base stance's own feet (the twin's idle stands with its right ankle 1 cm higher).
+- **Wave against the twin** (standing, limping right): both hands, both feet, the head and the hips within 0.1–0.6 cm on average, 2.7 cm at worst.
+- **Feet** (the walk course): a disabled leg on either side, 0.0% planted-foot misses over 3 cm and no knee over 3 m/s (the body walks at 0.35×); a leg at 60% (speed 0.6×), 1.2% in Peaceful and 0.5% in Rifle with knees under 8.5 m/s; plain walking measured 8.3% in the same session (its known 0.6–8% spread).
+- **Tests:** `ProceduralInjuryTests` (new, 9 cases): the limp's scale, the hurting overlay's weight against the game's formula, the captured wave and overlay, the Injured stance's poses. `GaitGeneratorTests` (now 36) adds a limp on either side (the bad foot drags low and lands short, a foot always down) and no limp leaving both feet alike.
+- **Not covered yet:** the hurting overlay against the twin over time (only the capture's 1 cm); a limp on stairs; a limping run (health slows a limping body below a run); the wave in a combat stance (the game's Upper Body layer keeps the stance's arms over it; the procedural wave holds the whole body).
+
 ### Later phases (planned, not grilled)
 
-- **Phase 4 — floor states:** Downed crawl and falls, including the knockdown fall and its get-up (decision 15); get-up from the ragdoll; sitting; injured movement (limp, injured arms, the injured wave).
 - **Phase 5 — game integration:** read `BodyAnimationSnapshot`, send a hit's direction and an interaction's target point (decision 21; the game's own hand misses that point by 9–36 cm at contact, interaction findings), run on observers, a per-body toggle, then remove the Animator path state by state.
 
 ## Out of scope

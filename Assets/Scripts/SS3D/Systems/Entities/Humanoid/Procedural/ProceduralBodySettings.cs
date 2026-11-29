@@ -265,6 +265,37 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("A stagger cuts the action playing off over this long, seconds.")]
         public float StaggerCutSeconds = 0.1f;
 
+        [Header("Injuries")]
+        [Tooltip("The Injured stance captured from the twin (its idle, walking and running poses): it replaces the base stance "
+            + "while the body limps.")]
+        public string InjuredPose = "Injured";
+        [Tooltip("The twin's stumble idle, which the Injured stance's idle turns into as InjuredLeg passes 0.55 to 0.7.")]
+        public string InjuredStumblePose = "Injured Stumble";
+        [Tooltip("Seconds the Injured stance takes to come in or go (the controller's limp transitions).")]
+        public float InjuredBlendSeconds = 0.2f;
+        [Tooltip("InjuredLeg at which the limp starts (the game's limp line) and at which it is full (a disabled leg).")]
+        public float LimpFrom = 0.3f;
+        public float LimpFull = 1f;
+        [Tooltip("How fast the limp follows a change of injury, per second.")]
+        public float LimpBlendRate = 2f;
+        [Tooltip("At a full limp the body walks this share of its healthy speed (health's disabled-leg multiplier): it counts as "
+            + "fully walking at that share of the healthy walking speed.")]
+        public float LimpSlowestShare = 0.35f;
+        [Tooltip("At a full limp the bad foot tips onto its toes while planted, degrees.")]
+        public float LimpHeelLift = 10f;
+        [Tooltip("At a full limp the bad foot rises this far off the floor at the middle of its stance (a smooth bump), metres: it "
+            + "bears no weight. The twin's injured walk holds the bad foot about 11 cm up on average there, 6 cm above the good "
+            + "foot's.")]
+        public float LimpHover = 0.08f;
+        [Tooltip("At a full limp the hips rise up to this far over the bad leg and drop as far over the good one, metres, peaking "
+            + "mid-swing: about 2 cm each way on average, as the twin's.")]
+        public float LimpHipsSeeSaw = 0.035f;
+        [Tooltip("At a full limp the chest rocks over whichever leg bears the body, degrees each way (the twin's chest sits 2.4 cm "
+            + "over the bad side while that leg is down and 0.4 cm while the good one is).")]
+        public float LimpLean = 20f;
+        [Tooltip("How fast the hurting overlay's weight moves, per second (the orchestrator's Additive layer lerp).")]
+        public float HurtingOverlayRate = 8f;
+
         [Header("Standing")]
         [Tooltip("Breaths per second; the chest lifts and the shoulders rise a little on each.")]
         public float BreathRate = 0.22f;

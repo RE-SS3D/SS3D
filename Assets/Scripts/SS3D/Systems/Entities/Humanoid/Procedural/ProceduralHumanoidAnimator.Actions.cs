@@ -193,6 +193,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             _preparedActions.Clear();
             _action = null;
+            _overlaySource = null;
         }
 
         private float ActionOwnership => _action == null ? 0f : _actionWeight * Mathf.Lerp(_actionOwnershipAtStart, 1f, 1f - _actionSnapshotWeight);
@@ -329,7 +330,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void StartAction()
         {
-            HumanoidAction source = FindAction(_combat.Action, _combat.ActionVariant);
+            BeginAction(FindAction(_combat.Action, _combat.ActionVariant), _combat.WeaponInLeftHand, _combat.Action);
+        }
+
+        /// <summary>Starts <paramref name="source"/> (mirrored for the left side) as a <paramref name="kind"/> action.</summary>
+        private void BeginAction(HumanoidAction source, bool mirrored, ProceduralAction kind)
+        {
             if (source == null || source.Keys.Count == 0 || source.Part == ActionBodyPart.Loop)
             {
                 // The loops are held by the state, not started.
@@ -338,7 +344,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             EnsureBones();
             float ownership = ActionOwnership;
-            PreparedAction prepared = Prepare(source, _combat.WeaponInLeftHand);
+            PreparedAction prepared = Prepare(source, mirrored);
             if (prepared.WholeBody)
             {
                 // A whole-body action blends in from the whole pose the body last showed.
@@ -352,7 +358,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             _action = prepared;
-            _actionKind = _combat.Action;
+            _actionKind = kind;
             _actionOwnershipAtStart = ownership;
             _actionSnapshotWeight = prepared.WholeBody && !_hasFinalPose ? 0f : 1f;
             _actionWeight = 1f;

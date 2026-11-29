@@ -48,6 +48,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public float CombatTurnRate = 3.5f;
         public float TurnVelocityScale = 4f;
 
+        /// <summary>Health's movement multiplier (an injured leg, shock): scales the world speed, not the gait units.</summary>
+        [NonSerialized] public float SpeedMultiplier = 1f;
+
         private float _programTime;
         private int _waypoint;
         private float _turnTarget;
@@ -190,7 +193,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             TargetMovement = Vector3.MoveTowards(TargetMovement, newTarget, RunGait / rampTime * dt);
 
             float factor = strafe ? (run ? CombatRunFactor : CombatWalkFactor) : (run ? PeacefulRunFactor : 1f);
-            Velocity = TargetMovement * (MovementSpeed * factor);
+            Velocity = TargetMovement * (MovementSpeed * factor * SpeedMultiplier);
             Position += Velocity * dt;
 
             float previousYaw = Yaw;

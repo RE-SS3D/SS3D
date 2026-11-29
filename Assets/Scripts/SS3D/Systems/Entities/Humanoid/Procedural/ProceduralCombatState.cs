@@ -22,6 +22,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// controller's transition requires (the pistol has no reload clip).
         /// </summary>
         Reload = 4,
+        /// <summary>The injured wave (<see cref="ProceduralBodyState.WaveSequence"/>, not this state): a whole-body one-shot while limping.</summary>
+        Wave = 5,
     }
 
     /// <summary>
