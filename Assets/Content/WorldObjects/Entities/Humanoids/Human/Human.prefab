@@ -7355,6 +7355,8 @@ GameObject:
   - component: {fileID: 6291981120501433297}
   - component: {fileID: 9100002001}
   - component: {fileID: 7488036964384383032}
+  - component: {fileID: 6067161843667228485}
+  - component: {fileID: 6664691062686466583}
   m_Layer: 11
   m_Name: Human
   m_TagString: Player
@@ -8124,6 +8126,43 @@ MonoBehaviour:
   _internalsOn: 0
   _magbootsAvailable: 0
   _magbootsOn: 0
+--- !u!114 &6067161843667228485
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4f4faa2e3cb25946b9566fbfa044a6d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.HumanoidReachIk
+  _tableBend: 12
+  _floorBend: 72
+  _pelvisShare: 0.5
+  _twist: 10
+--- !u!114 &6664691062686466583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a2549cb986a1b14f9d20437ce9ad645, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.HumanoidTurnLean
+  _turnBankPerAccel: 1.1
+  _maxTurnBank: 11
+  _bankFromSpeed: 1.6
+  _pitchPerAccel: 0.45
+  _pitchPerSpeed: 1.1
+  _maxLeanPitch: 10
+  _frequency: 3.2
+  _springDamping: 0.8
+  _accelSmoothing: 14
 --- !u!1 &6418095482179841189
 GameObject:
   m_ObjectHideFlags: 0

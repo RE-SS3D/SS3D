@@ -38,6 +38,7 @@ namespace SS3D.Systems.Entities.Editor
             // .ResyncNestedPrefabInstances and entities.md § Pitfalls.
             ExoSuitPrefabSetup.Wire();
             SuitStoragePrefabSetup.Wire();
+            bool bodyMotionAdded = HumanBodyMotionPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             // After the resync: measures the final hierarchy and adds GripSockets to Human.prefab's displays.
@@ -56,6 +57,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"LocalSpeechEmitter: {(speechEmitterAdded ? "added" : "already present")}.\n" +
                 $"CombatInteractionNetwork: {(combatNetworkWired ? "added/wired" : "already present")}.\n" +
                 $"SubstanceContainer strip: {(substanceContainerStripped ? "stripped" : "already clean")}.\n" +
+                $"Reach IK and turn lean: {(bodyMotionAdded ? "added" : "already present")}.\n" +
                 "Resynced Human.prefab against its body-part prefabs.\n" +
                 $"Hand grip sockets: {(gripsCalibrated ? "calibrated" : "FAILED, see Console")}.",
                 "OK");
@@ -73,6 +75,7 @@ namespace SS3D.Systems.Entities.Editor
             bool substanceContainerStripped = SS3D.Systems.Substances.Editor.HumanSubstanceContainerStrip.Strip();
             ExoSuitPrefabSetup.Wire();
             SuitStoragePrefabSetup.Wire();
+            bool bodyMotionAdded = HumanBodyMotionPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
             bool gripsCalibrated = HandGripSocketCalibration.Calibrate(out string gripReport);
             if (!gripsCalibrated)
@@ -88,6 +91,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"LocalSpeechEmitter {(speechEmitterAdded ? "added" : "already present")}; " +
                 $"CombatInteractionNetwork {(combatNetworkWired ? "added/wired" : "already present")}; " +
                 $"SubstanceContainer strip {(substanceContainerStripped ? "stripped" : "already clean")}; " +
+                $"reach IK and turn lean {(bodyMotionAdded ? "added" : "already present")}; " +
                 "resynced Human.prefab against its body-part prefabs; " +
                 $"grip sockets {(gripsCalibrated ? "calibrated" : "FAILED")}.");
 
