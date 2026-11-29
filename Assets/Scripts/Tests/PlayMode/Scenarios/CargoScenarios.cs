@@ -140,12 +140,34 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             Assert.IsNotNull(Run(crate, "SupplyCrateOpen"), "Its lid doesn't come off by hand");
 
+            // A hovered item carries outline shells (child renderers kept out of the selection pick). Plant one on the
+            // packed wrench: the preview must copy the wrench's look, not its outline.
+            AttachedContainer storage = crate.GetComponentsInChildren<AttachedContainer>().First();
+            Item wrench = storage.Items.First();
+            GameObject shell = new("InteractionOutline");
+            shell.transform.SetParent(wrench.transform, false);
+            shell.AddComponent<MeshFilter>().sharedMesh = wrench.GetComponentInChildren<MeshFilter>(true).sharedMesh;
+            shell.AddComponent<MeshRenderer>().renderingLayerMask = SS3D.Rendering.URP.SelectionRenderingLayers.ExcludeFromSelectionPick;
+
             yield return Console.Expect("spawn Crowbar hand", "spawned in hand");
             yield return null;
             string refusal = Run(crate, "SupplyCratePry");
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => crate.IsOpen, "the crowbar pries it open", SupplyCrate.PrySeconds + 3f);
             Assert.IsTrue(crate.AllowsStorageAccess, "Pried open, its storage is usable");
+            if (Drawn)
+            {
+                yield return WaitFor(() => crate.PreviewCount == 1, "the open crate shows the wrench", 2f);
+                Assert.IsTrue(crate.PackingShown, "A crate with something in it shows its packing chips");
+                Transform preview = crate.transform.Find("Body/ContentsPreview");
+                Assert.IsNotNull(preview, "The preview sits on the crate body");
+                Assert.AreEqual(wrench.GetComponentsInChildren<MeshRenderer>(true).Length - 1, preview.GetComponentsInChildren<MeshRenderer>().Length,
+                    "The preview copies the wrench's own meshes and leaves its outline shell out");
+
+                wrench.Delete();
+                yield return WaitFor(() => !crate.PackingShown, "an emptied crate shows no packing chips", 2f);
+                Assert.AreEqual(0, crate.PreviewCount, "and no items");
+            }
         }
 
         [UnityTest]

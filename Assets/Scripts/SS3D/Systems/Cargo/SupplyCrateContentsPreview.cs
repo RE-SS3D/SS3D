@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -77,13 +78,22 @@ namespace SS3D.Systems.Cargo
         /// <summary>The number of items a preview built by <see cref="Build"/> shows.</summary>
         public static int ItemCount(Transform preview) => preview != null ? preview.childCount : 0;
 
-        /// <summary>A copy of the item's meshes (static or skinned) under one transform, in the item's own space.</summary>
+        /// <summary>
+        /// A copy of the item's meshes (static or skinned) under one transform, in the item's own space. Auxiliary
+        /// renderers such as the hover outline shells (<see cref="SelectionRenderingLayers.ExcludeFromSelectionPick"/>)
+        /// are not part of its look and are left out.
+        /// </summary>
         private static Transform CopyVisual(Item item, Transform parent)
         {
             Transform copy = null;
             Matrix4x4 toItem = item.transform.worldToLocalMatrix;
             foreach (Renderer renderer in item.GetComponentsInChildren<Renderer>(true))
             {
+                if ((renderer.renderingLayerMask & SelectionRenderingLayers.ExcludeFromSelectionPick) != 0)
+                {
+                    continue;
+                }
+
                 Mesh mesh = renderer switch
                 {
                     SkinnedMeshRenderer skinned => skinned.sharedMesh,

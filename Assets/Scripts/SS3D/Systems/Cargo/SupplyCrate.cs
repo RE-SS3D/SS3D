@@ -65,7 +65,7 @@ namespace SS3D.Systems.Cargo
         private MeshRenderer _lidRenderer;
 
         [SerializeField]
-        [Tooltip("The packing chips inside the crate (Eiko's model), on the body; shown while it is open.")]
+        [Tooltip("The packing chips inside the crate (Eiko's model), on the body; shown while it is open and holds something.")]
         private MeshFilter _packing;
 
         [SerializeField]
@@ -154,7 +154,7 @@ namespace SS3D.Systems.Cargo
         /// <summary>How many items the open crate shows inside it (client presentation).</summary>
         public int PreviewCount => SupplyCrateContentsPreview.ItemCount(_preview);
 
-        /// <summary>True while the packing chips show inside the open crate.</summary>
+        /// <summary>True while the packing chips show inside the open crate (only while it holds something).</summary>
         public bool PackingShown => _packing != null && _packing.gameObject.activeSelf;
 
         /// <summary>True when the lid is drawn: closed, or still mid-animation.</summary>
@@ -582,7 +582,8 @@ namespace SS3D.Systems.Cargo
             ClearPreview();
             if (_packing != null)
             {
-                _packing.gameObject.SetActive(_open);
+                // An empty crate has nothing packed in it.
+                _packing.gameObject.SetActive(_open && _storage != null && _storage.ItemCount > 0);
             }
 
             if (!_open || _storage == null)
