@@ -26,19 +26,21 @@ namespace SS3D.Editor
         private const float FlinchExitDuration = 0.28f;
         private const float FlinchExitTime = 0.7f;
 
-        // Idle, walk and run are SS3D's hand-keyed clips (HumanoidLocomotionBlendSetup.HandKeyed.cs); there are no
-        // hand-keyed strafes, so those stay Mixamo. Paths are relative to AnimationsRoot.
+        // All SS3D's hand-keyed clips (HumanoidLocomotionBlendSetup.HandKeyed.cs). A Peaceful body turns to face where
+        // it goes, so sideways velocity only shows while it catches up in a turn; the lateral samples reuse the walk
+        // and run (as Injured does). Mixamo strafes there blended a different style in on every turn: a sideways
+        // lurch in the run. Paths are relative to AnimationsRoot.
         private static readonly (string File, string ClipName, Vector2 Pos)[] PeacefulClips =
         {
             ("Hand Keyed/" + HandKeyedIdle + ".anim", HandKeyedIdle, new Vector2(0f, 0f)),
             ("Hand Keyed/" + HandKeyedWalk + ".anim", HandKeyedWalk, new Vector2(0f, 0.3f)),
             ("Hand Keyed/" + HandKeyedRun + ".anim", HandKeyedRun, new Vector2(0f, 1f)),
-            ("Locomotion Pack/left strafe walking.fbx", "Mix_LeftStrafeWalking", new Vector2(-1f, 0.3f)),
-            ("Locomotion Pack/right strafe walking.fbx", "Mix_RightStrafeWalking", new Vector2(1f, 0.3f)),
-            ("Locomotion Pack/left strafe.fbx", "Mix_LeftStrafe", new Vector2(-1f, 1f)),
-            ("Locomotion Pack/right strafe.fbx", "Mix_RightStrafe", new Vector2(1f, 1f)),
-            ("Locomotion Pack/left strafe walking.fbx", "Mix_LeftStrafeWalking", new Vector2(-1f, 0f)),
-            ("Locomotion Pack/right strafe walking.fbx", "Mix_RightStrafeWalking", new Vector2(1f, 0f)),
+            ("Hand Keyed/" + HandKeyedWalk + ".anim", HandKeyedWalk, new Vector2(-1f, 0.3f)),
+            ("Hand Keyed/" + HandKeyedWalk + ".anim", HandKeyedWalk, new Vector2(1f, 0.3f)),
+            ("Hand Keyed/" + HandKeyedRun + ".anim", HandKeyedRun, new Vector2(-1f, 1f)),
+            ("Hand Keyed/" + HandKeyedRun + ".anim", HandKeyedRun, new Vector2(1f, 1f)),
+            ("Hand Keyed/" + HandKeyedWalk + ".anim", HandKeyedWalk, new Vector2(-1f, 0f)),
+            ("Hand Keyed/" + HandKeyedWalk + ".anim", HandKeyedWalk, new Vector2(1f, 0f)),
         };
 
         // Melee and Ranged are FreeformDirectional2D (M1m): one sample per direction per gait

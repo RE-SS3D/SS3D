@@ -4,10 +4,10 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// Sells the motion (Eiko's Space Station 3D Deluxe <c>CharacterLean</c>, ported): the body banks into turns
-    /// (from how sharply the path curves at the speed it is taken) and pitches into starts and back on stops, on
-    /// a springy, slightly overshooting curve. Applied after animation as a rotation of the whole skeleton about
-    /// the feet, so the Animator's next frame starts clean and a ragdoll never inherits it. Presentation only: each
-    /// peer measures the body's own movement, so remote bodies lean too.
+    /// (from how sharply the path curves at the speed it is taken) and leans with its speed, a little back when it
+    /// brakes. The arithmetic is <see cref="TurnLeanModel"/>. Applied after animation as a rotation of the whole
+    /// skeleton about the feet, so the Animator's next frame starts clean and a ragdoll never inherits it.
+    /// Presentation only: each peer measures the body's own movement, so remote bodies lean too.
     /// </summary>
     [DefaultExecutionOrder(-20)]
     public sealed class HumanoidTurnLean : MonoBehaviour
@@ -24,7 +24,11 @@ namespace SS3D.Systems.Entities.Humanoid
         [Tooltip("Below this speed (m/s) there is no bank at all; it builds to full by twice this.")]
         private float _bankFromSpeed = 1.6f;
 
-        [Header("Pitch into acceleration")]
+        [SerializeField]
+        [Tooltip("Turning slower than this (deg/s) is going straight: movement jitter must not twitch the bank.")]
+        private float _turnDeadZone = 25f;
+
+        [Header("Lean with speed")]
         [SerializeField]
         [Tooltip("Degrees of pitch per m/s² of forward acceleration.")]
         private float _pitchPerAccel = 0.45f;
@@ -36,6 +40,14 @@ namespace SS3D.Systems.Entities.Humanoid
         [SerializeField]
         private float _maxLeanPitch = 10f;
 
+        [SerializeField]
+        [Tooltip("The most the body leans back when it brakes.")]
+        private float _maxBrakePitch = 3f;
+
+        [SerializeField]
+        [Tooltip("How much of a stop's deceleration leans the body back (a run stops in under a tenth of a second).")]
+        private float _brakePitchScale = 0.25f;
+
         [Header("Spring")]
         [SerializeField]
         [Tooltip("Spring frequency in Hz; higher is stiffer.")]
@@ -43,36 +55,24 @@ namespace SS3D.Systems.Entities.Humanoid
 
         [SerializeField]
         [Range(0.1f, 1.5f)]
-        [Tooltip("Damping ratio; below 1 overshoots a little, which reads as weight.")]
-        private float _springDamping = 0.8f;
+        [Tooltip("The bank's damping; below 1 it overshoots a little, which reads as weight.")]
+        private float _rollDamping = 0.8f;
 
         [SerializeField]
-        [Tooltip("Smoothing of the measured acceleration (1/s).")]
-        private float _accelSmoothing = 14f;
+        [Range(0.1f, 1.5f)]
+        [Tooltip("The lean's damping; 1 settles a stop without rocking back past upright.")]
+        private float _pitchDamping = 1f;
 
-        /// <summary>A jump farther than this in one frame is a teleport, not movement.</summary>
-        private const float TeleportDistance = 1.5f;
-
+        private readonly TurnLeanModel _model = new();
         private Animator _animator;
         private Transform _hips;
         private Ragdoll _ragdoll;
-        private Vector3 _lastPosition;
-        private Vector3 _velocity;
-        private Vector3 _smoothedAccel;
-        private float _lastHeading;
-        private float _headingRate;
-        private bool _hasHeading;
-        private bool _hasPosition;
-        private float _pitch;
-        private float _pitchVelocity;
-        private float _roll;
-        private float _rollVelocity;
 
         /// <summary>Current forward lean (degrees, positive leans forward).</summary>
-        public float Pitch => _pitch;
+        public float Pitch => _model.Pitch;
 
         /// <summary>Current bank (degrees, positive rolls toward the body's left).</summary>
-        public float Roll => _roll;
+        public float Roll => _model.Roll;
 
         private void Awake()
         {
@@ -81,108 +81,43 @@ namespace SS3D.Systems.Entities.Humanoid
             _hips = _animator != null && _animator.isHuman ? _animator.GetBoneTransform(HumanBodyBones.Hips) : null;
         }
 
-        private void OnEnable()
-        {
-            _hasPosition = false;
-            _smoothedAccel = Vector3.zero;
-            _pitch = _roll = _pitchVelocity = _rollVelocity = 0f;
-        }
+        private void OnEnable() => _model.Reset();
 
         private void LateUpdate()
         {
-            float dt = Time.deltaTime;
-            if (dt <= 0f)
-            {
-                return;
-            }
-
-            Measure(dt);
+            Configure();
+            _model.Step(transform.position, transform.forward, Time.deltaTime);
 
             bool upright = _hips != null && _animator.enabled
                 && (_ragdoll == null || _ragdoll.Presentation == BodyPresentationState.Locomotion);
             if (!upright)
             {
-                // Lying down, floating or ragdolled: the spring settles, nothing is applied.
-                _pitch = _roll = _pitchVelocity = _rollVelocity = 0f;
+                // Lying down or ragdolled: the lean settles at once and nothing is applied.
+                _model.Settle();
                 return;
             }
 
-            float step = Mathf.Min(dt, 1f / 20f);
-            Vector3 flatVelocity = Vector3.ProjectOnPlane(_velocity, Vector3.up);
-            float speed = flatVelocity.magnitude;
-            Vector3 localAccel = transform.InverseTransformDirection(_smoothedAccel);
-            float forwardSpeed = Vector3.Dot(flatVelocity, transform.forward);
-
-            // Centripetal acceleration from the curve of the path: v × ω. Leaning into the turn rolls toward its
-            // centre, so a fast, sharp turn leans hard and a gentle or slow one barely at all.
-            float lateral = speed * _headingRate * Mathf.Deg2Rad;
-            float speedFactor = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(_bankFromSpeed, _bankFromSpeed * 2f, speed));
-            float targetRoll = Mathf.Clamp(-lateral * _turnBankPerAccel * speedFactor, -_maxTurnBank, _maxTurnBank);
-            float targetPitch = Mathf.Clamp((localAccel.z * _pitchPerAccel) + (forwardSpeed * _pitchPerSpeed), -_maxLeanPitch, _maxLeanPitch);
-
-            Spring(ref _roll, ref _rollVelocity, targetRoll, step);
-            Spring(ref _pitch, ref _pitchVelocity, targetPitch, step);
-
             // Rotate the whole skeleton about the feet: the hips carry every other bone.
-            Quaternion lean = transform.rotation * Quaternion.Euler(_pitch, 0f, _roll) * Quaternion.Inverse(transform.rotation);
+            Quaternion lean = transform.rotation * Quaternion.Euler(_model.Pitch, 0f, _model.Roll) * Quaternion.Inverse(transform.rotation);
             Vector3 pivot = transform.position;
             _hips.SetPositionAndRotation(pivot + (lean * (_hips.position - pivot)), lean * _hips.rotation);
         }
 
-        /// <summary>Velocity, acceleration and how fast the path curves, from the body's own movement.</summary>
-        private void Measure(float dt)
+        /// <summary>Copies the Inspector's tuning into the model (cheap, and live while tuning in play mode).</summary>
+        private void Configure()
         {
-            Vector3 position = transform.position;
-            if (!_hasPosition || (position - _lastPosition).sqrMagnitude > TeleportDistance * TeleportDistance)
-            {
-                _lastPosition = position;
-                _velocity = Vector3.zero;
-                _hasPosition = true;
-                _hasHeading = false;
-                return;
-            }
-
-            Vector3 velocity = (position - _lastPosition) / dt;
-            _lastPosition = position;
-            Vector3 accel = Vector3.ProjectOnPlane((velocity - _velocity) / dt, Vector3.up);
-            _velocity = Vector3.Lerp(_velocity, velocity, 1f - Mathf.Exp(-30f * dt));
-            _smoothedAccel = Vector3.Lerp(_smoothedAccel, accel, 1f - Mathf.Exp(-_accelSmoothing * dt));
-
-            // How fast the path itself curves (deg/s), not how fast the body spins to face somewhere: turning to face
-            // an interaction while standing, or a tiny wobble at a walk, shouldn't throw a lean.
-            Vector3 flat = Vector3.ProjectOnPlane(_velocity, Vector3.up);
-            float rate = 0f;
-            if (flat.sqrMagnitude > 0.25f)
-            {
-                float heading = Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg;
-                if (_hasHeading)
-                {
-                    rate = Mathf.DeltaAngle(_lastHeading, heading) / dt;
-                }
-
-                _lastHeading = heading;
-                _hasHeading = true;
-            }
-            else
-            {
-                _hasHeading = false;
-            }
-
-            _headingRate = Mathf.Lerp(_headingRate, Mathf.Clamp(rate, -400f, 400f), 1f - Mathf.Exp(-8f * dt));
-        }
-
-        /// <summary>Semi-implicit damped spring, sub-stepped so it stays stable at low frame rates.</summary>
-        private void Spring(ref float x, ref float v, float target, float dt)
-        {
-            float w = 2f * Mathf.PI * _frequency;
-            int steps = Mathf.CeilToInt(dt / (1f / 120f));
-            float h = dt / steps;
-            for (int i = 0; i < steps; i++)
-            {
-                float a = (w * w * (target - x)) - (2f * _springDamping * w * v);
-                v += a * h;
-                x += v * h;
-            }
+            _model.TurnBankPerAccel = _turnBankPerAccel;
+            _model.MaxTurnBank = _maxTurnBank;
+            _model.BankFromSpeed = _bankFromSpeed;
+            _model.TurnDeadZone = _turnDeadZone;
+            _model.PitchPerAccel = _pitchPerAccel;
+            _model.PitchPerSpeed = _pitchPerSpeed;
+            _model.MaxLeanPitch = _maxLeanPitch;
+            _model.MaxBrakePitch = _maxBrakePitch;
+            _model.BrakePitchScale = _brakePitchScale;
+            _model.Frequency = _frequency;
+            _model.RollDamping = _rollDamping;
+            _model.PitchDamping = _pitchDamping;
         }
     }
 }
