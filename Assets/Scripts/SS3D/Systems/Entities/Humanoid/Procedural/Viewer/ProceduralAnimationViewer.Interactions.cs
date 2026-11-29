@@ -24,8 +24,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// </summary>
     public sealed partial class ProceduralAnimationViewer
     {
-        /// <summary><c>AnimationOrchestrator.InteractionLayerFadeOutLerp</c>: the Upper Body layer's fade after a reach.</summary>
+        /// <summary><c>AnimationOrchestrator.InteractionLayerFadeOutLerp</c>: the Upper Body layer's fade after a reach or a throw.</summary>
         private const float InteractionLayerFadeOutLerp = 1f / InteractionAnimation.LayerFadeOutSeconds;
+
+        /// <summary><c>AnimationOrchestrator.OwnerLocomotionSmoothing</c>: the owner's blend eases at this rate (1/s) on top of the world ramp.</summary>
+        private const float OwnerLocomotionSmoothing = 12f;
+
+        private HumanoidReachIk _twinReach;
+        private HumanoidTurnLean _twinTurnLean;
+        private Vector2 _easedGait;
+        private float _easedSpeed;
 
         private static readonly int[] TwistStateHashes = BuildTwistStateHashes();
 
@@ -180,11 +188,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return played;
         }
 
-        /// <summary>As <c>AnimationOrchestrator.PlayInteraction</c> past its checks: the clip, the trigger, the layer held up or down.</summary>
+        /// <summary>
+        /// As <c>InteractionController.PlayInteractionLocally</c>: a pickup or put-down reaches with <see cref="HumanoidReachIk"/> for
+        /// the target with the active hand; the rest go to <c>AnimationOrchestrator.PlayInteraction</c> past its checks: the clip,
+        /// the trigger, the layer held up or down.
+        /// </summary>
         private void PlayTwinInteraction(int clip, InteractionAnimation.Clip entry)
         {
             if (_twinAnimator == null || !_twin.activeSelf)
             {
+                return;
+            }
+
+            if (InteractionAnimation.UsesReachIk(clip))
+            {
+                if (_twinReach != null && _twinReach.ReachFor(clip, _interactTargetLane + LaneOffset(TwinLaneX), !_weaponInLeftHand))
+                {
+                    TimeTwinReach();
+                }
+
                 return;
             }
 
@@ -211,8 +233,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>
         /// As <c>AnimationOrchestrator.TickUpperBodyWeight</c>: a throw or a reach holds the twin's Upper Body layer up
-        /// (Peaceful keeps it at zero), a floor bend or a held loop holds it down, and after a one-shot it fades (slowly after
-        /// a reach, fast after a throw); otherwise it follows the stance.
+        /// (Peaceful keeps it at zero), a floor bend or a held loop holds it down, and after a one-shot it fades over the reach
+        /// fade (a throw hands back as gently as a reach); otherwise it follows the stance.
         /// </summary>
         private float TwinUpperBodyWeight(bool combat, float dt)
         {
@@ -220,12 +242,48 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             bool fullBody = TwinFullBodyInteraction;
             bool oneshotUp = !fullBody && (now < _twinThrowLayerUntil || now < _twinInteractUpperUntil);
             float oneshotEnd = Mathf.Max(_twinThrowLayerUntil, Mathf.Max(_twinInteractUpperUntil, _twinInteractFullBodyUntil));
-            bool interactionLast = _twinInteractUpperUntil >= _twinThrowLayerUntil;
-            float fadeOut = interactionLast ? InteractionLayerFadeOutLerp : ThrowLayerWeightLerp;
+            const float fadeOut = InteractionLayerFadeOutLerp;
             bool fading = !oneshotUp && !fullBody && now < oneshotEnd + (1f / fadeOut);
             float rate = oneshotUp || fullBody ? ThrowLayerWeightLerp : fading ? fadeOut : UpperBodyWeightLerp;
             float target = fullBody ? 0f : oneshotUp || combat ? 1f : 0f;
             return Mathf.MoveTowards(_twinUpperWeight, target, dt * rate);
+        }
+
+        /// <summary>
+        /// The game's body motion on the twin (develop's character controller port): <see cref="HumanoidReachIk"/> for pickups and
+        /// put-downs, and <see cref="HumanoidTurnLean"/>. <c>OfflineHumanoid</c> turns every behaviour off; both are presentation
+        /// only and run after the twin's Animator.
+        /// </summary>
+        private void SetUpTwinBodyMotion()
+        {
+            _twinReach = _twin.GetComponent<HumanoidReachIk>();
+            if (_twinReach != null)
+            {
+                _twinReach.enabled = true;
+            }
+
+            _twinTurnLean = _twin.GetComponent<HumanoidTurnLean>();
+        }
+
+        /// <summary>
+        /// The turn lean runs while the body stands, as the game's checks <c>Ragdoll.Presentation</c> (the twin has no
+        /// <c>Ragdoll</c>). Turning it on resets its model, as the game's settles it.
+        /// </summary>
+        private void DriveTwinTurnLean()
+        {
+            bool standing = CurrentPresentation == ProceduralPresentation.Standing;
+            if (_twinTurnLean != null && _twinTurnLean.enabled != standing)
+            {
+                _twinTurnLean.enabled = standing;
+            }
+        }
+
+        /// <summary>As <c>AnimationOrchestrator.ApplyLocomotionVelocity</c> on the owner: the blend eases at 12/s on top of the world ramp.</summary>
+        private void EaseTwinLocomotion(float dt)
+        {
+            float lerp = 1f - Mathf.Exp(-dt * OwnerLocomotionSmoothing);
+            _easedGait = Vector2.Lerp(_easedGait, _driver.LocalGait, lerp);
+            _easedSpeed = Mathf.Lerp(_easedSpeed, _driver.TargetMovement.magnitude, lerp);
         }
 
         /// <summary>The held loops on the twin, as <c>AnimationOrchestrator.ApplyUpperBody</c> sets them.</summary>

@@ -2,7 +2,7 @@
 > Touches systems: entities, core-subsystems (the `StandaloneSceneMarker` opt-out)
 > Status: in-progress
 
-**Progress:** Decisions 1–4 settled with the owner on 2026-11-24. Phase 1 (viewer and procedural locomotion) was built on 2026-11-25. The owner's first look check found it stiff, with the legs flickering and twisting in the walk course's turnaround; a second pass the same day added secondary motion and fixed the turnaround, a third gave walking and running their own posture, a fourth took the arms off the body's sides, and a fifth loosened the hands and brought the running forearms across the body. The owner accepted the look the same day, and Phase 1 closed after a check of every viewer program fixed strafing (findings below). Phase 2 (stances and aim) started the same day with decisions 9–13: stances, aim, combat strafing, held weapons with authored grips and the debug panel are built and pass their tests (findings below). The owner's first look found the baton and M4 grips off and the positioning gizmos and controls unclear; grips now start from the twin's animation (decision 14) and the positioning tools were reworked. The second look found the baton still clearly off: the armed stances themselves did not match the game's clips, so they are now captured from the twin too. The owner accepted that, and Phase 2 closed the same day after a close-out pass: walking and running poses for every direction, the pistol from the twin, every item's grip, left-handed holds mirrored, and a check of every program in every stance (findings below). Phase 3 (actions) was planned with the owner on 2026-11-26 (decisions 15–22). Its first group, the melee swings, was built on 2026-11-27 and waits for the owner's look; the throws followed the same day, and the interactions, recoil and the rifle reload, and the hit reactions on 2026-11-28 (findings below). Every Phase 3 group is now built; the phase waits for the owner's look. Phase 4 (floor states) was planned with the owner on 2026-11-28 (decisions 23–41). Its first group, injured movement, was built the same day, and the second and third, Downed from standing and the ragdoll, on 2026-11-29 (findings below). Every Phase 4 group is now built; the phase waits for the owner's look.
+**Progress:** Decisions 1–4 settled with the owner on 2026-11-24. Phase 1 (viewer and procedural locomotion) was built on 2026-11-25. The owner's first look check found it stiff, with the legs flickering and twisting in the walk course's turnaround; a second pass the same day added secondary motion and fixed the turnaround, a third gave walking and running their own posture, a fourth took the arms off the body's sides, and a fifth loosened the hands and brought the running forearms across the body. The owner accepted the look the same day, and Phase 1 closed after a check of every viewer program fixed strafing (findings below). Phase 2 (stances and aim) started the same day with decisions 9–13: stances, aim, combat strafing, held weapons with authored grips and the debug panel are built and pass their tests (findings below). The owner's first look found the baton and M4 grips off and the positioning gizmos and controls unclear; grips now start from the twin's animation (decision 14) and the positioning tools were reworked. The second look found the baton still clearly off: the armed stances themselves did not match the game's clips, so they are now captured from the twin too. The owner accepted that, and Phase 2 closed the same day after a close-out pass: walking and running poses for every direction, the pistol from the twin, every item's grip, left-handed holds mirrored, and a check of every program in every stance (findings below). Phase 3 (actions) was planned with the owner on 2026-11-26 (decisions 15–22). Its first group, the melee swings, was built on 2026-11-27 and waits for the owner's look; the throws followed the same day, and the interactions, recoil and the rifle reload, and the hit reactions on 2026-11-28 (findings below). Every Phase 3 group is now built; the phase waits for the owner's look. Phase 4 (floor states) was planned with the owner on 2026-11-28 (decisions 23–41). Its first group, injured movement, was built the same day, and the second and third, Downed from standing and the ragdoll, on 2026-11-29 (findings below). Every Phase 4 group is now built; the phase waits for the owner's look. Phase 5 (game integration) was planned with the owner on 2026-11-29 (decisions 42–55), after checking develop's character controller port. Its first group, catching up with develop, was built the same day; the owner kept the procedural Peaceful look, and the second group started.
 
 # Procedural humanoid animation (Nov 2026)
 
@@ -546,22 +546,99 @@ Decisions settled with the owner on 2026-11-28.
   - a ragdoll on the stairs;
   - the knockdown's push into a wall.
 
+### Phase 5 — game integration (planned 2026-11-29, in progress)
+
+Decisions settled with the owner on 2026-11-29. Decision 3 still holds by default: everything here runs behind a per-body toggle that is off unless the server turns it on (decision 50).
+
+**How develop changed the game** (checked 2026-11-29 against `1715b6ed9`; the character controller port is `RE-SS3D/SS3D#1563`):
+
+- **The merge:** the code merges cleanly into this branch, and the merged URP, Systems and EditMode test assemblies compile. The only conflict is in the entities system map.
+- **Untouched:** `Ragdoll`, the Downed and get-up tables, `RagdollPoseBlend`, `HumanoidIkController`, `BodyAnimationSnapshot`, combat and `OfflineHumanoid`, so Phase 4's Downed and ragdoll work stands.
+- **Throws** play the hand-keyed `ThrowItem` take for both variants, and the server releases at 0.27 s (frame 8) instead of 0.57 s. The captured throws release at the old mark.
+- **Pickup and put-down** play `HumanoidReachIk`, not their clips: the body bends at the waist and two-bone IK takes the arm to the actual spot, arriving at the clip's contact time. The interaction RPC now carries that point (protocol 70), half of decision 21's protocol gap.
+- **Peaceful** idle, walk and run are hand-keyed (the Space Station 3D Deluxe clips). Phase 1's look was tuned against the Mixamo ones.
+- **`HumanoidTurnLean`** banks and pitches the skeleton after animation, only while the Animator is enabled: on a procedural body it does nothing. Its arithmetic is the plain `TurnLeanModel`.
+- **Smaller changes:**
+  - The owner's locomotion blend eases at 12/s.
+  - The published gait follows real movement (`MovedShare`), which the procedural body already does by measuring its root.
+  - Every interaction snaps the body to face its target.
+- **The server's hit zones** come from rays against the armature's colliders (`ZoneTargetResolver`), so whatever poses the bones on the server decides what a swing or a shot hits.
+
+42. **Merge develop first.** The entities map's conflict keeps both sides.
+43. **The throws are recaptured** from the twin's `ThrowItem`, and the release timing and release point are checked again.
+44. **Pickup and put-down use the game's reach.** The procedural body runs `HumanoidReachIk` over its own pose and drops its three captured reach clips.
+45. **The procedural body runs `TurnLeanModel`** after its own pose, dropping its own speed lean where the two overlap. `HumanoidTurnLean` stays as it is.
+46. **Peaceful keeps the accepted look.** After the merge the owner compares it with the hand-keyed walk and run and decides whether a retune pass is worth it.
+47. **The viewer's twin follows develop:** the 12/s blend ease, the throw's layer fade, the reach and the turn lean on, and the fall picked from the eased Speed.
+48. **The Animator keeps evaluating underneath** as the game's timing source (`Ragdoll`'s falls and get-ups, the IK controller), and the procedural animator overwrites the whole pose in `LateUpdate`. It runs after the Animator and the IK controller (overwriting its aim, twist and kick) and before the reach. Turning the Animator off is Phase 6.
+49. **Every peer runs it:** the owner, observers and the server, so hit zones follow the drawn body. First, check whether the dedicated server animates bones today.
+50. **A per-body toggle, replicated and server-set:** a console command, with a server setting for the default, off. The procedural animator is added to the body at runtime, not to `Human.prefab`. The flag lives on an existing NetworkBehaviour, since FishNet cannot add one at runtime.
+51. **A hit's direction:** a quantized hit yaw, relative to the body, goes on the flinch's replicated state, with a protocol bump.
+52. **Scope:** every state is integrated behind the toggle: locomotion, stances and aim, actions, reactions and floor states. Removing the Animator path state by state is Phase 6, after the owner's playtest.
+53. **Done when**, in a hosted session with an observer, a procedural body next to an Animator body:
+    - the timing contracts hold on the owner, the observer and the server: strike, release, contact and reload on the frame the game's tables give, and a fall's end and a get-up's control return within one frame of the Animator body's;
+    - the server's hit zones come from the procedural pose: shots and swings at set zones (head, chest, arms, legs) on a standing, walking and Downed body hit them;
+    - the observer's procedural body stays within a few cm of the owner's for the same snapshot, at rest and in each stance;
+    - the toggle flips on and off mid-round with no error, and movement, interactions, hands and the ragdoll work as with the Animator;
+    - the cost per body, on the server and on a client, is reported (not a gate);
+    - the owner judges it in a real round.
+54. **Build order:**
+    1. Catch up with develop (decisions 42, 43, 47), and set up the Peaceful side-by-side for the owner's look (decision 46).
+    2. The toggle, the bridge from the game's state to the procedural inputs on every peer, and locomotion, stances and aim in game.
+    3. Actions and reactions: swings, throws, interactions with the game's reach, shots and the reload, flinches with the hit yaw, and the turn lean.
+    4. Floor states: injured movement, Downed and the ragdoll.
+    5. The server and the hit zones. The owner looks in a real round.
+
+    Each group closes with its checks.
+55. **The toggle flips any time.** A body switched on joins its current state as a late joiner does: lying snaps to lying, a ragdoll shows as it is, a running action picks up at its time. A body switched off goes back to the Animator at once.
+
+**Catching up with develop (built 2026-11-29):**
+
+- **The merge** is `bb72977fc`. Before it, a local edit to `EngineeringBorg.prefab` that changed only line endings was put back to the branch's copy, since develop changes the same file (FishNet's PrefabId). The entities map's conflict kept both sides.
+- **The twin follows develop** (decision 47):
+  - **The game's body motion runs on it again:** `OfflineHumanoid` turns every behaviour off, so the viewer turns `HumanoidReachIk` back on. Pickups and put-downs then reach for the target with it, with the hand the procedural body uses, instead of playing their clips.
+  - **The turn lean only while standing:** `HumanoidTurnLean` runs only while the body stands. It checks `Ragdoll.Presentation`, which the twin lacks, and without that it would lean a crawling body.
+  - **The owner's blend:** the blend eases at 12/s, and the fall is picked from that eased Speed, as `Ragdoll` reads it.
+  - **Throws fade back gently:** a throw's Upper Body layer fades over the reach fade.
+- **The throws, recaptured** from `ThrowItem` (decision 43): 28 keys each (worst 1.8 cm). They hand back as the game does in Peaceful: the layer fades from `ThrowAnimation.PlaySeconds` (0.33 s) over 0.33 s and has gone as the arm reaches the side at frame 20. In a combat stance the game keeps the layer up and the throw leaves at its exit time instead, which the procedural body no longer copies.
+- **Timing:** every strike, release, contact and reload mark lands within one frame of the game's table, with the throws releasing at 267 ms.
+  - **The twin's reach:** the timing check now times the twin's reach by where its weight peaks. Both bodies arrive within 14 ms of contact. Before, the twin's column read stale times from the last clip.
+- **Release point** (where the hand lets go, relative to the feet along the throw; the game launches the item from 0.15, 1.60, 0.45 m, as in Phase 3):
+
+  | Stance | Twin, `ThrowItem` | Twin, Phase 3 (Mixamo) | Procedural |
+  |---|---|---|---|
+  | Peaceful | 0.35, 1.46, 0.28 (30 cm) | 16–17 cm | 0.37, 1.48, 0.11 (42 cm) |
+  | Melee | 0.54, 1.22, −0.10 (77 cm) | 56–74 cm | 0.54, 1.23, −0.09 (75–77 cm) |
+  | Rifle | 0.30, 1.45, −0.23 (71–72 cm) | 52–55 cm | 0.30, 1.46, −0.23 (71–72 cm) |
+
+  - **Why Peaceful differs:** in Melee and Rifle the procedural body matches the twin. In Peaceful it lets go 17 cm less far ahead: the throw rides on different hips, the twin's hand-keyed idle against the procedural Peaceful stance (decision 46).
+  - **How fast the hand moves:** `ThrowItem` whips the hand from behind the head (frame 7) to 0.27 m ahead (frame 8) at 11 m/s, about 38 cm in one 30 fps frame, so where a release lands is very sensitive to its frame.
+- **The game's new throw lets go further from where the item appears** (measured on the twin, not checked in a round): 30 cm in Peaceful, 71–77 cm in a combat stance. `ThrowRules.ReleasePoint` (0.15, 1.60, 0.45) predates the clip.
+- **Peaceful side by side** (decision 46; contact sheets of a walk and a run cycle from the side):
+  - **Walk:** the hand-keyed twin walks more upright, its arms close to its sides with a short swing. The procedural walk swings the arms wider and further forward, and lifts the knees more.
+  - **Run:** the twin strides longer with a more upright chest. The procedural body runs more compactly with its arms higher.
+  - **The owner kept the procedural Peaceful look** on 2026-11-29: no retune pass.
+- **Tests:** `ProceduralActionTests`' throw case checks the new hand-back. All twelve suites pass:
+  - the procedural ones: ragdoll 4, Downed 9, injury 9, actions 29, combat 26, rig 1, gait 36, two-bone 5, springs 12;
+  - `GetUpAnimationTests` 4;
+  - develop's `HandKeyedAnimationTests` 4 and `TurnLeanModelTests` 4.
+- **Not covered yet:** the procedural body still plays its own captured pickups and put-downs and has no turn lean. Both land in group 3 (decisions 44, 45).
+
 ### Later phases (planned, not grilled)
 
-- **Phase 5 — game integration:** read `BodyAnimationSnapshot`, send a hit's direction and an interaction's target point (decision 21; the game's own hand misses that point by 9–36 cm at contact, interaction findings), run on observers, a per-body toggle, then remove the Animator path state by state.
+- **Phase 6 — remove the Animator path state by state,** after the owner's playtest of Phase 5 (decision 52).
 
 ## Out of scope
 
-- Any change to `Human.prefab`, `HumanCharacterAnimator.controller` or a round's behaviour (Decision 3).
+- Any change to `Human.prefab`, `HumanCharacterAnimator.controller` or a round's behaviour (Decision 3), except behind Phase 5's default-off toggle and the hit yaw's protocol change (decisions 50, 51).
 - Ragdoll physics changes; the procedural animator hands off to and from the existing `Ragdoll`.
 - Facial animation and fingers beyond key-pose hand shapes.
 
 ## Open questions for the owner
 
-- Whether the server needs the procedural pose (hit detection on bone colliders) or only clients do. To check before Phase 5.
 - The swings' strike frames: at the strike mark the baton is out to the side or behind the head, nowhere near the target (melee findings, Phase 3). Either the procedural swing gets its own contact mark where the baton actually passes in front, still landing on the server's hit time, or the clips or `MeleeSwingAnimation`'s strike frames change in the game.
 - Throws from a combat stance go out to the side (throw findings, Phase 3): the clip rides on the fighting stance's turned hips, so in Melee the hand lets go 0.65 m to the right and only 0.11 m ahead, 56–74 cm from where the game launches the item, and the game's twist does not help because the body already faces the target. The procedural twist could measure from the hips' facing instead of the root's, so a throw goes at its target from any stance (a deviation from the twin), or the game's twist could change the same way. The owner deferred this on 2026-11-28.
 - The stagger's stumbling foot when both feet are down: decision 20 says "the hit side's". The procedural body steps with the foot on the side the push goes toward (a hit from the left pushes right, and the right foot steps), so the legs never cross; the foot on the side the hit came from would have to cross over. Which the owner meant (hit reaction findings, Phase 3).
 - The flinch's look: the game's flinch clips double the body forward whichever way the hit came, for up to 3.2 s in Peaceful, while the procedural flinch pushes the torso away from the hit for about a second (decision 20). The flinch sizes (5–24°, a stagger 30°) were set by eye against the twin and are for the owner's look.
-- The standing Peaceful idle: the twin's idle clip turns the hips 7.2° to the left of the procedural body's, which moves every upper-body action 3–8 cm in root space (throw, melee and interaction findings) and puts the right-handed locker reaches past the reach's 30 cm limit. Whether the procedural Peaceful stance should take the clip's turn.
+- The standing Peaceful idle: the twin's idle clip turns the hips 7.2° to the left of the procedural body's, which moves every upper-body action 3–8 cm in root space (throw, melee and interaction findings) and puts the right-handed locker reaches past the reach's 30 cm limit. Whether the procedural Peaceful stance should take the clip's turn. (Measured on the Mixamo idle; develop's hand-keyed idle now puts Peaceful throws 17 cm apart, and the Peaceful look comes up again with decision 46.)
 - The art index (`Documents/art-asset-index.*`) predates this import and about 125 other in-game assets since 2026-11-14, among them uncommitted UI icons. It was not regenerated here, so `HumanStancesDef.fbx` still shows as available for import.

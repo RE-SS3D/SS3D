@@ -55,6 +55,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private float _twinTimedMark;
         private float _twinActionStart = float.NegativeInfinity;
         private float _twinMarkCrossed = float.NegativeInfinity;
+        private bool _twinTimingReach;
+        private float _twinReachLastWeight;
+        private float _twinReachPeakAt;
         private float _largestFrame;
 
         private Coroutine _actionCapture;
@@ -157,11 +160,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         private void TimeTwinAction(int stateHash, float markNormalized, int layer = UpperBodyLayer)
         {
+            _twinTimingReach = false;
             _twinTimedState = stateHash;
             _twinTimedLayer = layer;
             _twinTimedMark = markNormalized;
             // The Animator advances a whole frame on the frame its trigger is consumed.
             _twinActionStart = Time.time - Time.deltaTime;
+            _twinMarkCrossed = float.NegativeInfinity;
+        }
+
+        /// <summary>Starts watching the twin's reach (<c>HumanoidReachIk</c>, which starts its clock this frame) for its hand's arrival.</summary>
+        private void TimeTwinReach()
+        {
+            _twinTimedState = 0;
+            _twinTimingReach = true;
+            _twinReachLastWeight = 0f;
+            _twinReachPeakAt = float.NegativeInfinity;
+            _twinActionStart = Time.time;
             _twinMarkCrossed = float.NegativeInfinity;
         }
 
@@ -181,6 +196,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void TrackTwinAction()
         {
             _largestFrame = Mathf.Max(_largestFrame, Time.deltaTime);
+            if (_twinTimingReach && _twinReach != null)
+            {
+                // The hand arrives where the reach's weight peaks: the frame nearest it, seen once the weight falls again.
+                float weight = _twinReach.Weight;
+                if (weight > _twinReachLastWeight)
+                {
+                    _twinReachPeakAt = Time.time;
+                }
+                else if (weight < _twinReachLastWeight && _twinReachLastWeight > 0.5f)
+                {
+                    _twinMarkCrossed = _twinReachPeakAt;
+                    _twinTimingReach = false;
+                }
+
+                _twinReachLastWeight = weight;
+                return;
+            }
+
             int layer = _twinTimedLayer;
             if (_twinTimedState == 0 || _twinAnimator == null || _twinAnimator.layerCount <= layer)
             {
@@ -565,10 +598,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             if (group == ActionGroup.Throws)
             {
-                foreach (ThrowAnimation.Clip clip in ThrowAnimation.Variants)
+                for (int variant = 0; variant < ThrowAnimation.Variants.Length; variant++)
                 {
+                    // The arm comes back as the game hands a throw back in Peaceful: the Upper Body layer fades from PlaySeconds over the
+                    // reach fade, ending as the arm reaches the side (develop's character controller port).
+                    ThrowAnimation.Clip clip = ThrowAnimation.Variants[variant];
+                    float handBack = Mathf.Min(ThrowAnimation.PlaySeconds(variant), clip.LengthSeconds);
                     yield return CaptureSpec.Plain(clip.StateName, clip.LengthSeconds, HumanoidAction.ReleaseMark, clip.ReleaseSeconds,
-                        ThrowAnimation.EntrySeconds, ThrowAnimation.ExitTime, ThrowAnimation.ExitSeconds);
+                        ThrowAnimation.EntrySeconds, handBack / clip.LengthSeconds, InteractionAnimation.LayerFadeOutSeconds);
                 }
 
                 yield break;

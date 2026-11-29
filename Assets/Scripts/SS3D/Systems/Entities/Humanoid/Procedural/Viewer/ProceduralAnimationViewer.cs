@@ -175,6 +175,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             _twin = OfflineHumanoid.Instantiate(_humanPrefab, transform, "Animator Human");
             _twinAnimator = _twin.GetComponent<Animator>();
+            SetUpTwinBodyMotion();
             foreach (AnimatorControllerParameter parameter in _twinAnimator.parameters)
             {
                 _twinParameters.Add(parameter.nameHash);
@@ -239,12 +240,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
             }
 
+            EaseTwinLocomotion(dt);
             PlaceBodies();
             UpdateAimMarkers();
             DriveProcedural();
             DriveTwin(dt);
-            // The Animator's Speed as published this frame: what the game's Ragdoll reads when the next frame goes Downed.
-            _publishedGaitSpeed = _driver.TargetMovement.magnitude;
+            DriveTwinTurnLean();
+            // The Animator's Speed as published this frame (eased, as the orchestrator sets it): what the game's Ragdoll reads
+            // when the next frame goes Downed.
+            _publishedGaitSpeed = _easedSpeed;
             UpdateCamera();
 
             if (_stepFrame)
@@ -257,6 +261,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void Restart()
         {
             ResetDowned();
+            _easedGait = Vector2.zero;
+            _easedSpeed = 0f;
             _activeProgram = _program;
             _driver.Position = new Vector3(0f, 0f, 2f);
             _driver.Yaw = 0f;
@@ -525,8 +531,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             TickTwinSwingTempo();
-            Vector2 gait = _driver.LocalGait;
-            float speed = _driver.TargetMovement.magnitude;
+            Vector2 gait = _easedGait;
+            float speed = _easedSpeed;
             bool strafing = _driver.Strafing;
             if (_twinGait != Vector2.zero)
             {

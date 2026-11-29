@@ -199,8 +199,9 @@ namespace EditorTests
             HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionsPath);
             Assert.IsNotNull(library, $"No action library at {ActionsPath}.");
 
-            foreach (ThrowAnimation.Clip clip in ThrowAnimation.Variants)
+            for (int variant = 0; variant < ThrowAnimation.Variants.Length; variant++)
             {
+                ThrowAnimation.Clip clip = ThrowAnimation.Variants[variant];
                 Assert.IsTrue(library.TryGet(clip.StateName, out HumanoidAction action), $"No '{clip.StateName}' captured (viewer: Capture the throws from the twin).");
                 Assert.AreEqual(ActionBodyPart.UpperBody, action.Part);
                 Assert.That(action.Length, Is.EqualTo(clip.LengthSeconds).Within(1e-4f));
@@ -208,8 +209,9 @@ namespace EditorTests
                 Assert.IsTrue(action.TryGetMark(HumanoidAction.ReleaseMark, out float release), $"{clip.StateName} has no release mark.");
                 Assert.That(release, Is.EqualTo(clip.ReleaseSeconds).Within(1e-4f));
                 Assert.That(action.BlendInSeconds, Is.EqualTo(ThrowAnimation.EntrySeconds).Within(1e-4f));
-                Assert.That(action.BlendOutStart, Is.EqualTo(ThrowAnimation.ExitTime * clip.LengthSeconds).Within(1e-3f), "Not the controller's exit time.");
-                Assert.That(action.BlendOutSeconds, Is.EqualTo(ThrowAnimation.ExitSeconds).Within(1e-4f));
+                // The game hands a throw back in Peaceful by fading the Upper Body layer from PlaySeconds over the reach fade.
+                Assert.That(action.BlendOutStart, Is.EqualTo(ThrowAnimation.PlaySeconds(variant)).Within(1e-3f), "Not the game's hand-back.");
+                Assert.That(action.BlendOutSeconds, Is.EqualTo(InteractionAnimation.LayerFadeOutSeconds).Within(1e-4f));
 
                 float[] times = action.KeyTimes();
                 Assert.That(times.Length, Is.GreaterThan(3));
