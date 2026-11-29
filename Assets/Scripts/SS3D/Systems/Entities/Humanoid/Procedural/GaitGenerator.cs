@@ -223,6 +223,45 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return rootPosition + (Quaternion.Euler(0f, rootYaw, 0f) * offset);
         }
 
+        /// <summary>
+        /// Plants each foot where it is (a get-up hands the body back with its feet where the clip left them), on the floor under
+        /// it (or at <paramref name="floorHeight"/>), standing still. The settle steps then bring them to their rest spots.
+        /// </summary>
+        public void PlantAt(Vector3 left, float leftYaw, Vector3 right, float rightYaw, float floorHeight, GroundProbe probe)
+        {
+            Phase = 0f;
+            IsMoving = false;
+            PlantFoot(Left, left, leftYaw, floorHeight, probe);
+            PlantFoot(Right, right, rightYaw, floorHeight, probe);
+        }
+
+        private void PlantFoot(FootState foot, Vector3 point, float yaw, float floorHeight, GroundProbe probe)
+        {
+            Vector3 normal = Vector3.up;
+            if (probe != null && probe(point, out Vector3 ground, out Vector3 groundNormal))
+            {
+                point = ground;
+                normal = groundNormal;
+            }
+            else
+            {
+                point.y = floorHeight;
+            }
+
+            foot.IsSwinging = false;
+            foot.PlantPoint = point;
+            foot.PlantYaw = yaw;
+            foot.PlantNormal = normal;
+            foot.PlantedTime = 0f;
+            foot.Point = point;
+            foot.Yaw = yaw;
+            foot.Normal = normal;
+            foot.Lift = 0f;
+            foot.TargetPoint = point;
+            foot.TargetYaw = yaw;
+            foot.TargetNormal = normal;
+        }
+
         /// <summary>Plants both feet at their rest spots around the root.</summary>
         public void Reset(Vector3 rootPosition, float rootYaw, GroundProbe probe)
         {

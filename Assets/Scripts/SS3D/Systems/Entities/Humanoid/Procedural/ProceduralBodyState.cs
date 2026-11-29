@@ -36,6 +36,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float InjuredArmRight;
         /// <summary>Changes for every injured wave (the game's Emote trigger while limping): each change plays it once.</summary>
         public int WaveSequence;
+        /// <summary>
+        /// How fast the body is going in gait units, as the Animator's Speed (walk 0.3, run 1): it picks the fall into Downed,
+        /// as <see cref="DownedAnimation.FallFor"/> does in the game.
+        /// </summary>
+        public float GaitSpeed;
 
         /// <summary>The worse arm's damage fraction.</summary>
         public readonly float InjuredArm => Mathf.Max(InjuredArmLeft, InjuredArmRight);

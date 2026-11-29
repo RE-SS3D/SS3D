@@ -70,6 +70,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [SerializeField] private string[] _boneNames = Array.Empty<string>();
         [SerializeField] private List<ActionMark> _marks = new();
         [SerializeField] private List<ActionKey> _keys = new();
+        [Tooltip("How far the root has travelled since the start, in the root's starting frame, sampled evenly over the action (a fall's root motion). Empty: the action stays where it is.")]
+        [SerializeField] private Vector3[] _rootPath = Array.Empty<Vector3>();
 
         [NonSerialized] private HumanoidKeyPose[] _keyPoses;
 
@@ -113,6 +115,45 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public IReadOnlyList<ActionMark> Marks => _marks;
 
         public IReadOnlyList<ActionKey> Keys => _keys;
+
+        /// <summary>The action moves the root (a fall's travel, from the clip's root motion).</summary>
+        public bool HasRootPath => _rootPath != null && _rootPath.Length > 1;
+
+        /// <summary>The root's travel samples, evenly spread from the start to <see cref="Length"/>.</summary>
+        public IReadOnlyList<Vector3> RootPath => _rootPath ?? Array.Empty<Vector3>();
+
+        /// <summary>Gives the action a root path: the root's travel since the start, in its starting frame, sampled evenly from 0 to the length.</summary>
+        public void SetRootPath(IReadOnlyList<Vector3> path)
+        {
+            _rootPath = path == null ? Array.Empty<Vector3>() : new List<Vector3>(path).ToArray();
+        }
+
+        /// <summary>
+        /// How far the root has travelled <paramref name="time"/> seconds in, in its starting frame (zero without a root path,
+        /// the whole travel past the end): linear between the samples.
+        /// </summary>
+        public Vector3 RootTravelAt(float time)
+        {
+            return RootTravelAt(_rootPath, _length, time);
+        }
+
+        /// <summary><see cref="RootTravelAt(float)"/> over any evenly spread path from 0 to <paramref name="length"/>.</summary>
+        public static Vector3 RootTravelAt(IReadOnlyList<Vector3> path, float length, float time)
+        {
+            if (path == null || path.Count == 0)
+            {
+                return Vector3.zero;
+            }
+
+            if (path.Count == 1 || length <= 0f || time <= 0f)
+            {
+                return path[0];
+            }
+
+            float at = Mathf.Clamp01(time / length) * (path.Count - 1);
+            int index = Mathf.Min(Mathf.FloorToInt(at), path.Count - 2);
+            return Vector3.Lerp(path[index], path[index + 1], at - index);
+        }
 
         /// <summary>The time of the mark named <paramref name="markName"/>, when the action has it.</summary>
         public bool TryGetMark(string markName, out float time)

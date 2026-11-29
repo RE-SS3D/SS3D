@@ -51,6 +51,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Health's movement multiplier (an injured leg, shock): scales the world speed, not the gait units.</summary>
         [NonSerialized] public float SpeedMultiplier = 1f;
 
+        /// <summary>The controller is off (a Downed body falling, blending, rolling or getting up): no movement, no turning.</summary>
+        [NonSerialized] public bool Frozen;
+
         private float _programTime;
         private int _waypoint;
         private float _turnTarget;
@@ -101,6 +104,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         public void Tick(ViewerProgram program, Vector2 manualInput, bool run, bool manualStrafe, float manualFacingYaw, float? combatFacingYaw, float dt)
         {
+            if (Frozen)
+            {
+                TargetMovement = Vector3.zero;
+                Velocity = Vector3.zero;
+                LocalGait = Vector2.zero;
+                Turn = 0f;
+                HasMovementInput = false;
+                return;
+            }
+
             _programTime += dt;
             Vector2 input = Vector2.zero;
             bool strafe = false;

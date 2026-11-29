@@ -296,6 +296,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("How fast the hurting overlay's weight moves, per second (the orchestrator's Additive layer lerp).")]
         public float HurtingOverlayRate = 8f;
 
+        [Header("Downed")]
+        [Tooltip("The game's crawl speed, m/s: its walk speed times DownedCrawlSpeedMultiplier (5 x 0.3 x 0.25), which the "
+            + "controller's Crawl tree is calibrated to. The crawl loop is captured at it; its clock runs a second per this many metres.")]
+        public float CrawlSpeed = 0.375f;
+        [Tooltip("Turning on the floor counts as crawling the arc at this radius, metres (it advances the crawl's clock and shows the crawl).")]
+        public float CrawlTurnRadius = 0.4f;
+        [Tooltip("Seconds the lying pose takes to go between still and crawling (the controller's Speed ramp).")]
+        public float CrawlBlendSeconds = 0.1f;
+        [Tooltip("How fast a lying body settles onto a change of floor (ramps, steps), per second.")]
+        public float FloorFollowRate = 10f;
+        [Tooltip("How far above the body the floor probes under a lying body start, metres.")]
+        public float FloorProbeHeight = 0.6f;
+        [Tooltip("The most a lying body tilts to follow the floor, degrees (each way, along and across it).")]
+        public float MaxFloorTilt = 30f;
+        [Tooltip("Prone aim: how far the gun arm reaches toward the aim, as a share of its length.")]
+        public float ProneAimReach = 0.92f;
+        [Tooltip("Prone aim: the gun hand stays at least this far above the floor, metres.")]
+        public float ProneAimClearance = 0.1f;
+        [Tooltip("Prone aim: how much of the way the head turns to look at the aim, and the most it turns, degrees.")]
+        [Range(0f, 1f)]
+        public float ProneHeadLookWeight = 0.8f;
+        public float ProneHeadMaxTurn = 70f;
+
         [Header("Standing")]
         [Tooltip("Breaths per second; the chest lifts and the shoulders rise a little on each.")]
         public float BreathRate = 0.22f;

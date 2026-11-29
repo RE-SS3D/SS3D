@@ -213,8 +213,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             else if (_combat.ActionSequence != _actionSequence)
             {
                 _actionSequence = _combat.ActionSequence;
-                // A staggered body has no hands (the game's capabilities): nothing starts until the stagger ends.
-                if (!_combat.Staggered)
+                // A staggered body has no hands (the game's capabilities): nothing starts until the stagger ends. On the floor the
+                // controller's Full Body Override covers whatever the upper body would play, so nothing starts there either.
+                if (!_combat.Staggered && _floorPhase == ProceduralFloorPhase.None)
                 {
                     StartAction();
                 }
@@ -336,9 +337,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Starts <paramref name="source"/> (mirrored for the left side) as a <paramref name="kind"/> action.</summary>
         private void BeginAction(HumanoidAction source, bool mirrored, ProceduralAction kind)
         {
-            if (source == null || source.Keys.Count == 0 || source.Part == ActionBodyPart.Loop)
+            if (source == null || source.Keys.Count == 0 || source.Part == ActionBodyPart.Loop || _floorPhase != ProceduralFloorPhase.None)
             {
-                // The loops are held by the state, not started.
+                // The loops are held by the state, not started; a body on the floor starts nothing.
                 return;
             }
 

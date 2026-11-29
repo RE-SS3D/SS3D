@@ -40,7 +40,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// <remarks>
     /// Keys: H debug panel; 1–8 programs (Manual, Walk course, Run course, Strafe box, Start/stop, Turn in place,
     /// Circle, Aim sweep); C stance; V aim mode; Q swing (Melee), T throw, E pick up, X fire (held, at the gun's rate), Z reload
-    /// (Rifle), J flinch, K stagger; WASD move (Manual), Shift run, Tab strafe; Space pause, period steps a paused frame, [ and ] time scale; G debug
+    /// (Rifle), J flinch, K stagger, N go down or stand up; WASD move (Manual, crawls while Downed), Shift run, Tab strafe; Space pause, period steps a paused frame, [ and ] time scale; G debug
     /// lines; F focus (both, procedural, twin); R restart; right mouse orbits, wheel zooms.
     /// </remarks>
     [DefaultExecutionOrder(100)]
@@ -180,6 +180,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _twinParameters.Add(parameter.nameHash);
             }
 
+            SetUpTwinFloor();
+
             // Close-ups (item positioning) would cull the hands: their skinned meshes keep T-pose bounds, out at
             // shoulder height. Viewer copies only; the prefab is untouched (entities map, Pitfalls).
             foreach (SkinnedMeshRenderer skin in GetComponentsInChildren<SkinnedMeshRenderer>(true))
@@ -220,9 +222,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             UpdateAim(dt);
             if (dt > 0f)
             {
-                // A staggered body cannot run (the game's capabilities); injuries slow it (health's movement multiplier).
-                _driver.SpeedMultiplier = InjurySpeedMultiplier;
-                _driver.Tick(_program, ReadManualInput(), (_run || IsShiftHeld()) && !Staggered, _manualStrafe, _manualStrafeYaw, CombatFacingYaw(), dt);
+                ApplyFloorRootMotion();
+                // A staggered or Downed body cannot run (the game's capabilities); injuries slow it and Downed crawls (health's
+                // movement multiplier); the controller is off while the body falls, blends, rolls or gets up; a prone aim holds still.
+                _driver.SpeedMultiplier = MovementMultiplier;
+                _driver.Frozen = !_proceduralAnimator.BodyCanMove;
+                Vector2 input = ProneAiming ? Vector2.zero : ReadManualInput();
+                _driver.Tick(ProneAiming ? ViewerProgram.Manual : _program, input, (_run || IsShiftHeld()) && !Staggered && !_downed, _manualStrafe,
+                    _manualStrafeYaw, CombatFacingYaw(), dt);
                 SnapToGround();
             }
 
@@ -230,6 +237,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             UpdateAimMarkers();
             DriveProcedural();
             DriveTwin(dt);
+            // The Animator's Speed as published this frame: what the game's Ragdoll reads when the next frame goes Downed.
+            _publishedGaitSpeed = _driver.TargetMovement.magnitude;
             UpdateCamera();
 
             if (_stepFrame)
@@ -241,6 +250,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private void Restart()
         {
+            ResetDowned();
             _activeProgram = _program;
             _driver.Position = new Vector3(0f, 0f, 2f);
             _driver.Yaw = 0f;
@@ -255,7 +265,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Quaternion rotation = Quaternion.Euler(0f, _driver.Yaw, 0f);
             _procedural.transform.SetPositionAndRotation(LaneOffset(ProceduralLaneX) + _driver.Position, rotation);
             _twin.SetActive(_showTwin);
-            _twin.transform.SetPositionAndRotation(LaneOffset(TwinLaneX) + _driver.Position, rotation);
+            // The twin's root keeps its own offset while a Downed sequence moves it differently from the procedural body's.
+            _twin.transform.SetPositionAndRotation(LaneOffset(TwinLaneX) + _driver.Position + _twinRootOffset,
+                Quaternion.Euler(0f, _driver.Yaw + _twinYawOffset, 0f));
         }
 
         /// <summary>Puts the root on the floor under it, as the CharacterController's step offset does.</summary>
@@ -493,6 +505,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
+            // The game's Ragdoll runs first; while it holds the pose (a bone blend, a get-up) the drivers are off.
+            if (!TickTwinFloor())
+            {
+                return;
+            }
+
             TickTwinSwingTempo();
             Vector2 gait = _driver.LocalGait;
             float speed = _driver.TargetMovement.magnitude;
@@ -519,6 +537,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             SetTwinFloat(Animations.Humanoid.LocoRate, 1f);
             SetTwinInt(Animations.Humanoid.ArmHold, combat && Weapon != null ? (int)ArmHoldPose.Weapon : (int)ArmHoldPose.Default);
             SetTwinBool(Animations.Humanoid.MirrorUpperBody, _weaponInLeftHand);
+            // As AnimationOrchestrator.ApplyLocomotion and ApplyFullBodyOverride: Downed crawls on Full Body Override.
+            SetTwinBool(Animations.Humanoid.IsCrawling, _downed);
+            if (_twinAnimator.layerCount > FullBodyOverrideLayer)
+            {
+                _twinAnimator.SetLayerWeight(FullBodyOverrideLayer, _downed ? 1f : 0f);
+            }
+
             DriveTwinInteractions();
             DriveTwinInjuries();
             DriveTwinHits(dt);
@@ -653,6 +678,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (keyboard.kKey.wasPressedThisFrame)
             {
                 Stagger();
+            }
+
+            if (keyboard.nKey.wasPressedThisFrame)
+            {
+                if (_downed)
+                {
+                    StandUp();
+                }
+                else
+                {
+                    GoDown();
+                }
             }
 
             if (keyboard.tabKey.wasPressedThisFrame)

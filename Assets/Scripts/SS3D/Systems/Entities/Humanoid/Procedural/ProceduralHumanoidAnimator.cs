@@ -153,6 +153,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             TrackRoot(dt);
+            UpdateFloor(dt);
             UpdateStance(dt);
             UpdateInjuries(dt);
             UpdateReactions();
@@ -192,6 +193,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             LookAtAim();
             ApplyRecoil(dt);
             ApplyReactions(dt);
+            ApplyFloorPose(dt);
             RecordFinalPose();
 
             if (_debugDraw)

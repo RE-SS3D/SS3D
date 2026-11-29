@@ -84,7 +84,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             _proceduralAnimator.BodyState = new ProceduralBodyState
             {
-                Presentation = ProceduralPresentation.Standing,
+                Presentation = _downed ? ProceduralPresentation.Downed : ProceduralPresentation.Standing,
+                GaitSpeed = _publishedGaitSpeed,
                 LimpSide = Limp,
                 InjuredLeg = InjuredLeg,
                 InjuredArmLeft = _armLeft,
@@ -107,6 +108,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private void DrawFloor()
         {
+            DrawDowned();
             GUILayout.Label("Injuries", SmallLabel());
             _legLeft = InjurySlider("Left leg", _legLeft);
             _legRight = InjurySlider("Right leg", _legRight);
