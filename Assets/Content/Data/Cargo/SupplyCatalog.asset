@@ -35,7 +35,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
     _crateStyle: 5
-    _crateSize: 0
     _secure: 0
   - _id: medical-trauma
     _category: Medical
@@ -54,7 +53,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
     _crateStyle: 5
-    _crateSize: 0
     _secure: 0
   - _id: medical-defib
     _category: Medical
@@ -68,7 +66,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 1a9f9df755637c3478bf4649e7ab04fd, type: 2}
     - {fileID: 11400000, guid: 1a9f9df755637c3478bf4649e7ab04fd, type: 2}
     _crateStyle: 5
-    _crateSize: 0
     _secure: 0
   - _id: engineering-tools
     _category: Engineering
@@ -88,7 +85,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
     - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
     _crateStyle: 1
-    _crateSize: 0
     _secure: 0
   - _id: engineering-materials
     _category: Engineering
@@ -108,7 +104,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 3f647cba5228eee4c96dcb4d68c089af, type: 2}
     - {fileID: 11400000, guid: 3f647cba5228eee4c96dcb4d68c089af, type: 2}
     _crateStyle: 13
-    _crateSize: 0
     _secure: 0
   - _id: engineering-hazard
     _category: Engineering
@@ -127,7 +122,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
     - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
     _crateStyle: 9
-    _crateSize: 0
     _secure: 0
   - _id: security-armor
     _category: Security
@@ -144,7 +138,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 1d46e679073c04069896f66c8d13dd94, type: 2}
     - {fileID: 11400000, guid: 1d46e679073c04069896f66c8d13dd94, type: 2}
     _crateStyle: 11
-    _crateSize: 0
     _secure: 0
   - _id: security-sidearms
     _category: Security
@@ -156,7 +149,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
     - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
     _crateStyle: 12
-    _crateSize: 0
     _secure: 0
   - _id: security-tasers
     _category: Security
@@ -168,7 +160,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
     - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
     _crateStyle: 12
-    _crateSize: 0
     _secure: 0
   - _id: supplies-oxygen
     _category: Supplies
@@ -185,7 +176,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
     - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
     _crateStyle: 6
-    _crateSize: 0
     _secure: 0
   - _id: supplies-lighting
     _category: Supplies
@@ -206,7 +196,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
     - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
     _crateStyle: 2
-    _crateSize: 0
     _secure: 0
   - _id: supplies-snacks
     _category: Supplies
@@ -227,5 +216,4 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
     - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
     _crateStyle: 3
-    _crateSize: 0
     _secure: 0

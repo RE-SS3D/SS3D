@@ -38,12 +38,8 @@ namespace SS3D.UI.MachineInterface
         private SupplyCatalog _catalog;
 
         [SerializeField]
-        [Tooltip("The crate item an order ships in (SupplyCrate, the small model).")]
+        [Tooltip("The crate item an order ships in (SupplyCrate).")]
         private ObjectAssetReference _crate;
-
-        [SerializeField]
-        [Tooltip("The large crate, for a pack that ships large. Empty: everything ships in the small one.")]
-        private ObjectAssetReference _largeCrate;
 
         private BasicPowerConsumer _powerConsumer;
         private int _refusalSequence;
@@ -202,10 +198,7 @@ namespace SS3D.UI.MachineInterface
         private bool ServerDeliver(CargoOrder order)
         {
             SupplyPack pack = _catalog != null ? _catalog.At(_catalog.IndexOf(order.PackId)) : null;
-            ObjectAssetReference crateItem = pack != null && pack.ShipsLarge && _largeCrate != null && !string.IsNullOrEmpty(_largeCrate.Id)
-                ? _largeCrate
-                : _crate;
-            if (pack == null || crateItem == null || string.IsNullOrEmpty(crateItem.Id) || !SubSystems.TryGet(out ItemSubSystem items))
+            if (pack == null || _crate == null || string.IsNullOrEmpty(_crate.Id) || !SubSystems.TryGet(out ItemSubSystem items))
             {
                 Debug.LogWarning($"Cargo order #{order.Id}: no pack or crate to ship it in", this);
                 return false;
@@ -214,7 +207,7 @@ namespace SS3D.UI.MachineInterface
             CargoPad pad = CargoPad.Nearest(transform.position);
             Vector3 point = pad != null ? pad.DropPoint : transform.position + (transform.forward * 1f);
             float yaw = pad != null ? pad.transform.eulerAngles.y : transform.eulerAngles.y;
-            Item crate = items.SpawnItemAtRest(crateItem.Id, point, yaw);
+            Item crate = items.SpawnItemAtRest(_crate.Id, point, yaw);
             if (crate == null)
             {
                 return false;

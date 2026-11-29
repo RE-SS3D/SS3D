@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Coimbra;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -9,21 +8,19 @@ namespace SS3D.Systems.Cargo
 {
     /// <summary>
     /// What an open <see cref="SupplyCrate"/> shows inside it: scaled-down copies of up to <see cref="MaxItems"/>
-    /// different items from its storage, lying on a bed of packing just under the rim. Visual only: the copies are
-    /// bare meshes with no colliders or behaviours, and the real items stay hidden in the storage.
+    /// different items from its storage, lying side by side on the crate's floor. Visual only: the copies are bare
+    /// meshes with no colliders or behaviours, and the real items stay hidden in the storage.
     /// </summary>
     public static class SupplyCrateContentsPreview
     {
         /// <summary>At most this many different items show.</summary>
         public const int MaxItems = 3;
 
-        private static Mesh _cubeMesh;
-
         /// <summary>
         /// Builds the preview under <paramref name="crate"/> for a body whose mesh bounds are <paramref name="body"/>
-        /// (crate space). Returns its root, whose first child is the packing and the rest are the items.
+        /// (in <paramref name="crate"/>'s space). Returns its root, one child per item.
         /// </summary>
-        public static Transform Build(Transform crate, Bounds body, AttachedContainer storage, Material packing)
+        public static Transform Build(Transform crate, Bounds body, AttachedContainer storage)
         {
             List<Item> shown = new();
             HashSet<string> names = new();
@@ -39,19 +36,16 @@ namespace SS3D.Systems.Cargo
                 }
             }
 
+            // Eiko's crates have walls about 9 cm thick (13 cm front and back with the trim) and a floor 9 cm up.
             Vector3 inner = new(Mathf.Max(0.1f, body.extents.x - 0.09f), 0f, Mathf.Max(0.1f, body.extents.z - 0.13f));
-            float bedTop = body.max.y - 0.2f;
-            float bedHeight = bedTop - body.min.y - 0.09f;
+            float floor = body.min.y + 0.09f;
 
             Transform preview = new GameObject("ContentsPreview").transform;
             preview.gameObject.layer = crate.gameObject.layer;
             preview.SetParent(crate, false);
-            Transform bed = AddPart(preview, "Packing", CubeMesh(), new[] { packing });
-            bed.localPosition = new Vector3(body.center.x, bedTop - (bedHeight / 2f), body.center.z);
-            bed.localScale = new Vector3(inner.x * 2f, bedHeight, inner.z * 2f);
 
             float cell = (inner.x * 2f) / Mathf.Max(1, shown.Count);
-            float fit = Mathf.Min(cell * 0.85f, inner.z * 1.7f, 0.34f);
+            float fit = Mathf.Min(cell * 0.9f, inner.z * 1.8f, 0.4f);
             for (int i = 0; i < shown.Count; i++)
             {
                 Transform copy = CopyVisual(shown[i], preview);
@@ -73,7 +67,7 @@ namespace SS3D.Systems.Cargo
                 copy.localRotation = turn;
                 copy.localScale = Vector3.one * scale;
                 Bounds placed = Transformed(bounds, Matrix4x4.TRS(Vector3.zero, turn, Vector3.one * scale));
-                Vector3 slot = new(body.center.x - inner.x + (cell * (i + 0.5f)), bedTop, body.center.z + ((i % 2 == 0 ? 1f : -1f) * 0.04f));
+                Vector3 slot = new(body.center.x - inner.x + (cell * (i + 0.5f)), floor, body.center.z + ((i % 2 == 0 ? 1f : -1f) * 0.04f));
                 copy.localPosition = slot - new Vector3(placed.center.x, placed.min.y, placed.center.z);
             }
 
@@ -81,7 +75,7 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>The number of items a preview built by <see cref="Build"/> shows.</summary>
-        public static int ItemCount(Transform preview) => preview != null ? preview.childCount - 1 : 0;
+        public static int ItemCount(Transform preview) => preview != null ? preview.childCount : 0;
 
         /// <summary>A copy of the item's meshes (static or skinned) under one transform, in the item's own space.</summary>
         private static Transform CopyVisual(Item item, Transform parent)
@@ -165,18 +159,6 @@ namespace SS3D.Systems.Cargo
             }
 
             return result;
-        }
-
-        private static Mesh CubeMesh()
-        {
-            if (_cubeMesh == null)
-            {
-                GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                _cubeMesh = cube.GetComponent<MeshFilter>().sharedMesh;
-                cube.Dispose(true);
-            }
-
-            return _cubeMesh;
         }
     }
 }

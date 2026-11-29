@@ -50,7 +50,8 @@ namespace SS3D.Systems.Cargo
         private AttachedContainer _storage;
 
         [SerializeField]
-        [Tooltip("Draws the crate body (the root's mesh).")]
+        [Tooltip("Draws the crate body, on a child pivoted at its base so it can squash and stretch. The lid and the "
+            + "contents preview ride on it.")]
         private MeshFilter _body;
 
         [SerializeField]
@@ -81,10 +82,6 @@ namespace SS3D.Systems.Cargo
 
         [SerializeField]
         private Material _redDark;
-
-        [SerializeField]
-        [Tooltip("The packing the previewed items rest on.")]
-        private Material _packing;
 
         [SyncVar(OnChange = nameof(OnOpenChanged))]
         private bool _open;
@@ -505,8 +502,8 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// Opening: the lid braces, stretches up as it is pulled, pops free and vanishes. Closing: it drops back on
-        /// and squashes before settling.
+        /// Opening: the lid braces, stretches up as it is pulled, pops free and vanishes, and the crate squashes,
+        /// stretches after it and springs back. Closing: the lid drops back on and both squash before settling.
         /// </summary>
         private void ApplyLid(bool animate)
         {
@@ -517,6 +514,13 @@ namespace SS3D.Systems.Cargo
             }
 
             _lid.DOKill();
+            Transform body = _body != null ? _body.transform : null;
+            if (body != null)
+            {
+                body.DOKill();
+                body.localScale = Vector3.one;
+            }
+
             if (!animate)
             {
                 _lid.localPosition = _lidBase;
@@ -528,6 +532,7 @@ namespace SS3D.Systems.Cargo
 
             _lid.gameObject.SetActive(true);
             Sequence sequence = DOTween.Sequence().SetTarget(_lid).SetLink(gameObject);
+            Sequence crate = body != null ? DOTween.Sequence().SetTarget(body).SetLink(gameObject) : null;
             if (_open)
             {
                 _lid.localPosition = _lidBase;
@@ -537,6 +542,9 @@ namespace SS3D.Systems.Cargo
                 sequence.Append(_lid.DOScale(new Vector3(0.86f, 1.6f, 0.86f), 0.13f).SetEase(Ease.OutQuad));
                 sequence.Append(_lid.DOLocalMoveY(_lidBase.y + 0.3f, 0.16f).SetEase(Ease.OutQuad));
                 sequence.Join(_lid.DOScale(Vector3.zero, 0.16f).SetEase(Ease.InBack));
+                crate?.Append(body.DOScale(new Vector3(1.05f, 0.92f, 1.05f), 0.07f).SetEase(Ease.OutQuad));
+                crate?.Append(body.DOScale(new Vector3(0.96f, 1.07f, 0.96f), 0.13f).SetEase(Ease.OutQuad));
+                crate?.Append(body.DOScale(Vector3.one, 0.4f).SetEase(Ease.OutElastic));
                 sequence.OnComplete(() =>
                 {
                     _lid.gameObject.SetActive(false);
@@ -553,6 +561,9 @@ namespace SS3D.Systems.Cargo
             sequence.AppendCallback(RefreshPreview);
             sequence.Append(_lid.DOScale(new Vector3(1.2f, 0.6f, 1.2f), 0.06f).SetEase(Ease.OutQuad));
             sequence.Append(_lid.DOScale(Vector3.one, 0.3f).SetEase(Ease.OutElastic));
+            crate?.AppendInterval(0.16f);
+            crate?.Append(body.DOScale(new Vector3(1.1f, 0.85f, 1.1f), 0.06f).SetEase(Ease.OutQuad));
+            crate?.Append(body.DOScale(Vector3.one, 0.4f).SetEase(Ease.OutElastic));
         }
 
         /// <summary>Shows a few of the items inside an open crate (<see cref="SupplyCrateContentsPreview"/>).</summary>
@@ -567,7 +578,7 @@ namespace SS3D.Systems.Cargo
             _previewCount = _storage.ItemCount;
             if (_body != null && _body.sharedMesh != null && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
             {
-                _preview = SupplyCrateContentsPreview.Build(transform, _body.sharedMesh.bounds, _storage, _packing);
+                _preview = SupplyCrateContentsPreview.Build(_body.transform, _body.sharedMesh.bounds, _storage);
             }
         }
 

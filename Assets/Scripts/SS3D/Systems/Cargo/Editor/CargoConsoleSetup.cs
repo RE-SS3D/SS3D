@@ -47,7 +47,7 @@ namespace SS3D.Systems.Cargo.Editor
             "ElectricDeviceAdjacencyConnector", nameof(ConsumerPowerVisual), nameof(PlacedTileObject),
         };
 
-        public static ObjectAssetReference SetupAll(ObjectAssetReference crate, ObjectAssetReference largeCrate)
+        public static ObjectAssetReference SetupAll(ObjectAssetReference crate)
         {
             SupplyCatalog catalog = DB.LoadAssetAtPath<SupplyCatalog>(SupplyCatalogSetup.CatalogPath);
             if (catalog == null)
@@ -55,7 +55,7 @@ namespace SS3D.Systems.Cargo.Editor
                 throw new InvalidOperationException("Missing supply catalog " + SupplyCatalogSetup.CatalogPath + " (SupplyCatalogSetup)");
             }
 
-            if (crate == null || largeCrate == null)
+            if (crate == null)
             {
                 throw new InvalidOperationException("Build the supply crate first (SupplyCrateSetup)");
             }
@@ -124,7 +124,6 @@ namespace SS3D.Systems.Cargo.Editor
                 SerializedObject controllerSo = new(controller);
                 controllerSo.FindProperty("_catalog").objectReferenceValue = catalog;
                 controllerSo.FindProperty("_crate").objectReferenceValue = crate;
-                controllerSo.FindProperty("_largeCrate").objectReferenceValue = largeCrate;
                 controllerSo.ApplyModifiedPropertiesWithoutUndo();
 
                 ImportedItemPrefab.WireExamine(root, "furniture.machines.supply.cargo_ordering_console", ExaminePath,

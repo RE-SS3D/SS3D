@@ -38,9 +38,9 @@ namespace SS3D.Systems.Cargo.Editor
         private static void RunAll()
         {
             SupplyCatalogSetup.SetupAll();
-            (ObjectAssetReference crate, ObjectAssetReference largeCrate) = SupplyCrateSetup.SetupAll();
+            ObjectAssetReference crate = SupplyCrateSetup.SetupAll();
             ObjectAssetReference pad = CargoPadSetup.SetupAll();
-            ObjectAssetReference console = CargoConsoleSetup.SetupAll(crate, largeCrate);
+            ObjectAssetReference console = CargoConsoleSetup.SetupAll(crate);
 
             // The palette scan loads tile assets through Resources, so the new ones must be imported first.
             DB.SaveAssets();
@@ -51,7 +51,6 @@ namespace SS3D.Systems.Cargo.Editor
             CargoRecipeKit.WriteItemConstants(new (string, string)[]
             {
                 (SupplyCrateSetup.Name, crate.Id),
-                (SupplyCrateSetup.LargeName, largeCrate.Id),
                 (CargoPadSetup.Name, pad.Id),
                 (CargoConsoleSetup.Name, console.Id),
             });

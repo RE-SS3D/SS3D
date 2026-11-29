@@ -10,7 +10,7 @@
 The first pass of [cargo.md](../../design/cargo.md) (§2–§5):
 - **Ordering:** a supply ordering console sells catalog packs against one shared station budget. Orders over the approval threshold wait for a Command ID at the console.
 - **Ledger:** every credit that moves is a ledger line, including the periodic stipend.
-- **Delivery:** approved orders arrive after a delay as a crate on the nearest cargo pad, in the style and size its pack names. The crate is a heavy item whose packing slip (order, orderer, manifest) shows on examine. Most lids come off by hand; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or one with the pack's access.
+- **Delivery:** approved orders arrive after a delay as a crate on the nearest cargo pad, in the style its pack names. The crate is a heavy item whose packing slip (order, orderer, manifest) shows on examine. Most lids come off by hand; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or one with the pack's access.
 
 Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the cargo shuttle and PDA chips are later passes.
 
@@ -29,19 +29,20 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
   - A pending order is announced on the Supply channel (`CommsSubSystem.SendDeviceRadio`).
 - `CargoConsoleSnapshot` / `Serializer` / `SnapshotMapper` / `ViewModel` and `Bindings/CargoConsoleBinder.cs`; `Templates/CargoConsoleInterface.uxml/.uss`: the panel, with Catalog, Orders and Ledger tabs.
 - `Assets/Scripts/SS3D/Systems/Cargo/SupplyCrate.cs`: the crate.
-  - A heavy `Item` with storage, gated by `IStorageAccessGate` until it's opened. Two prefabs, `SupplyCrate` (small) and `SupplyCrateLarge`; the console ships a pack in the large one when `SupplyPack.ShipsLarge` (more than six items, or set on the pack).
-  - Its look is a SyncVar style (`SupplyCrateStyle`, 14 of Eiko's crate models) and a `secure` flag that swaps in the lid with the lock topper. `SupplyCrateLook[]` on the prefab holds each style's meshes for that size.
+  - A heavy `Item` with storage, gated by `IStorageAccessGate` until it's opened. One prefab, the one-tile crate; the large models are exported but not built into a crate yet.
+  - Its look is a SyncVar style (`SupplyCrateStyle`, 14 of Eiko's crate models) and a `secure` flag that swaps in the lid with the lock topper. `SupplyCrateLook[]` on the prefab holds each style's meshes.
+  - The root keeps the collider and rigidbody; the body is drawn by a `Body` child pivoted at its base, with the lid and the contents preview under it, so the crate can squash and stretch.
   - Interactions: Open crate (by hand), Pry open (wooden crates only, crowbar, 1.5 s), Unlock / Lock (secure crates, an ID the lock accepts), Close crate. Closing leaves the lock as it was.
   - `ServerAcceptsId`: the orderer's crew record (captured by the console at order time, `CargoOrder.OrderedByRecord`), or `CheckAccess` against the pack's lock access. A secure crate with neither (placed from the map editor) takes any ID.
-  - Presentation, client only: the lid stretches up and vanishes when opened and drops back with a squash when closed (DOTween on the lid pivot, at its base); the topper's lights are red lit while locked and green lit once unlocked; an open crate shows scaled-down copies of up to three different items on a bed of packing.
+  - Presentation, client only: the lid stretches up and vanishes when opened, while the crate squashes, stretches after it and springs back; closing drops the lid back on and both squash before settling (DOTween on the `Body` and lid pivots). The topper's lights are red lit while locked and green lit once unlocked. An open crate shows scaled-down copies of up to three different items on its floor (`SupplyCrateContentsPreview`).
   - Packing slip and state on examine (`ExamineCargoKeys`).
 - `Assets/Scripts/SS3D/Systems/Cargo/SupplyCrateStyle.cs`: the styles and their rules (`AlwaysSecure` for Personal, Plasma, Security and Weapons, whose lids carry the lock; `NeedsCrowbar` for Wooden, which never takes a lock).
 - `Assets/Scripts/SS3D/Systems/Cargo/CargoPad.cs`: the delivery point. The console uses the nearest pad, else the tile in front of it.
-- Recipes: `Assets/Scripts/SS3D/Systems/Cargo/Editor/CargoContentPrefabRecipes.cs` (**SS3D → Cargo → Run Content Prefab Recipes**, batch `RunAllBatch`). It builds the catalog, crate, pad and console prefabs, and their item and map-editor registration. Crate art comes from `Tools/export_cargo.py` (Eiko's `crates.blend`, to go to SS3D-Art): every style's body, lid and secure lid in both sizes. The console is Eiko's retro Cargo Computer (`ClassicComputers.fbx`, exported from `ClassicComputers.blend` by `Tools/export_classic_computers.py`). Its screen plays `Art/Videos/Consoles/ConsoleSupply.webm` through [furniture](furniture.md)'s `MachineScreenVideo`.
+- Recipes: `Assets/Scripts/SS3D/Systems/Cargo/Editor/CargoContentPrefabRecipes.cs` (**SS3D → Cargo → Run Content Prefab Recipes**, batch `RunAllBatch`). It builds the catalog, crate, pad and console prefabs, and their item and map-editor registration. Crate art comes from `Tools/export_cargo.py` (Eiko's `crates.blend`, to go to SS3D-Art): every style's body, lid and secure lid in both sizes (only the small ones are used). The console is Eiko's retro Cargo Computer (`ClassicComputers.fbx`, exported from `ClassicComputers.blend` by `Tools/export_classic_computers.py`). Its screen plays `Art/Videos/Consoles/ConsoleSupply.webm` through [furniture](furniture.md)'s `MachineScreenVideo`.
 
 ## Extension points
 
-- **New packs or prices:** edit `SupplyCatalog.asset`. Every pack's contents must be real items (`SupplyCatalog.Validate`, checked in `CargoScenarios`). Each pack picks its crate style, size and whether it ships secure.
+- **New packs or prices:** edit `SupplyCatalog.asset`. Every pack's contents must be real items (`SupplyCatalog.Validate`, checked in `CargoScenarios`). Each pack picks its crate style and whether it ships secure.
 - **A new crate style:** add the model to the blend, the name to `STYLES` in `export_cargo.py` and to `SupplyCrateStyle`, then rerun the export and the recipes.
 - **A Quartermaster job:** set `SupplyCatalog.ApprovalAccess` to its access.
 - **The cargo shuttle:** move `CargoLedger.Shared` and the tick into a `CargoSubSystem`, and have the shuttle take approved orders instead of the pad (cargo.md §6).
@@ -61,7 +62,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
   - `CargoLedgerTests`: threshold, approval and denial, overspending, stipends, round reset, manifest text.
   - `CargoConsoleTests`: serializer round trip and caps, mapper.
 - PlayMode `CargoScenarios`:
-  - order → crate on the pad in its pack's style and size → manifest → opens by hand → shows its contents → closes;
+  - order → crate on the pad in its pack's style → manifest → opens by hand → shows its contents → closes;
   - a wooden crate refuses a bare hand and pries open with a crowbar;
   - a secure crate refuses no ID and a stranger's, unlocks for the orderer (green light), locks again, and unlocks for an ID with the department's access;
   - over threshold → refused without an ID → approved with a Command ID → delivered.

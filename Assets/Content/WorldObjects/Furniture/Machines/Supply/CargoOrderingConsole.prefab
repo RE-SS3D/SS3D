@@ -300,7 +300,6 @@ MonoBehaviour:
   _modelLabel: "NT-SUP \xB7 supply requisitions"
   _catalog: {fileID: 11400000, guid: dff2fc941aff89a45be370ebcbc325be, type: 2}
   _crate: {fileID: 11400000, guid: 6617c7b6de627ac4f889412b73534d3b, type: 2}
-  _largeCrate: {fileID: 11400000, guid: 97ad4a89e74503a4ea3950b7db4ef2b0, type: 2}
 --- !u!114 &8816825792599988171
 MonoBehaviour:
   m_ObjectHideFlags: 0

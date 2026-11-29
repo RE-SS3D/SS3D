@@ -2474,7 +2474,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 304566270041493504
-    m_Localized: It is <k=warn>sealed</k>. A crowbar would pry it open.
+    m_Localized: Its lid is <k=warn>nailed shut</k>. A crowbar would pry it off.
     m_Metadata:
       m_Items: []
   - m_Id: 304566270125379584
@@ -2486,24 +2486,32 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 304566270125379586
-    m_Localized: 'Packing slip: order #{0}, {1}.'
+    m_Localized: 'Packing slip: order #{0}, {1}, ordered by {2}.'
     m_Metadata:
       m_Items: []
   - m_Id: 304566270125379587
     m_Localized: 'Contents: {0}.'
     m_Metadata:
       m_Items: []
-  - m_Id: 304633517535629312
-    m_Localized: Large supply crate
+  - m_Id: 304642540070735872
+    m_Localized: It is closed. The lid comes off by hand.
     m_Metadata:
       m_Items: []
-  - m_Id: 304633517611126784
-    m_Localized: A crate of supplies from the off-station supplier, with a packing
-      slip saying what is inside and who ordered it. It is too heavy to lift, so
-      push or drag it where it is wanted. Most lids come off by hand. A wooden crate
-      is nailed shut and needs a crowbar, and a crate with a lock topper opens for
-      the orderer's ID or one from the right department. Once it is open, its contents
-      can be taken out or put back.
+  - m_Id: 304642540154621952
+    m_Localized: It is <k=danger>locked</k>. It opens for {0}'s ID.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304642540154621953
+    m_Localized: It is <k=danger>locked</k>. It opens for {0}'s ID or an ID with
+      {1} access.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304642540154621954
+    m_Localized: It is <k=danger>locked</k>. Any ID opens it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304642540154621955
+    m_Localized: Its lock is <k=good>open</k>. The lid comes off by hand.
     m_Metadata:
       m_Items: []
   references:

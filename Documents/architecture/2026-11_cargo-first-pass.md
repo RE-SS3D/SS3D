@@ -27,7 +27,7 @@ Exports, the cargo shuttle, PDA notifications and hand trucks are later passes (
   - a secure crate (the lock topper, or a Personal, Plasma, Security or Weapons lid) opens for the orderer's ID (tg's account-locked crates) or an ID with the pack's lock access (tg's `access`).
   
   Because the orderer can open their own secure crate, both weapons packs sit over the approval threshold, so a weapons crate always needs Command's approval first. The owner should confirm this against §5.
-- **D9 — The pack picks the crate's style and size**, as tg's `crate_type` does. 14 styles from Eiko's crates.blend, each small and large. Auto size ships more than six items in the large crate.
+- **D9 — The pack picks the crate's style**, as tg's `crate_type` does. 14 styles from Eiko's crates.blend. Every pack ships in the one-tile (small) model for now; the large models are exported for later.
 
 ## Key files
 
