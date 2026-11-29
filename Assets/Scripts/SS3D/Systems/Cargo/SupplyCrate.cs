@@ -65,6 +65,10 @@ namespace SS3D.Systems.Cargo
         private MeshRenderer _lidRenderer;
 
         [SerializeField]
+        [Tooltip("The packing chips inside the crate (Eiko's model), on the body; shown while it is open.")]
+        private MeshFilter _packing;
+
+        [SerializeField]
         [Tooltip("Every style's meshes for this crate's size.")]
         private SupplyCrateLook[] _looks = System.Array.Empty<SupplyCrateLook>();
 
@@ -149,6 +153,9 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>How many items the open crate shows inside it (client presentation).</summary>
         public int PreviewCount => SupplyCrateContentsPreview.ItemCount(_preview);
+
+        /// <summary>True while the packing chips show inside the open crate.</summary>
+        public bool PackingShown => _packing != null && _packing.gameObject.activeSelf;
 
         /// <summary>True when the lid is drawn: closed, or still mid-animation.</summary>
         public bool LidShown => _lid != null && _lid.gameObject.activeSelf;
@@ -566,10 +573,18 @@ namespace SS3D.Systems.Cargo
             crate?.Append(body.DOScale(Vector3.one, 0.4f).SetEase(Ease.OutElastic));
         }
 
-        /// <summary>Shows a few of the items inside an open crate (<see cref="SupplyCrateContentsPreview"/>).</summary>
+        /// <summary>
+        /// Shows the packing chips inside an open crate and a few of its items nestled in them
+        /// (<see cref="SupplyCrateContentsPreview"/>).
+        /// </summary>
         private void RefreshPreview()
         {
             ClearPreview();
+            if (_packing != null)
+            {
+                _packing.gameObject.SetActive(_open);
+            }
+
             if (!_open || _storage == null)
             {
                 return;
@@ -578,7 +593,12 @@ namespace SS3D.Systems.Cargo
             _previewCount = _storage.ItemCount;
             if (_body != null && _body.sharedMesh != null && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
             {
-                _preview = SupplyCrateContentsPreview.Build(_body.transform, _body.sharedMesh.bounds, _storage);
+                // Sunk a little into the chips, so the items look packed rather than set on top.
+                Bounds body = _body.sharedMesh.bounds;
+                float floor = _packing != null && _packing.sharedMesh != null
+                    ? _packing.sharedMesh.bounds.max.y - 0.03f
+                    : body.min.y + 0.09f;
+                _preview = SupplyCrateContentsPreview.Build(_body.transform, body, floor, _storage);
             }
         }
 

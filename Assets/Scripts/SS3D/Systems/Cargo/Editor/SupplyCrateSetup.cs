@@ -110,10 +110,26 @@ namespace SS3D.Systems.Cargo.Editor
                 lidRenderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                 lidRenderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
 
+                // Eiko's packing chips, modelled in place inside the crate; SupplyCrate shows them while it is open.
+                Mesh chips = Bake("PackingChips" + ModelSize, out _);
+                Transform packing = new GameObject("Packing").transform;
+                packing.SetParent(body, false);
+                MeshFilter packingFilter = packing.gameObject.AddComponent<MeshFilter>();
+                packingFilter.sharedMesh = chips;
+                MeshRenderer packingRenderer = packing.gameObject.AddComponent<MeshRenderer>();
+                packingRenderer.sharedMaterials = Fill(chips.subMeshCount, materials.Palette);
+                packingRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                packingRenderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                packingRenderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                packing.gameObject.SetActive(false);
+
                 AttachedContainer storage = BuildStorage(root);
                 ImportedItemPrefab.SetItem(root, reference, "Supply crate", Weight, grip, Vector3.zero, false, null);
                 ConfigureItem(root);
                 ConfigureCrate(root, storage, body.GetComponent<MeshFilter>(), lid, lidFilter, lidRenderer, looks, materials);
+                SerializedObject crateSo = new(root.GetComponent<SupplyCrate>());
+                crateSo.FindProperty("_packing").objectReferenceValue = packingFilter;
+                crateSo.ApplyModifiedPropertiesWithoutUndo();
 
                 if (!root.TryGetComponent(out AuthLogDeviceBehaviour log))
                 {

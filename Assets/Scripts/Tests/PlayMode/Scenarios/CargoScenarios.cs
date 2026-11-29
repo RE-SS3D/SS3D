@@ -103,6 +103,7 @@ namespace SS3D.Tests
                 if (Drawn)
                 {
                     yield return WaitFor(() => !crate.LidShown, "the lid pops off and vanishes", 2f);
+                    Assert.IsTrue(crate.PackingShown, "The open crate shows its packing chips");
                     Assert.Greater(crate.PreviewCount, 0, "The open crate shows some of its contents");
                     Assert.LessOrEqual(crate.PreviewCount, 3, "Only a few of them");
                 }
@@ -115,6 +116,7 @@ namespace SS3D.Tests
                 {
                     yield return WaitFor(() => crate.LidShown, "the lid is drawn again", 1f);
                     yield return WaitFor(() => crate.PreviewCount == 0, "the lid lands over the contents", 2f);
+                    Assert.IsFalse(crate.PackingShown, "and over the packing");
                 }
             }
             finally

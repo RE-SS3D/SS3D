@@ -13,6 +13,7 @@ every crate style in both sizes, each as a body, a lid and, for a crate that can
   never ID-locked and get none.
 - The topper keeps its "Emissive On" (green) and "Emissive Off" (red) slots: the lock lights. The Unity recipe
   gives them their own materials.
+- `PackingChips<Size>`: the packing chips an open crate shows, in place inside the crate.
 - Left out: "Body" and the X/Y/Z Wall room planes.
 
 Unity side: SS3D -> Cargo -> Run Content Prefab Recipes (SS3D.Systems.Cargo.Editor.CargoContentPrefabRecipes).
@@ -44,6 +45,7 @@ STYLES = {
 }
 NEVER_SECURE = {'Wooden'}
 TOPPERS = {'Large': 'Crate Lid Secure', 'Small': 'Crate Lid Small Secure'}
+PACKING = {'Large': 'Packing Chips', 'Small': 'Packing Chips Small'}
 
 
 def source_names(prefix, size):
@@ -135,6 +137,15 @@ for style, prefix in STYLES.items():
         for part in parts:
             bake(part, origin)
         exports += parts
+
+# The packing chips an open crate shows, modelled inside the plain crate of each size: baked with that crate's
+# origin, so they sit where they do in the file. Every style shares the same inside.
+for size, chips in PACKING.items():
+    body = bpy.data.objects[source_names('Crate', size)[0]]
+    low, high = bounds([body])
+    part = copy_object(bpy.data.objects[chips], f'PackingChips{size}')
+    bake(part, Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z)))
+    exports.append(part)
 
 for obj in originals:
     bpy.data.objects.remove(obj)

@@ -8,7 +8,7 @@ namespace SS3D.Systems.Cargo
 {
     /// <summary>
     /// What an open <see cref="SupplyCrate"/> shows inside it: scaled-down copies of up to <see cref="MaxItems"/>
-    /// different items from its storage, lying side by side on the crate's floor. Visual only: the copies are bare
+    /// different items from its storage, lying side by side in its packing chips. Visual only: the copies are bare
     /// meshes with no colliders or behaviours, and the real items stay hidden in the storage.
     /// </summary>
     public static class SupplyCrateContentsPreview
@@ -18,9 +18,10 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>
         /// Builds the preview under <paramref name="crate"/> for a body whose mesh bounds are <paramref name="body"/>
-        /// (in <paramref name="crate"/>'s space). Returns its root, one child per item.
+        /// (in <paramref name="crate"/>'s space), with the items' undersides at height <paramref name="floor"/>.
+        /// Returns its root, one child per item.
         /// </summary>
-        public static Transform Build(Transform crate, Bounds body, AttachedContainer storage)
+        public static Transform Build(Transform crate, Bounds body, float floor, AttachedContainer storage)
         {
             List<Item> shown = new();
             HashSet<string> names = new();
@@ -36,16 +37,15 @@ namespace SS3D.Systems.Cargo
                 }
             }
 
-            // Eiko's crates have walls about 9 cm thick (13 cm front and back with the trim) and a floor 9 cm up.
+            // Eiko's crates have walls about 9 cm thick (13 cm front and back with the trim).
             Vector3 inner = new(Mathf.Max(0.1f, body.extents.x - 0.09f), 0f, Mathf.Max(0.1f, body.extents.z - 0.13f));
-            float floor = body.min.y + 0.09f;
 
             Transform preview = new GameObject("ContentsPreview").transform;
             preview.gameObject.layer = crate.gameObject.layer;
             preview.SetParent(crate, false);
 
             float cell = (inner.x * 2f) / Mathf.Max(1, shown.Count);
-            float fit = Mathf.Min(cell * 0.9f, inner.z * 1.8f, 0.4f);
+            float fit = Mathf.Min(cell * 0.9f, inner.z * 1.8f, 0.3f);
             for (int i = 0; i < shown.Count; i++)
             {
                 Transform copy = CopyVisual(shown[i], preview);
