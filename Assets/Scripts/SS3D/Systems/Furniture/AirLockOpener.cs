@@ -177,6 +177,12 @@ namespace SS3D.Systems.Furniture
 
         private void Awake()
         {
+            // Every peer needs it, not only the server: the door light reads IsPowered on clients too.
+            if (_powerConsumer == null)
+            {
+                TryGetComponent(out _powerConsumer);
+            }
+
             if (_animator != null)
             {
                 _restingCullingMode = _animator.cullingMode;
@@ -253,9 +259,16 @@ namespace SS3D.Systems.Furniture
 
         /// <summary>
         /// Shared door-light presentation used by the animator state machine and access-denied blink.
+        /// A door with no power keeps its light dark: a crowbar pry still runs the Opening and Closing
+        /// states, but nothing powers the light (the power status is a SyncVar, so every peer agrees).
         /// </summary>
         public void SetDoorLightColor(Color color)
         {
+            if (!IsPowered)
+            {
+                color = DoorLightIdleColor;
+            }
+
             if (_meshesToColor != null)
             {
                 EnsureDoorLightColorProperty();
