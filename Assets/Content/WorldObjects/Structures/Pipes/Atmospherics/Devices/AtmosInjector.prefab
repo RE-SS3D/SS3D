@@ -18,7 +18,7 @@ GameObject:
   - component: {fileID: 6981694648112704120}
   - component: {fileID: 5079565235960583955}
   - component: {fileID: 2446698302366225992}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: AtmosInjector
   m_TagString: Untagged
   m_Icon: {fileID: 0}

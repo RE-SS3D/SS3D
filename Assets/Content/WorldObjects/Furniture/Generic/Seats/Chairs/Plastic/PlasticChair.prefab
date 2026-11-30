@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 495010723332035723}
   - component: {fileID: 946744180037249438}
   - component: {fileID: 7450018185539194511}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: PlasticChairBottom
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -264,7 +264,7 @@ GameObject:
   - component: {fileID: 588915473966038515}
   - component: {fileID: 6124278511142040898}
   - component: {fileID: 7593211548945511181}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: PlasticChair
   m_TagString: Untagged
   m_Icon: {fileID: 0}

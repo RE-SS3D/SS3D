@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 495010723332035723}
   - component: {fileID: 946744180037249438}
   - component: {fileID: 1110571202190571383}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: OfficeChairBottom
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -263,7 +263,7 @@ GameObject:
   - component: {fileID: 4549835337802878503}
   - component: {fileID: 2513426591894337786}
   - component: {fileID: 4592357425551153251}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: OfficeChair
   m_TagString: Untagged
   m_Icon: {fileID: 0}

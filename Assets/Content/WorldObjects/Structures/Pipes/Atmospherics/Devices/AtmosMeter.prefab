@@ -19,7 +19,7 @@ GameObject:
   - component: {fileID: 4778835906285174525}
   - component: {fileID: 504462735555733473}
   - component: {fileID: 2849364337940143710}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: AtmosMeter
   m_TagString: Untagged
   m_Icon: {fileID: 0}

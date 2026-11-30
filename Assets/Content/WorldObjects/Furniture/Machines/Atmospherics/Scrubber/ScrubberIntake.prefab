@@ -114,7 +114,7 @@ GameObject:
   - component: {fileID: 294643526450576289}
   - component: {fileID: 452209128191744419}
   - component: {fileID: 5795998971294668420}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: ScrubberIntake
   m_TagString: Untagged
   m_Icon: {fileID: 0}

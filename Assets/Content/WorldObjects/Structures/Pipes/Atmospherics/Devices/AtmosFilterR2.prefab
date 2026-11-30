@@ -339,7 +339,7 @@ GameObject:
   - component: {fileID: 736590667955003242}
   - component: {fileID: 1827734442013174659}
   - component: {fileID: 4768948821009373839}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: AtmosFilterR2
   m_TagString: Untagged
   m_Icon: {fileID: 0}

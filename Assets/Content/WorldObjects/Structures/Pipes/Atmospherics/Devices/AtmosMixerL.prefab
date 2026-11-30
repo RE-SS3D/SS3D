@@ -22,7 +22,7 @@ GameObject:
   - component: {fileID: 1488570360641936755}
   - component: {fileID: 5211351415307903739}
   - component: {fileID: 207614369727584833}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: AtmosMixerL
   m_TagString: Untagged
   m_Icon: {fileID: 0}

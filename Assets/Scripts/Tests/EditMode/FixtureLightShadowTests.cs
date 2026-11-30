@@ -43,6 +43,11 @@ namespace SS3D.Tests
                 Assert.IsTrue(data.customShadowLayers, $"{prefab}/{light.name} uses custom shadow layers");
                 Assert.AreEqual(ShadowRenderingLayers.Structure, (uint)data.shadowRenderingLayers,
                     $"{prefab}/{light.name} takes shadows from structure only");
+
+                // URP culls shadow casters by the Light's own mask, which its light data only copies over when the
+                // property is set; a prefab edited without that keeps "Everything" and every renderer casts.
+                Assert.AreEqual(ShadowRenderingLayers.Structure, (uint)light.renderingLayerMask,
+                    $"{prefab}/{light.name}'s Light mask matches its shadow layers");
             }
         }
 
