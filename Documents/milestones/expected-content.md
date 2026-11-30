@@ -91,7 +91,7 @@ Playtest 1 (PT1) is the current gate: eight players play Nuke Ops rounds on the 
 | U4 | Throw an item | must | — | done | — | `Controls.xml` | Throw mode (R) |
 | U5 | Examine, including a body's wounds | must | — | done | — | `P/Entities/Mobs/base.yml` `Examiner` | |
 | U6 | Combat mode, melee, shoot | must | — | done | — | `P/Body/species_base.yml` `CombatMode` | Help/Harm intent (F) |
-| U7 | **Pull and drag a body or object** | must | PT1: drag + zero-g | missing | — | `species_base.yml` `Puller` | Only furniture is draggable (girder, Syndicate bomb, supply crate); no bodies. The plan ships with its code on `feature/m13-drag-zero-g`. Blocks carrying the wounded to medbay and carrying off the disk holder. Owner decided 2026-11-18: `must`, before Playtest 1 as MVP1 M15 (Decision 1). Built on its own branch, not yet merged |
+| U7 | **Pull and drag a body or object** | must | PT1: drag + zero-g | done | — | `species_base.yml` `Puller` | MVP1 M15 ([plan](../archive/plans/drag-and-zero-g.plan.md)): anyone can be dragged on a rope (standing, SSD, Downed, Critical, dead) plus lockers, girders, the bomb and crates; a standing player breaks free by moving. Owner decided 2026-11-18: `must` (Decision 1). Mechanics only: drag animations are follow-up work |
 | U8 | Strip: take from another body | must | — | done | — | `species_base.yml` `Stripping` | Search + Take |
 | U9 | Strip: put an item on another body | expected, after Playtest 1 | Station: traitor + arrest | missing | — | `Controls.xml` (strip menu) | Dress, put on a mask, cuff. Lands with C7 (Decision 3) |
 | U10 | Open doors with ID access | must | — | done | in game | `G/Engineering/Airlocks.xml` | |
@@ -113,9 +113,9 @@ Playtest 1 (PT1) is the current gate: eight players play Nuke Ops rounds on the 
 | U26 | Fire extinguisher | expected | After PT1 | missing | in game `fire-extinguisher`; SS3D-Art cabinets | `P/Entities/Objects/Misc/fire_extinguisher.yml` | SS14 rates it `later`; with a flamethrower in the arsenal it's `expected` here. In the MVP1 feel pass |
 | U27 | Station alert level on nuke arm | expected | Unscheduled | partial | — | `nuke.yml` `DeltaNuke` | Announcement only; no alert state or lighting change |
 | U28 | Observe as a ghost after death | expected | — | done | — | `P/Entities/Mobs/Player/observer.yml` | No follow-lock |
-| U29 | Crates: open, close, drag | expected | Station: cargo | partial | in game `crates` | `Controls.xml` | Crates arrived with cargo's first pass (RE-SS3D/SS3D#1562); dragging needs U7 |
+| U29 | Crates: open, close, drag | expected | Station: cargo | partial | in game `crates` | `Controls.xml` | Crates arrived with cargo's first pass (RE-SS3D/SS3D#1562); crates drag (U7) |
 | U30 | Radial verb menu for extra actions | expected | — | done | — | `Controls.xml` (context menu) | SS3D's adaptation of right-click verbs |
-| U31 | **Move in zero-g: push off structures, drift, throw to propel** | must | PT1: drag + zero-g | missing | — | `Controls.xml` (spacewalks); jetpack in N16 | Without magboots, a body off the floor ragdolls with no control and no way back. Owner decided 2026-11-18: `must`, before Playtest 1 as MVP1 M15 (Decision 1). Built with U7, not yet merged |
+| U31 | **Move in zero-g: push off structures, drift, throw to propel** | must | PT1: drag + zero-g | done | — | `Controls.xml` (spacewalks); jetpack in N16 | MVP1 M15: a knockdown over open space recovers into floating; traction and braking near structures; throwing pushes you back. Owner decided 2026-11-18: `must` (Decision 1) |
 
 ## Later
 
@@ -139,7 +139,7 @@ Rows that aren't done, whose owner decision (if any) is made, and have art or ne
 
 1. **N3 + C2** pinpointer with a HUD compass while it's in hand (PT1: pinpointer)
 
-Current gate, in flight elsewhere, don't duplicate: U7 + U31 drag + zero-g (built, awaiting merge), N2/C6 and C10 weapons (magazines, the armory), C8 stun baton (hand test).
+Current gate, in flight elsewhere, don't duplicate: N2/C6 and C10 weapons (magazines, the armory), C8 stun baton (hand test).
 
 After Playtest 1 (`after Playtest 1` and MVP2 slices): N12/N14 uplink stock; U14 + N4 radio gating and the operative channel (Station: radio); C7 + U9 handcuffs and putting items on another body (Station: traitor + arrest); U29 crate dragging (Station: cargo, needs U7).
 

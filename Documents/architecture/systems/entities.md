@@ -72,6 +72,7 @@ Humanoid/silicon entity spawning, minds, and join/round ordering with [rounds-lo
 - **`IsRunning` is the effective gait:** `HumanoidLivingController` overrides it to false while magboots hold. The player's run toggle survives underneath, so sprinting returns when the boots let go.
 - **Collapse / death:** write `Ragdoll.ServerSetPresentation` (or wrappers); readers use `Ragdoll.Presentation`.
 - **Space float:** living bodies — confirmed no plenum (`Unsupported`) → `SetFloating(true)`, skip gravity/WASD, coast. Client AOI lag / incomplete plenum (`Unknown`) must not enter float; skip gravity only while no physical floor collider is underfoot (raycast), then resume normal loco so spawn is not soft-locked when the map is visible but occupancy is still Unknown. Keep coasting only if SyncVar already Floating (deep space). Server occupancy-miss is Unsupported only after `TileMapLoaded`; `ServerReconcileSpaceSupport` clears Floating while Unknown and packs it for remotes. A remote client cannot see `Unsupported`, so `HumanoidLivingController` keeps the last supported frame's velocity and adopts it when Floating arrives first (`ResolveCoastVelocity`). **`HumanoidPredictedMovement` is disabled on `Human.prefab`**; `HumanoidLivingController` owns the live path. Ghosts still set Floating on spawn.
+- **Zero-g movement (MVP1 M15, catalog U31):** pure rules in `Humanoid/ZeroGravityRules.cs` (EditMode `ZeroGravityRulesTests`). A wind knockdown that ends over open space gets up into Floating instead of ragdolling forever (`WindKnockdownRecovery`); getting up keeps the hips' velocity as the coast. While Floating, wind adds air drag to the coast and never knocks down. Within 1.5 m of static station geometry (`ZeroGravityReach`: Default + Walls layers, colliders under a `PlacedTileObject`; lockers, items and bodies don't count), WASD gives traction at 25% of walking acceleration up to walk speed, and no keys brakes to a stop over 0.5 s. A floating thrower is pushed the other way at release (`ThrowRecoil`, Δv clamp(1.0 + 1.5 × kg, 1.0, 2.5) m/s, server-resolved and TargetRpc'd to the owner). `HumanoidLivingController.AddCoastImpulse` is the single coast writer. The rules (R1–R6) aren't in a design doc yet: see the [archived plan](../../archive/plans/drag-and-zero-g.plan.md#proposed-design-rules); they deviate from `armor.md` §8, which lists open-space movement as out of scope. Dragging lives in [dragging](dragging.md).
 
 ## Pitfalls
 
@@ -136,6 +137,10 @@ Humanoid/silicon entity spawning, minds, and join/round ordering with [rounds-lo
 - **Throws need the Upper Body layer in Peaceful:** its weight is 0 outside combat, so a Throw trigger would play to an unweighted layer. `AnimationOrchestrator.BeginThrow` holds the weight at 1 for `ThrowAnimation.PlaySeconds` on the owner and on observers, then fades it over `InteractionAnimation.LayerFadeOutSeconds` while the arm comes down, ending as it reaches the side (frame 20), before the state's exit blend into the hold pose. Standing or in combat, the owner's facing is held toward the target until just after release (`HumanoidController.HoldFacing`); walking in Peaceful ends the hold, because Peaceful's strafes sit at ±1 on VelX and a held sideways walk (VelX 0.3) blends into idle with frozen feet. The torso twists instead (`HumanoidIkController.ApplyThrowTwist`, aim yaw from the snapshot).
 - **Measuring humanoid clips in edit mode:** an in-memory `AnimatorController` with `Animator.Play` + `Update(0)`, or a `PlayableGraph`, left a fresh X Bot instance in T-pose for the FBX throw clips. `AnimationMode.StartAnimationMode` + `SampleAnimationClip` poses it (Phase 3 measured release frames this way). Destroy the instance in `finally`: a leaked `X Bot(Clone)` stays in the open scene.
 - **Space float is plenum absence, not atmos vacuum alone:** depressurized rooms with a floor still walk; no thrusters this pass — pure coast until plenum returns.
+- **An invincible walker never floats:** `EntityInvincibility` keeps a body walking over open space. A map-editor scenario earlier in a PlayMode run can leave the host invincible, so the zero-g scenarios suspend and restore it. Hit 2026-11-18.
+- **Only wind knockdowns recover into Floating:** a combat knockdown keeps its old recovery, and blast knockdowns over open space are unchanged; only an `Unknown` map still holds a wind knockdown down (`Ragdoll._windKnockdown`).
+- **`Ragdoll` sits at its G3 class-size ratchet:** new floor-probe helpers go in `HumanoidSpaceSupport` (`TryGetFloorBelow`), not `Ragdoll`.
+- **No reach on a client whose tiles haven't arrived:** `ZeroGravityReach` runs owner-side, so a pure client with no colliders yet finds no reach, never a false one. Keep it that way: a false reach would brake a body in open space.
 
 ## Tests
 
@@ -144,15 +149,18 @@ Humanoid/silicon entity spawning, minds, and join/round ordering with [rounds-lo
 - `Testing/ui/validate.sh --steps compile,scenarios:Environment` (`EnvironmentScenarios`) covers ragdoll gravity on the deck (critical from plasma), critical/dead weightlessness in open space and back on the deck, and ownership loss/reclaim while critical with collapsed-before-network-start ordering and treatment recovery. A separate-client transport reconnect and remote physics ownership stay outside it.
 - `Testing/ui/validate.sh --steps compile,scenarios:Combat` (`PistolHoldScenarios`) holds a taser in Harm in each hand on a live host: two-handed grip, muzzle along the body's facing, and the off-hand arm leaving the grip once that hand holds an item. EditMode `PistolStanceAnimationTests` covers hold-style data, snapshot bits, the kick curve, clip import, per-ring calibration, the Off Hand layers and the mirrored grip.
 - `scenarios:Combat` also runs `ThrowScenarios`: the throw state plays, the item leaves at the release frame and lands on the aim point. EditMode `ThrowRulesTests` covers the clip table and its import.
+- `scenarios:Environment` also runs `EnvironmentScenarios.ZeroG`: knockdown over space recovers into Floating, wind pushes without knocking down, push-off back to plenum, throw recoil, and which structures count as reach. `mppm:float` covers a remote client floating and drifting in the server's wind.
 - EditMode `HumanoidSpaceCoastTests` covers the coast-velocity fallback used when the server's Floating SyncVar outruns client AOI (henkhooft/SS3D#124).
 
 ## Depends on / Used by
 
 - **Depends on:** [tile](tile.md) (plenum occupancy for living space float)
+- **Related:** [dragging](dragging.md) (`BodyDraggable` and the drag contract live under Entities)
 - **Used by:** [rounds-lobby](rounds-lobby.md), [player-control](player-control.md), [health](health.md), [combat](combat.md), [audio](audio.md) (`LocalPlayerObjectChanged` — `ListenerPosition`, `AmbienceSubSystem`; footsteps skip while `IsFloating`)
 
 ## Related docs
 
+- [drag-and-zero-g plan](../../archive/plans/drag-and-zero-g.plan.md) — **shipped** (M15): zero-g movement and dragging
 - [2026-11_humanoid-animation-pass](../2026-11_humanoid-animation-pass.md) — **shipped**: get-up, pistol stance, throwing, interaction animations
 - [2026-07_animation-polish](../../archive/architecture/2026-07_animation-polish.md) — **shipped** melee/limp/mirror/severity polish
 - [2026-07_body-presentation-authority](../../archive/architecture/2026-07_body-presentation-authority.md) — **shipped** collapse/death presentation

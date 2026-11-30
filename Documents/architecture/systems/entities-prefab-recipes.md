@@ -28,6 +28,7 @@ hand-tool recipes belong to their own domain aggregators.
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/SuitStoragePrefabSetup.cs` — suit storage slot and its two storage conditions, `EvaGearController` on Human, and the pocket size limit on HumanTorso (run after ExoSuitPrefabSetup)
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/ExoSuitPrefabSetup.cs` — ExoSuit container/filter (without the jumpsuit belt lock) and type-addressed worn Overwear renderer (requires inventory content assets first)
 - `Assets/Scripts/SS3D/Systems/Inventory/Containers/Editor/HandGripSocketCalibration.cs` — poses Human in the Animator's idle state and writes each display's `GripSocket` reference rotation (also **SS3D → Inventory → Calibrate Hand Grip Sockets**)
+- `Assets/Scripts/SS3D/Systems/Entities/Editor/BodyDraggablePrefabSetup.cs` — `BodyDraggable` on Human's root and the root NetworkObject's behaviour list ([dragging](dragging.md)); apply it on its own through `execute_code`, Run All can open a modal
 - `Assets/Scripts/Tests/EditMode/HumanPrefabIntegrityTests.cs` — committed prefab integrity assertions
 
 ## Extension points

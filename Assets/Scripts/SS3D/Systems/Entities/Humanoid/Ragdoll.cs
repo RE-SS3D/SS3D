@@ -84,6 +84,8 @@ namespace SS3D.Systems.Entities.Humanoid
         private GetUpAnimation.Clip _getUp = GetUpAnimation.FaceUp;
         /// <summary>Frame the stand-up state was played; its state info is stale until the Animator updates.</summary>
         private int _standUpPlayFrame;
+        /// <summary>The hips' velocity when a ragdoll over open space starts to get up; handed to the coast.</summary>
+        private Vector3 _recoveryDrift;
 
         [SerializeField]
         private byte _ragdollPartSyncInterval;
@@ -206,9 +208,10 @@ namespace SS3D.Systems.Entities.Humanoid
             if (IsServer && _isKnockdownTimed && IsKnockedDown && !_deathRagdoll)
             {
                 _knockdownTimer -= Time.deltaTime;
-                if (_knockdownTimer <= 0 && (!_windKnockdown || HasFloorSupport()))
+                if (_knockdownTimer <= 0 && MayRecoverFromKnockdown())
                 {
-                    // Server-side recovery: ServerRecover is the only way up.
+                    // Server-side recovery: ServerRecover is the only way up. Over open space the living controller
+                    // then finds no plenum and floats, instead of the body ragdolling forever (M15 R2).
                     ServerRecover();
                 }
             }
@@ -513,25 +516,11 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Who runs non-kinematic ragdoll physics (and sends bone NetworkTransforms).
+        /// Who runs non-kinematic ragdoll physics (and sends bone NetworkTransforms). Mindless bodies (combat dummies)
+        /// fall back to the server, or their bones stay kinematic and freeze; observers stay kinematic.
         /// </summary>
-        private bool IsRagdollPhysicsAuthority()
-        {
-            if (_deathRagdoll)
-            {
-                return IsServer;
-            }
-
-            // Mindless bodies (combat dummies) have no owning client to simulate a living
-            // knockdown; without a server fallback the bones stay kinematic and the body
-            // freezes in its last animated pose. Observers must still stay kinematic.
-            if (!Owner.IsValid)
-            {
-                return IsServer;
-            }
-
-            return IsOwner;
-        }
+        public bool IsRagdollPhysicsAuthority() =>
+            BodyPhysicsAuthority.IsAuthority(_deathRagdoll, Owner.IsValid, IsOwner, IsServer);
 
         private void RagdollBehavior()
         {
@@ -544,22 +533,6 @@ namespace SS3D.Systems.Entities.Humanoid
             UpdateRagdollGravity();
             AlignToHips();
         }
-        private static int _floorSupportMask = -1;
-
-        private static int FloorSupportMask
-        {
-            get
-            {
-                if (_floorSupportMask == -1)
-                {
-                    _floorSupportMask = ~LayerMask.GetMask(
-                        "Characters", "BodyParts", "Items", "UI", "TransparentFX", "Ignore Raycast", StationBounds.CeilingLayerName);
-                }
-
-                return _floorSupportMask;
-            }
-        }
-
         private bool HasFloorSupport()
         {
             Vector3 position = _hips != null ? _hips.position : transform.position;
@@ -576,12 +549,12 @@ namespace SS3D.Systems.Entities.Humanoid
                 return false;
             }
 
-            return TryGetFloorBelow(position, out _);
+            return HumanoidSpaceSupport.TryGetFloorBelow(position, out _);
         }
 
-        private static bool TryGetFloorBelow(Vector3 position, out RaycastHit hit) =>
-            Physics.Raycast(position + Vector3.up * 0.05f, Vector3.down, out hit, 2f,
-                FloorSupportMask, QueryTriggerInteraction.Ignore);
+        /// <summary>A wind/blast knockdown stands up on the deck or floats up over open space (<see cref="ZeroGravityRules.WindKnockdownRecovery"/>).</summary>
+        private bool MayRecoverFromKnockdown() => !_windKnockdown || ZeroGravityRules.WindKnockdownRecovery(
+            HumanoidSpaceSupport.GetSupportAt(_hips != null ? _hips.position : transform.position)) != KnockdownRecovery.Wait;
 
         private void UpdateRagdollGravity()
         {
@@ -620,7 +593,7 @@ namespace SS3D.Systems.Entities.Humanoid
             Vector3 previousRootPosition = _character.position;
             if (HasFloorSupport())
             {
-                if (TryGetFloorBelow(_hips.position, out RaycastHit hitInfo))
+                if (HumanoidSpaceSupport.TryGetFloorBelow(_hips.position, out RaycastHit hitInfo))
                 {
                     newPosition.y = hitInfo.point.y + AlignmentYDelta;
                 }
@@ -659,6 +632,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _currentState = RagdollState.BonesReset;
             _blendIntoDowned = intoDowned;
+            Rigidbody hipsBody = _hips.GetComponent<Rigidbody>();
+            _recoveryDrift = hipsBody != null && !hipsBody.isKinematic && !HasFloorSupport() ? hipsBody.linearVelocity : Vector3.zero;
 
             ToggleSyncRagdoll(false);
             ToggleKinematic(true);
@@ -729,6 +704,9 @@ namespace SS3D.Systems.Entities.Humanoid
             _currentState = RagdollState.Walking;
             ToggleController(true);
             EnableAnimationDrivers();
+            // Getting up over open space: keep drifting the way the ragdoll was (M15 R2).
+            if (IsOwner && _humanoidLivingController != null) _humanoidLivingController.AddCoastImpulse(_recoveryDrift);
+            _recoveryDrift = Vector3.zero;
         }
 
         [Server]
