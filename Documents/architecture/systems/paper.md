@@ -71,7 +71,8 @@ nose kept along its flight. A ball and a bundle throw like anything light (a bun
 with a display point turned so the sheet lies flat, front out, top up (so it networks, freezes and saves like
 anything stored). `PaperMounts` on the object's root offers "Stick paper on" (a flat sheet in hand) and "Take paper
 off" (empty hand) for the mount facing you, both at priority 65, above opening a door (30) or a crate. Every
-placeable door has one on each face (`NoteFront` on the left leaf, `NoteBack` on the right, about eye height; the
+placeable door has one on each face (against the middle seam of the leaf on your left as you face it, about eye height: `NoteFront` on the left leaf,
+`NoteBack` on the right; the
 external airlock's ride its sinking bone), added by `PaperPrefabSetup.SetupDoorMounts`; rerun it after the door
 recipes (`AirlockSkinSetup`, `ExternalAirlockSetup`) rebuild the doors. A supply crate's packing slip is taped to its
 front ([cargo](cargo.md)). Examine says "There's a note stuck to it." (or "paperwork" on a crate). "Read note" (or "Read paperwork") in the radial menu

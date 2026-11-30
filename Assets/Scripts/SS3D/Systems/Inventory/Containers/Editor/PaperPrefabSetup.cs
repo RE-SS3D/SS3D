@@ -534,6 +534,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         /// <summary>Where a note's centre sits on a door leaf, in the leaf's space: about eye height.</summary>
         private const float NoteHeight = 1.4f;
 
+        /// <summary>The gap between a note and the door's middle seam.</summary>
+        private const float NoteSeamGap = 0.03f;
+
         /// <summary>
         /// A note mount on each face of every placeable door (<see cref="AddDoorMounts"/>). Run after the door
         /// recipes (AirlockSkinSetup, ExternalAirlockSetup), which rebuild the doors. Returns how many doors it did.
@@ -572,11 +575,18 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         /// <summary>
         /// A note mount on each face of a door (+Z and -Z in the door's space), riding what moves when it opens: an
-        /// airlock's front note on its left leaf and back note on its right leaf (clear of the access panels), the
+        /// airlock's notes sit against the middle seam of the leaf on your left as you face it (the front's on its left
+        /// leaf, the back's on its right, clear of the access panels), the
         /// external airlock's on the bone its door sinks with. False when the door has neither.
         /// </summary>
         public static bool AddDoorMounts(GameObject root)
         {
+            // A rerun replaces the notes wherever they ended up (the external airlock's move onto its bone).
+            foreach (Transform old in root.GetComponentsInChildren<Transform>(true).Where(t => t.name == "NoteFront" || t.name == "NoteBack").ToArray())
+            {
+                Object.DestroyImmediate(old.gameObject);
+            }
+
             Transform left = root.transform.Find("LeftDoor");
             Transform right = root.transform.Find("RightDoor");
             PaperMount front;
@@ -585,8 +595,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             {
                 Bounds l = leftMesh.sharedMesh.bounds;
                 Bounds r = rightMesh.sharedMesh.bounds;
-                front = EnsureMount(left, "NoteFront", new Vector3(l.center.x, NoteHeight, l.max.z + 0.002f), Quaternion.identity);
-                back = EnsureMount(right, "NoteBack", new Vector3(r.center.x, NoteHeight, r.min.z - 0.002f), Quaternion.Euler(0f, 180f, 0f));
+                // Against the middle seam of the leaf on your left as you face the door, from either side.
+                float inset = (SheetSize.x * 0.5f) + NoteSeamGap;
+                front = EnsureMount(left, "NoteFront", new Vector3(l.min.x + inset, NoteHeight, l.max.z + 0.002f), Quaternion.identity);
+                back = EnsureMount(right, "NoteBack", new Vector3(r.max.x - inset, NoteHeight, r.min.z - 0.002f), Quaternion.Euler(0f, 180f, 0f));
             }
             else
             {
