@@ -91,7 +91,7 @@ Playtest 1 (PT1) is the current gate: eight players play Nuke Ops rounds on the 
 | U4 | Throw an item | must | — | done | — | `Controls.xml` | Throw mode (R) |
 | U5 | Examine, including a body's wounds | must | — | done | — | `P/Entities/Mobs/base.yml` `Examiner` | |
 | U6 | Combat mode, melee, shoot | must | — | done | — | `P/Body/species_base.yml` `CombatMode` | Help/Harm intent (F) |
-| U7 | **Pull and drag a body or object** | must | PT1: drag + zero-g | done | — | `species_base.yml` `Puller` | MVP1 M15 ([plan](../plans/drag-and-zero-g.plan.md)): anyone can be dragged on a rope (standing, SSD, Downed, Critical, dead) plus lockers, girders, the bomb and crates; a standing player breaks free by moving. Owner decided 2026-11-18: `must` (Decision 1). Mechanics only: drag animations are follow-up work |
+| U7 | **Pull and drag a body or object** | must | PT1: drag + zero-g | done | — | `species_base.yml` `Puller` | MVP1 M15 ([plan](../archive/plans/drag-and-zero-g.plan.md)): anyone can be dragged on a rope (standing, SSD, Downed, Critical, dead) plus lockers, girders, the bomb and crates; a standing player breaks free by moving. Owner decided 2026-11-18: `must` (Decision 1). Mechanics only: drag animations are follow-up work |
 | U8 | Strip: take from another body | must | — | done | — | `species_base.yml` `Stripping` | Search + Take |
 | U9 | Strip: put an item on another body | expected, after Playtest 1 | Station: traitor + arrest | missing | — | `Controls.xml` (strip menu) | Dress, put on a mask, cuff. Lands with C7 (Decision 3) |
 | U10 | Open doors with ID access | must | — | done | in game | `G/Engineering/Airlocks.xml` | |

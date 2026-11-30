@@ -8,7 +8,7 @@ namespace EditorTests
 {
     /// <summary>
     /// Moving in zero-g: throw-to-propel, impulses into the coast, traction and braking within reach, and what counts as
-    /// reach (Documents/plans/drag-and-zero-g.plan.md R4–R6, Decisions 4–6; owner question 4's first-guess numbers).
+    /// reach (Documents/archive/plans/drag-and-zero-g.plan.md R4–R6, Decisions 4–6; owner question 4's first-guess numbers).
     /// </summary>
     public sealed class ZeroGravityRulesTests
     {

@@ -40,7 +40,7 @@ todos:
     status: completed
   - id: docs-sync
     content: "blind: update-system-docs — entities, furniture (sweep Pitfall), interactions maps; M15 status; catalog U7/U31; animation-pass drag note (lockers draggable, IsDragging reads the SyncVar)"
-    status: pending
+    status: completed
 isProject: false
 ---
 
@@ -50,7 +50,7 @@ Written by the `autoplan` skill on 2026-11-18: four self-grill rounds with a bli
 
 ## Implements
 
-- [mvp1-nuke-ops.md](../milestones/mvp1-nuke-ops.md) **M15**; [expected-content.md](../milestones/expected-content.md) **U7**, **U31** (owner Decision 1).
+- [mvp1-nuke-ops.md](../../milestones/mvp1-nuke-ops.md) **M15**; [expected-content.md](../../milestones/expected-content.md) **U7**, **U31** (owner Decision 1).
 - `Documents/design/health.md` §4: Downed bodies can be dragged by others.
 - `Documents/design/networking.md` §2: a disconnected (SSD) body can be dragged like anyone else (Decision 86).
 - `Documents/design/armor.md` §3: magboots work over floor, "do nothing over open space".
@@ -129,7 +129,7 @@ Design docs are owner-only, so these are the plan's assumptions until the owner 
 | 35 | Braking is linear at walk speed / 0.5 s; a faster coast takes longer than 0.5 s to stop | taste | stateless per-frame rule |
 | 36 | Traction never slows a coast faster than walk speed, but can steer it | taste | a thrown-off spacewalker keeps their throw speed |
 | 37 | Throw recoil is planar and opposite the throw's planar heading; a throw straight up or down gives none | adaptation | coast is planar (`TryProcessSpaceFloat`) |
-| 38 | End rules are checked in a fixed order: release, despawn, dragger down, snag, target stood, floating | SS3D | one reason logged per end |
+| 38 | End rules are checked in a fixed order: release, despawn, dragger down, snag, ~~target stood~~ target broke free (Decision 86), floating | SS3D | one reason logged per end |
 | 39 | A combat (untimed-by-wind) knockdown keeps its old recovery; only wind and blast knockdowns use the open-space rule, and only an Unknown map still holds them down | SS3D | `Ragdoll._windKnockdown` |
 | 40 | Blast knockdowns over open space are unchanged: R3 covers wind only | adaptation | `Ragdoll.ServerApplyBlast` |
 | 41 | `Ragdoll` was at its G3 class-size ratchet; its static floor probe moved to `HumanoidSpaceSupport.TryGetFloorBelow` instead of raising the entry | SS3D | `ClassSizeRatchetTests` |
@@ -161,7 +161,7 @@ Design docs are owner-only, so these are the plan's assumptions until the owner 
 | 67 | The HUD refreshes the badge on `DragRegistry.Changed`, since starting a drag changes no hand contents | SS3D | `MainHudSubSystem.RefreshHandReservedState` |
 | 68 | The facing lock while dragging is gone: the rope trails whatever way the dragger faces, so walking turns the body as usual | adaptation | Decision 12; the lock only served the old fixed offset |
 | 69 | The furniture sweep is an axis-aligned box cast of the union of its solid colliders' bounds, lifted 6 cm off the floor, on Default + Walls; bodies and items don't stop it; it stops 2 cm short | SS3D + taste | `Draggable.TrySweep` |
-| 70 | Furniture runs the body end rules minus "target stood": dragger down, snag (2.5 m for 1 s), despawn, either over open space | SS3D | Decision 13 |
+| 70 | Furniture runs the body end rules minus "target stood" (now "broke free", Decision 86): dragger down, snag (2.5 m for 1 s), despawn, either over open space | SS3D | Decision 13 |
 | 71 | The doorway check samples a dragged thing at its footprint (a ragdoll's hips at its root's height) plus the usual 0.5 m sample height | SS3D | `AirLockOpener.OccupantSampleHeight` |
 | 72 | `drag` runs `DragInteraction.CanInteract` + `Start` with range and the start cone off (`ConeCheck`), keeping eligibility, the 3 m start distance and the empty selected hand; `drag <dragger>` with no target lets go | SS3D | Decision 27 |
 | 73 | `BodyDraggablePrefabSetup.Wire` was applied on its own through `execute_code`, not through Run All (which re-serialises other prefabs and opens a modal); it is registered on both Run All entry points | SS3D | entities map; tomnas recipe notes |
@@ -205,3 +205,13 @@ Design docs are owner-only, so these are the plan's assumptions until the owner 
 3. **The reach layer is missing on some structures.** Covered by the layer test in `rig-proof`; a grille or window that doesn't register fails it.
 4. **The `drag` console command slips.** The remote proof then falls back to the owner's two-client hand test.
 5. **Breaking the space-float Pitfalls** ("Remote client stops dead at the ledge", Floating vs gait modes). Re-run `HumanoidSpaceCoastTests` and `scenarios:Environment` on every change to `TryProcessSpaceFloat`.
+
+## Implementation notes
+
+Shipped as MVP1 M15 in RE-SS3D/SS3D#1568 (2026-11-30), owner hand-tested 2026-11-20 and 2026-11-30. Where the result diverged from the plan above:
+
+- **Anyone can be dragged** (Decision 86) instead of Downed, Critical and dead only (Decision 9, owner question 3). A standing player breaks free by moving; SSD bodies stay dragged.
+- **Mechanics only:** no drag animation or gait (Decisions 17, 87). The follow-up is listed under MVP1 Explicitly deferred.
+- **Lockers** got `Draggable` on this branch (Decision 74); the starting state was wrong.
+- The proposed design rules R1–R13 (owner question 5) are not yet promoted into `armor.md` §3 and `health.md` §4. Until they are, the [dragging](../../architecture/systems/dragging.md) and [entities](../../architecture/systems/entities.md) maps point here for them.
+- Live guidance (Pitfalls, tests, extension points) moved to the [dragging](../../architecture/systems/dragging.md) and [entities](../../architecture/systems/entities.md) maps on archiving.

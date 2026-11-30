@@ -42,7 +42,7 @@ namespace SS3D.Systems.Entities.Dragging
     }
 
     /// <summary>
-    /// Pure rules for dragging bodies and furniture (Documents/plans/drag-and-zero-g.plan.md, Decisions 9, 12, 13, 22,
+    /// Pure rules for dragging bodies and furniture (Documents/archive/plans/drag-and-zero-g.plan.md, Decisions 9, 12, 13, 22,
     /// 26, 86; feel numbers from owner question 4, first guesses for the hand test). Everything here is planar: the rope
     /// pulls along the deck and never lifts.
     /// </summary>

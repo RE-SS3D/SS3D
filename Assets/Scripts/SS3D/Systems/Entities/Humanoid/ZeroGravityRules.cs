@@ -15,7 +15,7 @@ namespace SS3D.Systems.Entities.Humanoid
     }
 
     /// <summary>
-    /// Pure rules for moving in zero gravity (Documents/plans/drag-and-zero-g.plan.md R4–R6, Decisions 4–6). Coasting
+    /// Pure rules for moving in zero gravity (Documents/archive/plans/drag-and-zero-g.plan.md R4–R6, Decisions 4–6). Coasting
     /// is planar, like the rest of space float: nothing here lifts a body off the deck plane. The numbers are owner
     /// question 4's first guesses, tuned at the hand test.
     /// </summary>

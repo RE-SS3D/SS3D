@@ -14,7 +14,7 @@ using UnityEngine;
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// Automation steps for M15's remote proof (Documents/plans/drag-and-zero-g.plan.md rig-proof): mppm:drag and the
+    /// Automation steps for M15's remote proof (Documents/archive/plans/drag-and-zero-g.plan.md rig-proof): mppm:drag and the
     /// drag smoke line drag a remote client's Downed body through an airlock, mppm:drag also drops the owner mid-drag,
     /// and mppm:float floats a remote body and blows wind at it. The dragger is a server-side combat dummy, so the
     /// same server steps run on an MPPM host and on a dedicated server.

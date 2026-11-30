@@ -10,7 +10,7 @@ namespace EditorTests
 {
     /// <summary>
     /// The rope, break and eligibility rules for dragging bodies and furniture
-    /// (Documents/plans/drag-and-zero-g.plan.md, Decisions 9, 12, 13, 26, 86; owner question 4).
+    /// (Documents/archive/plans/drag-and-zero-g.plan.md, Decisions 9, 12, 13, 26, 86; owner question 4).
     /// </summary>
     public sealed class DragRulesTests
     {

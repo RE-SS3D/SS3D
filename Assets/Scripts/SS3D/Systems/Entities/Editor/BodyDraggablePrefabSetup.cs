@@ -8,7 +8,7 @@ namespace SS3D.Systems.Entities.Editor
 {
     /// <summary>
     /// Tier-B recipe (registered on <see cref="HumanPrefabRecipes"/>): puts <see cref="BodyDraggable"/> on the
-    /// Human.prefab root so Downed, Critical and dead bodies can be dragged (Documents/plans/drag-and-zero-g.plan.md,
+    /// Human.prefab root so Downed, Critical and dead bodies can be dragged (Documents/archive/plans/drag-and-zero-g.plan.md,
     /// M15 Decision 25), and rebuilds the root NetworkObject's behaviour list. Idempotent: a second run changes nothing.
     /// </summary>
     public static class BodyDraggablePrefabSetup

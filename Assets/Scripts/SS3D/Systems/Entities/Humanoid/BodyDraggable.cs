@@ -14,7 +14,7 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// Lets any body be dragged on a rope, standing, SSD, Downed, Critical or dead (Documents/plans/drag-and-zero-g.plan.md,
+    /// Lets any body be dragged on a rope, standing, SSD, Downed, Critical or dead (Documents/archive/plans/drag-and-zero-g.plan.md,
     /// M15, Decision 86). A standing player walks out of it by moving (<see cref="RequestBreakFree"/>). The server
     /// runs the drag: it checks the end rules, works out the rope's tether point and hands it to whichever peer simulates
     /// the body (<see cref="BodyPhysicsAuthority"/>: the owner while alive, the server for corpses and orphans), which

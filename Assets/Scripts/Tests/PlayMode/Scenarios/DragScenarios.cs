@@ -18,7 +18,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: dragging on a rope (Documents/plans/drag-and-zero-g.plan.md, M15): a standing body nobody drives (SSD) trails
+    // Guards: dragging on a rope (Documents/archive/plans/drag-and-zero-g.plan.md, M15): a standing body nobody drives (SSD) trails
     // on its controller and walks out of it when its player moves, a Downed body trails and holds still with the hand
     // reserved and can't break free, a corpse slides whole, a locker trails, stops at a wall and snags, and a dragged corpse holds an
     // airlock open · Not cheaper because: the interaction's server path, the movers on the body's physics authority, the

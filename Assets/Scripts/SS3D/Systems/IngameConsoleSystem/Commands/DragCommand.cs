@@ -10,7 +10,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 {
     /// <summary>
     /// Starts a body drag through the Drag interaction's own checks and server path, or lets go with no target
-    /// (Documents/plans/drag-and-zero-g.plan.md Decision 27). For scenarios, MPPM and the smoke line: Down the body with
+    /// (Documents/archive/plans/drag-and-zero-g.plan.md Decision 27). For scenarios, MPPM and the smoke line: Down the body with
     /// <c>hurt</c> first. Range and the start cone are skipped, the 3 m start distance and an empty selected hand are not.
     /// </summary>
     public class DragCommand : Command

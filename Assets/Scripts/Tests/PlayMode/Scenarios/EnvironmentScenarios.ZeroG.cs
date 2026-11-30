@@ -19,7 +19,7 @@ using UnityEngine.TestTools;
 namespace SS3D.Tests
 {
     /// <summary>
-    /// Moving in zero gravity (Documents/plans/drag-and-zero-g.plan.md, M15): a knockdown over open space gets up floating,
+    /// Moving in zero gravity (Documents/archive/plans/drag-and-zero-g.plan.md, M15): a knockdown over open space gets up floating,
     /// wind pushes a floating body but never floors it, a floating body pushes off a structure back onto the deck, a
     /// throw pushes the thrower, and station structures count as reach while lockers, items and bodies don't.
     /// </summary>
