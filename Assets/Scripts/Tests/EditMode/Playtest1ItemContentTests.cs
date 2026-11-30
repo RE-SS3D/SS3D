@@ -8,8 +8,10 @@ using SS3D.Systems.Examine;
 using SS3D.Systems.Health.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Gamemodes;
 using SS3D.Systems.Roles;
 using SS3D.Systems.Tile;
+using SS3D.UI.MachineInterface;
 using UnityEngine;
 using DB = UnityEditor.AssetDatabase;
 
@@ -153,6 +155,19 @@ namespace SS3D.Tests.EditMode
             RoleLoadout doctor = Loadout("Doctor");
             Assert.That(Storage(doctor, ContainerType.Bag), Does.Contain("PortableDefibrillator"));
             Assert.That(doctor.HandLeftContents.Select(r => r.name), Does.Contain("Gauze"));
+        }
+
+        /// <summary>MVP1 M14: operatives and the Captain carry the disk pinpointer, which tracks instead of scanning.</summary>
+        [Test]
+        public void Pinpointer_IsInTheOperativeAndCaptainKits()
+        {
+            GameObject pinpointer = Prefab("Functional/Tools/Generic/Pinpointer");
+            Assert.IsNotNull(pinpointer.GetComponent<Pinpointer>());
+            Assert.IsNull(pinpointer.GetComponent<HealthScannerInterfaceController>(), "Copied from the scanner, but must not scan");
+            Assert.IsNotNull(pinpointer.GetComponent<Item>().Asset, "Run SS3D → Inventory → Run Content Prefab Recipes");
+
+            Assert.That(Storage(Loadout("Operative"), ContainerType.Bag), Does.Contain("Pinpointer"), "Run SS3D → Roles → Apply Job Kits");
+            Assert.That(Storage(Loadout("Captain"), ContainerType.Bag), Does.Contain("Pinpointer"), "Run SS3D → Roles → Apply Job Kits");
         }
 
         private static RoleLoadout Loadout(string job) =>

@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FishNet.Object;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Items;
@@ -245,6 +246,43 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             SerializedObject examine = new(examinable);
             examine.FindProperty("key").objectReferenceValue = data;
             examine.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>
+        /// Rewrites the root NetworkObject's behaviour list after a recipe adds or removes a NetworkBehaviour.
+        /// FishNet refreshes it on its own only for scene objects, so a prefab copied from a template keeps the
+        /// template's list: a removed behaviour leaves a null and an added one gets no component index (no RPCs).
+        /// Same as <c>SessionWorldLifecycleEditorMenus.RebuildNetworkBehaviours</c>; nested NetworkObjects are skipped.
+        /// </summary>
+        public static void RebuildNetworkBehaviours(GameObject root)
+        {
+            NetworkObject networkObject = root.GetComponent<NetworkObject>();
+            if (networkObject == null) throw new InvalidOperationException("No NetworkObject on " + root.name);
+            List<NetworkBehaviour> behaviours = new();
+            CollectNetworkBehaviours(root.transform, behaviours);
+            SerializedObject nob = new(networkObject);
+            SerializedProperty list = nob.FindProperty("_networkBehaviours");
+            list.arraySize = behaviours.Count;
+            for (int i = 0; i < behaviours.Count; i++)
+            {
+                list.GetArrayElementAtIndex(i).objectReferenceValue = behaviours[i];
+                SerializedObject behaviour = new(behaviours[i]);
+                behaviour.FindProperty("_addedNetworkObject").objectReferenceValue = networkObject;
+                behaviour.FindProperty("_networkObjectCache").objectReferenceValue = networkObject;
+                behaviour.FindProperty("_componentIndexCache").intValue = i;
+                behaviour.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            nob.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void CollectNetworkBehaviours(Transform transform, List<NetworkBehaviour> behaviours)
+        {
+            behaviours.AddRange(transform.GetComponents<NetworkBehaviour>());
+            foreach (Transform child in transform)
+            {
+                if (!child.TryGetComponent(out NetworkObject _)) CollectNetworkBehaviours(child, behaviours);
+            }
         }
 
         public static T EnsureAsset<T>(string path) where T : ScriptableObject

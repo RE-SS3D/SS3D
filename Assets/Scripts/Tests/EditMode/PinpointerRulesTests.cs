@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
-using SS3D.Systems.Inventory.Items.Generic;
+using SS3D.Systems.Gamemodes;
 using UnityEngine;
 
 namespace EditorTests

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace SS3D.Systems.Inventory.Items.Generic
+namespace SS3D.Systems.Gamemodes
 {
     /// <summary>How far the disk is, in SS14's pinpointer bands (<c>pinpointer.yml</c> TargetDistance).</summary>
     public enum PinpointerBand : byte

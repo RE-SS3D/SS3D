@@ -72,6 +72,7 @@ namespace SS3D.Systems.Audio.Editor
             { "FacewearGasMask", ItemCollisionMaterial.Plastic },
             { "Headset", ItemCollisionMaterial.Plastic },
             { "HealthScanner", ItemCollisionMaterial.Plastic },
+            { "Pinpointer", ItemCollisionMaterial.Plastic },
             { "IDCard", ItemCollisionMaterial.Plastic },
             { "Medkit", ItemCollisionMaterial.Plastic },
             { "NuclearAuthenticationDisk", ItemCollisionMaterial.Plastic },

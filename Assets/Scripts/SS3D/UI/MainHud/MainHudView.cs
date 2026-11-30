@@ -1,7 +1,7 @@
 using System;
 using DG.Tweening;
 using SS3D.Interactions;
-using SS3D.Systems.Inventory.Items.Generic;
+using SS3D.Systems.Gamemodes;
 using SS3D.UI.MainHud.Components;
 using UnityEngine;
 using UnityEngine.UIElements;

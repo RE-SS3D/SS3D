@@ -1,4 +1,4 @@
-using SS3D.Systems.Inventory.Items.Generic;
+using SS3D.Systems.Gamemodes;
 using UnityEngine;
 using UnityEngine.UIElements;
 

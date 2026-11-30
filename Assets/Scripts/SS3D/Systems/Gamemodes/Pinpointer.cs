@@ -3,11 +3,12 @@ using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Entities;
-using SS3D.Systems.Gamemodes;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Items.Generic;
 using UnityEngine;
 
-namespace SS3D.Systems.Inventory.Items.Generic
+namespace SS3D.Systems.Gamemodes
 {
     /// <summary>
     /// The disk pinpointer (MVP1 M14; plan <c>disk-pinpointer.plan.md</c>). While the item sits in a hand, the server

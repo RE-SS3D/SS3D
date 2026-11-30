@@ -19,7 +19,6 @@ using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
-using SS3D.Systems.Inventory.Items.Generic;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
 using SS3D.Systems.Stamina;
@@ -99,6 +98,7 @@ namespace SS3D.UI.MainHud
         private StaminaController _stamina;
         private HumanInventory _inventory;
         private Hands _hands;
+        private readonly PinpointerHud _pinpointerHud = new();
         private IIntentProvider _intentProvider;
         private IntentType? _cachedIntent;
         private Hand _cachedSelectedHand;
@@ -251,40 +251,7 @@ namespace SS3D.UI.MainHud
             _view.SetInternals(_evaGear != null && _evaGear.InternalsAvailable, _evaGear != null && _evaGear.InternalsOn);
             _view.SetMagboots(_evaGear != null && _evaGear.MagbootsAvailable, _evaGear != null && _evaGear.MagbootsOn);
             _view.SetGearLocked(_evaGear != null && !_evaGear.CanSwitch);
-            RefreshPinpointer();
-        }
-
-        private readonly List<PinpointerReading?> _heldPinpointers = new();
-
-        /// <summary>
-        /// The disk pinpointer chip (MVP1 M14): shown while either local hand holds a pinpointer, with its last
-        /// server reading; the arrow is turned for the camera every frame (plan Decisions 3, 14, 15).
-        /// </summary>
-        private void RefreshPinpointer()
-        {
-            _heldPinpointers.Clear();
-            if (_hands != null && _hands.PlayerHands != null)
-            {
-                foreach (Hand hand in _hands.PlayerHands)
-                {
-                    Item held = hand != null && hand.Container != null ? hand.ItemInHand : null;
-                    _heldPinpointers.Add(held != null && held.TryGetComponent(out Pinpointer pinpointer)
-                        ? pinpointer.ClientReading
-                        : null);
-                }
-            }
-
-            PinpointerReading? reading = PinpointerRules.ChipReading(_heldPinpointers);
-
-            float cameraYaw = 0f;
-            if (reading != null
-                && SubSystems.TryGet(out CameraSubSystem cameras)
-                && cameras.PlayerCamera != null)
-            {
-                cameraYaw = cameras.PlayerCamera.transform.eulerAngles.y;
-            }
-
-            _view.SetPinpointer(reading, cameraYaw);
+            _pinpointerHud.Refresh(_hands, _view);
         }
 
         private void RefreshZoneReticle()
