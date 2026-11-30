@@ -1,0 +1,170 @@
+using System.Collections.Generic;
+using FishNet.Connection;
+using FishNet.Object;
+using SS3D.Core;
+using SS3D.Systems.Entities;
+using SS3D.Systems.Gamemodes;
+using SS3D.Systems.Inventory.Containers;
+using UnityEngine;
+
+namespace SS3D.Systems.Inventory.Items.Generic
+{
+    /// <summary>
+    /// The disk pinpointer (MVP1 M14; plan <c>disk-pinpointer.plan.md</c>). While the item sits in a hand, the server
+    /// sends that body's player a bearing and a band toward the nearest nuclear authentication disk, a few times a
+    /// second and only to them; the disk's position never leaves the server. The Main HUD reads
+    /// <see cref="ClientReading"/> from whatever the local hands hold.
+    /// </summary>
+    /// <remarks>
+    /// The holder is polled on the send tick rather than tracked from hand events: a pick-up, a drop, a swap to
+    /// another body and a reconnect (new connection on the same body) all read as "the holder connection changed",
+    /// which starts a new session. Readings and stops carry the session so a late message from an earlier hold is
+    /// dropped (<see cref="PinpointerRules.Accepts"/>).
+    /// </remarks>
+    [RequireComponent(typeof(Item))]
+    public sealed class Pinpointer : NetworkBehaviour
+    {
+        // Server scratch, reused across ticks and pinpointers (main thread only).
+        private static readonly List<NukeCard> Disks = new();
+        private static readonly List<Vector3> DiskPositions = new();
+
+        private Item _item;
+
+        // Server.
+        private NetworkConnection _holderConnection;
+        private uint _serverSession;
+        private float _nextSendAt;
+
+        // Client (holder only).
+        private uint _clientSession;
+        private PinpointerReading _clientReading = PinpointerReading.Unknown;
+
+        /// <summary>Client: what this pinpointer shows the local holder; Unknown until the first reading.</summary>
+        public PinpointerReading ClientReading => _clientReading;
+
+        private void Awake()
+        {
+            _item = GetComponent<Item>();
+        }
+
+        private void Update()
+        {
+            if (!IsServer || Time.time < _nextSendAt)
+                return;
+
+            _nextSendAt = Time.time + 1f / PinpointerRules.UpdatesPerSecond;
+            ServerTick();
+        }
+
+        public override void OnStopServer()
+        {
+            StopHolder();
+            base.OnStopServer();
+        }
+
+        [Server]
+        private void ServerTick()
+        {
+            Entity holder = HoldingEntity();
+            NetworkConnection connection = holder != null && holder.Owner != null && holder.Owner.IsActive
+                ? holder.Owner
+                : null;
+
+            if (connection != _holderConnection)
+            {
+                StopHolder();
+                if (connection != null)
+                {
+                    _holderConnection = connection;
+                    _serverSession++;
+                }
+            }
+
+            if (_holderConnection == null)
+                return;
+
+            PinpointerReading reading = Read(holder);
+            TargetReading(_holderConnection, _serverSession, (byte)reading.Band, reading.WorldYaw);
+        }
+
+        [Server]
+        private void StopHolder()
+        {
+            if (_holderConnection != null && _holderConnection.IsActive)
+                TargetStop(_holderConnection, _serverSession);
+
+            _holderConnection = null;
+        }
+
+        /// <summary>The body whose hand holds this item, else null (pocket, bag, floor).</summary>
+        private Entity HoldingEntity()
+        {
+            AttachedContainer container = _item != null ? _item.Container : null;
+            if (container == null || container.ContainerType != ContainerType.Hand)
+                return null;
+
+            return container.GetComponentInParent<Entity>();
+        }
+
+        /// <summary>Server: bearing and band from the holder to the nearest live disk (Decision 5: re-picked every tick).</summary>
+        [Server]
+        private PinpointerReading Read(Entity holder)
+        {
+            Vector3 from = holder.transform.position;
+            Disks.Clear();
+            DiskPositions.Clear();
+            foreach (NukeCard disk in SceneRegistry<NukeCard>.All)
+            {
+                if (disk == null)
+                    continue;
+
+                Disks.Add(disk);
+                DiskPositions.Add(disk.transform.position);
+            }
+
+            int nearestIndex = PinpointerRules.Nearest(from, DiskPositions);
+            if (nearestIndex < 0)
+                return PinpointerReading.Unknown;
+
+            NukeCard nearest = Disks[nearestIndex];
+            Vector3 target = DiskPositions[nearestIndex];
+            PinpointerBand band = PinpointerRules.Band(PinpointerRules.PlanarDistance(from, target), CarriedBy(nearest, holder));
+            return new PinpointerReading(band, PinpointerRules.PlanarYaw(from, target));
+        }
+
+        /// <summary>The disk is somewhere in the holder's own container tree (hand, pocket, nested bag).</summary>
+        private static bool CarriedBy(NukeCard disk, Entity holder)
+        {
+            Component node = disk;
+            for (int depth = 0; node != null && depth <= 32; depth++)
+            {
+                if (node == holder)
+                    return true;
+
+                node = NukeOpsWorld.HolderOf(node);
+            }
+
+            return false;
+        }
+
+        [TargetRpc]
+        private void TargetReading(NetworkConnection connection, uint session, byte band, float worldYaw)
+        {
+            if (!PinpointerRules.Accepts(_clientSession, session))
+                return;
+
+            _clientSession = session;
+            _clientReading = new PinpointerReading((PinpointerBand)band, worldYaw);
+        }
+
+        [TargetRpc]
+        private void TargetStop(NetworkConnection connection, uint session)
+        {
+            if (!PinpointerRules.Accepts(_clientSession, session))
+                return;
+
+            _clientSession = session;
+            _clientReading = PinpointerReading.Unknown;
+        }
+    }
+}
