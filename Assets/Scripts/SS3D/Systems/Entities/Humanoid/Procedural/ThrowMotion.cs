@@ -10,7 +10,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// hand travels a path about its shoulder and the other arm points, then pulls back. Hands are written in arm lengths
     /// from their own shoulder (out to that arm's side, up, toward the target), hips in metres at full height. The legs
     /// keep walking under a throw on the move, without the step. A short wind-up, through the release, one follow-through
-    /// and straight back to rest: no beat, overshoot or bounce (the owner asked for it quick but not intense).
+    /// and straight back to rest: no beat, overshoot or bounce (the owner asked for it quick but not intense). Before it,
+    /// throw mode holds the body readied (<see cref="ThrowReady"/>); a throw out of that coils a little deeper first.
     /// </summary>
     internal sealed class ThrowMotion
     {
@@ -23,9 +24,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private const float SpineTwist = 0.3f;
         private const float ChestTwist = 0.35f;
         private const float StepLiftMetres = 0.05f;
+        /// <summary>A throw out of a ready coils to its wind-up and this much further, turned and dipped, before it goes.</summary>
+        private const float CoilTwist = 3f;
+        private static readonly Vector3 CoilDip = new(0f, -0.02f, -0.015f);
+        /// <summary>A ready held less than this is not worth starting from.</summary>
+        private const float LeastReady = 0.05f;
+        /// <summary>The head looks where the throw goes, this much of the way and no further than these, degrees.</summary>
+        private const float LookWeight = 0.8f;
+        private const float MaxLookYaw = 60f;
+        private const float MaxLookPitch = 30f;
+        private const float LeanPerDegreeUp = 0.2f;
 
         /// <summary>One moment of a throw, its time in seconds from the release.</summary>
-        private readonly struct Key
+        public readonly struct Key
         {
             public Key(float time, Vector3 hand, Vector3 elbow, Vector3 offHand, float twist, float lean, Vector3 hips, float step)
             {
@@ -50,31 +61,79 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             public Vector3 Hips { get; }
             /// <summary>0 with the front foot where the gait has it, 1 stepped in.</summary>
             public float Step { get; }
+
+            /// <summary><paramref name="t"/> of the way from <paramref name="a"/> to <paramref name="b"/>, past it above 1.</summary>
+            public static Key Lerp(Key a, Key b, float t) => new(Mathf.LerpUnclamped(a.Time, b.Time, t),
+                Vector3.LerpUnclamped(a.Hand, b.Hand, t), Vector3.LerpUnclamped(a.Elbow, b.Elbow, t),
+                Vector3.LerpUnclamped(a.OffHand, b.OffHand, t), Mathf.LerpUnclamped(a.Twist, b.Twist, t),
+                Mathf.LerpUnclamped(a.Lean, b.Lean, t), Vector3.LerpUnclamped(a.Hips, b.Hips, t),
+                Mathf.LerpUnclamped(a.Step, b.Step, t));
+
+            public Key At(float time) => new(time, Hand, Elbow, OffHand, Twist, Lean, Hips, Step);
+
+            public Key Stepped(float step) => new(Time, Hand, Elbow, OffHand, Twist, Lean, Hips, step);
+
+            public Key Nudged(Vector3 hand, float twist, Vector3 hips) =>
+                new(Time, Hand + hand, Elbow, OffHand, Twist + twist, Lean, Hips + hips, Step);
+
+            /// <summary>Aimed <paramref name="pitch"/> degrees up: the free hand points that high and the torso leans away from it.</summary>
+            public Key Tilted(float pitch)
+            {
+                float sin = Mathf.Sin(pitch * Mathf.Deg2Rad);
+                float cos = Mathf.Cos(pitch * Mathf.Deg2Rad);
+                Vector3 off = new(OffHand.x, (OffHand.y * cos) + (OffHand.z * sin), (OffHand.z * cos) - (OffHand.y * sin));
+                return new Key(Time, Hand, Elbow, off, Twist, Lean - (pitch * LeanPerDegreeUp), Hips, Step);
+            }
         }
 
-        // From behind the head, over the top, down across the body.
+        /// <summary>The held ready, from below or from above, for a target <paramref name="reach"/> of the way to the furthest.</summary>
+        public static Key Ready(bool underhand, float reach) => underhand
+            ? Key.Lerp(ReadyBelowNear, ReadyBelowFar, reach)
+            : Key.Lerp(ReadyAboveNear, ReadyAboveFar, reach);
+
+        // Elbows point down or back, never out to the side, or the arm reads as a wing (the owner, 2026-11-30: "angles are
+        // weird"). From behind the head, over the top, down across the body.
         private static readonly Key[] Overhand =
         {
-            new(-0.22f, new Vector3(0.45f, -0.8f, 0.1f), new Vector3(0.8f, -0.3f, -0.5f), new Vector3(0.2f, -0.9f, 0.15f), 0f, 0f, Vector3.zero, 0f),
-            new(-0.11f, new Vector3(0.45f, 0.4f, -0.42f), new Vector3(1f, 0.3f, -0.2f), new Vector3(0.15f, -0.4f, 0.75f), 28f, -8f, new Vector3(0.015f, -0.015f, -0.04f), 0.25f),
-            new(0f, new Vector3(0.12f, 0.9f, 0.42f), new Vector3(1f, 0.2f, 0f), new Vector3(0.3f, -0.7f, 0.3f), -8f, 7f, new Vector3(0f, -0.02f, 0.06f), 1f),
-            new(0.11f, new Vector3(-0.25f, -0.35f, 0.72f), new Vector3(0.8f, -0.5f, 0.2f), new Vector3(0.3f, -0.85f, -0.1f), -24f, 18f, new Vector3(-0.01f, -0.05f, 0.08f), 1f),
-            new(0.36f, new Vector3(0.35f, -0.9f, 0.1f), new Vector3(0.8f, -0.3f, -0.5f), new Vector3(0.2f, -0.95f, 0.1f), 0f, 0f, Vector3.zero, 0f),
+            new(-0.22f, new Vector3(0.35f, -0.9f, 0.1f), new Vector3(0.4f, -0.3f, -0.9f), new Vector3(0.2f, -0.92f, 0.15f), 0f, 0f, Vector3.zero, 0f),
+            new(-0.11f, new Vector3(0.42f, 0.44f, -0.4f), new Vector3(0.5f, -0.75f, -0.3f), new Vector3(0.18f, -0.25f, 0.9f), 30f, -9f, new Vector3(0.015f, -0.025f, -0.05f), 0.25f),
+            new(0f, new Vector3(0.22f, 0.62f, 0.72f), new Vector3(1f, -0.3f, -0.1f), new Vector3(0.32f, -0.9f, 0.15f), -8f, 8f, new Vector3(0f, -0.02f, 0.06f), 1f),
+            new(0.11f, new Vector3(-0.25f, -0.35f, 0.72f), new Vector3(0.8f, -0.55f, -0.1f), new Vector3(0.3f, -0.92f, -0.22f), -24f, 18f, new Vector3(-0.01f, -0.05f, 0.08f), 1f),
+            new(0.36f, new Vector3(0.35f, -0.9f, 0.1f), new Vector3(0.4f, -0.3f, -0.9f), new Vector3(0.2f, -0.95f, 0.1f), 0f, 0f, Vector3.zero, 0f),
         };
 
-        // A short swing back, then up from below.
+        // A straight arm swung back, then up from below.
         private static readonly Key[] Underhand =
         {
-            new(-0.22f, new Vector3(0.35f, -0.9f, 0.1f), new Vector3(0.8f, -0.3f, -0.6f), new Vector3(0.2f, -0.9f, 0.1f), 0f, 0f, Vector3.zero, 0f),
-            new(-0.11f, new Vector3(0.3f, -0.75f, -0.52f), new Vector3(0.7f, -0.1f, -1f), new Vector3(0.35f, -0.75f, 0.35f), 15f, 15f, new Vector3(0.015f, -0.07f, -0.02f), 0.25f),
-            new(0f, new Vector3(0.15f, -0.78f, 0.62f), new Vector3(0.7f, -0.5f, -0.4f), new Vector3(0.4f, -0.85f, 0f), -4f, 10f, new Vector3(0f, -0.065f, 0.05f), 1f),
-            new(0.11f, new Vector3(0.08f, -0.15f, 0.92f), new Vector3(0.8f, -0.8f, 0f), new Vector3(0.35f, -0.9f, -0.1f), -10f, 0f, new Vector3(0f, -0.02f, 0.065f), 1f),
-            new(0.36f, new Vector3(0.35f, -0.9f, 0.1f), new Vector3(0.8f, -0.3f, -0.6f), new Vector3(0.2f, -0.95f, 0.1f), 0f, 0f, Vector3.zero, 0f),
+            new(-0.22f, new Vector3(0.3f, -0.93f, 0.1f), new Vector3(0.3f, -0.2f, -1f), new Vector3(0.2f, -0.92f, 0.1f), 0f, 0f, Vector3.zero, 0f),
+            new(-0.11f, new Vector3(0.18f, -0.8f, -0.67f), new Vector3(0f, 0.1f, -1f), new Vector3(0.28f, -0.5f, 0.78f), 18f, 17f, new Vector3(0.015f, -0.085f, -0.025f), 0.25f),
+            new(0f, new Vector3(0.18f, -0.8f, 0.57f), new Vector3(0.25f, -0.2f, -1f), new Vector3(0.35f, -0.92f, 0f), -4f, 10f, new Vector3(0f, -0.065f, 0.05f), 1f),
+            new(0.11f, new Vector3(0.12f, -0.15f, 0.93f), new Vector3(0.35f, -1f, -0.1f), new Vector3(0.35f, -0.9f, -0.1f), -10f, 0f, new Vector3(0f, -0.02f, 0.065f), 1f),
+            new(0.36f, new Vector3(0.3f, -0.93f, 0.1f), new Vector3(0.3f, -0.2f, -1f), new Vector3(0.2f, -0.95f, 0.1f), 0f, 0f, Vector3.zero, 0f),
         };
 
-        private static readonly Vector3 OffElbow = new(0.9f, -0.4f, -0.3f);
+        // Held ready (ThrowReady), for the nearest and the furthest target. From above: the elbow about a hand below the
+        // shoulder, the forearm up beside the head. From below: the arm back and nearly straight.
+        private static readonly Key ReadyAboveNear = new(-0.22f, new Vector3(0.42f, 0.28f, -0.14f), new Vector3(0.5f, -0.75f, -0.4f),
+            new Vector3(0.2f, -0.4f, 0.82f), 14f, -3f, new Vector3(0.01f, -0.012f, -0.025f), 1f);
 
+        private static readonly Key ReadyAboveFar = new(-0.22f, new Vector3(0.43f, 0.36f, -0.3f), new Vector3(0.5f, -0.75f, -0.4f),
+            new Vector3(0.18f, -0.25f, 0.9f), 24f, -7f, new Vector3(0.015f, -0.018f, -0.04f), 1f);
+
+        private static readonly Key ReadyBelowNear = new(-0.22f, new Vector3(0.2f, -0.97f, -0.4f), new Vector3(0f, 0.1f, -1f),
+            new Vector3(0.2f, -0.65f, 0.72f), 10f, 12f, new Vector3(0.012f, -0.055f, -0.015f), 1f);
+
+        private static readonly Key ReadyBelowFar = new(-0.22f, new Vector3(0.19f, -0.9f, -0.57f), new Vector3(0f, 0.1f, -1f),
+            new Vector3(0.2f, -0.55f, 0.8f), 15f, 15f, new Vector3(0.015f, -0.072f, -0.02f), 1f);
+
+        private static readonly Vector3 OffElbow = new(0.45f, -0.7f, -0.55f);
+
+        private readonly ThrowReady _ready = new();
         private Key[] _keys;
+        private bool _underhand;
+        private float _startWeight;
+        private float _lookPitch;
+        private float _lookYaw;
         private bool _left;
         private float _clock;
         private float _release;
@@ -89,8 +148,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>A throw is posing the body.</summary>
         public bool Playing => _keys != null;
 
-        /// <summary>How much of the body the throw holds now, 0 to 1.</summary>
-        public float Weight => Playing ? _weight : 0f;
+        /// <summary>How much of the body the throw, or its ready, holds now, 0 to 1.</summary>
+        public float Weight => Playing ? _weight : _ready.Weight;
 
         /// <summary>When the playing (or last) throw started and released (<see cref="Time.time"/>).</summary>
         public float StartedAt => _startedAt;
@@ -109,27 +168,64 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public void Start(int variant, bool left, bool hasTarget, float targetYaw)
         {
             bool underhand = variant == ThrowAnimation.Underhand;
-            _keys = underhand ? Underhand : Overhand;
+            Key[] keys = underhand ? Underhand : Overhand;
+            _startWeight = 0f;
+            if (!Playing && _ready.Weight > LeastReady)
+            {
+                // Out of the held ready: from the pose it shows, back to a deeper wind-up, and through.
+                keys = (Key[])keys.Clone();
+                keys[0] = _now.At(keys[0].Time);
+                keys[1] = keys[1].Nudged(Vector3.zero, CoilTwist, CoilDip).Tilted(_ready.Pitch).Stepped(1f);
+                _startWeight = _ready.Weight;
+            }
+            else
+            {
+                _lookPitch = 0f;
+            }
+
+            _lookYaw = targetYaw;
+            _ready.Reset();
+            _keys = keys;
+            _underhand = underhand;
             Name = underhand ? "Throw Underhand" : "Throw";
             _release = ThrowAnimation.ReleaseSeconds(variant);
             _left = left;
             _hasTarget = hasTarget;
             _targetYaw = targetYaw;
             _clock = 0f;
-            _weight = 0f;
+            _weight = _startWeight;
             _cut = 1f;
             // This frame advances the clock by a whole frame, as the Animator does on the frame its trigger is set.
             _startedAt = Time.time - Time.deltaTime;
             _releasedAt = float.NegativeInfinity;
         }
 
-        public void Stop() => _keys = null;
-
-        /// <summary>The clock, the blend and this frame's pose; <paramref name="cut"/> when a stagger or the floor ends it.</summary>
-        public void Update(bool cut, float cutSeconds, float dt)
+        public void Stop()
         {
+            _keys = null;
+            _ready.Reset();
+        }
+
+        /// <summary>
+        /// The clock, the blend and this frame's pose, or the ready's; <paramref name="cut"/> when a stagger or the floor ends
+        /// a throw, <paramref name="noReady"/> while neither lets one be readied.
+        /// </summary>
+        public void Update(ProceduralFrame frame, bool cut, bool noReady, float cutSeconds, float dt)
+        {
+            _ready.Update(frame, noReady || Playing, dt);
             if (!Playing)
             {
+                if (_ready.Weight > 0f)
+                {
+                    _now = _ready.Pose();
+                    _left = frame.Combat.WeaponInLeftHand;
+                    _underhand = !_ready.Above;
+                    _hasTarget = true;
+                    _targetYaw = _ready.Yaw;
+                    _lookYaw = _ready.LookYaw;
+                    _lookPitch = _ready.Pitch;
+                }
+
                 return;
             }
 
@@ -142,7 +238,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float time = _clock - _release;
             float end = _keys[_keys.Length - 1].Time;
             _cut = Mathf.MoveTowards(_cut, cut ? 0f : 1f, dt / Mathf.Max(0.01f, cutSeconds));
-            _weight = ProceduralMath.SmoothStep(0f, BlendInSeconds, _clock) * (1f - ProceduralMath.SmoothStep(end - BlendOutSeconds, end, time)) * _cut;
+            _weight = Mathf.Lerp(_startWeight, 1f, ProceduralMath.SmoothStep(0f, BlendInSeconds, _clock))
+                * (1f - ProceduralMath.SmoothStep(end - BlendOutSeconds, end, time)) * _cut;
             if (time >= end || _cut <= 0f)
             {
                 _keys = null;
@@ -155,7 +252,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Before the legs: the hips move and turn with the throw.</summary>
         public void ShiftPelvis(ProceduralFrame frame)
         {
-            if (!Playing || _weight <= 0f)
+            if (Weight <= 0f)
             {
                 return;
             }
@@ -164,7 +261,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Quaternion toward = Quaternion.Euler(0f, Heading(frame), 0f);
             Vector3 shift = _now.Hips;
             shift.x *= Side;
-            hips.position += toward * (shift * (_weight * frame.Rig.BodyScale));
+            hips.position += toward * (shift * (Weight * frame.Rig.BodyScale));
             hips.rotation = Quaternion.AngleAxis(Twist(frame) * HipsTwist, Vector3.up) * hips.rotation;
         }
 
@@ -172,22 +269,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public Vector3 StepOffset(ProceduralFrame frame, out bool leftFoot)
         {
             leftFoot = !_left;
-            if (!Playing)
+            if (Weight <= 0f)
             {
                 return Vector3.zero;
             }
 
             float standing = 1f - frame.Blends.MoveBlend;
-            float length = (_keys == Underhand ? 0.16f : 0.2f) * frame.Rig.BodyScale;
+            float length = (_underhand ? 0.16f : 0.2f) * frame.Rig.BodyScale;
             float step = Mathf.Clamp01(_now.Step) * standing;
             Vector3 ahead = Quaternion.Euler(0f, Heading(frame), 0f) * Vector3.forward;
-            return ((ahead * (length * step)) + (Vector3.up * (StepLiftMetres * Mathf.Sin(step * Mathf.PI)))) * _weight;
+            // The foot lifts on its way in: with the throw's step, or with the ready coming up.
+            float lift = Playing ? Mathf.Sin(step * Mathf.PI) * Weight : Mathf.Sin(Weight * Mathf.PI) * step;
+            return (ahead * (length * step * Weight)) + (Vector3.up * (StepLiftMetres * lift));
         }
 
         /// <summary>Over the stance: the spine and chest twist and lean, then both arms take their paths.</summary>
         public void Apply(ProceduralFrame frame)
         {
-            if (!Playing || _weight <= 0f)
+            if (Weight <= 0f)
             {
                 return;
             }
@@ -196,13 +295,30 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float twist = Twist(frame);
             float heading = Heading(frame);
             Vector3 across = Quaternion.Euler(0f, heading, 0f) * Vector3.right;
-            float lean = _now.Lean * _weight;
+            float lean = _now.Lean * Weight;
             Turn(rig.Spine, twist * SpineTwist, lean * 0.5f, across);
             Turn(rig.Chest, twist * ChestTwist, lean * 0.5f, across);
 
             Quaternion toward = Quaternion.Euler(0f, heading, 0f);
             PoseArm(_left ? rig.ArmLeft : rig.ArmRight, toward, Side, _now.Hand, _now.Elbow);
             PoseArm(_left ? rig.ArmRight : rig.ArmLeft, toward, -Side, _now.OffHand, OffElbow);
+        }
+
+        /// <summary>Once the head is steady: it looks where the throw goes.</summary>
+        public void LookAtTarget(ProceduralFrame frame)
+        {
+            if (Weight <= 0f || !_hasTarget)
+            {
+                return;
+            }
+
+            Transform root = frame.Root;
+            Transform head = frame.Rig.Head;
+            float yaw = Mathf.Clamp(Mathf.DeltaAngle(root.eulerAngles.y, _lookYaw), -MaxLookYaw, MaxLookYaw);
+            float pitch = Mathf.Clamp(_lookPitch, -MaxLookPitch, MaxLookPitch);
+            Quaternion look = Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.AngleAxis(-pitch, root.right)
+                * (root.rotation * frame.Measure.HeadRootRotation);
+            head.rotation = Quaternion.Slerp(head.rotation, look, Weight * LookWeight);
         }
 
         private float Side => _left ? -1f : 1f;
@@ -216,7 +332,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>The torso's yaw this frame, degrees about up: toward the target, plus the throwing shoulder turned back.</summary>
         private float Twist(ProceduralFrame frame) =>
-            (Mathf.DeltaAngle(frame.Root.eulerAngles.y, Heading(frame)) + (_now.Twist * Side)) * _weight;
+            (Mathf.DeltaAngle(frame.Root.eulerAngles.y, Heading(frame)) + (_now.Twist * Side)) * Weight;
 
         private static void Turn(Transform bone, float yaw, float pitch, Vector3 across)
         {
@@ -234,10 +350,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Quaternion upper = arm.Upper.localRotation;
             Quaternion lower = arm.Lower.localRotation;
             arm.Solve(target, toward * elbow);
-            if (_weight < 1f)
+            if (Weight < 1f)
             {
-                arm.Upper.localRotation = Quaternion.Slerp(upper, arm.Upper.localRotation, _weight);
-                arm.Lower.localRotation = Quaternion.Slerp(lower, arm.Lower.localRotation, _weight);
+                arm.Upper.localRotation = Quaternion.Slerp(upper, arm.Upper.localRotation, Weight);
+                arm.Lower.localRotation = Quaternion.Slerp(lower, arm.Lower.localRotation, Weight);
             }
         }
 

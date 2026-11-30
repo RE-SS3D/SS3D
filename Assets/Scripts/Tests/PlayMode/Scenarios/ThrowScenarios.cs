@@ -8,6 +8,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
@@ -113,22 +114,26 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator ThrowMode_DrawsTheLandingRing_UntilEscapeOrAThrow()
+        public IEnumerator ThrowMode_ReadiesTheThrow_UntilAThrow()
         {
             Item wrench = GiveActiveHand(Wrench, out _);
+            // The aim is read under the cursor, and a batch run may have no mouse.
+            Mouse added = Mouse.current == null ? InputSystem.AddDevice<Mouse>() : null;
             Combat.SetThrowMode(true);
             yield return Hold(0.3f);
 
-            var ring = (System.Collections.Generic.List<Vector2>)typeof(CombatInteractionNetwork)
-                .GetField("_throwRingScreen", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                .GetValue(Combat);
             Assert.IsTrue(Combat.ThrowModeActive, "R's toggle holds throw mode on");
-            Assert.That(ring.Count, Is.GreaterThan(2), "The overlay draws a landing ring under the cursor");
+            Assert.IsTrue(Combat.TryGetThrowReady(out _, out _, out _), "The body readies a throw toward the cursor");
 
             Assert.IsTrue(Combat.TryThrowAt(Floor(Stand + new Vector3(2f, 0f, 0f))), "The wrench can be thrown");
             Assert.IsFalse(Combat.ThrowModeActive, "Throwing ends throw mode");
+            Assert.IsFalse(Combat.TryGetThrowReady(out _, out _, out _), "and the ready");
             yield return Hold(1f);
             wrench.Delete();
+            if (added != null)
+            {
+                InputSystem.RemoveDevice(added);
+            }
         }
 
         private CombatInteractionNetwork Combat => Body.GetComponent<CombatInteractionNetwork>();

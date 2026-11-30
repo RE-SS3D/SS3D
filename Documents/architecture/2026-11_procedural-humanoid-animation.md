@@ -780,6 +780,14 @@ Checked by side pictures in a hosted session; no tests were run (the owner's ins
 - **Measured** by driving the body through scripted runs and turns in edit mode, at 60 fps: running straight, planted-leg frames over 97% of its length fell from 10.5% to 4.6%. Sudden crossings in 40 s fell from 25 to 16 in running turns, 85 to 9 in a running circle and 8 to 3 in walking turns, and standing snap turns no longer cross.
 - **Still open:** a sustained running circle now crosses slowly more often (17% to 25% of frames, shins within 7 cm 0.6% to 5%), and a fast standing combat spin crosses at 30 fps (8% of frames, none at 60 or 144).
 
+**Throw aiming (the owner, 2026-11-30):** "no aim assist UI, remove that. the character should rotate naturally to the throw direction, and things should be juicy as always."
+
+- **The ready** (`ThrowReady`, posed by `ThrowMotion`): in throw mode the body holds a ready pose of its own, from above (elbow back and down, forearm up beside the head) or from below (the arm straight back), further back for a further cursor, the free hand pointing at the aim, with a slow sway and the opposite foot stepped in. Weight and aim follow springs.
+- **The turn:** the head follows the cursor fastest, the torso next, and the root last, eased over 0.17 s at up to 600°/s (`HumanoidController.FaceThrow`). Meanwhile movement strafes at the combat stance's speeds, a choice made without the owner.
+- **The throw** starts from the held pose, coils to its wind-up (a little more turned and dipped) and goes through the same keys; the release time is unchanged. A click turns the body the rest of the way instead of snapping it (replaces the snap turn for throws).
+- **Arm shapes (the owner's playtest, 2026-11-30: "the arm is a bit weird, angles are weird"):** the first poses held the upper arm straight out sideways with the hand cramped at the shoulder, a bent elbow jutting out on the swing back, and the free arm folded into a wing. Elbow poles now point down or back, the ready poses are their own keys rather than a blend toward the wind-up, and the free arm swings down by the side through the release. Compared in edit-mode frames from four angles with the real wrench; not yet played.
+- **Checked** on a copy of the project with simulated input: turns, strafing, both ready poses, both throws, Escape and a combat stance, and `ThrowScenarios` passed. A second client's view and the owner's playtest are open.
+
 ### Later phases (planned, not grilled)
 
 - **Phase 6 — remove the Animator path state by state,** after the owner's playtest of Phase 5 (decision 52). What still depends on the Animator (read from the code, 2026-11-30):

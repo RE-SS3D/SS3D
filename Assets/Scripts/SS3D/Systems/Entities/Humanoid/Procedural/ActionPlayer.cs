@@ -193,7 +193,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 }
             }
 
-            Throw.Update(_throwCutOff || onFloor, body.StaggerCutSeconds, dt);
+            Throw.Update(frame, _throwCutOff || onFloor, onFloor || frame.Combat.Staggered, body.StaggerCutSeconds, dt);
 
             bool swinging = false;
             if (_action != null)

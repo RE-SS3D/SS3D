@@ -1,3 +1,4 @@
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Interactions;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private AnimationOrchestrator _orchestrator;
         private InteractionController _interactions;
+        private CombatInteractionNetwork _combatNetwork;
         private ProceduralAction _action;
         private byte _actionVariant;
         private int _actionSequence;
@@ -38,6 +40,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             _orchestrator = GetComponent<AnimationOrchestrator>();
             _interactions = GetComponent<InteractionController>();
+            _combatNetwork = GetComponent<CombatInteractionNetwork>();
             if (_orchestrator != null)
             {
                 _orchestrator.OnOneShotStarted += OnOneShotStarted;
@@ -138,6 +141,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             state.HitDirection = push;
             state.Kneeling = snapshot.InteractKneel;
             state.WorkingAtWall = snapshot.InteractWork;
+            if (_combatNetwork != null && _combatNetwork.TryGetThrowReady(out ThrowReadyState ready, out float aimYaw, out float aimPitch))
+            {
+                state.ThrowReady = true;
+                state.ThrowReadyVariant = ready.Variant;
+                state.ThrowReach = ready.Reach / 255f;
+                state.ThrowAimYaw = aimYaw;
+                state.ThrowAimPitch = aimPitch;
+            }
+
             if (_throwTargetsYaw)
             {
                 // As the game's throw twist: the owner's throw yaw while it lasts, else the synced aim yaw.

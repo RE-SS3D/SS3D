@@ -433,7 +433,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actions.Throw.ShiftPelvis(_frame);
             _reactions.ShiftPelvis(_frame);
             _torso.Track(_frame, dt);
-            _torso.UpdateTurnLead(_frame, _stances.CombatBlend, dt);
+            // A throw, or its ready, aims the torso itself: no turn toward the walk then.
+            _torso.UpdateTurnLead(_frame, Mathf.Max(_stances.CombatBlend, _actions.Throw.Weight), dt);
             _torso.BendSpine(_frame, _limp, pelvisYaw);
             Vector3 step = _actions.Throw.StepOffset(_frame, out bool leftSteps);
             _legs.Nudge(leftSteps, step);
@@ -447,7 +448,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private void PoseOverBody(float dt)
         {
-            _aim.Apply(_frame, _stances.PistolCaptured, _actions.Ownership, _actions.SwingAimAside, dt);
+            _aim.Apply(_frame, _stances.PistolCaptured, _actions.Ownership, Mathf.Max(_actions.SwingAimAside, _actions.Throw.Weight), dt);
             _throwTwist.Apply(_frame, _actions, dt);
             _actions.Throw.Apply(_frame);
             _actions.Strike.Apply(_frame, _actions);
@@ -455,6 +456,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actions.Reach.Apply(_frame, _actions);
             _torso.StabilizeHead(_frame, _actions.WholeBodyWeight, _stances.CombatBlend);
             _aim.LookAtAim(_frame, _actions.WholeBodyWeight);
+            _actions.Throw.LookAtTarget(_frame);
             _recoil.Apply(_frame, dt);
             _reactions.Apply(_frame, dt);
             _floor.Apply(_frame, dt);

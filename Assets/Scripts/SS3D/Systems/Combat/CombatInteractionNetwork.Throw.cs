@@ -1,28 +1,34 @@
-using System.Collections.Generic;
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
 using FishNet.Object;
+using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inputs;
-using SS3D.Systems.Interactions;
-using SS3D.Systems.Interactions.UI;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
-using SS3D.UI.Shell;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UIElements;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
 
 namespace SS3D.Systems.Combat
 {
+    /// <summary>How a body readies a throw (throw mode on, a throwable item in hand), as the other clients are told.</summary>
+    public struct ThrowReadyState
+    {
+        public bool Active;
+        /// <summary>The throw it readies (<see cref="ThrowAnimation"/>).</summary>
+        public byte Variant;
+        /// <summary>How far the cursor is, 0 to 255 of the item's range: the further, the further it winds back.</summary>
+        public byte Reach;
+    }
+
     /// <summary>
     /// Throw mode (R) and the server throw (Documents/architecture/2026-11_humanoid-animation-pass.md,
-    /// Phase 3). The owner toggles throw mode; the next primary click throws the active hand's item at the
-    /// point under the cursor. The server checks the throw, waits for the clip's release frame, and only
+    /// Phase 3). The owner toggles throw mode, and the body readies a throw toward the cursor; the next primary click throws
+    /// the active hand's item at the point under it. The server checks the throw, waits for the clip's release frame, and only
     /// then launches the item, so a knockdown, stun or hand swap before release keeps it in hand.
     /// </summary>
     public sealed partial class CombatInteractionNetwork
@@ -30,18 +36,23 @@ namespace SS3D.Systems.Combat
         /// <summary>Extra facing hold after the release, so the follow-through does not swing away.</summary>
         private const float FacingHoldAfterRelease = 0.15f;
         private const float ReleaseClearanceRadius = 0.08f;
+        /// <summary>A cursor closer to the feet than this says nothing about the way, metres.</summary>
+        private const float AimDeadZone = 0.35f;
+        /// <summary>The aim's facing is asked for this long each frame of throw mode, seconds.</summary>
+        private const float AimFacingSeconds = 0.1f;
+        private const float AimEyeHeight = 1.5f;
+
+        private static CombatInteractionNetwork _inThrowMode;
 
         private bool _throwModeActive;
         private bool _throwInputSubscribed;
         private Controls.HotkeysActions _throwHotkeys;
-        private ThrowModeOverlayView _throwOverlay;
-        private readonly List<Vector3> _throwArcWorld = new();
-        private readonly List<Vector2> _throwArcScreen = new();
-        private readonly List<Vector2> _throwRingScreen = new();
+        private ThrowReadyState _ownerReady;
+        private float _ownerAimYaw;
+        private float _ownerAimPitch;
 
-        private const int ArcSamples = 24;
-        private const int RingSegments = 24;
-        private const float RingRadius = 0.25f;
+        [SyncVar]
+        private ThrowReadyState _syncedThrowReady;
 
         private float _pendingThrowAt = -1f;
         private Hand _pendingThrowHand;
@@ -50,6 +61,9 @@ namespace SS3D.Systems.Combat
         private int _pendingThrowVariant;
 
         public bool ThrowModeActive => _throwModeActive;
+
+        /// <summary>This client is in throw mode, so Escape is its to take (it leaves the mode, and must not open the menu).</summary>
+        public static bool ThrowModeClaimsEscape => _inThrowMode != null && _inThrowMode._throwModeActive;
 
         /// <summary>Server: a throw is waiting for its release frame.</summary>
         public bool HasPendingThrow => _pendingThrowAt >= 0f;
@@ -71,8 +85,6 @@ namespace SS3D.Systems.Combat
         protected override void OnDestroyed()
         {
             UnsubscribeThrowInput();
-            _throwOverlay?.Detach();
-            _throwOverlay = null;
             base.OnDestroyed();
         }
 
@@ -114,9 +126,13 @@ namespace SS3D.Systems.Combat
         public void SetThrowMode(bool active)
         {
             _throwModeActive = active;
-            if (!active)
+            if (active)
             {
-                _throwOverlay?.Hide();
+                _inThrowMode = this;
+            }
+            else
+            {
+                PublishThrowReady(default);
             }
         }
 
@@ -168,17 +184,14 @@ namespace SS3D.Systems.Combat
             heading.y = 0f;
             if (heading.sqrMagnitude > 0.0001f && TryGetComponent(out HumanoidController controller))
             {
-                float yaw = Quaternion.LookRotation(heading).eulerAngles.y;
-                TryGetComponent(out HumanoidBodyStateMachine body);
-                // Standing (or in combat, whose legs strafe) the body turns to the target. Walking in
-                // Peaceful the legs keep the walk and the torso twists toward the target instead
-                // (HumanoidIkController), so every peer gets the target yaw as aim.
-                if (!controller.HasMovementInput || (body != null && body.CombatMode.IsCombat()))
+                // The body turns the rest of the way as it throws, standing or strafing; every peer gets the yaw as aim.
+                AimAngles(aimPoint, out float yaw, out float pitch);
+                controller.FaceThrow(yaw, ThrowAnimation.ReleaseSeconds(variant) + FacingHoldAfterRelease);
+                if (TryGetComponent(out HumanoidBodyStateMachine body))
                 {
-                    controller.HoldFacing(yaw, ThrowAnimation.ReleaseSeconds(variant) + FacingHoldAfterRelease);
+                    body.SubmitAim(yaw, pitch);
                 }
 
-                body?.SubmitAim(yaw, 0f);
                 GetComponentInChildren<HumanoidIkController>()?.SetThrowAimYaw(yaw);
             }
 
@@ -194,8 +207,9 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>
-        /// Owner: draws where a throw would go right now, the flight arc from the release point to the first
-        /// thing it hits, and a ring there. Past the item's range the arc ends short of the cursor.
+        /// Owner, every frame of throw mode: the body turns toward the cursor and readies the throw it would make there (no
+        /// aim UI; the body shows it). Nothing readies without a throwable item, while a drop is under way, or while the
+        /// hotkeys are off (typing).
         /// </summary>
         [Client]
         private void TickThrowMode()
@@ -211,51 +225,85 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            Camera camera = Camera.main;
-            if (!EnsureThrowOverlay() || camera == null || !TryGetThrowAim(out Vector3 aimPoint))
-            {
-                _throwOverlay?.Hide();
-                return;
-            }
-
-            _throwArcScreen.Clear();
-            _throwRingScreen.Clear();
+            ThrowReadyState ready = default;
             Hand hand = GetActiveHand();
             Item item = hand != null ? hand.ItemInHand : null;
-            if (item == null || !CanThrow(hand, item, out float range))
+            if (item != null && _throwHotkeys.ThrowMode.enabled && !DropAim.ClaimsEscape
+                && CanThrow(hand, item, out float range) && TryGetThrowAim(out Vector3 aimPoint))
             {
-                AddRing(camera, aimPoint, _throwRingScreen);
-                _throwOverlay.Show(_throwArcScreen, _throwRingScreen, ThrowModeOverlayView.State.Blocked);
-                return;
+                Vector3 landing = ResolveLandingPoint(aimPoint, range, out _);
+                Vector3 flat = aimPoint - transform.position;
+                flat.y = 0f;
+                // A cursor on the body's own feet says nothing about the way: the last way holds.
+                if (flat.magnitude > AimDeadZone || !_ownerReady.Active)
+                {
+                    AimAngles(aimPoint, out _ownerAimYaw, out _ownerAimPitch);
+                }
+
+                // The reach in sixteenths, so a still cursor sends nothing.
+                ready = new ThrowReadyState
+                {
+                    Active = true,
+                    Variant = (byte)ChooseThrowVariant(item, landing),
+                    Reach = (byte)(Mathf.RoundToInt(Mathf.Clamp01(flat.magnitude / range) * 15f) * 17),
+                };
+                if (TryGetComponent(out HumanoidController controller))
+                {
+                    controller.FaceThrow(_ownerAimYaw, AimFacingSeconds);
+                }
+
+                if (TryGetComponent(out HumanoidBodyStateMachine body))
+                {
+                    body.SubmitAim(_ownerAimYaw, _ownerAimPitch);
+                }
             }
 
-            Vector3 target = ResolveLandingPoint(aimPoint, range, out bool clamped);
-            Vector3 feet = transform.position;
-            Vector3 heading = target - feet;
-            heading.y = 0f;
-            if (heading.sqrMagnitude < 0.0001f)
-            {
-                heading = transform.forward;
-            }
-
-            Vector3 origin = ClearReleasePoint(feet, ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left,
-                ChooseThrowVariant(item, target) == ThrowAnimation.Underhand));
-            Vector3 landing = SampleFlight(origin, target, ThrowFlight.For(item), _throwArcWorld);
-            foreach (Vector3 point in _throwArcWorld)
-            {
-                AddScreenPoint(camera, point, _throwArcScreen);
-            }
-
-            AddRing(camera, landing, _throwRingScreen);
-            _throwOverlay.Show(_throwArcScreen, _throwRingScreen,
-                clamped ? ThrowModeOverlayView.State.Clamped : ThrowModeOverlayView.State.InRange);
+            PublishThrowReady(ready);
         }
 
         /// <summary>
-        /// Samples the server's launch (same origin, velocity and gravity) into <paramref name="points"/> and
-        /// stops at the first collider in the way. Returns where the flight ends.
+        /// Whether the body readies a throw, on every client: <paramref name="yaw"/> and <paramref name="pitch"/> are where
+        /// it aims (the owner's cursor, elsewhere the synced aim).
         /// </summary>
-        /// <summary>Shared hit buffer for throw-mode casts, which run every frame while aiming (no per-frame arrays).</summary>
+        public bool TryGetThrowReady(out ThrowReadyState ready, out float yaw, out float pitch)
+        {
+            ready = IsOwner ? _ownerReady : _syncedThrowReady;
+            yaw = _ownerAimYaw;
+            pitch = _ownerAimPitch;
+            if (!IsOwner && TryGetComponent(out HumanoidBodyStateMachine body))
+            {
+                yaw = body.AimYaw;
+                pitch = body.AimPitch;
+            }
+
+            return ready.Active;
+        }
+
+        private void PublishThrowReady(ThrowReadyState ready)
+        {
+            if (ready.Active == _ownerReady.Active && ready.Variant == _ownerReady.Variant && ready.Reach == _ownerReady.Reach)
+            {
+                return;
+            }
+
+            _ownerReady = ready;
+            if (IsOwner)
+            {
+                CmdSetThrowReady(ready);
+            }
+        }
+
+        [ServerRpc]
+        private void CmdSetThrowReady(ThrowReadyState ready) => _syncedThrowReady = ready;
+
+        public override void OnOwnershipServer(NetworkConnection prevOwner)
+        {
+            base.OnOwnershipServer(prevOwner);
+            // Whoever had the body is not readying a throw with it any more.
+            _syncedThrowReady = default;
+        }
+
+        /// <summary>Shared hit buffer for the wall check (no array per throw).</summary>
         private static readonly RaycastHit[] ThrowHits = new RaycastHit[32];
 
         private static int _defaultLayerMask = -1;
@@ -263,87 +311,13 @@ namespace SS3D.Systems.Combat
         /// <summary>Resolved on first use; <see cref="LayerMask.GetMask"/> can't run in a static initializer.</summary>
         private static int DefaultLayerMask => _defaultLayerMask >= 0 ? _defaultLayerMask : _defaultLayerMask = LayerMask.GetMask("Default");
 
-        private Vector3 SampleFlight(Vector3 origin, Vector3 target, ThrowFlight rules, List<Vector3> points)
+        /// <summary>The way and the height of <paramref name="aimPoint"/> from the body's eyes, degrees.</summary>
+        private void AimAngles(Vector3 aimPoint, out float yaw, out float pitch)
         {
-            points.Clear();
-            float flight = ThrowRules.FlightSeconds(origin, target) * rules.Time;
-            Vector3 gravity = Physics.gravity * rules.Gravity;
-            Vector3 velocity = ThrowRules.LaunchVelocity(origin, target, gravity, flight);
-            // The ceiling and the airlock lintels stop a real throw, so the preview arc ends on them too.
-            int mask = DefaultLayerMask | StationBounds.CeilingMask;
-            Vector3 previous = origin;
-            points.Add(origin);
-            for (int i = 1; i <= ArcSamples; i++)
-            {
-                float t = flight * i / ArcSamples;
-                Vector3 point = origin + velocity * t + 0.5f * t * t * gravity;
-                Vector3 step = point - previous;
-                float length = step.magnitude;
-                if (length > 0.0001f && TryFirstHit(previous, step / length, length, mask, out RaycastHit hit))
-                {
-                    points.Add(hit.point);
-                    return hit.point;
-                }
-
-                points.Add(point);
-                previous = point;
-            }
-
-            return previous;
-        }
-
-        private bool TryFirstHit(Vector3 from, Vector3 direction, float length, int mask, out RaycastHit first)
-        {
-            first = default;
-            float nearest = float.MaxValue;
-            int count = Physics.RaycastNonAlloc(from, direction, ThrowHits, length, mask, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < count; i++)
-            {
-                RaycastHit hit = ThrowHits[i];
-                if (hit.transform != null && !hit.transform.IsChildOf(transform) && hit.distance < nearest)
-                {
-                    nearest = hit.distance;
-                    first = hit;
-                }
-            }
-
-            return nearest < float.MaxValue;
-        }
-
-        private static void AddRing(Camera camera, Vector3 centre, List<Vector2> screen)
-        {
-            for (int i = 0; i < RingSegments; i++)
-            {
-                float angle = i * Mathf.PI * 2f / RingSegments;
-                AddScreenPoint(camera, centre + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * RingRadius, screen);
-            }
-        }
-
-        private static void AddScreenPoint(Camera camera, Vector3 world, List<Vector2> screen)
-        {
-            Vector3 point = camera.WorldToScreenPoint(world);
-            if (point.z > 0f)
-            {
-                screen.Add(new Vector2(point.x, point.y));
-            }
-        }
-
-        private bool EnsureThrowOverlay()
-        {
-            if (_throwOverlay != null)
-            {
-                return true;
-            }
-
-            if (!SubSystems.TryGet(out UiShellSubSystem uiShell) || !uiShell.TryGetLayer(UiLayer.Overlay, out VisualElement layer))
-            {
-                return false;
-            }
-
-            StyleSheet style = SubSystems.TryGet(out ArmedInteractionSubSystem armed) ? armed.OverlayStyleSheet : null;
-            _throwOverlay = new ThrowModeOverlayView(style);
-            _throwOverlay.Attach(layer);
-            return true;
+            Vector3 toAim = aimPoint - (transform.position + (Vector3.up * AimEyeHeight));
+            Vector3 flat = new(toAim.x, 0f, toAim.z);
+            yaw = flat.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(flat).eulerAngles.y : transform.eulerAngles.y;
+            pitch = Mathf.Clamp(Mathf.Atan2(toAim.y, Mathf.Max(0.01f, flat.magnitude)) * Mathf.Rad2Deg, -60f, 60f);
         }
 
         private bool TryGetThrowAim(out Vector3 aimPoint)

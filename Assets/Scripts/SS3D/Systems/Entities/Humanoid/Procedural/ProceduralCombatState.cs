@@ -71,6 +71,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// interaction touches. The game's bridge fills what it knows (<c>ProceduralGameBody.Actions</c>).
         /// </summary>
         public Vector3 ActionTarget;
+        /// <summary>
+        /// The body readies a throw (throw mode) until it throws: toward <see cref="ThrowAimYaw"/> and
+        /// <see cref="ThrowAimPitch"/>, as the throw <see cref="ThrowReadyVariant"/>, wound back by <see cref="ThrowReach"/>.
+        /// </summary>
+        public bool ThrowReady;
+        public byte ThrowReadyVariant;
+        /// <summary>How far the target is, as a share of the item's range.</summary>
+        public float ThrowReach;
+        public float ThrowAimYaw;
+        public float ThrowAimPitch;
         /// <summary>Down on one knee, working (the game's <c>InteractKneel</c>): the kneel loop holds the whole body.</summary>
         public bool Kneeling;
         /// <summary>Both hands working at a wall (the game's <c>InteractWork</c>): the wall-work loop holds the whole body.</summary>
