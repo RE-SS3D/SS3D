@@ -38,6 +38,18 @@ namespace SS3D.Systems.Entities.Humanoid
         public const float ForearmOutDegrees = 38f;
         public const float WristOutDegrees = 35f;
 
+        /// <summary>
+        /// An aimed drop's arm swing, over the upper body's own (<see cref="HumanoidDropPoint"/>). Across the body the
+        /// shoulder swings less, clear of the chest.
+        /// </summary>
+        public const float AimedShoulderDegrees = 24f;
+        public const float AcrossShoulderDegrees = 12f;
+        public const float AimedForearmDegrees = 24f;
+
+        /// <summary>For an aim high up, the shoulder and forearm swing this much bigger, as shares more.</summary>
+        private const float LiftShoulder = 0.8f;
+        private const float LiftForearm = 0.5f;
+
         /// <summary>A second start this soon after the first is the same release (a host hears it twice), seconds.</summary>
         private const float SameReleaseSeconds = 0.25f;
 
@@ -119,13 +131,19 @@ namespace SS3D.Systems.Entities.Humanoid
             public float Forward;
             /// <summary>Putting something away: the fingers open and close; the arm stays where the reach has it.</summary>
             public bool Tuck;
+            /// <summary>The way an aimed drop is tossed, flat, in the world; zero tosses out to the side.</summary>
+            public Vector3 Toward;
+            /// <summary>How far up an aimed drop reaches, 0 to 1 (<see cref="DropRules.Lift"/>).</summary>
+            public float Lift;
 
             public bool Playing => Elapsed >= 0f;
             public bool HasArm => UpperArm != null && UpperArm.Bone != null && Forearm.Bone != null && Hand.Bone != null;
 
-            public void Restart(bool tuck)
+            public void Restart(bool tuck, Vector3 toward)
             {
                 Tuck = tuck;
+                Toward = new Vector3(toward.x, 0f, toward.z);
+                Lift = Toward.sqrMagnitude > 1e-4f ? DropRules.Lift(toward.y) : 0f;
                 Elapsed = 0f;
                 Size = Random.Range(0.8f, 1.25f);
                 Forward = Random.Range(-0.15f, 0.6f);
@@ -202,12 +220,13 @@ namespace SS3D.Systems.Entities.Humanoid
         private const float PredictionSeconds = 1.5f;
 
         /// <summary>
-        /// Lets go with that hand now, ahead of the server: the owner's drop key. The container change that confirms it plays
-        /// nothing, however long it takes within <see cref="PredictionSeconds"/>.
+        /// Lets go with that hand now, ahead of the server: the drop key. The container change that confirms it plays
+        /// nothing, however long it takes within <see cref="PredictionSeconds"/>. With <paramref name="toward"/> (an aimed
+        /// drop) the arm swings that way instead of out to its side.
         /// </summary>
-        public void PlayPredicted(HandSide side)
+        public void PlayPredicted(HandSide side, Vector3 toward = default)
         {
-            Play(side);
+            Play(side, false, toward);
             _predictedUntil[(int)side] = Time.time + PredictionSeconds;
         }
 
@@ -253,10 +272,10 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Lets go with that hand now, unless it only just did (a host hears each release twice): tossing, or putting
-        /// something away (<paramref name="tuck"/>: the fingers only).
+        /// Lets go with that hand now, unless it only just did (a host hears each release twice): tossing (out to the side,
+        /// or toward <paramref name="toward"/>), or putting something away (<paramref name="tuck"/>: the fingers only).
         /// </summary>
-        public void Play(HandSide side, bool tuck = false)
+        public void Play(HandSide side, bool tuck = false, Vector3 toward = default)
         {
             HandGesture gesture = side == HandSide.Left ? _left : _right;
             if ((gesture.Fingers.Count == 0 && !gesture.HasArm) || (gesture.Playing && gesture.Elapsed < SameReleaseSeconds))
@@ -264,7 +283,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            gesture.Restart(tuck);
+            gesture.Restart(tuck, toward);
         }
 
         private void Start()
@@ -367,14 +386,21 @@ namespace SS3D.Systems.Entities.Humanoid
             float elapsed = gesture.Elapsed;
             if (gesture.HasArm && !gesture.Tuck)
             {
-                // Out is about the body's forward axis (a hanging right arm turned positively about it goes right), leaning
-                // forward about its left axis. The body's own axes, not the arm's bend: those flip as the arm straightens.
-                Vector3 outward = (transform.forward * gesture.Side) + (-transform.right * gesture.Forward);
-                outward.Normalize();
+                // The swing goes out to the hand's side, leaning forward, or toward an aimed drop's spot: about the flat axis
+                // that carries a hanging arm that way. The body's own axes, not the arm's bend: those flip as the arm
+                // straightens.
+                bool aimed = gesture.Toward.sqrMagnitude > 1e-4f;
+                Vector3 swing = aimed ? gesture.Toward : (transform.right * gesture.Side) + (transform.forward * gesture.Forward);
+                Vector3 outward = Vector3.Cross(Vector3.down, swing).normalized;
+                float across = aimed ? Mathf.Clamp01(-Vector3.Dot(gesture.Toward.normalized, transform.right * gesture.Side)) : 0f;
+                float shoulder = aimed ? Mathf.Lerp(AimedShoulderDegrees, AcrossShoulderDegrees, across) : ShoulderOutDegrees;
+                float forearm = aimed ? AimedForearmDegrees : ForearmOutDegrees;
+                shoulder *= 1f + (LiftShoulder * gesture.Lift);
+                forearm *= 1f + (LiftForearm * gesture.Lift);
                 float size = gesture.Size;
                 // Shoulder, then elbow, then wrist: each turns on top of where the one above put it.
-                gesture.UpperArm.WriteTurned(size * ShoulderOutDegrees * Sway(elapsed, ShoulderHertz, ShoulderDecaySeconds), outward);
-                gesture.Forearm.WriteTurned(size * ForearmOutDegrees * Flail(elapsed - ForearmLagSeconds), outward);
+                gesture.UpperArm.WriteTurned(size * shoulder * Sway(elapsed, ShoulderHertz, ShoulderDecaySeconds), outward);
+                gesture.Forearm.WriteTurned(size * forearm * Flail(elapsed - ForearmLagSeconds), outward);
                 gesture.Hand.WriteTurned(size * WristOutDegrees * Sway(elapsed - WristLagSeconds, WristHertz, WristDecaySeconds), outward);
             }
 
