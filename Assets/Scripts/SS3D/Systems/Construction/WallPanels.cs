@@ -37,7 +37,7 @@ namespace SS3D.Systems.Construction
     /// filler between the two arms when the wall an arm joins is panelled on that side, so a panelled room has no gap
     /// in its corners. Pieces are children of the wall, rebuilt whenever the wall changes shape or a panel changes
     /// here or next door; they are modelled for the classic 2.07 m wall and stretched to RE:SS3D's taller one
-    /// (<see cref="ClassicWallHeight"/> squashes them back with the wall).
+    /// (and back to classic height when the player picks <see cref="ClassicWallHeight"/>).
     /// </para>
     /// <para>Synced as one SyncVar (a byte per side), saved as the wall's setup. A panelled wall must be stripped
     /// before it can be taken apart.</para>
@@ -149,6 +149,7 @@ namespace SS3D.Systems.Construction
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
+            ClassicWallHeight.Changed += OnClassicWallsChanged;
             Vector3 p = transform.position;
             _cell = new Vector2Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.z));
             Registry[_cell] = this;
@@ -159,6 +160,7 @@ namespace SS3D.Systems.Construction
 
         public override void OnStopNetwork()
         {
+            ClassicWallHeight.Changed -= OnClassicWallsChanged;
             if (_registered && Registry.TryGetValue(_cell, out WallPanels here) && here == this)
             {
                 Registry.Remove(_cell);
@@ -334,6 +336,12 @@ namespace SS3D.Systems.Construction
             if (any && TryGetComponent(out PlacedTileObject placed))
             {
                 placed.RefreshHostVisibility();
+            }
+
+            // The pieces belong to the wall's pick: hovering a panel hovers the wall.
+            if (TryGetComponent(out SS3D.Systems.Selection.Selectable selectable))
+            {
+                selectable.RefreshPickRenderers();
             }
 #endif
         }
@@ -511,12 +519,25 @@ namespace SS3D.Systems.Construction
         {
             if (_holder == null)
             {
+                // The panels follow classic walls themselves; the wall's mesh squash leaves them alone.
                 _holder = new GameObject("Panels").transform;
                 _holder.SetParent(transform, false);
-                _holder.localScale = new Vector3(1f, TallStretch, 1f);
+                _holder.gameObject.AddComponent<ClassicHeightIgnore>();
+                ScaleHolder();
             }
 
             return _holder;
+        }
+
+        /// <summary>Modelled for the classic wall: as is under classic walls, stretched to RE:SS3D's height otherwise.</summary>
+        private void ScaleHolder() => _holder.localScale = new Vector3(1f, ClassicWallHeight.Enabled ? 1f : TallStretch, 1f);
+
+        private void OnClassicWallsChanged(bool on)
+        {
+            if (_holder != null)
+            {
+                ScaleHolder();
+            }
         }
 
         private void ClearPieces()
