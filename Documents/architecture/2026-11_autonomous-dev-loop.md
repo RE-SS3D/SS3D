@@ -13,7 +13,7 @@ The owner was the bottleneck at every step: deciding what to work on, specifying
 | Stage | What happens | Where | Owner's part |
 |---|---|---|---|
 | 1. Pick | Landing work first (open PRs with failing checks or review comments), then the milestone **Current focus**, then the catalog's **Ready next**, skipping work that overlaps open branches | any session | ranks the catalog |
-| 2. Plan | `autoplan`: ground the target in the docs and SS14, run a self-grill with a blind questioner sub-agent, write a plan with a tagged decision log | any session | answers taste and low-confidence questions asynchronously; none of them block |
+| 2. Plan | `autoplan`: ground the target in the docs and SS14, run a self-grill with a blind questioner sub-agent, write a plan with a tagged decision log | any session | answers taste and low-confidence questions asynchronously; only deviations from a design doc and gate changes block |
 | 3. Build, blind lane | Code, data, docs and EditMode tests, test-first | cloud session or any machine; no Unity needed | — |
 | 4. Build, rig lane | Prefab wiring through recipes, PlayMode, MPPM, scenarios, the targeted smoke line | a machine with the Unity editor | — |
 | 5. Review | `independent-review` from a fresh session, against design, architecture, correctness and proportionality | any session | reads the review comment |
@@ -24,13 +24,14 @@ The owner was the bottleneck at every step: deciding what to work on, specifying
 1. **SS14 is the default spec.** When SS3D's design is silent, SS14's prototypes and guidebook settle the question, and the plan cites them. SS14 beats /tg/station because it's the modern version of the same game. Agents escalate only 3D adaptations, taste and scope cuts.
 2. **The catalog is the backlog.** [expected-content.md](../milestones/expected-content.md) lists the interactions a Nuke Ops round should have, crossed against SS3D and the art. Work outside it, or outside the milestone focus, is dilution unless the owner asks for it. Conflicts between SS14 and a recorded SS3D decision are settled by the owner in the catalog's **Decisions for the owner**, not by an agent.
 3. **The self-grill keeps the questioner blind.** The questioner sub-agent reads the sources but never the answerer's plan, and challenges uncited or contradicted answers. The value of a grill is the pushback, and an agent grilling itself agrees with itself. The grill stops after four rounds; what's left goes to the owner list.
-4. **Owner questions don't block.** The build follows each recommendation, and the plan names the todos it touches, so an override is a small change.
+4. **Owner questions don't block, except deviations.** The build follows each recommendation, and the plan names the todos it touches, so an override is a small change. A recommendation that contradicts a design doc section blocks that point until the owner answers (review of #1565, 2026-11-30). Otherwise a proposed rule ships in code before the owner sees it, and decision 5 means nothing. The drag plan showed this: it ruled out dragging standing (SSD) bodies against `networking.md` §2 without recording the deviation.
 5. **Design rules stay owner-only.** A rule that only lives in SS14 or in a plan is a **proposed design rule** in that plan. It becomes design when the owner moves it into `Documents/design/`.
 6. **Two lanes, split by what needs a running game.** Every todo is tagged `blind` or `rig`. Blind work comes first, so a build needs only one rig visit. A second machine with an editor makes a second rig.
 7. **CI is the blind lane's test run.** Compile and EditMode run in CI on push, so a cloud session doesn't need Unity. For PRs from a maintainer's fork, RE-SS3D/SS3D#1542 (merged 2026-11-18) dispatches EditMode for trusted authors. The rig re-runs EditMode itself after its own changes.
 8. **Landing beats starting.** A session asked what to do next first checks open PRs for failing checks or review comments. Parallel sessions that only start work grow the owner's queue faster than it drains.
 9. **`independent-review` is the stage-5 gate** (owner, 2026-11-18, after the pilot). Its branch is merged into this effort's; the CI phase still waits for Playtest 1.
 10. **Tokens were measured during the trials, not as a standing report** (owner, 2026-11-30). For scale: catalog extraction about 266k (two agents), a self-grill questioner 90–120k over three or four rounds, an independent review 250–300k per PR.
+11. **The owner moves finish lines.** Adding a slice to the current gate, or moving one between gates, needs the owner's yes; a plan proposes it as a blocking owner question (review of #1565). M14 was added to Playtest 1 before the owner answered; the owner confirmed it on 2026-11-30.
 
 ## Open
 

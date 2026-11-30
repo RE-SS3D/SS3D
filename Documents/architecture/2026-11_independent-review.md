@@ -87,7 +87,7 @@ Settled with the owner in a grilling session, 2026-11-17.
     that maintainers tick. A script tallies them into this doc on demand. Accepted debt reaches
     [TECH_DEBT.md](TECH_DEBT.md) only when a human moves it.
 15. **Re-runs.** Once on open or ready-for-review; after that only on a maintainer dispatch.
-    Running it again edits the same comment.
+    Running it again edits the same comment (`gh pr comment --edit-last` in a session).
 16. **A regression set guards the reviewer.** The pilot PRs and their marked-up findings stay as a
     fixed set. Any change to the skill re-runs on them by hand, and the result is recorded below.
 17. **Docs-only PRs** skip in CI, as `Run Tests` does under D12. The skill still runs on them when
@@ -127,6 +127,11 @@ Settled with the owner in a grilling session, 2026-11-17.
     comment. A session posts the comment only when the user says so; Phase 3 CI posts it as before.
     The change touches only the write-up, so the regression set wasn't re-run; the skill reviews the
     PR that carries it instead.
+24. **Plans and milestones are gameplay** (review of RE-SS3D/SS3D#1565, 2026-11-30). The gameplay diff
+    covered runtime code only, so a PR of plans and catalog rows, which is most of what `autoplan`
+    makes, got dimension 1 `n/a`. `Documents/design/`, `Documents/plans/` and `Documents/milestones/`
+    now go to the Gameplay reader. Reviews also run with auto-memory off, since the author's notes
+    otherwise load into the "blind" pass. Both change the skill, so decision 16's re-run applies.
 
 ## Phases
 
@@ -145,7 +150,7 @@ Settled with the owner in a grilling session, 2026-11-17.
 - [x] Run the skill on each in a fresh session; save the briefings (2026-11-17, v1 and v2, dry run, local files)
 - [x] Owner marks every finding: all valid except #1532's open-half look, accepted debt
 - [x] Decisions 19–21 folded into the skill and the PR template (c17ee8ff3)
-- [ ] Re-run on the set after decisions 19–21 (Regression set)
+- [ ] Re-run on the set after decisions 19–21, 23 and 24 (Regression set); needed before Phase 3 relies on the gate
 - [x] Go / no-go: **go** (owner, 2026-11-18). Against the bar: 3 of 3 bot blockers valid, no false-positive blockers; "raised something the owner hadn't" unmeasured, since the blind assessments were skipped
 
 | PR | What it tests | Owner's blockers | Bot blockers (valid / false) | Noted (valid / false) | Missed |
@@ -175,7 +180,7 @@ joins the set as a fifth case before Phase 3 goes live. The pilot doesn't wait f
 - [ ] Agent step with read-only file tools only; CI results pre-fetched to files; a separate
   step posts or edits the one comment (decisions 9, 11)
 - [ ] API key secret and per-run spending cap; role row in [project infrastructure](2026-11_project-infrastructure.md) (decision 12)
-- [ ] Tally script for the feedback checkboxes (decision 14)
+- [ ] Tally script for the feedback checkboxes (decision 14). Since decision 23 the checkboxes live in local, git-ignored briefings, so the tally has no data until the owner decides where marked-up findings are kept
 - [ ] Sync [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [CI pipeline](2026-07_ci-develop-release-pipeline.md) doc
 
 ## Regression set

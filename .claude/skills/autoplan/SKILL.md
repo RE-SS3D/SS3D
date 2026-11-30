@@ -11,7 +11,7 @@ Arguments: a catalog row id (`U7`), a milestone slice (`M15`), a free-text featu
 
 1. **Landing work first.** `gh pr list --repo RE-SS3D/SS3D --author "@me" --state open --json number,title,isDraft,reviewDecision,statusCheckRollup`. A PR with failing checks or unanswered review comments beats new work: report it and stop, unless the user says to plan anyway.
 2. **Candidates**: [Documents/milestones/INDEX.md](../../../Documents/milestones/INDEX.md) **Current focus**, then [expected-content.md](../../../Documents/milestones/expected-content.md) **Ready next**, top down. Skip rows marked after Playtest 1 while Playtest 1 is the target.
-3. **Overlap**: drop a candidate whose system maps cover files an open PR or a `feature/*` branch from the last two weeks already changes (`gh pr list … --json files`, `git log --since=14.days --name-only origin/<branch>`).
+3. **Overlap**: drop a candidate whose system maps cover files an open PR or a `feature/*` branch from the last two weeks already changes (`gh pr list … --json files`; for a branch, `git diff --name-only origin/develop...origin/<branch>`, which lists only the branch's own changes).
 
 Done when one target is named, with the line that picked it.
 
@@ -52,4 +52,6 @@ Done when every question has a tagged answer or sits on the owner list.
 
 Write `Documents/plans/<slug>.plan.md` following [PLAN-TEMPLATE.md](PLAN-TEMPLATE.md), and link it from the milestone slice's Links column (then run `python3 Tools/generate_roadmap.py`). Commit both on the working branch.
 
-Done when the template's checks pass. Then report to the user: the plan path, the owner questions (taste and low-confidence only, each with its recommendation), and the proposed design rules. **Owner questions don't block the build.** Implementation follows the recommendations, and the plan marks the code each one touches so an override is a small change.
+**Gates are the owner's.** If the target has no slice yet, you may add one, but don't add it to the current gate's dependencies (the finish line's `depends` list and **Current focus**) or move it between gates. Ask instead, as an owner question that blocks only that edit.
+
+Done when the template's checks pass. Then report to the user: the plan path, the owner questions (taste and low-confidence only, each with its recommendation), and the proposed design rules. **Owner questions don't block the build, with one exception.** Implementation follows the recommendations, and the plan marks the code each one touches so an override is a small change. The exception: a recommendation that contradicts a design doc section is a **blocking** owner question. The build doesn't implement that point until the owner answers.

@@ -19,7 +19,7 @@ This is the backlog the milestones draw from. A gate doc says *when* something h
 
 | Id | Interaction | Tier | SS3D | Art | SS14 | Note |
 |---|---|---|---|---|---|---|
-| N1 | Spawn geared: hardsuit, internals, magboots, gun, tools | must | done | in game | `P/Roles/Antags/nukeops.yml` `SyndicateOperativeGearFullNoUplink` | SS3D: C20R + Stechkin, full toolbelt, C4, minibomb |
+| N1 | Spawn geared: hardsuit, internals, magboots, gun, tools | must | done | in game | `P/Roles/Antags/nukeops.yml` `SyndicateOperativeGearFullNoUplink` | SS3D: survival gear, full toolbelt and a Stechkin sidearm; the C-20r, C4, minibomb and bomb beacon are bought on the uplink (N12, RE-SS3D/SS3D#1550) |
 | N2 | Spare magazines in the kit | must | missing | none (magazine models only in reload animations) | `P/Catalog/UplinkCatalog/ammo.yml` | `antagonist-content.md` §6 first pass promises spare magazines; no loadout carries one. Blocked on M1c physical magazines |
 | N3 | Pinpointer toward the disk | must | missing | SS3D-Art `locator` | `P/Entities/Objects/Devices/pinpointer.yml` `PinpointerSyndicateNuclear` | `antagonist-content.md` §6 **first pass** says every operative carries one; MVP1 calls it "thin". 3D form decided 2026-11-18: a HUD compass shown while the pinpointer is in hand (Decision 2). Planned as MVP1 M14 in its own PR |
 | N4 | Team radio channel | expected | missing | — | `P/Roles/Antags/nukeops.yml` `ClothingHeadsetAltSyndicate` | Operatives spawn with no headset. Needs radio gating (U14) to be meaningful |

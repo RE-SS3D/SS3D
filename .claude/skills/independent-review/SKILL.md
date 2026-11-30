@@ -22,14 +22,14 @@ Arguments: a PR number on `RE-SS3D/SS3D` (required); `--out <dir>` (default `rev
 
 1. Find the remote that points at `RE-SS3D/SS3D` (`git remote -v`), or use the URL directly. Fetch `develop` and `pull/<n>/head` into local refs (`refs/review/…`). Work with `git diff` and `git show <ref>:<path>`; leave the working tree and the current branch alone.
 2. Read the PR's metadata **without its body**: title, head and base branch, files, CI check conclusions (`gh pr view <n> --repo RE-SS3D/SS3D --json title,headRefName,baseRefName,files,statusCheckRollup`, or the GitHub MCP `pull_request_read` tool). Without API access, carry on and mark the claims and CI sections "not available".
-3. **Self-review guard:** stop and ask for a fresh session when this conversation wrote or edited any of the PR's commits, or the current branch is the PR's head branch. `--allow-self` overrides; say so in the header.
+3. **Self-review guard:** stop and ask for a fresh session when this conversation wrote or edited any of the PR's commits, or the current branch is the PR's head branch. `--allow-self` overrides; say so in the header. Run reviews with auto-memory off: the author's session notes load into a fresh session through it, which breaks the blind pass. If memory notes about this PR or its branch are in your context, say so in the header.
 4. **Size and route.** Count changed lines in the merge-base diff, excluding Unity serialized files (`*.unity`, `*.prefab`, `*.asset`, `*.mat`, `*.meta`, `*.controller`, `*.anim`):
    - over **3,000** → write the one-line "too large for an automated review; split the PR or review by hand" briefing and stop;
    - up to **300** → **inline route**: you run pass 1 yourself, no sub-agents;
    - otherwise → **agent route**.
 5. Write two diff files to `--out`, serialized files left out of both (list their paths instead):
    - `pr-<n>.diff`: everything else;
-   - `pr-<n>.gameplay.diff`: player-facing changes only: runtime code under `Assets/Scripts/SS3D/` outside `Editor/` and `Systems/Testing/`, UXML/USS, and `Builds/Game/Data/`. Then append the changed serialized **values** of prefabs and assets (`git diff -U0` on `*.prefab` and `*.asset`, keeping only `+`/`-` lines of the form `  <field>: <value>` and dropping `fileID`, `guid`, transform and `m_` engine fields). Content PRs keep their behaviour there (a door's `_autoCloseDelay`, an access fallback), and without it the Gameplay reader sees a thin diff. Empty means dimension 1 is `n/a` and its agent doesn't run.
+   - `pr-<n>.gameplay.diff`: player-facing changes only: runtime code under `Assets/Scripts/SS3D/` outside `Editor/` and `Systems/Testing/`, UXML/USS, and `Builds/Game/Data/`, plus `Documents/design/**`, `Documents/plans/**` and `Documents/milestones/**` (a plan or a catalog row decides gameplay before any code does). Then append the changed serialized **values** of prefabs and assets (`git diff -U0` on `*.prefab` and `*.asset`, keeping only `+`/`-` lines of the form `  <field>: <value>` and dropping `fileID`, `guid`, transform and `m_` engine fields). Content PRs keep their behaviour there (a door's `_autoCloseDelay`, an access fallback), and without it the Gameplay reader sees a thin diff. Empty means dimension 1 is `n/a` and its agent doesn't run.
 
 ## 2. Collect the blind sources
 
@@ -171,4 +171,4 @@ Skeleton:
 <sub>…</sub>
 ```
 
-**Posting** happens only when the user says to post. Then run `gh pr comment <n> --repo RE-SS3D/SS3D --body-file <out>/pr-<n>.comment.md`, after checking the file for bare `@name` (GitHub notifies that user; put such names in backticks). Give the user the comment URL.
+**Posting** happens only when the user says to post. Then run `gh pr comment <n> --repo RE-SS3D/SS3D --body-file <out>/pr-<n>.comment.md`. On a re-run, when your last comment on the PR is the earlier review, add `--edit-last` so the one comment is updated (decision 15); otherwise post a new one, after checking the file for bare `@name` (GitHub notifies that user; put such names in backticks). Give the user the comment URL.
