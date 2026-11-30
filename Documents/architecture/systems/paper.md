@@ -67,6 +67,15 @@ nose kept along its flight. A ball and a bundle throw like anything light (a bun
 - **Paper bin:** the SS3D-Art tray. It fills itself with 15 blank sheets when spawned (container contents aren't
   saved with the map), hands one to an empty hand, and takes sheets back.
 
+**Stuck-on paper.** A `PaperMount` is one place a flat sheet hangs on a surface: a one-slot `AttachedContainer`
+with a display point turned so the sheet lies flat, front out, top up (so it networks, freezes and saves like
+anything stored). `PaperMounts` on the object's root offers "Stick paper on" (a flat sheet in hand) and "Take paper
+off" (empty hand) for the mount facing you, both at priority 65, above opening a door (30) or a crate. Every
+placeable door has one on each face (`NoteFront` on the left leaf, `NoteBack` on the right, about eye height; the
+external airlock's ride its sinking bone), added by `PaperPrefabSetup.SetupDoorMounts`; rerun it after the door
+recipes (`AirlockSkinSetup`, `ExternalAirlockSetup`) rebuild the doors. A supply crate's packing slip is taped to its
+front ([cargo](cargo.md)). Examine says "There's a note stuck to it." (or "paperwork" on a crate).
+
 **Printed forms.** The server can print onto a sheet with `NetworkedCanvas.ServerPrint` (no utensil, trusted ops).
 The first form is cargo's **packing slip** (`PackingSlip.Build`, packed into every supply crate): a dark header band
 with "NANOTRASEN SUPPLY" in Eiko's F-01 script, the order details, a checklist of the contents (seven rows; more are

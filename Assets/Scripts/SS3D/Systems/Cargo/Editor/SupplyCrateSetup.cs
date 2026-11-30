@@ -124,8 +124,15 @@ namespace SS3D.Systems.Cargo.Editor
                 ImportedItemPrefab.SetItem(root, reference, "Supply crate", Weight, grip, Vector3.zero, false, null);
                 ConfigureItem(root);
                 ConfigureCrate(root, storage, body.GetComponent<MeshFilter>(), lid, lidFilter, lidRenderer, looks, materials);
+                // The packing slip is taped outside, on the body's front face (SupplyCrate keeps it there per style),
+                // so it can be torn off a closed or locked crate (Documents/architecture/systems/cargo.md).
+                SS3D.Systems.Paper.PaperMount slipMount = PaperPrefabSetup.EnsureMount(body, "SlipMount",
+                    new Vector3(plain.Body.bounds.center.x, plain.Body.bounds.center.y, plain.Body.bounds.max.z + 0.002f), Quaternion.identity);
+                PaperPrefabSetup.EnsureMounts(root, new SS3D.Systems.Paper.PaperMount[] { slipMount }, "paperwork");
+
                 SerializedObject crateSo = new(root.GetComponent<SupplyCrate>());
                 crateSo.FindProperty("_packing").objectReferenceValue = packingFilter;
+                crateSo.FindProperty("_slipMount").objectReferenceValue = slipMount;
                 crateSo.ApplyModifiedPropertiesWithoutUndo();
 
                 if (!root.TryGetComponent(out AuthLogDeviceBehaviour log))

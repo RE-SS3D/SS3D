@@ -93,6 +93,11 @@ namespace SS3D.Systems.Paper
 
         public bool UsesGrenadeThrow => false;
 
+        /// <summary>A flat sheet's grip (its attachment point): the middle of its top edge, knuckles down the page, thumb along the edge.</summary>
+        public static Vector3 FlatGripPosition => new(0f, 0f, (PaperSurface.SheetSize.y * 0.5f) - 0.015f);
+
+        public static Quaternion FlatGripRotation => Quaternion.LookRotation(Vector3.right, Vector3.down);
+
         private Item Item => _item != null ? _item : _item = GetComponent<Item>();
 
 #if UNITY_EDITOR
@@ -222,7 +227,7 @@ namespace SS3D.Systems.Paper
             {
                 PaperShape.Crumpled => (new Vector3(0.1f, 0.116f, 0.112f), Vector3.zero, Quaternion.LookRotation(Vector3.right, Vector3.down)),
                 PaperShape.Plane => (new Vector3(0.212f, 0.058f, 0.323f), Vector3.zero, Quaternion.LookRotation(Vector3.down, _planeNose)),
-                _ => (new Vector3(sheet.x, 0.004f, sheet.y), new Vector3(0f, 0f, (sheet.y * 0.5f) - 0.015f), Quaternion.LookRotation(Vector3.right, Vector3.down)),
+                _ => (new Vector3(sheet.x, 0.004f, sheet.y), FlatGripPosition, FlatGripRotation),
             };
         }
 

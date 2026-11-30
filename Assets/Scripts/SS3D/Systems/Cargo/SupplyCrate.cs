@@ -56,6 +56,10 @@ namespace SS3D.Systems.Cargo
         private ObjectAssetReference _packingSlip;
 
         [SerializeField]
+        [Tooltip("Where the packing slip is taped, outside the crate (a child of Body, kept on the body's front face).")]
+        private PaperMount _slipMount;
+
+        [SerializeField]
         [Tooltip("Draws the crate body, on a child pivoted at its base so it can squash and stretch. The lid and the "
             + "contents preview ride on it.")]
         private MeshFilter _body;
@@ -290,7 +294,7 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// Server: a packing slip on top of the contents, printed with the order, the crate and what's in it (or, now
+        /// Server: a packing slip taped to the outside of the crate, printed with the order, the crate and what's in it (or, now
         /// and then, with a mistake). Stamped and handed back at the cargo console, it's graded (<see cref="PackingSlipReceipts"/>).
         /// </summary>
         [Server]
@@ -301,7 +305,9 @@ namespace SS3D.Systems.Cargo
                 return;
             }
 
-            Item slip = _storage != null ? items.SpawnItemInContainer(_packingSlip.Id, _storage) : null;
+            // Taped outside, so the slip can be torn off a crate that's closed or locked (PaperMounts).
+            AttachedContainer holder = _slipMount != null ? _slipMount.Container : _storage;
+            Item slip = holder != null ? items.SpawnItemInContainer(_packingSlip.Id, holder) : null;
             if (slip == null)
             {
                 Vector3 beside = transform.position - (transform.right * OverflowDistance) + (Vector3.up * 0.1f);
@@ -544,6 +550,13 @@ namespace SS3D.Systems.Cargo
             if (_body != null && look.Body != null)
             {
                 _body.sharedMesh = look.Body;
+                if (_slipMount != null)
+                {
+                    // Taped to the middle of the front face, whatever the style's size.
+                    Bounds front = look.Body.bounds;
+                    _slipMount.transform.localPosition = new Vector3(front.center.x, front.center.y, front.max.z + 0.002f);
+                    _slipMount.transform.localRotation = Quaternion.identity;
+                }
             }
 
             bool secureLid = _secure && look.SecureLid != null;

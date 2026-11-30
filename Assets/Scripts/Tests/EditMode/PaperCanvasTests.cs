@@ -242,6 +242,36 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual("1:00:05", PackingSlip.Clock(3605));
         }
 
+        [TestCase("Airlock")]
+        [TestCase("CivillianAirlock")]
+        [TestCase("SecurityAirlock")]
+        [TestCase("MedicalAirlockGlass")]
+        [TestCase("ExternalAirlock")]
+        public void Doors_TakeANoteOnEachFace(string door)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PaperPrefabSetup.DoorFolder + door + ".prefab");
+            Assert.IsNotNull(prefab, door);
+            PaperMounts mounts = prefab.GetComponent<PaperMounts>();
+            Assert.IsNotNull(mounts, door + " offers sticking a note on");
+            Assert.AreEqual(2, mounts.Mounts.Count, "one for each face");
+            Assert.Less(Vector3.Dot(mounts.Mounts[0].transform.forward, mounts.Mounts[1].transform.forward), -0.99f, "facing opposite ways");
+            Assert.AreNotEqual(mounts.Mounts[0].name, mounts.Mounts[1].name, "distinct names, so both save with the map");
+            foreach (PaperMount mount in mounts.Mounts)
+            {
+                Assert.IsNotNull(mount.GetComponent<SS3D.Systems.Inventory.Containers.ContainerItemDisplay>(), "shows its sheet");
+            }
+        }
+
+        [Test]
+        public void SupplyCrate_TapesItsSlipOutside()
+        {
+            GameObject crate = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Functional/Storage/Objects/Crates/SupplyCrate.prefab");
+            PaperMounts mounts = crate.GetComponent<PaperMounts>();
+            Assert.IsNotNull(mounts, "the slip can be torn off from outside");
+            Assert.AreEqual(1, mounts.Mounts.Count);
+            Assert.AreEqual(mounts.Mounts[0], new SerializedObject(crate.GetComponent<SS3D.Systems.Cargo.SupplyCrate>()).FindProperty("_slipMount").objectReferenceValue);
+        }
+
         [Test]
         public void StampExamine_ListsStampsInPlainEnglish()
         {

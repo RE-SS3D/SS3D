@@ -160,10 +160,11 @@ namespace SS3D.Tests
                 SupplyCrate crate = null;
                 yield return WaitFor(() => (crate = CrateFor(order.Id)) != null, "the crate arrives", 6f);
 
-                // The slip rides in the crate with the contents, printed with the order and what's in it.
-                AttachedContainer storage = crate.GetComponentsInChildren<AttachedContainer>().First();
-                SS3D.Systems.Paper.Paper slip = storage.Items.Select(item => item.GetComponent<SS3D.Systems.Paper.Paper>()).FirstOrDefault(paper => paper != null);
-                Assert.IsNotNull(slip, "A packing slip is packed in the crate");
+                // The slip is taped outside the crate, printed with the order and what's in it.
+                SS3D.Systems.Paper.PaperMount slipMount = crate.GetComponentInChildren<SS3D.Systems.Paper.PaperMount>();
+                Assert.IsNotNull(slipMount, "The crate has a place for its slip");
+                SS3D.Systems.Paper.Paper slip = slipMount.Held != null ? slipMount.Held.GetComponent<SS3D.Systems.Paper.Paper>() : null;
+                Assert.IsNotNull(slip, "A packing slip is taped to the crate");
                 Assert.IsTrue(SS3D.Systems.Cargo.PackingSlipReceipts.TryGetOrder(slip.Canvas, out int slipOrder) && slipOrder == order.Id, "It belongs to the order");
                 string printed = string.Join("\n", slip.Canvas.GetOps(0).Where(op => op.Kind == SS3D.Systems.Paper.CanvasOpKind.Text).Select(op => op.Text));
                 StringAssert.Contains("PACKING SLIP", printed);
@@ -179,14 +180,16 @@ namespace SS3D.Tests
                 EmptyHands(Body);
                 Teleport(Body, new Vector3(padCell.x, Body.transform.position.y, padCell.z) + Vector3.back);
                 yield return Hold(0.5f);
-                Assert.IsNull(Run(crate, "SupplyCrateOpen"));
-                yield return WaitFor(() => crate.IsOpen, "the crate opens", 2f);
+                // Tear it off the closed crate with an empty hand: the click takes it before opening the crate.
+                Assert.IsNull(Run(crate, "PaperMountTakeOff"), "The slip tears off a closed crate");
                 Hands hands = Body.GetComponent<HumanInventory>().Hands;
-                Hand stampHand = hands.SelectedHand;
-                Hand slipHand = hands.PlayerHands.First(h => h != stampHand);
+                Hand slipHand = hands.SelectedHand;
+                yield return WaitFor(() => slipHand.ItemInHand == slip.GetComponent<Item>(), "the slip comes off into the hand", 2f);
+                Assert.IsFalse(crate.IsOpen, "The crate stays shut");
+                Hand stampHand = hands.PlayerHands.First(h => h != slipHand);
+                hands.CmdSetActiveHand(stampHand.Container);
+                yield return WaitFor(() => hands.SelectedHand == stampHand, "the other hand is active", 2f);
                 yield return Console.Expect("spawn StampAccepted hand", "spawned in hand");
-                slipHand.Pickup(slip.GetComponent<Item>());
-                yield return WaitFor(() => slipHand.ItemInHand == slip.GetComponent<Item>(), "the slip comes out", 2f);
                 SS3D.Systems.Paper.WritingUtensil stamp = stampHand.ItemInHand.GetComponent<SS3D.Systems.Paper.WritingUtensil>();
                 // A click with a stamp brings it straight down, into the slip's box.
                 Assert.IsTrue(slip.Canvas.ServerQuickStamp(stampHand, stamp, out string stampRefusal), stampRefusal);

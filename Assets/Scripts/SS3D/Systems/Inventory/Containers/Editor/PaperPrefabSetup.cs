@@ -91,6 +91,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             BuildPaper();
             BuildStack(BinPath, "PaperBin", "Paper bin", isBundle: false,
                 "A tray of blank paper. Take a sheet, or put one back.");
+            SetupDoorMounts();
             // The catalog reads the item assets just registered, so they must be saved first.
             DB.SaveAssets();
             SS3D.Systems.Tile.MapEditor.MapEditorCatalogSo catalog =
@@ -476,6 +477,148 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             }
 
             ImportedItemPrefab.Register(reference, path, name, MapFolder);
+        }
+
+        /// <summary>
+        /// A place a sheet of paper can be stuck (<see cref="PaperMount"/>), as a child <paramref name="name"/> of
+        /// <paramref name="parent"/> at the given pose (+Z out of the surface, +Y up): a one-slot container that shows
+        /// its sheet at a display point, and the mount that turns the display. Rebuilt each run.
+        /// </summary>
+        public static PaperMount EnsureMount(Transform parent, string name, Vector3 localPosition, Quaternion localRotation)
+        {
+            Transform existing = parent.Find(name);
+            if (existing != null)
+            {
+                Object.DestroyImmediate(existing.gameObject);
+            }
+
+            GameObject mountObject = new(name);
+            mountObject.transform.SetParent(parent, false);
+            mountObject.transform.SetLocalPositionAndRotation(localPosition, localRotation);
+            Transform display = new GameObject("Display").transform;
+            display.SetParent(mountObject.transform, false);
+
+            AttachedContainer container = mountObject.AddComponent<AttachedContainer>();
+            ContainerItemDisplay shown = mountObject.AddComponent<ContainerItemDisplay>();
+            shown.attachedContainer = container;
+            shown.Mirrored = false;
+            container.ContainerItemDisplay = shown;
+
+            SerializedObject settings = new(container);
+            settings.FindProperty("_size").vector2IntValue = new Vector2Int(1, 1);
+            settings.FindProperty("_attachItems").boolValue = true;
+            settings.FindProperty("_hideItems").boolValue = false;
+            settings.FindProperty("_isInteractive").boolValue = false;
+            settings.FindProperty("_hasUi").boolValue = false;
+            settings.FindProperty("_hasCustomInteraction").boolValue = true;
+            settings.FindProperty("_hasCustomDisplay").boolValue = true;
+            settings.FindProperty("_numberDisplay").intValue = 1;
+            SerializedProperty displays = settings.FindProperty("_displays");
+            displays.arraySize = 1;
+            displays.GetArrayElementAtIndex(0).objectReferenceValue = display;
+            settings.FindProperty("_maxSizeClass").intValue = (int)SizeClass.Tiny;
+            settings.FindProperty("_maxWeight").floatValue = 1f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+
+            PaperMount mount = mountObject.AddComponent<PaperMount>();
+            mount.EditorSet(display);
+            mount.PlaceDisplay();
+            return mount;
+        }
+
+        /// <summary>The placeable doors (every prefab in the Doors folder but the access panel and the unused test and double doors).</summary>
+        public const string DoorFolder = "Assets/Content/WorldObjects/Structures/Doors/";
+
+        private static readonly string[] NotDoors = { "AirlockPanel", "CivillianAirlockDouble", "UnmarkedAirlockTesting" };
+
+        /// <summary>Where a note's centre sits on a door leaf, in the leaf's space: about eye height.</summary>
+        private const float NoteHeight = 1.4f;
+
+        /// <summary>
+        /// A note mount on each face of every placeable door (<see cref="AddDoorMounts"/>). Run after the door
+        /// recipes (AirlockSkinSetup, ExternalAirlockSetup), which rebuild the doors. Returns how many doors it did.
+        /// </summary>
+        public static int SetupDoorMounts()
+        {
+            int done = 0;
+            foreach (string guid in DB.FindAssets("t:Prefab", new[] { DoorFolder.TrimEnd('/') }))
+            {
+                string path = DB.GUIDToAssetPath(guid);
+                if (NotDoors.Contains(Path.GetFileNameWithoutExtension(path)))
+                {
+                    continue;
+                }
+
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    if (!AddDoorMounts(root))
+                    {
+                        continue;
+                    }
+
+                    FishNet.Managing.Object.ManagedObjects.InitializePrefab(root.GetComponent<FishNet.Object.NetworkObject>(), -1);
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                    done++;
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+
+            return done;
+        }
+
+        /// <summary>
+        /// A note mount on each face of a door (+Z and -Z in the door's space), riding what moves when it opens: an
+        /// airlock's front note on its left leaf and back note on its right leaf (clear of the access panels), the
+        /// external airlock's on the bone its door sinks with. False when the door has neither.
+        /// </summary>
+        public static bool AddDoorMounts(GameObject root)
+        {
+            Transform left = root.transform.Find("LeftDoor");
+            Transform right = root.transform.Find("RightDoor");
+            PaperMount front;
+            PaperMount back;
+            if (left != null && right != null && left.TryGetComponent(out MeshFilter leftMesh) && right.TryGetComponent(out MeshFilter rightMesh))
+            {
+                Bounds l = leftMesh.sharedMesh.bounds;
+                Bounds r = rightMesh.sharedMesh.bounds;
+                front = EnsureMount(left, "NoteFront", new Vector3(l.center.x, NoteHeight, l.max.z + 0.002f), Quaternion.identity);
+                back = EnsureMount(right, "NoteBack", new Vector3(r.center.x, NoteHeight, r.min.z - 0.002f), Quaternion.Euler(0f, 180f, 0f));
+            }
+            else
+            {
+                Transform blocker = root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Blocker");
+                if (blocker == null || !blocker.TryGetComponent(out BoxCollider box))
+                {
+                    return false;
+                }
+
+                // The external airlock sinks into the floor: the notes ride the bone its door moves with.
+                Vector3 centre = root.transform.InverseTransformPoint(blocker.TransformPoint(box.center));
+                float depth = Vector3.Scale(box.size, blocker.lossyScale).z * 0.5f;
+                front = EnsureMount(root.transform, "NoteFront", new Vector3(centre.x, NoteHeight, centre.z + depth + 0.002f), Quaternion.identity);
+                back = EnsureMount(root.transform, "NoteBack", new Vector3(centre.x, NoteHeight, centre.z - depth - 0.002f), Quaternion.Euler(0f, 180f, 0f));
+                front.transform.SetParent(blocker, true);
+                back.transform.SetParent(blocker, true);
+            }
+
+            EnsureMounts(root, new PaperMount[] { front, back }, "a note");
+            return true;
+        }
+
+        /// <summary>The root's <see cref="PaperMounts"/>, offering stick-on and take-off for <paramref name="mounts"/>.</summary>
+        public static PaperMounts EnsureMounts(GameObject root, PaperMount[] mounts, string noun)
+        {
+            if (!root.TryGetComponent(out PaperMounts target))
+            {
+                target = root.AddComponent<PaperMounts>();
+            }
+
+            target.EditorSet(mounts, noun);
+            return target;
         }
 
         private static Renderer SheetChild(GameObject root, string name, Mesh mesh, Material material)
