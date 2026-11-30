@@ -8,13 +8,14 @@ namespace SS3D.Systems.Construction.Editor
 {
     /// <summary>
     /// Wall panels (<see cref="WallPanels"/>): builds the <see cref="WallPanelPieces"/> set from WallPanels.fbx (the
-    /// 2021 classic wall panels) and puts the component on the plain wall and window. Reinforced walls and windows
+    /// 2021 classic metal wall panels) and WoodWallPanels.fbx (every wood shape, from wood planks.blend) and puts the component on the plain wall and window. Reinforced walls and windows
     /// don't take panels: their ribs stand proud of where a panel would sit. Rerun after re-exporting the panels. The examine line's key is seeded with the other construction keys
     /// (<c>StructuralIntegrityPrefabSetup.SetupFloors</c>).
     /// </summary>
     public static class WallPanelRecipe
     {
         public const string ModelPath = "Assets/Art/Models/Structures/Walls/WallPanels.fbx";
+        public const string WoodModelPath = "Assets/Art/Models/Structures/Walls/WoodWallPanels.fbx";
         public const string PiecesPath = "Assets/Content/Data/Construction/WallPanelPieces.asset";
         public const string PalettePath = "Assets/Content/WorldObjects/World/Materials/Palette.mat";
         private const string Walls = "Assets/Content/WorldObjects/Structures/Walls/";
@@ -31,8 +32,17 @@ namespace SS3D.Systems.Construction.Editor
 
         public static WallPanelPieces EnsurePieces()
         {
+            // WallPanels.fbx still carries the 2021 flat wood sheets; the wood set comes from its own file.
             List<Mesh> meshes = new();
             foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(ModelPath))
+            {
+                if (asset is Mesh mesh && !mesh.name.StartsWith("Wood", System.StringComparison.Ordinal))
+                {
+                    meshes.Add(mesh);
+                }
+            }
+
+            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(WoodModelPath))
             {
                 if (asset is Mesh mesh)
                 {

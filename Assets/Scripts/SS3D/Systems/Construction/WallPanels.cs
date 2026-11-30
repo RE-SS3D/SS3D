@@ -248,10 +248,6 @@ namespace SS3D.Systems.Construction
             return group;
         }
 
-        /// <summary>Whether the side is a flat face between two joined walls (the only place wood fits).</summary>
-        public bool IsStraightFace(int side) =>
-            side >= 0 && !Connected(side) && Connected(Turn(side, 1)) && Connected(Turn(side, 3));
-
         /// <summary>The open side of the wall facing <paramref name="from"/>, or -1 when every side joins another wall.</summary>
         public int SideToward(Vector3 from)
         {
@@ -452,12 +448,13 @@ namespace SS3D.Systems.Construction
             return other != null && other.IsWindow;
         }
 
-        /// <summary>Piece name for a kind and shape (I, I1–I3, L1, L2, C, O). Wood only comes straight.</summary>
+        /// <summary>Piece name for a kind and shape (I, I1–I3, L1, L2, C, O). Wood has every shape but no split.</summary>
         private static string Name(WallPanelKind kind, string shape, bool window)
         {
             if (kind == WallPanelKind.Wood)
             {
-                return shape.StartsWith("I", System.StringComparison.Ordinal) ? (window ? "WoodWindowPanelI1" : "WoodWallPanelI1") : null;
+                string wood = window ? "WoodWindowPanel" : "WoodWallPanel";
+                return wood + (window ? (shape == "I" ? "I1" : shape) : (shape.StartsWith("I", System.StringComparison.Ordinal) ? "I" : shape));
             }
 
             string shade = kind is WallPanelKind.Dark or WallPanelKind.DarkSplit ? "Dark"
@@ -617,7 +614,7 @@ namespace SS3D.Systems.Construction
                 }
 
                 side = _panels.SideToward(From(interactionEvent, hand));
-                if (side < 0 || _panels.Get(side) != WallPanelKind.None || (kind == WallPanelKind.Wood && !_panels.IsStraightFace(side)))
+                if (side < 0 || _panels.Get(side) != WallPanelKind.None)
                 {
                     return false;
                 }
