@@ -297,7 +297,9 @@ namespace SS3D.UI.MachineInterface
             SupplyCrate supply = crate.GetComponent<SupplyCrate>();
             if (supply != null)
             {
-                supply.ServerPack(pack, order.Id, order.OrderedBy, new CrewRecordId(order.OrderedByRecord), order.DecidedBy);
+                // The label and slip name the orderer only when the ledger has a name for them, never its "Unknown".
+                string orderedBy = CargoLedger.IsNamed(order.OrderedBy) ? order.OrderedBy : null;
+                supply.ServerPack(pack, order.Id, orderedBy, new CrewRecordId(order.OrderedByRecord), order.DecidedBy);
             }
 
             return true;

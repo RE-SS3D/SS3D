@@ -106,7 +106,7 @@ namespace SS3D.Tests
                 Assert.IsNull(refusal, refusal);
                 yield return WaitFor(() => crate.IsOpen, "the lid comes off by hand", 2f);
                 Assert.IsTrue(crate.AllowsStorageAccess, "Open, its storage is usable");
-                AttachedContainer storage = crate.GetComponentsInChildren<AttachedContainer>().First();
+                AttachedContainer storage = crate.GetComponentsInChildren<AttachedContainer>().First(c => !c.TryGetComponent(out SS3D.Systems.Paper.PaperMount _));
                 Assert.Greater(storage.ItemCount, 0, "The pack's items are inside");
                 if (Drawn)
                 {
@@ -238,7 +238,7 @@ namespace SS3D.Tests
 
             // A hovered item carries outline shells (child renderers kept out of the selection pick). Plant one on the
             // packed wrench: the preview must copy the wrench's look, not its outline.
-            AttachedContainer storage = crate.GetComponentsInChildren<AttachedContainer>().First();
+            AttachedContainer storage = crate.GetComponentsInChildren<AttachedContainer>().First(c => !c.TryGetComponent(out SS3D.Systems.Paper.PaperMount _));
             Item wrench = storage.Items.First();
             GameObject shell = new("InteractionOutline");
             shell.transform.SetParent(wrench.transform, false);

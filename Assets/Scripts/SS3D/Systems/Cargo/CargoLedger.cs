@@ -333,6 +333,12 @@ namespace SS3D.Systems.Cargo
             });
         }
 
-        private static string Who(string name) => string.IsNullOrWhiteSpace(name) ? "Unknown" : name.Trim();
+        /// <summary>What the ledger writes for someone it has no name for.</summary>
+        public const string UnknownName = "Unknown";
+
+        /// <summary>Whether <paramref name="name"/> names someone, rather than being empty or <see cref="UnknownName"/>.</summary>
+        public static bool IsNamed(string name) => !string.IsNullOrWhiteSpace(name) && name.Trim() != UnknownName;
+
+        private static string Who(string name) => string.IsNullOrWhiteSpace(name) ? UnknownName : name.Trim();
     }
 }
