@@ -127,6 +127,7 @@ GameObject:
   - component: {fileID: 3192867123869652142}
   - component: {fileID: 5424304009065646667}
   - component: {fileID: 9002278582303326007}
+  - component: {fileID: 347432607379076743}
   m_Layer: 0
   m_Name: SteelWall
   m_TagString: Untagged
@@ -411,6 +412,19 @@ MonoBehaviour:
   _east: {fileID: 3261128298887855955}
   _south: {fileID: 9093242809543794967}
   _west: {fileID: 676781755711973640}
+--- !u!114 &347432607379076743
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3591147544166670882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa5cdda6ddbca914f9b2724f8c19a794, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.ClassicWallHeight
+  _mode: 0
 --- !u!1 &5689894171996525259
 GameObject:
   m_ObjectHideFlags: 0

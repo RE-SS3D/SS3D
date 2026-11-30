@@ -288,6 +288,7 @@ GameObject:
   - component: {fileID: 8084387858195731502}
   - component: {fileID: 8631734191229128242}
   - component: {fileID: 4052329665709650615}
+  - component: {fileID: 3808382105066218033}
   m_Layer: 0
   m_Name: LightBulbFixture
   m_TagString: Untagged
@@ -503,6 +504,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.SimpleExaminable
   key: {fileID: 11400000, guid: 8702ef6979ffa88448c42ae7f62c602f, type: 2}
+--- !u!114 &3808382105066218033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4866668043303595546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa5cdda6ddbca914f9b2724f8c19a794, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.ClassicWallHeight
+  _mode: 1
 --- !u!1 &6499595157872319857
 GameObject:
   m_ObjectHideFlags: 0

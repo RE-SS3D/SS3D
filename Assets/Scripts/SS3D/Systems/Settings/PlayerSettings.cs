@@ -128,6 +128,11 @@ namespace SS3D.Systems.Settings
         public bool ShowFps;
         /// <summary>The console's info/warning/error counter on the screen edge, for players without a debugger; off by default.</summary>
         public bool ShowLogIndicator;
+        /// <summary>
+        /// Walls at classic SS3D height (2.07 m) instead of RE:SS3D's 2.59 m, with the lights on them lowered to
+        /// match. Only what this player sees; off by default.
+        /// </summary>
+        public bool ClassicWalls;
 
         public static float SnapUiScale(float value)
         {

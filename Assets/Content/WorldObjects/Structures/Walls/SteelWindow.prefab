@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: -6328828652464812230}
   - component: {fileID: 5933309638403087119}
   - component: {fileID: 1970998814711030603}
+  - component: {fileID: 8098374410701718393}
   m_Layer: 0
   m_Name: SteelWindow
   m_TagString: Untagged
@@ -287,3 +288,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
   key: {fileID: 11400000, guid: 84e559fc6ad816f4bb3c334a3c3e946e, type: 2}
+--- !u!114 &8098374410701718393
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3591147544166670882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa5cdda6ddbca914f9b2724f8c19a794, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.ClassicWallHeight
+  _mode: 0

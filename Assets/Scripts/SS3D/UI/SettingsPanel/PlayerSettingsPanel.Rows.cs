@@ -91,6 +91,11 @@ namespace SS3D.UI.SettingsPanel
             Segmented(rendering, "antiAliasing", "Anti-aliasing", AntiAliasings, () => (int)Display.AntiAliasing,
                 (int)DisplayDefaults.AntiAliasing, i => _settings.SetAntiAliasing((PlayerAntiAliasing)i), AntiAliasingState);
 
+            VisualElement world = Group("World");
+            Segmented(world, "classicWalls", "Classic walls", OffOn, () => Display.ClassicWalls ? 1 : 0,
+                DisplayDefaults.ClassicWalls ? 1 : 0, i => _settings.SetClassicWalls(i == 1),
+                () => new RowState("Lower walls, as in classic SS3D. Only changes what you see."));
+
             VisualElement ui = Group("Interface");
             PercentSlider(ui, "uiScale", "UI scale", Mathf.RoundToInt(PlayerDisplaySettings.MinUiScale * 100f),
                 Mathf.RoundToInt(PlayerDisplaySettings.MaxUiScale * 100f), () => Mathf.RoundToInt(Display.UiScale * 100f),
