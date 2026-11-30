@@ -1,0 +1,85 @@
+using System.Collections.Generic;
+using System.IO;
+using FishNet.Object;
+using UnityEditor;
+using UnityEngine;
+
+namespace SS3D.Systems.Construction.Editor
+{
+    /// <summary>
+    /// Wall panels (<see cref="WallPanels"/>): builds the <see cref="WallPanelPieces"/> set from WallPanels.fbx (the
+    /// 2021 classic wall panels) and puts the component on the plain wall and window. Reinforced walls and windows
+    /// don't take panels: their ribs stand proud of where a panel would sit. Rerun after re-exporting the panels. The examine line's key is seeded with the other construction keys
+    /// (<c>StructuralIntegrityPrefabSetup.SetupFloors</c>).
+    /// </summary>
+    public static class WallPanelRecipe
+    {
+        public const string ModelPath = "Assets/Art/Models/Structures/Walls/WallPanels.fbx";
+        public const string PiecesPath = "Assets/Content/Data/Construction/WallPanelPieces.asset";
+        public const string PalettePath = "Assets/Content/WorldObjects/World/Materials/Palette.mat";
+        private const string Walls = "Assets/Content/WorldObjects/Structures/Walls/";
+
+        public static int SetupAll()
+        {
+            WallPanelPieces pieces = EnsurePieces();
+            int updated = 0;
+            updated += Setup(Walls + "SteelWall.prefab", pieces, window: false) ? 1 : 0;
+            updated += Setup(Walls + "SteelWindow.prefab", pieces, window: true) ? 1 : 0;
+            AssetDatabase.SaveAssets();
+            return updated;
+        }
+
+        public static WallPanelPieces EnsurePieces()
+        {
+            List<Mesh> meshes = new();
+            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(ModelPath))
+            {
+                if (asset is Mesh mesh)
+                {
+                    meshes.Add(mesh);
+                }
+            }
+
+            meshes.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            WallPanelPieces pieces = AssetDatabase.LoadAssetAtPath<WallPanelPieces>(PiecesPath);
+            if (pieces == null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(PiecesPath));
+                pieces = ScriptableObject.CreateInstance<WallPanelPieces>();
+                AssetDatabase.CreateAsset(pieces, PiecesPath);
+            }
+
+            pieces.EditorSet(meshes.ToArray(), AssetDatabase.LoadAssetAtPath<Material>(PalettePath));
+            EditorUtility.SetDirty(pieces);
+            return pieces;
+        }
+
+        private static bool Setup(string path, WallPanelPieces pieces, bool window)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                WallPanels panels = root.GetComponent<WallPanels>();
+                bool added = panels == null;
+                if (added)
+                {
+                    panels = root.AddComponent<WallPanels>();
+                }
+
+                panels.EditorSet(pieces, window);
+                if (added && root.TryGetComponent(out NetworkObject networkObject))
+                {
+                    // A new NetworkBehaviour: let FishNet rebuild the object's behaviour cache.
+                    FishNet.Managing.Object.ManagedObjects.InitializePrefab(networkObject, -1);
+                }
+
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                return true;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+    }
+}

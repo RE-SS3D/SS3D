@@ -24,6 +24,10 @@ namespace SS3D.Systems.Tile.Connections
             EnsureInitialized();
             _adjacencyMap.DeserializeFromByte(connections);
             UpdateMeshAndDirection();
+            foreach (IAdjacencyViewListener listener in GetComponents<IAdjacencyViewListener>())
+            {
+                listener.OnAdjacencyApplied(connections);
+            }
         }
 
         private void EnsureInitialized()

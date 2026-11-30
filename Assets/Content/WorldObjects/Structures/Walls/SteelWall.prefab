@@ -128,6 +128,7 @@ GameObject:
   - component: {fileID: 5424304009065646667}
   - component: {fileID: 9002278582303326007}
   - component: {fileID: 347432607379076743}
+  - component: {fileID: 8855625072621793850}
   m_Layer: 0
   m_Name: SteelWall
   m_TagString: Untagged
@@ -254,6 +255,7 @@ MonoBehaviour:
   _networkBehaviours:
   - {fileID: 3395800597640737248}
   - {fileID: -7978277362494375466}
+  - {fileID: 8855625072621793850}
   <ParentNetworkObject>k__BackingField: {fileID: 0}
   <ChildNetworkObjects>k__BackingField: []
   SerializedTransformProperties:
@@ -425,6 +427,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.ClassicWallHeight
   _mode: 0
+--- !u!114 &8855625072621793850
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3591147544166670882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7edf743bf4c73b441be446d2b9f31e0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.WallPanels
+  _componentIndexCache: 2
+  _addedNetworkObject: {fileID: -2900075557854325373}
+  _networkObjectCache: {fileID: -2900075557854325373}
+  _pieces: {fileID: 11400000, guid: 5f208ec1ad5232b4b9a0f326e62ef9a6, type: 2}
+  _window: 0
+  _sides: 0
 --- !u!1 &5689894171996525259
 GameObject:
   m_ObjectHideFlags: 0

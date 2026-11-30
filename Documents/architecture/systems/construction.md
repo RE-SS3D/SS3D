@@ -15,6 +15,8 @@ Crew repair and rebuild with a welder, a crowbar and stacks of steel sheets, gla
 
 Wall stages are tile identity, not per-object state: `SteelGirder` → `SteelGirderPlated` → `SteelWall`, or girder → `SteelWindow`. A step replaces the tile, so stages sync, save and reach late joiners. Materials are checked at start and spent only at completion; a cancelled step costs time, never sheets. Each laid floor has its own tile item (`ConstructionFloorTiles`): prying returns the floor's kind, and that kind lays the same floor back. Floors with no tile item refuse the crowbar.
 
+**Wall panelling** (`WallPanels`) is the one per-object layer: the 2021 classic wall panels on any side of a plain wall or window that faces a room. Use a floor tile on the side (grey for metal, dark, white for light, wood; split metal, dark or light from the radial menu) and a crowbar pries it off and hands the tile back. One tile covers what one panel wraps: a straight face, both faces of an outside corner, the three of a wall end, the four of a pillar; wood only fits a straight face. The pieces follow the wall's shape (ported from Deluxe's WallTrim): the wall's `TileAdjacencyView` tells `IAdjacencyViewListener`s after every reshape, and the pieces are rebuilt as children of the wall, stretched from the classic 2.07 m to RE:SS3D's height (so classic walls squash them back). An inside corner gets a filler piece when the wall either arm joins is panelled facing into it. Sides are one SyncVar (a byte each) and saved as the wall's setup (`IPersistentSetup`). A panelled wall or window refuses deconstruction until the panelling is off, and examine says so. Reinforced walls take no panels (their ribs stand proud of a panel). Meshes: `WallPanels.fbx` → `WallPanelPieces` asset, both set up by `WallPanelRecipe.SetupAll`.
+
 Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgressRingSubSystem`, [interactions-runtime](interactions-runtime.md)) with a cancel reason; the hover outline, green only for what the held tool or stack can do ([interactions-runtime](interactions-runtime.md)); floor work kneels and wall work holds a two-handed loop for the step's timer ([entities](entities.md)); stack counts on the HUD hand and gear slots ([inventory](inventory.md)). Design deviations: [construction-mvp1](../2026-11_construction-mvp1.md) "Deviations from design".
 
 ## Start here
@@ -28,6 +30,7 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 - `ConstructionPlacementSubSystem.cs`: hull-hole ghost, cell ServerRpc and timer, work cues (`.Cues.cs`)
 - `ConstructionFloorTiles.cs`: floor ↔ tile item kinds and `NotPryable`
 - `ConstructionTool.cs`, `ConstructionMaterial.cs`, `ConstructionInput.cs`: held-item markers
+- `WallPanels.cs`, `WallPanelPieces.cs`: wall panelling (fit, pry, pieces per wall shape); editor `WallPanelRecipe`
 - Editor: `ConstructionContentPrefabRecipes` (menu **SS3D → Construction → Run Content Prefab Recipes**) runs `ConstructionItemRecipe`, `ConstructionHubRecipe`, `GirderStageRecipe`, `FloorTileItemRecipe`, `ConstructionReinforcedRecipe`
 
 ## Extension points

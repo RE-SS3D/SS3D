@@ -1,0 +1,725 @@
+using System.Collections.Generic;
+using FishNet.Object.Synchronizing;
+using SS3D.Core;
+using SS3D.Core.Behaviours;
+using SS3D.Data.Persistence;
+using SS3D.Interactions;
+using SS3D.Interactions.Extensions;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.Connections;
+using UnityEngine;
+
+namespace SS3D.Systems.Construction
+{
+    /// <summary>What covers one side of a wall: the 2021 wall panels, in three shades (each whole or split) or wood.</summary>
+    public enum WallPanelKind : byte
+    {
+        None = 0,
+        Metal = 1,
+        MetalSplit = 2,
+        Dark = 3,
+        DarkSplit = 4,
+        Light = 5,
+        LightSplit = 6,
+        Wood = 7,
+    }
+
+    /// <summary>
+    /// Wall panelling, a layer of its own on a wall or window like a floor tile on plating. Each side of the wall that
+    /// faces a room can carry a panel: use a floor tile on it (grey for metal, dark, white for light, or wood), and a
+    /// crowbar pries it off and hands the tile back. The radial menu also offers split panelling.
+    /// <para>
+    /// The pieces follow the wall's shape, ported from Deluxe's WallTrim: a straight face, the outside of a corner, the
+    /// end of a wall, a pillar, and on windows the run under the glass with its end posts. Inside corners get a small
+    /// filler between the two arms when the wall an arm joins is panelled on that side, so a panelled room has no gap
+    /// in its corners. Pieces are children of the wall, rebuilt whenever the wall changes shape or a panel changes
+    /// here or next door; they are modelled for the classic 2.07 m wall and stretched to RE:SS3D's taller one
+    /// (<see cref="ClassicWallHeight"/> squashes them back with the wall).
+    /// </para>
+    /// <para>Synced as one SyncVar (a byte per side), saved as the wall's setup. A panelled wall must be stripped
+    /// before it can be taken apart.</para>
+    /// </summary>
+    public sealed class WallPanels : NetworkActor, IInteractionTarget, IPersistentSetup, IAdjacencyViewListener
+    {
+        /// <summary>Panels are modelled for the classic wall; RE:SS3D's are this much taller.</summary>
+        public const float TallStretch = 1f / ClassicWallHeight.Squash;
+
+        /// <summary>Sides clockwise from north, as tile offsets (x east, y north).</summary>
+        private static readonly Vector2Int[] Dir = { new(0, 1), new(1, 0), new(0, -1), new(-1, 0) };
+
+        private const int North = 0;
+        private const int West = 3;
+
+        // How each source piece sits at yaw 0 (measured from the meshes): I pieces cover the face toward west;
+        // L1 wraps the outside of a corner whose arms go north and east; L2 fills the inside corner between arms north
+        // and east; C wraps the end of a wall whose one arm goes north.
+        private const int IFace = West;
+        private const int CornerArm = North;
+        private const int EndArm = North;
+
+        private const float FitSeconds = 1.5f;
+        private const float PrySeconds = 1.5f;
+
+        private static readonly Dictionary<Vector2Int, WallPanels> Registry = new();
+
+        [SerializeField]
+        private WallPanelPieces _pieces;
+
+        [SerializeField]
+        private bool _window;
+
+        /// <summary>A <see cref="WallPanelKind"/> per side, side n in bits 8n..8n+7.</summary>
+        [SyncVar(OnChange = nameof(SyncSides))]
+        private uint _sides;
+
+        private byte _connections;
+        private bool _hasConnections;
+        private bool _registered;
+        private Vector2Int _cell;
+        private Transform _holder;
+
+        public bool IsWindow => _window;
+
+        /// <summary>Whether any side is panelled.</summary>
+        public bool HasAny => _sides != 0;
+
+        public string SetupKey => "wallPanels";
+
+#if UNITY_EDITOR
+        /// <summary>Editor recipes.</summary>
+        public void EditorSet(WallPanelPieces pieces, bool window)
+        {
+            _pieces = pieces;
+            _window = window;
+        }
+#endif
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Registry.Clear();
+
+        /// <summary>Whether <paramref name="placed"/> carries panelling (construction refuses to take it apart).</summary>
+        public static bool IsPanelled(PlacedTileObject placed) =>
+            placed != null && placed.TryGetComponent(out WallPanels panels) && panels.HasAny;
+
+        public WallPanelKind Get(int side) => (WallPanelKind)((_sides >> (side * 8)) & 0xFF);
+
+        public static string Describe(WallPanelKind kind) => kind switch
+        {
+            WallPanelKind.Metal => "metal",
+            WallPanelKind.MetalSplit => "split metal",
+            WallPanelKind.Dark => "dark",
+            WallPanelKind.DarkSplit => "split dark",
+            WallPanelKind.Light => "light",
+            WallPanelKind.LightSplit => "split light",
+            WallPanelKind.Wood => "wood",
+            _ => "no",
+        };
+
+        /// <summary>The panel a floor tile item makes, by the item's catalog name; None for tiles that don't panel.</summary>
+        public static WallPanelKind KindFor(string tileItemName, bool split)
+        {
+            WallPanelKind kind = tileItemName switch
+            {
+                ConstructionNames.FloorTileItem => WallPanelKind.Metal,
+                "FloorTileGreyDark" => WallPanelKind.Dark,
+                "FloorTileWhite" => WallPanelKind.Light,
+                "FloorTileWood" => WallPanelKind.Wood,
+                _ => WallPanelKind.None,
+            };
+            return split && kind is WallPanelKind.Metal or WallPanelKind.Dark or WallPanelKind.Light ? kind + 1 : kind;
+        }
+
+        /// <summary>The floor tile item a panel hands back when pried off.</summary>
+        public static string TileItemFor(WallPanelKind kind) => kind switch
+        {
+            WallPanelKind.Dark or WallPanelKind.DarkSplit => "FloorTileGreyDark",
+            WallPanelKind.Light or WallPanelKind.LightSplit => "FloorTileWhite",
+            WallPanelKind.Wood => "FloorTileWood",
+            WallPanelKind.None => null,
+            _ => ConstructionNames.FloorTileItem,
+        };
+
+        public override void OnStartNetwork()
+        {
+            base.OnStartNetwork();
+            Vector3 p = transform.position;
+            _cell = new Vector2Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.z));
+            Registry[_cell] = this;
+            _registered = true;
+            RefreshAround();
+        }
+
+        public override void OnStopNetwork()
+        {
+            if (_registered && Registry.TryGetValue(_cell, out WallPanels here) && here == this)
+            {
+                Registry.Remove(_cell);
+            }
+
+            _registered = false;
+            RefreshAround();
+            base.OnStopNetwork();
+        }
+
+        public void OnAdjacencyApplied(byte connections)
+        {
+            _connections = connections;
+            _hasConnections = true;
+            Rebuild();
+        }
+
+        private void SyncSides(uint previous, uint next, bool asServer) => RefreshAround();
+
+        /// <summary>Re-fits this wall and the eight around it: a panel here reaches into a neighbour's inside corner.</summary>
+        private void RefreshAround()
+        {
+            Rebuild();
+            if (!_registered)
+            {
+                return;
+            }
+
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    if ((dx != 0 || dy != 0) && Registry.TryGetValue(_cell + new Vector2Int(dx, dy), out WallPanels other) && other != null)
+                    {
+                        other.Rebuild();
+                    }
+                }
+            }
+        }
+
+        private bool Connected(int side) => (_connections & (1 << (side * 2))) != 0;
+
+        /// <summary>Whether the diagonal between <paramref name="side"/> and the side clockwise of it holds a wall.</summary>
+        private bool DiagonalWall(int side) => (_connections & (1 << ((side * 2) + 1))) != 0;
+
+        private static int Turn(int side, int quarterTurns) => (((side + quarterTurns) % 4) + 4) % 4;
+
+        private WallPanels Neighbour(Vector2Int offset) =>
+            Registry.TryGetValue(_cell + offset, out WallPanels other) && other != null && other != this ? other : null;
+
+        /// <summary>
+        /// The sides one panel covers when fitted to <paramref name="side"/>: a straight face alone, or the two sides
+        /// of an outside corner, the three of a wall end, the four of a pillar. Empty when the side joins another wall.
+        /// </summary>
+        public List<int> GroupOf(int side)
+        {
+            List<int> group = new(4);
+            if (side < 0 || side > 3 || Connected(side))
+            {
+                return group;
+            }
+
+            int r = Turn(side, 1), l = Turn(side, 3), back = Turn(side, 2);
+            bool cr = Connected(r), cl = Connected(l), cb = Connected(back);
+            group.Add(side);
+            if (cr && cl)
+            {
+                return group;
+            }
+
+            if (cr ^ cl)
+            {
+                group.Add(cr ? l : r);
+                if (!cb)
+                {
+                    group.Add(back);
+                }
+
+                return group;
+            }
+
+            if (cb)
+            {
+                group.Add(r);
+                group.Add(l);
+                return group;
+            }
+
+            group.Add(r);
+            group.Add(l);
+            group.Add(back);
+            return group;
+        }
+
+        /// <summary>Whether the side is a flat face between two joined walls (the only place wood fits).</summary>
+        public bool IsStraightFace(int side) =>
+            side >= 0 && !Connected(side) && Connected(Turn(side, 1)) && Connected(Turn(side, 3));
+
+        /// <summary>The open side of the wall facing <paramref name="from"/>, or -1 when every side joins another wall.</summary>
+        public int SideToward(Vector3 from)
+        {
+            Vector2 delta = new(from.x - transform.position.x, from.z - transform.position.z);
+            int best = -1;
+            float bestDot = float.NegativeInfinity;
+            for (int side = 0; side < 4; side++)
+            {
+                if (Connected(side))
+                {
+                    continue;
+                }
+
+                float dot = Vector2.Dot(delta, Dir[side]);
+                if (dot > bestDot)
+                {
+                    bestDot = dot;
+                    best = side;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>Server: sets every side in <paramref name="sides"/> to <paramref name="kind"/>.</summary>
+        public void ServerSet(IEnumerable<int> sides, WallPanelKind kind)
+        {
+            uint value = _sides;
+            foreach (int side in sides)
+            {
+                value &= ~(0xFFu << (side * 8));
+                value |= (uint)kind << (side * 8);
+            }
+
+            _sides = value;
+        }
+
+        public string CaptureSetup() => _sides == 0 ? null : JsonUtility.ToJson(new Setup { sides = unchecked((int)_sides) });
+
+        public void RestoreSetup(string json)
+        {
+            Setup setup = new();
+            if (!string.IsNullOrEmpty(json))
+            {
+                JsonUtility.FromJsonOverwrite(json, setup);
+            }
+
+            _sides = unchecked((uint)setup.sides);
+            RefreshAround();
+        }
+
+        [System.Serializable]
+        private sealed class Setup
+        {
+            public int sides;
+        }
+
+        // ------------------------------------------------------------------ the pieces
+
+        private void Rebuild()
+        {
+            ClearPieces();
+#if UNITY_SERVER
+            return;
+#else
+            if (!_hasConnections || _pieces == null)
+            {
+                return;
+            }
+
+            bool any = PanelFaces() | InsideCorners();
+            if (any && TryGetComponent(out PlacedTileObject placed))
+            {
+                placed.RefreshHostVisibility();
+            }
+#endif
+        }
+
+        private bool PanelFaces()
+        {
+            if (_sides == 0)
+            {
+                return false;
+            }
+
+            bool any = false;
+            bool[] done = new bool[4];
+            for (int d = 0; d < 4; d++)
+            {
+                WallPanelKind kind = Get(d);
+                if (Connected(d) || done[d] || kind == WallPanelKind.None)
+                {
+                    continue;
+                }
+
+                int r = Turn(d, 1), l = Turn(d, 3), back = Turn(d, 2);
+                bool cr = Connected(r), cl = Connected(l), cb = Connected(back);
+                if (cr && cl)
+                {
+                    // A straight face. Under a window, the run gets its end posts where the windows stop.
+                    done[d] = true;
+                    if (!_window)
+                    {
+                        any |= Put(Name(kind, "I", false), Turn(d, -IFace), false);
+                        continue;
+                    }
+
+                    bool endR = !IsWindowAt(Dir[r]), endL = !IsWindowAt(Dir[l]);
+                    // I2 has its post on the face's right-hand side, I3 on the left, I1 is the middle run.
+                    if (endR)
+                    {
+                        any |= Put(Name(kind, "I2", true), Turn(d, -IFace), false);
+                    }
+
+                    if (endL)
+                    {
+                        any |= Put(Name(kind, "I3", true), Turn(d, -IFace), endR);
+                    }
+
+                    if (!endR && !endL)
+                    {
+                        any |= Put(Name(kind, "I1", true), Turn(d, -IFace), false);
+                    }
+                }
+                else if (cr ^ cl)
+                {
+                    int arm = cr ? r : l, other = cr ? l : r;
+                    if (cb)
+                    {
+                        // The outside of a corner (arms: back and the joined side); one wrap covers d and other.
+                        done[d] = done[other] = true;
+                        int first = Turn(back, 1) == arm ? back : arm;
+                        any |= Put(Name(kind, "L1", _window), Turn(first, -CornerArm), false);
+                    }
+                    else
+                    {
+                        // The end of a wall with its one arm to the side.
+                        done[d] = done[other] = done[back] = true;
+                        any |= Put(Name(kind, "C", _window), Turn(arm, -EndArm), false);
+                    }
+                }
+                else if (cb)
+                {
+                    // The end of a wall facing straight out.
+                    done[d] = done[r] = done[l] = true;
+                    any |= Put(Name(kind, "C", _window), Turn(back, -EndArm), false);
+                }
+                else
+                {
+                    // A pillar.
+                    for (int i = 0; i < 4; i++)
+                    {
+                        done[i] = true;
+                    }
+
+                    any |= Put(Name(kind, "O", _window), 0, false);
+                }
+            }
+
+            return any;
+        }
+
+        /// <summary>
+        /// Inside corners: between two joined arms with open floor in the corner, filled when the wall either arm
+        /// joins is panelled on the side facing into the corner.
+        /// </summary>
+        private bool InsideCorners()
+        {
+            bool any = false;
+            for (int d = 0; d < 4; d++)
+            {
+                int e = Turn(d, 1);
+                if (!Connected(d) || !Connected(e) || DiagonalWall(d))
+                {
+                    continue;
+                }
+
+                WallPanels arm = Neighbour(Dir[d]);
+                WallPanelKind kind = arm != null ? arm.Get(e) : WallPanelKind.None;
+                if (kind == WallPanelKind.None)
+                {
+                    arm = Neighbour(Dir[e]);
+                    kind = arm != null ? arm.Get(d) : WallPanelKind.None;
+                }
+
+                if (kind != WallPanelKind.None)
+                {
+                    any |= Put(Name(kind, "L2", _window), Turn(d, -CornerArm), false);
+                }
+            }
+
+            return any;
+        }
+
+        private bool IsWindowAt(Vector2Int offset)
+        {
+            WallPanels other = Neighbour(offset);
+            return other != null && other.IsWindow;
+        }
+
+        /// <summary>Piece name for a kind and shape (I, I1–I3, L1, L2, C, O). Wood only comes straight.</summary>
+        private static string Name(WallPanelKind kind, string shape, bool window)
+        {
+            if (kind == WallPanelKind.Wood)
+            {
+                return shape.StartsWith("I", System.StringComparison.Ordinal) ? (window ? "WoodWindowPanelI1" : "WoodWallPanelI1") : null;
+            }
+
+            string shade = kind is WallPanelKind.Dark or WallPanelKind.DarkSplit ? "Dark"
+                : kind is WallPanelKind.Light or WallPanelKind.LightSplit ? "Light" : string.Empty;
+            bool split = kind is WallPanelKind.MetalSplit or WallPanelKind.DarkSplit or WallPanelKind.LightSplit;
+            if (window)
+            {
+                return "WindowPanel" + shade + (shape == "I" ? "I1" : shape);
+            }
+
+            if (shape.StartsWith("I", System.StringComparison.Ordinal))
+            {
+                shape = "I";
+            }
+
+            return "WallPanel" + shade + shape + (split ? "b" : "a");
+        }
+
+        private bool Put(string meshName, int quarterTurns, bool nudge)
+        {
+            Mesh mesh = _pieces.Find(meshName);
+            if (mesh == null)
+            {
+                return false;
+            }
+
+            Transform holder = Holder();
+            GameObject piece = new(meshName);
+            piece.layer = gameObject.layer;
+            piece.transform.SetParent(holder, false);
+            Quaternion rotation = Quaternion.Euler(0f, quarterTurns * 90f, 0f);
+
+            // Two end posts on one tile share their rails: push the second out a hair.
+            Vector3 position = transform.position + (nudge ? rotation * new Vector3(-0.002f, 0f, 0f) : Vector3.zero);
+            piece.transform.SetPositionAndRotation(position, rotation);
+            piece.AddComponent<MeshFilter>().sharedMesh = mesh;
+            piece.AddComponent<MeshRenderer>().sharedMaterial = _pieces.Material;
+            return true;
+        }
+
+        private Transform Holder()
+        {
+            if (_holder == null)
+            {
+                _holder = new GameObject("Panels").transform;
+                _holder.SetParent(transform, false);
+                _holder.localScale = new Vector3(1f, TallStretch, 1f);
+            }
+
+            return _holder;
+        }
+
+        private void ClearPieces()
+        {
+            if (_holder == null)
+            {
+                return;
+            }
+
+            for (int i = _holder.childCount - 1; i >= 0; i--)
+            {
+                // Our own plain pieces (no network state), so they can go at once.
+                DestroyImmediate(_holder.GetChild(i).gameObject);
+            }
+        }
+
+        // ------------------------------------------------------------------ interactions
+
+        public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[]
+        {
+            new FitInteraction(this, split: false),
+            new FitSplitInteraction(this),
+            new PryInteraction(this),
+        };
+
+        private static Hand HandOf(InteractionEvent interactionEvent) => interactionEvent?.Source?.GetRootSource() as Hand;
+
+        /// <summary>Where the player is working from: the clicked point on the wall, else their hand.</summary>
+        private static Vector3 From(InteractionEvent interactionEvent, Hand hand) =>
+            interactionEvent.HasPoint ? interactionEvent.Point : hand.InteractionOrigin;
+
+        private static int BeginCue(InteractionEvent interactionEvent, WallPanels panels, ConstructionInput input, float seconds)
+        {
+            if (!panels.IsServer || !SubSystems.TryGet(out ConstructionPlacementSubSystem cues))
+            {
+                return 0;
+            }
+
+            Vector3 point = interactionEvent.HasPoint ? interactionEvent.Point : panels.transform.position + Vector3.up;
+            Vector3 worker = interactionEvent.Source.GetRootSource() is IGameObjectProvider root && root.GameObject != null
+                ? root.GameObject.transform.position
+                : point;
+            return cues.ServerBeginWorkCue(point, worker, input, seconds);
+        }
+
+        private static void EndCue(ref int cueId)
+        {
+            if (cueId > 0 && SubSystems.TryGet(out ConstructionPlacementSubSystem cues))
+            {
+                cues.ServerEndWorkCue(cueId);
+            }
+
+            cueId = 0;
+        }
+
+        /// <summary>Split panelling: below plain panelling, so a click fits the plain kind and the radial menu offers this.</summary>
+        private sealed class FitSplitInteraction : FitInteraction
+        {
+            public FitSplitInteraction(WallPanels panels)
+                : base(panels, split: true)
+            {
+            }
+        }
+
+        /// <summary>Use a floor tile on a bare side of a wall to panel it.</summary>
+        private class FitInteraction : DelayedInteraction, IInteraction, IHeldItemInteraction
+        {
+            private readonly WallPanels _panels;
+            private readonly bool _split;
+            private int _cueId;
+
+            public FitInteraction(WallPanels panels, bool split)
+            {
+                _panels = panels;
+                _split = split;
+                Delay = FitSeconds;
+                CheckInterval = 0.2f;
+            }
+
+            /// <summary>Above the construction steps (35): a tile on a wall means panelling.</summary>
+            public int Priority => _split ? 34 : 36;
+
+            public override string GetName(InteractionEvent interactionEvent) => _split ? "Fit split panelling" : "Fit panelling";
+
+            public override string GetGenericName() => _split ? "WallPanelFitSplit" : "WallPanelFit";
+
+            public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
+
+            public override bool CanInteract(InteractionEvent interactionEvent) => Resolve(interactionEvent, out _, out _, out _);
+
+            private bool Resolve(InteractionEvent interactionEvent, out Item tile, out WallPanelKind kind, out int side)
+            {
+                tile = null;
+                kind = WallPanelKind.None;
+                side = -1;
+                Hand hand = HandOf(interactionEvent);
+                if (_panels == null || hand == null || interactionEvent.Source is not Item held || held != hand.ItemInHand
+                    || !SubSystems.TryGet(out TileSubSystem tiles) || held.Asset == null)
+                {
+                    return false;
+                }
+
+                kind = KindFor(tiles.GetAsset(held.Asset)?.NameString, _split);
+                if (kind == WallPanelKind.None || (_split && kind == WallPanelKind.Wood) || held.StackCount < 1)
+                {
+                    return false;
+                }
+
+                side = _panels.SideToward(From(interactionEvent, hand));
+                if (side < 0 || _panels.Get(side) != WallPanelKind.None || (kind == WallPanelKind.Wood && !_panels.IsStraightFace(side)))
+                {
+                    return false;
+                }
+
+                tile = held;
+                return InteractionExtensions.RangeCheck(interactionEvent);
+            }
+
+            public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+                bool started = base.Start(interactionEvent, reference);
+                if (started)
+                {
+                    _cueId = BeginCue(interactionEvent, _panels, ConstructionInput.FloorTile, FitSeconds);
+                }
+
+                return started;
+            }
+
+            protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+                EndCue(ref _cueId);
+                if (_panels.IsServer && Resolve(interactionEvent, out Item tile, out WallPanelKind kind, out int side)
+                    && tile.TryConsume(1))
+                {
+                    _panels.ServerSet(_panels.GroupOf(side), kind);
+                }
+            }
+
+            public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference) => EndCue(ref _cueId);
+        }
+
+        /// <summary>A crowbar on a panelled side pries the panel off and hands its tile back.</summary>
+        private sealed class PryInteraction : DelayedInteraction, IInteraction
+        {
+            private readonly WallPanels _panels;
+            private int _cueId;
+
+            public PryInteraction(WallPanels panels)
+            {
+                _panels = panels;
+                Delay = PrySeconds;
+                CheckInterval = 0.2f;
+            }
+
+            /// <summary>Above the construction steps (35): the panelling comes off before the wall does.</summary>
+            public int Priority => 36;
+
+            public override string GetName(InteractionEvent interactionEvent) => "Pry off panelling";
+
+            public override string GetGenericName() => "WallPanelPry";
+
+            public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
+
+            public override bool CanInteract(InteractionEvent interactionEvent) => Resolve(interactionEvent, out _, out _);
+
+            private bool Resolve(InteractionEvent interactionEvent, out int side, out Hand hand)
+            {
+                side = -1;
+                hand = HandOf(interactionEvent);
+                if (_panels == null || hand == null || interactionEvent.Source is not Item held || held != hand.ItemInHand
+                    || !ConstructionTool.Is(held, ConstructionToolKind.Crowbar))
+                {
+                    return false;
+                }
+
+                side = _panels.SideToward(From(interactionEvent, hand));
+                return side >= 0 && _panels.Get(side) != WallPanelKind.None && InteractionExtensions.RangeCheck(interactionEvent);
+            }
+
+            public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+                bool started = base.Start(interactionEvent, reference);
+                if (started)
+                {
+                    _cueId = BeginCue(interactionEvent, _panels, ConstructionInput.Crowbar, PrySeconds);
+                }
+
+                return started;
+            }
+
+            protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+                EndCue(ref _cueId);
+                if (!_panels.IsServer || !Resolve(interactionEvent, out int side, out Hand hand))
+                {
+                    return;
+                }
+
+                WallPanelKind kind = _panels.Get(side);
+                List<int> group = _panels.GroupOf(side);
+                if (!group.Contains(side))
+                {
+                    group.Add(side);
+                }
+
+                _panels.ServerSet(group, WallPanelKind.None);
+                ConstructionApply.GiveReturns(new ConstructionRule { ReturnItemName = TileItemFor(kind), ReturnCount = 1 }, hand,
+                    _panels.transform.position + (Vector3.up * 0.8f));
+            }
+
+            public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference) => EndCue(ref _cueId);
+        }
+    }
+}
