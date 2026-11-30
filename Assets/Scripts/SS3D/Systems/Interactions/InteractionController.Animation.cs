@@ -55,6 +55,11 @@ namespace SS3D.Systems.Interactions
         private bool BeginOwnerInteraction(IInteraction interaction, InteractionEvent interactionEvent)
         {
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
+            if (clip == InteractionAnimation.None && InteractionFacing.ActsOnHeldItem(interactionEvent))
+            {
+                targetPoint = transform.position;
+            }
+
             return BeginOwnerHandAction(clip, targetPoint);
         }
 

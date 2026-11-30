@@ -2,6 +2,8 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
 namespace SS3D.Systems.Interactions
@@ -38,6 +40,35 @@ namespace SS3D.Systems.Interactions
             return heading.sqrMagnitude > 0.0001f
                 ? Quaternion.LookRotation(heading).eulerAngles.y
                 : body.eulerAngles.y;
+        }
+
+        /// <summary>
+        /// Whether the interaction acts on an item in the acting body's own hands (Use on a flashlight). That gives
+        /// no direction to turn to, though a hand sits further out than <see cref="MinFacingDistance"/>.
+        /// </summary>
+        public static bool ActsOnHeldItem(InteractionEvent interactionEvent)
+        {
+            if (interactionEvent.Source is not Hand hand || interactionEvent.Target is not IGameObjectProvider provider
+                || provider.GameObject == null || !provider.GameObject.TryGetComponent(out Item item))
+            {
+                return false;
+            }
+
+            Hands hands = hand.GetComponentInParent<Hands>();
+            if (hands == null)
+            {
+                return false;
+            }
+
+            foreach (Hand candidate in hands.PlayerHands)
+            {
+                if (candidate != null && candidate.ItemInHand == item)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>

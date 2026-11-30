@@ -46,6 +46,7 @@ RPCs identify interactions with `InteractionIdentifier` (`genericName` + `target
 
 ## Pitfalls
 
+- **The range check can refuse a held item:** a held item's colliders are off, so when the event point is out of reach `RangeCheck` has no target to fall back on. The client may offer the verb and the server then logs only `Failed to resolve inventory interaction`. An in-hand verb that targets its own item (a `ToggleInteraction`, which range-checks by default) must allow the actor's hands itself, as `HandheldLight.CanSwitch` does.
 - **In-hand use needs the Hand as source:** `InteractInHand(target, sourceObject)` silently returns when `sourceObject` has no `IInteractionSource`, and the body root has none (only `Hand` and `Item` are sources). The Use key (E) passed the root, so it never activated a held item, only its firearm reload shortcut (fixed 2026-11-14: `InteractionController.UseHeldItem` passes the selected hand). Use runs the highest-priority viable in-hand interaction with no menu. The `showMenu` path of `InteractInHand` has no caller, and clicking a hand in the HUD only selects it, so an item with several in-hand actions offers only the top one. `SyndicateBombScenarios` drives the beacon through `UseHeldItem`.
 
 - **Pickable ≠ rangeable** (shared with [selection](selection.md)): shader pick works without colliders, but range checks and drop need a point resolved from colliders. A `Selectable` wall mount without a collider silently gets `HasPoint == false` and falls back to its transform. Ship a `BoxCollider` for selection rays.
