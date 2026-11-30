@@ -44,6 +44,8 @@
 .gp .channel-row,
 .gp .product-card,
 .gp .uplink__row,
+.gp .cargo__card,
+.gp .cargo__row:not(.cargo__row--head),
 .gp .diagnostics-list__line,
 .gp .gas-bar-row,
 .gp .round-end__objective,
@@ -106,7 +108,8 @@
 .gp .access-gate-panel.tone-danger { animation: gp-shake 520ms ease-in-out 150ms both; }
 .gp .channel-row--off .gp-channel-icon { animation: none; }
 .gp .gas-meter-pressure--over { animation: gp-halo 900ms ease-in-out infinite; --halo: rgba(242, 88, 74, 0.4); }
-.gp .uplink__banner { animation: gp-shake 520ms ease-in-out both; }
+.gp .uplink__banner,
+.gp .cargo__banner { animation: gp-shake 520ms ease-in-out both; }
 
 /* ── Health scanner ── */
 .gp .gv-bag__liquid { animation: gp-fill 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 150ms both; }

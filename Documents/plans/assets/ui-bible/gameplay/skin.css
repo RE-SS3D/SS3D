@@ -1390,3 +1390,64 @@
 .gp .bug-report__toast { background-color: var(--ui-float); border-color: var(--ui-line-frame); border-radius: var(--ui-cell-radius); }
 .gp .bug-report__success-dot { background-color: var(--ui-ok); }
 .gp .bug-report__success-dot--error { background-color: var(--ui-danger); }
+
+/* ── Cargo console: the same device in cargo's colour; prices in warn, states in their tone ── */
+.gp .diegetic-device-shell.cargo-interface { background-color: var(--ui-float); border-top-width: 3px; border-top-color: var(--ui-dept-cargo); }
+.gp .cargo__header { border-bottom-width: 1px; border-bottom-color: var(--ui-cell-edge); }
+.gp .cargo__title { color: var(--ui-text); font-family: var(--ui-font-label), monospace; --gp-fk: 0.72; }
+.gp .cargo__location,
+.gp .cargo__rule { color: var(--ui-text-dim); }
+.gp .cargo__kicker,
+.gp .cargo__colhead { font-family: var(--ui-font-label), monospace; --gp-fk: 0.9; color: var(--ui-text-faint); }
+.gp .cargo__balance-number { color: var(--ui-text); }
+.gp .cargo__balance-number--zero { color: var(--ui-danger); }
+.gp .cargo__power-notice { background-color: var(--ui-danger-soft); border-left-color: var(--ui-danger); color: var(--ui-danger); border-radius: var(--ui-cell-radius); }
+.gp .cargo__banner { border-radius: var(--ui-cell-radius); }
+.gp .cargo__banner--danger { background-color: var(--ui-danger-soft); border-left-color: var(--ui-danger); }
+.gp .cargo__banner--info { background-color: var(--ui-info-soft); border-left-color: var(--ui-info); }
+.gp .cargo__banner-kicker { font-family: var(--ui-font-label), monospace; color: var(--ui-danger); }
+.gp .cargo__banner--info .cargo__banner-kicker { color: var(--ui-info); }
+.gp .cargo__banner-text { color: var(--ui-text); }
+.gp .cargo__banner-dismiss { background-color: transparent; border-color: var(--ui-cell-edge); border-radius: var(--ui-cell-radius); color: var(--ui-text-dim); }
+.gp .cargo__tabstrip { border-bottom-color: var(--ui-cell-edge); }
+.gp .cargo__tab { background-color: var(--ui-menu-tab); border-radius: 3px 3px 0 0; border-color: transparent; }
+.gp .cargo__tab-label { color: var(--ui-text-dim); --gp-fk: 0.62; }
+.gp .cargo__tab-count { background-color: var(--ui-viewport); border-radius: 2px; color: var(--ui-text); }
+.gp .cargo__tab-count--attention { background-color: var(--ui-warn-soft); color: var(--ui-warn); }
+.gp .cargo__tab--active { background-color: var(--ui-menu-selected); }
+.gp .cargo__tab--active .cargo__tab-label,
+.gp .cargo__tab--active .cargo__tab-count { color: var(--ui-text-on-light); }
+.gp .cargo__tab--active .cargo__tab-count { background-color: rgba(0, 0, 0, 0.12); }
+.gp .cargo__panel { background-color: var(--ui-section); border-radius: 0 0 var(--ui-cell-radius) var(--ui-cell-radius); }
+.gp .cargo__category { background-color: var(--ui-editor-field); border-color: var(--ui-cell-edge); border-radius: var(--ui-cell-radius); }
+.gp .cargo__category:hover { background-color: var(--ui-editor-button-hover); }
+.gp .cargo__category-label { color: var(--ui-text); --gp-fk: 0.66; }
+.gp .cargo__category-count { color: var(--ui-text-faint); }
+.gp .cargo__category--active { background-color: var(--ui-menu-selected); border-color: transparent; }
+.gp .cargo__category--active .cargo__category-label,
+.gp .cargo__category--active .cargo__category-count { color: var(--ui-text-on-light); }
+.gp .cargo__card { border-bottom-color: var(--ui-cell-edge); border-left-width: 3px; border-left-color: var(--cat); }
+.gp .cargo__card:hover { background-color: var(--ui-editor-button); }
+.gp .cargo__card--dim { background-color: var(--ui-menu-field); }
+.gp .cargo__card-name { color: var(--ui-text); font-family: var(--ui-font-label), monospace; --gp-fk: 0.76; }
+.gp .cargo__card-manifest { color: var(--ui-text); }
+.gp .cargo__card-desc { color: var(--ui-text-faint); }
+.gp .cargo__card-cost { color: var(--ui-warn); font-family: var(--ui-font-label), monospace; }
+.gp .cargo__card--dim .cargo__card-cost { color: var(--ui-text-faint); }
+.gp .cargo__badge { font-family: var(--ui-font-label), monospace; --gp-fk: 0.9; border-radius: 3px; }
+.gp .cargo__badge--approval { color: var(--ui-warn); background-color: var(--ui-warn-soft); border-color: var(--ui-warn); }
+.gp .cargo__badge--lock { color: var(--ui-text-dim); background-color: var(--ui-editor-field); border-color: var(--ui-cell-edge); }
+.gp .cargo__row { border-bottom-color: var(--ui-cell-edge); }
+.gp .cargo__cell { color: var(--ui-text-dim); }
+.gp .cargo__cell--strong { color: var(--ui-text); }
+.gp .cargo__cell--muted { color: var(--ui-text-faint); }
+.gp .cargo__chip { font-family: var(--ui-font-label), monospace; --gp-fk: 0.9; border-radius: 3px; }
+.gp .cargo__chip--pending { color: var(--ui-warn); background-color: var(--ui-warn-soft); border-color: var(--ui-warn); }
+.gp .cargo__chip--approved { color: var(--ui-info); background-color: var(--ui-info-soft); border-color: var(--ui-info); }
+.gp .cargo__chip--denied { color: var(--ui-danger); background-color: var(--ui-danger-soft); border-color: var(--ui-danger); }
+.gp .cargo__chip--delivered { color: var(--ui-ok); background-color: var(--ui-ok-soft); border-color: var(--ui-ok); }
+.gp .cargo__arrives { color: var(--ui-info); }
+.gp .cargo__delta--plus { color: var(--ui-ok); }
+.gp .cargo__delta--minus { color: var(--ui-danger); }
+.gp .cargo__delta--zero { color: var(--ui-text-faint); }
+.gp .cargo__empty { color: var(--ui-text-dim); }

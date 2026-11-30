@@ -452,25 +452,46 @@
         const ref = $('.stage__ref', stage);
         const mode = stage.dataset.cmpMode;
         const side = mode === 'side';
+        const beside = mode === 'ss13'; // their screen in a column of its own (gameplay cards)
         const [cw, ch] = stageSize(stage);
         const wide = cw * (side ? 2 : 1);
-        const tall = ch + (mode && mode !== 'ui' && stage._cmp ? stage._cmp.extra || 0 : 0);
+        const tall = ch + (mode && mode !== 'ui' && !beside && stage._cmp ? stage._cmp.extra || 0 : 0);
         const fs = document.fullscreenElement === vp;
+        const whole = beside && document.fullscreenElement === stage;
         const w = vp.clientWidth;
         const cap = Number(stage.dataset.maxScale) || Infinity;
+        const theirs = beside ? $('.gp-beside__live', stage) : null;
         let s;
         let x = 0;
         let y = 0;
+        let match = false; // both sides at one scale
         if (fs) {
             const hh = vp.clientHeight;
             s = Math.min(w / wide, hh / tall);
             x = (w - wide * s) / 2;
             y = (hh - tall * s) / 2;
+        } else if (whole) {
+            const note = $('.gp-state-note', stage);
+            const used = vp.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+            const room = stage.clientHeight - used - (note ? note.offsetHeight : 0);
+            s = Math.min(w / wide, room / tall);
+            x = (w - wide * s) / 2;
+            y = (room - tall * s) / 2;
+            vp.style.height = room + 'px';
         } else {
             s = Math.min(w / wide, cap);
+            // A screen of theirs drawn from their own code, beside ours at about game size, shares one scale, so the two
+            // sizes compare. A zoomed-out frame or a HUD scene put together from sprites fits its own column instead.
+            const column = beside && w < stage.clientWidth - 5;
+            match = column && !!theirs && !!theirs.dataset.match && s >= 0.75;
+            if (match) s = Math.min(s, roomFor(theirs) / theirs.dataset.w);
             x = (w - wide * s) / 2;
-            vp.style.height = tall * s + 'px';
+            // A short surface still gets a row tall enough to read theirs in.
+            const room = column ? Math.max(tall * s, 560) : tall * s;
+            y = (room - tall * s) / 2;
+            vp.style.height = room + 'px';
         }
+        if (theirs) sizeLive(theirs, match ? s : Math.min(1, roomFor(theirs) / theirs.dataset.w));
         const put = (el, left) => Object.assign(el.style, { transform: `scale(${s})`, left: left + 'px', top: y + 'px' });
         put(cv, x);
         cv.style.width = cw + 'px';
@@ -497,7 +518,7 @@
         const fsBtn = $('[data-fullscreen]', stage);
         if (fsBtn) fsBtn.addEventListener('click', () => {
             if (document.fullscreenElement) document.exitFullscreen();
-            else vp.requestFullscreen().catch(() => toast('full screen is blocked here'));
+            else (stage.dataset.cmpMode === 'ss13' ? stage : vp).requestFullscreen().catch(() => toast('full screen is blocked here'));
         });
     }
 
@@ -903,27 +924,30 @@
         st.layer.append(st.img);
         (isStage ? $('.stage__viewport', host) : $('.spec__stage', host)).append(st.layer);
 
-        const bar = h('div', 'cmp-bar');
+        const bar = h('div', 'cmp-bar' + (refs.every(r => !r.img) ? ' cmp-bar--bare' : ''));
         const old = refs[0].old;
         bar.append(h('span', '', { text: old ? 'design' : 'reference' }));
-        const modes = h('div', 'cmp-bar__group');
+        const modes = h('div', 'cmp-bar__group cmp-bar__modes');
         const modeList = old ? [['ui', 'new'], ['old', 'old'], ['side', 'side by side'], ['overlay', 'overlay']]
             : [['ui', 'ui only'], ['side', 'side by side'], ['overlay', 'overlay']];
+        const theirs = !!$('.gp-beside', host);
+        if (theirs) modeList.push(['ss13', 'vs SS13']);
         st.modes = modes;
         modeList.forEach(([m, text]) => {
             const b = h('button', 'chip-btn' + (m === 'ui' ? ' is-on' : ''), { text });
             b.type = 'button';
             b.dataset.cmpModeChip = m;
             b.addEventListener('click', () => {
-                $$('.chip-btn', modes).forEach(x => x.classList.toggle('is-on', x === b));
-                setMode(host, m);
+                pickMode(host, m);
+                // The next card opens the same way, so a run through the screens stays beside SS13.
+                if (theirs) store.set('gp-beside', m === 'ss13');
             });
             modes.append(b);
         });
         bar.append(modes);
         if (refs.length > 1) {
             // Gameplay cards: these chips are the surface's states, and the redraw follows them (host.onRef).
-            if (host.onRef) bar.append(h('span', '', { text: 'state' }));
+            if (host.onRef) bar.append(h('span', 'cmp-bar__state', { text: 'state' }));
             st.refChips = h('div', 'cmp-bar__group');
             refs.forEach((r, i) => {
                 const b = h('button', 'chip-btn' + (i === 0 ? ' is-on' : ''), { text: r.tab || r.img });
@@ -967,12 +991,21 @@
 
         wireRefDrag(host);
         setRef(host, 0);
+        if (theirs && store.get('gp-beside')) pickMode(host, 'ss13');
+    }
+
+    function pickMode(host, mode) {
+        $$('[data-cmp-mode-chip]', host._cmp.modes).forEach(x => x.classList.toggle('is-on', x.dataset.cmpModeChip === mode));
+        setMode(host, mode);
     }
 
     function setMode(host, mode) {
         const st = host._cmp;
         st.mode = mode;
         host.dataset.cmpMode = mode;
+        // Beside our drawing, their side isn't repeated under the stage.
+        const card = host.closest('.gp-card');
+        if (card) card.classList.toggle('is-beside', mode === 'ss13');
         if (st.isStage) fitStage(host);
         // Measuring forces layout, so this runs straight away (no frame wait; frames pause in hidden tabs).
         layoutCompare(host);
@@ -1013,11 +1046,10 @@
         setBlur(host);
         // A state that couldn't be captured has no old image: only the redraw shows (the card says why).
         const missing = !st.refs[i].img;
-        $$('[data-cmp-mode-chip]', st.modes).forEach(b => { b.disabled = missing && b.dataset.cmpModeChip !== 'ui'; });
+        $$('[data-cmp-mode-chip]', st.modes).forEach(b => { b.disabled = missing && !['ui', 'ss13'].includes(b.dataset.cmpModeChip); });
         if (missing) {
-            $$('.chip-btn', st.modes).forEach(b => b.classList.toggle('is-on', b.dataset.cmpModeChip === 'ui'));
             st.img.removeAttribute('src');
-            setMode(host, 'ui');
+            pickMode(host, st.mode === 'ss13' ? 'ss13' : 'ui');
             return;
         }
         const src = REF_DIR + st.refs[i].img + '.jpg';
@@ -1041,7 +1073,7 @@
 
     function placeRef(host) {
         const st = host._cmp;
-        if (!st || st.mode === 'ui' || !st.img.naturalWidth || !shown(host)) return;
+        if (!st || st.mode === 'ui' || st.mode === 'ss13' || !st.img.naturalWidth || !shown(host)) return;
         const ref = st.refs[st.i];
         const n = nudges[nudgeKey(st)] || { dx: 0, dy: 0, s: 1 };
         const put = (k, x, y) => Object.assign(st.img.style, { width: st.img.naturalWidth * k + 'px', left: x + 'px', top: y + 'px' });
@@ -4313,12 +4345,12 @@
 
     const GP_STATUS = [
         ['not-started', 'not started'], ['captured', 'captured'], ['redrawn', 'redrawn'],
-        ['approved', 'approved (owner)'], ['ported', 'ported in game'], ['verified', 'verified in game'],
+        ['drawn', 'drawn, not in game'], ['approved', 'approved (owner)'], ['ported', 'ported in game'], ['verified', 'verified in game'],
         ['not-porting', 'not porting'],
     ];
     const GP_STATUS_LABEL = Object.fromEntries(GP_STATUS);
     // On a screen's tab and in its status steps.
-    const GP_STATUS_SHORT = { ...GP_STATUS_LABEL, approved: 'approved', ported: 'ported', verified: 'verified' };
+    const GP_STATUS_SHORT = { ...GP_STATUS_LABEL, drawn: 'drawn', approved: 'approved', ported: 'ported', verified: 'verified' };
 
     // One row per surface: this array draws the tracker and the cards. A status change is a one-line edit here.
     // files: uxml and uss under Assets/Content/Systems/UI/, view under Assets/Scripts/SS3D/. The card's states come
@@ -4490,6 +4522,17 @@
                 ['Facts, balance, delivery', 'Near-black boxes', 'Black wells; delivery to hand ok, to feet warn'],
             ],
             calls: ['The uplink’s warm chassis becomes the shared plate with a danger top edge: operatives are danger, as on the lobby’s Last Round.'] },
+        { id: 'cargo-console', group: 'Machines', name: 'Cargo console', layer: MI_DOC, status: 'redrawn',
+            files: { uxml: MI + 'Templates/CargoConsoleInterface.uxml', uss: MI + 'Templates/CargoConsoleInterface.uss', view: 'UI/MachineInterface/Bindings/CargoConsoleBinder.cs' },
+            summary: 'The supply ordering console: station budget, catalog by category, orders awaiting approval and the credit ledger. Sample snapshot on the shipped catalog. In game since 2026-11-28; the first redraw pass missed it.',
+            changed: [AS_SHELL,
+                ['Chassis', 'Grey, 860 px', 'The shared plate with a cargo-orange top edge, 700 px'],
+                ['Tabs and categories', 'Rust active tab and chip', 'Menu tabs with icons, the open one white; category chips with their department’s icon'],
+                ['Pack cards', 'Manifest in blue; “350 CR”', 'A department edge, a box on the manifest, coins on the price in warn'],
+                ['Order states', 'Outlined words', 'Chips with a state icon: pending warn, approved info, denied danger, delivered ok'],
+                ['Ledger', 'Tone colours on figures', 'The same roles on `--ui-*` tones'],
+            ],
+            calls: ['Cargo has no shared category colour, so the console takes the cargo department’s orange.'] },
 
         // ── Inventory and HUD ──
         { id: 'main-hud', group: 'Inventory and HUD', name: 'Main HUD in frame', layer: HUD_DOC, status: 'redrawn',
@@ -4712,6 +4755,99 @@
             calls: ['The scrim is a step lighter than shipped (black at 75 % for #161616 at 86 %), so the near-black window reads against it.'] },
 
         // ── Done before this tab ──
+        // ── Designed, not in the game ──
+        // `fresh`: no shipped screen to compare with; drawn from the design (gameplay/new.js). `needs` is what the game
+        // lacks before the screen can be built.
+        { id: 'pda', group: 'Handhelds', name: 'PDA', layer: 'Shell · Overlay (proposed)', status: 'drawn', fresh: true, design: 'pda.md §2–§7',
+            needs: 'The PDA itself (design deferred). The combined ID / PDA slot is in game.',
+            summary: 'A held device with the ID in it: comms log, ID and access, crew manifest, messages, construction guide, and two tabs only antagonists see. A momentary chip when a message arrives.',
+            calls: ['Tabs are icons only; the open tab’s name heads the screen.',
+                'All tabs are drawn. `pda.md` calls ID summary, the objectives mirror and feed history a believable first pass: ship those three first?',
+                'The admin help slot `pda.md` reserves isn’t drawn; admin help has [its own card](#gameplay/admin-help).'] },
+        { id: 'fdu', group: 'Handhelds', name: 'Diagnostic (hacking) unit', layer: 'Shell · Overlay (proposed)', status: 'drawn', fresh: true, design: 'hacking-interface.md §2–§5',
+            needs: 'The hacking interface (design deferred, no code).',
+            summary: 'One device, seven panels, three firmware tiers (crew, engineer, hacker) on the design’s worked airlock. The network panel is a wiring trace on the floor grid.',
+            calls: ['Crew see “nothing else” (§4), yet the rail keeps all seven names dimmed so the device keeps one shape. Hide them instead?',
+                'Each tier colours the device: crew blue, engineer yellow, hacker red.',
+                'The first pass the design calls believable is crew and engineer only, on the multitool.'] },
+        { id: 'chem-dispenser', group: 'New machines', name: 'Chem dispenser', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §3, §10',
+            needs: 'The dispenser machine. Substances and reactions are in game.',
+            summary: 'Base reagents as tiles in their own colour, an amount, Dispense, and the beaker drawn as bands of what it holds.',
+            calls: ['`chemistry.md` says the screen is rendered on the machine; `main-hud.md` §4 centres a machine screen and hides the HUD, as every shipped machine does. Drawn as the shipped device. The same holds for the grinder, pill press and fabricator.',
+                'Twelve base reagents and their colours are examples; the data gives each reagent its colour.'] },
+        { id: 'grinder', group: 'New machines', name: 'Reagent grinder', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §10',
+            needs: 'The grinder machine, and items worth grinding.',
+            summary: 'One item in, its reagent out into a beaker.',
+            calls: ['SS13 does this with a radial and no window; the design asks for a screen.'] },
+        { id: 'pill-press', group: 'New machines', name: 'Pill press', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §9–§10',
+            needs: 'The press and pill casings.',
+            summary: 'A source beaker, a fill per pill, and the batch filling.',
+            calls: ['The pill count is worked out from the volume and the fill; there is nothing more to enter.'] },
+        { id: 'fabricator', group: 'New machines', name: 'Fabricator', layer: MI_DOC, status: 'drawn', fresh: true, design: 'crafting.md §3–§4',
+            needs: 'Fabricators, a material silo and research unlocks (design deferred, crafting purged).',
+            summary: 'Designs with cost and time, materials, a running job, a stall that leaves the part in the tray.',
+            calls: ['Categories, the silo and locked designs follow §3–§4. The design’s believable first pass is one lathe fed by hand with everything unlocked.'] },
+        { id: 'cloning-pod', group: 'New machines', name: 'Cloning pod', layer: MI_DOC, status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §4–§5, §7',
+            needs: 'DNA records and cloning (no effort yet). The clone prompt also needs ghost possession.',
+            summary: 'Records, biomass and power checks, growth, a visible stall, and the reduced brain function a clone wakes with.',
+            calls: ['DNA records are listed on the pod. §4 puts them on a genetics console or the crew records: does the pod show them, or a console of their own?'] },
+        { id: 'defib', group: 'New machines', name: 'Defibrillator readout', layer: 'World / on the unit (proposed)', status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §3',
+            needs: 'Only the readout: chest-zone defibrillation is in game.',
+            summary: 'A small readout on the unit: charge, and why a shock did or didn’t work.',
+            calls: ['A readout on the object, not a screen that hides the HUD: you are working on a patient.'] },
+        { id: 'reactor', group: 'New machines', name: 'Reactor', layer: MI_DOC, status: 'drawn', fresh: true, design: 'electricity.md §2, §8 (later pass)',
+            needs: 'The reactor (a later pass; first power is generators and solar).',
+            summary: 'Throttle, fuel rods and a state word. A variant adds heat and output gauges.',
+            calls: ['§8 asks for a machine screen and also keeps heat and output on the reactor housing, “nothing duplicated”. The screen follows that; the last state shows the gauges on screen. Which?',
+                'The dial stands for the physical throttle: §2 rules out a slider in a menu.'] },
+        { id: 'helm', group: 'New machines', name: 'Shuttle helm', layer: MI_DOC, status: 'drawn', fresh: true, design: 'shuttles.md §3–§5, §8 (later pass)',
+            needs: 'Shuttles; manual flight and the helm are later passes of the shuttle plan.',
+            summary: 'A sensor display of real objects with velocity lines, autopilot or manual, a docking guide, and warnings.',
+            calls: ['Thrust and heading are readouts: control is direct from the keys (§5), not clicked on screen.'] },
+        { id: 'ai-cameras', group: 'AI, admin, ghost', name: 'AI cameras and control', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'ai-cyborgs.md §3, §8',
+            needs: 'The AI and cyborgs (no effort yet).',
+            summary: 'One feed at a time from a list grouped by network, the area’s doors, lights and APC, cyborgs, and the laws.',
+            calls: ['Drawn as one 1200 px console. §8’s permanent panels could instead float over a full-screen feed.'] },
+        { id: 'ai-laws', group: 'AI, admin, ghost', name: 'AI law console', layer: MI_DOC, status: 'drawn', fresh: true, design: 'ai-cyborgs.md §4',
+            needs: 'The AI, law modules and the upload console.',
+            summary: 'The ordered laws, a physical module to insert, an audit log, revoke and wipe.',
+            calls: ['Spoken law queries aren’t in the log: the design’s review note overrides §4. A switched-off logger leaves a visible gap.', 'The law texts are examples.'] },
+        { id: 'notes', group: 'AI, admin, ghost', name: 'Antagonist briefing and notes', layer: 'Shell · Modal (proposed)', status: 'drawn', fresh: true, design: 'objectives.md §8',
+            needs: 'Only the screens: operatives get their briefing as a feed message today, and the old objectives panel is hidden.',
+            summary: 'The private spawn briefing, and the Notes list kept in the Escape menu.',
+            calls: ['The review (Q29) puts Notes in the Escape menu before the PDA exists.'] },
+        { id: 'admin-help', group: 'AI, admin, ghost', name: 'Admin help', layer: 'Shell · Modal (proposed)', status: 'drawn', fresh: true, design: 'admin-tools.md §3',
+            needs: 'Tickets. Today players can’t write to admin chat.',
+            summary: 'A player’s thread with the admins, and the admins’ queue with claiming.',
+            calls: ['Drawn as its own panel. The design puts the channel in the Chat tab of the lobby and Escape menu, so the thread and compose box go there.'] },
+        { id: 'admin-tools', group: 'AI, admin, ghost', name: 'Admin tools', layer: 'Shell · Modal (proposed)', status: 'drawn', fresh: true, design: 'admin-tools.md §4–§7, round-config.md §5',
+            needs: 'The panel and moderation. Console commands and the lobby’s admin round settings are in game.',
+            summary: 'Players with observe, intervene and moderate; round controls and history; presentation and roles; the action log.',
+            calls: ['Out of fiction, as the lobby and map editor are.', 'Round settings already live in the lobby; only the map-fits-mode check and the history are added.'] },
+        { id: 'ghost', group: 'AI, admin, ghost', name: 'Ghost screen', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'observer.md §3–§4 (partly later)',
+            needs: 'The ghost exists (lobby Observe); it has no screen. Dead chat and follow-lock are later passes.',
+            summary: 'Dead chat and a nearby-ghost count, nothing else; speed and follow show for a moment.',
+            calls: ['`observer.md` §3 gives dead chat its own slim panel; `comms.md` §7 puts it in the out-of-character column. Drawn as the panel: which?'] },
+        { id: 'clone-prompt', group: 'AI, admin, ghost', name: 'Clone and possession prompt', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §5, observer.md §5 (later)',
+            needs: 'Cloning and possession.',
+            summary: 'The one question a ghost is asked: enter your clone, or possess a ghost-role body.',
+            calls: ['It never moves the ghost’s camera; “Not now” closes it.'] },
+        { id: 'ooc-column', group: 'New HUD', name: 'Out-of-character column', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'comms.md §7',
+            needs: 'Planned, not built: the `ooc-column` plan, in the current milestone.',
+            summary: 'OOC, LOOC, dead, admin and system lines on the right edge, each tagged and coloured; the compose box in the channel’s colour.',
+            calls: ['This card is the column’s look for that plan to build.'] },
+        { id: 'area-name', group: 'New HUD', name: 'Area name', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'area.md §7',
+            needs: 'The display. Areas are in game.',
+            summary: 'The area’s name for a moment as you cross into it.',
+            calls: ['The design gives no place or duration: drawn top centre, about 4 s.'] },
+        { id: 'new-alerts', group: 'New HUD', name: 'Planned alerts', layer: HUD_DOC, status: 'drawn', fresh: true, design: 'armor.md §6, chemistry.md §11, virology.md §8, shuttles.md §8',
+            needs: 'Each alert’s system: sealed gear, drug overdose, disease, shuttle flight, charges.',
+            summary: 'The alerts later systems add to the shipped stack, in its two severities.',
+            calls: ['The glyphs are from game-icons.net, as proposals for each alert’s sprite.'] },
+        { id: 'surgery-chip', group: 'New HUD', name: 'Surgery step', layer: OVERLAY, status: 'drawn', fresh: true, design: 'surgery.md §8',
+            needs: 'Surgery. The armed cursor and progress ring it reuses are in game.',
+            summary: 'The armed cursor naming the pending step and tool, then the step’s timer on the patient.' },
+
         { id: 'mainmenu', group: 'Already ported', name: 'Main menu', layer: 'Shell · Modal', status: 'ported', link: '#mainmenu',
             files: { uxml: 'MainMenu/MainMenu.uxml', uss: 'MainMenu/MainMenu.uss', view: 'UI/Shell/MainMenu/MainMenuView.cs' } },
         { id: 'settings', group: 'Already ported', name: 'Settings panel (menu and lobby)', layer: 'Inside the menu and lobby', status: 'ported', link: '#mainmenu',
@@ -4776,6 +4912,8 @@
         ['Drawn from scratch', 'The scanner’s blood bag, toxin ring, heart monitor and organ rings replace the shipped vial, needle gauge and trace (`gameplay/widgets.js`). The trace’s beats are made from the rhythm word, not the game’s samples.'],
         ['Radial wheel', 'The bible’s [radial menu](#radial) specimen replaces the shipped round buttons, in the redraw only: the game is unchanged.'],
         ['Motion', 'Things arrive once; only what is working or wrong keeps moving. It is web-only (`gameplay/motion.css`): the port writes it with UiMotion, USS transitions and repainting painters, and should offer a reduced-motion setting. The page ignores the system’s, so motion shows with Windows animation effects off; the motion chip stops it.'],
+        ['Screens the game doesn’t have', 'Drawn for every screen the design documents ask for that isn’t built, from the same shared parts as the machines (`gameplay/new.js`, `new.css`). Names, numbers and text in them are examples. Layouts are proposals, not settled designs.'],
+        ['Next to SS13', 'Each card compares its screen with /tg/station’s, read from its source on 2026-11-30 (`gameplay/ss13.js`). Their windows and chat are their own code built on this machine with made-up data; their HUD, which isn’t HTML, is put together from their sprites (`ss13-live/`, built by `D:\\Projects\\ss13-render`). Their code is AGPL-3.0 and their art CC BY-SA 3.0, so the build is not in git.'],
         ['Not porting, beyond the brief', 'The log indicator (the third-party console’s uGUI popup), the character quick look (never shown), the pile picker (not in the game), the storage move view (3D, not UI) and the map editor’s marker pins. Each card says why.'],
     ];
 
@@ -4794,6 +4932,7 @@
         'vending': [['Grid', 'Gutters only on the cards’ right, so the grid sits left', 'Three equal columns with even gutters']],
         'id-console': [['Rows', '40 px rows, pill labels at the top', 'About 29 px rows, labels centred, no rule under the last']],
         'uplink': [['Spacing and alignment', '49 px tabs, 59 px rows', 'About 24 px tabs and 46 px rows; the balance’s unit on the number’s baseline']],
+        'cargo-console': [['Spacing and size', '860 px wide; tall tabs, cards and rows', '700 px; about half the padding; the tab’s own heading row dropped']],
         'hands-strip': [['Alignment', 'Gear slots end 4 px above the hands; an 80 px divider', 'Gear, divider and hands share a bottom edge; a 64 px divider']],
         'eva-switches': [['Alignment', 'Switches end 4 px above the hands', 'On the strip’s bottom edge']],
         'equipment': [['Padding', 'Panel 20 px on top, 12 at the sides', 'About 8 px all round; the toggle on the HUD’s bottom line']],
@@ -4846,6 +4985,7 @@
         'construction-label': [['Wording', '“Wall · 2 / 10 Steel sheet”', 'A box icon, “Wall 2 / 10”']],
         'round-end': [['Wording', 'Round result, Objective, “1 of 2 alive”, “Returning to lobby in”', 'Icons and counts; objectives tick or cross; a heart or skull per person'], ['Icons and motion', '–', 'A big skull or trophy stamps in; rows rise in turn']],
         'bug-report': [['Wording', 'Long labels, a hint under each severity, the file name', 'Short labels, icons on headings and buttons, key caps for the shortcuts']],
+        'cargo-console': [['Wording', '“Station budget”, “350 CR”, “Needs approval”, a heading under each tab', '“Budget”, coins and a number, “Approval”; icons on tabs, buttons and states'], ['Motion', '–', 'Cards and rows rise in turn; a banner shakes']],
     };
 
     const gp = { current: null, host: null };
@@ -4873,7 +5013,7 @@
 
         const table = $('#gp-tracker');
         const head = h('tr');
-        ['Group', 'Surface', 'Layer', 'Shipped files', 'Status', 'Bible', 'Notes'].forEach(t => head.append(h('th', '', { text: t })));
+        ['Group', 'Surface', 'Layer', 'Shipped files', 'Status', 'Bible', 'SS13', 'Notes'].forEach(t => head.append(h('th', '', { text: t })));
         table.append(head);
         let group = null;
         GAMEPLAY_SURFACES.forEach(s => {
@@ -4898,7 +5038,10 @@
             link.append(gpLink(gpHref(s), s.link ? s.link.slice(1) : 'card'));
             (s.specimen || []).forEach(sp => link.append(gpLink('#' + sp, sp + ' specimen')));
             tr.append(link);
-            tr.append(h('td', 'gp-cell-notes', { text: s.notes || '' }));
+            const theirs = h('td');
+            const compared = (window.GP_SS13 || {})[s.id];
+            if (compared) theirs.append(ss13Chip(compared.kind));
+            tr.append(theirs, gpRich(h('td', 'gp-cell-notes'), s.notes || s.needs || ''));
             table.append(tr);
         });
     }
@@ -4986,13 +5129,15 @@
     }
 
     // A screen's port status: the steps it has been through, in order.
-    function gpSteps(status) {
-        const steps = GP_STATUS.map(([id]) => id).filter(id => id !== 'not-started' && id !== 'not-porting');
+    function gpSteps(status, fresh) {
+        const skip = ['not-started', 'not-porting'].concat(fresh ? ['captured', 'redrawn'] : ['drawn']);
+        const steps = GP_STATUS.map(([id]) => id).filter(id => !skip.includes(id));
         const at = steps.indexOf(status);
         const list = h('ol', 'gp-steps');
         list.setAttribute('aria-label', 'Port status: ' + (GP_STATUS_LABEL[status] || status));
         steps.forEach((id, i) => {
-            const li = h('li', 'gp-status--' + id + (i <= at ? ' is-done' : '') + (i === at ? ' is-now' : ''), { text: GP_STATUS_SHORT[id] });
+            const text = fresh && id === 'ported' ? 'built' : GP_STATUS_SHORT[id];
+            const li = h('li', 'gp-status--' + id + (i <= at ? ' is-done' : '') + (i === at ? ' is-now' : ''), { text });
             list.append(li);
         });
         return list;
@@ -5033,11 +5178,102 @@
         return el;
     }
 
+    // How /tg/station does the same job (gameplay/ss13.js).
+    const SS13_KIND = { window: 'SS13: window', sprites: 'SS13: sprites', chat: 'SS13: chat', none: 'SS13: nothing like it' };
+    const ss13Chip = kind => h('span', 'gp-kind gp-kind--' + kind, { text: SS13_KIND[kind] || kind });
+
+    // Under the stage, with its heading. Hidden while the same is beside the drawing.
+    function gpSS13(s) {
+        const c = (window.GP_SS13 || {})[s.id];
+        if (!c) return [];
+        const block = h('div', 'gp-ss13-below');
+        block.append(h('h4', '', { text: 'next to SS13' }), ...gpSS13Parts(s, c, 'gp-ss13__live'));
+        // Under the stage their screen is at its own size, smaller only where the card is narrower.
+        const live = $('.gp-ss13__live', block);
+        if (live) new ResizeObserver(() => block.clientWidth && sizeLive(live, Math.min(1, roomFor(live) / live.dataset.w))).observe(block);
+        return [block];
+    }
+
+    // Their screens as built from their own source by D:\Projects\ss13-render (ss13-live/, not in git: see the README).
+    // The width their screen can take in its column, less its border.
+    function roomFor(frame) {
+        const box = getComputedStyle(frame.parentElement);
+        return frame.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight) - 2;
+    }
+
+    function sizeLive(frame, scale) {
+        Object.assign(frame.style, { width: frame.dataset.w * scale + 'px', height: frame.dataset.h * scale + 'px' });
+        frame.firstChild.style.transform = `scale(${scale})`;
+    }
+
+    function gpLive(s, live, cls, kind) {
+        const frame = h('div', 'gp-live ' + cls);
+        Object.assign(frame.dataset, { w: live.w, h: live.h, match: live.faithful && kind === 'window' ? '1' : '' });
+        const page = document.createElement('iframe');
+        page.title = s.name + ' in SS13';
+        page.loading = 'lazy';
+        page.width = live.w;
+        page.height = live.h;
+        page.src = 'ss13-live/' + s.id + '.html';
+        frame.append(page);
+        sizeLive(frame, 1);
+        return frame;
+    }
+
+    // The column beside the drawing (the compare bar's "vs SS13").
+    function gpBeside(s) {
+        const c = (window.GP_SS13 || {})[s.id];
+        if (!c) return null;
+        const pane = h('aside', 'gp-beside');
+        pane.setAttribute('aria-label', s.name + ' in SS13');
+        const scroll = h('div', 'gp-beside__scroll');
+        scroll.append(...gpSS13Parts(s, c, 'gp-beside__live'));
+        pane.append(scroll);
+        return pane;
+    }
+
+    function gpSS13Parts(s, c, liveClass) {
+        const out = [];
+        const lede = h('div', 'gp-ss13__lede');
+        lede.append(ss13Chip(c.kind), h('p', '', { text: c.summary || '' }));
+        out.push(lede);
+        const live = (window.GP_SS13_LIVE || {})[s.id];
+        if (live) {
+            const how = live.faithful ? 'Their own screen, built from their source with made-up data.'
+                : 'Put together by hand from their sprites and styles with made-up data: approximate.';
+            out.push(gpLive(s, live, liveClass, c.kind), h('p', 'gp-ss13__caption', { text: `${live.caption} ${how}` }));
+        } else if (c.kind !== 'none') {
+            out.push(h('div', 'gp-ss13__empty', {
+                text: window.GP_SS13_LIVE ? 'Not built: ss13-render has no picture of this one' : 'Not built on this machine: see the bible’s README, ss13-live',
+            }));
+        }
+        if (c.rows && c.rows.length) {
+            const table = h('table', 'port gp-changed');
+            const head = h('tr');
+            ['Part', s.fresh ? 'Our design' : 'Ours', 'SS13'].forEach(t => head.append(h('th', '', { text: t })));
+            table.append(head);
+            c.rows.forEach(cols => {
+                const tr = h('tr');
+                cols.forEach(col => tr.append(h('td', '', { text: col })));
+                table.append(tr);
+            });
+            out.push(table);
+        }
+        if (c.ideas && c.ideas.length) {
+            out.push(h('p', 'gp-ss13__ideas-title', { text: s.fresh ? 'Theirs also does, and our design doesn’t say:' : 'Theirs also does:' }));
+            const list = h('ul', 'gp-ss13__ideas');
+            c.ideas.forEach(idea => list.append(h('li', '', { text: idea })));
+            out.push(list);
+        }
+        if (c.files && c.files.length) out.push(h('p', 'gp-ss13__files', { text: 'Their source: ' + c.files.join(', ') }));
+        return out;
+    }
+
     function gpCard(s) {
         const card = h('div', 'gp-card');
         card.dataset.gpSurface = s.id;
         const head = h('div', 'gp-card__head');
-        head.append(h('h3', '', { text: s.name }), s.status === 'not-porting' ? gpStatusChip(s.status) : gpSteps(s.status));
+        head.append(h('h3', '', { text: s.name }), s.status === 'not-porting' ? gpStatusChip(s.status) : gpSteps(s.status, s.fresh));
         card.append(head);
 
         const meta = h('div', 'gp-card__meta');
@@ -5054,6 +5290,8 @@
             meta.append(line);
         };
         row('layer', s.layer ? document.createTextNode(s.layer) : null);
+        row('design', s.design);
+        row('needs', s.needs ? gpRich(h('span'), s.needs) : null);
         row('uxml', s.files && s.files.uxml);
         row('uss', s.files && s.files.uss);
         row('view', s.files && s.files.view);
@@ -5061,6 +5299,7 @@
         card.append(meta);
         if (s.summary) card.append(gpRich(h('p', 'sec-lede gp-card__summary'), s.summary));
         if (s.reason) card.append(gpRich(h('p', 'gp-card__reason'), s.reason));
+        if (s.fresh) card.append(h('p', 'gp-new-note', { text: 'Not in the game. Drawn from the design with the shared parts; names, numbers and text are examples.' }));
 
         // A screen redrawn before this page has its redraw on a tab of its own.
         const states = GP_TREES[s.id];
@@ -5070,6 +5309,7 @@
             card.append(note);
         } else if (states && states.length) card.append(gpStage(s, states));
         else if (s.status !== 'not-porting') card.append(h('p', 'sec-lede', { text: 'Not captured yet.' }));
+        card.append(...gpSS13(s));
 
         if (s.calls && s.calls.length) {
             card.append(h('h4', '', { text: 'judgement calls' }));
@@ -5100,7 +5340,7 @@
                 img.src = 'references/in-game/gameplay/' + s.ingame + '.jpg';
                 card.append(img);
             } else {
-                card.append(h('div', 'gp-ingame gp-ingame--empty', { text: 'Filled after the port: references/in-game/gameplay/' + s.id + '.jpg' }));
+                card.append(h('div', 'gp-ingame gp-ingame--empty', { text: (s.fresh ? 'Filled once built: ' : 'Filled after the port: ') + 'references/in-game/gameplay/' + s.id + '.jpg' }));
             }
         }
         return card;
@@ -5161,7 +5401,8 @@
         const vp = h('div', 'stage__viewport');
         vp.append(h('div', 'stage__canvas ui gp'));
         const note = h('div', 'spec__notes gp-state-note');
-        stage.append(bar, vp, note);
+        const beside = gpBeside(s);
+        stage.append(bar, vp, ...(beside ? [beside] : []), note);
         stage.onRef = i => gpShowState(stage, s, states[i]);
         return stage;
     }

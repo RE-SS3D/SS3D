@@ -29,6 +29,7 @@
 .gp [data-cat="medical"] { --cat: var(--ui-cat-medical); }
 .gp [data-cat="trade"] { --cat: var(--ui-cat-trade); }
 .gp [data-cat="danger"] { --cat: var(--ui-danger); }
+.gp [data-cat="cargo"] { --cat: var(--ui-dept-cargo); }
 
 .gp [data-tone="ok"] { --tone: var(--ui-ok); }
 .gp [data-tone="warn"] { --tone: var(--ui-warn); }
@@ -332,3 +333,17 @@
 .gp .uplink__delivery-kicker { width: auto !important; margin-right: 10px !important; column-gap: 5px; }
 
 .gp .gp-icon[data-glyph="send"] { rotate: 90deg; }
+
+/* ── Cargo console: categories in their department's colour ── */
+.gp .cargo__category .gp-icon { width: 13px; height: 13px; color: var(--cat); }
+.gp .cargo__category--active .gp-icon { color: var(--ui-text-on-light); }
+.gp .cargo__card-manifest .gp-icon { width: 13px; height: 13px; color: var(--cat); }
+.gp .cargo__card-cost .gp-icon { width: 14px; height: 14px; }
+.gp .cargo__balance-unit .gp-icon { width: 20px; height: 20px; color: var(--ui-warn); }
+.gp .cargo__tab-label .gp-icon { width: 13px; height: 13px; }
+.gp .cargo__badge .gp-icon,
+.gp .cargo__chip .gp-icon { width: 11px; height: 11px; }
+.gp .cargo__location .gp-icon,
+.gp .cargo__rule .gp-icon { width: 12px; height: 12px; }
+.gp .cargo__action .gp-icon { width: 13px; height: 13px; }
+.gp .cargo__arrives .gp-icon { width: 15px; height: 15px; }

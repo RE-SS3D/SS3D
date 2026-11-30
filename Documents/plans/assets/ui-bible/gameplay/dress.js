@@ -51,6 +51,9 @@ window.GpDress = (() => {
         sliders: hero('Adjustments'), list: hero('ClipboardList'), checklist: hero('ClipboardCheck'), chip: hero('Chip'),
         click: hero('CursorClick'), bag: hero('ShoppingBag'), pie: hero('ChartPie'), verified: hero('BadgeCheck'), beaker: hero('Beaker'),
         grid4: hero('ViewGrid'), cake: hero('Cake'), power: game('lord-berandas/power-button'),
+        coins: game('delapouite/coins'), truck: game('delapouite/hand-truck'), crate: game('delapouite/cargo-crate'),
+        mortar: game('delapouite/mortar'), dna: game('lorc/dna1'), reactor: game('sbed/reactor'), wheel: game('delapouite/ship-wheel'),
+        robot: game('lorc/vintage-robot'), cctv: game('delapouite/cctv-camera'),
     };
     const src = name => '../../../../' + encodeURI(ICONS[name]);
 
@@ -213,6 +216,19 @@ window.GpDress = (() => {
         ['.bug-report__saved-hint', () => 'or share it on Discord'],
         ['.bug-report__warning', t => t.replace('You can send another report in', 'Next report in')],
         ['.armed-interaction-chip__label', t => t.replace(' - choose a target', ' · pick a target')],
+        ['.cargo__title', () => 'Supply'],
+        ['.cargo__location', t => t.split(' — ')[0]],
+        ['.cargo__kicker', () => 'Budget'],
+        ['.cargo__rule', t => t.replace(/^Orders over (\d+) cr need approval by a (\w+) ID\.$/, 'Over $1: $2 ID')],
+        ['.cargo__tab-count--attention', t => t.replace(/ pending$/, '')],
+        ['.cargo__card-cost', t => t.replace(/ cr$/i, '')],
+        ['.cargo__arrives', t => t.replace(/^arrives in /i, '')],
+        ['.cargo__banner-kicker', { REFUSED: 'Refused' }],
+        ['.cargo__banner-text', { 'Only a Command ID may approve this order.': 'Command ID only' }],
+        ['.cargo__power-notice', () => 'No power'],
+        ['.cargo__colhead', { 'ORDERED BY': 'BY', 'DECIDED BY': 'DECIDED', BALANCE: 'LEFT' }],
+        ['.cargo__badge--approval', () => 'APPROVAL'],
+        ['.cargo__badge--lock', t => t.replace(/^Locked: (?:orderer or )?/i, '').toUpperCase()],
     ];
 
     // Whole parts the redraw drops: they repeat what an icon, a title or the header already says.
@@ -223,6 +239,7 @@ window.GpDress = (() => {
         '.uplink__footer-text', '.uplink__buy-reason:not(.uplink__buy-reason--warn):not(.uplink__buy-reason--amber)',
         '.intent-hint__label', '.storage-panel__weight-caption', '.round-end__objective-label', '.round-end__result > .round-end__arcade',
         '.bug-report__optional', '.bug-report__hint:not(.bug-report__saved-hint)', '.bug-report__attachment-copy .bug-report__muted',
+        '.cargo__panel-header',
     ];
 
     // ══ Categories: what a thing is, in colour (skin tokens --ui-cat-*) ═════════════════════════════════════════════
@@ -230,7 +247,9 @@ window.GpDress = (() => {
         apc: ['bolt', 'power'], smes: ['battery', 'power'], 'air-alarm': ['wind', 'atmos'], scrubber: ['filter', 'atmos'],
         vent: ['fan', 'atmos'], filter: ['filter', 'atmos'], mixer: ['pipe', 'atmos'], pump: ['valve', 'atmos'], meter: ['gauge', 'atmos'],
         'health-scanner': ['heartOrgan', 'medical'], vending: ['cart', 'trade'], uplink: ['skull', 'danger'], idc: ['card', 'access'],
-        parts: ['chip', 'access'],
+        parts: ['chip', 'access'], cargo: ['crate', 'cargo'],
+        chem: ['beaker', 'medical'], grinder: ['mortar', 'medical'], press: ['pills', 'medical'], fab: ['gears', 'access'],
+        clone: ['dna', 'medical'], reactor: ['reactor', 'power'], helm: ['wheel', 'access'], laws: ['robot', 'access'],
     };
     const TITLES = {
         Room: ['gauge', 'atmos'], 'Room gas': ['gas', 'atmos'], Controls: ['sliders', 'atmos'], ID: ['card', 'access'], Mode: ['sliders', 'atmos'],
@@ -255,6 +274,9 @@ window.GpDress = (() => {
     const BUTTONS = {
         Lock: 'lock', 'Read ID': 'card', 'Swipe ID': 'card', Diagnose: 'search', Next: 'arrow', Take: 'hand', 'Scanning…': 'refresh',
     };
+    // The cargo console's catalog categories and order states.
+    const SUPPLY = { MEDICAL: ['medkit', 'medical'], ENGINEERING: ['wrench', 'engineering'], SECURITY: ['badge', 'security'], SUPPLIES: ['box', 'cargo'] };
+    const ORDER_STATE = { pending: 'clock', approved: 'check', denied: 'x', delivered: 'box' };
     const CHIP_ICON = { success: 'checkCircle', warning: 'warn', danger: 'alert', info: 'info', neutral: 'minus' };
     const toneOf = e => ['success', 'warning', 'danger', 'info', 'neutral'].find(t => e.classList.contains('tone-' + t) || e.classList.contains('tone-bg-' + t));
 
@@ -294,7 +316,8 @@ window.GpDress = (() => {
             const header = shell.querySelector('.diegetic-device-shell__chassis-header');
             if (!header) return;
             const key = Object.keys(SHELLS).find(k => shell.classList.contains('diegetic-device-shell--' + k))
-                || (shell.classList.contains('uplink-interface') ? 'uplink' : shell.classList.contains('vending-interface') ? 'vending' : null);
+                || (shell.classList.contains('uplink-interface') ? 'uplink' : shell.classList.contains('vending-interface') ? 'vending'
+                    : shell.classList.contains('cargo-interface') ? 'cargo' : null);
             const model = header.querySelector('.diegetic-device-shell__model-label');
             const code = textOf(model);
             const [name, cat] = SHELLS[key || (/^IDC/.test(code) ? 'idc' : 'parts')];
@@ -474,6 +497,36 @@ window.GpDress = (() => {
         all(root, '.uplink__row-need').forEach(e => mark(e, 'warn'));
     }
 
+    function cargo(root) {
+        const tabs = { 'tab-catalog': 'cart', 'tab-orders': 'list', 'tab-ledger': 'checklist' };
+        all(root, '.cargo__tab').forEach(tab => mark(tab.querySelector('.cargo__tab-label'), tabs[tab.dataset.name]));
+        let picked = 'cargo';
+        all(root, '.cargo__category').forEach(button => {
+            const label = button.querySelector('.cargo__category-label');
+            const [name, dept] = SUPPLY[textOf(label).toUpperCase()] || ['box', 'cargo'];
+            button.dataset.dept = dept;
+            if (button.classList.contains('cargo__category--active')) picked = dept;
+            mark(label, name);
+        });
+        all(root, '.cargo__card').forEach(card => { card.dataset.dept = picked; });
+        all(root, '.cargo__card-manifest').forEach(e => mark(e, 'box'));
+        all(root, '.cargo__card-cost').forEach(e => mark(e, 'coins'));
+        all(root, '.cargo__badge--approval').forEach(e => mark(e, 'card'));
+        all(root, '.cargo__badge--lock').forEach(e => mark(e, 'lock'));
+        all(root, '.cargo__action .steel-button__control').forEach(e => mark(e, { Order: 'cart', Approve: 'check', Deny: 'x' }[textOf(e)]));
+        all(root, '.cargo__chip').forEach(e => {
+            const state = Object.keys(ORDER_STATE).find(k => e.classList.contains('cargo__chip--' + k));
+            if (state) mark(e, ORDER_STATE[state]);
+        });
+        all(root, '.cargo__arrives').forEach(e => mark(e, 'truck'));
+        swap(root.querySelector('.cargo__balance-unit'), 'coins');
+        mark(root.querySelector('.cargo__location'), 'door');
+        mark(root.querySelector('.cargo__rule'), 'lock');
+        mark(root.querySelector('.cargo__banner-kicker'), 'ban');
+        all(root, '.cargo__banner-dismiss').forEach(e => swap(e, 'x'));
+        mark(root.querySelector('.cargo__power-notice'), 'bolt');
+    }
+
     function scanner(root) {
         all(root, '.health-scan-monitor').forEach(m => window.GpWidgets.monitor(m));
         mark(root.querySelector('.health-scan-header__title'), 'user');
@@ -591,7 +644,7 @@ window.GpDress = (() => {
     // Lists that arrive one after another: each member gets its place (--i) for the motion sheet.
     function order(root) {
         ['.panel-section', '.storage-cell-row__cell', '.gas-history-bars__bar', '.storage-slot', '.equipment-grid__panel .inventory-slot',
-            '.alert-chip', '.channel-row', '.product-card', '.uplink__row', '.round-end__objective', '.round-end__row', '.comms-feed__radio-card',
+            '.alert-chip', '.channel-row', '.product-card', '.uplink__row', '.cargo__card', '.cargo__row', '.round-end__objective', '.round-end__row', '.comms-feed__radio-card',
             '.comms-subtitle', '.gas-bar-row', '.diagnostics-list__line'].forEach(selector => {
             all(root, selector).forEach((e, i) => e.style.setProperty('--i', i));
         });
@@ -602,6 +655,7 @@ window.GpDress = (() => {
         machines(root);
         flows(root);
         uplink(root);
+        cargo(root);
         scanner(root);
         hud(root);
         overlays(root);

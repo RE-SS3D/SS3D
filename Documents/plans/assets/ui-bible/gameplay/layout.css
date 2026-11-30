@@ -397,3 +397,36 @@
 .gp .bug-report__saved-path { padding: 6px 10px !important; }
 .gp .bug-report__saved-footer { margin-top: 8px !important; padding-top: 8px !important; }
 .gp .bug-report__toast { padding: 6px 10px !important; }
+
+/* ── Cargo console (860 → 700 px) ── */
+.gp .diegetic-device-shell.cargo-interface { width: 700px !important; padding-top: 6px !important; }
+.gp .cargo__power-notice { padding: 5px 10px !important; margin: 0 0 8px !important; }
+.gp .cargo__banner { padding: 5px 10px !important; margin: 0 0 8px !important; }
+.gp .cargo__header { padding: 0 0 6px !important; margin: 0 !important; }
+.gp .cargo__balance-value { align-items: center !important; }
+.gp .cargo__balance-unit { margin: 0 0 0 6px !important; }
+.gp .cargo__rule { margin: 6px 0 !important; padding: 0 !important; }
+.gp .cargo__tabstrip { margin: 0 !important; }
+.gp .cargo__tab { padding: 4px 8px 4px 10px !important; align-items: center !important; }
+.gp .cargo__categories { padding: 6px 8px 4px !important; margin: 0 !important; }
+.gp .cargo__category { padding: 3px 8px !important; margin: 0 6px 0 0 !important; align-items: center !important; }
+.gp .cargo__card { padding: 5px 10px 5px 7px !important; margin: 0 !important; align-items: center !important; }
+.gp .cargo__card-manifest { margin: 2px 0 0 !important; }
+.gp .cargo__card-desc { margin: 1px 0 0 !important; }
+.gp .cargo__card-buy { align-items: flex-end !important; row-gap: 4px; }
+.gp .cargo__row { padding: 4px 10px !important; margin: 0 !important; align-items: center !important; }
+.gp .cargo__row--head { padding: 5px 10px 3px !important; }
+.gp .cargo__col-actions { justify-content: flex-end !important; }
+.gp .cargo__chip { padding: 2px 6px !important; }
+.gp .cargo__scroll { height: 250px !important; }
+.gp .cargo__col-id { width: 30px !important; }
+.gp .cargo__col-pack { margin: 0 8px 0 0 !important; }
+.gp .cargo__col-pack .cargo__cell { white-space: nowrap !important; }
+.gp .cargo__col-by { width: 104px !important; margin: 0 8px 0 0 !important; }
+.gp .cargo__col-state { width: 92px !important; }
+.gp .cargo__col-decided { width: 86px !important; margin: 0 8px 0 0 !important; }
+.gp .cargo__col-actions { width: 150px !important; }
+.gp .cargo__col-n { width: 26px !important; }
+.gp .cargo__col-time { width: 46px !important; }
+.gp .cargo__col-delta { width: 56px !important; }
+.gp .cargo__col-after { width: 56px !important; }
