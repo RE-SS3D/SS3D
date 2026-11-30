@@ -619,15 +619,19 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             return true;
         }
 
-        /// <summary>The root's <see cref="PaperMounts"/>, offering stick-on and take-off for <paramref name="mounts"/>.</summary>
-        public static PaperMounts EnsureMounts(GameObject root, PaperMount[] mounts, string noun)
+        /// <summary>
+        /// The root's <see cref="PaperMounts"/>, offering stick-on and take-off for <paramref name="mounts"/>. With
+        /// <paramref name="clickTakesOff"/> an empty-hand click takes a sheet off (a crate's slip); without, that's in the
+        /// radial menu only, so the object's own click (a door opening) stays the default.
+        /// </summary>
+        public static PaperMounts EnsureMounts(GameObject root, PaperMount[] mounts, string noun, bool clickTakesOff = false)
         {
             if (!root.TryGetComponent(out PaperMounts target))
             {
                 target = root.AddComponent<PaperMounts>();
             }
 
-            target.EditorSet(mounts, noun);
+            target.EditorSet(mounts, noun, clickTakesOff);
             return target;
         }
 

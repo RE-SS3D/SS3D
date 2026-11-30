@@ -596,6 +596,7 @@ MonoBehaviour:
   _mounts:
   - {fileID: 9192939092602808686}
   _noun: paperwork
+  _clickTakesOff: 1
 --- !u!1 &2860511612460737223
 GameObject:
   m_ObjectHideFlags: 0

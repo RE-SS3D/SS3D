@@ -70,13 +70,16 @@ nose kept along its flight. A ball and a bundle throw like anything light (a bun
 **Stuck-on paper.** A `PaperMount` is one place a flat sheet hangs on a surface: a one-slot `AttachedContainer`
 with a display point turned so the sheet lies flat, front out, top up (so it networks, freezes and saves like
 anything stored). `PaperMounts` on the object's root offers "Stick paper on" (a flat sheet in hand) and "Take paper
-off" (empty hand) for the mount facing you, both at priority 65, above opening a door (30) or a crate. Every
+off" (empty hand) for the mount facing you, both at priority 65. Sticking on beats opening a door (30) or a crate.
+Taking off is radial-menu only on a door, so a click still opens and closes it with a note on; a crate sets
+`_clickTakesOff` (`EnsureMounts(..., clickTakesOff: true)` in `SupplyCrateSetup`), so a click tears its slip off
+first. Every
 placeable door has one on each face (against the middle seam of the leaf on your left as you face it, halfway up: `NoteFront` on the left leaf,
 `NoteBack` on the right; the
 external airlock's ride its sinking bone), added by `PaperPrefabSetup.SetupDoorMounts`; rerun it after the door
 recipes (`AirlockSkinSetup`, `ExternalAirlockSetup`) rebuild the doors. A supply crate's packing slip is taped to its
 front ([cargo](cargo.md)). Examine says "There's a note stuck to it." (or "paperwork" on a crate). "Read note" (or "Read paperwork") in the radial menu
-opens the sheet read-only where it hangs; it's menu-only, so a plain click still takes the sheet off. A stuck-on
+opens the sheet read-only where it hangs; it's menu-only, so a plain click still opens the door or tears a crate's slip off. A stuck-on
 sheet can only be read or taken off (`PaperMount.IsStuckOn`): crumple, fold, put together and quick stamp refuse it,
 a pen opens it to read (`Paper.UtensilFor`), and the server holds the same line (`ServerOpenEditor` drops the
 utensil, `ServerQuickStamp` and a commit refuse) so a client can't write on it.

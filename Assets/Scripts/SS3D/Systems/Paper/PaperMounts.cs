@@ -12,10 +12,11 @@ namespace SS3D.Systems.Paper
 {
     /// <summary>
     /// The places on an object a sheet of paper can be stuck (<see cref="PaperMount"/>: both faces of a door, the side
-    /// of a crate). Click it with a flat sheet in hand to stick the sheet on the face you're standing at; click with
-    /// an empty hand to take that face's sheet off. Both beat the object's own click (opening a door or a crate), so
-    /// a crate's packing slip comes off first, locked or not. "Read" in the radial menu opens that face's sheet to
-    /// read where it hangs.
+    /// of a crate). Click it with a flat sheet in hand to stick the sheet on the face you're standing at; that beats
+    /// the object's own click (opening a door or a crate). Taking a sheet off is in the radial menu; on a crate
+    /// (<see cref="_clickTakesOff"/>) an empty-hand click does it too, so the packing slip comes off first, locked or
+    /// not, while a door's click still opens and closes it with a note on. "Read" in the radial menu opens that face's
+    /// sheet to read where it hangs.
     /// </summary>
     public sealed class PaperMounts : InteractionTargetBehaviour, IExamineContentProvider
     {
@@ -26,14 +27,19 @@ namespace SS3D.Systems.Paper
         [SerializeField]
         private string _noun = "a note";
 
+        [Tooltip("An empty-hand click takes the sheet off, ahead of the object's own click (a crate's slip). Off, taking it off is radial-menu only (a door's note).")]
+        [SerializeField]
+        private bool _clickTakesOff;
+
         public IReadOnlyList<PaperMount> Mounts => _mounts;
 
 #if UNITY_EDITOR
         /// <summary>Editor recipes.</summary>
-        public void EditorSet(PaperMount[] mounts, string noun)
+        public void EditorSet(PaperMount[] mounts, string noun, bool clickTakesOff)
         {
             _mounts = mounts;
             _noun = noun;
+            _clickTakesOff = clickTakesOff;
         }
 #endif
 
@@ -63,7 +69,7 @@ namespace SS3D.Systems.Paper
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[]
         {
             new StickInteraction(this),
-            new TakeOffInteraction(this),
+            _clickTakesOff ? new TakeOffInteraction(this) : new MenuTakeOffInteraction(this),
             new ReadInteraction(this),
         };
 
@@ -153,13 +159,13 @@ namespace SS3D.Systems.Paper
             }
         }
 
-        private sealed class TakeOffInteraction : IInteraction
+        private class TakeOffInteraction : IInteraction
         {
             private readonly PaperMounts _mounts;
 
             public TakeOffInteraction(PaperMounts mounts) => _mounts = mounts;
 
-            /// <summary>Above opening a door or a crate: a stuck-on sheet comes off first.</summary>
+            /// <summary>Above opening a crate: its slip comes off first. A door's is menu-only (<see cref="MenuTakeOffInteraction"/>).</summary>
             public int Priority => 65;
 
             public string GetGenericName() => "PaperMountTakeOff";
@@ -184,6 +190,15 @@ namespace SS3D.Systems.Paper
                 }
 
                 return false;
+            }
+        }
+
+        /// <summary>Taking a door's note off: radial menu only, so a click still opens and closes the door.</summary>
+        private sealed class MenuTakeOffInteraction : TakeOffInteraction, IMenuOnlyInteraction
+        {
+            public MenuTakeOffInteraction(PaperMounts mounts)
+                : base(mounts)
+            {
             }
         }
     }

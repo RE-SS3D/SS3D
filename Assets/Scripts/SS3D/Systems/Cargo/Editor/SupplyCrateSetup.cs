@@ -128,7 +128,7 @@ namespace SS3D.Systems.Cargo.Editor
                 // so it can be torn off a closed or locked crate (Documents/architecture/systems/cargo.md).
                 SS3D.Systems.Paper.PaperMount slipMount = PaperPrefabSetup.EnsureMount(body, "SlipMount",
                     new Vector3(plain.Body.bounds.center.x, plain.Body.bounds.center.y, plain.Body.bounds.max.z + 0.002f), Quaternion.identity);
-                PaperPrefabSetup.EnsureMounts(root, new SS3D.Systems.Paper.PaperMount[] { slipMount }, "paperwork");
+                PaperPrefabSetup.EnsureMounts(root, new SS3D.Systems.Paper.PaperMount[] { slipMount }, "paperwork", clickTakesOff: true);
 
                 SerializedObject crateSo = new(root.GetComponent<SupplyCrate>());
                 crateSo.FindProperty("_packing").objectReferenceValue = packingFilter;
