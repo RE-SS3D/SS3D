@@ -243,6 +243,15 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void StampExamine_ListsStampsInPlainEnglish()
+        {
+            Assert.AreEqual("APPROVED", StampExamine.Join(new[] { "APPROVED" }));
+            Assert.AreEqual("APPROVED and CAPTAIN", StampExamine.Join(new[] { "APPROVED", "CAPTAIN" }));
+            Assert.AreEqual("APPROVED, CAPTAIN and WARDEN", StampExamine.Join(new[] { "APPROVED", "CAPTAIN", "WARDEN" }));
+            Assert.AreEqual(string.Empty, StampExamine.Join(new string[0]));
+        }
+
+        [Test]
         public void QuickStampPoint_KeepsTheStampInItsAreaAndOnThePage()
         {
             RectInt box = PackingSlip.StampBox;

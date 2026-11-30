@@ -129,6 +129,12 @@ namespace SS3D.Tests
             Assert.AreEqual(stamp.Spec.Stamp, canvas.GetOps(0)[0].Stamp, "the stamp's own mark, not the client's");
             Assert.IsTrue(canvas.TryGetFlag("approved", out string stamper), "Approved sets its flag");
             Assert.IsFalse(string.IsNullOrEmpty(stamper), "with who stamped it");
+            List<SS3D.Systems.Examine.ExamineSection> lines = new();
+            page.AppendSections(null, lines);
+            Assert.AreEqual("It's stamped APPROVED.", lines[0].Text, "Examine says what it's stamped");
+            Assert.AreEqual(SS3D.Systems.Examine.ExamineBand.Any, lines[0].Band, "from any distance");
+            Assert.AreEqual($"Stamped by {stamper}.", lines[1].Text, "and who stamped it");
+            Assert.AreEqual(SS3D.Systems.Examine.ExamineBand.Close, lines[1].Band, "up close");
             canvas.CloseEditor();
 
             // Shapes: crumpled can't be read; flat barely throws, a plane goes further, a ball is normal.
@@ -139,6 +145,9 @@ namespace SS3D.Tests
             form.SetShape(PaperShape.Crumpled);
             Assert.AreEqual(1f, ThrowFlight.For(form).Range, "a ball throws like anything light");
             Assert.IsFalse(page.IsFlat);
+            lines.Clear();
+            page.AppendSections(null, lines);
+            Assert.IsEmpty(lines, "A ball hides its stamps");
             yield return Hold(0.3f);
             Assert.IsTrue(page.transform.Find("Crumpled").gameObject.activeSelf);
             Assert.IsFalse(page.transform.Find("Flat").gameObject.activeSelf);

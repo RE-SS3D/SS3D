@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -15,7 +17,7 @@ namespace SS3D.Systems.Paper
     /// (<see cref="PaperForm"/>), and two flat sheets put together make a bundle (<see cref="PaperStack"/>).
     /// </summary>
     [RequireComponent(typeof(NetworkedCanvas))]
-    public sealed class Paper : InteractionTargetBehaviour
+    public sealed class Paper : InteractionTargetBehaviour, IExamineContentProvider
     {
         [Tooltip("What two sheets put together become.")]
         [SerializeField]
@@ -46,6 +48,15 @@ namespace SS3D.Systems.Paper
             new ShapeInteraction(this, PaperShape.Flat),
             new BundleInteraction(this),
         };
+
+        /// <summary>What it's stamped, and up close by whom. A crumpled sheet or a plane hides its page.</summary>
+        public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
+        {
+            if (IsFlat)
+            {
+                StampExamine.Append(Canvas, sections);
+            }
+        }
 
         /// <summary>"Write", "Read", or for a stamp "Place stamp" (the window, where you place it by hand), with an optional suffix.</summary>
         public static string NameFor(WritingUtensil utensil, string suffix)

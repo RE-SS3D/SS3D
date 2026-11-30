@@ -325,6 +325,11 @@ namespace SS3D.Systems.Paper
                 1 => "There's one sheet in it.",
                 _ => $"There are {count} sheets in it.",
             }));
+
+            if (_isBundle && Top != null)
+            {
+                StampExamine.Append(Top.Canvas, sections, "The top sheet is");
+            }
         }
 
         private static Hand HandOf(InteractionEvent interactionEvent) => interactionEvent.Source?.GetRootSource() as Hand;
