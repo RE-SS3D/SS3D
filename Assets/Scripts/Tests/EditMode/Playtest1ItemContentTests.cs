@@ -165,6 +165,7 @@ namespace SS3D.Tests.EditMode
             Assert.IsNotNull(pinpointer.GetComponent<Pinpointer>());
             Assert.IsNull(pinpointer.GetComponent<HealthScannerInterfaceController>(), "Copied from the scanner, but must not scan");
             Assert.IsNotNull(pinpointer.GetComponent<Item>().Asset, "Run SS3D → Inventory → Run Content Prefab Recipes");
+            Assert.AreEqual(Pinpointer.AssetId, pinpointer.GetComponent<Item>().Asset.Id, "Pinpointer.AssetId is the prefab's item id");
 
             Assert.That(Storage(Loadout("Operative"), ContainerType.Bag), Does.Contain("Pinpointer"), "Run SS3D → Roles → Apply Job Kits");
             Assert.That(Storage(Loadout("Captain"), ContainerType.Bag), Does.Contain("Pinpointer"), "Run SS3D → Roles → Apply Job Kits");

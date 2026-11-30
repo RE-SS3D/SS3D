@@ -25,6 +25,9 @@ namespace SS3D.Systems.Gamemodes
     [RequireComponent(typeof(Item))]
     public sealed class Pinpointer : NetworkBehaviour
     {
+        /// <summary>The pinpointer prefab's item id (its asset GUID), for server spawns; <c>Playtest1ItemContentTests</c> guards it.</summary>
+        public const string AssetId = "c59a799e3a7795440a35af8c11404df2";
+
         // Server scratch, reused across ticks and pinpointers (main thread only).
         private static readonly List<NukeCard> Disks = new();
         private static readonly List<Vector3> DiskPositions = new();

@@ -546,6 +546,26 @@ namespace SS3D.Systems.Testing
                     TestSignal.Emit(this, "StoodSeen");
                     break;
 
+                // Server: a pinpointer into a free hand of the first remote body, then out onto the floor (mppm:pinpointer, M14).
+                case "give_client_pinpointer":
+                    TestSignal.Emit(this, "PinpointerGiven", PinpointerAutomation.GiveRemoteBody());
+                    break;
+
+                case "take_client_pinpointer":
+                    PinpointerAutomation.TakeFromRemoteBody();
+                    TestSignal.Emit(this, "PinpointerTaken");
+                    break;
+
+                // Client: the held pinpointer reads a band and a bearing toward the disk, then the stop clears it.
+                case "assert_pinpointer":
+                    yield return PinpointerAutomation.AssertReading(_waitTimeoutSeconds);
+                    break;
+
+                case "assert_pinpointer_stopped":
+                    yield return PinpointerAutomation.AssertStopped(_waitTimeoutSeconds);
+                    TestSignal.Emit(this, "PinpointerStopped");
+                    break;
+
                 // Server: narrates the examine cue from the host's body onto the first remote body (target-only line).
                 case "narrate_on_client":
                     TestSignal.Emit(this, "ActionNarrated", NarrateOnClient());
