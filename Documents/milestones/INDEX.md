@@ -20,7 +20,7 @@ A 3D Space Station 13. Every gate names the [vision](../design/vision.md) pillar
 3. **M1c** — guns, C4/X4 and minibomb hand-tested; open: stun baton hand test, physical magazines, the M4 in an armory
 4. **M12** — playtest readiness: the in-round OOC column ([ooc-column plan](../plans/ooc-column.plan.md)); prying open an unpowered airlock is in (a crowbar, tgstation's unpowered rule)
 5. **M13** — fog of war that lines up with the walls: walls in sight drawn whole, inward-soft edges, people shown or hidden whole ([fov.md](../design/fov.md); built in [fov-rework](../archive/architecture/2026-11_fov-rework.md); Metastation cast budget left)
-6. **M14** — disk pinpointer: an arrow and a band toward the disk while it's held ([plan](../plans/disk-pinpointer.plan.md))
+6. **M14** — disk pinpointer: built (an arrow and a band toward the disk while it's held; operatives and the Captain carry it); left: visual check and the owner's hand test ([plan](../plans/disk-pinpointer.plan.md))
 7. **M15** — dragging bodies and moving in zero-g: mechanics built and owner hand-tested (anyone can be dragged, moving breaks free, 2026-11-30); proper drag animations are follow-up work
 8. **M6** — Playtest 1 itself
 

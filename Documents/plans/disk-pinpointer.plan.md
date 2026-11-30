@@ -4,25 +4,25 @@ overview: MVP1 M14. Operatives and the Captain carry a pinpointer; holding it in
 todos:
   - id: pinpointer-rules
     content: "blind: pure rules + EditMode tests: planar bearing, bands (Reached ≤ 1.5 m or the disk's root carrier is the holder, Close ≤ 8 m, Medium ≤ 25 m, Far beyond, Unknown with no disk), nearest-disk pick, either-hand visibility, per-holder sequence check (stale bearing and stale stop dropped)"
-    status: pending
+    status: completed
   - id: pinpointer-component
     content: "blind: Pinpointer component on the item: server holder set driven by the hand containers' OnContentsChanged; 4 Hz TargetRpc of world planar yaw + band to holders only; start/stop RPCs carrying the NetworkObject id and sequence; fresh start on owner change (reconnect); nothing on disconnect/SSD; no disk position ever leaves the server; static examine line 'It is tracking: the nuclear authentication disk'"
-    status: pending
+    status: completed
   - id: hud-chip
     content: "blind: MainHud bottom-center chip above the hands strip (UXML/USS through the MainHud catalog, no scene edits): shown only while the local hand check finds a Pinpointer, Unknown face until the first bearing, arrow at worldYaw − cameraYaw every frame, centred dot for Reached; arrow glyph from icon-index.json, or a new SVG under Assets/Art/Icons/"
-    status: pending
+    status: completed
   - id: loadouts
     content: "blind: add the pinpointer to the OperativeLoadout and CaptainLoadout backpacks; ItemSizeWeightTable row (Small, 0.3); review the loadout tests for the extra item"
-    status: pending
+    status: completed
   - id: item-import
     content: "rig: add Locator to Tools/export_item_meshes.py ITEMS and export with Blender from ~/Dev/SS3D-Art-main; ImportedItemPrefab creates the Pinpointer prefab (keep a separate screen object as a named child if the model has one); Run Content Prefab Recipes; python3 Tools/generate_art_index.py"
-    status: pending
+    status: completed
   - id: rig-proof
     content: "rig: verify the disk's effective NetworkObserver conditions (prefab has none; note the result); PlayMode cases in NukeOpsScenarios (disk in a bag inside a backpack; disk loaded via LoadDiskAndArm); MPPM: a remote holder gets start, bearing and stop matching a server reference; visual: chip shows and hides"
     status: pending
   - id: docs-sync
     content: "blind: update-system-docs — inventory.md 'Design deviation from main-hud.md' paragraph for the chip (next to the existing main-hud deviation), gamemodes-roles-traits Device-deviations Pitfall (pinpointer now built), M14 status, catalog N3/C2; separately fix machine-interface.md's dangling '§ Fork deviation' link"
-    status: pending
+    status: completed
 isProject: false
 ---
 
@@ -108,3 +108,14 @@ Every operative and the Captain spawn with a pinpointer, and holding it in eithe
 1. **The Locator export.** The model may need a rest pose or icon fix (inventory Pitfalls for long items). It shows up in the first `ImportedItemPrefab` run.
 2. **MainHud layout.** The chip may collide with the gear strip at small resolutions. Check it in the visual step.
 3. **Camera yaw source.** If the camera rig has no single yaw, the arrow drifts. The PlayMode check rotates the camera and asserts the arrow.
+
+## Implementation notes
+
+Built 2026-11-30 on `feature/m14-disk-pinpointer`, stacked on #1568. Where the build differs from the plan:
+
+- **Where the code lives.** `Pinpointer` and `PinpointerRules` are in `Systems/Gamemodes`, not `Inventory/Items/Generic`. The component reuses `NukeOpsWorld.HolderOf`, and from Inventory that would add an Inventory ↔ Gamemodes folder cycle (G4 ratchet). The HUD logic is in `PinpointerHud`, because `MainHudSubSystem` was at its class-size ratchet.
+- **Holder tracking (Decision 13).** The server polls the item's container on its 4 Hz send tick instead of subscribing to the hands' `OnContentsChanged`. A pick-up, a drop, a hand-off and a reconnect all show up as a change of holder connection, and each change starts a new session. There's no separate start RPC: the first reading of a new session acts as the start.
+- **Arrow glyph.** The arrow is drawn with `Painter2D`, so there's no icon asset and no catalog change. The chip turns amber for Close and green for Reached.
+- **Prefab.** It's copied from the health scanner and lies on its back at rest (270°, like the scanner). The recipe has to rebuild FishNet's behaviour list (inventory Pitfalls). The examine text is a static description that ends with SS14's "It is tracking:" line.
+- **Disk observers (`rig-proof`).** The disk prefab has no NetworkObserver of its own. In `mppm:pinpointer` the remote client saw the disk and read a bearing that matched it (344°, Close), so observers don't hide it at that range.
+- **Still open in `rig-proof`.** The visual check (the chip shows and hides, and turns with the camera) and the owner's hand test of the bands. EditMode, the NukeOps scenarios (7 of 7) and `mppm:pinpointer` all pass.
