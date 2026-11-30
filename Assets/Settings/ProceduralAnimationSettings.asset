@@ -159,10 +159,10 @@ MonoBehaviour:
     TurnLeadNeckShare: 0.4
     SpineTurnSeconds: 0.16
     ChestTurnSeconds: 0.11
-    HeadTurnSeconds: 0.06
+    HeadTurnSeconds: 0.05
     SpineTurnRate: 330
     ChestTurnRate: 380
-    HeadTurnRate: 430
+    HeadTurnRate: 650
     MaxChestTwist: 36
     PelvisFollowFeet: 0.5
     MaxPelvisFollowFeet: 25

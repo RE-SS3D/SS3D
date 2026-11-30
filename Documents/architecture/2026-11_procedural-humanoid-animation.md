@@ -771,6 +771,8 @@ Not done: the review's cost targets (3 ms a client, 2 ms a server tick for 60 bo
 
 Checked by side pictures in a hosted session; no tests were run (the owner's instruction). The four tests that expected the previous motion, such as the 30 cm stumble cap, were updated afterwards and pass; the full suites have not run since.
 
+**Head look-ahead (the owner, 2026-11-30).** The head looked tied to the torso: its top turn rate (430°/s) barely beat the body's own (360–480°/s), so on a walking 90° turn it led by 4°, less than the shoulders. `HeadTurnRate` is now 650 and `HeadTurnSeconds` 0.05, so it leads by about 28° on a 90° turn and 40° on an about-turn, and settles with the body. This replaces the "about 90 ms" above. The torso's turn is unchanged, and so are gentle curves, where the lead is only the small angle between the input and the facing. Checked by old against new frames of the procedural body in edit mode; not played.
+
 ### Later phases (planned, not grilled)
 
 - **Phase 6 — remove the Animator path state by state,** after the owner's playtest of Phase 5 (decision 52). What still depends on the Animator (read from the code, 2026-11-30):

@@ -147,11 +147,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("How long each takes to get there, seconds: the head first, then the chest, then the spine.")]
         public float SpineTurnSeconds = 0.16f;
         public float ChestTurnSeconds = 0.11f;
-        public float HeadTurnSeconds = 0.06f;
-        [Tooltip("Fastest each turns in the world, degrees per second.")]
+        public float HeadTurnSeconds = 0.05f;
+        [Tooltip("Fastest each turns in the world, degrees per second. The head's must stay well above the body's own turn "
+            + "rates (MovementFeel: up to 480), or it cannot get ahead of the body and looks fixed to the torso (the owner, "
+            + "2026-11-30).")]
         public float SpineTurnRate = 330f;
         public float ChestTurnRate = 380f;
-        public float HeadTurnRate = 430f;
+        public float HeadTurnRate = 650f;
         [Tooltip("The chest turns no further than this from the hips, degrees.")]
         public float MaxChestTwist = 36f;
         [Tooltip("The hips turn this share of the way toward where the feet face, so in a turn they trail the body behind the "
