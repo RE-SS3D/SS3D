@@ -27,7 +27,7 @@ namespace SS3D.Systems.Tile
     /// <summary>
     /// Component that is added to every tile object that is part of the tilemap. Tiles are more restrictive and need to have an origin, fixed grid position and direction to face.
     /// </summary>
-    public class PlacedTileObject: NetworkBehaviour, IWorldObjectAsset, ITileOccupant, IReachBlocker, IReachSurface
+    public class PlacedTileObject: NetworkBehaviour, IWorldObjectAsset, ITileOccupant, IReachBlocker, IReachSurface, ISetupRecordRoot
     {
         /// <summary>
         /// Creates a new PlacedTileObject from a TileObjectSO at a given position and direction. 
