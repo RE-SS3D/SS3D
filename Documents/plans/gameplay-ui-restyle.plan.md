@@ -29,6 +29,9 @@ todos:
   - id: second-review-round
     content: "Owner's second review (2026-11-30): more motion, icons and colour coding, less wording, more compact; the scanner's gauge, trace and vial redrawn from scratch; the radial as the specimen's petal wheel"
     status: completed
+  - id: third-review-round
+    content: "Owner's third review (2026-11-30): the radial as the plain #radial specimen with nothing behind the hub item; the intent module as icons only; the gameplay page's screens as its own tabs, each with its port status"
+    status: completed
   - id: owner-review
     content: "Owner reviews the redraws and settles the open questions; a row moves to 'approved' in GAMEPLAY_SURFACES"
     status: pending
@@ -75,7 +78,7 @@ The in-round UI is UI Toolkit but has not been through the bible. Maps: [ui-shel
 1. In Play Mode each state is captured (the "old" image) and its live visual tree dumped to `ui-bible/gameplay/` (element types, names, classes, text, inline styles, sprites).
 2. `ui-bible/gameplay/uss2css.py` converts the shipped USS to CSS, layout declarations only (sizes, spacing, flex, positions, and the 50 % radii that are shapes), scoped per stylesheet set. Colours, backgrounds, other radii and fonts are dropped.
 3. `ui-bible/gameplay/skin.css` is the new look on the shipped class names, built on `tokens.css`; `ui-bible/gameplay/layout.css` is the spacing and alignment changed from the shipped layout.
-4. Since the second review: `dress.js` / `dress.css` change wording, add icons and category colour and merge a few rows; `widgets.js` / `widgets.css` draw the scanner's vitals and the radial wheel from scratch; `motion.css` animates. The port copies the stylesheets into the shipped USS and makes the rest in UXML and C#.
+4. Since the second review: `dress.js` / `dress.css` change wording, add icons and category colour and merge a few rows; `widgets.js` / `widgets.css` draw the scanner's vitals from scratch and the radial wheel (since the third review, a copy of the `#radial` specimen); `motion.css` animates. The port copies the stylesheets into the shipped USS and makes the rest in UXML and C#.
 
 So each card starts from the shipped tree, and every difference from it is a line in one of those files or comes from type (the new faces are wider or narrower, with their own line boxes). The kit tab (`#kit`) copies each shared element from the drawn surfaces.
 
@@ -92,7 +95,7 @@ The Editor scripts that took the captures and dumps were one-off and are not in 
 
 After the owner approves the cards. Per surface: rewrite its USS from the redraw's stylesheets, make `dress.js`'s changes in UXML and C# (icons as elements, the radial's new layout, the scanner's painters), write the motion with UiMotion and transitions with a reduced-motion setting, give labels explicit heights where the font asset's line box differs (UI Toolkit sizes them from the font), replace what USS can't say (`web-only` lines, `:last-child`, `:has`), move colours set in C# into classes, capture it in game, mark it ported then verified. Details are written when Phase 1 is approved.
 
-**Radial menu.** The owner confirmed (2026-11-30) that the in-game radial is to change to the bible’s petal wheel, later. The design is `radialMenu` in [widgets.js](assets/ui-bible/gameplay/widgets.js), styled by `widgets.css`: a 290 px wheel in place of the shipped 240 px menu of round 52 px buttons, with a wedge that follows the pointer, a coloured rim and badge on verbs that arm the cursor or combine with the held item, and the held item in the hub. It lands in `RadialInteractionMenuView.cs`, `RadialInteractionPetal.cs` and `RadialInteractionMenu.uss`.
+**Radial menu.** The owner confirmed (2026-11-30) that the in-game radial is to change to the bible’s petal wheel, later, in the simpler form of the [radial menu](assets/ui-bible/index.html#radial) specimen (`.radial-interaction-menu` in `components.css`; `widgets.js` draws the gameplay card’s copy): a 290 px black ring in place of the shipped 240 px menu of round 52 px buttons, icon over name for each verb, a white wedge that follows the pointer, and the held item in the see-through hub. The shipped close button and the badge on verbs that arm the cursor or combine with the held item go; the hub still closes the menu. It lands in `RadialInteractionMenuView.cs`, `RadialInteractionPetal.cs` and `RadialInteractionMenu.uss`.
 
 ## Out of scope
 
