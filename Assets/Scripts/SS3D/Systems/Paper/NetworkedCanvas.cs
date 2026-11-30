@@ -29,6 +29,7 @@ namespace SS3D.Systems.Paper
         private sealed class EditSession
         {
             public Hand Hand;
+            public Entity Writer;
             public WritingUtensil Utensil;
             public byte Handwriting;
             public float Expires;
@@ -51,10 +52,16 @@ namespace SS3D.Systems.Paper
         [SyncObject]
         private readonly SyncList<byte[]> _sides = new();
 
+        /// <summary>Flags stamps have set on this document (flag → who stamped it). Cargo reads these on packing slips.</summary>
+        [SyncObject]
+        private readonly SyncDictionary<string, string> _flags = new();
+
         private readonly Dictionary<int, List<CanvasOp>> _decoded = new();
         private readonly Dictionary<NetworkConnection, EditSession> _sessions = new();
         private readonly List<CanvasOp> _scratchDraft = new();
         private readonly List<CanvasOp> _scratchAccepted = new();
+        private readonly List<KeyValuePair<int, byte[]>> _scratchSides = new();
+        private readonly List<(int Side, List<CanvasOp> Merged, byte[] Packed, CanvasOp[] Added)> _scratchMerged = new();
         private float _nextEditAllowed;
 
         /// <summary>Client and server: a side's edits changed (index of the side).</summary>
@@ -149,6 +156,7 @@ namespace SS3D.Systems.Paper
                 _sessions[conn] = new EditSession
                 {
                     Hand = hand,
+                    Writer = writer,
                     Utensil = utensil,
                     Handwriting = handwriting,
                     Expires = Time.unscaledTime + CanvasLimits.EditSessionSeconds,
@@ -175,19 +183,38 @@ namespace SS3D.Systems.Paper
         /// <summary>Client: confirms the draft for one side.</summary>
         public void Commit(int side, IReadOnlyList<CanvasOp> draft)
         {
-            if (draft.Count == 0)
+            IReadOnlyList<CanvasOp>[] drafts = new IReadOnlyList<CanvasOp>[Mathf.Max(SideCount, side + 1)];
+            drafts[side] = draft;
+            Commit(drafts);
+        }
+
+        /// <summary>Client: confirms every side's draft in one go (index = side; null or empty sides are skipped).</summary>
+        public void Commit(IReadOnlyList<IReadOnlyList<CanvasOp>> drafts)
+        {
+            bool any = false;
+            foreach (IReadOnlyList<CanvasOp> draft in drafts)
             {
-                return;
+                any |= draft != null && draft.Count > 0;
             }
 
-            CmdCommit((byte)side, CanvasSerializer.Pack(draft));
+            if (any)
+            {
+                CmdCommit(CanvasSerializer.PackCommit(drafts));
+            }
         }
 
         /// <summary>Client: closes the editor without (further) edits.</summary>
         public void CloseEditor() => CmdCloseEditor();
 
+        /// <summary>Who set a flag (a stamp's name, e.g. "approved"), if anyone has.</summary>
+        public bool TryGetFlag(string flag, out string setBy) => _flags.TryGetValue(flag, out setBy);
+
+        public bool HasFlag(string flag) => _flags.ContainsKey(flag);
+
+        public IReadOnlyDictionary<string, string> Flags => _flags;
+
         [ServerRpc(RequireOwnership = false)]
-        private void CmdCommit(byte side, byte[] draft, NetworkConnection conn = null)
+        private void CmdCommit(byte[] commit, NetworkConnection conn = null)
         {
             if (conn == null || !conn.IsValid)
             {
@@ -201,7 +228,7 @@ namespace SS3D.Systems.Paper
                 return;
             }
 
-            if (side >= _sides.Count || draft == null || draft.Length > CanvasLimits.MaxCommitBytes)
+            if (commit == null || commit.Length > CanvasLimits.MaxCommitBytes)
             {
                 TargetCommitResult(conn, false, "That's too much at once.");
                 return;
@@ -220,35 +247,69 @@ namespace SS3D.Systems.Paper
                 return;
             }
 
-            if (!CanvasSerializer.TryUnpack(draft, _scratchDraft))
+            if (!CanvasSerializer.TryUnpackCommit(commit, _scratchSides))
             {
                 TargetCommitResult(conn, false, "That didn't make sense.");
                 return;
             }
 
-            IReadOnlyList<CanvasOp> committed = GetOps(side);
-            if (!CanvasEditRules.TryAccept(committed, _scratchDraft, session.Utensil.Spec, session.Handwriting, PageWidth, PageHeight, _scratchAccepted, out string refusal))
+            // Check every side before changing any, so a commit lands whole or not at all.
+            _scratchMerged.Clear();
+            foreach (KeyValuePair<int, byte[]> entry in _scratchSides)
             {
-                TargetCommitResult(conn, false, refusal);
-                return;
-            }
+                int side = entry.Key;
+                if (side >= _sides.Count || !CanvasSerializer.TryUnpack(entry.Value, _scratchDraft))
+                {
+                    TargetCommitResult(conn, false, "That didn't make sense.");
+                    return;
+                }
 
-            List<CanvasOp> merged = new(committed.Count + _scratchAccepted.Count);
-            merged.AddRange(committed);
-            merged.AddRange(_scratchAccepted);
-            byte[] packed = CanvasSerializer.Pack(merged);
-            if (packed.Length > CanvasLimits.MaxSideBytes)
-            {
-                TargetCommitResult(conn, false, "There's no room left on this side.");
-                return;
+                IReadOnlyList<CanvasOp> committed = GetOps(side);
+                if (!CanvasEditRules.TryAccept(committed, _scratchDraft, session.Utensil.Spec, session.Handwriting, PageWidth, PageHeight, _scratchAccepted, out string refusal))
+                {
+                    TargetCommitResult(conn, false, refusal);
+                    return;
+                }
+
+                List<CanvasOp> merged = new(committed.Count + _scratchAccepted.Count);
+                merged.AddRange(committed);
+                merged.AddRange(_scratchAccepted);
+                byte[] packed = CanvasSerializer.Pack(merged);
+                if (packed.Length > CanvasLimits.MaxSideBytes)
+                {
+                    TargetCommitResult(conn, false, "There's no room left on this side.");
+                    return;
+                }
+
+                _scratchMerged.Add((side, merged, packed, _scratchAccepted.ToArray()));
             }
 
             _nextEditAllowed = Time.unscaledTime + CanvasLimits.MinSecondsBetweenCanvasEdits;
-            _sides[side] = packed;
-            _decoded[side] = merged;
             session.Expires = Time.unscaledTime + CanvasLimits.EditSessionSeconds;
-            SideChanged?.Invoke(side);
+            string stamper = session.Writer != null && session.Writer.Mind != null ? session.Writer.Mind.DisplayName : "someone";
+            foreach ((int side, List<CanvasOp> merged, byte[] packed, CanvasOp[] added) in _scratchMerged)
+            {
+                _sides[side] = packed;
+                _decoded[side] = merged;
+                SetStampFlags(added, stamper);
+                SideChanged?.Invoke(side);
+            }
+
             TargetCommitResult(conn, true, null);
+        }
+
+        /// <summary>Server: a stamp that carries a flag sets it, once, with the stamper's name. Flags can't be cleared.</summary>
+        private void SetStampFlags(IEnumerable<CanvasOp> added, string stamper)
+        {
+            PaperSettings settings = PaperSettings.Get();
+            foreach (CanvasOp op in added)
+            {
+                if (op.Kind == CanvasOpKind.Stamp && settings.TryGetStamp(op.Stamp, out PaperStampEntry stamp)
+                    && !string.IsNullOrEmpty(stamp.Flag) && !_flags.ContainsKey(stamp.Flag))
+                {
+                    _flags[stamp.Flag] = stamper;
+                }
+            }
         }
 
         [ServerRpc(RequireOwnership = false)]

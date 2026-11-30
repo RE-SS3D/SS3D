@@ -2482,6 +2482,158 @@ MonoBehaviour:
       use the back.
     m_Metadata:
       m_Items: []
+  - m_Id: 305008608966578176
+    m_Localized: Rubber stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008609029492736
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008611718041600
+    m_Localized: Approved stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008611718041601
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008614150737920
+    m_Localized: Denied stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008614150737921
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008616600211456
+    m_Localized: Captain's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008616600211457
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008619024519168
+    m_Localized: Chief engineer's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008619024519169
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008621448826880
+    m_Localized: CentCom stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008621448826881
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008623873134592
+    m_Localized: Clown's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008623873134593
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008626318413824
+    m_Localized: Chief medical officer's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008626318413825
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008628734332928
+    m_Localized: Head of personnel's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008628734332929
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008631171223552
+    m_Localized: Head of security's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008631171223553
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008633591336960
+    m_Localized: Mime's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008633591336961
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008636024033280
+    m_Localized: Quartermaster's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008636024033281
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008638444146688
+    m_Localized: Research director's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008638444146689
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008640897814528
+    m_Localized: Syndicate stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008640897814529
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008643309539328
+    m_Localized: Warden's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008643309539329
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008646484627456
+    m_Localized: Paper bundle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008646484627457
+    m_Localized: Sheets of paper held together. Take the top sheet off, or add another
+      on top.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008648925712384
+    m_Localized: Paper bin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008648925712385
+    m_Localized: A tray of blank paper. Take a sheet, or put one back.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -2407,6 +2407,142 @@ MonoBehaviour:
     m_Key: items.paper.paper.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 305008608966578176
+    m_Key: items.stamps.stamp.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008609029492736
+    m_Key: items.stamps.stamp.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008611718041600
+    m_Key: items.stamps.stampaccepted.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008611718041601
+    m_Key: items.stamps.stampaccepted.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008614150737920
+    m_Key: items.stamps.stampdenied.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008614150737921
+    m_Key: items.stamps.stampdenied.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008616600211456
+    m_Key: items.stamps.stampcaptain.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008616600211457
+    m_Key: items.stamps.stampcaptain.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008619024519168
+    m_Key: items.stamps.stampce.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008619024519169
+    m_Key: items.stamps.stampce.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008621448826880
+    m_Key: items.stamps.stampcentcom.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008621448826881
+    m_Key: items.stamps.stampcentcom.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008623873134592
+    m_Key: items.stamps.stampclown.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008623873134593
+    m_Key: items.stamps.stampclown.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008626318413824
+    m_Key: items.stamps.stampcmo.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008626318413825
+    m_Key: items.stamps.stampcmo.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008628734332928
+    m_Key: items.stamps.stamphop.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008628734332929
+    m_Key: items.stamps.stamphop.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008631171223552
+    m_Key: items.stamps.stamphos.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008631171223553
+    m_Key: items.stamps.stamphos.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008633591336960
+    m_Key: items.stamps.stampmime.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008633591336961
+    m_Key: items.stamps.stampmime.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008636024033280
+    m_Key: items.stamps.stampqm.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008636024033281
+    m_Key: items.stamps.stampqm.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008638444146688
+    m_Key: items.stamps.stamprd.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008638444146689
+    m_Key: items.stamps.stamprd.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008640897814528
+    m_Key: items.stamps.stampsyndicate.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008640897814529
+    m_Key: items.stamps.stampsyndicate.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008643309539328
+    m_Key: items.stamps.stampwarden.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008643309539329
+    m_Key: items.stamps.stampwarden.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008646484627456
+    m_Key: items.paper.paperbundle.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008646484627457
+    m_Key: items.paper.paperbundle.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008648925712384
+    m_Key: items.paper.paperbin.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008648925712385
+    m_Key: items.paper.paperbin.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

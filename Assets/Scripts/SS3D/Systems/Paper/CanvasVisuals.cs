@@ -68,18 +68,75 @@ namespace SS3D.Systems.Paper
             return label;
         }
 
+        /// <summary>
+        /// A stamp's mark in the stamp's ink, turned to the stamp's angle and a little faded, as ink from a rubber
+        /// stamp is: its picture (white art, tinted), or, for a stamp with no picture, a box around its word.
+        /// </summary>
         private static VisualElement CreateStamp(CanvasOp op)
         {
-            if (!PaperSettings.Get().TryGetStamp(op.Stamp, out PaperStampEntry stamp) || stamp.Image == null)
+            if (!PaperSettings.Get().TryGetStamp(op.Stamp, out PaperStampEntry stamp))
             {
                 return null;
             }
 
-            Image image = new() { image = stamp.Image, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
-            Style(image, op.X - (stamp.Size.x * 0.5f), op.Y - (stamp.Size.y * 0.5f), stamp.Size.x, stamp.Size.y);
-            image.style.rotate = new Rotate(op.Rotation);
-            image.style.opacity = 0.85f;
-            return image;
+            Color ink = stamp.Ink;
+            float width = stamp.Size.x;
+            float height = stamp.Size.y;
+            if (stamp.Image != null)
+            {
+                Image mark = new() { image = stamp.Image, scaleMode = ScaleMode.ScaleToFit, tintColor = ink, pickingMode = PickingMode.Ignore };
+                Style(mark, op.X - (width * 0.5f), op.Y - (height * 0.5f), width, height);
+                mark.style.rotate = new Rotate(op.Rotation);
+                mark.style.opacity = 0.85f;
+                return mark;
+            }
+
+            float border = Mathf.Max(4f, height * 0.07f);
+            VisualElement box = new() { pickingMode = PickingMode.Ignore };
+            Style(box, op.X - (width * 0.5f), op.Y - (height * 0.5f), width, height);
+            box.style.flexDirection = FlexDirection.Row;
+            box.style.justifyContent = Justify.Center;
+            box.style.alignItems = Align.Center;
+            box.style.borderLeftWidth = border;
+            box.style.borderRightWidth = border;
+            box.style.borderTopWidth = border;
+            box.style.borderBottomWidth = border;
+            box.style.borderLeftColor = ink;
+            box.style.borderRightColor = ink;
+            box.style.borderTopColor = ink;
+            box.style.borderBottomColor = ink;
+            float radius = height * 0.12f;
+            box.style.borderTopLeftRadius = radius;
+            box.style.borderTopRightRadius = radius;
+            box.style.borderBottomLeftRadius = radius;
+            box.style.borderBottomRightRadius = radius;
+            box.style.rotate = new Rotate(op.Rotation);
+            box.style.opacity = 0.82f;
+
+            float inner = height - (border * 2f);
+            float textWidth = width - (border * 2f) - (height * 0.2f);
+
+            if (!string.IsNullOrEmpty(stamp.Label))
+            {
+                Label word = new(stamp.Label) { enableRichText = false, pickingMode = PickingMode.Ignore };
+                // Courier-style faces are about 0.6 em per letter; fit the word across, but no taller than the box.
+                float size = Mathf.Min(inner * 0.62f, textWidth / Mathf.Max(1, stamp.Label.Length * 0.62f));
+                word.style.fontSize = size;
+                word.style.color = ink;
+                word.style.unityFontStyleAndWeight = FontStyle.Bold;
+                word.style.unityTextAlign = TextAnchor.MiddleCenter;
+                word.style.whiteSpace = WhiteSpace.NoWrap;
+                word.style.paddingLeft = 0;
+                word.style.paddingRight = 0;
+                word.style.paddingTop = 0;
+                word.style.paddingBottom = 0;
+                word.style.marginLeft = 0;
+                word.style.marginRight = 0;
+                word.style.unityFontDefinition = PaperFonts.Get(PaperSettings.Get().PrintFont);
+                box.Add(word);
+            }
+
+            return box;
         }
 
         private static void Style(VisualElement element, float x, float y, float width, float height)

@@ -238,7 +238,7 @@ namespace SS3D.Systems.Combat
             }
 
             Vector3 origin = ClearReleasePoint(feet, ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left));
-            Vector3 landing = SampleFlight(origin, target, _throwArcWorld);
+            Vector3 landing = SampleFlight(origin, target, ThrowFlight.For(item), _throwArcWorld);
             foreach (Vector3 point in _throwArcWorld)
             {
                 AddScreenPoint(camera, point, _throwArcScreen);
@@ -261,11 +261,12 @@ namespace SS3D.Systems.Combat
         /// <summary>Resolved on first use; <see cref="LayerMask.GetMask"/> can't run in a static initializer.</summary>
         private static int DefaultLayerMask => _defaultLayerMask >= 0 ? _defaultLayerMask : _defaultLayerMask = LayerMask.GetMask("Default");
 
-        private Vector3 SampleFlight(Vector3 origin, Vector3 target, List<Vector3> points)
+        private Vector3 SampleFlight(Vector3 origin, Vector3 target, ThrowFlight rules, List<Vector3> points)
         {
             points.Clear();
-            float flight = ThrowRules.FlightSeconds(origin, target);
-            Vector3 velocity = ThrowRules.LaunchVelocity(origin, target, Physics.gravity, flight);
+            float flight = ThrowRules.FlightSeconds(origin, target) * rules.Time;
+            Vector3 gravity = Physics.gravity * rules.Gravity;
+            Vector3 velocity = ThrowRules.LaunchVelocity(origin, target, gravity, flight);
             // The ceiling and the airlock lintels stop a real throw, so the preview arc ends on them too.
             int mask = DefaultLayerMask | StationBounds.CeilingMask;
             Vector3 previous = origin;
@@ -273,7 +274,7 @@ namespace SS3D.Systems.Combat
             for (int i = 1; i <= ArcSamples; i++)
             {
                 float t = flight * i / ArcSamples;
-                Vector3 point = origin + velocity * t + 0.5f * t * t * Physics.gravity;
+                Vector3 point = origin + velocity * t + 0.5f * t * t * gravity;
                 Vector3 step = point - previous;
                 float length = step.magnitude;
                 if (length > 0.0001f && TryFirstHit(previous, step / length, length, mask, out RaycastHit hit))
@@ -430,8 +431,9 @@ namespace SS3D.Systems.Combat
             {
                 body.isKinematic = false;
                 body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-                Vector3 gravity = body.useGravity ? Physics.gravity : Vector3.zero;
-                float flight = ThrowRules.FlightSeconds(item.transform.position, target);
+                ThrowFlight rules = ThrowFlight.For(item);
+                Vector3 gravity = body.useGravity ? Physics.gravity * rules.Gravity : Vector3.zero;
+                float flight = ThrowRules.FlightSeconds(item.transform.position, target) * rules.Time;
                 body.linearVelocity = ThrowRules.LaunchVelocity(item.transform.position, target, gravity, flight);
                 body.angularVelocity = Vector3.Cross(Vector3.up, heading.normalized) * 6f;
             }
@@ -497,7 +499,7 @@ namespace SS3D.Systems.Combat
                 }
             }
 
-            range = ThrowRules.MaxRange(ThrowRules.ThrownWeight(item));
+            range = ThrowRules.MaxRange(ThrowRules.ThrownWeight(item)) * ThrowFlight.For(item).Range;
             return range > 0f;
         }
 

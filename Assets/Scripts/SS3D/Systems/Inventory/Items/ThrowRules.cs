@@ -126,6 +126,49 @@ namespace SS3D.Systems.Inventory.Items
     }
 
     /// <summary>
+    /// On an item's components: how the item flies when thrown, for things that don't fly like a rock (flat paper
+    /// barely leaves the hand, a paper plane glides). Read by the aim preview and the server launch alike, so the
+    /// arc shown is the arc flown. The item cancels the gravity the flight leaves out while it's airborne (see
+    /// <see cref="GravityScale"/>).
+    /// </summary>
+    public interface IThrowFlightModifier
+    {
+        /// <summary>Multiplies <see cref="ThrowRules.MaxRange"/>.</summary>
+        float RangeMultiplier { get; }
+
+        /// <summary>Multiplies <see cref="ThrowRules.FlightSeconds"/>: above 1 is a slower, floatier flight.</summary>
+        float FlightTimeMultiplier { get; }
+
+        /// <summary>The share of gravity the flight is planned with (1 = a normal arc).</summary>
+        float GravityScale { get; }
+    }
+
+    /// <summary>The flight an item's <see cref="IThrowFlightModifier"/> asks for, or the plain one.</summary>
+    public readonly struct ThrowFlight
+    {
+        public readonly float Range;
+        public readonly float Time;
+        public readonly float Gravity;
+
+        private ThrowFlight(float range, float time, float gravity)
+        {
+            Range = range;
+            Time = time;
+            Gravity = gravity;
+        }
+
+        public static ThrowFlight For(Component item)
+        {
+            if (item != null && item.TryGetComponent(out IThrowFlightModifier modifier))
+            {
+                return new ThrowFlight(Mathf.Max(0f, modifier.RangeMultiplier), Mathf.Max(0.1f, modifier.FlightTimeMultiplier), Mathf.Clamp01(modifier.GravityScale));
+            }
+
+            return new ThrowFlight(1f, 1f, 1f);
+        }
+    }
+
+    /// <summary>
     /// On an item's components: told when it is thrown, and which clip throws it. The server calls
     /// <see cref="ServerOnThrown"/> right after the launch (the minibomb arms here).
     /// </summary>

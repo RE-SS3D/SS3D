@@ -19,13 +19,13 @@ todos:
     status: completed
   - id: p3-stamps-flags
     content: "Stamps: draw-only utensils that place their image and set a named flag on the document (for example Approved or Denied, plus who stamped it). Cargo will read these on packing slips."
-    status: pending
+    status: completed
   - id: p4-forms-throw
     content: "Paper forms: flat, crumpled, or plane on one NetworkObject (child visuals). Adds a throw-range modifier: flat paper barely leaves the hand, a ball flies normally, a plane glides."
-    status: pending
+    status: completed
   - id: p4-stacking
-    content: "Stacking: blank sheets stack as an ordinary item stack, and written sheets go into a paper bundle (ordered sheets, top sheet shown, take from the top). See D3."
-    status: pending
+    content: "Stacking: blank sheets come from a paper bin (the SS3D-Art tray, 15 sheets), and sheets put together make a paper bundle (ordered sheets, top sheet shown, take from the top). See D3."
+    status: completed
   - id: p5-art
     content: "Import Paper, Pens, Stamps (with Approve, Deny and department stamp textures) and Clipboard from SS3D-Art, with size and weight rows, collision audio and map-editor catalog entries."
     status: pending

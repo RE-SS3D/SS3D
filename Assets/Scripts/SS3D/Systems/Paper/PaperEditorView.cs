@@ -8,13 +8,13 @@ using UnityEngine.UIElements;
 namespace SS3D.Systems.Paper
 {
     /// <summary>
-    /// The page window: the sheet clipped to a clipboard, the side as written, your unconfirmed edits drawn live on
+    /// The page window: the sheet, the side as written, your unsaved edits drawn live on
     /// top, and a toolbar with the tools your utensil allows. Text: a dashed box marks where you're writing (it starts
     /// filling the page inside the margins); drag on the page for a new box, drag the box's tab to move it and its
     /// corner to resize it. Draw: freehand. Line: straight lines (all a borg gets). Stamp: click to stamp, scroll to
-    /// turn it. Undo only steps back through unconfirmed edits; Flip turns the sheet over. Confirm hands the drafts to
-    /// <see cref="PaperEditorController"/>, which sends them; the server's answer comes back through
-    /// <see cref="ShowRefusal"/> or <see cref="ClearDrafts"/>.
+    /// turn it. Undo only steps back through unsaved edits; Flip turns the sheet over. Done (or Escape) hands every
+    /// side's drafts to <see cref="PaperEditorController"/>, which saves them and closes the window; a refusal comes
+    /// back through <see cref="ShowRefusal"/>.
     /// </summary>
     public sealed class PaperEditorView : IUiSurface
     {
@@ -33,10 +33,6 @@ namespace SS3D.Systems.Paper
         private const float GripSize = 18f;
 
         private static readonly Color Backdrop = new(0f, 0f, 0f, 0.62f);
-        private static readonly Color Wood = new(0.36f, 0.25f, 0.16f);
-        private static readonly Color WoodEdge = new(0.24f, 0.16f, 0.10f);
-        private static readonly Color Metal = new(0.64f, 0.66f, 0.68f);
-        private static readonly Color MetalEdge = new(0.43f, 0.44f, 0.46f);
         private static readonly Color Panel = new(18 / 255f, 18 / 255f, 18 / 255f, 0.92f);
         private static readonly Color Text = new(242 / 255f, 242 / 255f, 240 / 255f);
         private static readonly Color TextDim = new(1f, 1f, 1f, 0.55f);
@@ -63,7 +59,9 @@ namespace SS3D.Systems.Paper
         private Label _sideLabel;
         private Label _hint;
         private readonly Dictionary<Tool, Button> _toolButtons = new();
-        private Button _confirm;
+        private Button _done;
+        private Button _discard;
+        private bool _saving;
         private readonly List<Button> _actions = new();
 
         private float _scale = 1f;
@@ -100,12 +98,15 @@ namespace SS3D.Systems.Paper
             }
         }
 
-        /// <summary>The player pressed Confirm: bake this side's drafts.</summary>
-        public event Action<int, IReadOnlyList<CanvasOp>> ConfirmRequested;
+        /// <summary>The player is done (Done or Escape): save every side's drafts, then close.</summary>
+        public event Action DoneRequested;
 
+        /// <summary>Close without saving (after a refused save, or a read-only page).</summary>
         public event Action CloseRequested;
 
         public NetworkedCanvas Canvas => _canvas;
+
+        public bool CanEdit => _context.CanEdit;
 
         public bool HasDrafts
         {
@@ -136,7 +137,7 @@ namespace SS3D.Systems.Paper
             float available = Mathf.Max(320f, ((Screen.height * 0.80f) / Mathf.Max(1f, ScreenScale(layerRoot))) - 76f);
             _scale = available / _canvas.PageHeight;
 
-            _root.Add(BuildClipboard());
+            _root.Add(BuildSheet());
             _root.Add(BuildToolbar());
             layerRoot.Add(_root);
 
@@ -151,30 +152,51 @@ namespace SS3D.Systems.Paper
             _root = null;
         }
 
-        /// <summary>The server refused a Confirm: keep the drafts and say why.</summary>
-        public void ShowRefusal(string reason)
+        /// <summary>Every side's drafts, with whatever is typed in the open box added; index = side.</summary>
+        public IReadOnlyList<CanvasOp>[] CollectDrafts()
         {
-            SetStatus(string.IsNullOrEmpty(reason) ? "That didn't work." : reason);
-            SetConfirmEnabled(true);
+            CommitTextField();
+            return _drafts;
         }
 
-        /// <summary>The server took a side's drafts: they're on the page now.</summary>
-        public void ClearDrafts(int side)
+        /// <summary>The drafts are on their way to the server: hold the page still until it answers.</summary>
+        public void ShowSaving()
         {
-            if (side >= 0 && side < _drafts.Length)
+            _saving = true;
+            SetStatus(string.Empty);
+            SetActionsEnabled(false);
+            if (_done != null)
             {
-                _drafts[side].Clear();
+                _done.text = "Saving…";
+            }
+        }
+
+        /// <summary>The server refused the save: keep the drafts, say why, and offer to close without them.</summary>
+        public void ShowRefusal(string reason)
+        {
+            _saving = false;
+            SetActionsEnabled(true);
+            SetStatus(string.IsNullOrEmpty(reason) ? "That didn't work." : reason);
+            if (_done != null)
+            {
+                _done.text = "Try again";
             }
 
-            SetStatus(string.Empty);
-            SetConfirmEnabled(true);
-            RebuildDraft();
+            if (_discard != null)
+            {
+                _discard.style.display = DisplayStyle.Flex;
+            }
+
+            if (_tool == Tool.Text)
+            {
+                OpenTextBox(DefaultBox());
+            }
         }
 
         /// <summary>The side's written edits changed (ours landed, or someone else wrote).</summary>
         public void RefreshCommitted(int side)
         {
-            if (side == _side && !_flipping)
+            if (side == _side && !_flipping && !_saving)
             {
                 RebuildCommitted();
             }
@@ -182,34 +204,33 @@ namespace SS3D.Systems.Paper
 
         // ---------------------------------------------------------------- layout
 
-        /// <summary>The sheet on a clipboard: a wooden board, a metal clip over the top edge, a shadow under the page.</summary>
-        private VisualElement BuildClipboard()
+        /// <summary>The sheet on a panel styled like the rest of the UI, with a soft shadow under the page.</summary>
+        private VisualElement BuildSheet()
         {
             float pageWidth = _canvas.PageWidth * _scale;
             float pageHeight = _canvas.PageHeight * _scale;
 
-            VisualElement board = new() { name = "paper-editor-board" };
-            board.style.backgroundColor = Wood;
-            Border(board, WoodEdge, 2f);
-            Radius(board, 16f);
-            board.style.paddingTop = 54;
-            board.style.paddingBottom = 22;
-            board.style.paddingLeft = 22;
-            board.style.paddingRight = 22;
+            VisualElement panel = new() { name = "paper-editor-sheet-panel" };
+            panel.style.backgroundColor = Panel;
+            Radius(panel, 9.55f);
+            panel.style.paddingTop = 18;
+            panel.style.paddingBottom = 18;
+            panel.style.paddingLeft = 18;
+            panel.style.paddingRight = 18;
 
             _pageStack = new VisualElement { name = "paper-editor-sheet" };
             _pageStack.style.width = pageWidth;
             _pageStack.style.height = pageHeight;
             _pageStack.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(50));
-            board.Add(_pageStack);
+            panel.Add(_pageStack);
 
             VisualElement shadow = new() { name = "paper-editor-shadow", pickingMode = PickingMode.Ignore };
             shadow.style.position = Position.Absolute;
-            shadow.style.left = 6;
-            shadow.style.top = 8;
+            shadow.style.left = 4;
+            shadow.style.top = 5;
             shadow.style.width = pageWidth;
             shadow.style.height = pageHeight;
-            shadow.style.backgroundColor = new Color(0f, 0f, 0f, 0.45f);
+            shadow.style.backgroundColor = new Color(0f, 0f, 0f, 0.5f);
             _pageStack.Add(shadow);
 
             _pageHost = new VisualElement { name = "paper-editor-page" };
@@ -228,28 +249,7 @@ namespace SS3D.Systems.Paper
             _input.RegisterCallback<PointerMoveEvent>(OnPointerMove);
             _input.RegisterCallback<PointerUpEvent>(OnPointerUp);
             _input.RegisterCallback<WheelEvent>(OnWheel);
-
-            // The clip sits over the page's top edge, so it's added after the sheet.
-            VisualElement clip = new() { name = "paper-editor-clip", pickingMode = PickingMode.Ignore };
-            clip.style.position = Position.Absolute;
-            clip.style.top = 10;
-            clip.style.left = 22 + (pageWidth * 0.5f) - 90;
-            clip.style.width = 180;
-            clip.style.height = 58;
-            clip.style.backgroundColor = Metal;
-            Border(clip, MetalEdge, 2f);
-            Radius(clip, 9f);
-            VisualElement clipBar = new() { pickingMode = PickingMode.Ignore };
-            clipBar.style.position = Position.Absolute;
-            clipBar.style.left = 14;
-            clipBar.style.right = 14;
-            clipBar.style.bottom = 9;
-            clipBar.style.height = 8;
-            clipBar.style.backgroundColor = MetalEdge;
-            Radius(clipBar, 4f);
-            clip.Add(clipBar);
-            board.Add(clip);
-            return board;
+            return panel;
         }
 
         private VisualElement BuildToolbar()
@@ -314,13 +314,18 @@ namespace SS3D.Systems.Paper
 
             if (_context.CanEdit)
             {
-                _confirm = AddButton(bar, "Confirm", Confirm, new Color(Ok.r, Ok.g, Ok.b, 0.85f), new Color(0.05f, 0.05f, 0.05f));
-                _confirm.style.marginTop = 8;
-                _confirm.style.unityFontStyleAndWeight = FontStyle.Bold;
-                _actions.Add(_confirm);
+                _done = AddButton(bar, "Done", () => DoneRequested?.Invoke(), new Color(Ok.r, Ok.g, Ok.b, 0.85f), new Color(0.05f, 0.05f, 0.05f));
+                _done.style.marginTop = 8;
+                _done.style.unityFontStyleAndWeight = FontStyle.Bold;
+                _actions.Add(_done);
+                _discard = AddButton(bar, "Discard changes", () => CloseRequested?.Invoke(), Color.clear, TextDim);
+                _discard.style.display = DisplayStyle.None;
+                _actions.Add(_discard);
             }
-
-            _actions.Add(AddButton(bar, "Close", () => CloseRequested?.Invoke(), Color.clear, TextDim));
+            else
+            {
+                _actions.Add(AddButton(bar, "Close", () => CloseRequested?.Invoke(), ButtonIdle, Text));
+            }
 
             _status = new Label { name = "paper-editor-status" };
             _status.style.whiteSpace = WhiteSpace.Normal;
@@ -516,7 +521,7 @@ namespace SS3D.Systems.Paper
                 {
                     _pageStack.style.scale = new Scale(Vector3.one);
                     _flipping = false;
-                    SetActionsEnabled(true);
+                    SetActionsEnabled(!_saving);
                     tick?.Pause();
                 }
             }).Every(16);
@@ -765,29 +770,6 @@ namespace SS3D.Systems.Paper
             }
         }
 
-        private void Confirm()
-        {
-            CommitTextField();
-            SetConfirmEnabled(false);
-            SetStatus(string.Empty);
-            if (_drafts[_side].Count == 0)
-            {
-                SetConfirmEnabled(true);
-                SetStatus("Nothing to confirm on this side.");
-            }
-            else
-            {
-                ConfirmRequested?.Invoke(_side, _drafts[_side]);
-            }
-
-            if (_tool == Tool.Text)
-            {
-                OpenTextBox(_textBox);
-            }
-        }
-
-        private void SetConfirmEnabled(bool enabled) => _confirm?.SetEnabled(enabled && !_flipping);
-
         private void SetActionsEnabled(bool enabled)
         {
             foreach (Button button in _actions)
@@ -819,7 +801,7 @@ namespace SS3D.Systems.Paper
 
         private void OnPointerDown(PointerDownEvent evt)
         {
-            if (evt.button != 0 || !_context.CanEdit || _flipping)
+            if (evt.button != 0 || !_context.CanEdit || _flipping || _saving)
             {
                 return;
             }

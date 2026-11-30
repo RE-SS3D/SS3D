@@ -70,6 +70,80 @@ namespace SS3D.Systems.Paper
             return stream.ToArray();
         }
 
+        /// <summary>
+        /// One commit covering several sides: a count, then per side its index, length and <see cref="Pack"/>ed ops.
+        /// Sides with no ops are left out.
+        /// </summary>
+        public static byte[] PackCommit(IReadOnlyList<IReadOnlyList<CanvasOp>> drafts)
+        {
+            using MemoryStream stream = new();
+            using BinaryWriter writer = new(stream);
+            byte count = 0;
+            for (int side = 0; side < drafts.Count; side++)
+            {
+                count += drafts[side] != null && drafts[side].Count > 0 ? (byte)1 : (byte)0;
+            }
+
+            writer.Write(count);
+            for (int side = 0; side < drafts.Count; side++)
+            {
+                if (drafts[side] == null || drafts[side].Count == 0)
+                {
+                    continue;
+                }
+
+                byte[] packed = Pack(drafts[side]);
+                writer.Write((byte)side);
+                writer.Write((ushort)packed.Length);
+                writer.Write(packed);
+            }
+
+            writer.Flush();
+            return stream.ToArray();
+        }
+
+        /// <summary>Splits a <see cref="PackCommit"/> blob into (side, packed ops). False for anything malformed or a side named twice.</summary>
+        public static bool TryUnpackCommit(byte[] data, List<KeyValuePair<int, byte[]>> sides)
+        {
+            sides.Clear();
+            int position = 0;
+            if (data == null || !TryReadByte(data, ref position, out byte count))
+            {
+                return false;
+            }
+
+            for (int n = 0; n < count; n++)
+            {
+                if (!TryReadByte(data, ref position, out byte side) || !TryReadUShort(data, ref position, out ushort length) || position + length > data.Length)
+                {
+                    sides.Clear();
+                    return false;
+                }
+
+                foreach (KeyValuePair<int, byte[]> existing in sides)
+                {
+                    if (existing.Key == side)
+                    {
+                        sides.Clear();
+                        return false;
+                    }
+                }
+
+                byte[] packed = new byte[length];
+                Array.Copy(data, position, packed, 0, length);
+                position += length;
+                sides.Add(new KeyValuePair<int, byte[]>(side, packed));
+            }
+
+            if (position != data.Length)
+            {
+                sides.Clear();
+                return false;
+            }
+
+            return true;
+        }
+
         /// <summary>Reads a packed side. False (and no ops) for anything malformed, truncated or of another version.</summary>
         public static bool TryUnpack(byte[] data, List<CanvasOp> ops)
         {

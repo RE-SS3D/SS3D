@@ -9,8 +9,9 @@ namespace SS3D.Systems.Paper
 {
     /// <summary>
     /// Client: opens the page window when the server opens an editor for this player
-    /// (<see cref="NetworkedCanvas.EditorOpened"/>), sends its Confirms, and closes it on Close, Escape, the page
-    /// going away or the player walking off. While open it holds <see cref="InputContext.MachineUI"/>, so the
+    /// (<see cref="NetworkedCanvas.EditorOpened"/>). Done or Escape saves every side's edits and closes once the
+    /// server takes them; a refusal keeps the window open with the reason and a way to discard. The page going away
+    /// or the player walking off closes it without saving. While open it holds <see cref="InputContext.MachineUI"/>, so the
     /// world doesn't take clicks or movement. One window at a time.
     /// </summary>
     public sealed class PaperEditorController : MonoBehaviour
@@ -20,7 +21,7 @@ namespace SS3D.Systems.Paper
         private static PaperEditorController _instance;
 
         private PaperEditorView _view;
-        private int _pendingSide = -1;
+        private bool _saving;
         private IInputHandle _inputHandle;
 
         /// <summary>The canvas the page window is open on, if any.</summary>
@@ -63,7 +64,7 @@ namespace SS3D.Systems.Paper
             }
 
             _view = new PaperEditorView(canvas, context);
-            _view.ConfirmRequested += HandleConfirm;
+            _view.DoneRequested += SaveAndClose;
             _view.CloseRequested += () => Close(sendClose: true);
             canvas.SideChanged += HandleSideChanged;
             _view.Attach(layer);
@@ -73,32 +74,46 @@ namespace SS3D.Systems.Paper
             }
         }
 
-        private void HandleConfirm(int side, IReadOnlyList<CanvasOp> draft)
+        /// <summary>Saves every side's edits; the window closes when the server takes them (or at once if there are none).</summary>
+        private void SaveAndClose()
         {
-            if (_view == null)
+            if (_view == null || _saving)
             {
                 return;
             }
 
-            _pendingSide = side;
-            _view.Canvas.Commit(side, draft);
+            IReadOnlyList<CanvasOp>[] drafts = _view.CollectDrafts();
+            bool any = false;
+            foreach (IReadOnlyList<CanvasOp> draft in drafts)
+            {
+                any |= draft.Count > 0;
+            }
+
+            if (!any)
+            {
+                Close(sendClose: true);
+                return;
+            }
+
+            _saving = true;
+            _view.ShowSaving();
+            _view.Canvas.Commit(drafts);
         }
 
         private void HandleCommitAccepted(NetworkedCanvas canvas)
         {
-            if (_view != null && _view.Canvas == canvas)
+            if (_view != null && _view.Canvas == canvas && _saving)
             {
-                _view.ClearDrafts(_pendingSide);
-                _pendingSide = -1;
+                Close(sendClose: true);
             }
         }
 
         private void HandleCommitRefused(NetworkedCanvas canvas, string reason)
         {
-            if (_view != null && _view.Canvas == canvas)
+            if (_view != null && _view.Canvas == canvas && _saving)
             {
+                _saving = false;
                 _view.ShowRefusal(reason);
-                _pendingSide = -1;
             }
         }
 
@@ -119,7 +134,15 @@ namespace SS3D.Systems.Paper
 
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                Close(sendClose: true);
+                if (_view.CanEdit)
+                {
+                    SaveAndClose();
+                }
+                else
+                {
+                    Close(sendClose: true);
+                }
+
                 return;
             }
 
@@ -148,7 +171,7 @@ namespace SS3D.Systems.Paper
 
             _view.Detach();
             _view = null;
-            _pendingSide = -1;
+            _saving = false;
             _inputHandle?.Dispose();
             _inputHandle = null;
         }

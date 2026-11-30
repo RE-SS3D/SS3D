@@ -1,17 +1,18 @@
-> Code paths: Assets/Scripts/SS3D/Systems/Paper/, Assets/Content/WorldObjects/Items/Functional/Generic/Paper/, Assets/Art/Font/Fonts/Paper/
-> Entry points: NetworkedCanvas, Paper (Read / Write), PaperEditorController, PaperPrefabSetup.SetupAll (editor recipe)
+> Code paths: Assets/Scripts/SS3D/Systems/Paper/, Assets/Content/WorldObjects/Items/Functional/Generic/Paper/ and /Stamps/, Assets/Art/Font/Fonts/Paper/, Assets/Art/Textures/Items/Paper/Stamps/
+> Entry points: NetworkedCanvas, Paper (Read / Write, Crumple, Fold, Put together), PaperForm, PaperStack, PaperEditorController, PaperPrefabSetup.SetupAll (editor recipe)
 > Status: partial
-> Verified: ad6ee0290 — 2026-11-29
+> Verified: feature/paper — 2026-11-30
 
 # Paper and networked canvases
 
 ## Overview
 
-Paper is an editable two-sided image. A **writing utensil** (`WritingUtensil`: a pen now, stamps and a borg's built-in
-writer later) decides what you can do to it: type text in your handwriting, draw freehand, draw straight lines (all a
-borg gets) or stamp. Click paper with a pen, or use held paper while the other hand holds one, to open the **page
-window**; with nothing to write with, the same window opens read-only. Confirm bakes your edits onto that side; Flip
-turns the page over. Plan and open phases: [paper plan](../../plans/paper.plan.md). There is no design doc; the plan
+Paper is an editable two-sided image. A **writing utensil** (`WritingUtensil`: pens and the fifteen rubber stamps
+now, a borg's built-in writer later) decides what you can do to it: type text in your handwriting, draw freehand, draw
+straight lines (all a borg gets) or stamp. Click paper with a pen, or use held paper while the other hand holds one,
+to open the **page window**; with nothing to write with, the same window opens read-only. Turn over flips the sheet
+(with a short turning animation). **Done** (or Escape) saves every side's edits in one commit and closes the window
+once the server takes them; a refusal keeps the window open with the reason and a Discard button. Plan and open phases: [paper plan](../../plans/paper.plan.md). There is no design doc; the plan
 carries the owner's spec.
 
 **A page is edits, not pixels.** `NetworkedCanvas` holds each side as an ordered list of `CanvasOp`s (text box,
@@ -38,6 +39,28 @@ The fonts are third-party (OFL / Apache 2.0); licenses sit beside each font, and
 
 **Ink comes from Palette05.** A utensil names a palette cell; `PaperPrefabSetup` bakes the colour into the prefab,
 and `PaperCanvasTests` keeps the two in step.
+
+**Stamps.** A stamp utensil only stamps. Its mark is Eiko's white stamp art (`Assets/Art/Textures/Items/Paper/Stamps`)
+tinted with the stamp's ink, faded a little and turned with the scroll wheel; a stamp without art falls back to a box
+around its word. A stamp can set a **flag** on the document (`approved`, `denied`, each head's own, `received` for the
+generic one) with the stamper's character name: `NetworkedCanvas.HasFlag` / `TryGetFlag`, a server-written
+`SyncDictionary`. Flags can't be cleared. Cargo slips will read `approved`.
+
+**Shapes.** `PaperForm` keeps one NetworkObject with a child per shape (Flat, Crumpled, Plane from the SS3D-Art
+PaperCrafts blend), a server `SyncVar`, and per-shape collider and grip. Only a flat sheet reads, writes or bundles;
+the writing survives every shape. Smoothing a ball out leaves the sheet `Wrinkled` (a slightly greyer page).
+
+**Throwing.** `IThrowFlightModifier` (in `ThrowRules.cs`) changes an item's range, flight time and the share of gravity
+its flight is planned with; the aim preview and the server launch both read it (`ThrowFlight.For`). The item cancels
+the rest of gravity itself while airborne. A flat sheet: range ×0.15, slow, floaty and wobbling. A plane: ×1.3 with its
+nose kept along its flight. A ball and a bundle throw like anything light (a bundle ×0.3).
+
+**Stacks.** `PaperStack` keeps real sheets in a hidden `AttachedContainer` (top last), so every page keeps its writing:
+- **Paper bundle:** a flat sheet in hand used on another flat sheet ("Put together"). It shows its top page, takes
+  more sheets on top, and lets you read or write on the top sheet where it lies. Taking the top sheet off a two-sheet
+  bundle turns it back into the last sheet (in the hand that held it, or where it lay).
+- **Paper bin:** the SS3D-Art tray. It fills itself with 15 blank sheets when spawned (container contents aren't
+  saved with the map), hands one to an empty hand, and takes sheets back.
 
 ## Guard rails
 
@@ -66,9 +89,9 @@ and `PaperCanvasTests` keeps the two in step.
 - `CanvasVisuals.cs`: UI Toolkit elements for edits, shared by the baker and the window
 - `CanvasBaker.cs`, `CanvasTexturePool.cs`, `PaperSurface.cs`: client drawing onto the item
 - `PaperEditorView.cs`, `PaperEditorController.cs`: the page window (UI shell Modal layer, `InputContext.MachineUI`)
-- `Paper.cs`, `WritingUtensil.cs`, `Handwriting.cs`, `PaperSettings.cs`, `PaperFonts.cs`
-- `Assets/Scripts/SS3D/Systems/Inventory/Containers/Editor/PaperPrefabSetup.cs`: settings asset, pens (SS3D-Art Pens
-  blend via `Tools/export_item_meshes.py`) and the paper sheet
+- `Paper.cs`, `PaperForm.cs`, `PaperStack.cs`, `WritingUtensil.cs`, `Handwriting.cs`, `PaperSettings.cs`, `PaperFonts.cs`
+- `Assets/Scripts/SS3D/Systems/Inventory/Containers/Editor/PaperPrefabSetup.cs`: settings asset (fonts, stamps), pens
+  and stamps (SS3D-Art blends via `Tools/export_item_meshes.py`), the sheet with its shapes, the bundle and the bin
 - Tests: `Tests/EditMode/PaperCanvasTests.cs`, `Tests/PlayMode/Scenarios/PaperScenarios.cs`
 
 ## Pitfalls
@@ -83,9 +106,19 @@ and `PaperCanvasTests` keeps the two in step.
   `ServerOpenEditor` ends the new session. A real client's messages arrive in order; tests that call both must not
   interleave them.
 - **Font and stamp ids are stored in pages.** Never renumber a `PaperSettings` font or stamp id.
+- **Icon clones run `Awake`.** `Item.GenerateIcon` instantiates the item to render it. A component whose `Awake`
+  applies state and raises inventory events (a content change) recurses until the stack overflows, and one that
+  forces a default shape draws the wrong icon. `PaperForm.Awake` does neither; the prefab starts flat. (2026-11-30)
+- **Container adds and removes land a tick later.** `AttachedContainer` parents and frees items in its sync
+  callbacks. A stack that despawns right after letting its last sheet go can take the sheet with it when a late
+  "added" re-parents it, so `PaperStack` waits a moment before despawning. (2026-11-30)
+- **Spawn sheets and bundles from prefab references.** Item ids are asset GUIDs, not names, so `Paper` and
+  `PaperStack` hold the bundle and sheet prefabs.
 
 ## Not yet
 
-- Stamps and flags (cargo packing slips), crumple / paper plane / stacking and the throw range per form, clipboards
-  and paper bins, borgs with their straight-line writer, photos: see the plan's phases.
+- Cargo packing slips reading the `approved` flag, clipboards and folders (SS3D-Art has both), borgs with their
+  straight-line writer, photos: see the plan's phases. Stamp art for lawyers, security officers and detectives exists
+  (`Lawstuff`, `Sec4`, `sec`) with no stamp model yet.
+- Paper planes don't hit eyes (D5) and there is no "crumpled paper" item name: examine adds a line instead.
 - No save of written pages: round snapshots don't exist yet (`persistence.md`).

@@ -7,12 +7,16 @@ namespace SS3D.Systems.Paper
     /// side gets a pooled texture drawn by <see cref="CanvasBaker"/>; a blank side shows the plain paper colour and
     /// takes no texture. Guard rails: a side is drawn only after it changes, only while its renderer is on screen and
     /// within <see cref="CanvasLimits.MaxBakeDistance"/> of the camera, and checks run a few times a second, not
-    /// every frame.
+    /// every frame. The canvas is the object's own, or another one set with <see cref="SetSource"/> (a paper
+    /// bundle shows its top sheet). A sheet that was crumpled and smoothed out shows a little grey.
     /// </summary>
-    [RequireComponent(typeof(NetworkedCanvas))]
     public sealed class PaperSurface : MonoBehaviour, CanvasTexturePool.IOwner
     {
         private const float CheckInterval = 0.25f;
+        private const float WrinkledTint = 0.88f;
+
+        /// <summary>The SS3D-Art sheet's size in metres (width, height).</summary>
+        public static readonly Vector2 SheetSize = new(0.246f, 0.323f);
 
         private static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -22,6 +26,7 @@ namespace SS3D.Systems.Paper
         private Renderer[] _sides = new Renderer[2];
 
         private NetworkedCanvas _canvas;
+        private PaperForm _form;
         private RenderTexture[] _textures;
         private bool[] _dirty;
         private MaterialPropertyBlock _block;
@@ -31,6 +36,9 @@ namespace SS3D.Systems.Paper
         /// <summary>Editor recipes.</summary>
         public void EditorSetSides(Renderer[] sides) => _sides = sides;
 #endif
+
+        /// <summary>The canvas whose sides these renderers show.</summary>
+        public NetworkedCanvas Source => _canvas;
 
         private void Awake()
         {
@@ -44,9 +52,75 @@ namespace SS3D.Systems.Paper
             }
         }
 
-        private void OnEnable() => _canvas.SideChanged += HandleSideChanged;
+        private void OnEnable()
+        {
+            if (_canvas != null)
+            {
+                _canvas.SideChanged += HandleSideChanged;
+            }
 
-        private void OnDisable() => _canvas.SideChanged -= HandleSideChanged;
+            if (_form == null && TryGetComponent(out _form))
+            {
+                _form.ShapeChanged += HandleShapeChanged;
+            }
+
+            MarkAllDirty();
+        }
+
+        private void OnDisable()
+        {
+            if (_canvas != null)
+            {
+                _canvas.SideChanged -= HandleSideChanged;
+            }
+
+            if (_form != null)
+            {
+                _form.ShapeChanged -= HandleShapeChanged;
+                _form = null;
+            }
+        }
+
+        /// <summary>Shows another canvas's sides (or none: plain paper).</summary>
+        public void SetSource(NetworkedCanvas canvas)
+        {
+            if (canvas == _canvas)
+            {
+                return;
+            }
+
+            if (_canvas != null && isActiveAndEnabled)
+            {
+                _canvas.SideChanged -= HandleSideChanged;
+            }
+
+            _canvas = canvas;
+            if (_canvas != null && isActiveAndEnabled)
+            {
+                _canvas.SideChanged += HandleSideChanged;
+            }
+
+            MarkAllDirty();
+        }
+
+        private void HandleShapeChanged(PaperShape shape) => MarkAllDirty();
+
+        private void MarkAllDirty()
+        {
+            if (_dirty == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _dirty.Length; i++)
+            {
+                _dirty[i] = true;
+            }
+
+            _nextCheck = 0f;
+        }
+
+        private float Tint => _form != null && _form.Wrinkled ? WrinkledTint : 1f;
 
         private void OnDestroy()
         {
@@ -112,7 +186,7 @@ namespace SS3D.Systems.Paper
                     continue;
                 }
 
-                if (_canvas.IsBlank(side))
+                if (_canvas == null || side >= _canvas.SideCount || _canvas.IsBlank(side))
                 {
                     if (_textures[side] != null)
                     {
@@ -151,7 +225,8 @@ namespace SS3D.Systems.Paper
 
             renderer.GetPropertyBlock(_block);
             _block.SetTexture(BaseMap, Texture2D.whiteTexture);
-            _block.SetColor(BaseColor, (Color)_canvas.PaperColor);
+            Color paper = _canvas != null ? (Color)_canvas.PaperColor : new Color32(244, 241, 232, 255);
+            _block.SetColor(BaseColor, paper * Tint);
             renderer.SetPropertyBlock(_block);
         }
 
@@ -165,7 +240,7 @@ namespace SS3D.Systems.Paper
 
             renderer.GetPropertyBlock(_block);
             _block.SetTexture(BaseMap, texture);
-            _block.SetColor(BaseColor, Color.white);
+            _block.SetColor(BaseColor, new Color(Tint, Tint, Tint, 1f));
             renderer.SetPropertyBlock(_block);
         }
     }

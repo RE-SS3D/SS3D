@@ -75,6 +75,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0d81aa4af6cd79046816e8ed260f0ce3
+    m_Address: StampRD
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0e69918696f58e04f846e985ec7405fe
     m_Address: Assets/Content/WorldObjects/Items/Functional/Materials/ElectricalCable.prefab
     m_ReadOnly: 0
@@ -150,6 +155,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1c186e1683d8b594da82283beb9c75f2
+    m_Address: StampCentcom
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1c71957ab86ed6acaacd79fb484b1fa2
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosMixerL.prefab
     m_ReadOnly: 0
@@ -220,6 +230,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 255de64ffc3237d49b37fe96108f8dac
+    m_Address: PaperBin
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 264ea51d92067c14ebc6633999afac78
     m_Address: Assets/Content/WorldObjects/Items/Functional/Storage/Objects/ToolBoxes/ToolboxBlue.prefab
     m_ReadOnly: 0
@@ -237,6 +252,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 27b21cef08daec17cb2dd1b8ee0f44f1
     m_Address: Assets/Content/WorldObjects/Structures/Doors/ChemistryAirlock.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 28b51865c4d37d44894c55b2f6782ac6
+    m_Address: PaperBundle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2a04dd438bcf92a4ba40932da6b0d5dd
+    m_Address: StampMime
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -272,6 +297,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 30794a01d5f4c174a9d20b2c632f2dca
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanEarRight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 32e7bae9077cbed43ad4777d7d9b8f18
+    m_Address: StampQM
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -495,6 +525,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 54b3efe03ab48ac4c82e6fabc8c46084
+    m_Address: StampWarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 54d48c04501b2b100a0aef424d6b2851
     m_Address: LabCoat
     m_ReadOnly: 0
@@ -515,8 +550,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 570be97dbe1f3d64baa8efc94aadf9ba
+    m_Address: StampClown
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5a09b3e93f0022b468da150e3c4a78c6
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Kitchen/Blender.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5bc6a623e86c4d0479c4f8652a770712
+    m_Address: StampAccepted
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -562,6 +607,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 61694d340b7f90adda425df08c72243a
     m_Address: GloveSyndicate
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6391f4bf0fddfe84ca1c19b941685e14
+    m_Address: StampHOS
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -830,6 +880,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9672ccd71cbbd69499b4c5c9f1c4f572
+    m_Address: Stamp
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 97dce40f8d2611022992adb6518078e8
     m_Address: StunBaton
     m_ReadOnly: 0
@@ -837,6 +892,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 98ce0a84deb394b4bbd18f31f368317c
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Lights/LightBulbFixture.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 98d3645f8c9999c4ea8f9be0d2b0aad0
+    m_Address: StampCaptain
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -960,6 +1020,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ad1a28ac917d2514b96a50bb19319ff0
+    m_Address: StampSyndicate
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: adc07a7f0fee8304691f45a201509b13
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/AtmosPipesWaste.prefab
     m_ReadOnly: 0
@@ -1077,6 +1142,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c716ee6f27758511f9179164cea2c207
     m_Address: PortableDefibrillator
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c8a57d419544d3640a885b99e55ea342
+    m_Address: StampCE
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c8fd3011a9e3d0649a60148a7400b982
+    m_Address: StampHOP
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1260,6 +1335,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e77c9738d6db709438b9cfdef5ee507d
+    m_Address: StampDenied
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e833d4cec8da5e6abaddd92b3829ad9c
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosFilterL2.prefab
     m_ReadOnly: 0
@@ -1272,6 +1352,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e9f99df80a74fd242aa46e53c7ec0376
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Medical/HealthScanner.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eae57942f8185a24a93795b9bc38ae48
+    m_Address: StampCMO
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

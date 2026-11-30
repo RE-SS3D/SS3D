@@ -13,9 +13,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
     /// Repeatable setup for paper (Documents/plans/paper.plan.md): the <see cref="PaperSettings"/> asset (handwriting
-    /// fonts, odds and role rules), the black, blue and red pens from the SS3D-Art Pens blend (exported by
-    /// Tools/export_item_meshes.py) with ink baked from Palette05, and the two-sided paper sheet. Run through
-    /// <c>execute_code</c> (<see cref="SetupAll"/>); there is no menu item.
+    /// fonts, odds and role rules, stamp marks), the black, blue and red pens and the fifteen rubber stamps from
+    /// SS3D-Art (exported by Tools/export_item_meshes.py), the two-sided sheet with its crumpled and plane shapes
+    /// (PaperCrafts blend), the paper bundle, and the paper bin (Paper blend). Run through <c>execute_code</c>
+    /// (<see cref="SetupAll"/>); there is no menu item.
     /// </summary>
     public static class PaperPrefabSetup
     {
@@ -30,6 +31,36 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string MapFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Generic";
         private const string ExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Generic/Paper/";
         private const string PageMaterialPath = "Assets/Art/Materials/Items/PaperPage.mat";
+        private const string StampArt = "Assets/Art/Models/Items/Functional/Generic/";
+        private const string StampFolder = "Assets/Content/WorldObjects/Items/Functional/Generic/Stamps/";
+        private const string StampExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Generic/Stamps/";
+        private const string StampImages = "Assets/Art/Textures/Items/Paper/Stamps/";
+        public const string BundlePath = Folder + "PaperBundle.prefab";
+        public const string BinPath = Folder + "PaperBin.prefab";
+
+        /// <summary>
+        /// The SS3D-Art stamps and their marks (Eiko's 2019 stamp art; Mime is the bare ring). Id is stored in stamped
+        /// pages: never renumber. Ink follows each stamp's handle colour. Approved and Denied set the flags cargo
+        /// slips read.
+        /// </summary>
+        private static readonly (string Name, byte Id, string Display, string Label, Color32 Ink, string Flag, string Image)[] Stamps =
+        {
+            ("Stamp", 1, "Rubber stamp", "RECEIVED", new Color32(46, 46, 54, 255), "received", "Cargo.png"),
+            ("StampAccepted", 2, "Approved stamp", "APPROVED", new Color32(46, 140, 64, 255), "approved", "Approve.png"),
+            ("StampDenied", 3, "Denied stamp", "DENIED", new Color32(176, 40, 40, 255), "denied", "Deny.png"),
+            ("StampCaptain", 4, "Captain's stamp", "CAPTAIN", new Color32(38, 70, 160, 255), "captain", "Capitan.png"),
+            ("StampCE", 5, "Chief engineer's stamp", "CHIEF ENGINEER", new Color32(196, 150, 22, 255), "chief_engineer", "Engineering.png"),
+            ("StampCentcom", 6, "CentCom stamp", "CENTCOM", new Color32(30, 110, 60, 255), "centcom", "Nanotrasen.png"),
+            ("StampClown", 7, "Clown's stamp", "HONK!", new Color32(226, 92, 150, 255), "clown", "Clown.png"),
+            ("StampCMO", 8, "Chief medical officer's stamp", "CHIEF MEDICAL OFFICER", new Color32(58, 148, 190, 255), "chief_medical_officer", "Medical.png"),
+            ("StampHOP", 9, "Head of personnel's stamp", "HEAD OF PERSONNEL", new Color32(48, 88, 170, 255), "head_of_personnel", "Personnel.png"),
+            ("StampHOS", 10, "Head of security's stamp", "HEAD OF SECURITY", new Color32(160, 30, 30, 255), "head_of_security", "sec3.png"),
+            ("StampMime", 11, "Mime's stamp", "...", new Color32(150, 150, 150, 255), "mime", "Mime.png"),
+            ("StampQM", 12, "Quartermaster's stamp", "QUARTERMASTER", new Color32(128, 84, 40, 255), "quartermaster", "Quartermaster.png"),
+            ("StampRD", 13, "Research director's stamp", "RESEARCH DIRECTOR", new Color32(120, 50, 160, 255), "research_director", "Research.png"),
+            ("StampSyndicate", 14, "Syndicate stamp", "SYNDICATE", new Color32(110, 20, 20, 255), "syndicate", "Sec2.png"),
+            ("StampWarden", 15, "Warden's stamp", "WARDEN", new Color32(180, 50, 40, 255), "warden", "Security.png"),
+        };
 
         /// <summary>The sheet's size in metres, from the SS3D-Art Paper blend.</summary>
         public static readonly Vector2 SheetSize = new(0.246f, 0.323f);
@@ -49,7 +80,17 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 BuildPen(name, display, cell, description);
             }
 
+            foreach ((string name, byte id, string display, string label, Color32 ink, string flag, string image) in Stamps)
+            {
+                BuildStamp(name, id, display);
+            }
+
+            // The bundle first (the sheet points at it), the bin last (it points at the sheet).
+            BuildStack(BundlePath, "PaperBundle", "Paper bundle", isBundle: true,
+                "Sheets of paper held together. Take the top sheet off, or add another on top.");
             BuildPaper();
+            BuildStack(BinPath, "PaperBin", "Paper bin", isBundle: false,
+                "A tray of blank paper. Take a sheet, or put one back.");
             // The catalog reads the item assets just registered, so they must be saved first.
             DB.SaveAssets();
             SS3D.Systems.Tile.MapEditor.MapEditorCatalogSo catalog =
@@ -61,7 +102,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             }
 
             DB.SaveAssets();
-            return Pens.Length + 2;
+            return Pens.Length + Stamps.Length + 3;
         }
 
         /// <summary>The Palette05 colour at (column, row from the top).</summary>
@@ -105,7 +146,22 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 new HandwritingRoleRule { Role = "Doctor", Font = 8, Multiplier = 180f },
             };
 
-            settings.EditorSet(fonts, rules, siliconFont: 9, printFont: 9, settings.Stamps.ToList());
+            List<PaperStampEntry> stamps = new();
+            foreach ((string name, byte id, string display, string label, Color32 ink, string flag, string image) in Stamps)
+            {
+                stamps.Add(new PaperStampEntry
+                {
+                    Id = id,
+                    Name = display,
+                    Label = label,
+                    Ink = ink,
+                    Flag = flag,
+                    Image = image != null ? DB.LoadAssetAtPath<Texture2D>(StampImages + image) : null,
+                    Size = image != null ? new Vector2(240, 240) : new Vector2(Mathf.Clamp(150 + (label.Length * 30), 260, 620), 120),
+                });
+            }
+
+            settings.EditorSet(fonts, rules, siliconFont: 9, printFont: 9, stamps);
             EditorUtility.SetDirty(settings);
 
             List<Object> preloaded = PlayerSettings.GetPreloadedAssets().ToList();
@@ -152,6 +208,56 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             ImportedItemPrefab.Register(reference, path, name, MapFolder);
         }
 
+        private static void BuildStamp(string name, byte id, string display)
+        {
+            string path = StampFolder + name + ".prefab";
+            Mesh mesh = ImportedItemPrefab.BakeMesh(StampArt + name + ".fbx", name, StampArt + name + "Mesh.asset", true,
+                out _, out Material[] sourceMaterials);
+            ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(Template, path, name);
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                root.name = name;
+                ImportedItemPrefab.ReplaceVisual(root, mesh, ImportedItemPrefab.PaletteMaterials(sourceMaterials), "Attachment");
+                Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
+                // Gripped by the handle like a pen held upright: thumb (U) up the handle, the inked face below the fist.
+                grip.localPosition = new Vector3(0f, mesh.bounds.max.y - 0.045f, 0f);
+                grip.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.back);
+                ImportedItemPrefab.SetItem(root, reference, display, 0.2f, grip, Vector3.zero, true, null);
+                if (!root.TryGetComponent(out WritingUtensil utensil))
+                {
+                    utensil = root.AddComponent<WritingUtensil>();
+                }
+
+                Color32 ink = Stamps.First(stamp => stamp.Name == name).Ink;
+                utensil.EditorSet(WritingModes.Stamp, Vector2Int.zero, ink, 5, 40, id);
+                ImportedItemPrefab.WireExamine(root, "items.stamps." + name.ToLowerInvariant(), StampExamineFolder + name + ".asset", display,
+                    "A rubber stamp. Use it on paper to stamp it; some stamps mark the page as approved or denied.");
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            ImportedItemPrefab.Register(reference, path, name, MapFolder);
+        }
+
+        /// <summary>The way the plane's nose points in its mesh: the narrow end of its long (Z) axis.</summary>
+        private static Vector3 PlaneNose(Mesh mesh)
+        {
+            Vector3[] vertices = mesh.vertices;
+            float min = vertices.Min(v => v.z);
+            float max = vertices.Max(v => v.z);
+            float WidthAt(float z)
+            {
+                Vector3[] end = vertices.Where(v => Mathf.Abs(v.z - z) < 0.01f).ToArray();
+                return end.Length == 0 ? 0f : end.Max(v => v.x) - end.Min(v => v.x);
+            }
+
+            return WidthAt(max) <= WidthAt(min) ? Vector3.forward : Vector3.back;
+        }
+
         private static void BuildPaper()
         {
             Material page = EnsurePageMaterial();
@@ -185,10 +291,21 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     Object.DestroyImmediate(rootFilter);
                 }
 
-                Renderer frontRenderer = SheetChild(root, "PageFront", front, page);
-                Renderer backRenderer = SheetChild(root, "PageBack", back, page);
+                GameObject flat = new("Flat");
+                flat.transform.SetParent(root.transform, false);
+                Renderer frontRenderer = SheetChild(flat, "PageFront", front, page);
+                Renderer backRenderer = SheetChild(flat, "PageBack", back, page);
                 BoxCollider box = root.AddComponent<BoxCollider>();
                 box.size = new Vector3(SheetSize.x, 0.004f, SheetSize.y);
+
+                Mesh ball = ImportedItemPrefab.BakeMesh(Art + "PaperBall.fbx", "PaperBall", Art + "PaperBallMesh.asset", true,
+                    out _, out Material[] ballMaterials);
+                Mesh plane = ImportedItemPrefab.BakeMesh(Art + "PaperAirplane.fbx", "PaperAirplane", Art + "PaperAirplaneMesh.asset", true,
+                    out _, out Material[] planeMaterials);
+                GameObject crumpled = ImportedItemPrefab.EnsureMeshChild(root, "Crumpled", ball, ImportedItemPrefab.PaletteMaterials(ballMaterials), Vector3.zero).gameObject;
+                GameObject folded = ImportedItemPrefab.EnsureMeshChild(root, "Plane", plane, ImportedItemPrefab.PaletteMaterials(planeMaterials), Vector3.zero).gameObject;
+                crumpled.SetActive(false);
+                folded.SetActive(false);
 
                 Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
                 // Carried at the side by the top edge (Briefcase): knuckles (F) down the page, thumb (U) along the
@@ -208,10 +325,18 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 }
 
                 surface.EditorSetSides(new[] { frontRenderer, backRenderer });
-                if (!root.TryGetComponent(out SS3D.Systems.Paper.Paper _))
+                if (!root.TryGetComponent(out PaperForm form))
                 {
-                    root.AddComponent<SS3D.Systems.Paper.Paper>();
+                    form = root.AddComponent<PaperForm>();
                 }
+
+                form.EditorSet(flat, crumpled, folded, box, grip, PlaneNose(plane));
+                if (!root.TryGetComponent(out SS3D.Systems.Paper.Paper paper))
+                {
+                    paper = root.AddComponent<SS3D.Systems.Paper.Paper>();
+                }
+
+                paper.EditorSetBundle(DB.LoadAssetAtPath<GameObject>(BundlePath));
 
                 ImportedItemPrefab.WireExamine(root, "items.paper.paper", ExamineFolder + "Paper.asset", "Paper",
                     "A sheet of paper. Write or draw on it with a pen; turn it over to use the back.");
@@ -223,6 +348,131 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             }
 
             ImportedItemPrefab.Register(reference, PaperPath, "Paper", MapFolder);
+        }
+
+        /// <summary>
+        /// A paper bundle (a pile of sheets showing the top page) or the paper bin (the SS3D-Art tray with a pile of
+        /// blank sheets in it). Either keeps its sheets in a hidden container (<see cref="PaperStack"/>).
+        /// </summary>
+        private static void BuildStack(string path, string name, string display, bool isBundle, string description)
+        {
+            Material page = EnsurePageMaterial();
+            ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(Template, path, name);
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                root.name = name;
+                float pileBase;
+                Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
+                if (isBundle)
+                {
+                    foreach (Transform child in root.transform.Cast<Transform>().ToArray())
+                    {
+                        if (child.name != "Attachment")
+                        {
+                            Object.DestroyImmediate(child.gameObject);
+                        }
+                    }
+
+                    foreach (Collider collider in root.GetComponents<Collider>())
+                    {
+                        Object.DestroyImmediate(collider);
+                    }
+
+                    if (root.TryGetComponent(out MeshRenderer rootRenderer))
+                    {
+                        Object.DestroyImmediate(rootRenderer);
+                    }
+
+                    if (root.TryGetComponent(out MeshFilter rootFilter))
+                    {
+                        Object.DestroyImmediate(rootFilter);
+                    }
+
+                    BoxCollider box = root.AddComponent<BoxCollider>();
+                    box.size = new Vector3(SheetSize.x, 0.012f, SheetSize.y);
+                    pileBase = -0.006f;
+                    // Carried by the top edge like a single sheet.
+                    grip.localPosition = new Vector3(0f, 0f, (SheetSize.y * 0.5f) - 0.015f);
+                    grip.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.down);
+                }
+                else
+                {
+                    Mesh tray = ImportedItemPrefab.BakeMesh(Art + "PaperBin.fbx", "PaperBin", Art + "PaperBinMesh.asset", true,
+                        out _, out Material[] trayMaterials);
+                    ImportedItemPrefab.ReplaceVisual(root, tray, ImportedItemPrefab.PaletteMaterials(trayMaterials), "Attachment");
+                    pileBase = tray.bounds.min.y + 0.012f;
+                    // Carried at the side by one end of the tray, like a briefcase.
+                    grip.localPosition = new Vector3(0f, tray.bounds.max.y - 0.01f, tray.bounds.max.z - 0.02f);
+                    grip.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.down);
+                }
+
+                Transform pile = root.transform.Find("Pile");
+                if (pile == null)
+                {
+                    pile = GameObject.CreatePrimitive(PrimitiveType.Cube).transform;
+                    pile.name = "Pile";
+                    Object.DestroyImmediate(pile.GetComponent<Collider>());
+                    pile.SetParent(root.transform, false);
+                }
+
+                pile.localScale = new Vector3(SheetSize.x, 0.002f, SheetSize.y);
+                pile.localPosition = new Vector3(0f, pileBase, 0f);
+                pile.GetComponent<MeshRenderer>().sharedMaterial = page;
+
+                PaperSurface topSurface = null;
+                if (isBundle)
+                {
+                    Mesh front = EnsureSheetMesh(Art + "PaperSheetFront.asset", back: false);
+                    Transform top = root.transform.Find("TopPage");
+                    if (top == null)
+                    {
+                        Renderer renderer = SheetChild(root, "TopPage", front, page);
+                        top = renderer.transform;
+                    }
+
+                    top.localPosition = new Vector3(0f, pileBase + 0.002f, 0f);
+                    if (!top.TryGetComponent(out topSurface))
+                    {
+                        topSurface = top.gameObject.AddComponent<PaperSurface>();
+                    }
+
+                    topSurface.EditorSetSides(new[] { top.GetComponent<Renderer>() });
+                }
+
+                ImportedItemPrefab.SetItem(root, reference, display, isBundle ? 0.1f : 0.6f, grip, Vector3.zero, false, null);
+
+                if (!root.TryGetComponent(out AttachedContainer container))
+                {
+                    container = root.AddComponent<AttachedContainer>();
+                }
+
+                SerializedObject settings = new(container);
+                settings.FindProperty("_size").vector2IntValue = new Vector2Int(6, 5);
+                settings.FindProperty("_hideItems").boolValue = true;
+                settings.FindProperty("_attachItems").boolValue = true;
+                settings.FindProperty("_isInteractive").boolValue = false;
+                settings.FindProperty("_hasUi").boolValue = false;
+                settings.FindProperty("_hasCustomInteraction").boolValue = true;
+                settings.FindProperty("_maxSizeClass").intValue = (int)SizeClass.Tiny;
+                settings.FindProperty("_maxWeight").floatValue = 5f;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+
+                if (!root.TryGetComponent(out PaperStack stack))
+                {
+                    stack = root.AddComponent<PaperStack>();
+                }
+
+                stack.EditorSet(isBundle, isBundle ? 0 : 15, isBundle ? null : DB.LoadAssetAtPath<GameObject>(PaperPath), 30, topSurface, pile, pileBase);
+                ImportedItemPrefab.WireExamine(root, "items.paper." + name.ToLowerInvariant(), ExamineFolder + name + ".asset", display, description);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            ImportedItemPrefab.Register(reference, path, name, MapFolder);
         }
 
         private static Renderer SheetChild(GameObject root, string name, Mesh mesh, Material material)

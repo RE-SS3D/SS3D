@@ -38,7 +38,10 @@ namespace SS3D.Systems.Paper
         public bool Forced;
     }
 
-    /// <summary>A stamp's image, by the id a stamp utensil and its edits carry.</summary>
+    /// <summary>
+    /// A stamp's mark, by the id a stamp utensil and its edits carry: its picture (white art, inked in
+    /// <see cref="Ink"/>) or, without one, a box around its word, and the flag stamping sets on the document.
+    /// </summary>
     [Serializable]
     public sealed class PaperStampEntry
     {
@@ -46,10 +49,19 @@ namespace SS3D.Systems.Paper
 
         public string Name;
 
+        [Tooltip("The stamp's word, e.g. APPROVED: drawn in a box when there's no picture.")]
+        public string Label;
+
+        [Tooltip("The mark: white art on transparent, tinted with the ink.")]
         public Texture2D Image;
 
+        public Color32 Ink = new(141, 49, 49, 255);
+
+        [Tooltip("Flag stamping sets on the document (who stamped it is kept with it). Empty = none.")]
+        public string Flag;
+
         [Tooltip("The stamp's size on the page, in page units (a page is 1000 wide).")]
-        public Vector2 Size = new(260, 160);
+        public Vector2 Size = new(240, 240);
     }
 
     /// <summary>

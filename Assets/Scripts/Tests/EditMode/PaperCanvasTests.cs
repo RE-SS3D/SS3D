@@ -13,7 +13,9 @@ namespace SS3D.Tests.EditMode
     /// Paper (Documents/plans/paper.plan.md): the canvas wire format round-trips and refuses bad bytes; the server's
     /// edit rules take ink, sizes and font from the utensil and writer, refuse what the utensil can't do and anything
     /// over a cap; the rate limiter holds a connection to its allowance; handwriting follows the odds and role
-    /// rules; the pens' ink is their Palette05 cell; the paper prefab is wired.
+    /// rules; the pens' ink is their Palette05 cell; the paper prefab is wired; a save covering both sides packs
+    /// and unpacks whole; every stamp has its mark and the right flags; the paper's shapes, the bundle and the bin
+    /// are wired.
     /// </summary>
     public class PaperCanvasTests
     {
@@ -190,9 +192,93 @@ namespace SS3D.Tests.EditMode
                 "the page has the sheet's shape");
             Assert.IsNotNull(paper.GetComponent<SS3D.Systems.Paper.Paper>());
             Assert.IsNotNull(paper.GetComponent<PaperSurface>());
-            Assert.IsNotNull(paper.transform.Find("PageFront")?.GetComponent<Renderer>());
-            Assert.IsNotNull(paper.transform.Find("PageBack")?.GetComponent<Renderer>());
+            Assert.IsNotNull(paper.transform.Find("Flat/PageFront")?.GetComponent<Renderer>());
+            Assert.IsNotNull(paper.transform.Find("Flat/PageBack")?.GetComponent<Renderer>());
             Assert.AreEqual(SizeClass.Tiny, paper.GetComponent<Item>().SizeClass);
+        }
+
+        [Test]
+        public void PackCommit_CarriesEverySideWhole_AndRefusesBadBytes()
+        {
+            IReadOnlyList<CanvasOp>[] drafts =
+            {
+                new List<CanvasOp> { CanvasOp.TextBox(80, 80, 840, 400, "Front", 0, Black, 40) },
+                new List<CanvasOp> { CanvasOp.StampAt(2, 500, 600, 10), CanvasOp.StraightLine(10, 10, 200, 200, Black, 4) },
+            };
+            byte[] packed = CanvasSerializer.PackCommit(drafts);
+            List<KeyValuePair<int, byte[]>> sides = new();
+            Assert.IsTrue(CanvasSerializer.TryUnpackCommit(packed, sides));
+            Assert.AreEqual(2, sides.Count);
+            List<CanvasOp> ops = new();
+            Assert.IsTrue(CanvasSerializer.TryUnpack(sides[1].Value, ops));
+            Assert.AreEqual(1, sides[1].Key);
+            Assert.AreEqual(CanvasOpKind.Stamp, ops[0].Kind);
+
+            // An empty side is left out; a side named twice, a truncated blob or trailing bytes are refused.
+            Assert.IsTrue(CanvasSerializer.TryUnpackCommit(CanvasSerializer.PackCommit(new IReadOnlyList<CanvasOp>[] { new List<CanvasOp>(), drafts[1] }), sides));
+            Assert.AreEqual(1, sides.Count);
+            Assert.AreEqual(1, sides[0].Key);
+            byte[] twice = CanvasSerializer.PackCommit(drafts);
+            twice[1 + 3 + System.BitConverter.ToUInt16(twice, 2)] = 0;
+            Assert.IsFalse(CanvasSerializer.TryUnpackCommit(twice, sides), "a side named twice");
+            Assert.IsFalse(CanvasSerializer.TryUnpackCommit(packed.Take(packed.Length - 1).ToArray(), sides), "truncated");
+            Assert.IsFalse(CanvasSerializer.TryUnpackCommit(packed.Append((byte)7).ToArray(), sides), "trailing bytes");
+            Assert.IsFalse(CanvasSerializer.TryUnpackCommit(null, sides));
+        }
+
+        [Test]
+        public void Stamps_OnlyStamp_HaveTheirMark_AndApprovedAndDeniedSetTheirFlags()
+        {
+            PaperSettings settings = AssetDatabase.LoadAssetAtPath<PaperSettings>(PaperPrefabSetup.SettingsPath);
+            string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Content/WorldObjects/Items/Functional/Generic/Stamps" });
+            Assert.AreEqual(15, guids.Length, "one prefab per SS3D-Art stamp");
+            HashSet<byte> ids = new();
+            foreach (string guid in guids)
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+                UtensilSpec spec = prefab.GetComponent<WritingUtensil>().Spec;
+                Assert.AreEqual(WritingModes.Stamp, spec.Modes, prefab.name + " only stamps");
+                Assert.IsTrue(settings.TryGetStamp(spec.Stamp, out PaperStampEntry entry), prefab.name + " has a stamp entry");
+                Assert.IsNotNull(entry.Image, prefab.name + " has a mark");
+                Assert.IsTrue(ids.Add(spec.Stamp), prefab.name + " has its own stamp id");
+            }
+
+            Assert.AreEqual("approved", Flag("StampAccepted"));
+            Assert.AreEqual("denied", Flag("StampDenied"));
+
+            string Flag(string name)
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Functional/Generic/Stamps/" + name + ".prefab");
+                settings.TryGetStamp(prefab.GetComponent<WritingUtensil>().Spec.Stamp, out PaperStampEntry entry);
+                return entry.Flag;
+            }
+        }
+
+        [Test]
+        public void PaperShapes_BundleAndBin_AreWired()
+        {
+            GameObject paper = AssetDatabase.LoadAssetAtPath<GameObject>(PaperPrefabSetup.PaperPath);
+            Assert.IsNotNull(paper.GetComponent<PaperForm>());
+            Assert.IsTrue(paper.transform.Find("Flat").gameObject.activeSelf, "a new sheet is flat");
+            Assert.IsFalse(paper.transform.Find("Crumpled").gameObject.activeSelf);
+            Assert.IsFalse(paper.transform.Find("Plane").gameObject.activeSelf);
+            Assert.IsNotNull(paper.transform.Find("Crumpled").GetComponent<MeshFilter>().sharedMesh);
+            Assert.IsNotNull(paper.transform.Find("Plane").GetComponent<MeshFilter>().sharedMesh);
+
+            GameObject bundle = AssetDatabase.LoadAssetAtPath<GameObject>(PaperPrefabSetup.BundlePath);
+            GameObject bin = AssetDatabase.LoadAssetAtPath<GameObject>(PaperPrefabSetup.BinPath);
+            foreach (GameObject stack in new[] { bundle, bin })
+            {
+                Assert.IsNotNull(stack.GetComponent<PaperStack>(), stack.name);
+                Assert.IsNotNull(stack.GetComponent<SS3D.Systems.Inventory.Containers.AttachedContainer>(), stack.name);
+                Assert.IsNull(stack.GetComponent<SS3D.Systems.Paper.Paper>(), stack.name + " is not itself a sheet");
+            }
+
+            Assert.IsTrue(bundle.GetComponent<PaperStack>().IsBundle);
+            Assert.IsFalse(bin.GetComponent<PaperStack>().IsBundle);
+            Assert.IsNotNull(bundle.GetComponentInChildren<PaperSurface>(), "a bundle shows its top page");
+            Assert.AreEqual(bundle, new SerializedObject(paper.GetComponent<SS3D.Systems.Paper.Paper>()).FindProperty("_bundlePrefab").objectReferenceValue);
+            Assert.AreEqual(paper, new SerializedObject(bin.GetComponent<PaperStack>()).FindProperty("_sheetPrefab").objectReferenceValue);
         }
     }
 }

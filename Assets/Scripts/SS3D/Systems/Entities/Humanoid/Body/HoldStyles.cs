@@ -54,6 +54,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "Welder", HoldStyle.Soda },
             { "Multitool", HoldStyle.Soda },
             { "Pen", HoldStyle.Soda },
+            { "Stamp", HoldStyle.Soda },
         };
 
         /// <summary>The hold for <paramref name="item"/>; never <see cref="HoldStyle.Auto"/>.</summary>

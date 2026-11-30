@@ -3,13 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Paper;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a pen opens the page window, a Confirm reaches the server and comes back as ink on the page in the
+    // Guards (second scenario): a stamp's save covers both sides at once and sets its flag with the stamper's name;
+    // the shapes swap visuals and throw rules and keep the writing; the bin fills itself and hands out a sheet; two
+    // sheets make a bundle that falls back to a single sheet. Guards: a pen opens the page window, a Confirm reaches the server and comes back as ink on the page in the
     // writer's hand and the pen's colour, a second Confirm straight after is held back by the rate limit, and the
     // offscreen baker draws a written side into a texture · Not cheaper because: the session, the TargetRpcs, the
     // SyncList round trip and the UI Toolkit panel rendering into a texture only run in a live host session
@@ -100,6 +103,81 @@ namespace SS3D.Tests
                 canvas.CloseEditor();
             }
         }
+
+        [UnityTest]
+        public IEnumerator Stamps_SetFlags_ShapesThrow_BundlesAndTheBinHandOutSheets()
+        {
+            Hand hand = Body.GetComponent<HumanInventory>().Hands.SelectedHand;
+            Hand other = Body.GetComponent<HumanInventory>().Hands.PlayerHands.First(h => h != hand);
+            yield return Console.Expect("spawn StampAccepted hand", "spawned in hand");
+            WritingUtensil stamp = hand.ItemInHand.GetComponent<WritingUtensil>();
+            HashSet<SS3D.Systems.Paper.Paper> oldSheets = new(Object.FindObjectsByType<SS3D.Systems.Paper.Paper>(FindObjectsSortMode.None));
+            yield return Console.Expect("spawn Paper", "spawned");
+            SS3D.Systems.Paper.Paper page = Nearest<SS3D.Systems.Paper.Paper>(p => p != null && !oldSheets.Contains(p));
+            NetworkedCanvas canvas = page.Canvas;
+            yield return WaitFor(() => canvas.SideCount == 2, "The paper arrives", timeout: 2f);
+
+            // Stamping both sides in one save: one Confirm, both land, and the stamp's flag records the stamper.
+            canvas.ServerOpenEditor(hand, stamp);
+            yield return Hold(0.3f);
+            canvas.Commit(new IReadOnlyList<CanvasOp>[]
+            {
+                new List<CanvasOp> { CanvasOp.StampAt(0, 500, 300, 0) },
+                new List<CanvasOp> { CanvasOp.StampAt(0, 500, 900, 15) },
+            });
+            yield return WaitFor(() => canvas.GetOps(0).Count == 1 && canvas.GetOps(1).Count == 1, "Both sides are stamped in one save", timeout: 3f);
+            Assert.AreEqual(stamp.Spec.Stamp, canvas.GetOps(0)[0].Stamp, "the stamp's own mark, not the client's");
+            Assert.IsTrue(canvas.TryGetFlag("approved", out string stamper), "Approved sets its flag");
+            Assert.IsFalse(string.IsNullOrEmpty(stamper), "with who stamped it");
+            canvas.CloseEditor();
+
+            // Shapes: crumpled can't be read; flat barely throws, a plane goes further, a ball is normal.
+            PaperForm form = page.GetComponent<PaperForm>();
+            Assert.Less(ThrowFlight.For(form).Range, 0.5f, "a flat sheet barely leaves the hand");
+            form.SetShape(PaperShape.Plane);
+            Assert.Greater(ThrowFlight.For(form).Range, 1f, "a plane glides further");
+            form.SetShape(PaperShape.Crumpled);
+            Assert.AreEqual(1f, ThrowFlight.For(form).Range, "a ball throws like anything light");
+            Assert.IsFalse(page.IsFlat);
+            yield return Hold(0.3f);
+            Assert.IsTrue(page.transform.Find("Crumpled").gameObject.activeSelf);
+            Assert.IsFalse(page.transform.Find("Flat").gameObject.activeSelf);
+            form.SetShape(PaperShape.Flat);
+            Assert.IsTrue(form.Wrinkled, "smoothed out, it stays wrinkled");
+            Assert.AreEqual(1, canvas.GetOps(0).Count, "the writing survives every shape");
+
+            // The bin starts full and hands out a sheet.
+            HashSet<PaperStack> oldStacks = new(Object.FindObjectsByType<PaperStack>(FindObjectsSortMode.None));
+            yield return Console.Expect("spawn PaperBin", "spawned");
+            PaperStack bin = Nearest<PaperStack>(s => s != null && !s.IsBundle && !oldStacks.Contains(s));
+            yield return WaitFor(() => bin.Count == 15, "The bin fills with blank sheets", timeout: 3f);
+            Item handStamp = hand.ItemInHand;
+            hand.Container.RemoveItem(handStamp);
+            handStamp.GetComponent<FishNet.Object.NetworkObject>().Despawn();
+            yield return Hold(0.2f);
+            bin.TakeTop(hand);
+            yield return WaitFor(() => hand.ItemInHand != null, "A sheet comes out of the bin", timeout: 2f);
+            Assert.AreEqual(14, bin.Count);
+            Item sheet = hand.ItemInHand;
+
+            // Two sheets make a bundle; taking the top sheet off leaves the stamped page on its own again.
+            PaperStack.Bundle(hand, sheet, page.GetComponent<Item>(),
+                (GameObject)typeof(SS3D.Systems.Paper.Paper).GetField("_bundlePrefab", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(page));
+            PaperStack bundle = null;
+            yield return WaitFor(() => (bundle = Object.FindObjectsByType<PaperStack>(FindObjectsSortMode.None).FirstOrDefault(s => s.IsBundle)) != null && bundle.Count == 2,
+                "The two sheets become a bundle", timeout: 2f);
+            Assert.AreEqual(sheet.GetComponent<SS3D.Systems.Paper.Paper>(), bundle.Top, "the sheet put on is on top");
+            Assert.IsTrue(other.IsEmpty() || hand.IsEmpty());
+            Hand free = hand.IsEmpty() ? hand : other;
+            bundle.TakeTop(free);
+            yield return WaitFor(() => Object.FindObjectsByType<PaperStack>(FindObjectsSortMode.None).All(s => !s.IsBundle), "One sheet left: the bundle is gone", timeout: 2f);
+            Assert.IsNull(page.GetComponent<Item>().Container, "the stamped page lies where the bundle was");
+            Assert.AreEqual(1, canvas.GetOps(0).Count, "with its stamp");
+        }
+
+        private T Nearest<T>(System.Func<T, bool> where) where T : Component =>
+            Object.FindObjectsByType<T>(FindObjectsSortMode.None).Where(where)
+                .OrderBy(c => Vector3.Distance(c.transform.position, Body.transform.position)).First();
 
         /// <summary>Pixels well away from the paper colour.</summary>
         private static int InkPixels(RenderTexture texture, Color32 paper)
