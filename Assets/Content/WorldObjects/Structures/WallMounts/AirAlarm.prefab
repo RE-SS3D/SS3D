@@ -24,6 +24,7 @@ GameObject:
   - component: {fileID: -8800000000000000005}
   - component: {fileID: 3715665413234286169}
   - component: {fileID: 6086683748230013247}
+  - component: {fileID: 213658512926501675}
   m_Layer: 0
   m_Name: AirAlarm
   m_TagString: Untagged
@@ -284,6 +285,7 @@ MonoBehaviour:
   _emissiveRenderers:
   - {fileID: 6757050621484211566}
   _alarmState: 0
+  _indicator: 0
   _samplePressureKpa: 0
   _sampleOxygenFraction: 0
   _sampleCarbonDioxideFraction: 0
@@ -356,3 +358,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.IdAccess.AuthLogDeviceBehaviour
   _deviceId: AirAlarm
   _logCapacity: 32
+--- !u!114 &213658512926501675
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6961426338783081091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df42e77888b28cf469096b18895faf74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.WallMountStandoff

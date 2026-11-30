@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: -8800000000000000102}
   - component: {fileID: -8800000000000000103}
   - component: {fileID: 1891841370020574710}
+  - component: {fileID: 624402016533957744}
   m_Layer: 0
   m_Name: LightSwitch
   m_TagString: Untagged
@@ -276,3 +277,15 @@ MonoBehaviour:
   _syncMapId: 0
   _syncIntegrityRemaining: -1
   _syncIntegrityStage: 0
+--- !u!114 &624402016533957744
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4866668043303595546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df42e77888b28cf469096b18895faf74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.WallMountStandoff

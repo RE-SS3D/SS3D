@@ -106,6 +106,10 @@ namespace SS3D.Systems.Construction
 
         public WallPanelKind Get(int side) => (WallPanelKind)((_sides >> (side * 8)) & 0xFF);
 
+        /// <summary>Whether the wall at <paramref name="cell"/> is panelled on <paramref name="side"/> (for wall mounts).</summary>
+        public static bool IsPanelledAt(Vector2Int cell, int side) =>
+            Registry.TryGetValue(cell, out WallPanels wall) && wall != null && wall.Get(side) != WallPanelKind.None;
+
         public static string Describe(WallPanelKind kind) => kind switch
         {
             WallPanelKind.Metal => "metal",
@@ -150,6 +154,7 @@ namespace SS3D.Systems.Construction
             Registry[_cell] = this;
             _registered = true;
             RefreshAround();
+            WallMountStandoff.RefreshCell(_cell);
         }
 
         public override void OnStopNetwork()
@@ -161,6 +166,7 @@ namespace SS3D.Systems.Construction
 
             _registered = false;
             RefreshAround();
+            WallMountStandoff.RefreshCell(_cell);
             base.OnStopNetwork();
         }
 
@@ -171,7 +177,13 @@ namespace SS3D.Systems.Construction
             Rebuild();
         }
 
-        private void SyncSides(uint previous, uint next, bool asServer) => RefreshAround();
+        private void SyncSides(uint previous, uint next, bool asServer)
+        {
+            RefreshAround();
+
+            // Mounts stand out over panelling on the server too, so their colliders and reach match what's drawn.
+            WallMountStandoff.RefreshCell(_cell);
+        }
 
         /// <summary>Re-fits this wall and the eight around it: a panel here reaches into a neighbour's inside corner.</summary>
         private void RefreshAround()

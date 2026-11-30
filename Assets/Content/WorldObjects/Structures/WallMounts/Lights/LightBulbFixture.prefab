@@ -289,6 +289,7 @@ GameObject:
   - component: {fileID: 8631734191229128242}
   - component: {fileID: 4052329665709650615}
   - component: {fileID: 3808382105066218033}
+  - component: {fileID: 2663376872868861740}
   m_Layer: 0
   m_Name: LightBulbFixture
   m_TagString: Untagged
@@ -517,6 +518,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.ClassicWallHeight
   _mode: 1
+--- !u!114 &2663376872868861740
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4866668043303595546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df42e77888b28cf469096b18895faf74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.WallMountStandoff
 --- !u!1 &6499595157872319857
 GameObject:
   m_ObjectHideFlags: 0
