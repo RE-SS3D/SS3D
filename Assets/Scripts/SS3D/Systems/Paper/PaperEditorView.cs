@@ -30,7 +30,6 @@ namespace SS3D.Systems.Paper
         private const float Margin = 80f;
         private const float MinPointSpacing = 4f;
         private const float FlipSeconds = 0.36f;
-        private const float GripSize = 18f;
 
         private static readonly Color Backdrop = new(0f, 0f, 0f, 0.62f);
         private static readonly Color Panel = new(18 / 255f, 18 / 255f, 18 / 255f, 0.92f);
@@ -53,8 +52,7 @@ namespace SS3D.Systems.Paper
         private VisualElement _committedPage;
         private VisualElement _draftPage;
         private VisualElement _input;
-        private VisualElement _textZone;
-        private TextField _textField;
+        private PaperTextZone _textZone;
         private Label _status;
         private Label _sideLabel;
         private Label _hint;
@@ -67,7 +65,6 @@ namespace SS3D.Systems.Paper
         private float _scale = 1f;
         private int _side;
         private Tool _tool;
-        private RectInt _textBox;
         private readonly List<ushort> _stroke = new();
         private Vector2 _lineStart;
         private bool _pointerDown;
@@ -75,17 +72,6 @@ namespace SS3D.Systems.Paper
         private short _stampRotation;
         private VisualElement _livePreview;
         private bool _flipping;
-
-        private enum BoxDrag
-        {
-            None,
-            Move,
-            Resize,
-        }
-
-        private BoxDrag _boxDrag;
-        private Vector2 _boxDragOrigin;
-        private RectInt _boxDragStartRect;
 
         public PaperEditorView(NetworkedCanvas canvas, CanvasEditorContext context)
         {
@@ -120,21 +106,21 @@ namespace SS3D.Systems.Paper
                     }
                 }
 
-                return _textField != null && !string.IsNullOrWhiteSpace(_textField.value);
+                return _textZone != null && !string.IsNullOrWhiteSpace(_textZone.Field.value);
             }
         }
 
         public void Attach(VisualElement layerRoot)
         {
             _root = new VisualElement { name = "paper-editor" };
-            Fill(_root);
+            PaperUiStyle.Fill(_root);
             _root.style.backgroundColor = Backdrop;
             _root.style.flexDirection = FlexDirection.Row;
             _root.style.justifyContent = Justify.Center;
             _root.style.alignItems = Align.Center;
             _root.pickingMode = PickingMode.Position;
 
-            float available = Mathf.Max(320f, ((Screen.height * 0.80f) / Mathf.Max(1f, ScreenScale(layerRoot))) - 76f);
+            float available = Mathf.Max(320f, ((Screen.height * 0.80f) / Mathf.Max(1f, PaperUiStyle.ScreenScale(layerRoot))) - 76f);
             _scale = available / _canvas.PageHeight;
 
             _root.Add(BuildSheet());
@@ -212,7 +198,7 @@ namespace SS3D.Systems.Paper
 
             VisualElement panel = new() { name = "paper-editor-sheet-panel" };
             panel.style.backgroundColor = Panel;
-            Radius(panel, 9.55f);
+            PaperUiStyle.Radius(panel, 9.55f);
             panel.style.paddingTop = 18;
             panel.style.paddingBottom = 18;
             panel.style.paddingLeft = 18;
@@ -244,7 +230,7 @@ namespace SS3D.Systems.Paper
             _pageStack.Add(_pageHost);
 
             _input = new VisualElement { name = "paper-editor-input" };
-            Fill(_input);
+            PaperUiStyle.Fill(_input);
             _input.RegisterCallback<PointerDownEvent>(OnPointerDown);
             _input.RegisterCallback<PointerMoveEvent>(OnPointerMove);
             _input.RegisterCallback<PointerUpEvent>(OnPointerUp);
@@ -262,7 +248,7 @@ namespace SS3D.Systems.Paper
             bar.style.paddingBottom = 14;
             bar.style.width = 200;
             bar.style.backgroundColor = Panel;
-            Radius(bar, 9.55f);
+            PaperUiStyle.Radius(bar, 9.55f);
 
             VisualElement header = new();
             header.style.flexDirection = FlexDirection.Row;
@@ -280,7 +266,7 @@ namespace SS3D.Systems.Paper
             _sideLabel.style.paddingLeft = 6;
             _sideLabel.style.paddingRight = 6;
             _sideLabel.style.backgroundColor = ButtonIdle;
-            Radius(_sideLabel, 4f);
+            PaperUiStyle.Radius(_sideLabel, 4f);
             header.Add(_sideLabel);
             bar.Add(header);
 
@@ -347,14 +333,14 @@ namespace SS3D.Systems.Paper
             row.style.paddingTop = 6;
             row.style.paddingBottom = 6;
             row.style.backgroundColor = new Color(0.957f, 0.945f, 0.91f);
-            Radius(row, 6f);
+            PaperUiStyle.Radius(row, 6f);
 
             VisualElement swatch = new();
             swatch.style.width = 14;
             swatch.style.height = 14;
             swatch.style.marginRight = 8;
             swatch.style.backgroundColor = (Color)_context.Utensil.Ink;
-            Radius(swatch, 7f);
+            PaperUiStyle.Radius(swatch, 7f);
             row.Add(swatch);
 
             bool writes = (_context.Utensil.Modes & WritingModes.Text) != 0;
@@ -403,8 +389,8 @@ namespace SS3D.Systems.Paper
             button.style.color = color;
             button.style.unityTextAlign = TextAnchor.MiddleLeft;
             button.style.paddingLeft = 12;
-            Border(button, Color.clear, 0f);
-            Radius(button, 6f);
+            PaperUiStyle.Border(button, Color.clear, 0f);
+            PaperUiStyle.Radius(button, 6f);
             bar.Add(button);
             return button;
         }
@@ -551,7 +537,7 @@ namespace SS3D.Systems.Paper
                 _input.BringToFront();
             }
 
-            _textZone?.BringToFront();
+            _textZone?.Root.BringToFront();
         }
 
         // ---------------------------------------------------------------- the text box
@@ -559,195 +545,38 @@ namespace SS3D.Systems.Paper
         private void OpenTextBox(RectInt box)
         {
             CommitTextField();
-            _textBox = ClampBox(box);
-            if (_textZone == null)
-            {
-                BuildTextZone();
-            }
-
-            PlaceTextZone();
-            _textField.SetValueWithoutNotify(string.Empty);
-            _pageHost.Add(_textZone);
-            _textZone.BringToFront();
-            _textField.schedule.Execute(() => _textField?.Focus());
-        }
-
-        /// <summary>The writing area: a dashed outline in the ink, a tab on its left to move it, a corner to resize it, and the field itself.</summary>
-        private void BuildTextZone()
-        {
-            _textZone = new DashedBox((Color)_context.Utensil.Ink) { name = "paper-editor-text-zone" };
-            _textZone.style.position = Position.Absolute;
-
-            _textField = new TextField { multiline = true, name = "paper-editor-text" };
-            _textField.maxLength = CanvasLimits.MaxCharsPerSide;
-            _textField.selectAllOnFocus = false;
-            _textField.selectAllOnMouseUp = false;
-            Fill(_textField);
-            // Zero every inset the field, its input and its text element bring, so typed text sits exactly where
-            // the confirmed label will draw it: same box, same font, same size, top-left aligned.
-            NoInsets(_textField);
-            VisualElement input = _textField.Q(TextField.textInputUssName);
-            if (input != null)
-            {
-                NoInsets(input);
-                input.style.backgroundColor = Color.clear;
-                Border(input, Color.clear, 0f);
-                foreach (TextElement text in input.Query<TextElement>().ToList())
-                {
-                    NoInsets(text);
-                }
-            }
-
-            _textField.style.unityFontDefinition = PaperFonts.Get(_context.Handwriting);
-            _textField.style.color = (Color)_context.Utensil.Ink;
-            _textField.style.fontSize = _context.Utensil.TextSize * _scale;
-            _textField.style.whiteSpace = WhiteSpace.Normal;
-            _textField.style.unityTextAlign = TextAnchor.UpperLeft;
-            _textField.RegisterCallback<FocusInEvent>(_ => _textScope.Enter());
-            _textField.RegisterCallback<FocusOutEvent>(_ => _textScope.Exit());
-            _textZone.Add(_textField);
-
-            VisualElement move = Grip("paper-editor-move");
-            move.style.left = -GripSize - 4;
-            move.style.top = 0;
-            move.style.height = GripSize * 2;
-            move.style.justifyContent = Justify.Center;
-            move.style.alignItems = Align.Center;
-            for (int i = 0; i < 3; i++)
-            {
-                VisualElement bar = new() { pickingMode = PickingMode.Ignore };
-                bar.style.width = GripSize - 8;
-                bar.style.height = 2;
-                bar.style.marginTop = 2;
-                bar.style.marginBottom = 2;
-                bar.style.backgroundColor = Color.white;
-                move.Add(bar);
-            }
-
-            _textZone.Add(move);
-            WireBoxDrag(move, BoxDrag.Move);
-
-            VisualElement resize = Grip("paper-editor-resize");
-            VisualElement corner = new() { pickingMode = PickingMode.Ignore };
-            Fill(corner);
-            corner.generateVisualContent += DrawResizeCorner;
-            resize.Add(corner);
-            resize.style.right = -GripSize * 0.5f;
-            resize.style.bottom = -GripSize * 0.5f;
-            _textZone.Add(resize);
-            WireBoxDrag(resize, BoxDrag.Resize);
-        }
-
-        private VisualElement Grip(string name)
-        {
-            VisualElement grip = new() { name = name };
-            grip.style.position = Position.Absolute;
-            grip.style.width = GripSize;
-            grip.style.height = GripSize;
-            grip.style.backgroundColor = (Color)_context.Utensil.Ink;
-            Radius(grip, 4f);
-            return grip;
-        }
-
-        /// <summary>A small white wedge in the resize grip's bottom-right corner.</summary>
-        private static void DrawResizeCorner(MeshGenerationContext context)
-        {
-            Rect rect = context.visualElement.contentRect;
-            Painter2D painter = context.painter2D;
-            painter.fillColor = Color.white;
-            painter.BeginPath();
-            painter.MoveTo(new Vector2(rect.xMax - 4f, rect.yMin + 5f));
-            painter.LineTo(new Vector2(rect.xMax - 4f, rect.yMax - 4f));
-            painter.LineTo(new Vector2(rect.xMin + 5f, rect.yMax - 4f));
-            painter.ClosePath();
-            painter.Fill();
-        }
-
-        private void WireBoxDrag(VisualElement grip, BoxDrag kind)
-        {
-            grip.RegisterCallback<PointerDownEvent>(evt =>
-            {
-                if (evt.button != 0)
-                {
-                    return;
-                }
-
-                _boxDrag = kind;
-                _boxDragOrigin = evt.position;
-                _boxDragStartRect = _textBox;
-                grip.CapturePointer(evt.pointerId);
-                evt.StopPropagation();
-            });
-            grip.RegisterCallback<PointerMoveEvent>(evt =>
-            {
-                if (_boxDrag != kind || !grip.HasPointerCapture(evt.pointerId))
-                {
-                    return;
-                }
-
-                Vector2 delta = ((Vector2)evt.position - _boxDragOrigin) / _scale;
-                RectInt start = _boxDragStartRect;
-                _textBox = kind == BoxDrag.Move
-                    ? ClampBox(new RectInt(start.x + (int)delta.x, start.y + (int)delta.y, start.width, start.height))
-                    : ClampBox(new RectInt(start.x, start.y, start.width + (int)delta.x, start.height + (int)delta.y));
-                PlaceTextZone();
-                evt.StopPropagation();
-            });
-            grip.RegisterCallback<PointerUpEvent>(evt =>
-            {
-                if (grip.HasPointerCapture(evt.pointerId))
-                {
-                    grip.ReleasePointer(evt.pointerId);
-                }
-
-                _boxDrag = BoxDrag.None;
-                _textField?.Focus();
-                evt.StopPropagation();
-            });
-        }
-
-        private RectInt ClampBox(RectInt box)
-        {
-            int width = Mathf.Clamp(box.width, CanvasLimits.MinBoxSide, _canvas.PageWidth);
-            int height = Mathf.Clamp(box.height, CanvasLimits.MinBoxSide, _canvas.PageHeight);
-            int x = Mathf.Clamp(box.x, 0, _canvas.PageWidth - width);
-            int y = Mathf.Clamp(box.y, 0, _canvas.PageHeight - height);
-            return new RectInt(x, y, width, height);
-        }
-
-        private void PlaceTextZone()
-        {
-            _textZone.style.left = _textBox.x * _scale;
-            _textZone.style.top = _textBox.y * _scale;
-            _textZone.style.width = _textBox.width * _scale;
-            _textZone.style.height = _textBox.height * _scale;
-            _textZone.MarkDirtyRepaint();
+            _textZone ??= new PaperTextZone(_canvas, _context, () => _scale, _textScope);
+            _textZone.Open(box);
+            _pageHost.Add(_textZone.Root);
+            _textZone.Root.BringToFront();
+            _textZone.Field.schedule.Execute(() => _textZone?.Field.Focus());
         }
 
         /// <summary>Turns what's typed in the open box into a draft text edit.</summary>
         private void CommitTextField()
         {
-            if (_textField == null || _textZone == null || _textZone.parent == null)
+            if (_textZone == null || !_textZone.IsOpen)
             {
                 return;
             }
 
-            string text = CanvasEditRules.CleanText(_textField.value);
+            RectInt box = _textZone.Box;
+            string text = CanvasEditRules.CleanText(_textZone.Field.value);
             if (!string.IsNullOrWhiteSpace(text))
             {
                 _drafts[_side].Add(CanvasOp.TextBox(
-                    (ushort)_textBox.x,
-                    (ushort)_textBox.y,
-                    (ushort)_textBox.width,
-                    (ushort)_textBox.height,
+                    (ushort)box.x,
+                    (ushort)box.y,
+                    (ushort)box.width,
+                    (ushort)box.height,
                     text,
                     _context.Handwriting,
                     _context.Utensil.Ink,
                     _context.Utensil.TextSize));
             }
 
-            _textField.SetValueWithoutNotify(string.Empty);
-            _textZone.RemoveFromHierarchy();
+            _textZone.Field.SetValueWithoutNotify(string.Empty);
+            _textZone.Root.RemoveFromHierarchy();
             _textScope.Exit();
             RebuildDraft();
         }
@@ -756,9 +585,9 @@ namespace SS3D.Systems.Paper
 
         private void Undo()
         {
-            if (_textField != null && _textZone?.parent != null && !string.IsNullOrEmpty(_textField.value))
+            if (_textZone != null && _textZone.IsOpen && !string.IsNullOrEmpty(_textZone.Field.value))
             {
-                _textField.value = string.Empty;
+                _textZone.Field.value = string.Empty;
                 return;
             }
 
@@ -958,7 +787,7 @@ namespace SS3D.Systems.Paper
         private void ShowBoxPreview(Vector2 from, Vector2 to)
         {
             ClearLivePreview();
-            DashedBox preview = new((Color)_context.Utensil.Ink) { pickingMode = PickingMode.Ignore };
+            PaperDashedBox preview = new((Color)_context.Utensil.Ink) { pickingMode = PickingMode.Ignore };
             preview.style.position = Position.Absolute;
             preview.style.left = Mathf.Min(from.x, to.x) * _scale;
             preview.style.top = Mathf.Min(from.y, to.y) * _scale;
@@ -974,103 +803,5 @@ namespace SS3D.Systems.Paper
             _livePreview = null;
         }
 
-        // ---------------------------------------------------------------- helpers
-
-        private static void Fill(VisualElement element)
-        {
-            element.style.position = Position.Absolute;
-            element.style.left = 0;
-            element.style.top = 0;
-            element.style.right = 0;
-            element.style.bottom = 0;
-        }
-
-        private static void NoInsets(VisualElement element)
-        {
-            element.style.marginLeft = 0;
-            element.style.marginRight = 0;
-            element.style.marginTop = 0;
-            element.style.marginBottom = 0;
-            element.style.paddingLeft = 0;
-            element.style.paddingRight = 0;
-            element.style.paddingTop = 0;
-            element.style.paddingBottom = 0;
-        }
-
-        private static void Border(VisualElement element, Color color, float width)
-        {
-            element.style.borderLeftWidth = width;
-            element.style.borderRightWidth = width;
-            element.style.borderTopWidth = width;
-            element.style.borderBottomWidth = width;
-            element.style.borderLeftColor = color;
-            element.style.borderRightColor = color;
-            element.style.borderTopColor = color;
-            element.style.borderBottomColor = color;
-        }
-
-        private static void Radius(VisualElement element, float radius)
-        {
-            element.style.borderTopLeftRadius = radius;
-            element.style.borderTopRightRadius = radius;
-            element.style.borderBottomLeftRadius = radius;
-            element.style.borderBottomRightRadius = radius;
-        }
-
-        private static float ScreenScale(VisualElement layerRoot)
-        {
-            float panelHeight = layerRoot.panel?.visualTree?.layout.height ?? 0f;
-            return panelHeight > 1f ? Screen.height / panelHeight : 1f;
-        }
-
-        /// <summary>A rectangle outlined in dashes (USS has no dotted border), tinted with the ink.</summary>
-        private sealed class DashedBox : VisualElement
-        {
-            private const float Dash = 9f;
-            private const float Gap = 6f;
-
-            private readonly Color _color;
-
-            public DashedBox(Color ink)
-            {
-                _color = new Color(ink.r, ink.g, ink.b, 0.85f);
-                generateVisualContent += Draw;
-            }
-
-            private void Draw(MeshGenerationContext context)
-            {
-                Rect rect = contentRect;
-                if (rect.width < 2f || rect.height < 2f)
-                {
-                    return;
-                }
-
-                Painter2D painter = context.painter2D;
-                painter.lineWidth = 2f;
-                painter.strokeColor = _color;
-                painter.lineCap = LineCap.Butt;
-                Vector2 a = new(rect.xMin, rect.yMin);
-                Vector2 b = new(rect.xMax, rect.yMin);
-                Vector2 c = new(rect.xMax, rect.yMax);
-                Vector2 d = new(rect.xMin, rect.yMax);
-                DashedLine(painter, a, b);
-                DashedLine(painter, b, c);
-                DashedLine(painter, c, d);
-                DashedLine(painter, d, a);
-            }
-
-            private static void DashedLine(Painter2D painter, Vector2 from, Vector2 to)
-            {
-                float length = Vector2.Distance(from, to);
-                Vector2 direction = (to - from) / Mathf.Max(0.001f, length);
-                for (float at = 0f; at < length; at += Dash + Gap)
-                {
-                    painter.BeginPath();
-                    painter.MoveTo(from + (direction * at));
-                    painter.LineTo(from + (direction * Mathf.Min(length, at + Dash)));
-                    painter.Stroke();
-                }
-            }
-        }
     }
 }
