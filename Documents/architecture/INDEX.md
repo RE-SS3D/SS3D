@@ -22,7 +22,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | armor | [armor](../design/armor.md) | [combat plan](../plans/combat_implementation_plan.md) Phase 5 — in-progress; [EVA gear plan](../plans/eva-gear.plan.md) — in-progress | [combat](systems/combat.md) — partial |
 | atmospherics | [atmospherics](../design/atmospherics.md) | [atmos-ecs-foundation](../archive/architecture/2026-07_atmos-ecs-foundation.md) — shipped; [atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) — shipped; [atmos-edge-flow](2026-11_atmos-edge-flow.md) — in-progress; [metastation-scale-perf](../archive/architecture/2026-07_metastation-scale-perf.md) — shipped | [atmospherics](systems/atmospherics.md) — partial |
 | audio | [audio](../design/audio.md) | [audio-foundation](2026-07_audio-foundation.md) — in-progress; [ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md) — shipped | [audio](systems/audio.md) — partial |
-| cargo | [cargo](../design/cargo.md) | none yet | none yet |
+| cargo | [cargo](../design/cargo.md) | [cargo-first-pass](2026-11_cargo-first-pass.md) — in-progress | [cargo](systems/cargo.md) — partial |
 | chemistry | [chemistry](../design/chemistry.md) | [substances-foundation](../archive/architecture/2026-07_substances-foundation.md) — shipped | [substances](systems/substances.md) — partial |
 | combat | [combat](../design/combat.md) | [combat plan](../plans/combat_implementation_plan.md) — in-progress; [player-body-animation](../archive/architecture/2026-07_player-body-animation.md), [animation-polish](../archive/architecture/2026-07_animation-polish.md) — shipped; [humanoid-animation-pass](2026-11_humanoid-animation-pass.md) — in-progress | [combat](systems/combat.md) — partial |
 | comms | [comms](../design/comms.md) | [comms-non-diegetic-feed](../archive/architecture/2026-07_comms-non-diegetic-feed.md) — shipped; [OOC column plan](../plans/ooc-column.plan.md) — planned | [chat-audio-screens](systems/chat-audio-screens.md) — partial |
@@ -79,6 +79,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [core-subsystems](systems/core-subsystems.md) | partial | `SubSystems.Get<T>()`, bootstrap, world-readiness graph |
 | [crafting](systems/crafting.md) | stub | Nothing live; awaits redesign |
 | [data-codegen](systems/data-codegen.md) | partial | Asset databases, generated refs, Addressables |
+| [cargo](systems/cargo.md) | partial | Supply ordering console, station budget ledger, approval gating, supply crates, cargo pad |
 | [disposal](systems/disposal.md) | partial | Item disposal network |
 | [electricity](systems/electricity.md) | partial | kWh grid, APCs, SMES, solar |
 | [entities](systems/entities.md) | partial | Humanoids, minds, spawning, body animation; [Entity prefab recipes](systems/entities-prefab-recipes.md) |
@@ -138,6 +139,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-07_urp-lighting-look-polish](2026-07_urp-lighting-look-polish.md) | in-progress |
 | [2026-10_game-versioning](2026-10_game-versioning.md) | shipped (reference) |
 | [2026-10_player-settings](2026-10_player-settings.md) | in-progress |
+| [2026-11_cargo-first-pass](2026-11_cargo-first-pass.md) | in-progress |
 | [2026-11_sandbox-server](2026-11_sandbox-server.md) | in-progress |
 | [2026-11_atmos-edge-flow](2026-11_atmos-edge-flow.md) | in-progress |
 | [2026-11_humanoid-animation-pass](2026-11_humanoid-animation-pass.md) | shipped |

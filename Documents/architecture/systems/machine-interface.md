@@ -72,12 +72,13 @@ Dev harness: `MachineInterfaceDevHarness.cs`; editor previews via `SS3D → Mach
 
 - EditMode: `MachineInterfaceSnapshotTests`, `OperativeUplinkTests` (rules, serializer, mapper, content), `GasPanelSnapshotTests`, `MachineInterfaceAccessReaderTests`, `AirAlarmInterfaceInteractionTests`.
 - EditMode: `HealthScanSnapshotTests` (builder, thresholds, arrest flat line, round trip).
+- EditMode: `CargoConsoleTests` (serializer, mapper); PlayMode `CargoScenarios` ([cargo](cargo.md)).
 - PlayMode: `AtmosDeviceScenarios` opens the filter, mixer and meter panels through their snapshot RPCs.
 
 ## Depends on / Used by
 
 - **Depends on:** [health](health.md) (scanner reads `Snapshot`, `DebugDetail`, organ function), [electricity](electricity.md), [area](area.md), [atmospherics](atmospherics.md), [id-access](id-access.md), [interactions-framework](interactions-framework.md), [selection](selection.md), [inventory](inventory.md), [screen-effects](screen-effects.md) (diegetic backdrop blur)
-- **Used by:** `ApcController`, `SmesController`, `VendingMachineController`, `IdConsoleController` (debug ID console, [id-access](id-access.md)), `AirAlarmInterfaceController`, `ScrubberInterfaceController`, `VentInterfaceController`, `PumpInterfaceController`, `FilterInterfaceController`, `MixerInterfaceController`, `MeterInterfaceController`, `OperativeUplinkController`, `HealthScannerInterfaceController`; Main HUD observes open/close for suppress
+- **Used by:** `ApcController`, `SmesController`, `VendingMachineController`, `IdConsoleController` (debug ID console, [id-access](id-access.md)), `AirAlarmInterfaceController`, `ScrubberInterfaceController`, `VentInterfaceController`, `PumpInterfaceController`, `FilterInterfaceController`, `MixerInterfaceController`, `MeterInterfaceController`, `OperativeUplinkController`, `CargoConsoleController` ([cargo](cargo.md)), `HealthScannerInterfaceController`; Main HUD observes open/close for suppress
 
 ## Related docs
 

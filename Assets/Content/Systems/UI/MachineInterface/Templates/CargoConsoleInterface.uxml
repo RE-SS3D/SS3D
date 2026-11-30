@@ -1,0 +1,114 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/CargoConsoleInterface.uss" />
+
+    <ss3d:DiegeticDeviceShell name="device-shell"
+        class="cargo-interface"
+        model-label="NT-SUP · supply requisitions"
+        power-ok="true"
+        style="align-self: center; margin-top: 24px;">
+
+        <ui:Label name="power-notice" class="cargo__power-notice font-arcade" text="NO POWER · ORDERING DISABLED" />
+
+        <ui:VisualElement name="refusal-banner" class="cargo__banner cargo__banner--danger">
+            <ui:Label class="cargo__banner-kicker font-arcade" text="REFUSED" />
+            <ui:Label name="banner-text" class="cargo__banner-text font-body" text="" />
+            <ui:Button name="banner-dismiss" class="cargo__banner-dismiss font-body" text="Dismiss" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="notice-banner" class="cargo__banner cargo__banner--info">
+            <ui:Label class="cargo__banner-kicker font-arcade" text="NOTICE" />
+            <ui:Label name="banner-text" class="cargo__banner-text font-body" text="" />
+            <ui:Button name="banner-dismiss" class="cargo__banner-dismiss font-body" text="Dismiss" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="body" class="cargo__body">
+            <ui:VisualElement class="cargo__header">
+                <ui:VisualElement class="cargo__header-text">
+                    <ui:Label class="cargo__title font-titling" text="SUPPLY ORDERING" />
+                    <ui:Label name="location" class="cargo__location font-body" text="Supply Ordering Console" />
+                </ui:VisualElement>
+                <ui:VisualElement class="cargo__balance">
+                    <ui:Label class="cargo__kicker font-arcade" text="STATION BUDGET" />
+                    <ui:VisualElement class="cargo__balance-value">
+                        <ui:Label name="balance" class="cargo__balance-number font-display" text="0" />
+                        <ui:Label class="cargo__balance-unit font-titling" text="CR" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:Label name="approval-rule" class="cargo__rule font-terminal" text="" />
+
+            <ui:VisualElement class="cargo__tabstrip">
+                <ui:Button name="tab-catalog" class="cargo__tab cargo__tab--active">
+                    <ui:Label class="cargo__tab-label font-titling" text="CATALOG" />
+                    <ui:Label name="catalog-count" class="cargo__tab-count font-terminal" text="0" />
+                </ui:Button>
+                <ui:Button name="tab-orders" class="cargo__tab">
+                    <ui:Label class="cargo__tab-label font-titling" text="ORDERS" />
+                    <ui:Label name="orders-count" class="cargo__tab-count font-terminal" text="0" />
+                </ui:Button>
+                <ui:Button name="tab-ledger" class="cargo__tab">
+                    <ui:Label class="cargo__tab-label font-titling" text="LEDGER" />
+                    <ui:Label name="ledger-count" class="cargo__tab-count font-terminal" text="0" />
+                </ui:Button>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="cargo__panel">
+                <ui:VisualElement name="page-catalog" class="cargo__page">
+                    <ui:VisualElement name="category-tabs" class="cargo__categories" />
+                    <ui:VisualElement class="cargo__panel-header">
+                        <ui:Label name="catalog-readout" class="cargo__panel-title font-titling" text="" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="pack-scroll" class="cargo__scroll" mode="Vertical">
+                        <ui:VisualElement name="pack-rows" />
+                    </ui:ScrollView>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="page-orders" class="cargo__page">
+                    <ui:VisualElement class="cargo__panel-header">
+                        <ui:Label class="cargo__panel-title font-titling" text="ORDERS" />
+                        <ui:Label name="orders-readout" class="cargo__panel-readout font-terminal" text="" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="cargo__row cargo__row--head">
+                        <ui:Label class="cargo__col-id cargo__colhead font-arcade" text="ID" />
+                        <ui:Label class="cargo__col-pack cargo__colhead font-arcade" text="PACK" />
+                        <ui:Label class="cargo__col-by cargo__colhead font-arcade" text="ORDERED BY" />
+                        <ui:Label class="cargo__col-state cargo__colhead font-arcade" text="STATE" />
+                        <ui:Label class="cargo__col-decided cargo__colhead font-arcade" text="DECIDED BY" />
+                        <ui:Label class="cargo__col-actions cargo__colhead font-arcade" text="" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="order-scroll" class="cargo__scroll" mode="Vertical">
+                        <ui:VisualElement name="order-rows" />
+                    </ui:ScrollView>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="page-ledger" class="cargo__page">
+                    <ui:VisualElement class="cargo__panel-header">
+                        <ui:Label class="cargo__panel-title font-titling" text="STATION LEDGER" />
+                        <ui:Label name="ledger-readout" class="cargo__panel-readout font-terminal" text="" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="cargo__row cargo__row--head">
+                        <ui:Label class="cargo__col-n cargo__colhead font-arcade" text="#" />
+                        <ui:Label class="cargo__col-time cargo__colhead font-arcade" text="TIME" />
+                        <ui:Label class="cargo__col-text cargo__colhead font-arcade" text="ENTRY" />
+                        <ui:Label class="cargo__col-delta cargo__colhead font-arcade" text="CHANGE" />
+                        <ui:Label class="cargo__col-after cargo__colhead font-arcade" text="BALANCE" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="ledger-scroll" class="cargo__scroll" mode="Vertical">
+                        <ui:VisualElement name="ledger-rows" />
+                    </ui:ScrollView>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ss3d:DeviceFooter name="footer" text="SS3D Supply Ordering Console — Model NT-SUP" />
+        </ui:VisualElement>
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>

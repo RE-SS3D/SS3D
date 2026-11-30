@@ -2632,6 +2632,123 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 305008648925712385
     m_Localized: A tray of blank paper. Take a sheet, or put one back.
+  - m_Id: 304566190530072576
+    m_Localized: Supply crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566190609764352
+    m_Localized: A supply crate. Too heavy to pick up.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566192656584704
+    m_Localized: Supply ordering console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566192656584705
+    m_Localized: The cargo bay's supply console. Order crates from the off-station
+      supplier against the station budget; an order over the approval limit waits
+      for a Head of Staff's ID. An approved crate arrives on the cargo pad after
+      a short delay.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270041493504
+    m_Localized: '<k=warn>Nailed shut</k>: it needs a crowbar.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270125379584
+    m_Localized: '<k=danger>Locked</k>: opens for {0} access.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270125379585
+    m_Localized: <k=good>Open</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270125379586
+    m_Localized: Ordered by {1} (order #{0}).
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304566270125379587
+    m_Localized: It contains {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304642540070735872
+    m_Localized: The lid comes off by hand.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304642540154621952
+    m_Localized: '<k=danger>Locked</k>: opens for {0}''s ID.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304642540154621953
+    m_Localized: '<k=danger>Locked</k>: opens for {0}''s ID or {1} access.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304642540154621954
+    m_Localized: '<k=danger>Locked</k>: any ID opens it.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304642540154621955
+    m_Localized: <k=good>Unlocked</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851270426624
+    m_Localized: '{0}. Too heavy to pick up.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729792
+    m_Localized: A supply crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729793
+    m_Localized: An engineering crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729794
+    m_Localized: An electrical crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729795
+    m_Localized: A freezer crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729796
+    m_Localized: A hydroponics crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729797
+    m_Localized: A medical crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729798
+    m_Localized: An oxygen crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729799
+    m_Localized: A personal crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729800
+    m_Localized: A plasma crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729801
+    m_Localized: A radiation crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729802
+    m_Localized: A science crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729803
+    m_Localized: A security crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729804
+    m_Localized: A weapons crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304651851341729805
+    m_Localized: A wooden crate
     m_Metadata:
       m_Items: []
   references:

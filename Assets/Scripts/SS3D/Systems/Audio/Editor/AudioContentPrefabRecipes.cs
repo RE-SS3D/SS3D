@@ -25,6 +25,7 @@ namespace SS3D.Systems.Audio.Editor
             { "SyndicateMiniBomb", ItemCollisionMaterial.Metal },
             { "SyndicateBomb", ItemCollisionMaterial.Metal },
             { "SyndicateBombBeacon", ItemCollisionMaterial.Plastic },
+            { "SupplyCrate", ItemCollisionMaterial.HeavyMetal },
             { "OperativeUplink", ItemCollisionMaterial.Plastic },
             { "Paper", ItemCollisionMaterial.Plastic },
             { "PenBlack", ItemCollisionMaterial.Plastic },
