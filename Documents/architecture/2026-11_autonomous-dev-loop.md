@@ -41,6 +41,6 @@ The owner was the bottleneck at every step: deciding what to work on, specifying
 
 - Catalog: [Documents/milestones/expected-content.md](../milestones/expected-content.md)
 - Planning skill: [.claude/skills/autoplan/](../../.claude/skills/autoplan/SKILL.md), with its questioner brief and plan template
-- First plan: [drag-and-zero-g.plan.md](../plans/drag-and-zero-g.plan.md)
+- First plans: drag and zero-g (ships with its code on `feature/m13-drag-zero-g`) and the disk pinpointer (its own PR); both were split out of the loop PR so a plan gets a gameplay review and a rule gets a process review
 - Review gate: [.claude/skills/independent-review/](../../.claude/skills/independent-review/SKILL.md), [effort](2026-11_independent-review.md)
 - CI for fork PRs: RE-SS3D/SS3D#1542 (merged)
