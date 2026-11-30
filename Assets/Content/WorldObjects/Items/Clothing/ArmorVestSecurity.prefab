@@ -260,6 +260,7 @@ MonoBehaviour:
   _name: Armor Vest
   _weight: 3
   _sizeClass: 3
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -293,6 +294,7 @@ MonoBehaviour:
   _wornMaterials:
   - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
   _occludedBodyRenderers: []
+  _bodyMeshOverrides: []
 --- !u!114 &173897779263585381
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -399,7 +401,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2912249272260800583}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0.16501679, y: -0.70375055, z: -0.6099826, w: -0.32469356}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0

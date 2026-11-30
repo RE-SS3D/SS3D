@@ -278,6 +278,7 @@ MonoBehaviour:
   _name: 
   _weight: 0.1
   _sizeClass: 0
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -287,6 +288,7 @@ MonoBehaviour:
   AttachmentPoint: {fileID: 7760506997891073340}
   AttachmentPointAlt: {fileID: 7000645782498805431}
   _restRotation: {x: 0, y: 0, z: 0}
+  _restsUpright: 0
   _overrideIconRotation: 0
   _iconRotation: {x: 0, y: 0, z: 0}
   _container: {fileID: 0}
@@ -356,8 +358,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7525193168266007956}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.54167527, y: -0.45451948, z: -0.45451948, w: -0.54167527}
-  m_LocalPosition: {x: 0.12, y: 0, z: 0}
+  m_LocalRotation: {x: 0.7071068, y: -0, z: -0.7071068, w: 0}
+  m_LocalPosition: {x: 0.0009886175, y: 9.313226e-10, z: 0.05523201}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -387,8 +389,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8188033368034612119}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.45451948, y: -0.5416752, z: -0.5416752, w: -0.45451948}
-  m_LocalPosition: {x: 0.12, y: 0, z: 0}
+  m_LocalRotation: {x: 0.7071068, y: -0, z: 0.7071068, w: 0}
+  m_LocalPosition: {x: -0.0009886175, y: 9.313226e-10, z: 0.05523201}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

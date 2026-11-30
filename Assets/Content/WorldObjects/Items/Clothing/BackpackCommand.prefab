@@ -230,6 +230,7 @@ MonoBehaviour:
   _name: Command Backpack
   _weight: 0.6
   _sizeClass: 3
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -285,6 +286,7 @@ MonoBehaviour:
   _wornMaterials:
   - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
   _occludedBodyRenderers: []
+  _bodyMeshOverrides: []
 --- !u!114 &3118820370331042218
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -374,7 +376,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6290689636131625479}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalRotation: {x: 0.54915696, y: 0.26556402, z: 0.31250817, w: -0.7281766}
   m_LocalPosition: {x: 0, y: 0.153, z: -0.061}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -405,7 +407,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8173373325555765133}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071068}
+  m_LocalRotation: {x: -0.5480073, y: 0.26803377, z: 0.31463832, w: 0.7272198}
   m_LocalPosition: {x: 0, y: 0.153, z: -0.061}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0

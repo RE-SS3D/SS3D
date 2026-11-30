@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 716931857196434506}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: 0.002, z: 0.001}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.052066907, y: 0.004808139, z: 0.00014153868}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -275,10 +275,18 @@ MonoBehaviour:
   _name: DonkPocket
   _weight: 0.2
   _sizeClass: 0
+  _tooHeavyToLift: 0
+  _maxStackSize: 1
+  _initialStackCount: 1
+  _stackCount: 1
   _startingTraits: []
   _rigidbody: {fileID: 2748903352563225919}
   AttachmentPoint: {fileID: 8693672357343424519}
   AttachmentPointAlt: {fileID: 8693672357343424519}
+  _restRotation: {x: 0, y: 0, z: 0}
+  _restsUpright: 0
+  _overrideIconRotation: 0
+  _iconRotation: {x: 0, y: 0, z: 0}
   _container: {fileID: 0}
 --- !u!114 &2116669238397401909
 MonoBehaviour:

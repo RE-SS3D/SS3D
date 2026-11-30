@@ -395,6 +395,7 @@ MonoBehaviour:
   _name: Glass sheet
   _weight: 1
   _sizeClass: 2
+  _tooHeavyToLift: 0
   _maxStackSize: 50
   _initialStackCount: 20
   _stackCount: 1
@@ -402,6 +403,10 @@ MonoBehaviour:
   _rigidbody: {fileID: 3882670034855778047}
   AttachmentPoint: {fileID: 8309000899177645629}
   AttachmentPointAlt: {fileID: 8309000899177645629}
+  _restRotation: {x: 0, y: 0, z: 0}
+  _restsUpright: 0
+  _overrideIconRotation: 0
+  _iconRotation: {x: 0, y: 0, z: 0}
   _container: {fileID: 0}
 --- !u!114 &1034747657592807112
 MonoBehaviour:
@@ -591,8 +596,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8648817992091836969}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: -0.172, y: -0, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.26660013, y: 0.000000010244548, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

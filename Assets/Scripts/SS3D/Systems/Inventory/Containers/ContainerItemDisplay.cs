@@ -1,6 +1,5 @@
 ﻿using Coimbra;
 using SS3D.Systems.Inventory.Items;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Assertions;
 
@@ -22,9 +21,6 @@ namespace SS3D.Systems.Inventory.Containers
         /// The list of items displayed in the container;
         /// </summary>
         private Item[] _displayedItems;
-
-        /// <summary>Displays already warned about a missing calibration, so the warning shows once each.</summary>
-        private readonly HashSet<Transform> _warnedUncalibrated = new();
 
         public void Awake()
         {
@@ -60,18 +56,20 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             Transform display = attachedContainer.Displays[index].transform;
-            PlaceAtDisplay(item, display, Mirrored, ReferenceRotation(display));
+            PlaceAtDisplay(item, display, Mirrored);
             _displayedItems[index] = item;
         }
 
         /// <summary>
         /// Parent <paramref name="item"/> to <paramref name="display"/> at its grip: the item's
-        /// <c>AttachmentPoint</c> (or <c>AttachmentPointAlt</c> when <paramref name="mirrored"/>) sits on the
-        /// display, turned by the display's calibrated reference rotation. Constant hand-local, so the same
+        /// <c>AttachmentPoint</c> (or <c>AttachmentPointAlt</c> when <paramref name="mirrored"/>) lands exactly on
+        /// the display, position and axes, as an item's hold empty meets the hand's hold bone in Eiko's Modeler's
+        /// Kit. A mirrored display without an <c>AttachmentPointAlt</c> takes the <c>AttachmentPoint</c> mirrored
+        /// across the item's X. The grip point is what the item's hold gizmo shows in Prefab mode. Constant hand-local, so the same
         /// whatever pose the hand is in right now (spawn, mid-walk, Harm stance). Also used by the item pose
-        /// contact sheet. Documents/architecture/systems/inventory.md.
+        /// previews. Documents/architecture/systems/inventory.md.
         /// </summary>
-        public static void PlaceAtDisplay(Item item, Transform display, bool mirrored, Quaternion referenceRotation)
+        public static void PlaceAtDisplay(Item item, Transform display, bool mirrored)
         {
             Transform itemTransform = item.transform;
             Transform attachmentPoint = item.AttachmentPoint;
@@ -88,32 +86,24 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
+            // The grip point's pose in the item (it may sit deeper than a direct child), measured before parenting.
+            Quaternion gripRotation = Quaternion.Inverse(itemTransform.rotation) * attachmentPoint.rotation;
+            Vector3 gripPosition = itemTransform.InverseTransformPoint(attachmentPoint.position);
+            if (mirrored && attachmentPoint == item.AttachmentPoint)
+            {
+                // No left grip of its own: the right one mirrored across the item's X, so the left hand holds it as
+                // the right hand's mirror image (the hands' sockets mirror across X too).
+                gripRotation = new Quaternion(gripRotation.x, -gripRotation.y, -gripRotation.z, gripRotation.w);
+                gripPosition.x = -gripPosition.x;
+            }
+
             GameObject temporaryPoint = new GameObject("TempPivotPoint");
             temporaryPoint.transform.SetParent(display, false);
-            temporaryPoint.transform.localPosition = Vector3.zero;
+            temporaryPoint.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Inverse(gripRotation));
 
             itemTransform.SetParent(temporaryPoint.transform, false);
             itemTransform.localRotation = Quaternion.identity;
-            itemTransform.localPosition = -attachmentPoint.localPosition;
-            temporaryPoint.transform.localRotation =
-                HeldItemGrip.PivotLocalRotation(referenceRotation, attachmentPoint.localRotation);
-        }
-
-        private Quaternion ReferenceRotation(Transform display)
-        {
-            if (display.TryGetComponent(out GripSocket socket) && socket.IsCalibrated)
-            {
-                return socket.ReferenceRotation;
-            }
-
-            if (_warnedUncalibrated.Add(display))
-            {
-                Debug.LogWarning($"[ContainerItemDisplay] Display '{display.name}' on '{display.root.name}' has no calibrated "
-                    + "GripSocket; held items use an identity reference and may sit at the wrong angle. "
-                    + "Run SS3D → Inventory → Calibrate Hand Grip Sockets.", display);
-            }
-
-            return Quaternion.identity;
+            itemTransform.localPosition = -Vector3.Scale(gripPosition, itemTransform.localScale);
         }
 
         private void ContainerOnItemDetached(object sender, Item item)

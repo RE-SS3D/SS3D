@@ -229,6 +229,7 @@ MonoBehaviour:
   _name: Belt
   _weight: 0.5
   _sizeClass: 3
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -238,6 +239,7 @@ MonoBehaviour:
   AttachmentPoint: {fileID: 4492906417869608502}
   AttachmentPointAlt: {fileID: 4492906417869608502}
   _restRotation: {x: 0, y: 0, z: 0}
+  _restsUpright: 0
   _overrideIconRotation: 0
   _iconRotation: {x: 0, y: 0, z: 0}
   _container: {fileID: 0}
@@ -282,6 +284,7 @@ MonoBehaviour:
     _new: 0
   _wornMaterials: []
   _occludedBodyRenderers: []
+  _bodyMeshOverrides: []
 --- !u!114 &1641750307322604760
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -371,7 +374,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2554700427697686665}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.5, y: -0.5, z: -0.5, w: -0.5}
+  m_LocalRotation: {x: -0.29173914, y: 0.73670495, z: 0.19797118, w: -0.57702816}
   m_LocalPosition: {x: 0.010222003, y: 0.0022431016, z: 0.12}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0

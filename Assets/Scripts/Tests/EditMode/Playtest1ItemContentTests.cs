@@ -60,7 +60,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("C20R", WeaponHoldStyle.Rifle)]
         [TestCase("Stechkin", WeaponHoldStyle.Pistol)]
         [TestCase("SecurityPistol", WeaponHoldStyle.Pistol)]
-        public void Gun_CarriesItsProfileMagazineAndM4Grip(string name, WeaponHoldStyle hold)
+        public void Gun_CarriesItsProfileMagazineAndGrip(string name, WeaponHoldStyle hold)
         {
             GameObject prefab = Prefab("Weapons/" + name);
             RangedWeaponItemExtension weapon = prefab.GetComponent<RangedWeaponItemExtension>();
@@ -78,11 +78,7 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(gun.Intersects(magazine), "The magazine is seated in the gun, where the source puts it");
 
             Assert.AreEqual(gun.max.z, weapon.Muzzle.localPosition.z, 0.001f, "Muzzle at the barrel tip");
-            GameObject m4 = Prefab("Weapons/M4");
-            Quaternion expected = m4.GetComponent<Item>().AttachmentPoint.localRotation
-                * m4.GetComponent<RangedWeaponItemExtension>().Muzzle.localRotation;
-            Quaternion actual = prefab.GetComponent<Item>().AttachmentPoint.localRotation * weapon.Muzzle.localRotation;
-            Assert.Less(Quaternion.Angle(expected, actual), 0.01f, "The barrel matches the M4 in the hand display");
+            HeldItemPlacementTests.AssertBarrelFollowsTheGrip(prefab);
         }
 
         [TestCase("M4", FirearmSoundSet.Rifle)]

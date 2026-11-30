@@ -41,13 +41,6 @@ namespace SS3D.Systems.Entities.Editor
             bool bodyMotionAdded = HumanBodyMotionPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
-            // After the resync: measures the final hierarchy and adds GripSockets to Human.prefab's displays.
-            bool gripsCalibrated = HandGripSocketCalibration.Calibrate(out string gripReport);
-            if (!gripsCalibrated)
-            {
-                UnityEngine.Debug.LogError("[HumanPrefabRecipes] Grip sockets: " + gripReport);
-            }
-
             EditorUtility.DisplayDialog(
                 "Human Prefab Recipes",
                 $"Removed {devHacksRemoved} dev-only component(s).\n" +
@@ -58,8 +51,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"CombatInteractionNetwork: {(combatNetworkWired ? "added/wired" : "already present")}.\n" +
                 $"SubstanceContainer strip: {(substanceContainerStripped ? "stripped" : "already clean")}.\n" +
                 $"Reach IK and turn lean: {(bodyMotionAdded ? "added" : "already present")}.\n" +
-                "Resynced Human.prefab against its body-part prefabs.\n" +
-                $"Hand grip sockets: {(gripsCalibrated ? "calibrated" : "FAILED, see Console")}.",
+                "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
         }
 
@@ -77,11 +69,6 @@ namespace SS3D.Systems.Entities.Editor
             SuitStoragePrefabSetup.Wire();
             bool bodyMotionAdded = HumanBodyMotionPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
-            bool gripsCalibrated = HandGripSocketCalibration.Calibrate(out string gripReport);
-            if (!gripsCalibrated)
-            {
-                UnityEngine.Debug.LogError("[HumanPrefabRecipes] Grip sockets: " + gripReport);
-            }
 
             UnityEngine.Debug.Log(
                 $"[HumanPrefabRecipes] Removed {devHacksRemoved} dev-only component(s); " +
@@ -92,8 +79,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"CombatInteractionNetwork {(combatNetworkWired ? "added/wired" : "already present")}; " +
                 $"SubstanceContainer strip {(substanceContainerStripped ? "stripped" : "already clean")}; " +
                 $"reach IK and turn lean {(bodyMotionAdded ? "added" : "already present")}; " +
-                "resynced Human.prefab against its body-part prefabs; " +
-                $"grip sockets {(gripsCalibrated ? "calibrated" : "FAILED")}.");
+                "resynced Human.prefab against its body-part prefabs.");
 
             if (UnityEngine.Application.isBatchMode)
             {

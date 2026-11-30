@@ -929,48 +929,40 @@ namespace SS3D.Systems.Inventory.Items
             _restRotation = transform.localEulerAngles;
         }
 
+        /// <summary>
+        /// The hold gizmo, in Prefab mode: the hand as it will meet this item (F out the knuckles, U toward the thumb,
+        /// D away). A held item's grip point (<see cref="AttachmentPoint"/>, the left hand's own
+        /// <see cref="AttachmentPointAlt"/> when set) lands exactly on the hand's hold bone
+        /// (<c>ContainerItemDisplay.PlaceAtDisplay</c>), so moving or turning it moves the item in the hand.
+        /// </summary>
         private void OnDrawGizmos()
         {
-            // Make sure gizmo only draws in prefab mode
             if (EditorApplication.isPlaying || UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage() == null)
             {
                 return;
             }
 
-            Mesh handGuide = (Mesh)AssetDatabase.LoadAssetAtPath("Assets/Art/Models/Other/HoldGizmo.fbx", typeof(Mesh));
+            GameObject marker = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Models/Other/HoldGizmo.fbx");
+            Mesh mesh = marker != null ? marker.GetComponent<MeshFilter>().sharedMesh : null;
+            if (mesh == null)
+            {
+                return;
+            }
 
-            // Don't even have to check without attachment
+            // F out the knuckles, U toward the thumb, D away: the hold bone has the knuckles along -X (the left's +X)
+            // and the thumb along +Z. The marker's own import turn keeps its labels readable.
+            Gizmos.color = new Color32(255, 120, 20, 170);
             if (AttachmentPoint != null)
             {
-                Gizmos.color = new Color32(255, 120, 20, 170);
-                Quaternion localRotation = AttachmentPoint.localRotation;
-                Vector3 eulerAngles = localRotation.eulerAngles;
-                Vector3 parentPosition = AttachmentPoint.parent.position;
-                Vector3 position = AttachmentPoint.localPosition;
-                // Draw a wire mesh of the rotated model
-                Vector3 rotatedPoint = RotatePointAround(parentPosition, position, eulerAngles);
-                rotatedPoint += new Vector3(0, position.z, position.y);
-                Gizmos.DrawWireMesh(handGuide, AttachmentPoint.position, localRotation);
+                Gizmos.DrawWireMesh(mesh, AttachmentPoint.position,
+                    AttachmentPoint.rotation * Quaternion.AngleAxis(90f, Vector3.forward) * marker.transform.localRotation);
             }
 
-            // Same for the Left Hand
-            if (AttachmentPointAlt != null)
+            if (AttachmentPointAlt != null && AttachmentPointAlt != AttachmentPoint)
             {
-                Gizmos.color = new Color32(255, 120, 20, 170);
-                Quaternion localRotation = AttachmentPointAlt.localRotation;
-                Vector3 eulerAngles = localRotation.eulerAngles;
-                Vector3 parentPosition = AttachmentPointAlt.parent.position;
-                Vector3 position = AttachmentPointAlt.localPosition;
-                // Draw a wire mesh of the rotated model
-                Vector3 rotatedPoint = RotatePointAround(parentPosition, position, eulerAngles);
-                rotatedPoint += new Vector3(0, position.z, position.y);
-                Gizmos.DrawWireMesh(handGuide, AttachmentPointAlt.position, localRotation);
+                Gizmos.DrawWireMesh(mesh, AttachmentPointAlt.position,
+                    AttachmentPointAlt.rotation * Quaternion.AngleAxis(-90f, Vector3.forward) * marker.transform.localRotation);
             }
-        }
-
-        private static Vector3 RotatePointAround(Vector3 point, Vector3 pivot, Vector3 angles)
-        {
-            return Quaternion.Euler(angles) * (point - pivot);
         }
 #endif
         #endregion

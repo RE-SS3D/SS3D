@@ -241,6 +241,7 @@ MonoBehaviour:
   _name: Security Pistol
   _weight: 0.8
   _sizeClass: 1
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -474,8 +475,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6508855772059703352}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: -0.07267375, z: -0.091403335}
+  m_LocalRotation: {x: -0.41312692, y: 0.41312692, z: 0.57386947, w: 0.57386947}
+  m_LocalPosition: {x: 0, y: -0.051, z: -0.148}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

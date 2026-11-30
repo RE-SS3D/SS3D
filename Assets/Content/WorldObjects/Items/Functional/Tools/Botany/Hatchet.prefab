@@ -24,7 +24,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2283926212237889908}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
+  m_LocalRotation: {x: 0.4567088, y: -0.516172, z: -0.52888185, w: -0.49524507}
   m_LocalPosition: {x: 0, y: -0.25, z: -0.018}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -277,6 +277,7 @@ MonoBehaviour:
   _name: hatchet
   _weight: 1.2
   _sizeClass: 2
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -285,6 +286,7 @@ MonoBehaviour:
   AttachmentPoint: {fileID: 7991373112210367801}
   AttachmentPointAlt: {fileID: 7991373112210367801}
   _restRotation: {x: 0, y: 0, z: 90}
+  _restsUpright: 0
   _overrideIconRotation: 1
   _iconRotation: {x: 0, y: 0, z: 0}
   _container: {fileID: 0}
@@ -333,6 +335,8 @@ MonoBehaviour:
     StaminaCost: 11
     CanSever: 1
     StructuralForce: 28
+    StaminaDamage: 0
+    KnockdownSeconds: 0
 --- !u!114 &1329516731573887521
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -40,19 +40,9 @@ namespace SS3D.Tests.EditMode
         [TestCase("LaserRifle")]
         [TestCase("Taser")]
         [TestCase("Flamethrower")]
-        public void HeldBarrelBasis_MatchesM4(string name)
-        {
-            GameObject reference = DB.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Weapons/M4.prefab");
-            GameObject weapon = DB.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Weapons/" + name + ".prefab");
-            // ContainerItemDisplay rotates the pivot by character-facing * Attachment.localRotation,
-            // then leaves the item at identity under that pivot. Compare both forward and roll.
-            Quaternion expected = reference.GetComponent<Item>().AttachmentPoint.localRotation
-                * reference.GetComponent<RangedWeaponItemExtension>().Muzzle.localRotation;
-            Quaternion actual = weapon.GetComponent<Item>().AttachmentPoint.localRotation
-                * weapon.GetComponent<RangedWeaponItemExtension>().Muzzle.localRotation;
-            Assert.Less(Quaternion.Angle(expected, actual), 0.01f,
-                "The barrel must match M4 in the hand display, including its up direction.");
-        }
+        public void HeldBarrel_FollowsTheGrip(string name) =>
+            // The grip point lands on the hand's hold bone; each gun's own grip says how its barrel sits (HeldItemPlacementTests).
+            HeldItemPlacementTests.AssertBarrelFollowsTheGrip(DB.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Weapons/" + name + ".prefab"));
 
         [Test]
         public void Taser_IsStaminaOnlyAndCannotDamageStructures()

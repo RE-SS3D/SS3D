@@ -220,8 +220,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 item,
                 ItemPose.HeldRight,
                 shared ? "Held, both hands" : "Held, right hand",
-                "character axes: X right, Y up, Z forward" + (shared ? "; the left hand shares this grip" : string.Empty));
-            DrawPoseRow(item, ItemPose.HeldLeft, "Held, left hand", "character axes: X right, Y up, Z forward");
+                "hand axes: -X out the knuckles, +Z toward the thumb" + (shared ? "; the left hand shares this grip" : string.Empty));
+            DrawPoseRow(item, ItemPose.HeldLeft, "Held, left hand", "hand axes: +X out the knuckles, +Z toward the thumb");
 
             EditorGUILayout.Space();
             EditorGUILayout.HelpBox(

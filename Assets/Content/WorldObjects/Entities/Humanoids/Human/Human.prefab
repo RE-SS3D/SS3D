@@ -6151,7 +6151,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 658316473173035848}
-  - component: {fileID: 1579915487114569633}
   m_Layer: 11
   m_Name: IDHold
   m_TagString: Untagged
@@ -6174,21 +6173,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2312129763742525980}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1579915487114569633
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5299992164951989202}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a087559f18604e48868f263bd54daf0b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.GripSocket
-  _referenceRotation: {x: 0.046237975, y: -0.043633312, z: -0.03761592, w: 0.9972679}
-  _calibrated: 1
-  _referencePose: Human Animator default state at t=0 (idle)
 --- !u!1 &5479548291615498498
 GameObject:
   m_ObjectHideFlags: 0
@@ -7357,6 +7341,7 @@ GameObject:
   - component: {fileID: 7488036964384383032}
   - component: {fileID: 6067161843667228485}
   - component: {fileID: 6664691062686466583}
+  - component: {fileID: 3813689545995791050}
   m_Layer: 11
   m_Name: Human
   m_TagString: Player
@@ -7743,6 +7728,12 @@ MonoBehaviour:
       IsBreached: 0
       OnInternals: 0
       TankFill: 0
+    Shock: 0
+    IncomingPain: 0
+    DisabledZoneMask: 0
+    HeadTraumaBlur: 0
+    CanSprint: 1
+    IsUnsteady: 0
   _debugDetail:
     Head:
       Brute: 0
@@ -8157,12 +8148,28 @@ MonoBehaviour:
   _turnBankPerAccel: 1.1
   _maxTurnBank: 11
   _bankFromSpeed: 1.6
+  _turnDeadZone: 25
   _pitchPerAccel: 0.45
   _pitchPerSpeed: 1.1
   _maxLeanPitch: 10
+  _maxBrakePitch: 3
+  _brakePitchScale: 0.25
   _frequency: 3.2
-  _springDamping: 0.8
-  _accelSmoothing: 14
+  _rollDamping: 0.8
+  _pitchDamping: 1
+--- !u!114 &3813689545995791050
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12b70a1807dabda48bc6cfd8a6e2930c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.HumanoidHoldPoses
+  _guide: {fileID: 4900000, guid: f32497b91b41ce745af732af0ecc36bd, type: 3}
 --- !u!1 &6418095482179841189
 GameObject:
   m_ObjectHideFlags: 0
@@ -10680,7 +10687,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1342008326084027676}
-  - component: {fileID: 6577006456371546685}
   m_Layer: 11
   m_Name: hold.l
   m_TagString: Untagged
@@ -10703,21 +10709,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2561159763559213326}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6577006456371546685
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8915899267794646267}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a087559f18604e48868f263bd54daf0b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.GripSocket
-  _referenceRotation: {x: -0.06263031, y: 0.038050257, z: -0.69734627, w: -0.71297807}
-  _calibrated: 1
-  _referencePose: Human Animator default state at t=0 (idle)
 --- !u!1 &8935913803077858714
 GameObject:
   m_ObjectHideFlags: 0
@@ -10950,7 +10941,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6653541696833174003}
-  - component: {fileID: 7628795012209469869}
   m_Layer: 11
   m_Name: hold.r
   m_TagString: Untagged
@@ -10973,21 +10963,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4983652985280326632}
   m_LocalEulerAnglesHint: {x: -6.07, y: 89.771, z: -88.092}
---- !u!114 &7628795012209469869
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9064888651365615274}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a087559f18604e48868f263bd54daf0b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.GripSocket
-  _referenceRotation: {x: 0.15561278, y: 0.13193421, z: -0.6810318, w: 0.7032594}
-  _calibrated: 1
-  _referencePose: Human Animator default state at t=0 (idle)
 --- !u!1 &9118112913312703334
 GameObject:
   m_ObjectHideFlags: 0

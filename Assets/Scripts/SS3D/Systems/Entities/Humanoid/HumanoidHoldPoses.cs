@@ -1,0 +1,166 @@
+using System.Collections.Generic;
+using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid
+{
+    /// <summary>
+    /// Hold positions (Eiko's hold guide, as Space Station 3D Deluxe plays them): each hand takes the pose for what
+    /// it holds (<see cref="HoldStyles"/>). After animation, the guide's arm and finger rotations are set on that
+    /// arm's bones (mirrored for the left, <see cref="HoldGuide"/>), and its grip socket (<c>hold.r</c> /
+    /// <c>hold.l</c>, the hold bones of Eiko's rig) moves to that hold's grip point, keeping its turn in the hand. The
+    /// held item's grip point (its <c>AttachmentPoint</c>, the hold gizmo in Prefab mode) sits on the socket, so the
+    /// item sits in the hand as the gizmo shows, in every hold.
+    /// Presentation only: every peer already knows what each hand holds, so no data is sent. A throw, swing or
+    /// weapon stance on the Upper Body layer, a reach with that hand, a full-body interaction or lying down lets go
+    /// of the hold and the arm comes back to it after. Runs after <see cref="HumanoidTurnLean"/> and before <see cref="HumanoidReachIk"/>.
+    /// </summary>
+    [DefaultExecutionOrder(10)]
+    public sealed class HumanoidHoldPoses : MonoBehaviour
+    {
+        [Tooltip("Eiko's hold guide data (HoldGuidePoses.json): each hold's arm pose and grip, right side.")]
+        [SerializeField] private TextAsset _guide;
+
+        private const string UpperBodyLayer = "Upper Body";
+
+        private sealed class Arm
+        {
+            public HandSide Side;
+            public bool Left;
+            public Dictionary<string, Transform> Bones;
+            public Transform Socket;
+            public Vector3 RestPosition;
+            public Quaternion RestRotation;
+            public HoldStyle Playing = HoldStyle.None;
+            public float Weight;
+            public float Shown;
+        }
+
+        private readonly Arm[] _arms = { new() { Side = HandSide.Right }, new() { Side = HandSide.Left, Left = true } };
+        private Animator _animator;
+        private Hands _hands;
+        private Ragdoll _ragdoll;
+        private AnimationOrchestrator _orchestrator;
+        private HumanoidReachIk _reach;
+        private int _upperBodyLayer = -1;
+        private Dictionary<HoldStyle, HoldGuide.Pose> _poses;
+
+        /// <summary>The hold a hand is playing (None when it holds nothing posed).</summary>
+        public HoldStyle Playing(HandSide side) => ArmFor(side).Playing;
+
+        /// <summary>How far the hand's arm is in its hold, 0–1, after anything that takes the arm over.</summary>
+        public float Weight(HandSide side) => ArmFor(side).Shown;
+
+        private Arm ArmFor(HandSide side) => _arms[side == HandSide.Right ? 0 : 1];
+
+        private void Awake()
+        {
+            _animator = GetComponent<Animator>();
+            _hands = GetComponent<Hands>();
+            _ragdoll = GetComponent<Ragdoll>();
+            _orchestrator = GetComponent<AnimationOrchestrator>();
+            _reach = GetComponent<HumanoidReachIk>();
+            if (_animator == null || !_animator.isHuman)
+            {
+                enabled = false;
+                return;
+            }
+
+            _upperBodyLayer = _animator.GetLayerIndex(UpperBodyLayer);
+            Setup(_arms[0], HumanBodyBones.RightUpperArm, HumanBodyBones.RightHand, "hold.r");
+            Setup(_arms[1], HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftHand, "hold.l");
+            _poses = HoldGuide.Parse(_guide != null ? _guide.text : null);
+        }
+
+        private void Setup(Arm arm, HumanBodyBones upperArm, HumanBodyBones hand, string socket)
+        {
+            arm.Bones = HoldGuide.ArmBones(_animator.GetBoneTransform(upperArm), arm.Left);
+            Transform handBone = _animator.GetBoneTransform(hand);
+            arm.Socket = handBone != null ? handBone.Find(socket) : null;
+            if (arm.Socket != null)
+            {
+                arm.RestPosition = arm.Socket.localPosition;
+                arm.RestRotation = arm.Socket.localRotation;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_hands == null)
+            {
+                return;
+            }
+
+            float rate = Time.deltaTime / HoldAnimation.BlendSeconds;
+            bool upright = (_ragdoll == null || _ragdoll.Presentation == BodyPresentationState.Locomotion)
+                && (_orchestrator == null || !_orchestrator.IsFullBodyInteractionPlaying);
+            float upperBody = _upperBodyLayer >= 0 ? _animator.GetLayerWeight(_upperBodyLayer) : 0f;
+
+            foreach (Arm arm in _arms)
+            {
+                // A new hold waits for the old one to ease out, then eases in (as Deluxe does).
+                HoldStyle want = Posed(HoldStyles.Resolve(HeldBy(arm.Side)));
+                if (want != arm.Playing && arm.Playing != HoldStyle.None && arm.Weight > 0f)
+                {
+                    arm.Weight = Mathf.MoveTowards(arm.Weight, 0f, rate);
+                }
+                else
+                {
+                    arm.Playing = want;
+                    arm.Weight = Mathf.MoveTowards(arm.Weight, want != HoldStyle.None ? 1f : 0f, rate);
+                }
+
+                bool reaching = _reach != null && _reach.IsReaching && _reach.ReachesWithRightHand == !arm.Left;
+                float free = (upright ? 1f : 0f) * (1f - upperBody) * (reaching ? 1f - _reach.Weight : 1f);
+                arm.Shown = arm.Playing != HoldStyle.None ? arm.Weight * free : 0f;
+                HoldGuide.Pose pose = arm.Shown > 0f ? _poses[arm.Playing] : null;
+                if (pose != null)
+                {
+                    HoldGuide.Apply(pose, arm.Bones, arm.Left, arm.Shown);
+                }
+
+                if (arm.Socket != null)
+                {
+                    MoveSocket(arm, pose);
+                }
+            }
+        }
+
+        private Item HeldBy(HandSide side)
+        {
+            foreach (Hand hand in _hands.PlayerHands)
+            {
+                if (hand != null && hand.Side == side)
+                {
+                    return hand.ItemInHand;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Holds the guide has no pose for (none, or a style it lacks) leave the arm to the animation.</summary>
+        private HoldStyle Posed(HoldStyle style) => _poses != null && _poses.ContainsKey(style) ? style : HoldStyle.None;
+
+        /// <summary>
+        /// Moves the hand's grip socket <see cref="Arm.Shown"/> of the way from rest to the hold's grip point. Its turn
+        /// in the hand never changes (knuckles along -X, the left's +X; thumb along +Z), so the hold gizmo, drawn as
+        /// that hand, shows how every hold takes the item. The held item's grip point sits on the socket.
+        /// </summary>
+        private static void MoveSocket(Arm arm, HoldGuide.Pose pose)
+        {
+            Vector3 position = arm.RestPosition;
+            if (pose != null)
+            {
+                position = Vector3.Lerp(position, arm.Left ? HoldGuide.MirrorPosition(pose.GripPosition) : pose.GripPosition, arm.Shown);
+            }
+
+            if ((arm.Socket.localPosition - position).sqrMagnitude > 1e-10f || Quaternion.Angle(arm.Socket.localRotation, arm.RestRotation) > 0.01f)
+            {
+                arm.Socket.SetLocalPositionAndRotation(position, arm.RestRotation);
+            }
+        }
+    }
+}
