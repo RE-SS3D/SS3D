@@ -48,7 +48,8 @@ namespace SS3D.Tests.AssetAudit
             { "StoragePanelHost", 972 },
             // Over the cap but not yet planned for a split.
             { "LobbyLifecyclePilot", 2398 },
-            { "HumanoidLocomotionBlendSetup", 2332 },
+            // +~130 for the hand-keyed Peaceful locomotion (its own partial file, HandKeyed.cs; 2026-11).
+            { "HumanoidLocomotionBlendSetup", 2470 },
             { "HumanHealthController", 1150 },
             { "AtmosSimulation", 975 },
             { "LocalSpeechBubbleView", 955 },

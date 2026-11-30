@@ -18,7 +18,7 @@ A 3D Space Station 13. Every gate names the [vision](../design/vision.md) pillar
 1. ~~**Animation pass**~~ — shipped: [humanoid-animation-pass](../architecture/2026-11_humanoid-animation-pass.md); M1m (responsive movement) in [#138](https://github.com/henkhooft/SS3D/pull/138)
 2. **M0** — test station and five jobs are in; open: an engineering closet with sheets, glass and floor tiles
 3. **M1c** — guns, C4/X4 and minibomb hand-tested; open: stun baton hand test, physical magazines, the M4 in an armory
-4. **M12** — playtest readiness: the in-round OOC column ([ooc-column plan](../plans/ooc-column.plan.md)) and prying open an unpowered airlock (needs a design rule)
+4. **M12** — playtest readiness: the in-round OOC column ([ooc-column plan](../plans/ooc-column.plan.md)); prying open an unpowered airlock is in (a crowbar, tgstation's unpowered rule)
 5. **M13** — fog of war that lines up with the walls: walls in sight drawn whole, inward-soft edges, people shown or hidden whole ([fov.md](../design/fov.md); built in [fov-rework](../archive/architecture/2026-11_fov-rework.md); Metastation cast budget left)
 6. **M6** — Playtest 1 itself
 

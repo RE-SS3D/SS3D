@@ -98,12 +98,15 @@ namespace SS3D.Systems.Entities.Humanoid
         private const float ThrowLayerWeightLerp = 12f;
 
         /// <summary>
-        /// Upper Body fade-out after an interaction reach in Peaceful: the hold pose and the locomotion arms differ,
-        /// so a throw-fast drop reads as a snap at the end of the reach.
+        /// Upper Body fade-out after an interaction reach or a throw in Peaceful: the hold pose and the locomotion
+        /// arms differ, so a fast drop reads as a snap at the end of the motion.
         /// </summary>
         private const float InteractionLayerFadeOutLerp = 1f / InteractionAnimation.LayerFadeOutSeconds;
 
         [SerializeField] private float _additiveWeightLerp = 8f;
+
+        /// <summary>Owner gait easing rate (1/s), Space Station 3D Deluxe's CharacterAnimator value.</summary>
+        private const float OwnerLocomotionSmoothing = 12f;
 
         private static readonly int[] SwingStateHashes = Array.ConvertAll(
             MeleeSwingAnimation.Variants, swing => Animator.StringToHash(swing.StateName));
@@ -544,8 +547,7 @@ namespace SS3D.Systems.Entities.Humanoid
             bool fullBody = alive && IsFullBodyInteractionPlaying;
             bool oneshotUp = alive && !fullBody && (Time.time < _throwLayerUntil || Time.time < _interactUpperUntil);
             float oneshotEnd = Mathf.Max(_throwLayerUntil, Mathf.Max(_interactUpperUntil, _interactFullBodyUntil));
-            bool interactionLast = _interactUpperUntil >= _throwLayerUntil;
-            float fadeOut = interactionLast ? InteractionLayerFadeOutLerp : ThrowLayerWeightLerp;
+            float fadeOut = InteractionLayerFadeOutLerp; // throws hand back as gently as reaches
             bool oneshotFading = !oneshotUp && !fullBody && Time.time < oneshotEnd + 1f / fadeOut;
             float rate = oneshotUp || fullBody ? ThrowLayerWeightLerp
                 : oneshotFading ? fadeOut
@@ -651,20 +653,13 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void ApplyLocomotionVelocity()
         {
-            if (IsLocalMovementAuthority())
-            {
-                // Controller publishes eased VelX/VelZ in step with world speed — no second lag here.
-                _currentVelX = _targetVelX;
-                _currentVelZ = _targetVelZ;
-                _currentSpeed = _targetSpeed;
-            }
-            else
-            {
-                float lerp = Mathf.Clamp01(Time.deltaTime * _remoteLocomotionLerp);
-                _currentVelX = Mathf.Lerp(_currentVelX, _targetVelX, lerp);
-                _currentVelZ = Mathf.Lerp(_currentVelZ, _targetVelZ, lerp);
-                _currentSpeed = Mathf.Lerp(_currentSpeed, _targetSpeed, lerp);
-            }
+            // Space Station 3D Deluxe's gait easing: the world speed ramps in a tenth of a second, so the blend eases on
+            // top of it and starts and stops settle over a step instead of cutting. Remotes also absorb network jitter.
+            float rate = IsLocalMovementAuthority() ? OwnerLocomotionSmoothing : _remoteLocomotionLerp;
+            float lerp = 1f - Mathf.Exp(-Time.deltaTime * rate);
+            _currentVelX = Mathf.Lerp(_currentVelX, _targetVelX, lerp);
+            _currentVelZ = Mathf.Lerp(_currentVelZ, _targetVelZ, lerp);
+            _currentSpeed = Mathf.Lerp(_currentSpeed, _targetSpeed, lerp);
 
             _currentTurn = Mathf.Lerp(_currentTurn, _targetTurn, Mathf.Clamp01(Time.deltaTime * _turnLerp));
 
