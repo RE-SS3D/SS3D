@@ -29,7 +29,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             Root = root;
             Armature = armature;
-            Transform[] all = armature.GetComponentsInChildren<Transform>(true);
+            Transform[] all = SkeletonOf(armature);
             _bones = all;
             _blendScratch = new Quaternion[all.Length];
             _mixSums = new Vector4[all.Length];
@@ -280,6 +280,32 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             BodyScale = scale;
             return true;
+        }
+
+        /// <summary>
+        /// The armature's own transforms, depth first. What hangs from the hand holds (a held item, the inventory's pivot for it)
+        /// comes and goes in the game, so the holds are kept and their children left out: a bone list holding them broke the
+        /// rig the moment the item left the hand (put in a locker).
+        /// </summary>
+        private static Transform[] SkeletonOf(Transform armature)
+        {
+            List<Transform> bones = new();
+            CollectSkeleton(armature, bones);
+            return bones.ToArray();
+        }
+
+        private static void CollectSkeleton(Transform bone, List<Transform> bones)
+        {
+            bones.Add(bone);
+            if (bone.name == HumanoidBoneNames.HoldLeft || bone.name == HumanoidBoneNames.HoldRight)
+            {
+                return;
+            }
+
+            for (int i = 0; i < bone.childCount; i++)
+            {
+                CollectSkeleton(bone.GetChild(i), bones);
+            }
         }
 
         /// <summary>Puts every bone back to its rest local pose.</summary>

@@ -393,7 +393,7 @@ namespace SS3D.Systems.Combat
                 Ragdoll targetRagdoll = health.GetComponentInParent<Ragdoll>();
                 if (targetRagdoll != null)
                 {
-                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds);
+                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom);
                 }
             }
         }

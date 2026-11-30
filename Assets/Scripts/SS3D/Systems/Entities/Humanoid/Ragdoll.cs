@@ -52,6 +52,10 @@ namespace SS3D.Systems.Entities.Humanoid
         }
         private RagdollState _currentState;
 
+        /// <summary>A knockdown's push away from the hit (<see cref="KnockdownPush"/>); ahead of the presentation it rides with.</summary>
+        [SyncVar] private byte _knockdownPush;
+        private bool _pushed;
+
         [SyncVar(OnChange = nameof(OnSyncPresentation))]
         private BodyPresentationState _presentation = BodyPresentationState.Locomotion;
 
@@ -122,7 +126,8 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             NotifyKnockdownIfChanged(next);
-            ApplyPresentation(next, applyImpulse: false);
+            // The physics authority is usually the owner's client: it pushes the body over (once, a host sees both calls).
+            ApplyPresentation(next, applyImpulse: !asServer && next == BodyPresentationState.Collapsed && prev == BodyPresentationState.Locomotion);
 		}
 
         public override void OnStartNetwork()
@@ -276,6 +281,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _isKnockdownTimed = false;
                 _knockdownTimer = 0f;
                 _windKnockdown = false;
+                _knockdownPush = HitDirectionCode.Unknown;
             }
 
             EnsureAnimatorCached();
@@ -355,10 +361,11 @@ namespace SS3D.Systems.Entities.Humanoid
         /// so repeated hits keep a body down without chaining it there. An untimed collapse stays untimed.
         /// </summary>
         [Server]
-        public void ServerKnockdownAtLeast(float seconds)
+        public void ServerKnockdownAtLeast(float seconds, Vector3? hitFrom = null)
         {
             if (!IsKnockedDown)
             {
+                _knockdownPush = hitFrom.HasValue ? HitDirectionCode.Encode(transform.position, transform.rotation, hitFrom.Value) : HitDirectionCode.Unknown;
                 ServerKnockdown(seconds);
             }
             else if (_isKnockdownTimed)
@@ -401,6 +408,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (!state.IsRagdolled())
             {
+                _pushed = false;
                 if (_deathRagdoll)
                 {
                     return;
@@ -446,19 +454,11 @@ namespace SS3D.Systems.Entities.Humanoid
 
             ApplyCollapseVisuals();
 
-            if (applyImpulse
-                && IsRagdollPhysicsAuthority()
-                && _humanoidLivingController != null
-                && _ragdollParts != null)
+            if (applyImpulse && IsRagdollPhysicsAuthority() && !_pushed)
             {
-                Vector3 movement = _humanoidLivingController.TargetMovement * 3f;
-                if (movement.sqrMagnitude > 0.01f)
-                {
-                    foreach (Transform part in _ragdollParts)
-                    {
-                        part.GetComponent<Rigidbody>().AddForce(movement, ForceMode.VelocityChange);
-                    }
-                }
+                _pushed = true;
+                Vector3 movement = _humanoidLivingController != null ? _humanoidLivingController.TargetMovement : Vector3.zero;
+                KnockdownPush.Apply(_ragdollParts, _hips, transform.rotation, movement, _knockdownPush);
             }
         }
 
@@ -644,6 +644,10 @@ namespace SS3D.Systems.Entities.Humanoid
             // Downed turns the root so the lying frame's head points where the body's head does: a roll, not a spin.
             _poseBlend.Begin(_animator, _armatureRoot, _hips, _character,
                 intoDowned ? ChooseDownedTarget() : _getUp.StateName, intoDowned ? DownedAnimation.Layer : 0, turnToMatch: intoDowned);
+            if (!intoDowned)
+            {
+                StandUpClearance.ClearRoot(_poseBlend, _characterController, _character, _hips);
+            }
         }
 
         private bool IsHipsFacingDown() => _hips.forward.y < 0;

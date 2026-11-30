@@ -46,6 +46,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private HumanoidBodyStateMachine _state;
         private HumanoidIkController _ik;
         private Ragdoll _ragdoll;
+        /// <summary>The body's controller: on the owner it knows where the input means the body to go.</summary>
+        private HumanoidController _controller;
         private Hands _hands;
         private GameObject _gripItem;
         private bool _gripLeft;
@@ -96,6 +98,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _state = GetComponent<HumanoidBodyStateMachine>();
             _ik = GetComponent<HumanoidIkController>();
             _ragdoll = GetComponent<Ragdoll>();
+            _controller = GetComponent<HumanoidController>();
             _hands = GetComponent<Hands>();
             if (_settings == null || _settings.KeyPoses == null || _gameAnimator == null || !_gameAnimator.isHuman)
             {
@@ -151,6 +154,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 InjuredArmLeft = snapshot.InjuredArmLeft,
                 InjuredArmRight = snapshot.InjuredArmRight,
                 WaveSequence = _waveSequence,
+                // Only the owner's controller reads input: elsewhere the feet follow the path's curve.
+                HasIntent = _controller != null && _controller.IsOwner && _controller.enabled,
+                IntendedVelocity = _controller != null ? _controller.IntendedVelocity : Vector3.zero,
             };
             Covered = IsCovered(snapshot);
             _procedural.CoverWeight = Mathf.MoveTowards(_procedural.CoverWeight, Covered ? 1f : 0f, Time.deltaTime / CoverFadeSeconds);

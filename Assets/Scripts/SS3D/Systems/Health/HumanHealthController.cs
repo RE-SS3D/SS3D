@@ -338,7 +338,10 @@ namespace SS3D.Systems.Health
         /// body, any other hit only flinches it, and a hit on a wounded leg trips a sprinting one (health.md §5).
         /// Ragdolled bodies don't react.
         /// </summary>
-        private Vector3? HitFrom() => _hitFromFrame == Time.frameCount ? _hitFrom : null;
+        private Vector3? HitFrom() => NotedHitFrom;
+
+        /// <summary>Where the hit landing this frame came from, if its attacker said (<see cref="ServerNoteHitFrom"/>).</summary>
+        public Vector3? NotedHitFrom => _hitFromFrame == Time.frameCount ? _hitFrom : null;
 
         [Server]
         private void ApplyHitReaction(BodyZone zone, WoundSeverity before, float preArmor)

@@ -41,6 +41,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// as <see cref="DownedAnimation.FallFor"/> does in the game.
         /// </summary>
         public float GaitSpeed;
+        /// <summary>
+        /// Where the body means to go, planar world m/s (the owner's input; <c>HumanoidController.IntendedVelocity</c>), when
+        /// <see cref="HasIntent"/>: the feet plan their landings toward it. Other peers do not know it, and the feet there
+        /// follow the curve the body is on.
+        /// </summary>
+        public Vector3 IntendedVelocity;
+        public bool HasIntent;
 
         /// <summary>The worse arm's damage fraction.</summary>
         public readonly float InjuredArm => Mathf.Max(InjuredArmLeft, InjuredArmRight);

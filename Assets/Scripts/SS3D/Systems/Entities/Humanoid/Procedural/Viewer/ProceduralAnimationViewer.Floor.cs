@@ -91,6 +91,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 InjuredArmLeft = _armLeft,
                 InjuredArmRight = _armRight,
                 WaveSequence = _waveSequence,
+                HasIntent = true,
+                IntendedVelocity = _driver.IntendedVelocity,
             };
         }
 

@@ -61,6 +61,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Vector3 _velocitySmoothing;
         private float _yawRate;
         private float _yawRateSmoothing;
+        /// <summary>How fast the way the root travels is turning, degrees per second: its path's curve, whatever it faces.</summary>
+        private float _velocityTurnRate;
+        private float _velocityTurnSmoothing;
         private float _forwardAcceleration;
         private float _accelerationSmoothing;
         private float _moveBlend;
@@ -240,6 +243,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 RootYaw = transform.eulerAngles.y,
                 Velocity = _velocity,
                 YawRate = _yawRate,
+                VelocityTurnRate = _velocityTurnRate,
+                IntendedVelocity = _bodyState.IntendedVelocity,
+                HasIntent = _bodyState.HasIntent,
                 DeltaTime = dt,
                 LimpFoot = LimpSign,
                 Limp = _limp,
@@ -384,6 +390,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _lastRootYaw = yaw;
                 _velocity = Vector3.zero;
                 _yawRate = 0f;
+                _velocityTurnRate = 0f;
                 _smoothedFloorY = position.y;
                 _gaitGenerator.Reset(position, yaw, _probe);
                 ResetSecondaryMotion();
@@ -394,6 +401,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             rawVelocity.y = 0f;
             Vector3 previousVelocity = _velocity;
             _velocity = Vector3.SmoothDamp(_velocity, rawVelocity, ref _velocitySmoothing, 0.05f, Mathf.Infinity, dt);
+            float rawTurn = previousVelocity.sqrMagnitude > 0.09f && _velocity.sqrMagnitude > 0.09f
+                ? Vector3.SignedAngle(previousVelocity, _velocity, Vector3.up) / dt
+                : 0f;
+            _velocityTurnRate = Mathf.SmoothDamp(_velocityTurnRate, rawTurn, ref _velocityTurnSmoothing, 0.1f, Mathf.Infinity, dt);
             float rawYawRate = Mathf.DeltaAngle(_lastRootYaw, yaw) / dt;
             _yawRate = Mathf.SmoothDamp(_yawRate, rawYawRate, ref _yawRateSmoothing, 0.08f, Mathf.Infinity, dt);
 
@@ -616,8 +627,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             // Knee toward the foot's facing, eased toward the body's. Blended as angles: a vector slerp between
-            // near-opposite directions is undefined and flips the knee.
-            float poleYaw = Mathf.LerpAngle(foot.Yaw, transform.eulerAngles.y, 0.3f);
+            // near-opposite directions is undefined and flips the knee. A swinging foot's knee leads it, partway toward the
+            // facing it lands with, and the shin follows (the owner, 2026-11-29: in quick turns the lower legs did not
+            // follow the knees).
+            float footYaw = foot.IsSwinging ? Mathf.LerpAngle(foot.Yaw, foot.TargetYaw, 0.5f) : foot.Yaw;
+            float poleYaw = Mathf.LerpAngle(footYaw, transform.eulerAngles.y, 0.3f);
             Vector3 pole = Quaternion.Euler(0f, poleYaw, 0f) * Vector3.forward;
             leg.Solve(pose.Ankle, pole);
 

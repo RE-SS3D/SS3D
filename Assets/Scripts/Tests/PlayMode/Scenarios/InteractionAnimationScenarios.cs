@@ -5,6 +5,7 @@ using SS3D.Interactions;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -82,6 +83,72 @@ namespace SS3D.Tests
             yield return WaitFor(() => hand.ItemInHand != wrench, "the wrench leaves the hand", 2f);
             Assert.Less(Vector3.Distance(wrench.transform.position, floor.point), 0.5f, "It lies where it was dropped");
             wrench.Delete();
+        }
+
+        // The owner (2026-11-29): the drop hotkey "should just let go", and the hand opens and goes back to normal.
+        [UnityTest]
+        public IEnumerator DropHotkey_LetsGoAtOnce_AndTheHandOpensAndCloses([Values(false, true)] bool procedural)
+        {
+            PlaceBody();
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            if (procedural)
+            {
+                state.ServerSetProceduralBody(true);
+                yield return WaitFor(() => Body.TryGetComponent(out ProceduralGameBody body) && body.Procedural != null && body.Procedural.CoverWeight >= 0.999f,
+                    "the procedural body draws the standing body", 3f);
+            }
+
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            Item wrench = SubSystems.Get<ItemSubSystem>().SpawnItem(Wrench, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(hand.Container.AddItem(wrench), "The wrench goes in the active hand");
+            yield return Hold(0.5f);
+            Assert.IsNotNull(Body.GetComponent<HumanoidHandRelease>(), "Every client's body opens its hands as they let go");
+
+            Animator animator = Body.GetComponent<Animator>();
+            float held = HowClosed(animator, hand.Side);
+            hand.CmdDropHeldItem();
+            // A network tick, not the put-down's reach to its contact frame (0.45 s).
+            yield return WaitFor(() => hand.ItemInHand != wrench, "the wrench leaves the hand at once: no reach, no placing", 0.25f);
+
+            float mostOpen = float.MaxValue;
+            float start = Time.time;
+            while (Time.time - start < HumanoidHandRelease.Seconds)
+            {
+                mostOpen = Mathf.Min(mostOpen, HowClosed(animator, hand.Side));
+                yield return null;
+            }
+
+            yield return Hold(0.3f);
+            float after = HowClosed(animator, hand.Side);
+            Debug.Log($"[InteractionAnimationScenarios] {(procedural ? "procedural" : "Animator")} body: fingers {held:F0}° from the open hand holding, {mostOpen:F0}° at the most open, {after:F0}° after");
+            Assert.Less(mostOpen, held * 0.5f, "The fingers open as the hand lets go");
+            Assert.Greater(after, held * 0.6f, "Then they go back to the animation's pose");
+            wrench.Delete();
+            if (procedural)
+            {
+                state.ServerSetProceduralBody(false);
+                yield return WaitFor(() => Body.GetComponent<ProceduralGameBody>() == null, "the procedural body detaches", 3f);
+            }
+        }
+
+        /// <summary>The fingers' summed turn from the avatar's open rest hand, degrees.</summary>
+        private static float HowClosed(Animator animator, HandSide side)
+        {
+            float total = 0f;
+            HumanBodyBones first = side == HandSide.Left ? HumanBodyBones.LeftThumbProximal : HumanBodyBones.RightThumbProximal;
+            foreach (SkeletonBone rest in animator.avatar.humanDescription.skeleton)
+            {
+                for (int i = 0; i < 15; i++)
+                {
+                    Transform bone = animator.GetBoneTransform(first + i);
+                    if (bone != null && bone.name == rest.name)
+                    {
+                        total += Quaternion.Angle(bone.localRotation, rest.rotation);
+                    }
+                }
+            }
+
+            return total;
         }
 
         // Playtest bug "Item miniatures": the height morph scales the armature the hands sit under, and

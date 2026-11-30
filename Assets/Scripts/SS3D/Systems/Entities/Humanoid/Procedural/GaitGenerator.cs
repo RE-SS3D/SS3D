@@ -60,6 +60,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         [Tooltip("A foot never faces further than this from the body: a planted one pivots in place, a swinging one turns with the body.")]
         public float MaxFootTwist = 50f;
+        [Tooltip("Turning fast (from 90°/s, fully at 300°/s), a foot never faces further than this from the body: a planted one "
+            + "turns with it and a wound one steps round, so the whole leg turns together instead of the body twisting over a "
+            + "foot left behind (the owner, 2026-11-29: the legs looked spider-like in quick turns).")]
+        public float TurningFootTwist = 20f;
+        [Tooltip("Knowing where the body means to go (the owner's input), how quickly its velocity is expected to get there, "
+            + "seconds: about the movement's inertia (MovementInertia's turn and speed-up). The feet aim their landings along it.")]
+        public float IntentResponse = 0.15f;
         [Tooltip("Fastest a swing's landing spot may move while the foot is in the air, m/s. A sudden reversal bends the swing instead of snapping it.")]
         public float MaxRetargetSpeed = 6f;
         [Tooltip("Moving, a planted foot further than this from its hip (a turnaround, a sudden change of direction) steps at once "
@@ -87,6 +94,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public Vector3 Velocity;
         /// <summary>Yaw rate, degrees per second (positive turns right).</summary>
         public float YawRate;
+        /// <summary>How fast the way it travels is turning, degrees per second (positive turns right): its path's curve.</summary>
+        public float VelocityTurnRate;
+        /// <summary>Where the body means to go, planar world velocity m/s, when <see cref="HasIntent"/> (the owner's input).</summary>
+        public Vector3 IntendedVelocity;
+        public bool HasIntent;
         public float DeltaTime;
         /// <summary>The limping leg: -1 the left, +1 the right, 0 none.</summary>
         public float LimpFoot;
@@ -162,10 +174,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// quick, and the trailing foot's turn comes sooner, before the body has carried on far past it.
         /// </summary>
         private const float FirstStepHeadStart = 0.45f;
+        /// <summary>
+        /// A correction step less far through its swing than this when the walk starts becomes the walk's first step (there is
+        /// time to aim it ahead); further through, it lands where it was going.
+        /// </summary>
+        private const float ConvertCorrectionStepBefore = 0.5f;
         /// <summary>Turning this fast (degrees per second) or faster, stepping off-axis gets no quicker cadence.</summary>
         private const float OffAxisTurnRate = 90f;
         /// <summary>Fastest a swinging foot turns relative to the body, degrees per second.</summary>
         private const float MaxSwingTurnRate = 720f;
+        /// <summary>The body's yaw rate (degrees per second) from which, and at which fully, its feet keep to TurningFootTwist.</summary>
+        private const float TurnTwistFrom = 90f;
+        private const float TurnTwistFull = 300f;
+        /// <summary>How fast the twist limit follows the turn, degrees per second.</summary>
+        private const float TwistLimitRate = 300f;
+        /// <summary>Furthest round the curve it is on the body is expected to go before a foot lands, degrees.</summary>
+        private const float MaxPredictedTurn = 90f;
 
         private Vector3 _leftRest;
         private Vector3 _rightRest;
@@ -175,11 +199,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Vector3 _planarVelocity;
         private float _limpFoot;
         private float _limp;
+        // How far a foot may face from the body now: MaxFootTwist, down to TurningFootTwist while the body turns fast.
+        private float _twistLimit = -1f;
         // After a stumble against the way the body walks, the stride runs this much faster for this long.
         private float _stumbleCadence = 1f;
         private float _stumbleCadenceLeft;
-        // A stumble kept the other foot down through its turn: it may lift late in its swing window, not only in the first half.
-        private bool _stumbleLateLift;
+        // The other foot was kept down through its turn (by a stumble, or a correction step still landing as the walk starts): it
+        // may lift late in its swing window, not only in the first half.
+        private bool _lateLift;
 
         /// <summary>Standing feet rest <paramref name="idleHalfWidth"/> either side of the root.</summary>
         public GaitGenerator(GaitSettings settings, float idleHalfWidth)
@@ -278,6 +305,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             planar.y = 0f;
             Speed = planar.magnitude;
             RunBlend = Mathf.InverseLerp(Settings.WalkSpeed, Settings.RunSpeed, Speed);
+            float turningFast = Mathf.InverseLerp(TurnTwistFrom, TurnTwistFull, Mathf.Abs(input.YawRate));
+            float limit = Mathf.Lerp(Settings.MaxFootTwist, Mathf.Min(Settings.MaxFootTwist, Settings.TurningFootTwist), turningFast);
+            // Eased, so a turn that starts at once winds the planted foot round instead of snapping it.
+            _twistLimit = _twistLimit < 0f ? limit : Mathf.MoveTowards(_twistLimit, limit, TwistLimitRate * dt);
             // Quicker steps for strafing and backing up, not for a body turning to face where it goes (a turnaround
             // passes through travelling backward, and cutting a swing short there lands it behind the turned body).
             float turning = Mathf.Clamp01(Mathf.Abs(input.YawRate) / OffAxisTurnRate);
@@ -405,7 +436,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _stumbleCadenceLeft = duration;
             }
 
-            _stumbleLateLift = IsMoving;
+            _lateLift = IsMoving;
 
             BeginSwing(foot, false, duration, Settings.StumbleStepHeight);
             foot.SwingFromPoint = from;
@@ -419,17 +450,49 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return foot;
         }
 
-        /// <summary>The foot furthest behind its next landing spot leads, and lifts this tick on a short first step.</summary>
+        /// <summary>
+        /// The foot furthest behind its next landing spot leads, and lifts this tick on a short first step. A foot already in a
+        /// correction step (a turn on the spot, or the feet settling after a stop) is that first step instead while it has most of
+        /// its swing to go; nearly down, it lands, and the planted foot leads late in its window.
+        /// </summary>
         private void StartMoving(in GaitInput input)
         {
-            Vector3 direction = input.Velocity.normalized;
+            // Where the body means to go decides which foot is behind, when known: it may set off one way and mean another.
+            Vector3 intended = new(input.IntendedVelocity.x, 0f, input.IntendedVelocity.z);
+            Vector3 direction = input.HasIntent && intended.sqrMagnitude > 0.01f ? intended.normalized : input.Velocity.normalized;
             float leftBehind = -Vector3.Dot(Left.PlantPoint - input.RootPosition, direction);
             float rightBehind = -Vector3.Dot(Right.PlantPoint - input.RootPosition, direction);
-            bool leftLeads = !Left.IsSwinging && (Right.IsSwinging || leftBehind >= rightBehind);
-            Phase = (leftLeads ? LeftPhaseOffset : RightPhaseOffset) + (FirstStepHeadStart * (1f - DutyFactor));
             _cycle++;
             _leftLiftCycle = int.MinValue;
             _rightLiftCycle = int.MinValue;
+            float window = 1f - DutyFactor;
+            FootState swinging = Left.IsSwinging == Right.IsSwinging ? null : Left.IsSwinging ? Left : Right;
+            if (swinging != null && swinging.SwingProgress < ConvertCorrectionStepBefore)
+            {
+                // Leading with the planted foot makes it wait for the swinging one to land (a walk keeps a foot down), and by
+                // then its usual turn has passed: the swinging foot steps again and the planted one is left far behind.
+                float remaining = Mathf.Max(0f, swinging.SwingDuration - swinging.SwingElapsed);
+                float offset = swinging == Left ? LeftPhaseOffset : RightPhaseOffset;
+                // Its window closes when it lands (or sooner, which cuts the swing short), and the other foot's turn follows.
+                Phase = offset + Mathf.Clamp(window - (remaining * Mathf.Max(0.05f, StrideFrequency)), 0f, window);
+                swinging.IsGaitStep = true;
+                if (swinging == Left)
+                {
+                    _leftLiftCycle = _cycle;
+                }
+                else
+                {
+                    _rightLiftCycle = _cycle;
+                }
+
+                return;
+            }
+
+            // A correction step nearly down has no time left to aim ahead: it lands, and the planted foot leads as soon as it
+            // has, late in its window.
+            _lateLift = swinging != null;
+            bool leftLeads = !Left.IsSwinging && (Right.IsSwinging || leftBehind >= rightBehind);
+            Phase = (leftLeads ? LeftPhaseOffset : RightPhaseOffset) + (FirstStepHeadStart * window);
         }
 
         /// <summary>
@@ -465,14 +528,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float halfWidth = Mathf.Lerp(Settings.WalkHalfWidth, Settings.RunHalfWidth, RunBlend);
             float leftError = Left.IsSwinging ? 0f : PlanarDistance(Left.PlantPoint, RestSpot(Left, input.RootPosition, input.RootYaw, halfWidth));
             float rightError = Right.IsSwinging ? 0f : PlanarDistance(Right.PlantPoint, RestSpot(Right, input.RootPosition, input.RootYaw, halfWidth));
-            bool leftWorst = leftError >= rightError;
+            // Turning fast, a planted foot wound to its twist limit steps round now, rather than the body pivoting over it.
+            FootState wound = WoundFoot(input);
+            bool leftWorst = wound != null ? wound == Left : leftError >= rightError;
             FootState foot = leftWorst ? Left : Right;
             FootState other = leftWorst ? Right : Left;
             float error = Mathf.Max(leftError, rightError);
             // Walking keeps a foot down, but a foot this far out cannot wait for the other to land: a quick hop, as
             // people do when they spin round mid-stride.
-            bool urgent = error > Settings.CatchUpDistance + 0.1f;
-            if (error < Settings.CatchUpDistance || foot.PlantedTime < Settings.IdleMinPlantedTime || (!urgent && !CanLift(other)))
+            bool urgent = wound == null && error > Settings.CatchUpDistance + 0.1f;
+            bool due = wound != null || error >= Settings.CatchUpDistance;
+            if (!due || foot.PlantedTime < Settings.IdleMinPlantedTime || (!urgent && !CanLift(other)))
             {
                 return;
             }
@@ -493,6 +559,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             BeginSwing(foot, true, duration, Mathf.Lerp(Settings.WalkStepHeight, Settings.RunStepHeight, RunBlend) * LimpShare(foot, Settings.LimpSwingHeight));
         }
 
+        /// <summary>The planted foot wound furthest to its twist limit while the body turns fast, or null.</summary>
+        private FootState WoundFoot(in GaitInput input)
+        {
+            if (Mathf.Abs(input.YawRate) < TurnTwistFrom)
+            {
+                return null;
+            }
+
+            FootState wound = null;
+            float most = 0f;
+            foreach (FootState foot in new[] { Left, Right })
+            {
+                float twist = Mathf.Abs(Mathf.DeltaAngle(foot.PlantYaw, input.RootYaw));
+                if (!foot.IsSwinging && twist >= _twistLimit - 0.5f && twist > most)
+                {
+                    wound = foot;
+                    most = twist;
+                }
+            }
+
+            return wound;
+        }
+
         /// <summary>A share of a normal step for the limping leg (<paramref name="full"/> at a full limp), 1 for the other.</summary>
         private float LimpShare(FootState foot, float full)
         {
@@ -511,14 +600,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float footPhase = Mathf.Repeat(Phase - offset, 1f);
             int windowCycle = Phase >= offset ? _cycle : _cycle - 1;
             float swingWindow = 1f - DutyFactor;
-            float lateLimit = _stumbleLateLift ? 0.95f : 0.5f;
+            float lateLimit = _lateLift ? 0.95f : 0.5f;
             if (foot.IsSwinging || lastLiftCycle == windowCycle || footPhase > swingWindow * lateLimit || !CanLift(other))
             {
                 return;
             }
 
             lastLiftCycle = windowCycle;
-            _stumbleLateLift = false;
+            _lateLift = false;
             float duration = (swingWindow - footPhase) / Mathf.Max(0.05f, StrideFrequency);
             BeginSwing(foot, true, duration, height * LimpShare(foot, Settings.LimpSwingHeight));
         }
@@ -573,9 +662,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 // Pivot in place (the plant point does not move) rather than wind the leg up.
                 float twist = Mathf.DeltaAngle(foot.PlantYaw, input.RootYaw);
-                if (Mathf.Abs(twist) > Settings.MaxFootTwist)
+                if (Mathf.Abs(twist) > TwistLimit)
                 {
-                    foot.PlantYaw = input.RootYaw - (Mathf.Sign(twist) * Settings.MaxFootTwist);
+                    foot.PlantYaw = input.RootYaw - (Mathf.Sign(twist) * TwistLimit);
                 }
 
                 foot.PlantedTime += dt;
@@ -643,20 +732,63 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
         }
 
+        private float TwistLimit => _twistLimit < 0f ? Settings.MaxFootTwist : _twistLimit;
+
         /// <summary>
-        /// Turns a swinging foot toward its landing facing, never further than <see cref="GaitSettings.MaxFootTwist"/>
+        /// Turns a swinging foot toward its landing facing, never further than the twist limit (<see cref="GaitSettings.MaxFootTwist"/>,
+        /// <see cref="GaitSettings.TurningFootTwist"/> turning fast)
         /// from the body. Worked as a twist from the body that keeps to the foot's side and changes at a bounded rate:
         /// a yaw clamped to whichever side of the body is nearer flips across when the body spins past the foot, and
         /// the knee flips with it.
         /// </summary>
         private float TurnSwingingFoot(FootState foot, in GaitInput input, float s, float dt)
         {
-            float max = Settings.MaxFootTwist;
+            float max = TwistLimit;
             float twist = Mathf.DeltaAngle(input.RootYaw, foot.Yaw);
             float wanted = Mathf.DeltaAngle(input.RootYaw, Mathf.LerpAngle(foot.SwingFromYaw, foot.TargetYaw, s));
             wanted = Mathf.Clamp(twist + Mathf.DeltaAngle(twist, wanted), -max, max);
             twist = Mathf.Clamp(Mathf.MoveTowards(twist, wanted, MaxSwingTurnRate * dt), -max, max);
             return input.RootYaw + twist;
+        }
+
+        /// <summary>
+        /// How the root will be moving in <paramref name="seconds"/>, and where it will have gone (<paramref name="travel"/>).
+        /// Knowing where the body means to go (the owner's input), its velocity eases toward that over
+        /// <see cref="GaitSettings.IntentResponse"/>, as the movement's inertia turns it; otherwise it carries on round the
+        /// curve it is on. Either way, on a zig-zag or a circle a foot lands where the body will be, not on a straight line
+        /// from where it is now.
+        /// </summary>
+        private Vector3 PredictTravel(in GaitInput input, float seconds, out Vector3 travel)
+        {
+            Vector3 velocity = new(input.Velocity.x, 0f, input.Velocity.z);
+            if (seconds <= 0f)
+            {
+                travel = Vector3.zero;
+                return velocity;
+            }
+
+            if (input.HasIntent)
+            {
+                Vector3 intended = new(input.IntendedVelocity.x, 0f, input.IntendedVelocity.z);
+                float response = Mathf.Max(0.01f, Settings.IntentResponse);
+                float left = Mathf.Exp(-seconds / response);
+                travel = (intended * seconds) + ((velocity - intended) * (response * (1f - left)));
+                return intended + ((velocity - intended) * left);
+            }
+
+            float turn = Mathf.Clamp(input.VelocityTurnRate * seconds, -MaxPredictedTurn, MaxPredictedTurn);
+            if (Mathf.Abs(turn) < 1f)
+            {
+                travel = velocity * seconds;
+                return velocity;
+            }
+
+            // Round an arc: ahead by sin, to the side it turns toward by 1 - cos, at radius speed / turn rate.
+            float radians = turn * Mathf.Deg2Rad;
+            float rate = radians / seconds;
+            Vector3 side = Vector3.Cross(Vector3.up, velocity);
+            travel = (velocity * (Mathf.Sin(radians) / rate)) + (side * ((1f - Mathf.Cos(radians)) / rate));
+            return Quaternion.AngleAxis(turn, Vector3.up) * velocity;
         }
 
         /// <summary>Re-aims the swing; the landing spot moves at most <paramref name="maxMove"/> metres this tick.</summary>
@@ -670,11 +802,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 float frequency = Mathf.Max(0.05f, StrideFrequency);
                 float stanceTime = DutyFactor / frequency;
                 yaw = input.RootYaw + Mathf.Clamp(input.YawRate * remaining, -60f, 60f);
-                Vector3 landingRoot = input.RootPosition + (input.Velocity * remaining);
+                Vector3 landingVelocity = PredictTravel(input, remaining, out Vector3 travel);
+                Vector3 landingRoot = input.RootPosition + travel;
                 float halfWidth = Mathf.Lerp(Settings.WalkHalfWidth, Settings.RunHalfWidth, RunBlend);
                 Vector3 hipSpot = RestSpot(foot, landingRoot, yaw, halfWidth);
                 float leadFraction = Mathf.Lerp(Settings.LeadFraction, Settings.RunLeadFraction, RunBlend);
-                Vector3 lead = Vector3.ClampMagnitude(input.Velocity * (stanceTime * leadFraction), Settings.MaxStepReach) * LimpShare(foot, Settings.LimpStepShare);
+                Vector3 lead = Vector3.ClampMagnitude(landingVelocity * (stanceTime * leadFraction), Settings.MaxStepReach) * LimpShare(foot, Settings.LimpStepShare);
                 point = hipSpot + lead;
                 point = KeepFeetApart(foot, other, point, landingRoot, yaw);
                 foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, BulgePast(foot, other, point, landingRoot, yaw), maxMove);

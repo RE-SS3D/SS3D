@@ -197,6 +197,49 @@ namespace EditorTests
         }
 
         [Test]
+        public void StartingToWalk_DuringACorrectionStep_NoFootIsLeftBehind([Values(0, 4, 8, 10, 12, 16)] int framesIntoTheStep)
+        {
+            // The owner's report (2026-11-29): the legs lag behind. A turn on the spot (or the feet settling after a stop) has a
+            // foot in a correction step when the walk starts, which the movement's inertia (MovementInertia) makes common: the
+            // body stays below walking speed longer. The planted foot must not wait out its turn while the other steps twice.
+            Simulation sim = new();
+            int turning = 0;
+            while (!sim.Gait.Left.IsSwinging && !sim.Gait.Right.IsSwinging && turning++ < 120)
+            {
+                sim.Run(Vector3.zero, 150f, Dt);
+            }
+
+            Assert.IsTrue(sim.Gait.Left.IsSwinging || sim.Gait.Right.IsSwinging, "Turning on the spot starts a correction step.");
+            sim.Run(Vector3.zero, 0f, framesIntoTheStep * Dt);
+            int liftsBefore = sim.LiftSides.Count;
+
+            Vector3 forward = Quaternion.Euler(0f, sim.Yaw, 0f) * Vector3.forward;
+            Vector3 target = forward * sim.Gait.Settings.WalkSpeed;
+            Vector3 velocity = Vector3.zero;
+            Vector3 rate = Vector3.zero;
+            float maxBehind = 0f;
+            for (int i = 0; i < 120; i++)
+            {
+                velocity = SS3D.Systems.Entities.Humanoid.MovementInertia.Step(velocity, target, ref rate, Dt);
+                sim.Run(velocity, 0f, Dt);
+                foreach (FootState foot in new[] { sim.Gait.Left, sim.Gait.Right })
+                {
+                    if (!foot.IsSwinging)
+                    {
+                        maxBehind = Mathf.Max(maxBehind, Vector3.Dot(sim.Position - foot.PlantPoint, forward));
+                    }
+                }
+            }
+
+            Assert.IsFalse(sim.SawNoFootDownWhileWalking, "Both feet left the floor while walking.");
+            Assert.That(maxBehind, Is.LessThan(0.6f), "A planted foot was left far behind the body.");
+            for (int i = Mathf.Max(1, liftsBefore); i < sim.LiftSides.Count; i++)
+            {
+                Assert.AreNotEqual(sim.LiftSides[i - 1], sim.LiftSides[i], $"Step {i} lifted the same foot twice in a row.");
+            }
+        }
+
+        [Test]
         public void Running_HasAFlightPhase()
         {
             Simulation sim = new();

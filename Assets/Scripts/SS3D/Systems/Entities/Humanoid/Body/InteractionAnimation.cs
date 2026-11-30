@@ -219,9 +219,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         public static bool IsFullBody(int index) => TryGetClip(index, out Clip clip) && clip.FullBody;
 
-        /// <summary>Where a drop with no chosen point (the drop hotkey) puts the hand: just in front of the feet.</summary>
-        public static Vector3 DropPointAhead(Transform body) => body.position + body.forward * 0.4f;
-
         /// <summary>Seconds the effect of an interaction playing <paramref name="index"/> waits; 0 when instant.</summary>
         public static float ContactSeconds(int index) => TryGetClip(index, out Clip clip) ? clip.ContactSeconds : 0f;
 

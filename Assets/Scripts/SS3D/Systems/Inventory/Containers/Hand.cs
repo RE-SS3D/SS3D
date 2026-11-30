@@ -209,6 +209,9 @@ namespace SS3D.Systems.Inventory.Containers
             Container.AddItem(item);
         }
 
+        /// <summary>
+        /// The drop hotkey: the item leaves the hand where it is, tossed out to the hand's side (no put-down reach).
+        /// </summary>
         [ServerRpc]
         public void CmdDropHeldItem()
         {
@@ -217,21 +220,34 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            InteractionController interactions = GetComponentInParent<InteractionController>();
-            if (interactions == null)
+            Item item = ItemInHand;
+            DumpHeldItem();
+            TossDropped(item);
+		}
+
+        /// <summary>
+        /// Tosses a dropped item out to the hand's side, as someone throws trash away, a little differently each time so it
+        /// does not always land in the same spot (the owner, 2026-11-29): 40–100° out from the way the body faces, 0.7–1.4 m/s
+        /// and a little up, tumbling. Leaving the hand made it physical already. Where it does not fall (floating in space) it
+        /// is only let go, or it would drift away.
+        /// </summary>
+        [Server]
+        private void TossDropped(Item item)
+        {
+            Rigidbody body = item != null ? item.GetComponent<Rigidbody>() : null;
+            if (body == null || body.isKinematic || !body.useGravity)
             {
-                DumpHeldItem();
                 return;
             }
 
-            // The item leaves the hand when the put-down reaches the floor (animation pass Phase 4).
-            Item item = ItemInHand;
-            interactions.ServerRunHandAction(
-                InteractionAnimation.FloorPutDown,
-                InteractionAnimation.DropPointAhead(interactions.transform),
-                () => ItemInHand == item,
-                DumpHeldItem);
-		}
+            Transform root = HandsController != null ? HandsController.transform : transform.root;
+            float side = _side == HandSide.Left ? -1f : 1f;
+            float yaw = root.eulerAngles.y + (side * UnityEngine.Random.Range(40f, 100f));
+            Vector3 toss = (Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * UnityEngine.Random.Range(0.7f, 1.4f))
+                + (Vector3.up * UnityEngine.Random.Range(0.3f, 0.8f));
+            body.AddForce(toss, ForceMode.VelocityChange);
+            body.AddTorque(UnityEngine.Random.insideUnitSphere * 4f, ForceMode.VelocityChange);
+        }
 
         [Server]
         private void DumpHeldItem()

@@ -11,6 +11,7 @@ using SS3D.Logging;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using UnityEditor;
@@ -75,6 +76,16 @@ namespace SS3D.Systems.Inventory.Containers
             }
             // Set the selected hand to be the first available one.
             _selectedHand = PlayerHands.FirstOrDefault();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            // Every client shows a hand opening as it lets go (a drop, a throw, a put-down).
+            if (!TryGetComponent(out HumanoidHandRelease _))
+            {
+                gameObject.AddComponent<HumanoidHandRelease>();
+            }
         }
 
         /// <summary>
@@ -252,13 +263,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            InteractionController interactions = GetComponentInParent<InteractionController>();
-            if (interactions != null && !interactions.BeginOwnerHandAction(
-                    InteractionAnimation.FloorPutDown, InteractionAnimation.DropPointAhead(interactions.transform)))
-            {
-                return;
-            }
-
+            // The hotkey lets go where the hand is: no reach to the floor, the hand opens and goes back to its idle.
             SelectedHand.CmdDropHeldItem();
         }
 

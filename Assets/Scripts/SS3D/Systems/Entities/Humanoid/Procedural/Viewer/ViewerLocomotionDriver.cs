@@ -40,8 +40,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public float PeacefulRunFactor = 0.8f;
         public float CombatWalkFactor = 0.7f;
         public float CombatRunFactor = 0.5f;
-        public float AccelerationTime = 0.1f;
-        public float DecelerationTime = 0.08f;
+        /// <summary>The game's movement spring (<see cref="MovementInertia"/>), as the controller uses it.</summary>
+        public MovementFeel Feel = new();
+
+        /// <summary>Where the input means the body to go, planar world m/s (as <c>HumanoidController.IntendedVelocity</c>).</summary>
+        public Vector3 IntendedVelocity { get; private set; }
+        private MovementInertia.State _movementState;
         [Tooltip("Peaceful turn toward movement, per second (Slerp rate).")]
         public float FacingTurnRate = 15f;
         [Tooltip("Strafing turn toward the facing yaw, per second (Slerp rate).")]
@@ -107,6 +111,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (Frozen)
             {
                 TargetMovement = Vector3.zero;
+                IntendedVelocity = Vector3.zero;
+                _movementState = default;
                 Velocity = Vector3.zero;
                 LocalGait = Vector2.zero;
                 Turn = 0f;
@@ -201,12 +207,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Vector2 direction = input.sqrMagnitude > 0.0001f ? input.normalized : Vector2.zero;
             Vector3 newTarget = new Vector3(direction.x, 0f, direction.y) * gait;
 
-            bool slowing = newTarget.sqrMagnitude < TargetMovement.sqrMagnitude;
-            float rampTime = Mathf.Max(0.001f, slowing ? DecelerationTime : AccelerationTime);
-            TargetMovement = Vector3.MoveTowards(TargetMovement, newTarget, RunGait / rampTime * dt);
+            // As HumanoidLivingController: facing where it goes, the movement turns with its heading; strafing, it does not.
+            bool turnsWithHeading = !strafe && !turnInPlace && _heldFacingSeconds <= 0f;
+            TargetMovement = turnsWithHeading
+                ? MovementInertia.StepTurning(TargetMovement, newTarget, Quaternion.Euler(0f, Yaw, 0f) * Vector3.forward, ref _movementState, dt, Feel)
+                : MovementInertia.Step(TargetMovement, newTarget, ref _movementState, dt, Feel);
 
             float factor = strafe ? (run ? CombatRunFactor : CombatWalkFactor) : (run ? PeacefulRunFactor : 1f);
             Velocity = TargetMovement * (MovementSpeed * factor * SpeedMultiplier);
+            IntendedVelocity = newTarget * (MovementSpeed * factor * SpeedMultiplier);
             Position += Velocity * dt;
 
             float previousYaw = Yaw;
@@ -232,7 +241,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
             else if (TargetMovement.sqrMagnitude > 0.0001f)
             {
-                Yaw = Quaternion.Slerp(current, Quaternion.LookRotation(TargetMovement), dt * FacingTurnRate).eulerAngles.y;
+                Yaw = Quaternion.RotateTowards(current, Quaternion.LookRotation(TargetMovement), Feel.FacingTurnRate * dt).eulerAngles.y;
             }
 
             float magnitude = TargetMovement.magnitude;

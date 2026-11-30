@@ -24,6 +24,9 @@ namespace SS3D.Systems.Entities.Humanoid
         private EvaGearController _evaGear;
         private HumanHealthController _healthController;
 
+        /// <summary>Seconds to run speed that <see cref="WalkAcceleration"/> is measured over.</summary>
+        private const float TractionRampTime = 0.1f;
+
         /// <summary>
         /// True while this body drags something. Read from the replicated dragger on the target (<see cref="DragRegistry"/>),
         /// so it holds on a remote client too, and a drag that ends any other way (the object blows up, is deleted or the
@@ -33,6 +36,12 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>What this body drags, or null.</summary>
         public IDragTarget DragTarget => DragRegistry.TryGetTarget(NetworkObject, out object target) ? target as IDragTarget : null;
+
+        /// <summary>
+        /// Facing where it goes (Peaceful, not dragging), the body's movement turns with its heading, so it turns round in an
+        /// arc; strafing in a combat stance or pulling a body, it does not (<see cref="MovementInertia"/>).
+        /// </summary>
+        private bool TurnsWithHeading => !IsCombatMode() && !IsDragging;
 
         /// <summary>Let go of whatever this body drags: Drop on the dragging hand, or a click on its badge (Decision 10).</summary>
         [FishNet.Object.ServerRpc]
@@ -68,8 +77,12 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Peaceful run speed: no impulse pushes a coast past it (Decision 6).</summary>
         public float RunSpeed => _movementSpeed * RunAnimatorValue * _peacefulRunSpeedFactor;
 
-        /// <summary>The locomotion ramp's acceleration; traction is a share of it (Decision 34).</summary>
-        public float WalkAcceleration => _movementSpeed * RunAnimatorValue / Mathf.Max(0.001f, _accelerationTime);
+        /// <summary>
+        /// Walking acceleration, which traction is a share of (M15 Decision 34): run speed gained in
+        /// <see cref="TractionRampTime"/>. Walking eases with <see cref="MovementInertia"/>; traction keeps the value it was
+        /// tuned at.
+        /// </summary>
+        public float WalkAcceleration => _movementSpeed * RunAnimatorValue / TractionRampTime;
 
         /// <summary>
         /// The single writer of outside pushes into the coast (Decision 19): wind, a throw's recoil, a ragdoll's drift.
@@ -203,6 +216,8 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 Input = Vector2.zero;
                 TargetMovement = Vector3.zero;
+                IntendedMovement = Vector3.zero;
+                _movementState = default;
                 return;
             }
 
@@ -255,7 +270,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (Input.magnitude != 0)
             {
-                MoveMovementTarget(Input);
+                MoveMovementTarget(Input, TurnsWithHeading);
                 // The rope trails whatever way the body faces (M15 Decision 12), so a drag no longer locks facing.
                 if (IsCombatMode())
                 {
@@ -263,7 +278,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
                 else
                 {
-                    RotatePlayerToMovement();
+                    RotatePlayerToMovement(facesHeading: TurnsWithHeading);
                 }
 
                 MovePlayer();
@@ -274,7 +289,7 @@ namespace SS3D.Systems.Entities.Humanoid
             else
             {
                 MovePlayer();
-                MoveMovementTarget(Vector2.zero);
+                MoveMovementTarget(Vector2.zero, TurnsWithHeading);
                 if (IsCombatMode())
                 {
                     RotatePlayerToCombatAim();
@@ -375,7 +390,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             if (Input.magnitude != 0)
             {
-                MoveMovementTarget(Input);
+                MoveMovementTarget(Input, TurnsWithHeading);
                 // The rope trails whatever way the body faces (M15 Decision 12), so a drag no longer locks facing.
                 if (IsCombatMode())
                 {
@@ -383,7 +398,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
                 else
                 {
-                    RotatePlayerToMovement();
+                    RotatePlayerToMovement(facesHeading: TurnsWithHeading);
                 }
 
                 MovePlayer();
@@ -394,7 +409,7 @@ namespace SS3D.Systems.Entities.Humanoid
             else
             {
                 MovePlayer();
-                MoveMovementTarget(Vector2.zero);
+                MoveMovementTarget(Vector2.zero, TurnsWithHeading);
                 if (IsCombatMode())
                 {
                     RotatePlayerToCombatAim();
@@ -478,7 +493,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 ? SprintExertion.MovementSpeedFactor(_staminaController.ExertionPenalty)
                 : 1f;
 
-            Vector3 step = TargetMovement * (_movementSpeed * healthMultiplier * GaitSpeedFactor() * exertionFactor * GearSpeedFactor * Time.deltaTime);
+            WorldSpeedPerGait = _movementSpeed * healthMultiplier * GaitSpeedFactor() * exertionFactor * GearSpeedFactor;
+            Vector3 step = TargetMovement * (WorldSpeedPerGait * Time.deltaTime);
             Vector3 before = transform.position;
             _characterController.Move(step);
             TrackMovedShare(step, transform.position - before);
