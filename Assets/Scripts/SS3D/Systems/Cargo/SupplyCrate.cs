@@ -293,6 +293,8 @@ namespace SS3D.Systems.Cargo
                 Lines = SupplyManifest.Count(pack.Contents),
             };
             canvas.ServerPrint(0, PackingSlip.Build(data, PaperSettings.Get().PrintFont));
+            // A quick stamp (a click with a stamp) lands in the slip's box.
+            canvas.ServerSetStampArea(PackingSlip.StampBox);
             PackingSlipReceipts.Register(canvas, orderId);
         }
 

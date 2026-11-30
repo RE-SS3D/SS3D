@@ -202,6 +202,24 @@ namespace SS3D.Systems.Paper
             }
         }
 
+        /// <summary>
+        /// Where a quick stamp's centre lands: a point in <paramref name="area"/> picked by <paramref name="u"/> and
+        /// <paramref name="v"/> (0–1), kept far enough in that a stamp of <paramref name="stampSize"/> stays inside the
+        /// area and on the page. An area smaller than the stamp gets the stamp centred on it.
+        /// </summary>
+        public static Vector2 QuickStampPoint(RectInt area, Vector2 stampSize, int pageWidth, int pageHeight, float u, float v)
+        {
+            float halfWidth = stampSize.x * 0.5f;
+            float halfHeight = stampSize.y * 0.5f;
+            float minX = Mathf.Max(area.xMin + halfWidth, halfWidth);
+            float maxX = Mathf.Min(area.xMax - halfWidth, pageWidth - halfWidth);
+            float minY = Mathf.Max(area.yMin + halfHeight, halfHeight);
+            float maxY = Mathf.Min(area.yMax - halfHeight, pageHeight - halfHeight);
+            float x = minX <= maxX ? Mathf.Lerp(minX, maxX, Mathf.Clamp01(u)) : Mathf.Clamp(area.center.x, halfWidth, pageWidth - halfWidth);
+            float y = minY <= maxY ? Mathf.Lerp(minY, maxY, Mathf.Clamp01(v)) : Mathf.Clamp(area.center.y, halfHeight, pageHeight - halfHeight);
+            return new Vector2(Mathf.Round(x), Mathf.Round(y));
+        }
+
         /// <summary>Drops control characters except line breaks, and caps the length. Labels draw with rich text off, so tags show as typed.</summary>
         public static string CleanText(string text)
         {

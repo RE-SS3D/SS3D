@@ -40,11 +40,19 @@ namespace SS3D.Systems.Paper
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[]
         {
             new OpenPaperInteraction(this),
+            new QuickStampInteraction(() => this, GetComponent<Item>()),
             new ShapeInteraction(this, PaperShape.Crumpled),
             new ShapeInteraction(this, PaperShape.Plane),
             new ShapeInteraction(this, PaperShape.Flat),
             new BundleInteraction(this),
         };
+
+        /// <summary>"Write", "Read", or for a stamp "Place stamp" (the window, where you place it by hand), with an optional suffix.</summary>
+        public static string NameFor(WritingUtensil utensil, string suffix)
+        {
+            string verb = utensil == null ? "Read" : utensil.Spec.Modes == WritingModes.Stamp ? "Place stamp" : "Write";
+            return string.IsNullOrEmpty(suffix) ? verb : verb + " " + suffix;
+        }
 
         /// <summary>The utensil an interaction writes with: the item clicked with, else whatever the other hand holds.</summary>
         public static WritingUtensil UtensilFor(InteractionEvent interactionEvent, Item paper)
@@ -83,8 +91,7 @@ namespace SS3D.Systems.Paper
 
             public string GetGenericName() => "Paper";
 
-            public string GetName(InteractionEvent interactionEvent) =>
-                UtensilFor(interactionEvent, _paper.GetComponent<Item>()) != null ? "Write" : "Read";
+            public string GetName(InteractionEvent interactionEvent) => NameFor(UtensilFor(interactionEvent, _paper.GetComponent<Item>()), string.Empty);
 
             public Sprite GetIcon(InteractionEvent interactionEvent) =>
                 InteractionIconLookup.Get(UtensilFor(interactionEvent, _paper.GetComponent<Item>()) != null ? InteractionIcons.Type : InteractionIcons.Look);

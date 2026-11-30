@@ -313,6 +313,7 @@ namespace SS3D.Systems.Paper
             new TakeSheetInteraction(this),
             new AddSheetInteraction(this),
             new OpenTopSheetInteraction(this),
+            new QuickStampInteraction(() => Top, GetComponent<Item>()),
         };
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
@@ -405,7 +406,7 @@ namespace SS3D.Systems.Paper
             public string GetGenericName() => "PaperOpenTop";
 
             public string GetName(InteractionEvent interactionEvent) =>
-                Paper.UtensilFor(interactionEvent, _stack.GetComponent<Item>()) != null ? "Write on top sheet" : "Read top sheet";
+                Paper.NameFor(Paper.UtensilFor(interactionEvent, _stack.GetComponent<Item>()), "on top sheet").Replace("Read on", "Read");
 
             public Sprite GetIcon(InteractionEvent interactionEvent) =>
                 InteractionIconLookup.Get(Paper.UtensilFor(interactionEvent, _stack.GetComponent<Item>()) != null ? InteractionIcons.Type : InteractionIcons.Look);

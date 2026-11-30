@@ -63,6 +63,10 @@ namespace SS3D.Systems.Paper
         private readonly List<KeyValuePair<int, byte[]>> _scratchSides = new();
         private readonly List<(int Side, List<CanvasOp> Merged, byte[] Packed, CanvasOp[] Added)> _scratchMerged = new();
         private float _nextEditAllowed;
+        private RectInt? _stampArea;
+
+        /// <summary>Quick stamps without a stamp area stay this far inside the page's edges (page units).</summary>
+        private const int QuickStampMargin = 80;
 
         /// <summary>Client and server: a side's edits changed (index of the side).</summary>
         public event Action<int> SideChanged;
@@ -320,6 +324,69 @@ namespace SS3D.Systems.Paper
             _sides[side] = CanvasSerializer.Pack(merged);
             _decoded[side] = merged;
             SideChanged?.Invoke(side);
+        }
+
+        /// <summary>
+        /// Server: where a quick stamp lands on the front, in page units (a printed form's "stamp here" box). Without
+        /// one, quick stamps land anywhere inside the page's margins.
+        /// </summary>
+        [Server]
+        public void ServerSetStampArea(RectInt area) => _stampArea = area;
+
+        /// <summary>
+        /// Server: stamps the front once, straight away, with no page window: somewhere in the stamp area (or anywhere
+        /// on the page), turned a little at random, as a stamp brought down in a hurry lands. Same rules as a
+        /// Confirm from the window: the stamp's own mark, the per-player rate limit, the canvas's floor between edits,
+        /// the side's caps, and the flag with the stamper's name.
+        /// </summary>
+        [Server]
+        public bool ServerQuickStamp(Hand hand, WritingUtensil stamp, out string refusal)
+        {
+            refusal = null;
+            if (hand == null || stamp == null || (stamp.Spec.Modes & WritingModes.Stamp) == 0 || _sides.Count == 0)
+            {
+                refusal = "That doesn't stamp.";
+                return false;
+            }
+
+            NetworkConnection conn = hand.HandsController != null ? hand.HandsController.Owner : null;
+            bool allowed = conn == null || !conn.IsValid || CanvasRateLimiter.Shared.TryConsume(conn.ClientId, Time.unscaledTime);
+            if (!allowed || Time.unscaledTime < _nextEditAllowed)
+            {
+                refusal = "Slow down.";
+                return false;
+            }
+
+            Vector2 size = PaperSettings.Get().TryGetStamp(stamp.Spec.Stamp, out PaperStampEntry entry) ? entry.Size : new Vector2(240, 240);
+            RectInt area = _stampArea ?? new RectInt(QuickStampMargin, QuickStampMargin, PageWidth - (QuickStampMargin * 2), PageHeight - (QuickStampMargin * 2));
+            Vector2 point = CanvasEditRules.QuickStampPoint(area, size, PageWidth, PageHeight, UnityEngine.Random.value, UnityEngine.Random.value);
+            short rotation = (short)((UnityEngine.Random.Range(-14, 15) + 360) % 360);
+            _scratchDraft.Clear();
+            _scratchDraft.Add(CanvasOp.StampAt(stamp.Spec.Stamp, (ushort)point.x, (ushort)point.y, rotation));
+
+            IReadOnlyList<CanvasOp> committed = GetOps(0);
+            if (!CanvasEditRules.TryAccept(committed, _scratchDraft, stamp.Spec, 0, PageWidth, PageHeight, _scratchAccepted, out refusal))
+            {
+                return false;
+            }
+
+            List<CanvasOp> merged = new(committed.Count + _scratchAccepted.Count);
+            merged.AddRange(committed);
+            merged.AddRange(_scratchAccepted);
+            byte[] packed = CanvasSerializer.Pack(merged);
+            if (packed.Length > CanvasLimits.MaxSideBytes)
+            {
+                refusal = "There's no room left on this side.";
+                return false;
+            }
+
+            Entity stamper = hand.GetComponentInParent<Entity>();
+            _nextEditAllowed = Time.unscaledTime + CanvasLimits.MinSecondsBetweenCanvasEdits;
+            _sides[0] = packed;
+            _decoded[0] = merged;
+            SetStampFlags(_scratchAccepted.ToArray(), stamper != null && stamper.Mind != null ? stamper.Mind.DisplayName : "someone");
+            SideChanged?.Invoke(0);
+            return true;
         }
 
         /// <summary>Server: a stamp that carries a flag sets it, once, with the stamper's name. Flags can't be cleared.</summary>

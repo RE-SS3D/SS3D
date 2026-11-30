@@ -182,17 +182,20 @@ namespace SS3D.Tests
                 slipHand.Pickup(slip.GetComponent<Item>());
                 yield return WaitFor(() => slipHand.ItemInHand == slip.GetComponent<Item>(), "the slip comes out", 2f);
                 SS3D.Systems.Paper.WritingUtensil stamp = stampHand.ItemInHand.GetComponent<SS3D.Systems.Paper.WritingUtensil>();
-                slip.Canvas.ServerOpenEditor(stampHand, stamp);
-                yield return Hold(0.3f);
+                // A click with a stamp brings it straight down, into the slip's box.
+                Assert.IsTrue(slip.Canvas.ServerQuickStamp(stampHand, stamp, out string stampRefusal), stampRefusal);
+                SS3D.Systems.Paper.CanvasOp mark = slip.Canvas.GetOps(0).Last();
+                Assert.AreEqual(SS3D.Systems.Paper.CanvasOpKind.Stamp, mark.Kind);
                 RectInt box = SS3D.Systems.Paper.PackingSlip.StampBox;
-                slip.Canvas.Commit(0, new[] { SS3D.Systems.Paper.CanvasOp.StampAt(0, (ushort)box.center.x, (ushort)box.center.y, -8) });
+                Assert.IsTrue(mark.X - 120 >= box.xMin && mark.X + 120 <= box.xMax && mark.Y - 120 >= box.yMin && mark.Y + 120 <= box.yMax,
+                    $"The stamp lands in the box ({mark.X}, {mark.Y})");
                 yield return WaitFor(() => order.State == CargoOrderState.Received, "stamping the slip signs for the order", 3f);
                 CargoLedgerEntry entry = console.Ledger.Entries.Last();
                 Assert.AreEqual(CargoLedgerKind.Received, entry.Kind);
                 Assert.AreEqual(0, entry.Delta, "Signing costs nothing");
                 StringAssert.Contains(Body.GetComponent<SS3D.Systems.Entities.Entity>().Mind.DisplayName, entry.Text, "and names who signed");
                 Assert.IsFalse(console.Ledger.MarkReceived(order.Id, "Someone else", true, 0), "Only the first stamp counts");
-                slip.Canvas.CloseEditor();
+                Assert.IsFalse(slip.Canvas.ServerQuickStamp(stampHand, stamp, out _), "A second stamp straight after is held back");
             }
             finally
             {

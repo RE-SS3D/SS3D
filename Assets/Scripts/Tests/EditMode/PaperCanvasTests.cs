@@ -243,6 +243,26 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void QuickStampPoint_KeepsTheStampInItsAreaAndOnThePage()
+        {
+            RectInt box = PackingSlip.StampBox;
+            Vector2 size = new(240, 240);
+            foreach ((float u, float v) in new[] { (0f, 0f), (1f, 1f), (0.5f, 0.3f) })
+            {
+                Vector2 point = CanvasEditRules.QuickStampPoint(box, size, 1000, 1313, u, v);
+                Assert.That(point.x - 120, Is.GreaterThanOrEqualTo(box.xMin));
+                Assert.That(point.x + 120, Is.LessThanOrEqualTo(box.xMax));
+                Assert.That(point.y - 120, Is.GreaterThanOrEqualTo(box.yMin));
+                Assert.That(point.y + 120, Is.LessThanOrEqualTo(box.yMax));
+            }
+
+            Assert.AreEqual(new Vector2(500, 500), CanvasEditRules.QuickStampPoint(new RectInt(450, 450, 100, 100), size, 1000, 1313, 0f, 1f),
+                "an area smaller than the stamp gets it centred");
+            Vector2 corner = CanvasEditRules.QuickStampPoint(new RectInt(0, 0, 1000, 1313), size, 1000, 1313, 0f, 0f);
+            Assert.AreEqual(new Vector2(120, 120), corner, "never off the page");
+        }
+
+        [Test]
         public void PackCommit_CarriesEverySideWhole_AndRefusesBadBytes()
         {
             IReadOnlyList<CanvasOp>[] drafts =

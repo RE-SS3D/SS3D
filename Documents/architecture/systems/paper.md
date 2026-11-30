@@ -40,7 +40,10 @@ The fonts are third-party (OFL / Apache 2.0); licenses sit beside each font, and
 **Ink comes from Palette05.** A utensil names a palette cell; `PaperPrefabSetup` bakes the colour into the prefab,
 and `PaperCanvasTests` keeps the two in step.
 
-**Stamps.** A stamp utensil only stamps. Its mark is Eiko's white stamp art (`Assets/Art/Textures/Items/Paper/Stamps`)
+**Stamps.** A stamp utensil only stamps. **A click with a stamp stamps at once** (`QuickStampInteraction` →
+`NetworkedCanvas.ServerQuickStamp`): no window, the mark lands somewhere on the front at a slight random angle, or
+inside a form's stamp area (`ServerSetStampArea`; a packing slip sets its "STAMP HERE" box). It goes through the same
+rules, rate limit and flags as the window. "Place stamp" in the radial menu opens the page window to place it by hand. Its mark is Eiko's white stamp art (`Assets/Art/Textures/Items/Paper/Stamps`)
 tinted with the stamp's ink, faded a little and turned with the scroll wheel; a stamp without art falls back to a box
 around its word. A stamp can set a **flag** on the document (`approved`, `denied`, each head's own, `received` for the
 generic one) with the stamper's character name: `NetworkedCanvas.HasFlag` / `TryGetFlag`, a server-written
