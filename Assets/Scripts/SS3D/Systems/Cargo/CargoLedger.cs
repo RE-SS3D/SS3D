@@ -16,10 +16,10 @@ namespace SS3D.Systems.Cargo
         /// <summary>The crate is on the pad.</summary>
         Delivered = 3,
 
-        /// <summary>Its packing slip was stamped APPROVED (or RECEIVED): signed for.</summary>
+        /// <summary>Its packing slip came back to the console approved (APPROVED or RECEIVED).</summary>
         Received = 4,
 
-        /// <summary>Its packing slip was stamped DENIED: something was wrong with the shipment.</summary>
+        /// <summary>Its packing slip came back to the console DENIED: something was wrong with the shipment.</summary>
         Disputed = 5,
     }
 
@@ -265,25 +265,22 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// The order's packing slip was stamped: received, or disputed. The line names the stamp, never who used it:
-        /// a stamp can be stolen, and the paperwork can't tell. Only a delivered order, and only once; costs and
-        /// refunds nothing.
+        /// The order's packing slip came back to the console, graded (<see cref="PackingSlipAudit"/>): a good stamp
+        /// job earns its reward or refund, a bad one costs its penalty. The order is Received when it was approved,
+        /// Disputed when it was denied. The line names no one: a stamp can be stolen, and the paperwork can't tell.
+        /// Only a delivered order, and only once.
         /// </summary>
-        public bool MarkReceived(int orderId, string stampLabel, bool disputed, int roundSeconds)
+        public bool PostPaperwork(int orderId, PaperworkVerdict verdict, bool approvedStamp, int roundSeconds)
         {
             CargoOrder order = Find(orderId);
-            if (order == null || order.State != CargoOrderState.Delivered)
+            if (order == null || order.State != CargoOrderState.Delivered || verdict.Outcome == PaperworkOutcome.NotStamped)
             {
                 return false;
             }
 
-            string stamp = string.IsNullOrWhiteSpace(stampLabel) ? (disputed ? "DENIED" : "APPROVED") : stampLabel.Trim();
-            order.State = disputed ? CargoOrderState.Disputed : CargoOrderState.Received;
-            Post(roundSeconds, disputed ? CargoLedgerKind.Disputed : CargoLedgerKind.Received,
-                disputed
-                    ? $"Order #{order.Id}: {order.PackName}, disputed on receipt (stamped {stamp})"
-                    : $"Order #{order.Id}: {order.PackName}, received (stamped {stamp})",
-                0);
+            order.State = approvedStamp ? CargoOrderState.Received : CargoOrderState.Disputed;
+            Post(roundSeconds, approvedStamp ? CargoLedgerKind.Received : CargoLedgerKind.Disputed,
+                $"Order #{order.Id}: {order.PackName}, paperwork returned. {verdict.Summary}", verdict.Delta);
             return true;
         }
 

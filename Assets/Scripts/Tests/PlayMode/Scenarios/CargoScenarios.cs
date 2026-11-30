@@ -19,7 +19,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: cargo's first pass end to end (cargo.md §2–§5): an order under the threshold is paid and arrives as a crate in its pack's style on the cargo pad, its manifest matches the pack, its lid comes off by hand and the open crate shows some of its contents; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or the department's and not for anyone else's, with its lock lights following; an order over the threshold is refused approval without an ID and approved with a Command one, then delivered; each crate carries a printed packing slip, and stamping it APPROVED signs for the order on the ledger, naming the stamp, not the stamper · Not cheaper because: the crate is a networked item spawned by the console's server tick, filled through the inventory system, and opened through the server interaction pipeline with held tools and IDs, in one host
+    // Guards: cargo's first pass end to end (cargo.md §2–§5): an order under the threshold is paid and arrives as a crate in its pack's style on the cargo pad, its manifest matches the pack, its lid comes off by hand and the open crate shows some of its contents; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or the department's and not for anyone else's, with its lock lights following; an order over the threshold is refused approval without an ID and approved with a Command one, then delivered; each crate carries a printed packing slip, and stamped and handed back at the console it is graded onto the ledger, naming no one · Not cheaper because: the crate is a networked item spawned by the console's server tick, filled through the inventory system, and opened through the server interaction pipeline with held tools and IDs, in one host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Access)]
     public class CargoScenarios : ScenarioFixture
@@ -61,6 +61,8 @@ namespace SS3D.Tests
                 shipped.ApprovalThreshold, shipped.Stipend, shipped.StipendIntervalSeconds, 1, shipped.ApprovalAccess);
             typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
             CargoLedger.Shared.Sync(int.MinValue + 1, null); // forget any earlier binding; the console rebinds to `quick`
+            float errorChance = PackingSlipAudit.ErrorChance;
+            PackingSlipAudit.ErrorChance = 0f; // packed as ordered: this is about the crate, not the paperwork
 
             try
             {
@@ -85,7 +87,8 @@ namespace SS3D.Tests
                     "Examine names the crate's style");
                 System.Collections.Generic.List<SS3D.Systems.Examine.ExamineSection> lines = new();
                 crate.AppendSections(null, lines);
-                StringAssert.Contains(SupplyManifest.Describe(pack), lines[0].Text, "and then what it contains");
+                Assert.AreEqual($"{pack.Name}.", lines[0].Text, "and then its label: the pack (no one ordered it from this test's console)");
+                Assert.IsFalse(lines.Any(line => line.Text.Contains(SupplyManifest.Describe(pack))), "never the contents: they're on the slip, and can change");
                 Assert.IsFalse(crate.IsSecure, "An unlocked pack ships without the lock topper");
                 Assert.IsFalse(crate.IsOpen, "It arrives closed");
                 Assert.IsFalse(crate.AllowsStorageAccess, "Its contents can't be reached while closed");
@@ -126,6 +129,7 @@ namespace SS3D.Tests
             }
             finally
             {
+                PackingSlipAudit.ErrorChance = errorChance;
                 typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, shipped);
                 Object.DestroyImmediate(quick);
             }
@@ -143,6 +147,8 @@ namespace SS3D.Tests
                 shipped.ApprovalThreshold, shipped.Stipend, shipped.StipendIntervalSeconds, 1, shipped.ApprovalAccess);
             typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
             CargoLedger.Shared.Sync(int.MinValue + 1, null);
+            float errorChance = PackingSlipAudit.ErrorChance;
+            PackingSlipAudit.ErrorChance = 0f; // a correct slip, so APPROVED is the right call
 
             try
             {
@@ -189,17 +195,25 @@ namespace SS3D.Tests
                 RectInt box = SS3D.Systems.Paper.PackingSlip.StampBox;
                 Assert.IsTrue(mark.X - 120 >= box.xMin && mark.X + 120 <= box.xMax && mark.Y - 120 >= box.yMin && mark.Y + 120 <= box.yMax,
                     $"The stamp lands in the box ({mark.X}, {mark.Y})");
-                yield return WaitFor(() => order.State == CargoOrderState.Received, "stamping the slip signs for the order", 3f);
+                Assert.AreEqual(CargoOrderState.Delivered, order.State, "Stamping alone settles nothing");
+                Assert.IsFalse(slip.Canvas.ServerQuickStamp(stampHand, stamp, out _), "A second stamp straight after is held back");
+
+                // Hand it in at the console: a good stamp job on a correct slip earns the reward, and the slip is taken.
+                yield return WaitFor(() => console.IsPowered, "the console is powered", 3f);
+                int before = console.Ledger.Balance;
+                Assert.IsTrue(console.ServerReturnPaperwork(slipHand, slip.GetComponent<Item>()), "The console takes the slip");
+                Assert.AreEqual(CargoOrderState.Received, order.State);
                 CargoLedgerEntry entry = console.Ledger.Entries.Last();
                 Assert.AreEqual(CargoLedgerKind.Received, entry.Kind);
-                Assert.AreEqual(0, entry.Delta, "Signing costs nothing");
-                StringAssert.EndsWith("received (stamped APPROVED)", entry.Text, "It names the stamp");
-                StringAssert.DoesNotContain(Body.GetComponent<SS3D.Systems.Entities.Entity>().Mind.DisplayName, entry.Text, "never who held it");
-                Assert.IsFalse(console.Ledger.MarkReceived(order.Id, "Someone else", true, 0), "Only the first stamp counts");
-                Assert.IsFalse(slip.Canvas.ServerQuickStamp(stampHand, stamp, out _), "A second stamp straight after is held back");
+                Assert.AreEqual(PackingSlipAudit.Reward(order.Cost), entry.Delta, "A correct slip, approved: the reward");
+                Assert.AreEqual(before + entry.Delta, console.Ledger.Balance);
+                StringAssert.Contains("Good stamp job", entry.Text);
+                StringAssert.DoesNotContain(Body.GetComponent<SS3D.Systems.Entities.Entity>().Mind.DisplayName, entry.Text, "The ledger never names who stamped");
+                yield return WaitFor(() => slip == null, "the slip is taken", 2f);
             }
             finally
             {
+                PackingSlipAudit.ErrorChance = errorChance;
                 typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, shipped);
                 Object.DestroyImmediate(quick);
             }
@@ -394,7 +408,18 @@ namespace SS3D.Tests
             Item item = SubSystems.Get<ItemSubSystem>().SpawnItemAtRest(SS3D.Data.Generated.Items.SupplyCrate, point, 0f);
             Assert.IsNotNull(item, "The supply crate spawns");
             SupplyCrate crate = item.GetComponent<SupplyCrate>();
-            crate.ServerPack(pack, 9000, orderedBy, orderer);
+            // Packed as ordered: these scenarios are about the crate, not the paperwork's deliberate mistakes.
+            float errorChance = PackingSlipAudit.ErrorChance;
+            PackingSlipAudit.ErrorChance = 0f;
+            try
+            {
+                crate.ServerPack(pack, 9000, orderedBy, orderer);
+            }
+            finally
+            {
+                PackingSlipAudit.ErrorChance = errorChance;
+            }
+
             return crate;
         }
 

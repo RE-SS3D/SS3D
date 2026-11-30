@@ -72,8 +72,9 @@ The first form is cargo's **packing slip** (`PackingSlip.Build`, packed into eve
 with "NANOTRASEN SUPPLY" in Eiko's F-01 script, the order details, a checklist of the contents (seven rows; more are
 summed up), a ruled notes area when there's room, instructions, a signature line, a box to stamp in
 (`PackingSlip.StampBox`) and F-02 fine print. Real text is Courier Prime; F-01 and F-02 (font ids 10 and 11, weight 0)
-are decoration and never anyone's handwriting. `NetworkedCanvas.ServerFlagSet` tells listeners (cargo's
-`PackingSlipReceipts`) when a stamp first sets a flag.
+are decoration and never anyone's handwriting. `NetworkedCanvas.ServerFlagSet` tells listeners when a stamp first
+sets a flag. The server also remembers who wrote or drew on a page (`ServerHasWriter`; not stamps), never sent to
+clients or shown: cargo uses it to see whether the orderer signed for a delivery.
 
 ## Guard rails
 

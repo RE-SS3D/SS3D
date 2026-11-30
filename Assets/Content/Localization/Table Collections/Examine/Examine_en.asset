@@ -2632,6 +2632,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 305008648925712385
     m_Localized: A tray of blank paper. Take a sheet, or put one back.
+    m_Metadata:
+      m_Items: []
   - m_Id: 304566190530072576
     m_Localized: Supply crate
     m_Metadata:
@@ -2749,6 +2751,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 304651851341729805
     m_Localized: A wooden crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305035596913676288
+    m_Localized: '{0}, ordered by {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305035596989173760
+    m_Localized: '{0}.'
     m_Metadata:
       m_Items: []
   references:

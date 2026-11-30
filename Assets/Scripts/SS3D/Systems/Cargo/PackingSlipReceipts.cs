@@ -1,15 +1,25 @@
 using System.Collections.Generic;
-using SS3D.Core;
 using SS3D.Systems.Paper;
-using SS3D.Systems.Rounds;
 using UnityEngine;
 
 namespace SS3D.Systems.Cargo
 {
+    /// <summary>What the server knows about a packing slip it printed: its order, and the mistake it carries, if any.</summary>
+    public sealed class PackingSlipRecord
+    {
+        public int OrderId;
+        public int Cost;
+
+        /// <summary>The real orderer's name (the person whose writing on the slip counts as signing for it).</summary>
+        public string OrderedBy;
+
+        public ManifestError Error;
+    }
+
     /// <summary>
-    /// Server: which packing slip belongs to which order, and what stamping one means. Stamping a slip APPROVED (or
-    /// with the generic RECEIVED stamp) signs for the order; DENIED disputes it. Either posts a ledger line naming the
-    /// stamp (never who used it) and moves the order on (<see cref="CargoLedger.MarkReceived"/>); only the first counts.
+    /// Server: which sheet is which order's packing slip (cargo.md). Stamping a slip changes nothing by itself; it's
+    /// graded when it's handed back at the cargo console (<see cref="PackingSlipAudit"/>), and a slip can be handed
+    /// back once.
     /// </summary>
     public static class PackingSlipReceipts
     {
@@ -17,61 +27,40 @@ namespace SS3D.Systems.Cargo
         public const string ReceivedFlag = "received";
         public const string DeniedFlag = "denied";
 
-        private static readonly Dictionary<NetworkedCanvas, int> Slips = new();
-        private static bool _listening;
+        private static readonly Dictionary<NetworkedCanvas, PackingSlipRecord> Slips = new();
 
-        /// <summary>Server: <paramref name="canvas"/> is the packing slip for order <paramref name="orderId"/>.</summary>
-        public static void Register(NetworkedCanvas canvas, int orderId)
+        /// <summary>Server: <paramref name="canvas"/> is the packing slip described by <paramref name="record"/>.</summary>
+        public static void Register(NetworkedCanvas canvas, PackingSlipRecord record)
         {
-            if (canvas == null)
+            if (canvas == null || record == null)
             {
                 return;
             }
 
             Prune();
-            Slips[canvas] = orderId;
-            if (!_listening)
-            {
-                NetworkedCanvas.ServerFlagSet += HandleFlagSet;
-                _listening = true;
-            }
+            Slips[canvas] = record;
         }
+
+        public static bool TryGet(NetworkedCanvas canvas, out PackingSlipRecord record) => Slips.TryGetValue(canvas, out record);
 
         /// <summary>The order a slip was printed for, if it is one.</summary>
-        public static bool TryGetOrder(NetworkedCanvas canvas, out int orderId) => Slips.TryGetValue(canvas, out orderId);
-
-        private static void HandleFlagSet(NetworkedCanvas canvas, string flag, string stamper)
+        public static bool TryGetOrder(NetworkedCanvas canvas, out int orderId)
         {
-            if (canvas == null || !Slips.TryGetValue(canvas, out int orderId))
-            {
-                return;
-            }
-
-            bool disputed = flag == DeniedFlag;
-            if (!disputed && flag != ApprovedFlag && flag != ReceivedFlag)
-            {
-                return;
-            }
-
-            int seconds = SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.CurrentTimerSeconds : 0;
-            if (CargoLedger.Shared.MarkReceived(orderId, LabelOf(flag), disputed, seconds))
-            {
-                Slips.Remove(canvas);
-            }
+            bool found = Slips.TryGetValue(canvas, out PackingSlipRecord record);
+            orderId = found ? record.OrderId : 0;
+            return found;
         }
 
-        /// <summary>The word on the stamp that sets <paramref name="flag"/> ("APPROVED").</summary>
-        private static string LabelOf(string flag)
-        {
-            foreach (PaperStampEntry entry in PaperSettings.Get().Stamps)
-            {
-                if (entry.Flag == flag)
-                {
-                    return entry.Label;
-                }
-            }
+        /// <summary>Server: the slip was handed back and graded; it can't be handed back again.</summary>
+        public static void Forget(NetworkedCanvas canvas) => Slips.Remove(canvas);
 
-            return flag.ToUpperInvariant();
+        /// <summary>Grades a slip as it stands: its approval and denial stamps, its mistake, and whether its recipient wrote on it.</summary>
+        public static PaperworkVerdict Grade(NetworkedCanvas canvas, PackingSlipRecord record)
+        {
+            bool approved = canvas.HasFlag(ApprovedFlag) || canvas.HasFlag(ReceivedFlag);
+            bool denied = canvas.HasFlag(DeniedFlag);
+            bool signed = !string.IsNullOrWhiteSpace(record.OrderedBy) && canvas.ServerHasWriter(record.OrderedBy);
+            return PackingSlipAudit.Judge(record.Error, approved, denied, signed, record.Cost);
         }
 
         /// <summary>Forgets slips that were destroyed (burned, despawned, or left behind by a past round).</summary>
@@ -98,14 +87,6 @@ namespace SS3D.Systems.Cargo
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
-        {
-            Slips.Clear();
-            if (_listening)
-            {
-                NetworkedCanvas.ServerFlagSet -= HandleFlagSet;
-                _listening = false;
-            }
-        }
+        private static void ResetStatics() => Slips.Clear();
     }
 }

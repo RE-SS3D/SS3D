@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace SS3D.Tests.EditMode
 {
-    // Guards: the cargo budget's rules (cargo.md §2–§4): under-threshold orders pay at once, over-threshold ones wait for an authorised approval and deduct only then, a denial costs nothing, every credit that moves is a ledger line, stipends post on schedule as their own lines, and approved orders fall due after the delivery delay · Not cheaper because: already the cheapest tier (plain C#, no scene)
+    // Guards: the cargo budget's rules (cargo.md §2–§4) and the packing-slip audit: under-threshold orders pay at once, over-threshold ones wait for an authorised approval and deduct only then, a denial costs nothing, every credit that moves is a ledger line, stipends post on schedule as their own lines, and approved orders fall due after the delivery delay · Not cheaper because: already the cheapest tier (plain C#, no scene)
     public class CargoLedgerTests
     {
         private SupplyCatalog _catalog;
@@ -144,25 +144,46 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void PackingSlip_SignsForADeliveredOrderOnce_OrDisputesIt()
+        public void Paperwork_PostsOnceForADeliveredOrder_WithItsVerdict()
         {
-            _ledger.TryOrder(_catalog.At(0), "Ada", 10, out CargoOrder signed);
-            _ledger.TryOrder(_catalog.At(0), "Ada", 11, out CargoOrder disputed);
+            _ledger.TryOrder(_catalog.At(0), "Ada", 10, out CargoOrder good);
+            _ledger.TryOrder(_catalog.At(0), "Ada", 11, out CargoOrder bad);
+            PaperworkVerdict approved = PackingSlipAudit.Judge(ManifestError.None, true, false, false, good.Cost);
+            Assert.IsFalse(_ledger.PostPaperwork(good.Id, approved, true, 20), "Nothing to settle before it's delivered");
+            _ledger.MarkDelivered(good, 70);
+            _ledger.MarkDelivered(bad, 71);
+
             int balance = _ledger.Balance;
-            Assert.IsFalse(_ledger.MarkReceived(signed.Id, "APPROVED", false, 20), "Nothing to sign for before it's delivered");
-            _ledger.MarkDelivered(signed, 70);
-            _ledger.MarkDelivered(disputed, 71);
+            Assert.IsTrue(_ledger.PostPaperwork(good.Id, approved, true, 80));
+            Assert.AreEqual(CargoOrderState.Received, good.State);
+            Assert.AreEqual(balance + approved.Delta, _ledger.Balance);
+            StringAssert.Contains("paperwork returned. Good stamp job", _ledger.Entries.Last().Text);
+            Assert.IsFalse(_ledger.PostPaperwork(good.Id, approved, true, 81), "Once only");
 
-            Assert.IsTrue(_ledger.MarkReceived(signed.Id, "RECEIVED", false, 80));
-            Assert.AreEqual(CargoOrderState.Received, signed.State);
-            Assert.AreEqual(CargoLedgerKind.Received, _ledger.Entries.Last().Kind);
-            StringAssert.EndsWith("received (stamped RECEIVED)", _ledger.Entries.Last().Text, "the stamp, not who held it");
-            Assert.IsFalse(_ledger.MarkReceived(signed.Id, "DENIED", true, 81), "Only the first stamp counts");
+            PaperworkVerdict missed = PackingSlipAudit.Judge(ManifestError.MissingItem, true, false, false, bad.Cost);
+            Assert.IsTrue(_ledger.PostPaperwork(bad.Id, missed, true, 82));
+            Assert.Less(_ledger.Entries.Last().Delta, 0, "A bad stamp job costs");
+            Assert.IsFalse(_ledger.PostPaperwork(bad.Id, PackingSlipAudit.Judge(ManifestError.None, false, false, false, 200), true, 83));
+        }
 
-            Assert.IsTrue(_ledger.MarkReceived(disputed.Id, "DENIED", true, 82));
-            Assert.AreEqual(CargoOrderState.Disputed, disputed.State);
-            StringAssert.EndsWith("disputed on receipt (stamped DENIED)", _ledger.Entries.Last().Text);
-            Assert.AreEqual(balance, _ledger.Balance, "Signing and disputing move no credits");
+        [Test]
+        public void PaperworkAudit_GoodAndBadStampJobs()
+        {
+            // Only approval and denial count; any number of the right one is good, one of the wrong one is bad.
+            Assert.AreEqual(PaperworkOutcome.NotStamped, PackingSlipAudit.Judge(ManifestError.None, false, false, true, 200).Outcome);
+            Assert.AreEqual(PaperworkOutcome.Good, PackingSlipAudit.Judge(ManifestError.None, true, false, false, 200).Outcome);
+            Assert.AreEqual(PaperworkOutcome.Bad, PackingSlipAudit.Judge(ManifestError.None, false, true, false, 200).Outcome);
+            Assert.AreEqual(PaperworkOutcome.Bad, PackingSlipAudit.Judge(ManifestError.None, true, true, false, 200).Outcome, "a stray denial spoils it");
+            Assert.AreEqual(PaperworkOutcome.Good, PackingSlipAudit.Judge(ManifestError.WrongPack, false, true, false, 200).Outcome);
+            Assert.AreEqual(PaperworkOutcome.Bad, PackingSlipAudit.Judge(ManifestError.WrongOrderer, true, false, false, 200).Outcome);
+            Assert.AreEqual(PaperworkOutcome.Bad, PackingSlipAudit.Judge(ManifestError.MissingItem, true, true, false, 200).Outcome, "a stray approval spoils it");
+
+            Assert.AreEqual(PackingSlipAudit.MinReward, PackingSlipAudit.Judge(ManifestError.None, true, false, false, 200).Delta, "a tenth, at least 25");
+            Assert.AreEqual(100, PackingSlipAudit.Judge(ManifestError.MissingItem, false, true, false, 200).Delta, "a caught mistake refunds half");
+            Assert.AreEqual(-PackingSlipAudit.MinPenalty, PackingSlipAudit.Judge(ManifestError.None, false, true, false, 200).Delta);
+            Assert.AreEqual(PackingSlipAudit.MinReward + PackingSlipAudit.MinSignatureBonus,
+                PackingSlipAudit.Judge(ManifestError.None, true, false, true, 200).Delta, "the recipient's signature adds a bonus");
+            Assert.AreEqual(-PackingSlipAudit.MinPenalty, PackingSlipAudit.Judge(ManifestError.None, false, true, true, 200).Delta, "but not to a bad job");
         }
 
         private static ObjectAssetReference Item(string name)

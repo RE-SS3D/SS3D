@@ -30,7 +30,7 @@ todos:
     content: "Import Paper, Pens, Stamps (with Approve, Deny and department stamp textures) and Clipboard from SS3D-Art, with size and weight rows, collision audio and map-editor catalog entries."
     status: pending
   - id: p6-cargo-slips
-    content: "After the cargo first pass merges, each supply crate spawns a packing slip. Stamping it confirms receipt via the canvas flag."
+    content: "After the cargo first pass merges, each supply crate spawns a packing slip. Done as the /tg/ manifest loop: some slips are wrong on purpose; stamp APPROVED or DENIED and hand it in at the cargo console for credits (a bonus when the orderer signed it, a penalty for a bad stamp job)."
     status: completed
   - id: p7-photos
     content: "Later: camera photos on the same canvas core (an Image op carrying JPEG bytes on the front, and writing on the back)."
