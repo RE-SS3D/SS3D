@@ -531,9 +531,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         private static readonly string[] NotDoors = { "AirlockPanel", "CivillianAirlockDouble", "UnmarkedAirlockTesting" };
 
-        /// <summary>Where a note's centre sits on a door leaf, in the leaf's space: about eye height.</summary>
-        private const float NoteHeight = 1.4f;
-
         /// <summary>The gap between a note and the door's middle seam.</summary>
         private const float NoteSeamGap = 0.03f;
 
@@ -597,8 +594,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 Bounds r = rightMesh.sharedMesh.bounds;
                 // Against the middle seam of the leaf on your left as you face the door, from either side.
                 float inset = (SheetSize.x * 0.5f) + NoteSeamGap;
-                front = EnsureMount(left, "NoteFront", new Vector3(l.min.x + inset, NoteHeight, l.max.z + 0.002f), Quaternion.identity);
-                back = EnsureMount(right, "NoteBack", new Vector3(r.max.x - inset, NoteHeight, r.min.z - 0.002f), Quaternion.Euler(0f, 180f, 0f));
+                // Halfway up the leaf, which reads more naturally than eye height.
+                front = EnsureMount(left, "NoteFront", new Vector3(l.min.x + inset, l.center.y, l.max.z + 0.002f), Quaternion.identity);
+                back = EnsureMount(right, "NoteBack", new Vector3(r.max.x - inset, r.center.y, r.min.z - 0.002f), Quaternion.Euler(0f, 180f, 0f));
             }
             else
             {
@@ -611,8 +609,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 // The external airlock sinks into the floor: the notes ride the bone its door moves with.
                 Vector3 centre = root.transform.InverseTransformPoint(blocker.TransformPoint(box.center));
                 float depth = Vector3.Scale(box.size, blocker.lossyScale).z * 0.5f;
-                front = EnsureMount(root.transform, "NoteFront", new Vector3(centre.x, NoteHeight, centre.z + depth + 0.002f), Quaternion.identity);
-                back = EnsureMount(root.transform, "NoteBack", new Vector3(centre.x, NoteHeight, centre.z - depth - 0.002f), Quaternion.Euler(0f, 180f, 0f));
+                front = EnsureMount(root.transform, "NoteFront", new Vector3(centre.x, centre.y, centre.z + depth + 0.002f), Quaternion.identity);
+                back = EnsureMount(root.transform, "NoteBack", new Vector3(centre.x, centre.y, centre.z - depth - 0.002f), Quaternion.Euler(0f, 180f, 0f));
                 front.transform.SetParent(blocker, true);
                 back.transform.SetParent(blocker, true);
             }
