@@ -19,7 +19,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: cargo's first pass end to end (cargo.md §2–§5): an order under the threshold is paid and arrives as a crate in its pack's style on the cargo pad, its manifest matches the pack, its lid comes off by hand and the open crate shows some of its contents; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or the department's and not for anyone else's, with its lock lights following; an order over the threshold is refused approval without an ID and approved with a Command one, then delivered; each crate carries a printed packing slip, and stamping it APPROVED signs for the order on the ledger · Not cheaper because: the crate is a networked item spawned by the console's server tick, filled through the inventory system, and opened through the server interaction pipeline with held tools and IDs, in one host
+    // Guards: cargo's first pass end to end (cargo.md §2–§5): an order under the threshold is paid and arrives as a crate in its pack's style on the cargo pad, its manifest matches the pack, its lid comes off by hand and the open crate shows some of its contents; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or the department's and not for anyone else's, with its lock lights following; an order over the threshold is refused approval without an ID and approved with a Command one, then delivered; each crate carries a printed packing slip, and stamping it APPROVED signs for the order on the ledger, naming the stamp, not the stamper · Not cheaper because: the crate is a networked item spawned by the console's server tick, filled through the inventory system, and opened through the server interaction pipeline with held tools and IDs, in one host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Access)]
     public class CargoScenarios : ScenarioFixture
@@ -193,7 +193,8 @@ namespace SS3D.Tests
                 CargoLedgerEntry entry = console.Ledger.Entries.Last();
                 Assert.AreEqual(CargoLedgerKind.Received, entry.Kind);
                 Assert.AreEqual(0, entry.Delta, "Signing costs nothing");
-                StringAssert.Contains(Body.GetComponent<SS3D.Systems.Entities.Entity>().Mind.DisplayName, entry.Text, "and names who signed");
+                StringAssert.EndsWith("received (stamped APPROVED)", entry.Text, "It names the stamp");
+                StringAssert.DoesNotContain(Body.GetComponent<SS3D.Systems.Entities.Entity>().Mind.DisplayName, entry.Text, "never who held it");
                 Assert.IsFalse(console.Ledger.MarkReceived(order.Id, "Someone else", true, 0), "Only the first stamp counts");
                 Assert.IsFalse(slip.Canvas.ServerQuickStamp(stampHand, stamp, out _), "A second stamp straight after is held back");
             }

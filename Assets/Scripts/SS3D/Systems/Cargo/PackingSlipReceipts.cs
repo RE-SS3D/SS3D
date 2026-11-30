@@ -8,8 +8,8 @@ namespace SS3D.Systems.Cargo
 {
     /// <summary>
     /// Server: which packing slip belongs to which order, and what stamping one means. Stamping a slip APPROVED (or
-    /// with the generic RECEIVED stamp) signs for the order; DENIED disputes it. Either posts a ledger line with the
-    /// stamper's name and moves the order on (<see cref="CargoLedger.MarkReceived"/>); only the first counts.
+    /// with the generic RECEIVED stamp) signs for the order; DENIED disputes it. Either posts a ledger line naming the
+    /// stamp (never who used it) and moves the order on (<see cref="CargoLedger.MarkReceived"/>); only the first counts.
     /// </summary>
     public static class PackingSlipReceipts
     {
@@ -54,10 +54,24 @@ namespace SS3D.Systems.Cargo
             }
 
             int seconds = SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.CurrentTimerSeconds : 0;
-            if (CargoLedger.Shared.MarkReceived(orderId, stamper, disputed, seconds))
+            if (CargoLedger.Shared.MarkReceived(orderId, LabelOf(flag), disputed, seconds))
             {
                 Slips.Remove(canvas);
             }
+        }
+
+        /// <summary>The word on the stamp that sets <paramref name="flag"/> ("APPROVED").</summary>
+        private static string LabelOf(string flag)
+        {
+            foreach (PaperStampEntry entry in PaperSettings.Get().Stamps)
+            {
+                if (entry.Flag == flag)
+                {
+                    return entry.Label;
+                }
+            }
+
+            return flag.ToUpperInvariant();
         }
 
         /// <summary>Forgets slips that were destroyed (burned, despawned, or left behind by a past round).</summary>

@@ -265,10 +265,11 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// The order's packing slip was stamped: signed for as received, or disputed. Only a delivered order, and
-        /// only once; costs and refunds nothing.
+        /// The order's packing slip was stamped: received, or disputed. The line names the stamp, never who used it:
+        /// a stamp can be stolen, and the paperwork can't tell. Only a delivered order, and only once; costs and
+        /// refunds nothing.
         /// </summary>
-        public bool MarkReceived(int orderId, string signedBy, bool disputed, int roundSeconds)
+        public bool MarkReceived(int orderId, string stampLabel, bool disputed, int roundSeconds)
         {
             CargoOrder order = Find(orderId);
             if (order == null || order.State != CargoOrderState.Delivered)
@@ -276,13 +277,12 @@ namespace SS3D.Systems.Cargo
                 return false;
             }
 
-            string who = string.IsNullOrWhiteSpace(signedBy) ? "someone" : signedBy.Trim();
+            string stamp = string.IsNullOrWhiteSpace(stampLabel) ? (disputed ? "DENIED" : "APPROVED") : stampLabel.Trim();
             order.State = disputed ? CargoOrderState.Disputed : CargoOrderState.Received;
-            order.DecidedBy ??= who;
             Post(roundSeconds, disputed ? CargoLedgerKind.Disputed : CargoLedgerKind.Received,
                 disputed
-                    ? $"Order #{order.Id}: {order.PackName}, disputed on receipt by {who}"
-                    : $"Order #{order.Id}: {order.PackName}, received, signed for by {who}",
+                    ? $"Order #{order.Id}: {order.PackName}, disputed on receipt (stamped {stamp})"
+                    : $"Order #{order.Id}: {order.PackName}, received (stamped {stamp})",
                 0);
             return true;
         }
