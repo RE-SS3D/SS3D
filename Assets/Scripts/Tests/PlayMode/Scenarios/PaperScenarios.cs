@@ -12,7 +12,9 @@ namespace SS3D.Tests
 {
     // Guards (second scenario): a stamp's save covers both sides at once and sets its flag with the stamper's name;
     // the shapes swap visuals and throw rules and keep the writing; the bin fills itself and hands out a sheet; two
-    // sheets make a bundle that falls back to a single sheet. Guards: a pen opens the page window, a Confirm reaches the server and comes back as ink on the page in the
+    // sheets make a bundle that falls back to a single sheet. Guards (third): a note stuck on a door can only be read or
+    // taken off (no reshaping, no stamp, a pen reads it), and a click still opens the door, the note coming off from the
+    // radial menu. Guards: a pen opens the page window, a Confirm reaches the server and comes back as ink on the page in the
     // writer's hand and the pen's colour, a second Confirm straight after is held back by the rate limit, and the
     // offscreen baker draws a written side into a texture · Not cheaper because: the session, the TargetRpcs, the
     // SyncList round trip and the UI Toolkit panel rendering into a texture only run in a live host session
@@ -188,6 +190,80 @@ namespace SS3D.Tests
             Assert.IsNull(page.GetComponent<Item>().Container, "the stamped page lies where the bundle was");
             Assert.AreEqual(1, canvas.GetOps(0).Count, "with its stamp");
         }
+
+        [UnityTest]
+        public IEnumerator NoteOnADoor_ReadOrTakeOffOnly_AndAClickStillOpensTheDoor()
+        {
+            ChangesRoom = true;
+            SS3D.Systems.Furniture.AirLockOpener door = Object.FindObjectsByType<SS3D.Systems.Furniture.AirLockOpener>(FindObjectsSortMode.None).SingleOrDefault();
+            Assert.IsNotNull(door, "The test room has one airlock");
+            PaperMounts mounts = door.GetComponent<PaperMounts>();
+            Assert.IsNotNull(mounts, "Airlocks take notes");
+            yield return WaitFor(() => door.IsPowered, "the door's APC powers it");
+            Assert.IsFalse(door.IsOpen, "The door starts closed");
+
+            // Stick a sheet on the face you're standing at.
+            EmptyHands(Body);
+            yield return null;
+            yield return Console.Expect("spawn Paper hand", "spawned in hand");
+            Hands hands = Body.GetComponent<HumanInventory>().Hands;
+            Hand hand = hands.SelectedHand;
+            SS3D.Systems.Paper.Paper note = hand.ItemInHand.GetComponent<SS3D.Systems.Paper.Paper>();
+            Vector3 doorPosition = door.transform.position;
+            float towardMainRoom = Mathf.Sign(ScenarioAtmos.MainRoom.center.x - doorPosition.x);
+            Teleport(Body, new Vector3(doorPosition.x + towardMainRoom, Body.transform.position.y, doorPosition.z));
+            yield return Hold(0.5f);
+            string refusal = Run(door.gameObject, "PaperMountStick");
+            Assert.IsNull(refusal, refusal);
+            yield return WaitFor(() => note.IsStuckOn, "the note goes up on the door", 2f);
+            PaperMount mount = mounts.Facing(hand.InteractionOrigin);
+            Assert.AreEqual(note.GetComponent<Item>(), mount.Held, "on the face you're at");
+
+            // Stuck on, it can't be reshaped or bundled, a stamp in hand doesn't stamp it, and a pen only reads it.
+            List<string> onNote = Viable(note.gameObject);
+            CollectionAssert.DoesNotContain(onNote, "PaperShapeCrumpled");
+            CollectionAssert.DoesNotContain(onNote, "PaperShapePlane");
+            yield return Console.Expect("spawn StampAccepted hand", "spawned in hand");
+            WritingUtensil stamp = hand.ItemInHand.GetComponent<WritingUtensil>();
+            CollectionAssert.DoesNotContain(Viable(note.gameObject), "PaperQuickStamp", "A stamp in hand doesn't stamp a note on a door");
+            Assert.IsFalse(note.Canvas.ServerQuickStamp(hand, stamp, out _), "The server refuses a stamp on a stuck-on note");
+            Assert.IsNull(SS3D.Systems.Paper.Paper.UtensilFor(new SS3D.Interactions.InteractionEvent(stamp.GetComponent<Item>(), note), note.GetComponent<Item>()),
+                "A utensil only opens it to read");
+            Assert.IsTrue(note.Canvas.IsBlank(0), "Nothing landed on it");
+
+            // With an empty hand a click opens the door; taking the note off is in the radial menu.
+            EmptyHands(Body);
+            yield return null;
+            List<SS3D.Interactions.InteractionEntry> onDoor = ViableEntries(door.gameObject);
+            int click = SS3D.Interactions.InteractionPipeline.DefaultIndex(onDoor);
+            Assert.GreaterOrEqual(click, 0, "A click does something");
+            Assert.AreEqual("OpenAirlock", onDoor[click].Interaction.GetGenericName(), "A click opens the door, note or not");
+            SS3D.Interactions.InteractionEntry takeOff = onDoor.Find(e => e.Interaction.GetGenericName() == "PaperMountTakeOff");
+            Assert.IsNotNull(takeOff.Interaction, "Taking the note off is offered");
+            Assert.IsInstanceOf<SS3D.Interactions.Interfaces.IMenuOnlyInteraction>(takeOff.Interaction, "in the radial menu only");
+            refusal = Run(door.gameObject, "OpenAirlock");
+            Assert.IsNull(refusal, refusal);
+            yield return WaitFor(() => door.IsOpen, "the door opens", 3f);
+            Assert.IsTrue(note.IsStuckOn, "and the note stays up");
+
+            refusal = Run(door.gameObject, "PaperMountTakeOff");
+            Assert.IsNull(refusal, refusal);
+            yield return WaitFor(() => hand.ItemInHand == note.GetComponent<Item>(), "the note comes off into the hand", 2f);
+            Assert.IsFalse(note.IsStuckOn);
+            CollectionAssert.Contains(Viable(note.gameObject), "PaperShapeCrumpled", "Back in hand it crumples again");
+        }
+
+        private string Run(GameObject target, string genericName) =>
+            Body.GetComponent<SS3D.Systems.Interactions.InteractionController>().RunInteractionForTesting(target,
+                target.transform.position + Vector3.up, genericName, SS3D.Interactions.IntentType.Help);
+
+        /// <summary>What the active hand could do to <paramref name="target"/>, best first, as the click and the radial menu see it.</summary>
+        private List<SS3D.Interactions.InteractionEntry> ViableEntries(GameObject target) =>
+            SS3D.Systems.Interactions.InteractionDiscovery.GetViableInteractionsFromTarget(
+                Body.GetComponent<HumanInventory>().Hands.GetActiveInteractionSource(), target,
+                target.transform.position, SS3D.Interactions.IntentType.Help, out _);
+
+        private List<string> Viable(GameObject target) => ViableEntries(target).Select(e => e.Interaction.GetGenericName()).ToList();
 
         private T Nearest<T>(System.Func<T, bool> where) where T : Component =>
             Object.FindObjectsByType<T>(FindObjectsSortMode.None).Where(where)
