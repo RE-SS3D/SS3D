@@ -277,13 +277,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Header("Hit reactions")]
         [Tooltip("The flinch's spring (Response unused): a hit kicks it once, sized so the torso tips the amounts below at its peak, "
             + "then it rebounds a little and settles.")]
-        public SpringShape FlinchSpring = new(1.4f, 0.5f, 0f);
+        public SpringShape FlinchSpring = new(1.25f, 0.45f, 0f);
         [Tooltip("How far the weakest flinch (strength 0, a pistol round) tips the torso away from the hit at its peak, degrees.")]
-        public float FlinchMinDegrees = 5f;
+        public float FlinchMinDegrees = 14f;
         [Tooltip("How far the strongest flinch (strength 3, just short of a stagger) tips the torso at its peak, degrees.")]
-        public float FlinchMaxDegrees = 24f;
+        public float FlinchMaxDegrees = 40f;
         [Tooltip("How far a stagger tips the torso at its peak, degrees.")]
-        public float StaggerDegrees = 30f;
+        public float StaggerDegrees = 55f;
         [Range(0f, 1f)]
         [Tooltip("Share of the torso's tip on the spine; the chest takes the rest.")]
         public float FlinchSpineShare = 0.4f;
@@ -291,11 +291,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             + "swing past and settle.")]
         public SpringShape FlinchTrailSpring = new(1.2f, 0.45f, 0f);
         [Tooltip("How much of that lag the head shows (1: it keeps its place in the world as the torso moves under it, at first).")]
-        public float FlinchHeadTrail = 0.5f;
+        public float FlinchHeadTrail = 0.9f;
         [Tooltip("How much of that lag the upper arms show.")]
-        public float FlinchArmTrail = 0.5f;
-        [Tooltip("A stagger's stumble step goes this far along the hit, metres.")]
-        public float StumbleDistance = 0.3f;
+        public float FlinchArmTrail = 1.1f;
+        [Tooltip("A stagger's stumble step goes this far along the hit, metres; a strong flinch's a bit over half as far.")]
+        public float StumbleDistance = 0.55f;
+        [Tooltip("The hips' spring (Response unused): a hit shoves them once, to the distances below at its peak.")]
+        public SpringShape ShoveSpring = new(1.5f, 0.55f, 0f);
+        [Tooltip("How far the weakest flinch shoves the hips along the hit, metres.")]
+        public float FlinchMinShove = 0.06f;
+        [Tooltip("How far the strongest flinch shoves the hips, metres.")]
+        public float FlinchMaxShove = 0.16f;
+        [Tooltip("How far a stagger shoves the hips, metres.")]
+        public float StaggerShove = 0.28f;
+        [Tooltip("How far the hips sink for each metre they are shoved: the knees buckle.")]
+        public float HitDip = 0.6f;
+        [Tooltip("Degrees the hips tilt along the hit for each metre they are shoved.")]
+        public float HitHipTilt = 45f;
+        [Tooltip("Degrees the shoulders spin for each degree the torso tips: the struck one goes back.")]
+        public float HitSpinShare = 0.55f;
+        [Tooltip("Degrees the upper arms fly out for each degree the torso tips.")]
+        public float HitArmFling = 0.8f;
         [Tooltip("A stagger cuts the action playing off over this long, seconds.")]
         public float StaggerCutSeconds = 0.1f;
 

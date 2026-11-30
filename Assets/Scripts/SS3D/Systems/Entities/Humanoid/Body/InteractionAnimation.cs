@@ -68,6 +68,12 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>Seconds the owner's body holds its facing toward the target (after contact, for a waiting clip).</summary>
         public const float FacingHoldSeconds = 0.3f;
 
+        /// <summary>
+        /// The procedural reach (<see cref="UsesReachIk"/>) gets there in this share of its clip's contact time (the owner,
+        /// 2026-11-30: picking up snappier).
+        /// </summary>
+        public const float ReachPace = 0.7f;
+
         /// <summary>No waiting clip makes its effect wait longer than this (revised Decision 15).</summary>
         public const float MaxContactSeconds = 0.45f;
 
@@ -220,7 +226,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public static bool IsFullBody(int index) => TryGetClip(index, out Clip clip) && clip.FullBody;
 
         /// <summary>Seconds the effect of an interaction playing <paramref name="index"/> waits; 0 when instant.</summary>
-        public static float ContactSeconds(int index) => TryGetClip(index, out Clip clip) ? clip.ContactSeconds : 0f;
+        public static float ContactSeconds(int index) =>
+            TryGetClip(index, out Clip clip) ? clip.ContactSeconds * (UsesReachIk(index) ? ReachPace : 1f) : 0f;
 
         /// <summary>
         /// The clip for an interaction, by its generic name. <paramref name="heightAboveFeet"/> is the item's

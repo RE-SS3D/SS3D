@@ -470,7 +470,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Selects the throw clip and keeps the Upper Body layer up while it plays.</summary>
         private void BeginThrow(int variant)
         {
-            _animator.SetInteger(Animations.Humanoid.AttackVariant, variant);
+            // The Animator has no underhand state: it plays the overhand take.
+            _animator.SetInteger(Animations.Humanoid.AttackVariant,
+                variant == ThrowAnimation.Underhand ? ThrowAnimation.Overhand : variant);
             _throwLayerUntil = Time.time + ThrowAnimation.PlaySeconds(variant);
         }
 

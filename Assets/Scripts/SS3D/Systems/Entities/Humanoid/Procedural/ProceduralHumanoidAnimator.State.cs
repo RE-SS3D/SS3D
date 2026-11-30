@@ -27,7 +27,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float HurtingOverlayWeight => _hurting.Weight;
 
         /// <summary>The playing action's name (its Animator state), or null.</summary>
-        public string ActionName => _actions.Current?.Source.Name;
+        public string ActionName => _actions.Throw.Playing ? _actions.Throw.Name : _actions.Current?.Source.Name;
 
         /// <summary>The playing action's time, seconds at natural speed (the windup runs faster or slower in real time).</summary>
         public float ActionTime => _actions.Clock;

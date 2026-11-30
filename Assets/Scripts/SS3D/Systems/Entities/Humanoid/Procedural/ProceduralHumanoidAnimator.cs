@@ -383,7 +383,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _stances.Update(_frame, dt);
             _aim.UpdateBlends(_frame, _stances.PistolCaptured, dt);
             _limp.Update(_frame, _stances, dt);
-            if (_reactions.Update(_frame, _probe))
+            if (_reactions.Update(_frame, _probe, dt))
             {
                 _actions.CutOff();
             }
@@ -430,9 +430,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _legs.PlaceFeet(_frame, _limp);
             _frame.Blends.AdvanceIdle(dt);
             float pelvisYaw = _pelvis.Place(_frame, _stances, _limp, _legs, dt);
+            _actions.Throw.ShiftPelvis(_frame);
+            _reactions.ShiftPelvis(_frame);
             _torso.Track(_frame, dt);
             _torso.UpdateTurnLead(_frame, _stances.CombatBlend, dt);
             _torso.BendSpine(_frame, _limp, pelvisYaw);
+            Vector3 step = _actions.Throw.StepOffset(_frame, out bool leftSteps);
+            _legs.Nudge(leftSteps, step);
             _legs.Solve(_frame);
             _arms.Pose(_frame, _stances, _actions.Ownership, dt);
         }
@@ -445,6 +449,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             _aim.Apply(_frame, _stances.PistolCaptured, _actions.Ownership, _actions.SwingAimAside, dt);
             _throwTwist.Apply(_frame, _actions, dt);
+            _actions.Throw.Apply(_frame);
             _actions.Strike.Apply(_frame, _actions);
             _actions.ApplyWholeBody(_frame);
             _actions.Reach.Apply(_frame, _actions);

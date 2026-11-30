@@ -763,6 +763,14 @@ The owner ruled out mocap kits and motion matching: the game is cartoony, and th
 
 Not done: the review's cost targets (3 ms a client, 2 ms a server tick for 60 bodies) are not met and were not measured in a build, and removing the Animator path (the review's phase 8, Phase 6 here) waits for the owner's playtest.
 
+**Pickups, throws and hits (the owner, 2026-11-30, built in code):**
+
+- **Pickups** barely stuck the arm out: the reach lost the chest's share of its bend (the avatar has no chest bone). It now folds the torso over (about 85° to the floor) while the legs only give a little (`ReachLunge`: a small dip and lean, no step), and the item flies the last bit into the hand (`HeldItemFlyIn`). Contact is at 0.7 of the clip's time (floor 0.28 s). The owner turned down a deeper crouch, and then a cartoony draw back, overshoot and bounce: keep it quick and calm.
+- **Throws** are posed in code (`ThrowMotion`), replacing the captured take: underhand up to 3.5 m (a crouch, a long backswing, up from below), overhand beyond (wound up behind the head, over the top, down across the body), with the hips driving, the opposite foot stepping in on a standing body, the torso twisting back and through, and the other arm countering. Release is at 0.21 s (0.8 of the take's time): a short wind-up, one follow-through and back to rest; underhand releases from 0.85 m up, 0.55 m ahead. The owner turned down large twists and a bounce.
+- **Hits** read as a small bump: the flinch and stagger now shove the hips along the hit and sink them (the knees give), tip the torso further (14–40°, a stagger 55°), spin the struck shoulder back, whip the head, fling the arms, and stumble further; a strong flinch stumbles too. This supersedes decision 20's 30 cm stumble cap.
+
+Checked by side pictures in a hosted session; no tests were run (the owner's instruction). Older tests that expect the previous motion, such as the 30 cm stumble cap, will fail.
+
 ### Later phases (planned, not grilled)
 
 - **Phase 6 — remove the Animator path state by state,** after the owner's playtest of Phase 5 (decision 52). What still depends on the Animator (read from the code, 2026-11-30):

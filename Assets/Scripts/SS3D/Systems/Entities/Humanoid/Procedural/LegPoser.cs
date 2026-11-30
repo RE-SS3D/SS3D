@@ -28,6 +28,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ComputeFootPose(frame, limp, frame.Gait.Right, frame.Measure.Right, ref _rightPose);
         }
 
+        /// <summary>Moves one foot's target for this frame, after the feet are placed (an action's step).</summary>
+        public void Nudge(bool left, Vector3 offset)
+        {
+            if (left)
+            {
+                _leftPose.Ground += offset;
+                _leftPose.Ankle += offset;
+            }
+            else
+            {
+                _rightPose.Ground += offset;
+                _rightPose.Ankle += offset;
+            }
+        }
+
         /// <summary>Bends the legs to the ankle targets, under the pelvis as placed.</summary>
         public void Solve(ProceduralFrame frame)
         {

@@ -47,6 +47,7 @@ namespace SS3D.Systems.Combat
         private Hand _pendingThrowHand;
         private Item _pendingThrowItem;
         private Vector3 _pendingThrowTarget;
+        private int _pendingThrowVariant;
 
         public bool ThrowModeActive => _throwModeActive;
 
@@ -157,12 +158,12 @@ namespace SS3D.Systems.Combat
         {
             Hand hand = GetActiveHand();
             Item item = hand != null ? hand.ItemInHand : null;
-            if (item == null || !CanThrow(hand, item, out _))
+            if (item == null || !CanThrow(hand, item, out float range))
             {
                 return false;
             }
 
-            int variant = ChooseThrowVariant(item);
+            int variant = ChooseThrowVariant(item, ResolveLandingPoint(aimPoint, range, out _));
             Vector3 heading = aimPoint - transform.position;
             heading.y = 0f;
             if (heading.sqrMagnitude > 0.0001f && TryGetComponent(out HumanoidController controller))
@@ -237,7 +238,8 @@ namespace SS3D.Systems.Combat
                 heading = transform.forward;
             }
 
-            Vector3 origin = ClearReleasePoint(feet, ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left));
+            Vector3 origin = ClearReleasePoint(feet, ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left,
+                ChooseThrowVariant(item, target) == ThrowAnimation.Underhand));
             Vector3 landing = SampleFlight(origin, target, ThrowFlight.For(item), _throwArcWorld);
             foreach (Vector3 point in _throwArcWorld)
             {
@@ -365,10 +367,11 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            int variant = ChooseThrowVariant(item);
             _pendingThrowHand = hand;
             _pendingThrowItem = item;
             _pendingThrowTarget = ResolveLandingPoint(aimPoint, range, out _);
+            int variant = ChooseThrowVariant(item, _pendingThrowTarget);
+            _pendingThrowVariant = variant;
             _pendingThrowAt = Time.time + ThrowAnimation.ReleaseSeconds(variant);
         }
 
@@ -390,6 +393,7 @@ namespace SS3D.Systems.Combat
             Hand hand = _pendingThrowHand;
             Item item = _pendingThrowItem;
             Vector3 target = _pendingThrowTarget;
+            bool underhand = _pendingThrowVariant == ThrowAnimation.Underhand;
             ClearPendingThrow();
 
             if (!IsThrowStillValid(hand, item))
@@ -397,7 +401,7 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            ServerLaunch(hand, item, target);
+            ServerLaunch(hand, item, target, underhand);
         }
 
         /// <summary>
@@ -414,7 +418,7 @@ namespace SS3D.Systems.Combat
         }
 
         [Server]
-        private void ServerLaunch(Hand hand, Item item, Vector3 target)
+        private void ServerLaunch(Hand hand, Item item, Vector3 target, bool underhand)
         {
             Vector3 feet = transform.position;
             Vector3 heading = target - feet;
@@ -424,7 +428,7 @@ namespace SS3D.Systems.Combat
                 heading = transform.forward;
             }
 
-            Vector3 origin = ClearReleasePoint(feet, ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left));
+            Vector3 origin = ClearReleasePoint(feet, ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left, underhand));
             float thrownWeight = ThrowRules.ThrownWeight(item);
             hand.PlaceHeldItemOutOfHand(origin, ItemPlacement.WorldRotation(item, ItemPlacement.YawOf(heading)));
             ServerPushFloatingThrower(heading, thrownWeight);
@@ -547,17 +551,18 @@ namespace SS3D.Systems.Combat
             return hands != null ? hands.SelectedHand : null;
         }
 
-        private static int ChooseThrowVariant(Item item)
+        /// <summary>The throw for an item landing at <paramref name="landing"/>: from below when it is close.</summary>
+        private int ChooseThrowVariant(Item item, Vector3 landing)
         {
+            bool grenade = false;
             foreach (IThrowReleaseHandler handler in item.GetComponents<IThrowReleaseHandler>())
             {
-                if (handler.UsesGrenadeThrow)
-                {
-                    return ThrowAnimation.Grenade;
-                }
+                grenade |= handler.UsesGrenadeThrow;
             }
 
-            return ThrowAnimation.Overhand;
+            Vector3 flat = landing - transform.position;
+            flat.y = 0f;
+            return ThrowAnimation.For(grenade, flat.magnitude);
         }
     }
 }

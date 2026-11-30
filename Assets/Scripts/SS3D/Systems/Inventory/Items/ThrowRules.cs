@@ -32,6 +32,9 @@ namespace SS3D.Systems.Inventory.Items
         public const float ReleaseHeight = 1.6f;
         public const float ReleaseForward = 0.45f;
         public const float ReleaseSide = 0.15f;
+        /// <summary>An underhand throw lets go low and further ahead.</summary>
+        public const float UnderhandReleaseHeight = 0.85f;
+        public const float UnderhandReleaseForward = 0.55f;
 
         public static bool IsThrowableWeight(float weight) => weight <= MaxThrowableWeight;
 
@@ -115,12 +118,13 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>Release point for a thrower at <paramref name="throwerFeet"/> facing <paramref name="heading"/>.</summary>
-        public static Vector3 ReleasePoint(Vector3 throwerFeet, Vector3 heading, bool leftHand)
+        public static Vector3 ReleasePoint(Vector3 throwerFeet, Vector3 heading, bool leftHand, bool underhand = false)
         {
             heading.y = 0f;
             heading = heading.sqrMagnitude > 0.0001f ? heading.normalized : Vector3.forward;
             Vector3 right = Vector3.Cross(Vector3.up, heading);
-            return throwerFeet + Vector3.up * ReleaseHeight + heading * ReleaseForward
+            return throwerFeet + Vector3.up * (underhand ? UnderhandReleaseHeight : ReleaseHeight)
+                + heading * (underhand ? UnderhandReleaseForward : ReleaseForward)
                 + right * (leftHand ? -ReleaseSide : ReleaseSide);
         }
     }

@@ -49,6 +49,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private bool _actionMovedOut;
         // A stagger cut the action off: it blends out quickly.
         private bool _actionCutOff;
+        private bool _throwCutOff;
         // The spine's and chest's local turns the action wrote this frame.
         private Quaternion _actionSpineLocal = Quaternion.identity;
         private Quaternion _actionChestLocal = Quaternion.identity;
@@ -68,6 +69,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Pulls a swing's striking end toward its target.</summary>
         internal StrikePull Strike { get; } = new();
 
+        /// <summary>The throw, posed in code rather than played from a captured clip.</summary>
+        internal ThrowMotion Throw { get; } = new();
+
         /// <summary>The playing action, or null.</summary>
         internal PreparedAction Current => _action;
 
@@ -80,9 +84,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal float WindupRate => _actionWindupRate;
 
         /// <summary>When the playing (or last) action's clock started (<see cref="Time.time"/>).</summary>
-        internal float StartTime => _actionStartTime;
+        internal float StartTime => _actionKind == ProceduralAction.Throw ? Throw.StartedAt : _actionStartTime;
 
-        internal float MarkTime => _actionMarkTime;
+        internal float MarkTime => _actionKind == ProceduralAction.Throw ? Throw.ReleasedAt : _actionMarkTime;
 
         /// <summary>The last <see cref="ProceduralCombatState.ActionSequence"/> seen.</summary>
         internal int Sequence => _actionSequence;
@@ -101,7 +105,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal Quaternion ChestLocal => _actionChestLocal;
 
         /// <summary>How much of the upper body the action holds now (0 with none, 1 once blended in).</summary>
-        internal float Ownership => _action == null ? 0f : _actionWeight * Mathf.Lerp(_actionOwnershipAtStart, 1f, 1f - _actionSnapshotWeight);
+        internal float Ownership => Mathf.Max(Throw.Weight,
+            _action == null ? 0f : _actionWeight * Mathf.Lerp(_actionOwnershipAtStart, 1f, 1f - _actionSnapshotWeight));
 
         /// <summary>How much of the body a whole-body action or loop holds now: the head's stabilisation and look stand aside.</summary>
         internal float WholeBodyWeight => Mathf.Max(_action != null && _action.WholeBody ? Ownership : 0f, Loop.Weight);
@@ -118,6 +123,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal bool TryGetMarkTime(string markName, out float time)
         {
             time = float.NegativeInfinity;
+            if (_actionKind == ProceduralAction.Throw && markName == "Release")
+            {
+                time = Throw.ReleasedAt;
+                return !float.IsNegativeInfinity(time);
+            }
+
             if (_markedAction == null)
             {
                 return false;
@@ -137,10 +148,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>Drops the playing action at once.</summary>
-        internal void Stop() => _action = null;
+        internal void Stop()
+        {
+            _action = null;
+            Throw.Stop();
+        }
 
         /// <summary>A stagger cuts the playing action off.</summary>
-        internal void CutOff() => _actionCutOff = _action != null;
+        internal void CutOff()
+        {
+            _actionCutOff = _action != null;
+            _throwCutOff = Throw.Playing;
+        }
 
         /// <summary>
         /// Starts a new action when the sequence changes, then runs the playing one's clock and blends, and the held loop's.
@@ -162,10 +181,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 // controller's Full Body Override covers whatever the upper body would play, so nothing starts there either.
                 if (!frame.Combat.Staggered && !onFloor)
                 {
-                    Begin(frame, FindAction(frame, frame.Combat.Action, frame.Combat.ActionVariant), frame.Combat.WeaponInLeftHand,
-                        frame.Combat.Action, onFloor);
+                    if (frame.Combat.Action == ProceduralAction.Throw)
+                    {
+                        BeginThrow(frame);
+                    }
+                    else
+                    {
+                        Begin(frame, FindAction(frame, frame.Combat.Action, frame.Combat.ActionVariant), frame.Combat.WeaponInLeftHand,
+                            frame.Combat.Action, onFloor);
+                    }
                 }
             }
+
+            Throw.Update(_throwCutOff || onFloor, body.StaggerCutSeconds, dt);
 
             bool swinging = false;
             if (_action != null)
@@ -235,6 +263,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             EnsureArrays(frame);
             BodyBones bones = frame.Bones;
             float ownership = Ownership;
+            Throw.Stop();
             PreparedAction prepared = frame.Prepared.Prepare(frame, source, mirrored);
             if (prepared.WholeBody)
             {
@@ -289,6 +318,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 Reach.Predict(frame, this);
             }
+        }
+
+        /// <summary>Starts a throw with the hand the state names, toward its target; whatever else played ends.</summary>
+        private void BeginThrow(ProceduralFrame frame)
+        {
+            Vector3 heading = frame.Combat.HasActionTarget ? frame.Combat.ActionTarget - frame.Root.position : Vector3.zero;
+            heading.y = 0f;
+            _actionHasTargetYaw = heading.sqrMagnitude > 0.0001f;
+            _actionTargetYaw = _actionHasTargetYaw ? Quaternion.LookRotation(heading).eulerAngles.y : frame.Root.eulerAngles.y;
+            _action = null;
+            _markedAction = null;
+            _actionKind = ProceduralAction.Throw;
+            _throwCutOff = false;
+            Strike.Forget();
+            Reach.Forget();
+            Throw.Start(frame.Combat.ActionVariant, frame.Combat.WeaponInLeftHand, _actionHasTargetYaw, _actionTargetYaw);
         }
 
         /// <summary>

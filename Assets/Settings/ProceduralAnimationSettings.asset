@@ -214,20 +214,31 @@ MonoBehaviour:
     RifleKickSpineShare: 0.4
     RifleKickHandsBack: 0.015
     FlinchSpring:
-      Frequency: 1.4
-      Damping: 0.5
+      Frequency: 1.25
+      Damping: 0.45
       Response: 0
-    FlinchMinDegrees: 5
-    FlinchMaxDegrees: 24
-    StaggerDegrees: 30
+    FlinchMinDegrees: 14
+    FlinchMaxDegrees: 40
+    StaggerDegrees: 55
     FlinchSpineShare: 0.4
     FlinchTrailSpring:
       Frequency: 1.2
       Damping: 0.45
       Response: 0
-    FlinchHeadTrail: 0.5
-    FlinchArmTrail: 0.5
-    StumbleDistance: 0.3
+    FlinchHeadTrail: 0.9
+    FlinchArmTrail: 1.1
+    StumbleDistance: 0.55
+    ShoveSpring:
+      Frequency: 1.5
+      Damping: 0.55
+      Response: 0
+    FlinchMinShove: 0.06
+    FlinchMaxShove: 0.16
+    StaggerShove: 0.28
+    HitDip: 0.6
+    HitHipTilt: 45
+    HitSpinShare: 0.55
+    HitArmFling: 0.8
     StaggerCutSeconds: 0.1
     InjuredPose: Injured
     InjuredStumblePose: Injured Stumble
