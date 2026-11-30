@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a7755a38e056f54ca67d03274a7d012, type: 3}
+  m_Name: PaperSettings
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Paper.PaperSettings
+  _preload: 1
+  _type: 2
+  _fonts:
+  - Id: 0
+    Name: Caveat
+    Font: {fileID: 12800000, guid: e1c934b9c9349b6408942b52a3942148, type: 3}
+    Weight: 20
+  - Id: 1
+    Name: Indie Flower
+    Font: {fileID: 12800000, guid: 077dd3d0e35b61f4788186a46afe6567, type: 3}
+    Weight: 18
+  - Id: 2
+    Name: Reenie Beanie
+    Font: {fileID: 12800000, guid: 2ff2a69d529137144b85a1d63ab81c94, type: 3}
+    Weight: 18
+  - Id: 3
+    Name: Rock Salt
+    Font: {fileID: 12800000, guid: 8c9ea2010917c8147a12060823ecf8da, type: 3}
+    Weight: 10
+  - Id: 4
+    Name: Cedarville Cursive
+    Font: {fileID: 12800000, guid: 31e69723c2a12f148ab8a8a43e7892e4, type: 3}
+    Weight: 12
+  - Id: 5
+    Name: Qwitcher Grypen
+    Font: {fileID: 12800000, guid: 24bb4c5886320ba4a8914472dce52ac2, type: 3}
+    Weight: 4
+  - Id: 6
+    Name: Water Brush
+    Font: {fileID: 12800000, guid: 7978a731c8af413419db4867cc87e48a, type: 3}
+    Weight: 4
+  - Id: 7
+    Name: Cherish
+    Font: {fileID: 12800000, guid: ff4d6bd5cce58b04082a5f3a98f40044, type: 3}
+    Weight: 3
+  - Id: 8
+    Name: Redacted Script
+    Font: {fileID: 12800000, guid: 87e62721abff192408f0010b1d4910b9, type: 3}
+    Weight: 0.5
+  - Id: 9
+    Name: Courier Prime
+    Font: {fileID: 12800000, guid: 276a3108284494c42b7fb3c8ea430b75, type: 3}
+    Weight: 0
+  _roleRules:
+  - Role: Engineer
+    Font: 3
+    Multiplier: 4
+    Forced: 0
+  - Role: Doctor
+    Font: 8
+    Multiplier: 180
+    Forced: 0
+  _siliconFont: 9
+  _printFont: 9
+  _stamps: []

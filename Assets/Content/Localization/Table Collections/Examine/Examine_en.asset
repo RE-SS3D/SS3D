@@ -2449,6 +2449,39 @@ MonoBehaviour:
       on its own once the doorway is clear.
     m_Metadata:
       m_Items: []
+  - m_Id: 304972725081051136
+    m_Localized: Black pen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972725169131520
+    m_Localized: A black ballpoint pen. Use it on paper to write or draw.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972729002725376
+    m_Localized: Blue pen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972729002725377
+    m_Localized: A blue ballpoint pen. Use it on paper to write or draw.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972731959709696
+    m_Localized: Red pen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972731959709697
+    m_Localized: A red ballpoint pen. Use it on paper to write or draw.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972735893966848
+    m_Localized: Paper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972735893966849
+    m_Localized: A sheet of paper. Write or draw on it with a pen; turn it over to
+      use the back.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

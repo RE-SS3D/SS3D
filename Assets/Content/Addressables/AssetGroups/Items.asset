@@ -335,6 +335,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 412ddbfa35b43ea428cb93d2fd1e91a7
+    m_Address: PenRed
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 41a1c8c211dc32c4d8ffca5f0892f9dc
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Engineering/Wirecutters.prefab
     m_ReadOnly: 0
@@ -700,6 +705,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8253969df7cf4374baa16167d7eac2eb
+    m_Address: PenBlack
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 829e74fee2b909242821055cc2b096e0
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab
     m_ReadOnly: 0
@@ -925,6 +935,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a861a9b7f77525f48b3553181189e94b
+    m_Address: Paper
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a8b265034e3f79344a6067b406e1bff6
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanOrgans/HumanLungRight.prefab
     m_ReadOnly: 0
@@ -1037,6 +1052,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c1bc9e998c907032baffafeada44c893
     m_Address: Assets/Content/WorldObjects/Structures/Doors/SupplyAirlockGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c2fecf893d82c3e4a83b174c21c3db51
+    m_Address: PenBlue
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

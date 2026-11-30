@@ -25,6 +25,9 @@ ITEMS = {
     'Gauze': ('Items/Consumable/Chemical/Medications/Bandages', 'Gauze', [], []),
     'PortableDefibrillator': ('Items/Functional/Tools/Medical/PortableDefibrillator', 'PortableDefibrillator', [],
                               ['PortableDefibrillatorPaddle']),
+    'PenBlack': ('Items/Functional/Generic/BooksPapersPens/Pens', 'PenBlack', [], []),
+    'PenBlue': ('Items/Functional/Generic/BooksPapersPens/Pens', 'PenBlue', [], []),
+    'PenRed': ('Items/Functional/Generic/BooksPapersPens/Pens', 'PenRed', [], []),
 }
 
 args = sys.argv[sys.argv.index('--') + 1:]

@@ -1,0 +1,355 @@
+using System;
+using System.Collections.Generic;
+using FishNet.Connection;
+using FishNet.Object;
+using FishNet.Object.Synchronizing;
+using FishNet.Transporting;
+using SS3D.Systems.Entities;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using UnityEngine;
+
+namespace SS3D.Systems.Paper
+{
+    /// <summary>
+    /// A networked, editable image: some sides (paper has two), each an ordered list of <see cref="CanvasOp"/>
+    /// edits. The server holds the edits; each side travels as one packed blob in <see cref="_sides"/>, so
+    /// observers and late joiners get the page with the object, and every client draws it itself
+    /// (<see cref="CanvasBaker"/>). Paper uses it now; printed photos will too (an image edit on the front).
+    /// <para>
+    /// Editing goes through a server session: an interaction opens the editor for one connection with one
+    /// utensil (<see cref="ServerOpenEditor"/>). The client's Confirm sends only the new edits
+    /// (<see cref="CmdCommit"/>), and the server checks the session, the writer's reach and grip on the utensil,
+    /// the rate and size limits (<see cref="CanvasLimits"/>), and corrects the edits (<see cref="CanvasEditRules"/>)
+    /// before appending them.
+    /// </para>
+    /// </summary>
+    public sealed class NetworkedCanvas : NetworkBehaviour
+    {
+        private sealed class EditSession
+        {
+            public Hand Hand;
+            public WritingUtensil Utensil;
+            public byte Handwriting;
+            public float Expires;
+        }
+
+        [SerializeField]
+        [Range(1, 4)]
+        private int _sideCount = 2;
+
+        [Tooltip("Page size in page units. Edits are stored in these; the drawn texture size is separate.")]
+        [SerializeField]
+        private int _pageWidth = 1000;
+
+        [SerializeField]
+        private int _pageHeight = 1313;
+
+        [SerializeField]
+        private Color32 _paperColor = new(244, 241, 232, 255);
+
+        [SyncObject]
+        private readonly SyncList<byte[]> _sides = new();
+
+        private readonly Dictionary<int, List<CanvasOp>> _decoded = new();
+        private readonly Dictionary<NetworkConnection, EditSession> _sessions = new();
+        private readonly List<CanvasOp> _scratchDraft = new();
+        private readonly List<CanvasOp> _scratchAccepted = new();
+        private float _nextEditAllowed;
+
+        /// <summary>Client and server: a side's edits changed (index of the side).</summary>
+        public event Action<int> SideChanged;
+
+        public int SideCount => _sideCount;
+
+        public ushort PageWidth => (ushort)_pageWidth;
+
+        public ushort PageHeight => (ushort)_pageHeight;
+
+        public Color32 PaperColor => _paperColor;
+
+        /// <summary>Raised on the client the server opened an editor for. The UI listens.</summary>
+        public static event Action<NetworkedCanvas, CanvasEditorContext> EditorOpened;
+
+        /// <summary>Raised on that client when a Confirm is refused, with the reason to show.</summary>
+        public static event Action<NetworkedCanvas, string> CommitRefused;
+
+        /// <summary>Raised on that client when its Confirm was accepted.</summary>
+        public static event Action<NetworkedCanvas> CommitAccepted;
+
+        /// <summary>A side's edits, decoded once per change. Empty for a side that doesn't exist yet.</summary>
+        public IReadOnlyList<CanvasOp> GetOps(int side)
+        {
+            if (_decoded.TryGetValue(side, out List<CanvasOp> ops))
+            {
+                return ops;
+            }
+
+            ops = new List<CanvasOp>();
+            if (side >= 0 && side < _sides.Count && !CanvasSerializer.TryUnpack(_sides[side], ops))
+            {
+                ops.Clear();
+            }
+
+            _decoded[side] = ops;
+            return ops;
+        }
+
+        public bool IsBlank(int side) => GetOps(side).Count == 0;
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            while (_sides.Count < _sideCount)
+            {
+                _sides.Add(CanvasSerializer.Empty());
+            }
+
+            ServerManager.OnRemoteConnectionState += HandleRemoteConnectionState;
+        }
+
+        public override void OnStopServer()
+        {
+            ServerManager.OnRemoteConnectionState -= HandleRemoteConnectionState;
+            _sessions.Clear();
+            base.OnStopServer();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            _sides.OnChange += HandleSidesChanged;
+            _decoded.Clear();
+        }
+
+        public override void OnStopClient()
+        {
+            _sides.OnChange -= HandleSidesChanged;
+            base.OnStopClient();
+        }
+
+        /// <summary>
+        /// Server: opens the page for <paramref name="hand"/>'s player. With a utensil they may edit until they
+        /// confirm, cancel or walk off; without one the page opens to read.
+        /// </summary>
+        [Server]
+        public void ServerOpenEditor(Hand hand, WritingUtensil utensil)
+        {
+            NetworkConnection conn = hand != null && hand.HandsController != null ? hand.HandsController.Owner : null;
+            if (conn == null || !conn.IsValid)
+            {
+                return;
+            }
+
+            Entity writer = hand.GetComponentInParent<Entity>();
+            byte handwriting = Handwriting.ServerFor(writer);
+            UtensilSpec spec = utensil != null ? utensil.Spec : default;
+            if (utensil != null)
+            {
+                _sessions[conn] = new EditSession
+                {
+                    Hand = hand,
+                    Utensil = utensil,
+                    Handwriting = handwriting,
+                    Expires = Time.unscaledTime + CanvasLimits.EditSessionSeconds,
+                };
+            }
+            else
+            {
+                _sessions.Remove(conn);
+            }
+
+            TargetOpenEditor(conn, utensil != null, (byte)spec.Modes, spec.Ink, spec.StrokeWidth, spec.TextSize, spec.Stamp, handwriting);
+        }
+
+        [TargetRpc]
+        private void TargetOpenEditor(NetworkConnection conn, bool canEdit, byte modes, Color32 ink, byte strokeWidth, byte textSize, byte stamp, byte handwriting)
+        {
+            CanvasEditorContext context = new(
+                canEdit,
+                canEdit ? new UtensilSpec((WritingModes)modes, ink, strokeWidth, textSize, stamp) : default,
+                handwriting);
+            EditorOpened?.Invoke(this, context);
+        }
+
+        /// <summary>Client: confirms the draft for one side.</summary>
+        public void Commit(int side, IReadOnlyList<CanvasOp> draft)
+        {
+            if (draft.Count == 0)
+            {
+                return;
+            }
+
+            CmdCommit((byte)side, CanvasSerializer.Pack(draft));
+        }
+
+        /// <summary>Client: closes the editor without (further) edits.</summary>
+        public void CloseEditor() => CmdCloseEditor();
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdCommit(byte side, byte[] draft, NetworkConnection conn = null)
+        {
+            if (conn == null || !conn.IsValid)
+            {
+                return;
+            }
+
+            if (!_sessions.TryGetValue(conn, out EditSession session) || Time.unscaledTime > session.Expires)
+            {
+                _sessions.Remove(conn);
+                TargetCommitResult(conn, false, "You're not writing on this any more.");
+                return;
+            }
+
+            if (side >= _sides.Count || draft == null || draft.Length > CanvasLimits.MaxCommitBytes)
+            {
+                TargetCommitResult(conn, false, "That's too much at once.");
+                return;
+            }
+
+            if (!CanvasRateLimiter.Shared.TryConsume(conn.ClientId, Time.unscaledTime) || Time.unscaledTime < _nextEditAllowed)
+            {
+                TargetCommitResult(conn, false, "Slow down.");
+                return;
+            }
+
+            if (!SessionStillValid(session))
+            {
+                _sessions.Remove(conn);
+                TargetCommitResult(conn, false, "You need the pen in hand and the page within reach.");
+                return;
+            }
+
+            if (!CanvasSerializer.TryUnpack(draft, _scratchDraft))
+            {
+                TargetCommitResult(conn, false, "That didn't make sense.");
+                return;
+            }
+
+            IReadOnlyList<CanvasOp> committed = GetOps(side);
+            if (!CanvasEditRules.TryAccept(committed, _scratchDraft, session.Utensil.Spec, session.Handwriting, PageWidth, PageHeight, _scratchAccepted, out string refusal))
+            {
+                TargetCommitResult(conn, false, refusal);
+                return;
+            }
+
+            List<CanvasOp> merged = new(committed.Count + _scratchAccepted.Count);
+            merged.AddRange(committed);
+            merged.AddRange(_scratchAccepted);
+            byte[] packed = CanvasSerializer.Pack(merged);
+            if (packed.Length > CanvasLimits.MaxSideBytes)
+            {
+                TargetCommitResult(conn, false, "There's no room left on this side.");
+                return;
+            }
+
+            _nextEditAllowed = Time.unscaledTime + CanvasLimits.MinSecondsBetweenCanvasEdits;
+            _sides[side] = packed;
+            _decoded[side] = merged;
+            session.Expires = Time.unscaledTime + CanvasLimits.EditSessionSeconds;
+            SideChanged?.Invoke(side);
+            TargetCommitResult(conn, true, null);
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdCloseEditor(NetworkConnection conn = null)
+        {
+            if (conn != null)
+            {
+                _sessions.Remove(conn);
+            }
+        }
+
+        [TargetRpc]
+        private void TargetCommitResult(NetworkConnection conn, bool accepted, string refusal)
+        {
+            if (accepted)
+            {
+                CommitAccepted?.Invoke(this);
+            }
+            else
+            {
+                CommitRefused?.Invoke(this, refusal);
+            }
+        }
+
+        /// <summary>The writer still holds the utensil and is within reach of the page.</summary>
+        private bool SessionStillValid(EditSession session)
+        {
+            if (session.Hand == null || session.Utensil == null)
+            {
+                return false;
+            }
+
+            Item utensilItem = session.Utensil.GetComponent<Item>();
+            bool holding = false;
+            Hands hands = session.Hand.HandsController;
+            if (hands != null)
+            {
+                foreach (Hand hand in hands.PlayerHands)
+                {
+                    if (hand != null && hand.ItemInHand == utensilItem)
+                    {
+                        holding = true;
+                        break;
+                    }
+                }
+            }
+
+            return holding && Vector3.Distance(session.Hand.InteractionOrigin, transform.position) <= CanvasLimits.MaxWriteDistance;
+        }
+
+        private void HandleRemoteConnectionState(NetworkConnection conn, RemoteConnectionStateArgs args)
+        {
+            if (args.ConnectionState == RemoteConnectionState.Stopped)
+            {
+                _sessions.Remove(conn);
+                CanvasRateLimiter.Shared.Forget(conn.ClientId);
+            }
+        }
+
+        private void HandleSidesChanged(SyncListOperation op, int index, byte[] oldItem, byte[] newItem, bool asServer)
+        {
+            if (asServer)
+            {
+                return;
+            }
+
+            if (op == SyncListOperation.Complete)
+            {
+                return;
+            }
+
+            if (index >= 0)
+            {
+                _decoded.Remove(index);
+                SideChanged?.Invoke(index);
+            }
+            else
+            {
+                _decoded.Clear();
+                for (int i = 0; i < _sideCount; i++)
+                {
+                    SideChanged?.Invoke(i);
+                }
+            }
+        }
+    }
+
+    /// <summary>What the client may do in the editor the server opened.</summary>
+    public readonly struct CanvasEditorContext
+    {
+        public readonly bool CanEdit;
+        public readonly UtensilSpec Utensil;
+
+        /// <summary>The writer's handwriting, so the draft previews in the font the server will use.</summary>
+        public readonly byte Handwriting;
+
+        public CanvasEditorContext(bool canEdit, UtensilSpec utensil, byte handwriting)
+        {
+            CanEdit = canEdit;
+            Utensil = utensil;
+            Handwriting = handwriting;
+        }
+    }
+}

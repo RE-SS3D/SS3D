@@ -1,0 +1,198 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using SS3D.Systems.Inventory.Containers.Editor;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Paper;
+using UnityEditor;
+using UnityEngine;
+
+namespace SS3D.Tests.EditMode
+{
+    /// <summary>
+    /// Paper (Documents/plans/paper.plan.md): the canvas wire format round-trips and refuses bad bytes; the server's
+    /// edit rules take ink, sizes and font from the utensil and writer, refuse what the utensil can't do and anything
+    /// over a cap; the rate limiter holds a connection to its allowance; handwriting follows the odds and role
+    /// rules; the pens' ink is their Palette05 cell; the paper prefab is wired.
+    /// </summary>
+    public class PaperCanvasTests
+    {
+        private static readonly Color32 Black = new(19, 19, 20, 255);
+        private static readonly UtensilSpec Pen = new(WritingModes.Text | WritingModes.Freehand, Black, 5, 40, 0);
+        private static readonly UtensilSpec BorgWriter = new(WritingModes.Text | WritingModes.Line, Black, 4, 36, 0);
+
+        [Test]
+        public void Pack_RoundTripsEveryEditKind()
+        {
+            List<CanvasOp> ops = new()
+            {
+                CanvasOp.TextBox(80, 80, 840, 1153, "Meet me in Medbay ✓", 3, Black, 40),
+                CanvasOp.FreehandStroke(new ushort[] { 10, 20, 30, 40, 50, 60 }, new Color32(57, 87, 157, 255), 6),
+                CanvasOp.StraightLine(100, 200, 300, 400, Black, 4),
+                CanvasOp.StampAt(2, 500, 600, 315),
+            };
+
+            List<CanvasOp> back = new();
+            Assert.IsTrue(CanvasSerializer.TryUnpack(CanvasSerializer.Pack(ops), back));
+            Assert.AreEqual(ops.Count, back.Count);
+            Assert.AreEqual("Meet me in Medbay ✓", back[0].Text);
+            Assert.AreEqual(3, back[0].Font);
+            Assert.AreEqual(840, back[0].Width);
+            CollectionAssert.AreEqual(ops[1].Points, back[1].Points);
+            Assert.AreEqual(new Color32(57, 87, 157, 255), back[1].Color);
+            Assert.AreEqual(CanvasOpKind.Line, back[2].Kind);
+            Assert.AreEqual(315, back[3].Rotation);
+            Assert.AreEqual(2, back[3].Stamp);
+        }
+
+        [Test]
+        public void Unpack_RefusesTruncatedForeignAndOversizedCounts()
+        {
+            byte[] packed = CanvasSerializer.Pack(new[] { CanvasOp.TextBox(0, 0, 100, 100, "hello", 0, Black, 40) });
+            List<CanvasOp> ops = new();
+            Assert.IsFalse(CanvasSerializer.TryUnpack(packed.Take(packed.Length - 1).ToArray(), ops), "truncated");
+            Assert.IsEmpty(ops);
+            byte[] wrongVersion = (byte[])packed.Clone();
+            wrongVersion[0] = 99;
+            Assert.IsFalse(CanvasSerializer.TryUnpack(wrongVersion, ops), "another version");
+            // A claimed 65535 points with no bytes behind them must fail before allocating.
+            byte[] liar = { CanvasSerializer.Version, 1, 0, (byte)CanvasOpKind.Stroke, 0, 0, 0, 255, 5, 255, 255 };
+            Assert.IsFalse(CanvasSerializer.TryUnpack(liar, ops), "point count past the end");
+            Assert.IsFalse(CanvasSerializer.TryUnpack(null, ops));
+            Assert.IsTrue(CanvasSerializer.TryUnpack(CanvasSerializer.Empty(), ops));
+            Assert.IsEmpty(ops);
+        }
+
+        [Test]
+        public void Rules_TakeInkSizeAndFontFromTheUtensilAndWriter_AndClampToThePage()
+        {
+            CanvasOp forged = CanvasOp.TextBox(990, 1300, 5000, 5000, "hi\u0007 there", 7, new Color32(255, 0, 0, 255), 120);
+            CanvasOp stroke = CanvasOp.FreehandStroke(new ushort[] { 0, 0, 2000, 2000 }, new Color32(0, 255, 0, 255), 48);
+            List<CanvasOp> accepted = new();
+            Assert.IsTrue(CanvasEditRules.TryAccept(new List<CanvasOp>(), new[] { forged, stroke }, Pen, 4, 1000, 1313, accepted, out _));
+            Assert.AreEqual(4, accepted[0].Font, "the writer's handwriting, not the client's");
+            Assert.AreEqual(Black, accepted[0].Color, "the utensil's ink");
+            Assert.AreEqual(40, accepted[0].Size, "the utensil's text size");
+            Assert.AreEqual("hi there", accepted[0].Text, "control characters dropped");
+            Assert.LessOrEqual(accepted[0].X + accepted[0].Width, 1000);
+            Assert.LessOrEqual(accepted[0].Y + accepted[0].Height, 1313);
+            Assert.AreEqual(5, accepted[1].Size, "the utensil's line width");
+            Assert.AreEqual(1000, accepted[1].Points[2]);
+            Assert.AreEqual(1313, accepted[1].Points[3]);
+        }
+
+        [Test]
+        public void Rules_RefuseWhatTheUtensilCantDo()
+        {
+            List<CanvasOp> accepted = new();
+            CanvasOp freehand = CanvasOp.FreehandStroke(new ushort[] { 0, 0, 10, 10, 20, 20 }, Black, 4);
+            Assert.IsFalse(CanvasEditRules.TryAccept(new List<CanvasOp>(), new[] { freehand }, BorgWriter, 9, 1000, 1313, accepted, out string refusal),
+                "a borg only draws straight lines");
+            Assert.IsNotNull(refusal);
+            CanvasOp line = CanvasOp.StraightLine(0, 0, 500, 500, Black, 4);
+            Assert.IsTrue(CanvasEditRules.TryAccept(new List<CanvasOp>(), new[] { line }, BorgWriter, 9, 1000, 1313, accepted, out _));
+            CanvasOp stamp = CanvasOp.StampAt(1, 10, 10, 0);
+            Assert.IsFalse(CanvasEditRules.TryAccept(new List<CanvasOp>(), new[] { stamp }, Pen, 0, 1000, 1313, accepted, out _), "a pen can't stamp");
+        }
+
+        [Test]
+        public void Rules_RefuseAConfirmThatWouldOverfillTheSide()
+        {
+            List<CanvasOp> committed = new() { CanvasOp.TextBox(0, 0, 1000, 1313, new string('a', CanvasLimits.MaxCharsPerSide - 5), 0, Black, 40) };
+            List<CanvasOp> accepted = new();
+            Assert.IsFalse(CanvasEditRules.TryAccept(committed, new[] { CanvasOp.TextBox(0, 0, 500, 500, "too long here", 0, Black, 40) },
+                Pen, 0, 1000, 1313, accepted, out _));
+            Assert.IsEmpty(accepted, "nothing is half-applied");
+
+            List<CanvasOp> tooMany = Enumerable.Range(0, CanvasLimits.MaxOpsPerCommit + 1)
+                .Select(i => CanvasOp.FreehandStroke(new ushort[] { 0, 0, 5, 5 }, Black, 4)).ToList();
+            Assert.IsFalse(CanvasEditRules.TryAccept(new List<CanvasOp>(), tooMany, Pen, 0, 1000, 1313, accepted, out _));
+        }
+
+        [Test]
+        public void RateLimiter_AllowsABurstThenOnePerRefill()
+        {
+            CanvasRateLimiter limiter = new(burst: 3, refillSeconds: 2f);
+            Assert.IsTrue(limiter.TryConsume(1, 0f));
+            Assert.IsTrue(limiter.TryConsume(1, 0f));
+            Assert.IsTrue(limiter.TryConsume(1, 0f));
+            Assert.IsFalse(limiter.TryConsume(1, 0.5f), "burst spent");
+            Assert.IsTrue(limiter.TryConsume(2, 0.5f), "another connection has its own allowance");
+            Assert.IsTrue(limiter.TryConsume(1, 2.6f), "one more after a refill");
+            Assert.IsFalse(limiter.TryConsume(1, 2.7f));
+        }
+
+        [Test]
+        public void Handwriting_FollowsRoleRulesAndForcesSilicons()
+        {
+            List<PaperFontEntry> fonts = new()
+            {
+                new PaperFontEntry { Id = 0, Weight = 50f },
+                new PaperFontEntry { Id = 8, Weight = 0.5f },
+                new PaperFontEntry { Id = 9, Weight = 0f },
+            };
+            List<HandwritingRoleRule> rules = new() { new HandwritingRoleRule { Role = "Doctor", Font = 8, Multiplier = 100f } };
+
+            Assert.AreEqual(9, Handwriting.Roll(fonts, rules, 9, "Doctor", silicon: true, 0.1f), "a borg always gets the borg font");
+            int doctorScrawl = 0;
+            int crewScrawl = 0;
+            for (int i = 0; i < 1000; i++)
+            {
+                float roll = (i + 0.5f) / 1000f;
+                doctorScrawl += Handwriting.Roll(fonts, rules, 9, "Doctor", false, roll) == 8 ? 1 : 0;
+                crewScrawl += Handwriting.Roll(fonts, rules, 9, "Assistant", false, roll) == 8 ? 1 : 0;
+                Assert.AreNotEqual(9, Handwriting.Roll(fonts, rules, 9, "Assistant", false, roll), "nobody else gets the borg font");
+            }
+
+            Assert.That(doctorScrawl, Is.InRange(450, 550), "about half of doctors");
+            Assert.That(crewScrawl, Is.InRange(5, 15), "about 1% of everyone else");
+
+            rules.Add(new HandwritingRoleRule { Role = "Clerk", Font = 0, Forced = true });
+            Assert.AreEqual(0, Handwriting.Roll(fonts, rules, 9, "Clerk", false, 0.999f));
+        }
+
+        [Test]
+        public void Settings_HaveEveryFontAndTheDoctorAndEngineerRules()
+        {
+            PaperSettings settings = AssetDatabase.LoadAssetAtPath<PaperSettings>(PaperPrefabSetup.SettingsPath);
+            Assert.IsNotNull(settings, PaperPrefabSetup.SettingsPath);
+            Assert.AreEqual(10, settings.Fonts.Count);
+            Assert.IsTrue(settings.Fonts.All(f => f.Font != null), "every font has its TTF");
+            Assert.AreEqual(settings.Fonts.Count, settings.Fonts.Select(f => f.Id).Distinct().Count(), "font ids are unique");
+            Assert.IsTrue(settings.TryGetFont(settings.SiliconFont, out PaperFontEntry silicon) && silicon.Name == "Courier Prime");
+            Assert.IsTrue(settings.RoleRules.Any(r => r.Role == "Doctor" && settings.TryGetFont(r.Font, out PaperFontEntry f) && f.Name == "Redacted Script"));
+            Assert.IsTrue(settings.RoleRules.Any(r => r.Role == "Engineer" && settings.TryGetFont(r.Font, out PaperFontEntry f) && f.Name == "Rock Salt"));
+            CollectionAssert.Contains(PlayerSettings.GetPreloadedAssets(), settings, "preloaded, so builds find it");
+        }
+
+        [TestCase("PenBlack")]
+        [TestCase("PenBlue")]
+        [TestCase("PenRed")]
+        public void Pen_InkIsItsPaletteCell(string name)
+        {
+            GameObject pen = AssetDatabase.LoadAssetAtPath<GameObject>(PaperPrefabSetup.Folder + name + ".prefab");
+            Assert.IsNotNull(pen, name);
+            WritingUtensil utensil = pen.GetComponent<WritingUtensil>();
+            Assert.IsNotNull(utensil);
+            Assert.AreEqual(PaperPrefabSetup.PaletteColor(utensil.PaletteCell), utensil.Ink, "the ink is baked from Palette05");
+            Assert.AreEqual(WritingModes.Text | WritingModes.Freehand, utensil.Modes);
+        }
+
+        [Test]
+        public void PaperPrefab_IsATwoSidedCanvasWithAPageRendererPerSide()
+        {
+            GameObject paper = AssetDatabase.LoadAssetAtPath<GameObject>(PaperPrefabSetup.PaperPath);
+            Assert.IsNotNull(paper);
+            NetworkedCanvas canvas = paper.GetComponent<NetworkedCanvas>();
+            Assert.IsNotNull(canvas);
+            Assert.AreEqual(2, canvas.SideCount);
+            Assert.AreEqual(PaperPrefabSetup.SheetSize.y / PaperPrefabSetup.SheetSize.x, canvas.PageHeight / (float)canvas.PageWidth, 0.01f,
+                "the page has the sheet's shape");
+            Assert.IsNotNull(paper.GetComponent<SS3D.Systems.Paper.Paper>());
+            Assert.IsNotNull(paper.GetComponent<PaperSurface>());
+            Assert.IsNotNull(paper.transform.Find("PageFront")?.GetComponent<Renderer>());
+            Assert.IsNotNull(paper.transform.Find("PageBack")?.GetComponent<Renderer>());
+            Assert.AreEqual(SizeClass.Tiny, paper.GetComponent<Item>().SizeClass);
+        }
+    }
+}

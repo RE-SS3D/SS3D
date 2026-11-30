@@ -2375,6 +2375,38 @@ MonoBehaviour:
     m_Key: structures.doors.external_airlock.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 304972725081051136
+    m_Key: items.paper.penblack.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972725169131520
+    m_Key: items.paper.penblack.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972729002725376
+    m_Key: items.paper.penblue.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972729002725377
+    m_Key: items.paper.penblue.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972731959709696
+    m_Key: items.paper.penred.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972731959709697
+    m_Key: items.paper.penred.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972735893966848
+    m_Key: items.paper.paper.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972735893966849
+    m_Key: items.paper.paper.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
