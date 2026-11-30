@@ -2,7 +2,7 @@
 > Touches systems: docs governance (`.claude/skills/`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`), CI (`.github/workflows/`, Phase 3 only)
 > Status: in-progress
 
-**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs is a separate CI change (decision 22).
+**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23).
 
 # Independent review (Nov 2026)
 
@@ -118,6 +118,15 @@ Settled with the owner in a grilling session, 2026-11-17.
     should run on every upstream PR: fork PRs by people with write access get it dispatched
     automatically (`ci/trusted-pr-editmode`, RE-SS3D/SS3D#1542), which refines [upstream-merge](../archive/architecture/2026-11_upstream-merge.md)
     decision 8 on the same reasoning as same-repo PRs.
+23. **The output is a review comment, not an analysis** (owner, 2026-11-30, on RE-SS3D/SS3D#1564). The
+    owner found the briefing read like a technical analysis rather than feedback. The main output is now
+    `pr-<n>.comment.md`: a short note to the author, a traffic-light rating for each dimension, then
+    **Before merge**, **Worth a decision (owner)**, **Smaller things** and one line on tests. The briefing
+    `pr-<n>.md` stays local as the evidence record. This refines decision 9 (the comment's heading) and
+    decision 14: the valid · false positive · accepted debt checkboxes live in the briefing, not the
+    comment. A session posts the comment only when the user says so; Phase 3 CI posts it as before.
+    The change touches only the write-up, so the regression set wasn't re-run; the skill reviews the
+    PR that carries it instead.
 
 ## Phases
 
@@ -160,7 +169,7 @@ joins the set as a fifth case before Phase 3 goes live. The pilot doesn't wait f
 
 ### Phase 3: CI (after Playtest 1 and a "go")
 
-- [ ] Fifth regression case: the first upstream PR by another contributor
+- [x] Fifth regression case: the first upstream PR by another contributor (#1543, 2026-11-18)
 - [ ] Workflow: GitHub-hosted; `pull_request` (opened, ready_for_review) for same-repo PRs,
   `workflow_dispatch` with `pr` for fork PRs and re-runs; skip docs-only PRs and the size gate (decisions 11, 13, 15, 17)
 - [ ] Agent step with read-only file tools only; CI results pre-fetched to files; a separate
@@ -179,6 +188,14 @@ valid blocker is still found, and any new false-positive blockers.
   blockers; added the gameplay questions (bomb size, external door access and opening, open halves) and a
   host drag re-lock in #1530. Single readers under-rated two blockers (decision 20). The inline route
   saved nothing, since the orchestrator had read #1534's body and handed it to a fresh agent.
+- **2026-11-18, RE-SS3D/SS3D#1543** (station flat lighting, the first outside contributor's PR: the fifth
+  case). Agent route with a size override (~5.5k lines; vendored files and pure deletions probably
+  shouldn't count toward the cap). 3 blockers: hover and examine broken on every station object (the owner
+  reproduced it), EditMode red (`ClassSizeRatchet`), and emergency lights no longer reaching the floor.
+  Kept as a local briefing; the owner handed the hover bug back to the author.
+- **2026-11-30, RE-SS3D/SS3D#1564** (hold positions, an outside contributor). Agent route. 2 blockers:
+  the weapon recipes and `combat.md` still encode the old grip contract, and the guns moved off the
+  M1c hand-tested stance. This was the first briefing posted as a comment, which led to decision 23.
 
 ## Risks
 

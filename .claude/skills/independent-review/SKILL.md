@@ -1,9 +1,9 @@
 ---
 name: independent-review
-description: "Advisory independent review of a pull request, written for its human reviewer: rates gameplay and design consistency, architectural integrity, correctness and regression risk, and proportionality, from a blind read of the code and docs before the author's explanation. Use when asked for an independent, advisory or second-opinion review of a PR."
+description: "Advisory independent review of a pull request, written as a review comment for its author and human reviewer: rates gameplay and design consistency, architectural integrity, correctness and regression risk, and proportionality, from a blind read of the code and docs before the author's explanation. Use when asked for an independent, advisory or second-opinion review of a PR."
 ---
 
-Produces a **briefing for the PR's human reviewer** that rates the PR on four dimensions, names the few risks worth their attention and checks the author's claims. It is advisory: the output is a file the user reads, it approves nothing and it never runs the PR's code. Decisions and pilot status: [2026-11_independent-review](../../../Documents/architecture/2026-11_independent-review.md).
+Produces a **review comment** for the PR: a short, plain-spoken note to its author and human reviewer that rates the PR on four dimensions with a traffic light, says what must change before merge and what needs an owner decision. Behind it sits a local **briefing** with the evidence and the check of the author's claims. It is advisory: it approves nothing and it never runs the PR's code. Decisions and pilot status: [2026-11_independent-review](../../../Documents/architecture/2026-11_independent-review.md).
 
 The leading word is **blind**: pass 1 forms its own view from the code and the docs before anything sees the author's reasoning. The second is **lean**: this runs on every PR, so each step reads only what its dimension needs, and small PRs use no sub-agents at all.
 
@@ -83,7 +83,7 @@ Each dimension's rating follows from what it kept. Done when every finding sits 
 
 ## 6. Write the briefing
 
-Write `pr-<n>.md` in `--out` and tell the user its path. Leave out empty sections. The verdict, **Decisions for you** and **Likely blockers** are the part a busy reviewer reads, so keep them on the first screen; the rest is reference.
+Write `pr-<n>.md` in `--out`: the evidence record behind the comment, and where the feedback checkboxes live. Leave out empty sections.
 
 ```markdown
 ## Independent AI review — advisory, not an approval
@@ -128,4 +128,47 @@ PR #<n> · head `<sha>` · against develop `<sha>` · focus: <milestone focus, o
 <maps with verified/unverified status · spec · design §§ · unmapped files>
 ```
 
-Posting the briefing as a PR comment arrives with the CI phase in the effort doc. Until then it stays a local file.
+## 7. Write the comment
+
+Write `pr-<n>.comment.md` in `--out` from the briefing. It is the main output: show it to the user in full and give both paths. The comment is **feedback**, a reviewer talking to the author, so it reads as advice in plain words. Evidence blocks, confirmed/suspected labels, checkboxes and the claims table stay in the briefing; a contradicted claim appears only as the finding it became.
+
+- **Opening:** two or three sentences: what the PR gets right, then the overall call ("N things should be settled before merge" or "good to merge from what I read").
+- **Table:** one row per dimension with a light and a few words. `Sound` → 🟢 Looks good · `Concerns` → 🟡 Some concerns · `Blocking` → 🔴 Fix before merge · `n/a` → ⚪ Not touched.
+- **Before merge:** the likely blockers, numbered. Each one is a bold one-line claim, then what goes wrong, with one `path:line`, and the smallest fix. A suspected blocker becomes a request: "Could you hand-check …?"
+- **Worth a decision (owner):** **Decisions for you**, one question per bullet, with what the code does now.
+- **Smaller things (not blocking):** one line each, six at most: the noted items first, then the most useful dropped ones.
+- **Tests that would help:** the one or two cheapest missing tests, in a sentence.
+- **Footer:** `<sub>` line saying this is an automated second opinion from a fresh read of the code and docs, that it approves nothing and the human reviewer decides. Add a note when CI didn't run.
+
+Skeleton:
+
+```markdown
+### Independent review (AI, advisory)
+
+<opening>
+
+| | Rating | In short |
+|---|:---:|---|
+| Gameplay and design | <light + label> | <few words> |
+| Architecture | … | … |
+| Correctness | … | … |
+| Size and complexity | … | … |
+
+**Before merge**
+
+1. **<claim>** <what goes wrong, `path:line`>. <fix or request>
+
+**Worth a decision (owner)**
+
+- <question> <what the code does now>
+
+**Smaller things (not blocking)**
+
+- <one line>
+
+**Tests that would help:** <one sentence>
+
+<sub>…</sub>
+```
+
+**Posting** happens only when the user says to post. Then run `gh pr comment <n> --repo RE-SS3D/SS3D --body-file <out>/pr-<n>.comment.md`, after checking the file for bare `@name` (GitHub notifies that user; put such names in backticks). Give the user the comment URL.

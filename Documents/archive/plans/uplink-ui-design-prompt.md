@@ -1,6 +1,6 @@
 # Operative uplink — Claude Design brief
 
-> Generated 2026-11-18 from `Documents/design/antagonist-content.md` §4 and §6, the owner's decision in [expected-content](../milestones/expected-content.md) (Decision 4), SS14's uplink (`Resources/Prototypes/Catalog/UplinkCatalog/`, `Store/categories.yml`, `Locale/en-US/store/store.ftl` at `466d113`), and the [machine-interface](../architecture/systems/machine-interface.md) map. Regenerate it, don't edit it, once those change. It serves catalog rows N12 and N14 (after Playtest 1).
+> Generated 2026-11-18 from `Documents/design/antagonist-content.md` §4 and §6, the owner's decision in [expected-content](../../milestones/expected-content.md) (Decision 4), SS14's uplink (`Resources/Prototypes/Catalog/UplinkCatalog/`, `Store/categories.yml`, `Locale/en-US/store/store.ftl` at `466d113`), and the [machine-interface](../../architecture/systems/machine-interface.md) map. Regenerate it, don't edit it, once those change. It serves catalog rows N12 and N14 (after Playtest 1).
 
 Paste everything under **Prompt** into Claude Design. This brief covers **content, structure and states only**. The look comes from the existing machine-interface shell and its tokens, so the result should be wireframes, not a visual design. The build maps it onto UXML against `DiegeticDeviceShell` and the vending panel's components.
 

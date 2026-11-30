@@ -2,7 +2,7 @@
 > Touches systems: docs governance (`Documents/milestones/`, `.claude/skills/`), CI (`.github/workflows/`), the test harness (`Testing/ui/`)
 > Status: in-progress
 
-**Progress:** stages 1–2 built (catalog, `autoplan`). Stage 3 is on its first trial (M15, drag and zero-g, on a second editor machine). The CI step for fork PRs is in RE-SS3D/SS3D#1542. Stage 5's gate (`independent-review`) is a go (owner, 2026-11-18).
+**Progress:** stages 1, 2 and 5 built: the catalog, `autoplan` and `independent-review` (a go, owner, 2026-11-18). Stage 3 ran its first trial on M15 (drag and zero-g), built on a second editor machine and hand-tested; that code lands as its own PR. EditMode for fork PRs merged in RE-SS3D/SS3D#1542.
 
 # Autonomous development loop (Nov 2026)
 
@@ -16,7 +16,7 @@ The owner was the bottleneck at every step: deciding what to work on, specifying
 | 2. Plan | `autoplan`: ground the target in the docs and SS14, run a self-grill with a blind questioner sub-agent, write a plan with a tagged decision log | any session | answers taste and low-confidence questions asynchronously; none of them block |
 | 3. Build, blind lane | Code, data, docs and EditMode tests, test-first | cloud session or any machine; no Unity needed | — |
 | 4. Build, rig lane | Prefab wiring through recipes, PlayMode, MPPM, scenarios, the targeted smoke line | a machine with the Unity editor | — |
-| 5. Review | `independent-review` from a fresh session, against design, architecture, correctness and proportionality | any session | reads the briefing |
+| 5. Review | `independent-review` from a fresh session, against design, architecture, correctness and proportionality | any session | reads the review comment |
 | 6. Accept | Hand test where the plan says feel or visuals need one, then a PR to RE-SS3D | owner | hand test, merge |
 
 ## Decisions
@@ -27,15 +27,14 @@ The owner was the bottleneck at every step: deciding what to work on, specifying
 4. **Owner questions don't block.** The build follows each recommendation, and the plan names the todos it touches, so an override is a small change.
 5. **Design rules stay owner-only.** A rule that only lives in SS14 or in a plan is a **proposed design rule** in that plan. It becomes design when the owner moves it into `Documents/design/`.
 6. **Two lanes, split by what needs a running game.** Every todo is tagged `blind` or `rig`. Blind work comes first, so a build needs only one rig visit. A second machine with an editor makes a second rig.
-7. **CI is the blind lane's test run.** Compile and EditMode run in CI on push, so a cloud session doesn't need Unity. For PRs from a maintainer's fork this needs RE-SS3D/SS3D#1542, which dispatches EditMode for trusted authors. The rig re-runs EditMode itself after its own changes.
+7. **CI is the blind lane's test run.** Compile and EditMode run in CI on push, so a cloud session doesn't need Unity. For PRs from a maintainer's fork, RE-SS3D/SS3D#1542 (merged 2026-11-18) dispatches EditMode for trusted authors. The rig re-runs EditMode itself after its own changes.
 8. **Landing beats starting.** A session asked what to do next first checks open PRs for failing checks or review comments. Parallel sessions that only start work grow the owner's queue faster than it drains.
 9. **`independent-review` is the stage-5 gate** (owner, 2026-11-18, after the pilot). Its branch is merged into this effort's; the CI phase still waits for Playtest 1.
-10. **Tokens are measured per stage.** The owner's budget is real, so every trial reports tokens per stage. First measurements: catalog extraction about 266k (two agents); M15 self-grill questioner about 117k over four rounds; pinpointer (M14) questioner about 91k over three rounds; independent review about 250k per PR.
+10. **Tokens were measured during the trials, not as a standing report** (owner, 2026-11-30). For scale: catalog extraction about 266k (two agents), a self-grill questioner 90–120k over three or four rounds, an independent review 250–300k per PR.
 
 ## Open
 
 - **Merge on green.** Can work that passes its tests and doesn't touch feel or visuals merge without the owner's hand test? Until that's answered, the hand-test queue limits throughput.
-- **The first end-to-end trial.** M15 ([plan](../plans/drag-and-zero-g.plan.md)) is being built on a second editor machine. Its report gives the real per-stage token costs and shows where the blind/rig split leaks.
 - **Teleport or a local runner.** The rig visit is a manual hand-off today. A small runner that picks up branches marked ready for validation would remove the owner from it; build it only if the hand-off proves to be the bottleneck.
 
 ## Pieces
@@ -44,4 +43,4 @@ The owner was the bottleneck at every step: deciding what to work on, specifying
 - Planning skill: [.claude/skills/autoplan/](../../.claude/skills/autoplan/SKILL.md), with its questioner brief and plan template
 - First plan: [drag-and-zero-g.plan.md](../plans/drag-and-zero-g.plan.md)
 - Review gate: [.claude/skills/independent-review/](../../.claude/skills/independent-review/SKILL.md), [effort](2026-11_independent-review.md)
-- CI for fork PRs: RE-SS3D/SS3D#1542
+- CI for fork PRs: RE-SS3D/SS3D#1542 (merged)
