@@ -145,6 +145,15 @@ namespace SS3D.UI.MachineInterface
         [SerializeField]
         private StyleSheet[] _healthScannerComponentStyles;
 
+        [SerializeField]
+        private VisualTreeAsset _cargoConsoleTemplate;
+
+        [SerializeField]
+        private StyleSheet _cargoConsoleTemplateStyle;
+
+        [SerializeField]
+        private StyleSheet[] _cargoConsoleComponentStyles;
+
         public PanelSettings PanelSettings => _panelSettings;
         public StyleSheet MachineWindowStyle => _machineWindowStyle;
         public StyleSheet Ss3dTokensStyle => _ss3dTokensStyle;
@@ -194,6 +203,9 @@ namespace SS3D.UI.MachineInterface
                 HealthScannerTemplate = _healthScannerTemplate,
                 HealthScannerTemplateStyle = _healthScannerTemplateStyle,
                 HealthScannerComponentStyles = _healthScannerComponentStyles,
+                CargoConsoleTemplate = _cargoConsoleTemplate,
+                CargoConsoleTemplateStyle = _cargoConsoleTemplateStyle,
+                CargoConsoleComponentStyles = _cargoConsoleComponentStyles,
             };
         }
 
@@ -277,7 +289,10 @@ namespace SS3D.UI.MachineInterface
             StyleSheet[] operativeUplinkComponentStyles,
             VisualTreeAsset healthScannerTemplate,
             StyleSheet healthScannerTemplateStyle,
-            StyleSheet[] healthScannerComponentStyles)
+            StyleSheet[] healthScannerComponentStyles,
+            VisualTreeAsset cargoConsoleTemplate,
+            StyleSheet cargoConsoleTemplateStyle,
+            StyleSheet[] cargoConsoleComponentStyles)
         {
             _panelSettings = panelSettings;
             _machineWindowStyle = machineWindowStyle;
@@ -323,6 +338,9 @@ namespace SS3D.UI.MachineInterface
             _healthScannerTemplate = healthScannerTemplate;
             _healthScannerTemplateStyle = healthScannerTemplateStyle;
             _healthScannerComponentStyles = healthScannerComponentStyles;
+            _cargoConsoleTemplate = cargoConsoleTemplate;
+            _cargoConsoleTemplateStyle = cargoConsoleTemplateStyle;
+            _cargoConsoleComponentStyles = cargoConsoleComponentStyles;
         }
 #endif
     }

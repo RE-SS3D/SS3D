@@ -1,0 +1,359 @@
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using SS3D.Core;
+using SS3D.Data.AssetDatabases;
+using SS3D.Interactions;
+using SS3D.Systems.Cargo;
+using SS3D.Systems.Furniture;
+using SS3D.Systems.IdAccess;
+using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Items.Generic;
+using SS3D.Systems.Tile;
+using SS3D.UI.MachineInterface;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace SS3D.Tests
+{
+    // Guards: cargo's first pass end to end (cargo.md §2–§5): an order under the threshold is paid and arrives as a crate in its pack's style on the cargo pad, its manifest matches the pack, its lid comes off by hand and the open crate shows some of its contents; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or the department's and not for anyone else's, with its lock lights following; an order over the threshold is refused approval without an ID and approved with a Command one, then delivered · Not cheaper because: the crate is a networked item spawned by the console's server tick, filled through the inventory system, and opened through the server interaction pipeline with held tools and IDs, in one host
+    [Category(TestCategories.Scenarios)]
+    [Category(TestCategories.Access)]
+    public class CargoScenarios : ScenarioFixture
+    {
+        private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+        private const string ItemsDatabase = "c2644d7b34e956743a0bc485e7ca5e37";
+
+        private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
+
+        private static bool Drawn => SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+
+        [UnityTest]
+        public IEnumerator Order_ArrivesOnThePad_OpensByHand_AndShowsItsContents()
+        {
+            ChangesRoom = true;
+            GameObject consoleObject = Place("CargoOrderingConsole", out Vector3 consoleCell);
+            GameObject padObject = Place("CargoPad", out Vector3 padCell, consoleCell);
+            CargoConsoleController console = consoleObject.GetComponent<CargoConsoleController>();
+            Assert.IsNotNull(console, "The console prefab carries its controller");
+            Assert.IsNotNull(padObject.GetComponent<CargoPad>(), "The pad prefab carries CargoPad");
+
+            MachineScreenVideo screen = consoleObject.GetComponent<MachineScreenVideo>();
+            Assert.IsNotNull(screen, "The console plays its screen video");
+            Assert.IsNotNull(screen.Clip, "The screen has the supply video");
+            Assert.Less(screen.MaterialIndex, consoleObject.GetComponent<MeshRenderer>().sharedMaterials.Length, "The screen slot exists");
+            if (Drawn)
+            {
+                yield return WaitFor(() => console.IsPowered, "the console's APC powers it");
+                // A console that was already powered when it spawned never sees the status change (regression guard).
+                yield return WaitFor(() => screen.IsLit, "a powered console shows its video", 1f);
+            }
+
+            SupplyCatalog shipped = console.Catalog;
+            Assert.IsNotNull(shipped, "The console is wired to the supply catalog");
+            Assert.IsEmpty(shipped.Validate(CargoConsoleSnapshot.MaxPacks, CargoConsoleSnapshot.MaxCategories), "The shipped catalog is sound");
+
+            // The shipped catalog with a one-second delivery, so the scenario doesn't wait a minute.
+            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs, shipped.StartingBudget,
+                shipped.ApprovalThreshold, shipped.Stipend, shipped.StipendIntervalSeconds, 1, shipped.ApprovalAccess);
+            typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
+            CargoLedger.Shared.Sync(int.MinValue + 1, null); // forget any earlier binding; the console rebinds to `quick`
+
+            try
+            {
+                int plain = IndexOf(quick, pack => !pack.IsSecure && !SupplyCrateStyles.NeedsCrowbar(pack.CrateStyle)
+                    && pack.CrateStyle != SupplyCrateStyle.Plain && pack.Cost <= quick.ApprovalThreshold);
+                Assert.GreaterOrEqual(plain, 0, "The catalog has a styled, unlocked pack under the threshold");
+                SupplyPack pack = quick.At(plain);
+
+                yield return null;
+                int before = console.Ledger.Balance;
+                Assert.AreEqual(CargoRefusal.None, console.ServerOrder(plain, null), "The order goes through");
+                Assert.AreEqual(before - pack.Cost, console.Ledger.Balance, "It's paid at once, under the threshold");
+                CargoOrder order = console.Ledger.Orders.Last();
+
+                SupplyCrate crate = null;
+                yield return WaitFor(() => (crate = CrateFor(order.Id)) != null, "the crate arrives", 6f);
+                Assert.Less(Vector2.Distance(Flat(crate.transform.position), Flat(padCell)), 1f, "It arrives on the pad");
+                Assert.AreEqual(CargoOrderState.Delivered, order.State);
+                Assert.AreEqual(SupplyManifest.Describe(pack), crate.Manifest, "The manifest is the pack's");
+                Assert.AreEqual(pack.CrateStyle, crate.Style, "It ships in the pack's crate style");
+                StringAssert.StartsWith(SS3D.Systems.Examine.ExamineCargoKeys.Styles[(int)pack.CrateStyle].English, crate.Describe(string.Empty),
+                    "Examine names the crate's style");
+                System.Collections.Generic.List<SS3D.Systems.Examine.ExamineSection> lines = new();
+                crate.AppendSections(null, lines);
+                StringAssert.Contains(SupplyManifest.Describe(pack), lines[0].Text, "and then what it contains");
+                Assert.IsFalse(crate.IsSecure, "An unlocked pack ships without the lock topper");
+                Assert.IsFalse(crate.IsOpen, "It arrives closed");
+                Assert.IsFalse(crate.AllowsStorageAccess, "Its contents can't be reached while closed");
+                if (Drawn)
+                {
+                    StringAssert.Contains(pack.CrateStyle.ToString(), crate.transform.Find("Body").GetComponent<MeshFilter>().sharedMesh.name, "The body is the style's model");
+                    StringAssert.Contains(pack.CrateStyle.ToString(), crate.LidMesh.name, "So is the lid");
+                }
+
+                EmptyHands(Body);
+                Teleport(Body, new Vector3(padCell.x, Body.transform.position.y, padCell.z) + Vector3.back);
+                yield return Hold(0.5f);
+                Assert.IsNotNull(Run(crate, "SupplyCratePry"), "An ordinary crate has nothing to pry");
+                string refusal = Run(crate, "SupplyCrateOpen");
+                Assert.IsNull(refusal, refusal);
+                yield return WaitFor(() => crate.IsOpen, "the lid comes off by hand", 2f);
+                Assert.IsTrue(crate.AllowsStorageAccess, "Open, its storage is usable");
+                AttachedContainer storage = crate.GetComponentsInChildren<AttachedContainer>().First();
+                Assert.Greater(storage.ItemCount, 0, "The pack's items are inside");
+                if (Drawn)
+                {
+                    yield return WaitFor(() => !crate.LidShown, "the lid pops off and vanishes", 2f);
+                    Assert.IsTrue(crate.PackingShown, "The open crate shows its packing chips");
+                    Assert.Greater(crate.PreviewCount, 0, "The open crate shows some of its contents");
+                    Assert.LessOrEqual(crate.PreviewCount, 3, "Only a few of them");
+                }
+
+                refusal = Run(crate, "SupplyCrateClose");
+                Assert.IsNull(refusal, refusal);
+                yield return WaitFor(() => !crate.IsOpen, "the lid goes back on", 2f);
+                Assert.IsFalse(crate.AllowsStorageAccess, "Closed, the contents are shut away again");
+                if (Drawn)
+                {
+                    yield return WaitFor(() => crate.LidShown, "the lid is drawn again", 1f);
+                    yield return WaitFor(() => crate.PreviewCount == 0, "the lid lands over the contents", 2f);
+                    Assert.IsFalse(crate.PackingShown, "and over the packing");
+                }
+            }
+            finally
+            {
+                typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, shipped);
+                Object.DestroyImmediate(quick);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WoodenCrate_NeedsACrowbar()
+        {
+            ChangesRoom = true;
+            SupplyCrate crate = SpawnPacked(SupplyPack.Create("test-wooden", "Test", "Test planks", 100,
+                new[] { ItemReference("Wrench") }, crateStyle: SupplyCrateStyle.Wooden, secure: true));
+            yield return null;
+            Assert.IsTrue(crate.NeedsCrowbar, "A wooden crate is nailed shut");
+            Assert.IsFalse(crate.IsSecure, "A wooden crate never takes the lock topper");
+
+            EmptyHands(Body);
+            yield return Hold(0.3f);
+            Assert.IsNotNull(Run(crate, "SupplyCrateOpen"), "Its lid doesn't come off by hand");
+
+            // A hovered item carries outline shells (child renderers kept out of the selection pick). Plant one on the
+            // packed wrench: the preview must copy the wrench's look, not its outline.
+            AttachedContainer storage = crate.GetComponentsInChildren<AttachedContainer>().First();
+            Item wrench = storage.Items.First();
+            GameObject shell = new("InteractionOutline");
+            shell.transform.SetParent(wrench.transform, false);
+            shell.AddComponent<MeshFilter>().sharedMesh = wrench.GetComponentInChildren<MeshFilter>(true).sharedMesh;
+            shell.AddComponent<MeshRenderer>().renderingLayerMask = SS3D.Rendering.URP.SelectionRenderingLayers.ExcludeFromSelectionPick;
+
+            yield return Console.Expect("spawn Crowbar hand", "spawned in hand");
+            yield return null;
+            string refusal = Run(crate, "SupplyCratePry");
+            Assert.IsNull(refusal, refusal);
+            yield return WaitFor(() => crate.IsOpen, "the crowbar pries it open", SupplyCrate.PrySeconds + 3f);
+            Assert.IsTrue(crate.AllowsStorageAccess, "Pried open, its storage is usable");
+            if (Drawn)
+            {
+                yield return WaitFor(() => crate.PreviewCount == 1, "the open crate shows the wrench", 2f);
+                Assert.IsTrue(crate.PackingShown, "A crate with something in it shows its packing chips");
+                Transform preview = crate.transform.Find("Body/ContentsPreview");
+                Assert.IsNotNull(preview, "The preview sits on the crate body");
+                Assert.AreEqual(wrench.GetComponentsInChildren<MeshRenderer>(true).Length - 1, preview.GetComponentsInChildren<MeshRenderer>().Length,
+                    "The preview copies the wrench's own meshes and leaves its outline shell out");
+
+                wrench.Delete();
+                yield return WaitFor(() => !crate.PackingShown, "an emptied crate shows no packing chips", 2f);
+                Assert.AreEqual(0, crate.PreviewCount, "and no items");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SecureCrate_OpensForTheOrderer_OrTheDepartment()
+        {
+            ChangesRoom = true;
+            IdAccessSubSystem idAccess = SubSystems.Get<IdAccessSubSystem>();
+            CrewRecord orderer = idAccess.CreateCrewRecord("Orderer", "Assistant", Department.Civilian, new AccessMask(AccessLevel.None));
+            CrewRecord stranger = idAccess.CreateCrewRecord("Stranger", "Assistant", Department.Civilian, new AccessMask(AccessLevel.None));
+            CrewRecord officer = idAccess.CreateCrewRecord("Officer", "Security Officer", Department.Security, new AccessMask(AccessLevel.Security));
+            SupplyCrate crate = SpawnPacked(SupplyPack.Create("test-secure", "Test", "Test armour", 100,
+                new[] { ItemReference("Wrench") }, AccessLevel.Security, crateStyle: SupplyCrateStyle.Medical), orderer.Name, orderer.Id);
+            yield return null;
+            Assert.IsTrue(crate.IsSecure, "A locked pack ships with the lock topper");
+            Assert.IsTrue(crate.IsLocked, "It arrives locked");
+            if (Drawn)
+            {
+                StringAssert.EndsWith("LidSecure", crate.LidMesh.name, "Its lid wears the lock topper");
+                Assert.IsTrue(HasLidMaterial(crate, "CrateLightRedLit"), "Locked, the red light is lit");
+            }
+
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            while (AccessCredentialResolver.TryResolveBoundRecord(inventory, out _, out IDCard jobCard))
+                jobCard.Delete();
+            EmptyHands(Body);
+            yield return Hold(0.3f);
+            Assert.IsNotNull(Run(crate, "SupplyCrateOpen"), "A locked lid doesn't come off");
+            Assert.IsFalse(crate.ServerTryUnlock(inventory), "No ID, no unlock");
+
+            yield return Console.Expect("spawn IDCard hand", "spawned in hand");
+            IDCard card = inventory.Hands.SelectedHand.ItemInHand.GetComponent<IDCard>();
+            idAccess.BindIdCard(card, stranger.Id);
+            yield return null;
+            Assert.IsFalse(crate.ServerTryUnlock(inventory), "Someone else's ID, without the access, doesn't open it");
+
+            idAccess.BindIdCard(card, orderer.Id);
+            yield return null;
+            string refusal = Run(crate, "SupplyCrateUnlock");
+            Assert.IsNull(refusal, refusal);
+            yield return WaitFor(() => !crate.IsLocked, "the orderer's ID unlocks it", 1f);
+            if (Drawn)
+            {
+                yield return null;
+                Assert.IsTrue(HasLidMaterial(crate, "CrateLightGreenLit"), "Unlocked, the green light is lit");
+                Assert.IsTrue(HasLidMaterial(crate, "CrateLightRedDark"), "and the red one is dark");
+            }
+
+            Assert.IsTrue(crate.ServerTryLock(inventory), "The same ID locks it again");
+            idAccess.BindIdCard(card, officer.Id);
+            yield return null;
+            Assert.IsTrue(crate.ServerTryUnlock(inventory), "An ID with the department's access unlocks it");
+            refusal = Run(crate, "SupplyCrateOpen");
+            Assert.IsNull(refusal, refusal);
+            yield return WaitFor(() => crate.IsOpen, "unlocked, the lid comes off by hand", 2f);
+        }
+
+        [UnityTest]
+        public IEnumerator OverThreshold_NeedsACommandId_ThenShips()
+        {
+            ChangesRoom = true;
+            GameObject consoleObject = Place("CargoOrderingConsole", out Vector3 consoleCell);
+            Place("CargoPad", out _, consoleCell);
+            CargoConsoleController console = consoleObject.GetComponent<CargoConsoleController>();
+            SupplyCatalog shipped = console.Catalog;
+            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs, shipped.StartingBudget,
+                shipped.ApprovalThreshold, shipped.Stipend, shipped.StipendIntervalSeconds, 1, shipped.ApprovalAccess);
+            typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
+            CargoLedger.Shared.Sync(int.MinValue + 1, null);
+
+            try
+            {
+                int big = IndexOf(quick, pack => pack.Cost > quick.ApprovalThreshold && pack.Cost <= quick.StartingBudget);
+                Assert.GreaterOrEqual(big, 0, "The catalog has an affordable pack over the threshold");
+
+                yield return null;
+                int before = console.Ledger.Balance;
+                Assert.AreEqual(CargoRefusal.None, console.ServerOrder(big, null));
+                CargoOrder order = console.Ledger.Orders.Last();
+                Assert.AreEqual(CargoOrderState.Pending, order.State, "Over the threshold it waits");
+                Assert.AreEqual(before, console.Ledger.Balance, "Nothing is paid yet");
+
+                // No ID on the body: refused.
+                HumanInventory inventory = Body.GetComponent<HumanInventory>();
+                while (AccessCredentialResolver.TryResolveBoundRecord(inventory, out _, out IDCard jobCard))
+                    jobCard.Delete();
+                EmptyHands(Body);
+                yield return null;
+                Assert.AreEqual(CargoRefusal.NoAuthority, console.ServerDecide(order.Id, true, Body.Owner), "No ID, no approval");
+                Assert.AreEqual(CargoOrderState.Pending, order.State);
+
+                // A Command ID approves it.
+                yield return Console.Expect("spawn IDCard hand", "spawned in hand");
+                IDCard card = inventory.Hands.SelectedHand.ItemInHand.GetComponent<IDCard>();
+                IdAccessSubSystem idAccess = SubSystems.Get<IdAccessSubSystem>();
+                CrewRecord record = idAccess.CreateCrewRecord("Scenario", "Captain", Department.Command, new AccessMask(quick.ApprovalAccess));
+                idAccess.BindIdCard(card, record.Id);
+                yield return null;
+                Assert.AreEqual(CargoRefusal.None, console.ServerDecide(order.Id, true, Body.Owner), "A Command ID approves");
+                Assert.AreEqual(CargoOrderState.Approved, order.State);
+                Assert.AreEqual(before - order.Cost, console.Ledger.Balance, "Paid on approval");
+
+                yield return WaitFor(() => CrateFor(order.Id) != null, "the approved crate arrives", 6f);
+                Assert.AreEqual(quick.At(big).IsSecure, CrateFor(order.Id).IsLocked, "A secure pack ships in a locked crate");
+            }
+            finally
+            {
+                typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, shipped);
+                Object.DestroyImmediate(quick);
+            }
+        }
+
+        /// <summary>Places tile object <paramref name="soName"/> on the first free floor cell in the main room.</summary>
+        private static GameObject Place(string soName, out Vector3 cell, Vector3? avoid = null)
+        {
+            var so = (TileObjectSo)Tiles.GetAsset(soName);
+            Assert.IsNotNull(so, soName + " is a registered tile object");
+            RectInt room = ScenarioAtmos.MainRoom;
+            for (int z = room.yMax - 1; z >= room.yMin; z--)
+            {
+                for (int x = room.xMin; x < room.xMax; x++)
+                {
+                    Vector3 candidate = new(x, 0f, z);
+                    if (avoid.HasValue && Vector3.Distance(candidate, avoid.Value) < 1.5f)
+                    {
+                        continue;
+                    }
+
+                    if (Tiles.CurrentMap.PlaceTileObject(so, candidate, Direction.South, true, false, false, out GameObject placed))
+                    {
+                        cell = candidate;
+                        return placed;
+                    }
+                }
+            }
+
+            Assert.Fail("No free cell in the main room for " + soName);
+            cell = default;
+            return null;
+        }
+
+        /// <summary>A small crate spawned in front of the body and packed with <paramref name="pack"/>, as the console delivers one.</summary>
+        private SupplyCrate SpawnPacked(SupplyPack pack, string orderedBy = null, CrewRecordId orderer = default)
+        {
+            Vector3 point = Body.transform.position + (Body.transform.forward * 1.3f);
+            Item item = SubSystems.Get<ItemSubSystem>().SpawnItemAtRest(SS3D.Data.Generated.Items.SupplyCrate, point, 0f);
+            Assert.IsNotNull(item, "The supply crate spawns");
+            SupplyCrate crate = item.GetComponent<SupplyCrate>();
+            crate.ServerPack(pack, 9000, orderedBy, orderer);
+            return crate;
+        }
+
+        private static ObjectAssetReference ItemReference(string name)
+        {
+            ObjectAssetReference reference = ScriptableObject.CreateInstance<ObjectAssetReference>();
+            reference.Id = (string)typeof(SS3D.Data.Generated.Items).GetField(name).GetValue(null);
+            reference.Database = ItemsDatabase;
+            return reference;
+        }
+
+        private static bool HasLidMaterial(SupplyCrate crate, string name) => crate.LidMaterials.Any(m => m != null && m.name == name);
+
+        private string Run(SupplyCrate crate, string interaction) =>
+            Body.GetComponent<InteractionController>().RunInteractionForTesting(crate.gameObject,
+                crate.transform.position + (Vector3.up * 0.5f), interaction, IntentType.Help);
+
+        private static int IndexOf(SupplyCatalog catalog, System.Func<SupplyPack, bool> match)
+        {
+            for (int i = 0; i < catalog.Packs.Count; i++)
+            {
+                if (match(catalog.Packs[i]))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private static SupplyCrate CrateFor(int orderId) =>
+            Object.FindObjectsByType<SupplyCrate>(FindObjectsSortMode.None).FirstOrDefault(c => c.OrderId == orderId);
+
+        private static Vector2 Flat(Vector3 v) => new(v.x, v.z);
+    }
+}

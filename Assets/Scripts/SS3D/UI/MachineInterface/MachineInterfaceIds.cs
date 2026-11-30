@@ -26,5 +26,7 @@ namespace SS3D.UI.MachineInterface
 
         public const string OperativeUplink = "antag.operative-uplink";
         public const string HealthScanner = "medical.health-scanner";
+
+        public const string CargoConsole = "cargo.ordering-console";
     }
 }
