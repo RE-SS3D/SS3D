@@ -470,7 +470,9 @@ namespace EditorTests
             Assert.That(HitReactions.FlinchDegrees(0, body), Is.EqualTo(body.FlinchMinDegrees));
             Assert.That(HitReactions.FlinchDegrees(3, body), Is.EqualTo(body.FlinchMaxDegrees));
             Assert.That(body.StaggerDegrees, Is.GreaterThan(body.FlinchMaxDegrees));
-            Assert.That(body.StumbleDistance, Is.LessThanOrEqualTo(0.3f), "Decision 20: a stumble step of at most 30 cm.");
+            Assert.That(body.StaggerShove, Is.GreaterThan(body.FlinchMaxShove), "A stagger shoves the hips furthest.");
+            // Longer than decision 20's 30 cm, which read as a slight bump (2026-11-30), and still one step.
+            Assert.That(body.StumbleDistance, Is.InRange(0.4f, 0.65f));
         }
 
         [Test]

@@ -769,7 +769,7 @@ Not done: the review's cost targets (3 ms a client, 2 ms a server tick for 60 bo
 - **Throws** are posed in code (`ThrowMotion`), replacing the captured take: underhand up to 3.5 m (a crouch, a long backswing, up from below), overhand beyond (wound up behind the head, over the top, down across the body), with the hips driving, the opposite foot stepping in on a standing body, the torso twisting back and through, and the other arm countering. Release is at 0.21 s (0.8 of the take's time): a short wind-up, one follow-through and back to rest; underhand releases from 0.85 m up, 0.55 m ahead. The owner turned down large twists and a bounce.
 - **Hits** read as a small bump: the flinch and stagger now shove the hips along the hit and sink them (the knees give), tip the torso further (14–40°, a stagger 55°), spin the struck shoulder back, whip the head, fling the arms, and stumble further; a strong flinch stumbles too. This supersedes decision 20's 30 cm stumble cap.
 
-Checked by side pictures in a hosted session; no tests were run (the owner's instruction). Older tests that expect the previous motion, such as the 30 cm stumble cap, will fail.
+Checked by side pictures in a hosted session; no tests were run (the owner's instruction). The four tests that expected the previous motion, such as the 30 cm stumble cap, were updated afterwards and pass; the full suites have not run since.
 
 ### Later phases (planned, not grilled)
 

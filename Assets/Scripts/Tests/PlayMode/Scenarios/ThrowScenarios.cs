@@ -40,8 +40,9 @@ namespace SS3D.Tests
 
             yield return WaitFor(() => hand.ItemInHand != wrench, "the wrench leaves the hand", 2f);
             float releasedAfter = Time.time - thrownAt;
-            Assert.That(releasedAfter, Is.InRange(ThrowAnimation.Variants[ThrowAnimation.Overhand].ReleaseSeconds - 0.05f,
-                ThrowAnimation.Variants[ThrowAnimation.Overhand].ReleaseSeconds + 0.2f), "It leaves at the release frame");
+            // This close it is thrown underhand (the Animator plays the overhand take), released sooner than the take's frame.
+            float release = ThrowAnimation.ReleaseSeconds(ThrowAnimation.Underhand);
+            Assert.That(releasedAfter, Is.InRange(release - 0.05f, release + 0.2f), "It leaves at the release");
 
             Vector3 firstContact = default;
             yield return WaitForFirstContact(wrench, point => firstContact = point);
@@ -78,7 +79,9 @@ namespace SS3D.Tests
             TimedCharge charge = bomb.GetComponent<TimedCharge>();
             yield return Hold(0.3f);
 
-            Assert.IsTrue(Combat.TryThrowAt(Floor(Stand + new Vector3(3f, 0f, 0f))), "The minibomb can be thrown");
+            // Far enough to be lobbed: close targets are thrown underhand, whatever the item.
+            float far = ThrowAnimation.UnderhandRange + 1.5f;
+            Assert.IsTrue(Combat.TryThrowAt(Floor(Stand + new Vector3(far, 0f, 0f))), "The minibomb can be thrown");
             Animator animator = Body.GetComponent<Animator>();
             yield return WaitFor(() => animator.GetCurrentAnimatorStateInfo(1).IsName(ThrowAnimation.Variants[ThrowAnimation.Grenade].StateName),
                 "the upper body plays the grenade lob", 1f);

@@ -38,8 +38,8 @@ namespace SS3D.Tests
             Body.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
             yield return Hold(0.5f);
 
-            // A pickup plays the procedural reach (Eiko's character controller port), not the bend clip: the body bends
-            // at the waist and the hand goes to the wrench, arriving at the clip's contact time.
+            // A pickup plays the procedural reach (Eiko's character controller port), not the bend clip: the torso folds
+            // toward the wrench, the legs giving only a little, and the hand gets there at the reach's contact time.
             HumanoidReachIk reach = Body.GetComponent<HumanoidReachIk>();
             Assert.IsNotNull(reach, "The human carries the reach");
             Animator animator = Body.GetComponent<Animator>();
@@ -54,13 +54,15 @@ namespace SS3D.Tests
             Assert.AreNotSame(wrench, hand.ItemInHand, "The wrench stays on the floor until the hand gets there");
             Assert.Less(Mathf.Abs(Mathf.DeltaAngle(Body.transform.eulerAngles.y, 0f)), 15f, "The body turned to face the item");
 
-            yield return WaitFor(() => hand.ItemInHand == wrench, "the wrench lands in the hand", bend.ContactSeconds + 0.5f);
+            // The reach's contact comes sooner than the clip's own (InteractionAnimation.ReachPace).
+            float contact = InteractionAnimation.ContactSeconds(InteractionAnimation.FloorPickup);
+            yield return WaitFor(() => hand.ItemInHand == wrench, "the wrench lands in the hand", contact + 0.5f);
             float inHandAfter = Time.time - clickedAt;
-            Debug.Log($"[InteractionAnimationScenarios] wrench in hand {inHandAfter:F2}s after the click (contact {bend.ContactSeconds:F2}s)");
-            Assert.That(inHandAfter, Is.InRange(bend.ContactSeconds - 0.05f, bend.ContactSeconds + 0.25f),
+            Debug.Log($"[InteractionAnimationScenarios] wrench in hand {inHandAfter:F2}s after the click (contact {contact:F2}s)");
+            Assert.That(inHandAfter, Is.InRange(contact - 0.05f, contact + 0.25f),
                 "It lands at the contact frame (revised Decision 15)");
             Assert.Greater(reach.Weight, 0.8f, "The hand is at the wrench when it lands");
-            Assert.Less(Mathf.Abs(hips.position.y - hipHeight), 0.05f, "The body bends at the waist; the hips stay where they stand");
+            Assert.Less(Mathf.Abs(hips.position.y - hipHeight), 0.12f, "The torso does the reaching; the hips dip only a little");
 
             yield return WaitFor(() => !reach.IsReaching, "the reach ends", bend.PlaySeconds + 1f);
             wrench.Delete();
