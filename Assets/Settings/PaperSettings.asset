@@ -55,6 +55,14 @@ MonoBehaviour:
     Name: Courier Prime
     Font: {fileID: 12800000, guid: 276a3108284494c42b7fb3c8ea430b75, type: 3}
     Weight: 0
+  - Id: 10
+    Name: F-01
+    Font: {fileID: 12800000, guid: d4d6220c6895b664cb44fbaa6ca80e52, type: 3}
+    Weight: 0
+  - Id: 11
+    Name: F-02
+    Font: {fileID: 12800000, guid: 1624850c5fba5044f84d18f1c87c8faa, type: 3}
+    Weight: 0
   _roleRules:
   - Role: Engineer
     Font: 3

@@ -84,6 +84,9 @@ namespace SS3D.Systems.Paper
         /// <summary>Raised on that client when its Confirm was accepted.</summary>
         public static event Action<NetworkedCanvas> CommitAccepted;
 
+        /// <summary>Server: a stamp set a flag on a canvas for the first time (canvas, flag, who stamped it).</summary>
+        public static event Action<NetworkedCanvas, string, string> ServerFlagSet;
+
         /// <summary>A side's edits, decoded once per change. Empty for a side that doesn't exist yet.</summary>
         public IReadOnlyList<CanvasOp> GetOps(int side)
         {
@@ -298,6 +301,27 @@ namespace SS3D.Systems.Paper
             TargetCommitResult(conn, true, null);
         }
 
+        /// <summary>
+        /// Server: prints <paramref name="ops"/> onto a side as they are, with no utensil or writer (forms the game
+        /// makes, such as a packing slip). Trusted input: callers keep it well inside the side's caps.
+        /// </summary>
+        [Server]
+        public void ServerPrint(int side, IReadOnlyList<CanvasOp> ops)
+        {
+            if (side < 0 || side >= _sides.Count || ops == null || ops.Count == 0)
+            {
+                return;
+            }
+
+            IReadOnlyList<CanvasOp> committed = GetOps(side);
+            List<CanvasOp> merged = new(committed.Count + ops.Count);
+            merged.AddRange(committed);
+            merged.AddRange(ops);
+            _sides[side] = CanvasSerializer.Pack(merged);
+            _decoded[side] = merged;
+            SideChanged?.Invoke(side);
+        }
+
         /// <summary>Server: a stamp that carries a flag sets it, once, with the stamper's name. Flags can't be cleared.</summary>
         private void SetStampFlags(IEnumerable<CanvasOp> added, string stamper)
         {
@@ -308,6 +332,7 @@ namespace SS3D.Systems.Paper
                     && !string.IsNullOrEmpty(stamp.Flag) && !_flags.ContainsKey(stamp.Flag))
                 {
                     _flags[stamp.Flag] = stamper;
+                    ServerFlagSet?.Invoke(this, stamp.Flag, stamper);
                 }
             }
         }

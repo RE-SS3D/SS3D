@@ -19,7 +19,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: cargo's first pass end to end (cargo.md §2–§5): an order under the threshold is paid and arrives as a crate in its pack's style on the cargo pad, its manifest matches the pack, its lid comes off by hand and the open crate shows some of its contents; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or the department's and not for anyone else's, with its lock lights following; an order over the threshold is refused approval without an ID and approved with a Command one, then delivered · Not cheaper because: the crate is a networked item spawned by the console's server tick, filled through the inventory system, and opened through the server interaction pipeline with held tools and IDs, in one host
+    // Guards: cargo's first pass end to end (cargo.md §2–§5): an order under the threshold is paid and arrives as a crate in its pack's style on the cargo pad, its manifest matches the pack, its lid comes off by hand and the open crate shows some of its contents; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or the department's and not for anyone else's, with its lock lights following; an order over the threshold is refused approval without an ID and approved with a Command one, then delivered; each crate carries a printed packing slip, and stamping it APPROVED signs for the order on the ledger · Not cheaper because: the crate is a networked item spawned by the console's server tick, filled through the inventory system, and opened through the server interaction pipeline with held tools and IDs, in one host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Access)]
     public class CargoScenarios : ScenarioFixture
@@ -123,6 +123,76 @@ namespace SS3D.Tests
                     yield return WaitFor(() => crate.PreviewCount == 0, "the lid lands over the contents", 2f);
                     Assert.IsFalse(crate.PackingShown, "and over the packing");
                 }
+            }
+            finally
+            {
+                typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, shipped);
+                Object.DestroyImmediate(quick);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Crate_ComesWithAPackingSlip_AndStampingItSignsForTheOrder()
+        {
+            ChangesRoom = true;
+            GameObject consoleObject = Place("CargoOrderingConsole", out Vector3 consoleCell);
+            Place("CargoPad", out Vector3 padCell, consoleCell);
+            CargoConsoleController console = consoleObject.GetComponent<CargoConsoleController>();
+            SupplyCatalog shipped = console.Catalog;
+            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs, shipped.StartingBudget,
+                shipped.ApprovalThreshold, shipped.Stipend, shipped.StipendIntervalSeconds, 1, shipped.ApprovalAccess);
+            typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
+            CargoLedger.Shared.Sync(int.MinValue + 1, null);
+
+            try
+            {
+                int plain = IndexOf(quick, pack => !pack.IsSecure && !SupplyCrateStyles.NeedsCrowbar(pack.CrateStyle) && pack.Cost <= quick.ApprovalThreshold);
+                SupplyPack pack = quick.At(plain);
+                yield return null;
+                Assert.AreEqual(CargoRefusal.None, console.ServerOrder(plain, null));
+                CargoOrder order = console.Ledger.Orders.Last();
+                SupplyCrate crate = null;
+                yield return WaitFor(() => (crate = CrateFor(order.Id)) != null, "the crate arrives", 6f);
+
+                // The slip rides in the crate with the contents, printed with the order and what's in it.
+                AttachedContainer storage = crate.GetComponentsInChildren<AttachedContainer>().First();
+                SS3D.Systems.Paper.Paper slip = storage.Items.Select(item => item.GetComponent<SS3D.Systems.Paper.Paper>()).FirstOrDefault(paper => paper != null);
+                Assert.IsNotNull(slip, "A packing slip is packed in the crate");
+                Assert.IsTrue(SS3D.Systems.Cargo.PackingSlipReceipts.TryGetOrder(slip.Canvas, out int slipOrder) && slipOrder == order.Id, "It belongs to the order");
+                string printed = string.Join("\n", slip.Canvas.GetOps(0).Where(op => op.Kind == SS3D.Systems.Paper.CanvasOpKind.Text).Select(op => op.Text));
+                StringAssert.Contains("PACKING SLIP", printed);
+                StringAssert.Contains($"#{order.Id:0000}", printed, "with the order number");
+                foreach (System.Collections.Generic.KeyValuePair<string, int> line in SupplyManifest.Count(pack.Contents).Take(SS3D.Systems.Paper.PackingSlip.MaxRows - 1))
+                {
+                    StringAssert.Contains(line.Key, printed, "and every line of the manifest");
+                }
+
+                Assert.IsTrue(slip.Canvas.IsBlank(1), "The back is left for notes");
+
+                // Take it out, stamp it APPROVED in the box: the order is signed for, on the ledger, by name.
+                EmptyHands(Body);
+                Teleport(Body, new Vector3(padCell.x, Body.transform.position.y, padCell.z) + Vector3.back);
+                yield return Hold(0.5f);
+                Assert.IsNull(Run(crate, "SupplyCrateOpen"));
+                yield return WaitFor(() => crate.IsOpen, "the crate opens", 2f);
+                Hands hands = Body.GetComponent<HumanInventory>().Hands;
+                Hand stampHand = hands.SelectedHand;
+                Hand slipHand = hands.PlayerHands.First(h => h != stampHand);
+                yield return Console.Expect("spawn StampAccepted hand", "spawned in hand");
+                slipHand.Pickup(slip.GetComponent<Item>());
+                yield return WaitFor(() => slipHand.ItemInHand == slip.GetComponent<Item>(), "the slip comes out", 2f);
+                SS3D.Systems.Paper.WritingUtensil stamp = stampHand.ItemInHand.GetComponent<SS3D.Systems.Paper.WritingUtensil>();
+                slip.Canvas.ServerOpenEditor(stampHand, stamp);
+                yield return Hold(0.3f);
+                RectInt box = SS3D.Systems.Paper.PackingSlip.StampBox;
+                slip.Canvas.Commit(0, new[] { SS3D.Systems.Paper.CanvasOp.StampAt(0, (ushort)box.center.x, (ushort)box.center.y, -8) });
+                yield return WaitFor(() => order.State == CargoOrderState.Received, "stamping the slip signs for the order", 3f);
+                CargoLedgerEntry entry = console.Ledger.Entries.Last();
+                Assert.AreEqual(CargoLedgerKind.Received, entry.Kind);
+                Assert.AreEqual(0, entry.Delta, "Signing costs nothing");
+                StringAssert.Contains(Body.GetComponent<SS3D.Systems.Entities.Entity>().Mind.DisplayName, entry.Text, "and names who signed");
+                Assert.IsFalse(console.Ledger.MarkReceived(order.Id, "Someone else", true, 0), "Only the first stamp counts");
+                slip.Canvas.CloseEditor();
             }
             finally
             {

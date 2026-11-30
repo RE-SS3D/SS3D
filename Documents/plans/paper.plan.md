@@ -31,7 +31,7 @@ todos:
     status: pending
   - id: p6-cargo-slips
     content: "After the cargo first pass merges, each supply crate spawns a packing slip. Stamping it confirms receipt via the canvas flag."
-    status: pending
+    status: completed
   - id: p7-photos
     content: "Later: camera photos on the same canvas core (an Image op carrying JPEG bytes on the front, and writing on the back)."
     status: pending

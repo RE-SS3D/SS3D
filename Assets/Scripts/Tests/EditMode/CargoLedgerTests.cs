@@ -143,6 +143,28 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual("ID Card", SupplyManifest.Readable("IDCard"));
         }
 
+        [Test]
+        public void PackingSlip_SignsForADeliveredOrderOnce_OrDisputesIt()
+        {
+            _ledger.TryOrder(_catalog.At(0), "Ada", 10, out CargoOrder signed);
+            _ledger.TryOrder(_catalog.At(0), "Ada", 11, out CargoOrder disputed);
+            int balance = _ledger.Balance;
+            Assert.IsFalse(_ledger.MarkReceived(signed.Id, "Bo", false, 20), "Nothing to sign for before it's delivered");
+            _ledger.MarkDelivered(signed, 70);
+            _ledger.MarkDelivered(disputed, 71);
+
+            Assert.IsTrue(_ledger.MarkReceived(signed.Id, "Bo", false, 80));
+            Assert.AreEqual(CargoOrderState.Received, signed.State);
+            Assert.AreEqual(CargoLedgerKind.Received, _ledger.Entries.Last().Kind);
+            StringAssert.Contains("signed for by Bo", _ledger.Entries.Last().Text);
+            Assert.IsFalse(_ledger.MarkReceived(signed.Id, "Cy", true, 81), "Only the first stamp counts");
+
+            Assert.IsTrue(_ledger.MarkReceived(disputed.Id, "Cy", true, 82));
+            Assert.AreEqual(CargoOrderState.Disputed, disputed.State);
+            StringAssert.Contains("disputed on receipt by Cy", _ledger.Entries.Last().Text);
+            Assert.AreEqual(balance, _ledger.Balance, "Signing and disputing move no credits");
+        }
+
         private static ObjectAssetReference Item(string name)
         {
             ObjectAssetReference reference = ScriptableObject.CreateInstance<ObjectAssetReference>();

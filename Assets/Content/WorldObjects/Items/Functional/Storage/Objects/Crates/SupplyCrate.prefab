@@ -423,6 +423,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 1602098408367427586}
   _networkObjectCache: {fileID: 1602098408367427586}
   _storage: {fileID: 6825101119663366359}
+  _packingSlip: {fileID: 11400000, guid: 3c916419837573b44ac4d9154d72425c, type: 2}
   _body: {fileID: 1108045587332412165}
   _lid: {fileID: 9047597139399582725}
   _lidMesh: {fileID: 4432803724738093768}

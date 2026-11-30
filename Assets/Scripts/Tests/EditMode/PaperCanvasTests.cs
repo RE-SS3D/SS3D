@@ -158,7 +158,10 @@ namespace SS3D.Tests.EditMode
         {
             PaperSettings settings = AssetDatabase.LoadAssetAtPath<PaperSettings>(PaperPrefabSetup.SettingsPath);
             Assert.IsNotNull(settings, PaperPrefabSetup.SettingsPath);
-            Assert.AreEqual(10, settings.Fonts.Count);
+            Assert.AreEqual(12, settings.Fonts.Count, "ten hands and print, plus Eiko's two form scripts");
+            Assert.IsTrue(settings.TryGetFont(PackingSlip.ScriptFont, out PaperFontEntry script) && script.Name == "F-01" && script.Weight == 0f,
+                "F-01 decorates forms and is never anyone's handwriting");
+            Assert.IsTrue(settings.TryGetFont(PackingSlip.ScriptFontAlt, out PaperFontEntry alt) && alt.Name == "F-02" && alt.Weight == 0f);
             Assert.IsTrue(settings.Fonts.All(f => f.Font != null), "every font has its TTF");
             Assert.AreEqual(settings.Fonts.Count, settings.Fonts.Select(f => f.Id).Distinct().Count(), "font ids are unique");
             Assert.IsTrue(settings.TryGetFont(settings.SiliconFont, out PaperFontEntry silicon) && silicon.Name == "Courier Prime");
@@ -195,6 +198,48 @@ namespace SS3D.Tests.EditMode
             Assert.IsNotNull(paper.transform.Find("Flat/PageFront")?.GetComponent<Renderer>());
             Assert.IsNotNull(paper.transform.Find("Flat/PageBack")?.GetComponent<Renderer>());
             Assert.AreEqual(SizeClass.Tiny, paper.GetComponent<Item>().SizeClass);
+        }
+
+        [Test]
+        public void PackingSlip_FitsTheSide_ListsTheContents_AndLeavesRoomToStamp()
+        {
+            PackingSlipData data = new()
+            {
+                OrderId = 7,
+                PackName = "Medical resupply",
+                Cost = 200,
+                OrderedBy = "Ada Lovelace",
+                Crate = "Medical",
+                ShippedAtSeconds = 872,
+            };
+            for (int i = 0; i < 12; i++)
+            {
+                data.Lines.Add(new KeyValuePair<string, int>("Thing " + i, i + 1));
+            }
+
+            List<CanvasOp> ops = PackingSlip.Build(data, 9);
+            CanvasEditRules.Tally(ops, out int count, out int chars, out int points, out int stamps);
+            Assert.LessOrEqual(count, CanvasLimits.MaxOpsPerSide - 24, "room left for notes and stamps");
+            Assert.LessOrEqual(chars, CanvasLimits.MaxCharsPerSide / 2);
+            Assert.LessOrEqual(CanvasSerializer.Pack(ops).Length, CanvasLimits.MaxSideBytes / 2);
+            string printed = string.Join("\n", ops.Where(op => op.Kind == CanvasOpKind.Text).Select(op => op.Text));
+            StringAssert.Contains("#0007", printed);
+            StringAssert.Contains("Ada Lovelace", printed);
+            StringAssert.Contains("Auto (under limit)", printed, "no approver: it was under the threshold");
+            StringAssert.Contains("Thing 0", printed);
+            StringAssert.Contains("more (see the crate)", printed, "a long list says how many more");
+            StringAssert.Contains("TOTAL ITEMS  78", printed);
+            Assert.IsTrue(ops.Any(op => op.Kind == CanvasOpKind.Text && op.Font == PackingSlip.ScriptFont), "the company script decorates it");
+            List<CanvasOp> texts = ops.Where(op => op.Kind == CanvasOpKind.Text).ToList();
+            Assert.AreEqual(1, texts.Count(op => new RectInt(op.X, op.Y, op.Width, op.Height).Overlaps(PackingSlip.StampBox)),
+                "only the box's own label sits in the stamp box");
+            foreach (CanvasOp op in texts)
+            {
+                Assert.LessOrEqual(op.Y + op.Height, 1313, op.Text + " is on the page");
+            }
+
+            Assert.AreEqual("14:32", PackingSlip.Clock(872));
+            Assert.AreEqual("1:00:05", PackingSlip.Clock(3605));
         }
 
         [Test]

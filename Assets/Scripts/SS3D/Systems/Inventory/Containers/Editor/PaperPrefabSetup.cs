@@ -138,6 +138,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 Font(7, "Cherish", "Cherish/Cherish-Regular.ttf", 3f),
                 Font(8, "Redacted Script", "RedactedScript/RedactedScript-Regular.ttf", 0.5f),
                 Font(9, "Courier Prime", "CourierPrime/CourierPrime-Regular.ttf", 0f),
+                // Eiko's Nanotrasen script: decoration on printed forms only, never anyone's handwriting.
+                Font(PackingSlip.ScriptFont, "F-01", "F01/F-01.ttf", 0f),
+                Font(PackingSlip.ScriptFontAlt, "F-02", "F02/F-02.ttf", 0f),
             };
 
             List<HandwritingRoleRule> rules = new()

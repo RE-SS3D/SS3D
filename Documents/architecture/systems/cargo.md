@@ -35,7 +35,9 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
   - Interactions: Open crate (by hand), Pry open (wooden crates only, crowbar, 1.5 s), Unlock / Lock (secure crates, an ID the lock accepts), Close crate. Closing leaves the lock as it was.
   - `ServerAcceptsId`: the orderer's crew record (captured by the console at order time, `CargoOrder.OrderedByRecord`), or `CheckAccess` against the pack's lock access. A secure crate with neither (placed from the map editor) takes any ID.
   - Presentation, client only: the lid stretches up and vanishes when opened, while the crate squashes, stretches after it and springs back; closing drops the lid back on and both squash before settling (DOTween on the `Body` and lid pivots). The topper's lights are red lit while locked and green lit once unlocked. An open crate that holds something shows Eiko's packing chips (a `Packing` child of `Body`) with scaled-down copies of up to three different items nestled in them (`SupplyCrateContentsPreview`); an empty one shows neither.
-  - Examine (`ExamineCargoKeys`): `Describe` (an `IExamineDescriptionProvider`) names the style in the description; `AppendSections` adds the contents, the lock or lid state and the orderer. There is no paper manifest: the game has no paper item yet.
+  - Examine (`ExamineCargoKeys`): `Describe` (an `IExamineDescriptionProvider`) names the style in the description; `AppendSections` adds the contents, the lock or lid state and the orderer.
+  - **Packing slip:** `ServerPack` also packs a sheet of paper (`_packingSlip`, the Paper item) printed by the server with `PackingSlip.Build` ([paper](paper.md)): order number, pack, cost, orderer, approver, crate, shift time, a checklist of the contents, a notes area and a box to stamp. The contents preview and the packing chips ignore it (`SupplyCrateContentsPreview.GoodsCount`): it's paperwork, not goods.
+- `Assets/Scripts/SS3D/Systems/Cargo/PackingSlipReceipts.cs`: which slip is which order (server). Stamping a slip APPROVED or RECEIVED signs for the order, and DENIED disputes it: `CargoLedger.MarkReceived` moves a Delivered order to Received or Disputed and posts a zero-credit ledger line with the stamper's name. Only the first stamp counts.
 - `Assets/Scripts/SS3D/Systems/Cargo/SupplyCrateStyle.cs`: the styles and their rules (`AlwaysSecure` for Personal, Plasma, Security and Weapons, whose lids carry the lock; `NeedsCrowbar` for Wooden, which never takes a lock).
 - `Assets/Scripts/SS3D/Systems/Cargo/CargoPad.cs`: the delivery point. The console uses the nearest pad, else the tile in front of it.
 - Recipes: `Assets/Scripts/SS3D/Systems/Cargo/Editor/CargoContentPrefabRecipes.cs` (**SS3D → Cargo → Run Content Prefab Recipes**, batch `RunAllBatch`). It builds the catalog, crate, pad and console prefabs, and their item and map-editor registration. Crate art comes from `Tools/export_cargo.py` (Eiko's `crates.blend`, to go to SS3D-Art): every style's body, lid and secure lid in both sizes (only the small ones are used), and the packing chips. The console is Eiko's retro Cargo Computer (`ClassicComputers.fbx`, exported from `ClassicComputers.blend` by `Tools/export_classic_computers.py`). Its screen plays `Art/Videos/Consoles/ConsoleSupply.webm` through [furniture](furniture.md)'s `MachineScreenVideo`.
@@ -66,11 +68,13 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
   - order → crate on the pad in its pack's style → manifest → opens by hand → shows its contents → closes;
   - a wooden crate refuses a bare hand and pries open with a crowbar;
   - a secure crate refuses no ID and a stranger's, unlocks for the orderer (green light), locks again, and unlocks for an ID with the department's access;
-  - over threshold → refused without an ID → approved with a Command ID → delivered.
+  - over threshold → refused without an ID → approved with a Command ID → delivered;
+  - the crate carries a printed packing slip for its order; stamping it APPROVED signs for the order on the ledger, by name.
 
 ## Depends on / Used by
 
 - **Depends on:** [machine-interface](machine-interface.md), [id-access](id-access.md), [inventory](inventory.md), [examine](examine.md), [chat-audio-screens](chat-audio-screens.md) (Supply radio), construction (`ConstructionTool` crowbar check), [electricity](electricity.md) (console power).
+- **Uses:** [paper](paper.md) for the packing slip (`PackingSlip`, `NetworkedCanvas.ServerPrint`, `NetworkedCanvas.ServerFlagSet`).
 - **Used by:** nothing yet. The cargo shuttle and exports will be.
 
 ## Related docs

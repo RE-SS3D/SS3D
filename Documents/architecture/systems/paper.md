@@ -62,6 +62,14 @@ nose kept along its flight. A ball and a bundle throw like anything light (a bun
 - **Paper bin:** the SS3D-Art tray. It fills itself with 15 blank sheets when spawned (container contents aren't
   saved with the map), hands one to an empty hand, and takes sheets back.
 
+**Printed forms.** The server can print onto a sheet with `NetworkedCanvas.ServerPrint` (no utensil, trusted ops).
+The first form is cargo's **packing slip** (`PackingSlip.Build`, packed into every supply crate): a dark header band
+with "NANOTRASEN SUPPLY" in Eiko's F-01 script, the order details, a checklist of the contents (seven rows; more are
+summed up), a ruled notes area when there's room, instructions, a signature line, a box to stamp in
+(`PackingSlip.StampBox`) and F-02 fine print. Real text is Courier Prime; F-01 and F-02 (font ids 10 and 11, weight 0)
+are decoration and never anyone's handwriting. `NetworkedCanvas.ServerFlagSet` tells listeners (cargo's
+`PackingSlipReceipts`) when a stamp first sets a flag.
+
 ## Guard rails
 
 - **Server (`CanvasLimits`, `CanvasRateLimiter`, `NetworkedCanvas.CmdCommit`):**
@@ -117,7 +125,7 @@ nose kept along its flight. A ball and a bundle throw like anything light (a bun
 
 ## Not yet
 
-- Cargo packing slips reading the `approved` flag, clipboards and folders (SS3D-Art has both), borgs with their
+- Clipboards and folders (SS3D-Art has both), borgs with their
   straight-line writer, photos: see the plan's phases. Stamp art for lawyers, security officers and detectives exists
   (`Lawstuff`, `Sec4`, `sec`) with no stamp model yet.
 - Paper planes don't hit eyes (D5) and there is no "crumpled paper" item name: examine adds a line instead.

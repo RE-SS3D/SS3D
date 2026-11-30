@@ -15,6 +15,12 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>The crate is on the pad.</summary>
         Delivered = 3,
+
+        /// <summary>Its packing slip was stamped APPROVED (or RECEIVED): signed for.</summary>
+        Received = 4,
+
+        /// <summary>Its packing slip was stamped DENIED: something was wrong with the shipment.</summary>
+        Disputed = 5,
     }
 
     public enum CargoLedgerKind : byte
@@ -24,6 +30,8 @@ namespace SS3D.Systems.Cargo
         Denied = 2,
         Stipend = 3,
         Delivered = 4,
+        Received = 5,
+        Disputed = 6,
     }
 
     public enum CargoRefusal : byte
@@ -254,6 +262,29 @@ namespace SS3D.Systems.Cargo
 
             order.State = CargoOrderState.Delivered;
             Post(roundSeconds, CargoLedgerKind.Delivered, $"Order #{order.Id}: {order.PackName}, delivered to the cargo pad", 0);
+        }
+
+        /// <summary>
+        /// The order's packing slip was stamped: signed for as received, or disputed. Only a delivered order, and
+        /// only once; costs and refunds nothing.
+        /// </summary>
+        public bool MarkReceived(int orderId, string signedBy, bool disputed, int roundSeconds)
+        {
+            CargoOrder order = Find(orderId);
+            if (order == null || order.State != CargoOrderState.Delivered)
+            {
+                return false;
+            }
+
+            string who = string.IsNullOrWhiteSpace(signedBy) ? "someone" : signedBy.Trim();
+            order.State = disputed ? CargoOrderState.Disputed : CargoOrderState.Received;
+            order.DecidedBy ??= who;
+            Post(roundSeconds, disputed ? CargoLedgerKind.Disputed : CargoLedgerKind.Received,
+                disputed
+                    ? $"Order #{order.Id}: {order.PackName}, disputed on receipt by {who}"
+                    : $"Order #{order.Id}: {order.PackName}, received, signed for by {who}",
+                0);
+            return true;
         }
 
         public CargoOrder Find(int orderId)

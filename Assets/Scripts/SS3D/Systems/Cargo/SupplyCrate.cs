@@ -13,6 +13,8 @@ using SS3D.Systems.Examine;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Paper;
+using SS3D.Systems.Rounds;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -48,6 +50,10 @@ namespace SS3D.Systems.Cargo
         [SerializeField]
         [Tooltip("The crate's storage. Found among the children when empty.")]
         private AttachedContainer _storage;
+
+        [SerializeField]
+        [Tooltip("The sheet the packing slip is printed on (the Paper item).")]
+        private ObjectAssetReference _packingSlip;
 
         [SerializeField]
         [Tooltip("Draws the crate body, on a child pivoted at its base so it can squash and stretch. The lid and the "
@@ -199,7 +205,7 @@ namespace SS3D.Systems.Cargo
         /// opens for <paramref name="orderer"/>'s ID as well as one with the pack's lock access.
         /// </summary>
         [Server]
-        public void ServerPack(SupplyPack pack, int orderId, string orderedBy = null, CrewRecordId orderer = default)
+        public void ServerPack(SupplyPack pack, int orderId, string orderedBy = null, CrewRecordId orderer = default, string approvedBy = null)
         {
             if (pack == null)
             {
@@ -246,6 +252,48 @@ namespace SS3D.Systems.Cargo
             {
                 Debug.LogWarning($"Supply crate for order #{orderId} ({pack.Name}): {overflow} item(s) did not fit and were set down beside it", this);
             }
+
+            PackSlip(items, pack, orderId, approvedBy);
+        }
+
+        /// <summary>
+        /// Server: a packing slip on top of the contents, printed with the order, the crate and what's in it.
+        /// Stamping it signs for the order (<see cref="PackingSlipReceipts"/>).
+        /// </summary>
+        [Server]
+        private void PackSlip(ItemSubSystem items, SupplyPack pack, int orderId, string approvedBy)
+        {
+            if (_packingSlip == null || string.IsNullOrEmpty(_packingSlip.Id))
+            {
+                return;
+            }
+
+            Item slip = _storage != null ? items.SpawnItemInContainer(_packingSlip.Id, _storage) : null;
+            if (slip == null)
+            {
+                Vector3 beside = transform.position - (transform.right * OverflowDistance) + (Vector3.up * 0.1f);
+                slip = items.SpawnItemAtRest(_packingSlip.Id, beside, transform.eulerAngles.y);
+            }
+
+            if (slip == null || !slip.TryGetComponent(out NetworkedCanvas canvas))
+            {
+                return;
+            }
+
+            PackingSlipData data = new()
+            {
+                OrderId = orderId,
+                PackName = pack.Name,
+                Cost = pack.Cost,
+                OrderedBy = _orderedBy,
+                ApprovedBy = approvedBy,
+                Crate = SupplyManifest.Readable(pack.CrateStyle.ToString()),
+                Secure = pack.IsSecure,
+                ShippedAtSeconds = SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.CurrentTimerSeconds : 0,
+                Lines = SupplyManifest.Count(pack.Contents),
+            };
+            canvas.ServerPrint(0, PackingSlip.Build(data, PaperSettings.Get().PrintFont));
+            PackingSlipReceipts.Register(canvas, orderId);
         }
 
         /// <summary>Server: takes the lid off. False when it is already open or a lock holds it.</summary>
@@ -592,7 +640,7 @@ namespace SS3D.Systems.Cargo
             if (_packing != null)
             {
                 // An empty crate has nothing packed in it.
-                _packing.gameObject.SetActive(_open && _storage != null && _storage.ItemCount > 0);
+                _packing.gameObject.SetActive(_open && _storage != null && SupplyCrateContentsPreview.GoodsCount(_storage) > 0);
             }
 
             if (!_open || _storage == null)

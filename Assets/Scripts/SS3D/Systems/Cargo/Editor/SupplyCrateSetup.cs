@@ -307,6 +307,9 @@ namespace SS3D.Systems.Cargo.Editor
 
             SerializedObject so = new(crate);
             so.FindProperty("_storage").objectReferenceValue = storage;
+            // The packing slip is a sheet of paper (Documents/architecture/systems/paper.md).
+            so.FindProperty("_packingSlip").objectReferenceValue =
+                UnityEditor.AssetDatabase.LoadAssetAtPath<SS3D.Data.AssetDatabases.ObjectAssetReference>("Assets/Content/Data/ObjectAssetReferences/Paper.asset");
             so.FindProperty("_body").objectReferenceValue = body;
             so.FindProperty("_lid").objectReferenceValue = lid;
             so.FindProperty("_lidMesh").objectReferenceValue = lidFilter;
