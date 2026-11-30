@@ -24,13 +24,44 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 742329524854909756}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.5, y: -0.5, z: 0.5, w: -0.5}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 212662597122105200}
   m_LocalEulerAnglesHint: {x: 90, y: 180, z: 0}
+--- !u!1 &2198056273754816614
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8947372134897782310}
+  m_Layer: 0
+  m_Name: AttachmentPointAlt
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8947372134897782310
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2198056273754816614}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071068}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 212662597122105200}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3794527162878356835
 GameObject:
   m_ObjectHideFlags: 0
@@ -50,7 +81,7 @@ GameObject:
   - component: {fileID: 2986267657943188832}
   - component: {fileID: 2339314836376900352}
   - component: {fileID: 2212676198159685590}
-  - component: {fileID: 5152110853106951487}
+  - component: {fileID: 650014903316164465}
   m_Layer: 10
   m_Name: Pinpointer
   m_TagString: Untagged
@@ -72,6 +103,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8869951128713715569}
+  - {fileID: 8947372134897782310}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &9198744343412122950
@@ -265,7 +297,7 @@ MonoBehaviour:
   _startingTraits: []
   _rigidbody: {fileID: 2709008034070362697}
   AttachmentPoint: {fileID: 8869951128713715569}
-  AttachmentPointAlt: {fileID: 8869951128713715569}
+  AttachmentPointAlt: {fileID: 8947372134897782310}
   _restRotation: {x: 270, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 0
@@ -324,7 +356,8 @@ MonoBehaviour:
   _componentIndexCache: 2
   _addedNetworkObject: {fileID: 261983550380735922}
   _networkObjectCache: {fileID: 261983550380735922}
---- !u!65 &5152110853106951487
+  _on: 0
+--- !u!65 &650014903316164465
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

@@ -2573,8 +2573,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 305216632865923072
-    m_Localized: 'A handheld tracking device. Hold it to see which way the target
-      is and how close. It is tracking: the nuclear authentication disk.'
+    m_Localized: 'A handheld tracking device. Turn it on and hold it to see which
+      way the target is and how close. It is tracking: the nuclear authentication
+      disk.'
     m_Metadata:
       m_Items: []
   references:

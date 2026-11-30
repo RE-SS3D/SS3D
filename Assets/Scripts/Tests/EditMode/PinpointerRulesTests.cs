@@ -99,6 +99,18 @@ namespace EditorTests
         }
 
         [Test]
+        public void ChipReading_ShowsOff_OnlyWhenNoHeldPinpointerIsOn()
+        {
+            Assert.AreEqual(PinpointerBand.Off,
+                PinpointerRules.ChipReading(new PinpointerReading?[] { PinpointerReading.Off, null }).Value.Band);
+            Assert.AreEqual(PinpointerBand.Unknown,
+                PinpointerRules.ChipReading(new PinpointerReading?[] { PinpointerReading.Off, PinpointerReading.Unknown }).Value.Band,
+                "One that is on but waiting beats one that is off");
+            Assert.AreEqual(PinpointerBand.Far,
+                PinpointerRules.ChipReading(new PinpointerReading?[] { PinpointerReading.Off, new PinpointerReading(PinpointerBand.Far, 3f) }).Value.Band);
+        }
+
+        [Test]
         public void ChipReading_ShowsEitherHand_PreferringOneWithASignal()
         {
             PinpointerReading close = new(PinpointerBand.Close, 45f);

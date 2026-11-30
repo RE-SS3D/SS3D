@@ -439,13 +439,13 @@ namespace SS3D.UI.MainHud
             gearToggles.Add(_magbootsChip);
             handsGearZone.Add(gearToggles);
 
-            // Disk pinpointer readout, centred above the hands (MVP1 M14).
+            // Disk pinpointer readout, centred above the two hand wells (MVP1 M14).
             VisualElement pinpointerHost = new();
             pinpointerHost.AddToClassList("pinpointer-chip-host");
             pinpointerHost.pickingMode = PickingMode.Ignore;
             _pinpointerChip = new PinpointerChip();
             pinpointerHost.Add(_pinpointerChip);
-            handsGearZone.Add(pinpointerHost);
+            _handsGearStrip.HandsGroup.Add(pinpointerHost);
 
             _intentModule = new IntentModule();
             _intentModule.ToggleRequested += () => IntentToggleRequested?.Invoke();

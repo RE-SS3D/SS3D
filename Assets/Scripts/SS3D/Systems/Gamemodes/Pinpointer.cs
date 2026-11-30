@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
+using FishNet.Object.Synchronizing;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
@@ -11,7 +14,9 @@ using UnityEngine;
 namespace SS3D.Systems.Gamemodes
 {
     /// <summary>
-    /// The disk pinpointer (MVP1 M14; plan <c>disk-pinpointer.plan.md</c>). While the item sits in a hand, the server
+    /// The disk pinpointer (MVP1 M14; plan <c>disk-pinpointer.plan.md</c>). It starts off and turns on or off with Use
+    /// (E) in hand or the radial menu's Turn on / Turn off (SS14's pinpointer toggles the same way). While it is on and
+    /// sits in a hand, the server
     /// sends that body's player a bearing and a band toward the nearest nuclear authentication disk, a few times a
     /// second and only to them; the disk's position never leaves the server. The Main HUD reads
     /// <see cref="ClientReading"/> from whatever the local hands hold.
@@ -23,7 +28,7 @@ namespace SS3D.Systems.Gamemodes
     /// dropped (<see cref="PinpointerRules.Accepts"/>).
     /// </remarks>
     [RequireComponent(typeof(Item))]
-    public sealed class Pinpointer : NetworkBehaviour
+    public sealed class Pinpointer : InteractionTargetNetworkBehaviour, IToggleable
     {
         /// <summary>The pinpointer prefab's item id (its asset GUID), for server spawns; <c>Playtest1ItemContentTests</c> guards it.</summary>
         public const string AssetId = "c59a799e3a7795440a35af8c11404df2";
@@ -34,6 +39,9 @@ namespace SS3D.Systems.Gamemodes
 
         private Item _item;
 
+        [SyncVar]
+        private bool _on;
+
         // Server.
         private NetworkConnection _holderConnection;
         private uint _serverSession;
@@ -43,13 +51,32 @@ namespace SS3D.Systems.Gamemodes
         private uint _clientSession;
         private PinpointerReading _clientReading = PinpointerReading.Unknown;
 
-        /// <summary>Client: what this pinpointer shows the local holder; Unknown until the first reading.</summary>
-        public PinpointerReading ClientReading => _clientReading;
+        /// <summary>Whether it is switched on (synced).</summary>
+        public bool IsOn => _on;
 
-        private void Awake()
+        /// <summary>Client: what this pinpointer shows the local holder: Off while switched off, Unknown until the first reading.</summary>
+        public PinpointerReading ClientReading => _on ? _clientReading : PinpointerReading.Off;
+
+        protected override void OnAwake()
         {
+            base.OnAwake();
             _item = GetComponent<Item>();
         }
+
+        public bool GetState() => _on;
+
+        /// <summary>Server (the toggle interaction runs there): switches it on or off and sends at once.</summary>
+        public void Toggle()
+        {
+            if (!IsServer)
+                return;
+
+            _on = !_on;
+            _nextSendAt = 0f;
+        }
+
+        public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
+            new IInteraction[] { new ToggleInteraction() };
 
         private void Update()
         {
@@ -69,7 +96,7 @@ namespace SS3D.Systems.Gamemodes
         [Server]
         private void ServerTick()
         {
-            Entity holder = HoldingEntity();
+            Entity holder = _on ? HoldingEntity() : null;
             NetworkConnection connection = holder != null && holder.Owner != null && holder.Owner.IsActive
                 ? holder.Owner
                 : null;

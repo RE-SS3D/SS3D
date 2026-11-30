@@ -13,6 +13,8 @@ namespace SS3D.Systems.Gamemodes
         Close = 2,
         Medium = 3,
         Far = 4,
+        /// <summary>Switched off: client only, never sent.</summary>
+        Off = 5,
     }
 
     /// <summary>
@@ -92,24 +94,28 @@ namespace SS3D.Systems.Gamemodes
         public static bool Accepts(uint currentSession, uint messageSession) => messageSession >= currentSession;
 
         /// <summary>
-        /// The reading the chip shows when the hands hold pinpointers: the first held one with a reading, else
-        /// Unknown. Null when neither hand holds one, so the chip hides (Decision 3: one chip for two).
+        /// The reading the chip shows when the hands hold pinpointers: the first held one with a signal, else one that is
+        /// on but has no reading yet (Unknown), else Off. Null when neither hand holds one, so the chip hides
+        /// (Decision 3: one chip for two).
         /// </summary>
         public static PinpointerReading? ChipReading(IReadOnlyList<PinpointerReading?> heldPinpointers)
         {
-            bool any = false;
+            PinpointerReading? fallback = null;
             for (int i = 0; heldPinpointers != null && i < heldPinpointers.Count; i++)
             {
                 PinpointerReading? reading = heldPinpointers[i];
                 if (reading == null)
                     continue;
 
-                any = true;
-                if (reading.Value.Band != PinpointerBand.Unknown)
+                PinpointerBand band = reading.Value.Band;
+                if (band != PinpointerBand.Unknown && band != PinpointerBand.Off)
                     return reading;
+
+                if (fallback == null || band == PinpointerBand.Unknown)
+                    fallback = reading;
             }
 
-            return any ? PinpointerReading.Unknown : null;
+            return fallback;
         }
 
         private static float Normalize(float degrees)
@@ -125,6 +131,7 @@ namespace SS3D.Systems.Gamemodes
     public readonly struct PinpointerReading
     {
         public static readonly PinpointerReading Unknown = new(PinpointerBand.Unknown, 0f);
+        public static readonly PinpointerReading Off = new(PinpointerBand.Off, 0f);
 
         public readonly PinpointerBand Band;
         /// <summary>World yaw toward the disk, degrees; meaningless for Unknown and Reached.</summary>

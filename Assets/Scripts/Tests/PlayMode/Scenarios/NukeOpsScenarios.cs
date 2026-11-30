@@ -229,7 +229,7 @@ namespace SS3D.Tests
         }
 
         /// <summary>
-        /// MVP1 M14: the operative's pinpointer, held, reads the disk wherever it is: in the vault (band from the
+        /// MVP1 M14: the operative's pinpointer spawns off, turns on and off with Use (E) in hand, and once on reads the disk wherever it is: in the vault (band from the
         /// planar distance, bearing toward it), in the holder's own backpack (Reached however far, plan Decision 8)
         /// and seated in the device. The readings arrive by TargetRpc to the host's client.
         /// </summary>
@@ -241,13 +241,19 @@ namespace SS3D.Tests
             Pinpointer pinpointer = Object.FindObjectsByType<Pinpointer>(FindObjectsSortMode.None)
                 .SingleOrDefault(p => p.GetComponent<Item>().Container != null);
             Assert.IsNotNull(pinpointer, "The operative carries a pinpointer in the bag");
-            Assert.AreEqual(PinpointerBand.Unknown, pinpointer.ClientReading.Band, "No reading while it's in the bag");
+            Assert.IsFalse(pinpointer.IsOn, "It spawns switched off");
+            Assert.AreEqual(PinpointerBand.Off, pinpointer.ClientReading.Band);
 
             EmptyHands(Body);
             Hands hands = Body.GetComponent<Hands>();
             Hand pinpointerHand = hands.SelectedHand;
             Assert.IsTrue(pinpointerHand.Container.AddItem(pinpointer.GetComponent<Item>()), "The pinpointer comes out into a hand");
             NukeCard disk = Object.FindFirstObjectByType<NukeCard>();
+            yield return Hold(0.6f);
+            Assert.AreEqual(PinpointerBand.Off, pinpointer.ClientReading.Band, "Held but off: no reading");
+
+            Assert.IsTrue(Body.GetComponent<InteractionController>().TryUseHeldItem(), "Use (E) in hand turns it on");
+            yield return WaitFor(() => pinpointer.IsOn, "the pinpointer switches on", 3f);
 
             yield return WaitFor(() => pinpointer.ClientReading.Band != PinpointerBand.Unknown, "the first reading", 3f);
             AssertReading(pinpointer, disk.transform.position, carried: false, "the disk in the vault");
@@ -278,6 +284,12 @@ namespace SS3D.Tests
             Teleport(Body, new Vector3(device.x + away.x * 4f, Body.transform.position.y, device.z + away.z * 4f));
             yield return WaitFor(() => pinpointer.ClientReading.Band == PinpointerBand.Close, "Close, 4 m from the device", 3f);
             AssertReading(pinpointer, disk.transform.position, carried: false, "the disk in the device");
+
+            // Use again turns it off, and the chip falls back to Off.
+            hands.ServerSelectHand(pinpointerHand);
+            yield return Hold(0.3f);
+            Assert.IsTrue(Body.GetComponent<InteractionController>().TryUseHeldItem(), "Use (E) in hand turns it off");
+            yield return WaitFor(() => pinpointer.ClientReading.Band == PinpointerBand.Off, "the pinpointer switches off", 3f);
         }
 
         /// <summary>The held pinpointer's last reading matches the rules for the body's position.</summary>

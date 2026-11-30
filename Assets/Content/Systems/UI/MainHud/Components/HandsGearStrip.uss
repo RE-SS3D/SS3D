@@ -24,6 +24,7 @@
 
 .hands-gear-strip__hands {
     flex-direction: row;
+    overflow: visible;
 }
 
 .hands-gear-strip__hands > .inventory-slot {
@@ -119,11 +120,11 @@
     opacity: 1;
 }
 
-/* Disk pinpointer (MVP1 M14): centred above the hands, out of the zone's layout like the EVA switches.
-   Full-width host + flex-center so the chip stays centred over the strip. */
+/* Disk pinpointer (MVP1 M14): centred above the two hand wells, out of their layout like the EVA switches.
+   Host spans the hands group (left edge past the first well's margin) and flex-centres the chip. */
 .pinpointer-chip-host {
     position: absolute;
-    left: 0;
+    left: var(--ss3d-space-2);
     right: 0;
     bottom: 100%;
     margin-bottom: var(--ss3d-space-3);
@@ -186,4 +187,8 @@
     letter-spacing: 1px;
     text-transform: uppercase;
     white-space: nowrap;
+}
+
+.pinpointer-chip--off {
+    opacity: 0.6;
 }

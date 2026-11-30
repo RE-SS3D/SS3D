@@ -7,7 +7,7 @@ namespace SS3D.UI.MainHud.Components
     /// <summary>
     /// The disk pinpointer readout above the hands (MVP1 M14, plan <c>disk-pinpointer.plan.md</c> Decisions 1–3):
     /// shown only while a hand holds a pinpointer, an arrow toward the disk that turns with the camera, a centred dot
-    /// once it's Reached, a question mark while Unknown, and the band in words. Deviates from <c>main-hud.md</c> §4,
+    /// once it's Reached, a question mark while Unknown, a dimmed "Off" while switched off, and the band in words. Deviates from <c>main-hud.md</c> §4,
     /// whose bottom-center zone doesn't list it (recorded in the inventory system map).
     /// </summary>
     public sealed class PinpointerChip : VisualElement
@@ -81,10 +81,13 @@ namespace SS3D.UI.MainHud.Components
                 bool pointing = reading.Band is PinpointerBand.Close or PinpointerBand.Medium or PinpointerBand.Far;
                 _arrow.style.display = pointing ? DisplayStyle.Flex : DisplayStyle.None;
                 _dot.style.display = reading.Band == PinpointerBand.Reached ? DisplayStyle.Flex : DisplayStyle.None;
-                _unknown.style.display = reading.Band == PinpointerBand.Unknown ? DisplayStyle.Flex : DisplayStyle.None;
+                bool blank = reading.Band is PinpointerBand.Unknown or PinpointerBand.Off;
+                _unknown.style.display = blank ? DisplayStyle.Flex : DisplayStyle.None;
+                _unknown.text = reading.Band == PinpointerBand.Off ? "–" : "?";
                 _band.text = BandText(reading.Band);
                 EnableInClassList("pinpointer-chip--reached", reading.Band == PinpointerBand.Reached);
                 EnableInClassList("pinpointer-chip--close", reading.Band == PinpointerBand.Close);
+                EnableInClassList("pinpointer-chip--off", reading.Band == PinpointerBand.Off);
                 _arrow.MarkDirtyRepaint(); // the fill reads the band's color
             }
 
@@ -102,6 +105,7 @@ namespace SS3D.UI.MainHud.Components
             PinpointerBand.Close => "Close",
             PinpointerBand.Medium => "Medium",
             PinpointerBand.Far => "Far",
+            PinpointerBand.Off => "Off",
             _ => "No signal",
         };
 

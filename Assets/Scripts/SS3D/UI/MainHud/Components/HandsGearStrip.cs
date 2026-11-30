@@ -55,6 +55,9 @@ namespace SS3D.UI.MainHud.Components
         private HandSlot? _dragHand;
         private bool _dragMoved;
 
+        /// <summary>The two hand wells; readouts about what the hands hold (the disk pinpointer chip) hang above it.</summary>
+        public VisualElement HandsGroup { get; }
+
         public HandsGearStrip(MainHudIconSet icons)
         {
             AddToClassList("hands-gear-strip");
@@ -77,14 +80,14 @@ namespace SS3D.UI.MainHud.Components
             _handLeft = CreateHandSlot(HandSlot.Left, "Left hand", icons.HandLeft, 96);
             _handRight = CreateHandSlot(HandSlot.Right, "Right hand", icons.HandRight, 96);
 
-            VisualElement hands = new();
-            hands.AddToClassList("hands-gear-strip__hands");
-            hands.Add(_handLeft);
-            hands.Add(_handRight);
+            HandsGroup = new VisualElement();
+            HandsGroup.AddToClassList("hands-gear-strip__hands");
+            HandsGroup.Add(_handLeft);
+            HandsGroup.Add(_handRight);
 
             Add(gear);
             Add(divider);
-            Add(hands);
+            Add(HandsGroup);
 
             SetActiveHand(leftIsActive: true);
         }
