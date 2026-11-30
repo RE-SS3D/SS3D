@@ -49,6 +49,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
             /// <summary>The way the heading is turning (-1, 0, +1): a reversal straight back keeps turning the way it started.</summary>
             public float TurnSign;
+
+            /// <summary>How fast the heading is turning, degrees per second (<see cref="StepTurning"/>'s turn spring).</summary>
+            public float YawRate;
         }
 
         /// <summary>
@@ -82,6 +85,7 @@ namespace SS3D.Systems.Entities.Humanoid
             // So a switch to turning carries on from this speed.
             state.SpeedRate = deltaTime > 0f ? (next.magnitude - current.magnitude) / deltaTime : 0f;
             state.TurnSign = 0f;
+            state.YawRate = 0f;
             return next;
         }
 
@@ -120,8 +124,8 @@ namespace SS3D.Systems.Entities.Humanoid
                     toGo = 180f * (state.TurnSign != 0f ? state.TurnSign : 1f);
                 }
 
-                float most = feel.TurnRateAt(speed) * deltaTime;
-                float turn = Mathf.Clamp(toGo, -most, most);
+                // A spring on the turn, no faster than the turn rate: the body eases into a turn and settles out of it.
+                float turn = Mathf.SmoothDamp(0f, toGo, ref state.YawRate, Mathf.Max(0.001f, feel.TurnSmoothTime), feel.TurnRateAt(speed), deltaTime);
                 heading = Quaternion.AngleAxis(turn, Vector3.up) * heading;
                 float left = Mathf.Abs(toGo - turn);
                 state.TurnSign = left > 0.5f ? Mathf.Sign(toGo) : 0f;
@@ -132,6 +136,7 @@ namespace SS3D.Systems.Entities.Humanoid
             else
             {
                 state.TurnSign = 0f;
+                state.YawRate = 0f;
             }
 
             float slowingTime = braking ? feel.SharpTurnBrakeTime : feel.DecelerationSmoothTime;

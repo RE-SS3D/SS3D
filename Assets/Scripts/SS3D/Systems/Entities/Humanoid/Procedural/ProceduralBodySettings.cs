@@ -13,16 +13,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float RunCrouch = 0.06f;
         [Tooltip("Hips rise and fall per step, metres, on top of the dip the legs' reach makes at each landing. "
             + "Walking peaks over the planted foot; running dips there.")]
-        public float WalkBob = 0.012f;
+        public float WalkBob = 0.018f;
         public float RunBob = 0.02f;
         [Tooltip("Hips shift toward the planted foot, metres.")]
-        public float WalkSway = 0.025f;
+        public float WalkSway = 0.032f;
         public float RunSway = 0.008f;
         [Tooltip("Hips turn with the leg that swings forward, degrees per metre the feet are apart along the body.")]
-        public float PelvisYawPerMetre = 14f;
-        public float MaxPelvisYaw = 8f;
+        public float PelvisYawPerMetre = 22f;
+        public float MaxPelvisYaw = 12f;
         [Tooltip("The hip on the swinging side drops, degrees at the top of a swing.")]
-        public float PelvisRoll = 5f;
+        public float PelvisRoll = 6.5f;
         [Tooltip("The body's weight on the hips: they give a little further at each landing, then come back. "
             + "Only ever lower than the legs need, never higher.")]
         public SpringShape HipsWeightSpring = new(3f, 0.4f, 1.2f);
@@ -73,9 +73,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         [Header("Arms")]
         [Tooltip("Arm swing per metre the feet are apart along the body, degrees.")]
-        public float WalkArmSwingPerMetre = 32f;
+        public float WalkArmSwingPerMetre = 42f;
         public float RunArmSwingPerMetre = 32f;
-        public float WalkMaxArmSwing = 20f;
+        public float WalkMaxArmSwing = 27f;
         public float RunMaxArmSwing = 28f;
         [Tooltip("How the swing follows the legs: a little behind, with a small overshoot at each end. Keep it well above "
             + "the run's stride frequency, or the arms resonate and fall a quarter cycle behind the legs.")]
@@ -114,7 +114,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float WalkFingerCurl = 11f;
         public float RunFingerCurl = 55f;
         [Tooltip("The shoulder girdle turns with the arms, degrees per degree of arm swing.")]
-        public float ShoulderSwingShare = 0.2f;
+        public float ShoulderSwingShare = 0.35f;
 
         [Header("Spine and head")]
         [Tooltip("Share of the hips' turn the chest turns back (above 1 counter-rotates the shoulders).")]
@@ -127,11 +127,33 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float TorsoTiltPerMetre = 60f;
         [Tooltip("Side bend per metre the upper body lags to the side of the hips, degrees.")]
         public float TorsoSideBendPerMetre = 140f;
-        public float MaxTorsoFollow = 6f;
+        public float MaxTorsoFollow = 9f;
         [Tooltip("0 lets the head ride the chest; 1 holds it level, facing the body's forward.")]
         public float HeadStabilization = 0.5f;
         [Tooltip("The head nods with the upper body's vertical lag, degrees per metre.")]
         public float HeadNodPerMetre = 70f;
+        [Tooltip("Turning, the chest, neck and head look into the turn ahead of the hips, by up to this many degrees in all "
+            + "(the owner, 2026-11-29: smooth turns). On the owner toward where the input means to go, elsewhere where the "
+            + "body will face TurnLeadSeconds ahead. Not in a combat stance, whose aim holds the upper body.")]
+        public float MaxTurnLead = 60f;
+        public float TurnLeadSeconds = 0.2f;
+        public float TurnLeadSmoothing = 0.1f;
+        [Tooltip("Shares of the turn lead the spine, the chest, the neck and the head take, each on top of the one below it, so "
+            + "the turn runs up the body from the hips to the head (the owner, 2026-11-30: the chest and spine did not move "
+            + "ahead enough; it all moved in one go).")]
+        public float TurnLeadSpine = 0.2f;
+        public float TurnLeadChest = 0.35f;
+        public float TurnLeadNeck = 0.15f;
+        public float TurnLeadHead = 0.4f;
+        [Tooltip("The hips turn this share of the way toward where the feet face, so in a turn they trail the body behind the "
+            + "planted feet while the chest leads: the turn twists through the torso instead of turning it as one piece.")]
+        public float PelvisFollowFeet = 0.5f;
+        [Tooltip("Furthest the hips turn after the feet, degrees.")]
+        public float MaxPelvisFollowFeet = 25f;
+        [Tooltip("Natural hip rotation: the knee turns out from the way the pelvis faces at most this far, degrees, and in at "
+            + "most HipInternalRotation.")]
+        public float HipExternalRotation = 40f;
+        public float HipInternalRotation = 10f;
 
         [Header("Stances")]
         [Tooltip("Key poses for the combat stances. Armed melee, the rifle and the pistol are the Animator-driven Human's "

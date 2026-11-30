@@ -725,6 +725,30 @@ Decisions settled with the owner on 2026-11-29. Decision 3 still holds by defaul
   - **Since then,** the sharp-turn braking, the feet's prediction, the turning twist limit and the toss were only compiled, at the owner's request (the owner tests them in game). `MovementFeelTests`' bounds were moved to the new tuning without running, and the gait suite's turnaround cases now go through the twist limit and the wound-foot steps.
   - **The owner's verdict:** better, but "still a bit rough", about 70% of the way. Next is research toward a GTA V / motion matching quality.
 
+**Research, and the owner's direction (2026-11-29).** A research report (kept outside the repo's docs, under `reports/` and `research_notes/` at the root) compared motion matching, Rockstar's authored-transition locomotion, Paragon/Lyra warping, Daniel Holden's spring controllers and inertialization, and the locomotion data an open-source game may use. Its main findings:
+- **Spider-like turns come from timing, not poses.** A braked reversal turns the body about 180° inside one step at the slow cadence, while people and AAA systems put rotation at footsteps.
+- **Motion matching helps only with captured turn data,** and no shareable dataset supplies it.
+- **Licensing:** the repo's raw Mixamo FBX files conflict with Adobe's published guidance against distributing raw files, from a community FAQ that only Adobe can confirm.
+
+The owner ruled out mocap kits and motion matching: the game is cartoony, and the goal is smooth turns, not realism. So only the smallest pieces were taken, built the same day and only compiled (the Editor was unreachable; an offline compile of `SS3D.Systems` with the Editor's compiler passed):
+- **The turn eases in and out:** `MovementInertia.StepTurning` turns the heading through a spring (`MovementFeel.TurnSmoothTime`, 0.08 s), capped at the turn rate, instead of starting and stopping a turn at full rate.
+- **Quicker steps while turning:** turning while moving, the stride quickens so no single step carries more than `GaitSettings.StepTurnBudget` (70°) of the turn, up to `MaxTurnStrideFrequency` (2.2 strides/s). Before, a reversal's slow cadence left one planted foot spinning under the whole turn.
+- **The upper body leads the turn:** the chest, neck and head look into it ahead of the hips, by up to `ProceduralBodySettings.MaxTurnLead` (45°), with shares 0.25 / 0.3 / 0.35. On the owner it looks toward where the input means to go; elsewhere toward where the body will face 0.2 s ahead. There is none in a combat stance.
+
+**The owner's next look (2026-11-30):** "way better". But the legs should respect natural limits (they "sometimes look like they are trampling each other"), and the chest and spine did not move ahead enough ("it's all moving in one go"). Built the same day and compiled in the Editor, not tested:
+- **No trampling:**
+  - **Passing the other foot:** a swing that lands on its own side of the other foot also passes it on its own side, at least `GaitSettings.SwingClearance` (0.16 m) across. The push fades in and out with the swing, so the foot leaves and lands where it planned (`GaitGenerator.KeepSwingClear`).
+  - **Crossed feet:** while moving, a planted foot more than `CrossedTolerance` (3 cm) across on the other foot's side steps back to its own side as soon as the other foot is down (`CrossedFoot`, through the catch-up step).
+- **Natural hip rotation:** the knee turns out at most 40° and in at most 20° from the way the pelvis faces (`ProceduralBodySettings.HipExternalRotation`, `HipInternalRotation`). The pelvis facing is read from the thighs, so a bladed stance counts.
+- **A twist through the torso:**
+  - **Hips trail:** the hips turn halfway toward where the feet face, up to 25° (`PelvisFollowFeet`, `MaxPelvisFollowFeet`), so in a turn they trail behind the planted feet. The chest's existing counter-rotation then carries it ahead of them.
+  - **A bigger lead:** the turn lead grew to 60°, shared up the body: spine 0.2, chest 0.35, neck 0.15, head 0.4. The turn now runs from the hips up to the head instead of turning the body as one piece.
+- **The next look ("much much better"):** a little trampling remained, and the upper body was too still while moving. Retuned the same day and compiled in the Editor, not tested:
+  - **Feet:** they land further apart (`MinFootGap` 0.14 m, from 0.11; `WalkHalfWidth` 0.07, from 0.06) and pass at 0.2 m (`SwingClearance`), over a wider fore-and-aft window.
+  - **Crossing in quick turns:** turning fast, a landing is pulled back to its own side by up to 0.4 m (`TurningSideStepPull`) before it crosses over, since the body's frame turns under the feet.
+  - **Knees:** they turn in at most 10° (`HipInternalRotation`).
+  - **Upper body while walking:** more hip stride rotation (22°/m, at most 12°), which the chest's counter-rotation follows, and more shoulder girdle with the arms (`ShoulderSwingShare` 0.35). Also larger arm swing (42°/m, at most 27°), bob (1.8 cm), sway (3.2 cm), pelvis roll (6.5°) and torso follow (at most 9°).
+
 ### Later phases (planned, not grilled)
 
 - **Phase 6 — remove the Animator path state by state,** after the owner's playtest of Phase 5 (decision 52).

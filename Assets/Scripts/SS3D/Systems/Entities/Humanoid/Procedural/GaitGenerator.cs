@@ -29,13 +29,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float RunDutyFactor = 0.32f;
 
         [Tooltip("Half the distance between the feet across the body while moving.")]
-        public float WalkHalfWidth = 0.06f;
+        public float WalkHalfWidth = 0.07f;
         public float RunHalfWidth = 0.045f;
         [Tooltip("Smallest gap kept between the feet across the body, so side steps do not cross the legs.")]
-        public float MinFootGap = 0.11f;
+        public float MinFootGap = 0.14f;
         [Tooltip("A side step pulls a landing back to its own side of the other foot by at most this much, metres. A step "
             + "that would need more (strafing faster than a shuffle keeps up) crosses over instead.")]
         public float MaxSideStepPull = 0.15f;
+        [Tooltip("Turning fast (as for TurningFootTwist), a landing is pulled back to its own side by up to this much before it "
+            + "crosses over: the body's frame turns under the feet, and a crossing step there reads as the legs trampling each "
+            + "other (the owner, 2026-11-30).")]
+        public float TurningSideStepPull = 0.4f;
         [Tooltip("A foot crossing the other lands at least this far in front of or behind it, metres, and a swing that "
             + "passes the other foot bows round it by as much, so the legs pass instead of going through each other.")]
         public float CrossOverClearance = 0.25f;
@@ -64,6 +68,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             + "turns with it and a wound one steps round, so the whole leg turns together instead of the body twisting over a "
             + "foot left behind (the owner, 2026-11-29: the legs looked spider-like in quick turns).")]
         public float TurningFootTwist = 20f;
+        [Tooltip("Turning while moving, the stride quickens so no single step carries more than this much of the turn, degrees: "
+            + "the feet step round with the body instead of one planted foot spinning under it.")]
+        public float StepTurnBudget = 70f;
+        [Tooltip("Fastest the stride quickens for a turn, full strides (two steps) per second.")]
+        public float MaxTurnStrideFrequency = 2.2f;
+        [Tooltip("A swing that lands on its own side of the other foot passes it at least this far to the side, metres, so the "
+            + "legs do not brush through each other (the owner, 2026-11-30: the legs looked like they trampled each other).")]
+        public float SwingClearance = 0.2f;
+        [Tooltip("Moving, a planted foot this far across to the other foot's side of it (metres, across the body) steps back "
+            + "to its own side as soon as the other foot is down.")]
+        public float CrossedTolerance = 0.03f;
         [Tooltip("Knowing where the body means to go (the owner's input), how quickly its velocity is expected to get there, "
             + "seconds: about the movement's inertia (MovementInertia's turn and speed-up). The feet aim their landings along it.")]
         public float IntentResponse = 0.15f;
@@ -201,6 +216,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private float _limp;
         // How far a foot may face from the body now: MaxFootTwist, down to TurningFootTwist while the body turns fast.
         private float _twistLimit = -1f;
+        // How fast the body is turning, 0 (below 90°/s) to 1 (300°/s and faster).
+        private float _turningShare;
         // After a stumble against the way the body walks, the stride runs this much faster for this long.
         private float _stumbleCadence = 1f;
         private float _stumbleCadenceLeft;
@@ -306,6 +323,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Speed = planar.magnitude;
             RunBlend = Mathf.InverseLerp(Settings.WalkSpeed, Settings.RunSpeed, Speed);
             float turningFast = Mathf.InverseLerp(TurnTwistFrom, TurnTwistFull, Mathf.Abs(input.YawRate));
+            _turningShare = turningFast;
             float limit = Mathf.Lerp(Settings.MaxFootTwist, Mathf.Min(Settings.MaxFootTwist, Settings.TurningFootTwist), turningFast);
             // Eased, so a turn that starts at once winds the planted foot round instead of snapping it.
             _twistLimit = _twistLimit < 0f ? limit : Mathf.MoveTowards(_twistLimit, limit, TwistLimitRate * dt);
@@ -313,6 +331,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // passes through travelling backward, and cutting a swing short there lands it behind the turned body).
             float turning = Mathf.Clamp01(Mathf.Abs(input.YawRate) / OffAxisTurnRate);
             StrideFrequency = FrequencyForSpeed(Speed) * (1f + (Settings.OffAxisCadence * OffAxis(planar, input.RootYaw) * (1f - turning)));
+            // Turning, quicker steps (each carrying at most StepTurnBudget of the turn), up to MaxTurnStrideFrequency.
+            float turnCadence = Mathf.Abs(input.YawRate) / (2f * Mathf.Max(1f, Settings.StepTurnBudget));
+            StrideFrequency = Mathf.Max(StrideFrequency, Mathf.Min(turnCadence, Settings.MaxTurnStrideFrequency));
             _planarVelocity = planar;
             _limpFoot = input.LimpFoot;
             _limp = Mathf.Clamp01(input.Limp);
@@ -528,8 +549,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float halfWidth = Mathf.Lerp(Settings.WalkHalfWidth, Settings.RunHalfWidth, RunBlend);
             float leftError = Left.IsSwinging ? 0f : PlanarDistance(Left.PlantPoint, RestSpot(Left, input.RootPosition, input.RootYaw, halfWidth));
             float rightError = Right.IsSwinging ? 0f : PlanarDistance(Right.PlantPoint, RestSpot(Right, input.RootPosition, input.RootYaw, halfWidth));
-            // Turning fast, a planted foot wound to its twist limit steps round now, rather than the body pivoting over it.
-            FootState wound = WoundFoot(input);
+            // Turning fast, a planted foot wound to its twist limit steps round now, rather than the body pivoting over it; and
+            // a planted foot left on the wrong side of the other (the body turned past them) steps back to its own side.
+            FootState wound = WoundFoot(input) ?? CrossedFoot(input, leftError, rightError);
             bool leftWorst = wound != null ? wound == Left : leftError >= rightError;
             FootState foot = leftWorst ? Left : Right;
             FootState other = leftWorst ? Right : Left;
@@ -557,6 +579,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             float duration = (1f - DutyFactor) / Mathf.Max(0.05f, StrideFrequency);
             BeginSwing(foot, true, duration, Mathf.Lerp(Settings.WalkStepHeight, Settings.RunStepHeight, RunBlend) * LimpShare(foot, Settings.LimpSwingHeight));
+        }
+
+        /// <summary>
+        /// With both feet down and crossed (the left one more than <see cref="GaitSettings.CrossedTolerance"/> to the right of the
+        /// right one, across the body), the one further from its rest spot; otherwise null.
+        /// </summary>
+        private FootState CrossedFoot(in GaitInput input, float leftError, float rightError)
+        {
+            if (Left.IsSwinging || Right.IsSwinging)
+            {
+                return null;
+            }
+
+            Vector3 right = Quaternion.Euler(0f, input.RootYaw, 0f) * Vector3.right;
+            float leftOfRight = Vector3.Dot(Right.PlantPoint - Left.PlantPoint, right);
+            return leftOfRight < -Settings.CrossedTolerance ? (leftError >= rightError ? Left : Right) : null;
         }
 
         /// <summary>The planted foot wound furthest to its twist limit while the body turns fast, or null.</summary>
@@ -705,6 +743,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 from = foot.SwingFromPoint;
             Vector3 to = foot.TargetPoint;
             Vector3 point = Vector3.Lerp(from, to, s) + (foot.SwingBulge * Mathf.Sin(t * Mathf.PI));
+            point = KeepSwingClear(foot, other, point, to, t, input.RootYaw);
             // Rise early onto a higher floor, stay high until late onto a lower one.
             float vertical = to.y >= from.y ? 1f - ((1f - t) * (1f - t)) : t * t;
             point.y = Mathf.Lerp(from.y, to.y, vertical);
@@ -851,7 +890,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return point;
             }
 
-            if (shortfall <= Settings.MaxSideStepPull)
+            float maxPull = Mathf.Lerp(Settings.MaxSideStepPull, Mathf.Max(Settings.MaxSideStepPull, Settings.TurningSideStepPull), _turningShare);
+            if (shortfall <= maxPull)
             {
                 local.x += foot.Side * shortfall;
             }
@@ -862,6 +902,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             return frameOrigin + (frame * local);
+        }
+
+        /// <summary>
+        /// A swing that lands on its own side of the other foot also passes it on its own side: while it is beside the other
+        /// foot (fore and aft) it keeps <see cref="GaitSettings.SwingClearance"/> to the side of it, fading in and out with the
+        /// swing so it leaves and lands where it planned. A swing that crosses over is left to its bulge.
+        /// </summary>
+        private Vector3 KeepSwingClear(FootState foot, FootState other, Vector3 point, Vector3 landing, float t, float rootYaw)
+        {
+            Quaternion frame = Quaternion.Euler(0f, rootYaw, 0f);
+            Vector3 right = frame * Vector3.right;
+            Vector3 forward = frame * Vector3.forward;
+            // How surely it lands on its own side: 0 for a crossing (or level) landing, 1 from 5 cm out.
+            float ownSide = Mathf.InverseLerp(0f, 0.05f, foot.Side * Vector3.Dot(landing - other.Point, right));
+            Vector3 fromOther = point - other.Point;
+            float shortfall = Settings.SwingClearance - (foot.Side * Vector3.Dot(fromOther, right));
+            if (ownSide <= 0f || shortfall <= 0f)
+            {
+                return point;
+            }
+
+            float beside = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.35f, Mathf.Abs(Vector3.Dot(fromOther, forward))));
+            return point + (right * (foot.Side * shortfall * beside * ownSide * Mathf.Sin(t * Mathf.PI)));
         }
 
         /// <summary>

@@ -26,6 +26,10 @@ namespace SS3D.Systems.Entities.Humanoid
         [Tooltip("The same at a run: a running turn takes a wider arc.")]
         public float RunTurnRate = 270f;
 
+        [Tooltip("Smooth time of the turn itself, seconds: the heading eases into a turn and settles out of it rather than "
+            + "starting and stopping it at the full turn rate (the owner, 2026-11-29: smooth turns).")]
+        public float TurnSmoothTime = 0.08f;
+
         [Tooltip("Speed kept through a sharp turn, as a share of the input's: a turn of 30° or less keeps it all, one of "
             + "FullSlowdownDegrees or more this much. Less makes the arc tighter.")]
         public float SharpTurnSpeedShare = 0.2f;

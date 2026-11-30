@@ -86,6 +86,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private SecondOrderVector _torsoFollow;
         private SecondOrderFloat _hipsWeight;
         private Vector3 _torsoLag;
+        /// <summary>How far the upper body looks into the turn ahead of the hips, degrees (positive right).</summary>
+        private float _turnLead;
+        private float _turnLeadSmoothing;
         private float _idleTime;
 
         /// <summary>The foot planner; null until the animator has a rig and a stance.</summary>
@@ -258,6 +261,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _idleTime += dt;
             float pelvisYaw = PlacePelvis(dt);
             TrackTorso(dt);
+            UpdateTurnLead(dt);
             BendSpine(pelvisYaw);
             SolveLeg(_rig.LegLeft, _rig.ToesLeft, _gaitGenerator.Left, _measure.Left, ref _leftPose);
             SolveLeg(_rig.LegRight, _rig.ToesRight, _gaitGenerator.Right, _measure.Right, ref _rightPose);
@@ -511,6 +515,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float stanceStagger = (_measure.Left.AnkleRoot.z - _measure.Right.AnkleRoot.z) * (1f - _moveBlend);
             float yaw = Mathf.Clamp((leftAhead - rightAhead - stanceStagger) * _body.PelvisYawPerMetre, -_body.MaxPelvisYaw, _body.MaxPelvisYaw);
             float roll = _body.PelvisRoll * (SwingArc(gait.Left) - SwingArc(gait.Right));
+            // The hips turn partway toward where the feet face, so in a turn they trail behind the planted feet.
+            float feetYaw = Mathf.DeltaAngle(transform.eulerAngles.y, Mathf.LerpAngle(gait.Left.Yaw, gait.Right.Yaw, 0.5f));
+            yaw += Mathf.Clamp(feetYaw * _body.PelvisFollowFeet, -_body.MaxPelvisFollowFeet, _body.MaxPelvisFollowFeet);
 
             // Standing: a slow shift of weight from foot to foot; the unweighted side's hip drops.
             float idle = 1f - _moveBlend;
@@ -589,15 +596,31 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float pitch = _lean * 0.35f;
             float bend = (_bank * 0.25f) + (followRoll * 0.5f) + LimpLean();
 
-            _rig.Spine.rotation = Quaternion.AngleAxis(counterYaw * 0.4f, Vector3.up)
+            _rig.Spine.rotation = Quaternion.AngleAxis((counterYaw * 0.4f) + (_turnLead * _body.TurnLeadSpine), Vector3.up)
                 * Quaternion.AngleAxis((-roll * 0.6f) + bend, forward)
                 * Quaternion.AngleAxis(pitch + _posture.Spine + (followPitch * 0.4f), right)
                 * _rig.Spine.rotation;
-            _rig.Chest.rotation = Quaternion.AngleAxis(counterYaw * 0.6f, Vector3.up)
+            _rig.Chest.rotation = Quaternion.AngleAxis((counterYaw * 0.6f) + (_turnLead * _body.TurnLeadChest), Vector3.up)
                 * Quaternion.AngleAxis((-roll * 0.4f) + bend, forward)
                 * Quaternion.AngleAxis(pitch + _posture.Chest + (followPitch * 0.6f) - (breath * _body.BreathChestPitch), right)
                 * _rig.Chest.rotation;
-            _rig.Neck.rotation = Quaternion.AngleAxis(_posture.Neck, right) * _rig.Neck.rotation;
+            _rig.Neck.rotation = Quaternion.AngleAxis(_turnLead * _body.TurnLeadNeck, Vector3.up)
+                * Quaternion.AngleAxis(_posture.Neck, right)
+                * _rig.Neck.rotation;
+        }
+
+        /// <summary>
+        /// Where the upper body looks into a turn: on the owner toward where the input means to go, elsewhere where the body
+        /// will face <see cref="ProceduralBodySettings.TurnLeadSeconds"/> ahead; eased, and none in a combat stance.
+        /// </summary>
+        private void UpdateTurnLead(float dt)
+        {
+            Vector3 intended = new(_bodyState.IntendedVelocity.x, 0f, _bodyState.IntendedVelocity.z);
+            float target = _bodyState.HasIntent && intended.sqrMagnitude > 0.04f
+                ? Mathf.DeltaAngle(transform.eulerAngles.y, Quaternion.LookRotation(intended).eulerAngles.y)
+                : _yawRate * _body.TurnLeadSeconds;
+            target = Mathf.Clamp(target, -_body.MaxTurnLead, _body.MaxTurnLead) * (1f - _combatBlend);
+            _turnLead = Mathf.SmoothDamp(_turnLead, target, ref _turnLeadSmoothing, Mathf.Max(0.01f, _body.TurnLeadSmoothing), Mathf.Infinity, dt);
         }
 
         private void SolveLeg(TwoBoneChain leg, Transform toes, FootState foot, FootGeometry geometry, ref FootPose pose)
@@ -632,6 +655,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // follow the knees).
             float footYaw = foot.IsSwinging ? Mathf.LerpAngle(foot.Yaw, foot.TargetYaw, 0.5f) : foot.Yaw;
             float poleYaw = Mathf.LerpAngle(footYaw, transform.eulerAngles.y, 0.3f);
+            // Natural hip rotation: the knee turns out at most HipExternalRotation and in at most HipInternalRotation from
+            // the way the pelvis faces (read from the thighs, so a bladed stance counts), never twisting across the body.
+            Vector3 across = _rig.LegRight.Upper.position - _rig.LegLeft.Upper.position;
+            across.y = 0f;
+            if (across.sqrMagnitude > 1e-6f)
+            {
+                float pelvisYaw = Quaternion.LookRotation(Vector3.Cross(across, Vector3.up)).eulerAngles.y;
+                float side = leg == _rig.LegLeft ? -1f : 1f;
+                float outward = Mathf.DeltaAngle(pelvisYaw, poleYaw) * side;
+                poleYaw = pelvisYaw + (Mathf.Clamp(outward, -_body.HipInternalRotation, _body.HipExternalRotation) * side);
+            }
+
             Vector3 pole = Quaternion.Euler(0f, poleYaw, 0f) * Vector3.forward;
             leg.Solve(pose.Ankle, pole);
 
@@ -757,6 +792,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _rig.Head.rotation = Quaternion.Slerp(_rig.Head.rotation, level, _body.HeadStabilization * free);
             float nod = Mathf.Clamp(_torsoLag.y * _body.HeadNodPerMetre, -4f, 4f) * free;
             _rig.Head.rotation = Quaternion.AngleAxis(nod, transform.right) * _rig.Head.rotation;
+            // The head's own share of the turn lead, after the levelling (which would take half of it back).
+            _rig.Head.rotation = Quaternion.AngleAxis(_turnLead * _body.TurnLeadHead * free, Vector3.up) * _rig.Head.rotation;
         }
 
         private static float SwingArc(FootState foot)
