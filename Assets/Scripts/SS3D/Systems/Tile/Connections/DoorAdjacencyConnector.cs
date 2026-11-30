@@ -317,6 +317,9 @@ namespace SS3D.Systems.Tile.Connections
             ServerVisualsUtility.DisableRenderingComponents(wallCap);
 #endif
 
+            // Wall caps are wall: light fixtures take shadows from them (ShadowRenderingLayers).
+            SS3D.Rendering.URP.ShadowRenderingLayers.StampStructure(wallCap);
+
             Direction cardinalDirectionInput = TileHelper.GetRelativeDirection(direction, DoorDirection);
             var cardinal = TileHelper.ToCardinalVector(cardinalDirectionInput);
             float rotation = TileHelper.AngleBetween(direction, DoorDirection);

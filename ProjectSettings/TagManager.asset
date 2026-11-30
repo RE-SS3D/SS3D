@@ -45,3 +45,4 @@ TagManager:
   - Default
   - ReceiveWorldDecals
   - VisionEntity
+  - StructureShadows

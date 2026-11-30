@@ -47,6 +47,7 @@ HUD feed yet.
   `StationWelcome`) starts in parallel.
 - Channel settings: `Assets/Settings/CommsChannelsSettings.asset`.
 - Screens: `PlayerCameraSubSystem`, `CameraSubSystem`, `CameraFollow` (guard `isActiveAndEnabled`).
+- Camera controls (as in Space Station 3D Deluxe): the scroll wheel zooms out to 16 m. A middle drag picks its axis from its first 8 pixels: sideways turns the view (a fast flick snaps 90°), up or down tilts it between 30° (side-on) and 85° (almost straight down), 0.25° a pixel. `=` / `-` still tilt.
 
 ## Extension points
 

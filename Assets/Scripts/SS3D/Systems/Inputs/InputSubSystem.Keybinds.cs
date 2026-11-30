@@ -77,7 +77,8 @@ namespace SS3D.Systems.Inputs
             Chord("Camera", camera.SnapRight, null, "Snap Right");
             Part("Camera", camera.VerticalRotation, "negative", "Tilt −");
             Part("Camera", camera.VerticalRotation, "positive", "Tilt +");
-            AddFixedRow(rows, "Camera", "Mouse Rotation", "<Mouse>/middleButton", MaskOf(camera.MouseRotation), "Middle-drag");
+            AddFixedRow(rows, "Camera", "Mouse Rotation", "<Mouse>/middleButton", MaskOf(camera.MouseRotation), "Middle-drag sideways");
+            AddFixedRow(rows, "Camera", "Mouse Tilt", "<Mouse>/middleButton", MaskOf(camera.MouseRotation), "Middle-drag up/down");
             shown.Add(camera.MouseRotation);
             AddFixedRow(rows, "Camera", "Zoom", "<Mouse>/scroll", MaskOf(camera.Zoom), "Scroll wheel");
             shown.Add(camera.Zoom);

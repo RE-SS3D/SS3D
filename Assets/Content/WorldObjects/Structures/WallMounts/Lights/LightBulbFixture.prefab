@@ -255,7 +255,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
   m_UsePipelineSettings: 1
   m_AdditionalLightsShadowResolutionTier: 1
-  m_CustomShadowLayers: 0
+  m_CustomShadowLayers: 1
   m_LightCookieSize: {x: 1, y: 1}
   m_LightCookieOffset: {x: 0, y: 0}
   m_SoftShadowQuality: 0
@@ -264,12 +264,12 @@ MonoBehaviour:
     m_Bits: 1
   m_ShadowRenderingLayersMask:
     serializedVersion: 0
-    m_Bits: 1
+    m_Bits: 8
   m_Version: 4
   m_LightLayerMask: 1
-  m_ShadowLayerMask: 1
+  m_ShadowLayerMask: 8
   m_RenderingLayers: 1
-  m_ShadowRenderingLayers: 1
+  m_ShadowRenderingLayers: 8
 --- !u!1 &4866668043303595546
 GameObject:
   m_ObjectHideFlags: 0

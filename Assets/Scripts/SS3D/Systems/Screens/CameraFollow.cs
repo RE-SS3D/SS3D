@@ -13,7 +13,9 @@ namespace SS3D.Systems.Screens
 {
     /// <summary>
     /// This handles the camera following the player when it is spawned.
-    /// Also controls the rotation and zoom 
+    /// Also controls the rotation and zoom. As in Space Station 3D Deluxe, the scroll wheel zooms and a middle-button drag
+    /// picks its axis from the first few pixels: sideways turns the view (a fast flick snaps it 90 degrees), up or down
+    /// tilts it between side-on and looking almost straight down.
     /// </summary>
     public class CameraFollow : Actor
     {
@@ -67,6 +69,10 @@ namespace SS3D.Systems.Screens
         private IInputHandle _gameplayHandle;
         private IInputHandle _transitionSuppress;
         private IInputHandle _mouseRotationSuppress;
+
+        private MiddleDrag _drag;
+        private Vector2 _dragTotal;
+        private int _dragFrame = -1;
         
         // Sensitivities and Accelerations
         private const float DistanceAcceleration = 10.0f;
@@ -112,9 +118,17 @@ namespace SS3D.Systems.Screens
         private const float MinTransitionSpeed = 3f;
         private const float MaxTransitionSpeed = 6f;
         private const float MinVerticalAngle = 30f;
-        private const float MaxVerticalAngle = 80f;
+        private const float MaxVerticalAngle = 85f;
         private const float MinDistance = 3f;
-        private const float MaxDistance = 15f;
+
+        /// <summary>Zoom steps are exponents of <see cref="DistanceScaling"/>: this reaches 16 m out, as Deluxe does.</summary>
+        private const float MaxDistance = 16.75f;
+
+        /// <summary>Pixels a middle drag travels before it commits to turning or tilting.</summary>
+        private const float DragDecidePixels = 8f;
+
+        /// <summary>Degrees of tilt per pixel of vertical middle drag (Deluxe's feel).</summary>
+        private const float DragTiltDegreesPerPixel = 0.25f;
         private const float SnapAngle = 45.1f;
         private const float MouseSnapThreshold = 0.04f;
 
@@ -207,6 +221,13 @@ namespace SS3D.Systems.Screens
         }
         private void HandleMouseRotation(InputAction.CallbackContext context)
         {
+            // An up/down drag tilts instead; a drag turns only once it has gone more sideways than up or down.
+            TrackMiddleDrag();
+            if (_drag != MiddleDrag.Turn)
+            {
+                return;
+            }
+
             float value = context.ReadValue<float>() * _inputSystem.MouseSensitivity;
             if (Math.Abs(value) > MouseSnapThreshold)
             {
@@ -225,6 +246,59 @@ namespace SS3D.Systems.Screens
             yield return new WaitForSeconds(time);
             _mouseRotationSuppress?.Dispose();
             _mouseRotationSuppress = null;
+        }
+
+        /// <summary>
+        /// Follows the middle button once a frame: a new press starts undecided, and the first
+        /// <see cref="DragDecidePixels"/> pixels of travel choose turning (sideways) or tilting (up and down).
+        /// </summary>
+        private void TrackMiddleDrag()
+        {
+            if (_dragFrame == Time.frameCount)
+            {
+                return;
+            }
+
+            _dragFrame = Time.frameCount;
+            Mouse mouse = Mouse.current;
+            if (mouse == null || !mouse.middleButton.isPressed)
+            {
+                _drag = MiddleDrag.None;
+                return;
+            }
+
+            if (_drag == MiddleDrag.None || mouse.middleButton.wasPressedThisFrame)
+            {
+                _drag = MiddleDrag.Undecided;
+                _dragTotal = Vector2.zero;
+            }
+
+            if (_drag != MiddleDrag.Undecided)
+            {
+                return;
+            }
+
+            _dragTotal += mouse.delta.ReadValue();
+            if (_dragTotal.magnitude > DragDecidePixels)
+            {
+                _drag = Mathf.Abs(_dragTotal.x) >= Mathf.Abs(_dragTotal.y) ? MiddleDrag.Turn : MiddleDrag.Tilt;
+            }
+        }
+
+        /// <summary>Vertical middle drag: up looks more side-on, down more top-down.</summary>
+        private void ApplyMouseTilt()
+        {
+            TrackMiddleDrag();
+
+            // Mouse rotation's own gate: off outside gameplay contexts and while gliding to a new target.
+            if (_drag != MiddleDrag.Tilt || !_controls.MouseRotation.enabled || Mouse.current == null)
+            {
+                return;
+            }
+
+            float pixels = Mouse.current.delta.ReadValue().y;
+            _verticalAngle = Mathf.Clamp(_verticalAngle - (pixels * DragTiltDegreesPerPixel * _rotationSpeedMultiplier),
+                MinVerticalAngle, MaxVerticalAngle);
         }
 
         /// <summary>
@@ -256,6 +330,7 @@ namespace SS3D.Systems.Screens
                 * HorizontalRotationSensitivity * _rotationSpeedMultiplier * Time.deltaTime) % 360;
             _verticalAngle = Mathf.Clamp(_verticalAngle + _controls.VerticalRotation.ReadValue<float>()
                 * VerticalRotationSensitivity * _rotationSpeedMultiplier * Time.deltaTime, MinVerticalAngle, MaxVerticalAngle);
+            ApplyMouseTilt();
             // Smooth the distance and angle before using it
             _currentHorizontalAngle = Mathf.LerpAngle(_currentHorizontalAngle, _horizontalAngle,
                 Time.deltaTime * AngleAcceleration);
@@ -359,6 +434,14 @@ namespace SS3D.Systems.Screens
             float t = 1f - Mathf.Clamp01(_shakeElapsed / _shakeDuration);
             Vector3 offset = UnityEngine.Random.insideUnitSphere * (_shakeAmplitude * t * t);
             Position += offset;
+        }
+
+        private enum MiddleDrag
+        {
+            None,
+            Undecided,
+            Turn,
+            Tilt,
         }
     }
 }

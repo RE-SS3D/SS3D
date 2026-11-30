@@ -235,6 +235,7 @@ namespace SS3D.Systems.Tile
             base.OnStartClient();
             StampWorldDecalReceivers(gameObject);
             ApplySyncedIdentity();
+            StampStructureShadowCasters();
             if (ClientWallMounts.IsWallMount(this))
                 ClientWallMounts.Add(this);
             NotifyIntegrityPresentation(IntegrityStage);
@@ -253,6 +254,18 @@ namespace SS3D.Systems.Tile
             for (int i = 0; i < renderers.Length; i++)
             {
                 renderers[i].renderingLayerMask = DecalRenderingLayers.WithWorldDecals(renderers[i].renderingLayerMask);
+            }
+        }
+
+        /// <summary>
+        /// Walls and doors join <see cref="ShadowRenderingLayers.Structure"/>, the only layer light fixtures take
+        /// shadows from. Door wall caps made later stamp themselves (<see cref="DoorAdjacencyConnector"/>).
+        /// </summary>
+        private void StampStructureShadowCasters()
+        {
+            if (_tileObjectSo != null && _tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door)
+            {
+                ShadowRenderingLayers.StampStructure(gameObject);
             }
         }
 
