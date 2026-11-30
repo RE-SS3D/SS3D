@@ -356,7 +356,7 @@ The offline numbers come from `ProceduralLocomotionMetricsTests` on the final co
 | Feet | New cadence easing, hurried landings, wider walk, pivot caps | `GaitSettings` |
 | Detail | Fingers and every frame only when driven or large on screen; then 30, 20 and 10 Hz; dedicated server 30 Hz without fingers | `ProceduralDetail` |
 | Stop | The last step lands where the body will stand | — |
-| Network | Movement intent as 16 bits (256 directions, 5 cm/s), shown one tick late, forgotten when the body changes hands; protocol 73 | `MovementIntentCode` |
+| Network | Movement intent as 16 bits (256 directions, 5 cm/s), shown one tick late, forgotten when the body changes hands; protocol 74 | `MovementIntentCode` |
 | Tunables | Gait and body settings moved into `ProceduralAnimationSettings.asset`. Your copy is restored to how you left it; the new values appear when Unity next saves it | — |
 | Pockets: contact | Pocket, belt, ID, other hand 0.2 s; suit storage 0.24; world 0.25; back 0.28 | `BodyStorageSpots` |
 | Pockets: what reaches | Only hand ↔ storage. Hand ↔ hand, panel ↔ panel and clothing slots stay instant. A world container is reached at the middle of its body | `StorageMovePlanner` |

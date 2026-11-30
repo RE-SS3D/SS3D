@@ -14,7 +14,6 @@ using SS3D.Logging;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
-using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using UnityEditor;

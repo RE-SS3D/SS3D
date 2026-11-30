@@ -629,7 +629,7 @@ Decisions settled with the owner on 2026-11-29. Everything here runs behind a pe
 - **Turning it on** (decision 50):
   - **Per body:** the admin console's `procedural <target> on|off|status`.
   - **For every body that spawns:** `OnByDefault` in `Assets/Settings/ProceduralAnimationSettings.asset`, a preloaded Coimbra settings asset that also holds the three libraries and the gait and body tunables. It is on.
-  - **How it replicates:** the flag is a SyncVar on `HumanoidBodyStateMachine` (protocol 71).
+  - **How it replicates:** the flag is a SyncVar on `HumanoidBodyStateMachine` (protocol 73).
   - **What runs:** every peer, the server included (decision 49), adds `ProceduralGameBody`. That adds `ProceduralHumanoidAnimator` over the Animator, which stays enabled (`RunOverAnimator`).
   - **Rest pose:** the rig reads its hinges from the rest pose, so the bridge first puts the live bones at rest with `Animator.WriteDefaultValues`. Mid-animation that restores the prefab's pose exactly (0.00°, from 70.9° off).
 - **The bridge, `ProceduralGameBody`** (order 5; the procedural animator runs at 10, after the Animator and `HumanoidIkController`, and before `HumanoidReachIk` at 20). It feeds the procedural body:
@@ -758,7 +758,7 @@ The owner ruled out mocap kits and motion matching: the game is cartoony, and th
 - **Strafing:** side steps are pulled toward the foot's own side by state (strafe, turning, stumble), and a planted foot never pivots past `MaxFootTwist`.
 - **Cost:** a body posed every frame with fingers only when driven or large on screen; others at 30, 20 or 10 Hz, a dedicated server at 30 Hz without fingers (`ProceduralDetail`). No managed allocations per frame.
 - **Stops:** the stride lands at the predicted standing spot, so the feet settle within a second.
-- **Observers:** the owner's movement intent replicates (`MovementIntentCode`, protocol 72), so remote bodies place their feet as soundly as the owner's.
+- **Observers:** the owner's movement intent replicates (`MovementIntentCode`, protocol 74), so remote bodies place their feet as soundly as the owner's.
 - **Structure:** the animator and the gait are split into plain classes that each own a layer's state (`LegPoser`, `StanceMixer`, `AimLayer`, `ActionPlayer`, `FloorTimeline` and others) sharing a `ProceduralFrame`; the split posed 9192 recorded frames identically. The earlier `Code:` notes name the former partial files (`ProceduralHumanoidAnimator.Combat.cs`, `.Actions.cs`, `.Floor.cs` and the rest), whose layers are now those classes. The viewer's partials (`ProceduralAnimationViewer.*.cs`) are likewise now `Viewer*` classes, one concern each (`ViewerSwings`, `ViewerThrows`, `ViewerTwinRagdoll`, `ViewerPanel` and others; `ReloadMarks` moved to `ViewerGuns`). The settings asset now holds the gait and body tunables.
 
 Not done: the review's cost targets (3 ms a client, 2 ms a server tick for 60 bodies) are not met and were not measured in a build, and removing the Animator path (the review's phase 8, Phase 6 here) waits for the owner's playtest.
