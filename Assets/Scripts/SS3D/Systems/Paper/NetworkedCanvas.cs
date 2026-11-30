@@ -158,6 +158,12 @@ namespace SS3D.Systems.Paper
                 return;
             }
 
+            // A sheet stuck on a door or a crate only opens to read.
+            if (PaperMount.IsStuckOn(this))
+            {
+                utensil = null;
+            }
+
             Entity writer = hand.GetComponentInParent<Entity>();
             byte handwriting = Handwriting.ServerFor(writer);
             UtensilSpec spec = utensil != null ? utensil.Spec : default;
@@ -353,6 +359,12 @@ namespace SS3D.Systems.Paper
                 return false;
             }
 
+            if (PaperMount.IsStuckOn(this))
+            {
+                refusal = "Take it off first.";
+                return false;
+            }
+
             NetworkConnection conn = hand.HandsController != null ? hand.HandsController.Owner : null;
             bool allowed = conn == null || !conn.IsValid || CanvasRateLimiter.Shared.TryConsume(conn.ClientId, Time.unscaledTime);
             if (!allowed || Time.unscaledTime < _nextEditAllowed)
@@ -452,10 +464,10 @@ namespace SS3D.Systems.Paper
             }
         }
 
-        /// <summary>The writer still holds the utensil and is within reach of the page.</summary>
+        /// <summary>The writer still holds the utensil and is within reach of the page, and the page isn't stuck on anything.</summary>
         private bool SessionStillValid(EditSession session)
         {
-            if (session.Hand == null || session.Utensil == null)
+            if (session.Hand == null || session.Utensil == null || PaperMount.IsStuckOn(this))
             {
                 return false;
             }

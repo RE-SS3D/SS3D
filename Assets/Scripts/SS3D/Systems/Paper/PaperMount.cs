@@ -65,6 +65,16 @@ namespace SS3D.Systems.Paper
             _display.localPosition = (sheet * PaperForm.FlatGripPosition) + (Vector3.forward * 0.003f);
         }
 
+        /// <summary>
+        /// Whether <paramref name="sheet"/> hangs on a mount. A stuck-on sheet can only be read or taken off: no
+        /// writing, stamping, crumpling, folding or bundling until it's back in a hand.
+        /// </summary>
+        public static bool IsStuckOn(Component sheet)
+        {
+            AttachedContainer container = sheet != null && sheet.TryGetComponent(out Item item) ? item.Container : null;
+            return container != null && container.TryGetComponent(out PaperMount _);
+        }
+
         /// <summary>Whether <paramref name="item"/> is a flat sheet that can be stuck here now.</summary>
         public bool CanStick(Item item) =>
             item != null && IsEmpty && item.TryGetComponent(out Paper paper) && paper.IsFlat && !item.TryGetComponent(out PaperStack _);

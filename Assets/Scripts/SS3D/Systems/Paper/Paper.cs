@@ -39,6 +39,9 @@ namespace SS3D.Systems.Paper
         /// <summary>Only a flat sheet can be read, written on or put in a bundle.</summary>
         public bool IsFlat => Form == null || Form.IsFlat;
 
+        /// <summary>Stuck on a door or a crate (<see cref="PaperMount"/>): it can only be read or taken off.</summary>
+        public bool IsStuckOn => PaperMount.IsStuckOn(this);
+
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[]
         {
             new OpenPaperInteraction(this),
@@ -65,9 +68,17 @@ namespace SS3D.Systems.Paper
             return string.IsNullOrEmpty(suffix) ? verb : verb + " " + suffix;
         }
 
-        /// <summary>The utensil an interaction writes with: the item clicked with, else whatever the other hand holds.</summary>
+        /// <summary>
+        /// The utensil an interaction writes with: the item clicked with, else whatever the other hand holds. None for
+        /// a sheet stuck on a door or a crate, which only opens to read.
+        /// </summary>
         public static WritingUtensil UtensilFor(InteractionEvent interactionEvent, Item paper)
         {
+            if (PaperMount.IsStuckOn(paper))
+            {
+                return null;
+            }
+
             if (interactionEvent.Source is Component source && source.TryGetComponent(out WritingUtensil held))
             {
                 return held;
@@ -162,7 +173,7 @@ namespace SS3D.Systems.Paper
             public bool CanInteract(InteractionEvent interactionEvent)
             {
                 PaperForm form = _paper != null ? _paper.Form : null;
-                if (form == null || form.Shape == _to || !(interactionEvent.Source?.GetRootSource() is Hand)
+                if (form == null || form.Shape == _to || _paper.IsStuckOn || !(interactionEvent.Source?.GetRootSource() is Hand)
                     || !InteractionExtensions.RangeCheck(interactionEvent))
                 {
                     return false;
@@ -202,7 +213,7 @@ namespace SS3D.Systems.Paper
             {
                 Hand hand = interactionEvent.Source?.GetRootSource() as Hand;
                 Item target = _paper != null ? _paper.GetComponent<Item>() : null;
-                return hand != null && target != null && _paper.IsFlat
+                return hand != null && target != null && _paper.IsFlat && !_paper.IsStuckOn
                     && interactionEvent.Source is Item held && held == hand.ItemInHand && held != target
                     && held.TryGetComponent(out Paper heldPaper) && heldPaper.IsFlat
                     && !held.TryGetComponent(out PaperStack _)

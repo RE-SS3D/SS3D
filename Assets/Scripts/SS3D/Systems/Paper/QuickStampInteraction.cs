@@ -33,7 +33,7 @@ namespace SS3D.Systems.Paper
         {
             Paper sheet = _sheet();
             WritingUtensil stamp = StampFor(interactionEvent);
-            return sheet != null && sheet.IsFlat && stamp != null
+            return sheet != null && sheet.IsFlat && !sheet.IsStuckOn && stamp != null
                 && interactionEvent.Source?.GetRootSource() is Hand
                 && InteractionExtensions.RangeCheck(interactionEvent);
         }
