@@ -74,7 +74,8 @@ off" (empty hand) for the mount facing you, both at priority 65, above opening a
 placeable door has one on each face (`NoteFront` on the left leaf, `NoteBack` on the right, about eye height; the
 external airlock's ride its sinking bone), added by `PaperPrefabSetup.SetupDoorMounts`; rerun it after the door
 recipes (`AirlockSkinSetup`, `ExternalAirlockSetup`) rebuild the doors. A supply crate's packing slip is taped to its
-front ([cargo](cargo.md)). Examine says "There's a note stuck to it." (or "paperwork" on a crate).
+front ([cargo](cargo.md)). Examine says "There's a note stuck to it." (or "paperwork" on a crate). "Read note" (or "Read paperwork") in the radial menu
+opens the sheet read-only where it hangs; it's menu-only, so a plain click still takes the sheet off.
 
 **Printed forms.** The server can print onto a sheet with `NetworkedCanvas.ServerPrint` (no utensil, trusted ops).
 The first form is cargo's **packing slip** (`PackingSlip.Build`, packed into every supply crate): a dark header band

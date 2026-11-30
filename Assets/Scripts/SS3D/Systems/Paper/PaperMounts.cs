@@ -14,7 +14,8 @@ namespace SS3D.Systems.Paper
     /// The places on an object a sheet of paper can be stuck (<see cref="PaperMount"/>: both faces of a door, the side
     /// of a crate). Click it with a flat sheet in hand to stick the sheet on the face you're standing at; click with
     /// an empty hand to take that face's sheet off. Both beat the object's own click (opening a door or a crate), so
-    /// a crate's packing slip comes off first, locked or not.
+    /// a crate's packing slip comes off first, locked or not. "Read" in the radial menu opens that face's sheet to
+    /// read where it hangs.
     /// </summary>
     public sealed class PaperMounts : InteractionTargetBehaviour, IExamineContentProvider
     {
@@ -63,6 +64,7 @@ namespace SS3D.Systems.Paper
         {
             new StickInteraction(this),
             new TakeOffInteraction(this),
+            new ReadInteraction(this),
         };
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
@@ -110,6 +112,41 @@ namespace SS3D.Systems.Paper
                 {
                     Hand hand = HandOf(interactionEvent);
                     _mounts.Facing(hand.InteractionOrigin).ServerStick(hand, interactionEvent.Source as Item);
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>Reads the sheet on the face you're at without taking it off. Radial menu only: a click still takes it off.</summary>
+        private sealed class ReadInteraction : IInteraction, IMenuOnlyInteraction
+        {
+            private readonly PaperMounts _mounts;
+
+            public ReadInteraction(PaperMounts mounts) => _mounts = mounts;
+
+            public int Priority => 64;
+
+            public string GetGenericName() => "PaperMountRead";
+
+            public string GetName(InteractionEvent interactionEvent) => "Read " + (_mounts._noun.StartsWith("a ") ? _mounts._noun.Substring(2) : _mounts._noun);
+
+            public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.Look);
+
+            public bool CanInteract(InteractionEvent interactionEvent)
+            {
+                Hand hand = HandOf(interactionEvent);
+                PaperMount mount = hand != null ? _mounts.Facing(hand.InteractionOrigin) : null;
+                return mount != null && !mount.IsEmpty && mount.Held.TryGetComponent(out Paper _)
+                    && InteractionExtensions.RangeCheck(interactionEvent);
+            }
+
+            public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+                if (CanInteract(interactionEvent) && _mounts.Mounts[0].Container.IsServer)
+                {
+                    Hand hand = HandOf(interactionEvent);
+                    _mounts.Facing(hand.InteractionOrigin).Held.GetComponent<Paper>().Canvas.ServerOpenEditor(hand, null);
                 }
 
                 return false;
