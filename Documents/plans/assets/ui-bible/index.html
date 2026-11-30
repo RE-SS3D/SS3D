@@ -18,6 +18,8 @@
 <link rel="stylesheet" href="gameplay/dress.css">
 <link rel="stylesheet" href="gameplay/widgets.css">
 <link rel="stylesheet" href="gameplay/motion.css">
+<link rel="stylesheet" href="gameplay/new.css">
+<link rel="stylesheet" href="gameplay/ss13.css">
 <link rel="stylesheet" href="bible.css">
 </head>
 <body>
@@ -782,6 +784,7 @@
 <section id="gameplay">
     <h2>gameplay</h2>
     <p class="sec-lede">The in-round UI redrawn in the bible's look: <b>same states, new skin, tighter spacing, icons, category colour and motion</b>. Every screen has a tab below, marked with its port status; <b>overview</b> lists them all. A screen's card shows the shipped surface (<b>old</b>, captured in the Editor at 1920 × 1080) beside the redraw. The redraw is the shipped visual tree, dumped from the running game, over the shipped USS converted to CSS (<code>gameplay/shipped.css</code>), with the look in <code>gameplay/skin.css</code>, the spacing in <code>gameplay/layout.css</code>, and on top the shorter wording, icons and colour (<code>dress.js</code>, <code>dress.css</code>), the parts drawn from scratch (<code>widgets.js</code>, <code>widgets.css</code>) and the motion (<code>motion.css</code>). Those are what the in-game port copies. Gameplay UI draws at 1 : 1 on screen (1 USS px = 1 screen px at 96 dpi), so these cards are not drawn on the menus' 1200 × 675 stage. The <a href="#kit">kit</a> tab shows every shared element on its own. None of these redraws is in the game yet.</p>
+    <p class="sec-lede">Screens marked <b>drawn</b> are ones the design calls for that the game doesn't have: there is nothing old to compare with, and they are built from the same shared parts (<code>gameplay/new.js</code>, <code>new.css</code>). Every card also has <b>next to SS13</b>: how /tg/station does the same job (<code>gameplay/ss13.js</code>), read from its source, with their screen live where it is built (<code>ss13-live/</code>). It sits under the drawing; <b>vs SS13</b> in the compare bar puts it beside the drawing instead.</p>
 
     <div id="gp-anchor"></div>
     <nav class="gp-tabs" id="gp-tabs" aria-label="Gameplay screens"></nav>
@@ -864,6 +867,10 @@ window.addEventListener('error', e => {
 });
 </script>
 <script src="gameplay/trees.js"></script>
+<script src="gameplay/new.js"></script>
+<script src="gameplay/ss13.js"></script>
+<!-- SS13's own screens, built on this machine and ignored by git: absent on a fresh clone. -->
+<script src="ss13-live/manifest.js" onerror="this.remove()"></script>
 <script src="gameplay/widgets.js"></script>
 <script src="gameplay/dress.js"></script>
 <script src="gameplay/render.js"></script>

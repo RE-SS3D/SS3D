@@ -1,6 +1,6 @@
 ---
 name: Gameplay UI restyle
-overview: Every in-round gameplay UI surface redrawn in the UI bible's look on a new gameplay tab (same content and states; new skin, tighter spacing), then ported to the game's USS on ui-tokens.uss. Phase 1 is the bible only
+overview: Every in-round gameplay UI surface redrawn in the UI bible's look on a new gameplay tab (same content and states; new skin, tighter spacing), then ported to the game's USS on ui-tokens.uss. Screens the design calls for that aren't built are drawn on the same tab, for their systems to build. Phase 1 is the bible only
 todos:
   - id: bible-tab
     content: "UI bible: a 'gameplay' tab with a tracker (one row per surface, from GAMEPLAY_SURFACES in bible.js) and one card per surface (#gameplay/<surface>): new / old / side by side / overlay, state chips, a 'what changed' table, room for an 'in game' image"
@@ -32,6 +32,15 @@ todos:
   - id: third-review-round
     content: "Owner's third review (2026-11-30): the radial as the plain #radial specimen with nothing behind the hub item; the intent module as icons only; the gameplay page's screens as its own tabs, each with its port status"
     status: completed
+  - id: missed-cargo
+    content: "Redraw the cargo ordering console, in game since 2026-11-28 and missed by the first pass"
+    status: completed
+  - id: new-screens
+    content: "Draw the 21 screens the design calls for that the game doesn't have (gameplay/new.js, new.css), on the gameplay tab as 'drawn', each with its design source and what it waits on"
+    status: completed
+  - id: ss13-comparisons
+    content: "Compare every screen with tgstation's on its card (gameplay/ss13.js), under or beside the drawing, with their screens live where built (ss13-live/, from D:/Projects/ss13-render)"
+    status: completed
   - id: owner-review
     content: "Owner reviews the redraws and settles the open questions; a row moves to 'approved' in GAMEPLAY_SURFACES"
     status: pending
@@ -39,7 +48,7 @@ todos:
     content: "Phase 2: gameplay tokens into ui-tokens.uss, Disket Mono Bold / Kode Mono on the gameplay stylesheets, machine tokens replaced by the shared ones; the colours set from C# moved into USS classes"
     status: pending
   - id: port-machines
-    content: "Phase 2: port the machine shell, parts and panels"
+    content: "Phase 2: port the machine shell, parts and panels, the cargo console among them"
     status: pending
   - id: port-hud
     content: "Phase 2: port the HUD, storage, examine, the other overlays and the bug report dialog"
@@ -49,6 +58,12 @@ todos:
     status: pending
   - id: in-game-captures
     content: "Phase 2: capture each ported surface into references/in-game/gameplay/ (the cards' third image) and mark it ported, then verified"
+    status: pending
+  - id: build-ready-screens
+    content: "Phase 3: build the new screens whose systems are in game or planned (the table in Phase 3), once approved"
+    status: pending
+  - id: build-waiting-screens
+    content: "Phase 3: each remaining new screen is built with its system, in that system's own plan or effort, from its card"
     status: pending
   - id: docs-sync
     content: "Phase 2: update-system-docs (ui-shell, machine-interface, inventory, examine, interactions-runtime, chat-audio-screens, rounds-lobby)"
@@ -97,6 +112,30 @@ After the owner approves the cards. Per surface: rewrite its USS from the redraw
 
 **Radial menu.** The owner confirmed (2026-11-30) that the in-game radial is to change to the bible’s petal wheel, later, in the simpler form of the [radial menu](assets/ui-bible/index.html#radial) specimen (`.radial-interaction-menu` in `components.css`; `widgets.js` draws the gameplay card’s copy): a 290 px black ring in place of the shipped 240 px menu of round 52 px buttons, icon over name for each verb, a white wedge that follows the pointer, and the held item in the see-through hub. The shipped close button and the badge on verbs that arm the cursor or combine with the held item go; the hub still closes the menu. It lands in `RadialInteractionMenuView.cs`, `RadialInteractionPetal.cs` and `RadialInteractionMenu.uss`.
 
+## Screens the game doesn’t have
+
+Drawn on the owner's request (2026-11-30) for every screen the [design documents](../design) ask for that isn't built. They have no shipped tree to start from: [`new.js`](assets/ui-bible/gameplay/new.js) writes each state as the same kind of tree, out of the shared parts the shipped machines use, and [`new.css`](assets/ui-bible/gameplay/new.css) lays out what is new. Content follows the design docs and their review notes; names, numbers and text are examples. Where two docs disagree, the card says so and picks one: that list is on the bible's [open questions](assets/ui-bible/index.html#questions) tab.
+
+**Next to SS13.** Every card also compares its screen with /tg/station's, under the drawing or beside it ([`ss13.js`](assets/ui-bible/gameplay/ss13.js)), read from its source at `c5578cb5`. Their code is AGPL-3.0 and their art CC BY-SA 3.0, while this repo is MIT code and CC BY-NC-SA assets: the comparisons are in our own words and nothing of theirs is committed. Their screens are built on the owner's machine with made-up data (owner, 2026-11-30) by a tool outside the repo into `ss13-live/`, which git ignores; the [bible's README](assets/ui-bible/README.md) says how. HUD screens, which aren't HTML, are put together from their sprites and are approximations.
+
+## Phase 3: building the new screens (pending)
+
+Not a port: each needs its system or part of it. A screen is built from its card after the owner approves it.
+
+| Screen | What the game has | Built |
+|--------|-------------------|-------|
+| Out-of-character column | Channels and history; no column | By the [OOC column plan](ooc-column.plan.md) (current milestone) |
+| Defibrillator readout | Chest-zone defibrillation | Can start now |
+| Antagonist briefing and notes | Objectives; the briefing is a feed message | Can start now |
+| Area name | Areas | Can start now |
+| Ghost screen | The ghost (lobby Observe) | Free camera and nearby count now; dead chat and follow-lock are later passes |
+| Admin help, admin tools | Console commands, admin round settings in the lobby | When [admin-tools.md](../design/admin-tools.md) is scheduled |
+| Chem dispenser, grinder, pill press | Substances and reactions | With the chemistry machines |
+| Planned alerts, surgery step | The alert stack, armed cursor and progress ring | With each alert's system; surgery |
+| PDA, diagnostic unit, fabricator | – (designs deferred) | With those systems |
+| Cloning pod, clone prompt, AI cameras and laws | – | With cloning and the AI |
+| Reactor, shuttle helm | – (later passes) | With the reactor and manual flight |
+
 ## Out of scope
 
-Redesigns; the condemned uGUI (in-game console, screen effects debug, gamemode objectives panel), the F1 menu and dev windows and the FPS counter; the main menu, lobby, character window and map editor (already ported).
+Redesigns of shipped screens; the condemned uGUI (in-game console, screen effects debug, gamemode objectives panel), the F1 menu and dev windows and the FPS counter; the main menu, lobby, character window and map editor (already ported).

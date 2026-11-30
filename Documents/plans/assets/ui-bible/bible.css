@@ -1253,6 +1253,7 @@ table.port th {
 
 .gp-count--captured, .gp-status--captured { --gp-c: rgb(190, 124, 255); }
 .gp-count--redrawn, .gp-status--redrawn { --gp-c: var(--ui-info); }
+.gp-count--drawn, .gp-status--drawn { --gp-c: var(--ui-cat-access); }
 .gp-count--approved, .gp-status--approved { --gp-c: var(--ui-warn); }
 .gp-count--ported, .gp-status--ported { --gp-c: rgb(120, 200, 180); }
 .gp-count--verified, .gp-status--verified { --gp-c: var(--ui-ok); }
@@ -1331,6 +1332,9 @@ table.gp-table td {
     padding: 8px 0;
     background: var(--pg-bg);
     border-bottom: 1px solid var(--pg-line);
+    /* The side-by-side stage is wider than the column: the stuck tabs' background reaches the window's edges too. */
+    box-shadow: 0 0 0 100vmax var(--pg-bg);
+    clip-path: inset(0 -100vmax);
 }
 
 /* In a short window the rows would cover most of the card, so they scroll away with the page instead. */
@@ -1756,3 +1760,7 @@ table.gp-changed td:nth-child(2) {
     background-repeat: no-repeat;
     background-position: center bottom;
 }
+
+/* A screen with nothing old to compare against: only its states. */
+.cmp-bar--bare > :not(.mm-chips):not(.cmp-bar__state):not(.cmp-bar__modes) { display: none; }
+.cmp-bar--bare [data-cmp-mode-chip]:not([data-cmp-mode-chip="ui"]):not([data-cmp-mode-chip="ss13"]) { display: none; }

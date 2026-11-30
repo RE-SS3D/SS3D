@@ -205,7 +205,15 @@ window.GpRender = (() => {
         if (d.ring && d.ring.length > 2) svg('polygon', { points: line(d.ring), class: 'gp-throw__ring' }, root);
     }
 
+    // A screen the game doesn't have yet (gameplay/new.js) is written as the same kind of tree, with no resolved
+    // layout: `free` elements are laid out by the stylesheets (new.css and, for the shared parts, shipped.css), and
+    // `icon` elements are the redraw's icons.
     function node(n, root) {
+        if (n.icon) {
+            const i = window.GpDress.icon(n.icon, (n.c || []).join(' '));
+            i.classList.add('gn');
+            return i;
+        }
         const el = div('u-' + n.t);
         // A name with a space in it is one class in USS (a shipped bug: C# passed two at once, so nothing matches it in
         // game). The redraw draws it as the two classes meant.
@@ -217,7 +225,11 @@ window.GpRender = (() => {
         if (n.pseudo && /Hover/.test(n.pseudo)) el.classList.add('is-hover');
         if (n.pseudo && /Focus/.test(n.pseudo)) el.classList.add('is-focus');
         const s = n.s || {};
-        resolved(el, s);
+        if (n.free) {
+            el.classList.add('gn');
+            Object.entries(n.attr || {}).forEach(([k, v]) => { el.dataset[k] = v; });
+            Object.entries(n.vars || {}).forEach(([k, v]) => el.style.setProperty(k, v));
+        } else resolved(el, s);
         if (n.i) inline(el, n.i);
         if (root) {
             // A dumped root sits where the game put it: its parents aren't drawn. layout.css re-anchors the roots
@@ -241,7 +253,7 @@ window.GpRender = (() => {
         }
         if (n.x != null) {
             el.classList.add('u-text');
-            el.dataset.font = fontRole(s.font);
+            el.dataset.font = n.font || fontRole(s.font);
             const ta = /^(Upper|Middle|Lower)(Left|Center|Right)$/.exec(s.ta || 'UpperLeft') || [0, 'Upper', 'Left'];
             el.dataset.v = ta[1].toLowerCase();
             el.dataset.h = ta[2].toLowerCase();
@@ -259,7 +271,7 @@ window.GpRender = (() => {
     // A dumped hover shows without the mouse: each `:hover` rule of the two gameplay sheets gets an `.is-hover` twin
     // (skin.css itself stays as the port writes it).
     function mirrorHover() {
-        [...document.styleSheets].filter(sheet => /\/gameplay\/(shipped|skin|layout|dress|widgets)\.css/.test(sheet.href || '')).forEach(sheet => {
+        [...document.styleSheets].filter(sheet => /\/gameplay\/(shipped|skin|layout|dress|widgets|new)\.css/.test(sheet.href || '')).forEach(sheet => {
             if (sheet.gpHover) return;
             let rules;
             try { rules = sheet.cssRules; } catch (e) { return; } // not loaded yet, or opened from disk
