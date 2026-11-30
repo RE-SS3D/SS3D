@@ -2491,6 +2491,10 @@ MonoBehaviour:
     m_Key: examine.cargo.crate_style.wooden
     m_Metadata:
       m_Items: []
+  - m_Id: 305059265815744512
+    m_Key: examine.construction.wall_panelled
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

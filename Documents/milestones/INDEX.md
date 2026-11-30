@@ -13,30 +13,26 @@ A 3D Space Station 13. Every gate names the [vision](../design/vision.md) pillar
 
 **Target: Playtest 1** — 8 players play about 3 Nuke Ops rounds on the 24/7 server, in a session announced on Discord ([mvp1-nuke-ops.md](mvp1-nuke-ops.md) M6). Two tracks serve it:
 
-**Gameplay** — [mvp1-nuke-ops.md](mvp1-nuke-ops.md), in this order:
+**Gameplay** — [mvp1-nuke-ops.md](mvp1-nuke-ops.md). Most of the round is built and owner-tested; what's left is short (full list with slice codes: [Left for Playtest 1](mvp1-nuke-ops.md#left-for-playtest-1)):
 
-1. ~~**Animation pass**~~ — shipped: [humanoid-animation-pass](../architecture/2026-11_humanoid-animation-pass.md); M1m (responsive movement) in [#138](https://github.com/henkhooft/SS3D/pull/138)
-2. **M0** — test station and five jobs are in; open: an engineering closet with sheets, glass and floor tiles
-3. **M1c** — guns, C4/X4 and minibomb hand-tested; open: stun baton hand test, physical magazines, the M4 in an armory
-4. **M12** — playtest readiness: the in-round OOC column ([ooc-column plan](../plans/ooc-column.plan.md)); prying open an unpowered airlock is in (a crowbar, tgstation's unpowered rule)
-5. **M13** — fog of war that lines up with the walls: walls in sight drawn whole, inward-soft edges, people shown or hidden whole ([fov.md](../design/fov.md); built in [fov-rework](../archive/architecture/2026-11_fov-rework.md); Metastation cast budget left)
-6. **M15** — dragging bodies and moving in zero-g: mechanics built and owner hand-tested (anyone can be dragged, moving breaks free, 2026-11-30); proper drag animations are follow-up work
-7. **M6** — Playtest 1 itself
+1. **Test station** (M0): an engineering closet with sheets, glass and floor tiles
+2. **Weapons** (M1c): the stun baton hand test, physical magazines, an M4 armory
+3. **Playtest readiness** (M12): OOC chat during a round ([ooc-column plan](../plans/ooc-column.plan.md)); crowbar prying is in
+4. **Fog of war** (M13): confirm its cost on the Metastation
+5. **Playtest 1** itself (M6)
 
-Shipped 2026-11-16 after the owner's hand tests: M1s shock and Downed ([#272](https://github.com/henkhooft/SS3D/pull/272)), M3 nuke loop ([#260](https://github.com/henkhooft/SS3D/pull/260)), M8 vacuum and hull, M9 power and light ([#202](https://github.com/henkhooft/SS3D/pull/202)), M10 construction ([#254](https://github.com/henkhooft/SS3D/pull/254)), M11 lobby ([#282](https://github.com/henkhooft/SS3D/pull/282)).
-
-M4 (win/lose) and M5 (end screen, restart) shipped: [round-end loop](../archive/architecture/2026-11_round-end-loop.md), [#131](https://github.com/henkhooft/SS3D/pull/131)–[#137](https://github.com/henkhooft/SS3D/pull/137).
+Already shipped and owner-tested: movement (M1m), getting shot down (M1s), the nuke (M3), win/lose and the end screen (M4, M5), space and hull breaches (M8), power and lights (M9), repair and rebuild (M10), the lobby (M11), dragging and zero-g (M15, mechanics; drag animations are follow-up).
 
 **Enabler** — [test-server.md](test-server.md), serves Playtest 1:
 
-- **T3** — exit line: the scheduled Multiplayer Smoke Test is red and needs to go green; 8 clients through a breach gets its real check at Playtest 1 (doors for remote clients, force-end and disk teleport work)
-- ~~**T8**~~ — shipped: the 24/7 Nuke Ops server is live. Announcing it publicly closes the gate (T5)
+- **Session stability** (T3): the scheduled multiplayer smoke test is red and needs to go green; 8 clients through a breach gets its real check at Playtest 1. Doors for remote clients, force-end and disk teleport work
+- ~~**24/7 server** (T8)~~ — shipped: the Nuke Ops server is live. Announcing it publicly closes the gate (T5)
 
 **Maintenance** — [map-authoring.md](map-authoring.md): testers are building Nuke Ops maps (A6); triage their reports. A9 object setup shipped in [#277](https://github.com/henkhooft/SS3D/pull/277). A6 is off the critical path.
 
 After Playtest 1, a **feel pass** ordered by what testers report: [mvp1-nuke-ops.md](mvp1-nuke-ops.md) **Explicitly deferred**.
 
-Not focus: Area-id merge on breach, shuttles, PDA/uplink/Traitor, handcuffs, ranged stuns, cloning/respawn, full radio, server browser and accounts.
+Not focus: Area-id merge on breach, shuttles, PDA and Traitor, handcuffs, ranged stuns, cloning/respawn, full radio, server browser and accounts.
 
 ## Gates
 

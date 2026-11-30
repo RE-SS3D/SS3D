@@ -10,6 +10,7 @@ using SS3D.Systems.Audio;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 
@@ -112,7 +113,9 @@ namespace SS3D.Systems.Electricity
                 return false;
             }
 
+            // Where gameplay has the glass: classic walls lowers only what this player sees.
             bounds = _intactRenderer.bounds;
+            bounds.center -= ClassicWallHeight.VisualOffsetOf(_intactRenderer);
             bounds.Expand(HitPadding * 2f);
             return true;
         }
@@ -286,7 +289,7 @@ namespace SS3D.Systems.Electricity
             GameObject socket = _intactBulb != null ? _intactBulb : _brokenBulb;
             MeshFilter filter = socket != null ? socket.GetComponent<MeshFilter>() : null;
             return filter != null && filter.sharedMesh != null
-                ? socket.transform.TransformPoint(filter.sharedMesh.bounds.center)
+                ? socket.transform.TransformPoint(filter.sharedMesh.bounds.center) - ClassicWallHeight.VisualOffsetOf(socket.transform)
                 : transform.position;
         }
 

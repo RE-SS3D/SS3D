@@ -6,6 +6,7 @@ using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Screens;
+using SS3D.Systems.Selection;
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -564,6 +565,13 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private bool TryResolveAimPoint(Ray ray, float maxDistance, float fallbackDistance, out Vector3 aimPoint)
         {
+            // You hit what is highlighted under the cursor. The highlight picks by what is drawn, so a wall mount wins over
+            // the full-tile collider of the wall it sits in, which a physics ray reaches first (an APC, a light bulb).
+            if (TryAimAtHighlighted(ray, maxDistance, out aimPoint))
+            {
+                return true;
+            }
+
             aimPoint = ray.GetPoint(fallbackDistance);
             RaycastHit[] hits = Physics.RaycastAll(ray, maxDistance, StationBounds.WithoutCeiling(Physics.DefaultRaycastLayers), QueryTriggerInteraction.Ignore);
             if (hits.Length == 0)
@@ -584,6 +592,25 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// The point under the cursor on the highlighted object's own colliders (the selection pick), unless nothing is
+        /// highlighted, it is this body, or it is out of range. The server still traces from the eyes to this point.
+        /// </summary>
+        private bool TryAimAtHighlighted(Ray ray, float maxDistance, out Vector3 aimPoint)
+        {
+            aimPoint = default;
+            if (!SubSystems.TryGet(out SelectionSubSystem selection)
+                || !selection.TryGetCurrentSelectable(out Selectable highlighted)
+                || highlighted == null
+                || highlighted.transform.IsChildOf(transform)
+                || !SelectionTargetUtility.TryResolveInteractionPoint(ray, highlighted, out aimPoint, out _))
+            {
+                return false;
+            }
+
+            return (aimPoint - ray.origin).sqrMagnitude <= maxDistance * maxDistance;
         }
 
         protected virtual float FilterSpeed()
