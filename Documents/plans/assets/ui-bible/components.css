@@ -510,19 +510,8 @@
     justify-content: center;
 }
 
-/* Flat warm grey, no rim (measured ~ (152, 142, 126) on the screenshot). */
-.radial-interaction-menu__hub-plate {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    background-color: var(--ui-radial-hub);
-    border-radius: 55px; /* half of --ui-radial-hub-size, rounded up */
-}
-
+/* No plate behind the item: the hole shows the world (the warm tint in the reference screenshot is its floor). */
 .radial-interaction-menu__hub-item {
-    position: relative; /* web-only: keeps it above the absolutely placed plate (UI Toolkit draws in element order) */
     width: 92%;
     height: 92%;
 }
@@ -1259,7 +1248,7 @@ input.menu-text-field { /* web-only selector: in UXML this is a TextField */
     opacity: var(--ui-radial-wedge-alpha);
 }
 
-/* The hub: the radial's warm grey plate, the camera glyph dark on it. Opens Camera Options. */
+/* The hub: no plate, a white camera glyph in the hole. Opens Camera Options. */
 .map-editor-camera-dial__open {
     position: absolute;
     left: var(--ui-dial-ring);
