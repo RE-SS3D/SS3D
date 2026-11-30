@@ -313,7 +313,7 @@ namespace SS3D.Systems.Paper
             new TakeSheetInteraction(this),
             new AddSheetInteraction(this),
             new OpenTopSheetInteraction(this),
-            new QuickStampInteraction(() => Top, GetComponent<Item>()),
+            new QuickStampInteraction(() => Top),
         };
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)

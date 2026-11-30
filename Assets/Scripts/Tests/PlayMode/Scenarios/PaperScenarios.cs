@@ -117,6 +117,12 @@ namespace SS3D.Tests
             NetworkedCanvas canvas = page.Canvas;
             yield return WaitFor(() => canvas.SideCount == 2, "The paper arrives", timeout: 2f);
 
+            // A click stamps only with the stamp in the active hand: from the other hand it doesn't count.
+            Assert.AreEqual(stamp, QuickStampInteraction.StampFor(new SS3D.Interactions.InteractionEvent(stamp.GetComponent<Item>(), page)),
+                "clicking with the stamp stamps");
+            Assert.IsNull(QuickStampInteraction.StampFor(new SS3D.Interactions.InteractionEvent(other, page)),
+                "clicking with the other hand (the paper's) reads instead");
+
             // Stamping both sides in one save: one Confirm, both land, and the stamp's flag records the stamper.
             canvas.ServerOpenEditor(hand, stamp);
             yield return Hold(0.3f);

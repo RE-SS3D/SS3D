@@ -42,7 +42,7 @@ namespace SS3D.Systems.Paper
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[]
         {
             new OpenPaperInteraction(this),
-            new QuickStampInteraction(() => this, GetComponent<Item>()),
+            new QuickStampInteraction(() => this),
             new ShapeInteraction(this, PaperShape.Crumpled),
             new ShapeInteraction(this, PaperShape.Plane),
             new ShapeInteraction(this, PaperShape.Flat),
