@@ -55,7 +55,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// when this starts, the action playing is cut off, and no action or held loop starts until it ends.
         /// </summary>
         public bool Staggered;
-        /// <summary>The hit has a direction (the game does not send one yet, Phase 5); without it a hit comes from the front.</summary>
+        /// <summary>The hit has a direction; without it a hit comes from the front.</summary>
         public bool HasHitDirection;
         /// <summary>Which way the hit travels, world space: it pushes the body this way.</summary>
         public Vector3 HitDirection;
@@ -67,9 +67,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public bool HasActionTarget;
         /// <summary>
-        /// World point the action reaches for: the aimed zone of a swing (the game does not send it yet, Phase 5), where a
-        /// throw lands (the game's throw sends it), the item or surface an interaction touches (the game sends only the
-        /// yaw toward it yet, Phase 5).
+        /// World point the action reaches for: the aimed zone of a swing, where a throw lands, the item or surface an
+        /// interaction touches. The game's bridge fills what it knows (<c>ProceduralGameBody.Actions</c>).
         /// </summary>
         public Vector3 ActionTarget;
         /// <summary>Down on one knee, working (the game's <c>InteractKneel</c>): the kneel loop holds the whole body.</summary>

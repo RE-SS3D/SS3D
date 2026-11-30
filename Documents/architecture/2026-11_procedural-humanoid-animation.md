@@ -548,7 +548,7 @@ Decisions settled with the owner on 2026-11-28.
 
 ### Phase 5 — game integration (built, waiting for the owner's look in a round)
 
-Decisions settled with the owner on 2026-11-29. Decision 3 still holds by default: everything here runs behind a per-body toggle that is off unless the server turns it on (decision 50).
+Decisions settled with the owner on 2026-11-29. Everything here runs behind a per-body toggle (decision 50), which the owner turned on by default on 2026-11-30.
 
 **How develop changed the game** (checked 2026-11-29 against `1715b6ed9`; the character controller port is `RE-SS3D/SS3D#1563`):
 
@@ -572,7 +572,7 @@ Decisions settled with the owner on 2026-11-29. Decision 3 still holds by defaul
 47. **The viewer's twin follows develop:** the 12/s blend ease, the throw's layer fade, the reach and the turn lean on, and the fall picked from the eased Speed.
 48. **The Animator keeps evaluating underneath** as the game's timing source (`Ragdoll`'s falls and get-ups, the IK controller), and the procedural animator overwrites the whole pose in `LateUpdate`. It runs after the Animator and the IK controller (overwriting its aim, twist and kick) and before the reach. Turning the Animator off is Phase 6.
 49. **Every peer runs it:** the owner, observers and the server, so hit zones follow the drawn body. First, check whether the dedicated server animates bones today.
-50. **A per-body toggle, replicated and server-set:** a console command, with a server setting for the default, off. The procedural animator is added to the body at runtime, not to `Human.prefab`. The flag lives on an existing NetworkBehaviour, since FishNet cannot add one at runtime.
+50. **A per-body toggle, replicated and server-set:** a console command, with a server setting for the default, on (the owner, 2026-11-30; off until then). The procedural animator is added to the body at runtime, not to `Human.prefab`. The flag lives on an existing NetworkBehaviour, since FishNet cannot add one at runtime.
 51. **A hit's direction:** a quantized hit yaw, relative to the body, goes on the flinch's replicated state, with a protocol bump.
 52. **Scope:** every state is integrated behind the toggle: locomotion, stances and aim, actions, reactions and floor states. Removing the Animator path state by state is Phase 6, after the owner's playtest.
 53. **Done when**, in a hosted session with an observer, a procedural body next to an Animator body:
@@ -628,7 +628,7 @@ Decisions settled with the owner on 2026-11-29. Decision 3 still holds by defaul
 
 - **Turning it on** (decision 50):
   - **Per body:** the admin console's `procedural <target> on|off|status`.
-  - **For every body that spawns:** `OnByDefault` in `Assets/Settings/ProceduralAnimationSettings.asset`, a preloaded Coimbra settings asset that also holds the three libraries. It is off.
+  - **For every body that spawns:** `OnByDefault` in `Assets/Settings/ProceduralAnimationSettings.asset`, a preloaded Coimbra settings asset that also holds the three libraries and the gait and body tunables. It is on.
   - **How it replicates:** the flag is a SyncVar on `HumanoidBodyStateMachine` (protocol 71).
   - **What runs:** every peer, the server included (decision 49), adds `ProceduralGameBody`. That adds `ProceduralHumanoidAnimator` over the Animator, which stays enabled (`RunOverAnimator`).
   - **Rest pose:** the rig reads its hinges from the rest pose, so the bridge first puts the live bones at rest with `Animator.WriteDefaultValues`. Mid-animation that restores the prefab's pose exactly (0.00°, from 70.9° off).
@@ -656,7 +656,7 @@ Decisions settled with the owner on 2026-11-29. Decision 3 still holds by defaul
   - **A dummy the host does not own**, turned on with the console command, stands on the floor.
   - **The rest:** the EditMode suites pass, plus `ProceduralRigTests`' new cases for the body scale, the grip lookup by a spawned item's name and the hit-direction byte. The viewer's timing check still lands every mark within a frame.
 - **Known issues:**
-  - **A left-handed taser in the game** points 47–56° off the aim point with the procedural body (0.4° in the viewer). The game mirrors the hold for it, and holding the item by the mirrored grip (as the viewer does) did not fix it. The scenario runs right-handed only.
+  - **A left-handed taser in the game** pointed 47–56° off the aim point with the procedural body. Fixed on 2026-11-30 by aiming from the barrel anchor (see "On by default, and the review's fixes"); the scenario covers both hands.
   - **The game's Animator body** stands its feet 8.3 cm over the root where its scale gives 5.2 (the viewer's twin scales evenly). Not explained.
 - **The owner checks in a round** (decision 53):
   - the timing contracts on owner, observer and server;
@@ -666,7 +666,7 @@ Decisions settled with the owner on 2026-11-29. Decision 3 still holds by defaul
   - each action, the Downed and ragdoll states and the prone aim in game;
   - the turn lean's look;
   - the cost per body.
-- **The class-size ratchet** (`ClassSizeRatchetTests`) fails on this branch, and did before Phase 5: `ProceduralAnimationViewer` 4069 lines, `ProceduralHumanoidAnimator` 3207, and `ProceduralFloorPhase` (the floor file) 988, against the 900-line cap for unlisted types. Before merging to develop they need splitting into components, or an entry with a reason.
+- **The class-size ratchet** (`ClassSizeRatchetTests`) failed on this branch (the viewer, the animator and the floor file). The classes were split on 2026-11-30 and it passes.
 
 **The owner's first look in the game (2026-11-29), and what changed:**
 
@@ -749,13 +749,32 @@ The owner ruled out mocap kits and motion matching: the game is cartoony, and th
   - **Knees:** they turn in at most 10° (`HipInternalRotation`).
   - **Upper body while walking:** more hip stride rotation (22°/m, at most 12°), which the chest's counter-rotation follows, and more shoulder girdle with the arms (`ShoulderSwingShare` 0.35). Also larger arm swing (42°/m, at most 27°), bob (1.8 cm), sway (3.2 cm), pelvis roll (6.5°) and torso follow (at most 9°).
 
+**On by default, and the review's fixes (built 2026-11-30).** The owner decided the procedural body is on by default and replaces the Animator's: no player toggle off (supersedes the "default off" of decisions 3 and 50; the `procedural` console command stays for comparison until the Animator is removed). The code was then reviewed (`reports/Procedural animation review.md`) and its fixes built, the choices taken on the owner's behalf and accepted on 2026-11-30:
+
+- **Honest checks:** the in-game scenarios switch the procedural body off before measuring the Animator (it is on by default, so the earlier "Animator" baselines were procedural), and the EditMode `ProceduralLocomotionMetricsTests` measure feet, knees, turns and stops over a flat floor (`ProceduralBodyProbe`). The drop hotkey no longer predicts a release the server refuses (`Hand.CanDropHeldItem`).
+- **Aim:** the torso and a pistol's hand turn from the muzzle line's point level with the pivot (`BarrelAnchor`), not the muzzle, and a point nearer than `MinAimDistance` (0.8 m) is read from further back: 0.0–0.2° off for either hand, floor spots included. This fixes the left-handed taser.
+- **Feet:** cadence eases (rising fast, falling slowly), a stretched planted leg steps early (`GaitInput.LeftStretched`), a hurried swing finishes continuously, and the leg chains rescale with the body's height (they did not: a short body's legs were the wrong length). A foot is down in every walking frame at 30–60 fps and at body scales 0.88–1.12.
+- **Turns:** `UpperBodyTurn` turns the spine, chest and head ahead of the hips each with its own smoothing and rate limit; the head leads the hips by about 90 ms and the chest–pelvis twist stays within 36° plus the stance's. This replaces the lead shares tuned on 2026-11-30.
+- **Strafing:** side steps are pulled toward the foot's own side by state (strafe, turning, stumble), and a planted foot never pivots past `MaxFootTwist`.
+- **Cost:** a body posed every frame with fingers only when driven or large on screen; others at 30, 20 or 10 Hz, a dedicated server at 30 Hz without fingers (`ProceduralDetail`). No managed allocations per frame.
+- **Stops:** the stride lands at the predicted standing spot, so the feet settle within a second.
+- **Observers:** the owner's movement intent replicates (`MovementIntentCode`, protocol 72), so remote bodies place their feet as soundly as the owner's.
+- **Structure:** the animator and the gait are split into plain classes that each own a layer's state (`LegPoser`, `StanceMixer`, `AimLayer`, `ActionPlayer`, `FloorTimeline` and others) sharing a `ProceduralFrame`; the split posed 9192 recorded frames identically. The earlier `Code:` notes name the former partial files (`ProceduralHumanoidAnimator.Combat.cs`, `.Actions.cs`, `.Floor.cs` and the rest), whose layers are now those classes. The viewer's partials (`ProceduralAnimationViewer.*.cs`) are likewise now `Viewer*` classes, one concern each (`ViewerSwings`, `ViewerThrows`, `ViewerTwinRagdoll`, `ViewerPanel` and others; `ReloadMarks` moved to `ViewerGuns`). The settings asset now holds the gait and body tunables.
+
+Not done: the review's cost targets (3 ms a client, 2 ms a server tick for 60 bodies) are not met and were not measured in a build, and removing the Animator path (the review's phase 8, Phase 6 here) waits for the owner's playtest.
+
 ### Later phases (planned, not grilled)
 
-- **Phase 6 — remove the Animator path state by state,** after the owner's playtest of Phase 5 (decision 52).
+- **Phase 6 — remove the Animator path state by state,** after the owner's playtest of Phase 5 (decision 52). What still depends on the Animator (read from the code, 2026-11-30):
+  - **States with no procedural pose,** shown from the Animator (`ProceduralGameBody.IsCovered`, `UncoveredStates`): floating, sitting, being dragged, the jump and quarter turns (not bound to input), the stab, downward and kick swings (nothing calls them), Sit and Stand Up, and the emote while not limping.
+  - **Floor timing in `Ragdoll`:** the fall is picked from the Animator's Speed, travels by its root motion (`OnAnimatorMove`), and ends on its state's time; get-ups end on theirs, and `RagdollPoseBlend` switches the Animator off and on.
+  - **Game events:** `AnimationOrchestrator` drives the Animator's layers and triggers, and its one-shot events feed the procedural body.
+  - **Aim and state reads:** `HumanoidIkController` poses the look-at in `OnAnimatorIK` and reads upper-body states (reload, swings).
+  - **The "can I pose" signal:** the reach, the turn lean and the IK controller treat `Animator.enabled` as "the body is posed, not ragdolled".
 
 ## Out of scope
 
-- Any change to `Human.prefab`, `HumanCharacterAnimator.controller` or a round's behaviour (Decision 3), except behind Phase 5's default-off toggle and the hit yaw's protocol change (decisions 50, 51).
+- Any change to `Human.prefab` or `HumanCharacterAnimator.controller` (Decision 3). A round's behaviour changes only through Phase 5's toggle (on by default), the hit yaw and the movement intent (decisions 50, 51).
 - Ragdoll physics changes; the procedural animator hands off to and from the existing `Ragdoll`.
 - Facial animation and fingers beyond key-pose hand shapes.
 

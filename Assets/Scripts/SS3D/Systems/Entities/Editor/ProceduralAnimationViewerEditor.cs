@@ -73,15 +73,16 @@ namespace SS3D.Systems.Entities.Editor
         private void DrawItemPositioning(ProceduralAnimationViewer viewer)
         {
             EditorGUILayout.LabelField("Item positioning", EditorStyles.boldLabel);
-            if (!Application.isPlaying)
+            ViewerItemPositioning positioning = viewer.ItemPositioning;
+            if (!Application.isPlaying || positioning == null)
             {
                 EditorGUILayout.HelpBox("Enter Play Mode, pick Melee, Rifle or Pistol and a weapon in the viewer's panel (H), and turn on Item positioning.", MessageType.Info);
                 return;
             }
 
-            viewer.ItemPositioning = EditorGUILayout.ToggleLeft("Item positioning mode (the body stands still)", viewer.ItemPositioning);
+            positioning.Active = EditorGUILayout.ToggleLeft("Item positioning mode (the body stands still)", positioning.Active);
             HeldItemPoseLibrary library = viewer.HeldItemPoses;
-            int index = library != null && viewer.HeldItemPrefab != null ? library.IndexOf(viewer.HeldItemPrefab) : -1;
+            int index = library != null && positioning.HeldItemPrefab != null ? library.IndexOf(positioning.HeldItemPrefab) : -1;
             if (library == null)
             {
                 EditorGUILayout.HelpBox("Assign Held Item Poses under Viewer settings.", MessageType.Warning);
@@ -94,11 +95,11 @@ namespace SS3D.Systems.Entities.Editor
                 return;
             }
 
-            HeldItemPose pose = viewer.HeldPose;
+            HeldItemPose pose = positioning.HeldPose;
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                EditorGUILayout.LabelField(viewer.HeldItemPrefab.name, EditorStyles.boldLabel);
-                if (viewer.PrimaryHandLeft)
+                EditorGUILayout.LabelField(positioning.HeldItemPrefab.name, EditorStyles.boldLabel);
+                if (positioning.PrimaryHandLeft)
                 {
                     EditorGUILayout.HelpBox("The item is in the left hand, which holds the right hand's grip mirrored. Untick In left hand to capture or move the grips.", MessageType.Info);
                 }
@@ -107,26 +108,27 @@ namespace SS3D.Systems.Entities.Editor
                 if (GUILayout.Button("Capture from the twin's animation (placement, both hands, fingers)", GUILayout.Height(26f)))
                 {
                     Undo.RecordObject(library, "Capture hold from twin");
-                    viewer.CaptureFromTwin();
+                    positioning.CaptureFromTwin();
                 }
             }
 
-            using (new EditorGUI.DisabledScope(viewer.CapturingStances))
+            ViewerStanceCapture stances = viewer.StanceCapture;
+            using (new EditorGUI.DisabledScope(stances.IsCapturing))
             {
-                if (GUILayout.Button(viewer.CapturingStances ? "Capturing the stances and grips from the twin..." : "Capture the armed stances and grips from the twin (melee, rifle, pistol; about 3.5 min)"))
+                if (GUILayout.Button(stances.IsCapturing ? "Capturing the stances and grips from the twin..." : "Capture the armed stances and grips from the twin (melee, rifle, pistol; about 3.5 min)"))
                 {
-                    viewer.CaptureStancesFromTwin();
+                    stances.CaptureStancesFromTwin();
                 }
             }
 
-            if (!string.IsNullOrEmpty(viewer.StanceCaptureStatus))
+            if (!string.IsNullOrEmpty(stances.Status))
             {
-                EditorGUILayout.LabelField(viewer.StanceCaptureStatus, EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField(stances.Status, EditorStyles.wordWrappedMiniLabel);
             }
 
             EditorGUILayout.LabelField("Scene view handle", EditorStyles.miniBoldLabel);
-            viewer.EditTarget = (ViewerGripTarget)GUILayout.Toolbar((int)viewer.EditTarget, TargetNames);
-            viewer.EditRotation = GUILayout.Toolbar(viewer.EditRotation ? 1 : 0, ToolNames) == 1;
+            positioning.EditTarget = (ViewerGripTarget)GUILayout.Toolbar((int)positioning.EditTarget, TargetNames);
+            positioning.EditRotation = GUILayout.Toolbar(positioning.EditRotation ? 1 : 0, ToolNames) == 1;
             EditorGUILayout.LabelField("Yellow wire hand: primary grip. Blue: secondary. White box: the item. Orange line: a hand short of its grip.", EditorStyles.wordWrappedMiniLabel);
 
             SerializedObject serialized = new(library);
@@ -162,7 +164,7 @@ namespace SS3D.Systems.Entities.Editor
             EditorGUILayout.Space();
             if (GUILayout.Button("Save asset"))
             {
-                viewer.SaveHeldItemPoses();
+                positioning.SaveHeldItemPoses();
             }
 
             EditorGUILayout.LabelField("Edits apply live; Undo works; Save asset writes HeldItemPoses.asset to disk.", EditorStyles.wordWrappedMiniLabel);
@@ -220,11 +222,17 @@ namespace SS3D.Systems.Entities.Editor
             }
 
             ProceduralAnimationViewer viewer = _sceneViewer;
+            ViewerItemPositioning positioning = viewer.ItemPositioning;
+            if (positioning == null)
+            {
+                return;
+            }
+
             HeldItemPoseLibrary library = viewer.HeldItemPoses;
-            HeldItemPose pose = viewer.HeldPose;
-            Transform item = viewer.HeldItemRoot;
+            HeldItemPose pose = positioning.HeldPose;
+            Transform item = positioning.HeldItemRoot;
             // A left-handed hold shows the right hand's grips mirrored: the handles would write mirrored numbers back.
-            bool active = Application.isPlaying && viewer.ItemPositioning && library != null && pose != null && item != null && !viewer.PrimaryHandLeft;
+            bool active = Application.isPlaying && positioning.Active && library != null && pose != null && item != null && !positioning.PrimaryHandLeft;
             // Unity's own tool would sit on the viewer object at the origin: hide it while positioning.
             Tools.hidden = active && UnityEditor.Selection.activeGameObject == viewer.gameObject;
             if (!active)
@@ -235,22 +243,22 @@ namespace SS3D.Systems.Entities.Editor
             sceneView.Repaint();
 
             bool bodyPlaced = pose.Anchor != HeldItemAnchor.PrimaryHand;
-            Transform primary = bodyPlaced ? viewer.PrimaryGrip : viewer.PrimaryHand;
+            Transform primary = bodyPlaced ? positioning.PrimaryGrip : positioning.PrimaryHand;
             ProceduralRig rig = viewer.ProceduralAnimator.Rig;
-            HandAxes primaryAxes = viewer.PrimaryHandLeft ? rig.HandAxesLeft : rig.HandAxesRight;
-            HandAxes secondaryAxes = viewer.PrimaryHandLeft ? rig.HandAxesRight : rig.HandAxesLeft;
-            DrawHand(primary, primaryAxes, new Color(1f, 0.8f, 0.15f), "primary hand", viewer.EditTarget == ViewerGripTarget.PrimaryGrip);
-            if (pose.HasSecondary && viewer.SecondaryGrip != null)
+            HandAxes primaryAxes = positioning.PrimaryHandLeft ? rig.HandAxesLeft : rig.HandAxesRight;
+            HandAxes secondaryAxes = positioning.PrimaryHandLeft ? rig.HandAxesRight : rig.HandAxesLeft;
+            DrawHand(primary, primaryAxes, new Color(1f, 0.8f, 0.15f), "primary hand", positioning.EditTarget == ViewerGripTarget.PrimaryGrip);
+            if (pose.HasSecondary && positioning.SecondaryGrip != null)
             {
-                DrawHand(viewer.SecondaryGrip, secondaryAxes, new Color(0.25f, 0.85f, 1f), "secondary hand", viewer.EditTarget == ViewerGripTarget.SecondaryGrip);
+                DrawHand(positioning.SecondaryGrip, secondaryAxes, new Color(0.25f, 0.85f, 1f), "secondary hand", positioning.EditTarget == ViewerGripTarget.SecondaryGrip);
             }
 
-            Badge(item.position, "item", Color.white, viewer.EditTarget == ViewerGripTarget.Item);
+            Badge(item.position, "item", Color.white, positioning.EditTarget == ViewerGripTarget.Item);
 
-            Transform handle = viewer.EditTarget switch
+            Transform handle = positioning.EditTarget switch
             {
                 ViewerGripTarget.PrimaryGrip => primary,
-                ViewerGripTarget.SecondaryGrip => pose.HasSecondary ? viewer.SecondaryGrip : null,
+                ViewerGripTarget.SecondaryGrip => pose.HasSecondary ? positioning.SecondaryGrip : null,
                 _ => item,
             };
             if (handle == null)
@@ -261,7 +269,7 @@ namespace SS3D.Systems.Entities.Editor
             Vector3 position = handle.position;
             Quaternion rotation = handle.rotation;
             EditorGUI.BeginChangeCheck();
-            if (viewer.EditRotation)
+            if (positioning.EditRotation)
             {
                 rotation = Handles.RotationHandle(rotation, position);
             }
@@ -276,11 +284,11 @@ namespace SS3D.Systems.Entities.Editor
             }
 
             Undo.RecordObject(library, "Item positioning");
-            switch (viewer.EditTarget)
+            switch (positioning.EditTarget)
             {
-                case ViewerGripTarget.Item when bodyPlaced && viewer.PlacementFrame != null:
+                case ViewerGripTarget.Item when bodyPlaced && positioning.PlacementFrame != null:
                 {
-                    pose.ItemPlacement = ProceduralAnimationViewer.PoseIn(viewer.PlacementFrame, position, rotation);
+                    pose.ItemPlacement = ViewerItemPositioning.PoseIn(positioning.PlacementFrame, position, rotation);
                     break;
                 }
 
@@ -288,20 +296,20 @@ namespace SS3D.Systems.Entities.Editor
                 {
                     // Hung from the hand: moving the item changes where the hand holds it.
                     Quaternion toItem = Quaternion.Inverse(rotation);
-                    Transform hand = viewer.PrimaryHand;
+                    Transform hand = positioning.PrimaryHand;
                     pose.Primary = HandGrip.FromHandInItem(toItem * (hand.position - position), toItem * hand.rotation);
                     break;
                 }
 
                 case ViewerGripTarget.PrimaryGrip:
                 {
-                    pose.Primary = ProceduralAnimationViewer.PoseIn(item, position, rotation);
+                    pose.Primary = ViewerItemPositioning.PoseIn(item, position, rotation);
                     break;
                 }
 
                 case ViewerGripTarget.SecondaryGrip:
                 {
-                    pose.Secondary = ProceduralAnimationViewer.PoseIn(item, position, rotation);
+                    pose.Secondary = ViewerItemPositioning.PoseIn(item, position, rotation);
                     break;
                 }
             }

@@ -4,9 +4,9 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
-    /// The procedural body in the game (Phase 5 of the procedural humanoid animation effort): the libraries it plays from, and
-    /// whether the server turns it on for every humanoid that spawns (decision 50). Off by default; per body, the
-    /// <c>procedural</c> console command.
+    /// The procedural body in the game: the libraries it plays from, its tunables (shared by every body, so a change in the
+    /// Inspector shows at once in Play Mode), and whether the server turns it on for every humanoid that spawns. It is on for
+    /// everyone and replaces the Animator's body (the owner, 2026-11-30); per body, the <c>procedural</c> console command.
     /// </summary>
     [ProjectSettings("SS3D/Entities", "Procedural Animation")]
     public sealed class ProceduralAnimationSettings : ScriptableSettings
@@ -22,5 +22,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         [Tooltip("The server turns the procedural body on for every humanoid that spawns.")]
         public bool OnByDefault;
+
+        [Tooltip("Where and when the feet step.")]
+        public GaitSettings Gait = new();
+
+        [Tooltip("The pelvis, spine, feet, arms, head, stances and aim.")]
+        public ProceduralBodySettings Body = new();
     }
 }

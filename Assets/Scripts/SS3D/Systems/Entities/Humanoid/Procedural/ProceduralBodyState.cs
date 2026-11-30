@@ -43,8 +43,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float GaitSpeed;
         /// <summary>
         /// Where the body means to go, planar world m/s (the owner's input; <c>HumanoidController.IntendedVelocity</c>), when
-        /// <see cref="HasIntent"/>: the feet plan their landings toward it. Other peers do not know it, and the feet there
-        /// follow the curve the body is on.
+        /// <see cref="HasIntent"/>: the feet plan their landings toward it. Other peers get it replicated; with none (a body
+        /// no one drives) the feet follow the curve the body is on.
         /// </summary>
         public Vector3 IntendedVelocity;
         public bool HasIntent;

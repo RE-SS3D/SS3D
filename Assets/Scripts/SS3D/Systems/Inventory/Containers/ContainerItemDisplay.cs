@@ -75,6 +75,21 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             _displayedItems[index] = item;
+
+            // Out of storage into a hand, it grows in (a client's presentation; the item's own scale stays).
+            if (attachedContainer.Type == ContainerType.Hand && attachedContainer.IsClient && TryGetPivot(item, out Transform pivot))
+            {
+                if (ItemStorageHistory.TakeCameFromStorage(item))
+                {
+                    HeldItemScaleTween.Grow(pivot);
+                }
+
+                // Already on its way back into storage: it goes again.
+                if (ItemStorageHistory.TakeShrink(item, out float contactSeconds))
+                {
+                    HeldItemScaleTween.ShrinkBy(pivot, contactSeconds);
+                }
+            }
         }
 
         /// <summary>
@@ -123,7 +138,7 @@ namespace SS3D.Systems.Inventory.Containers
                 gripPosition.x = -gripPosition.x;
             }
 
-            GameObject temporaryPoint = new GameObject("TempPivotPoint");
+            GameObject temporaryPoint = new GameObject(PivotName);
             temporaryPoint.transform.SetParent(display, false);
             temporaryPoint.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Inverse(gripRotation));
 
@@ -131,6 +146,15 @@ namespace SS3D.Systems.Inventory.Containers
             itemTransform.localRotation = Quaternion.identity;
             itemTransform.localPosition = -Vector3.Scale(gripPosition, itemTransform.localScale);
         }
+
+        /// <summary>The grip pivot a displayed item hangs from, if it has one.</summary>
+        public static bool TryGetPivot(Item item, out Transform pivot)
+        {
+            pivot = item != null ? item.transform.parent : null;
+            return pivot != null && pivot.name == PivotName;
+        }
+
+        private const string PivotName = "TempPivotPoint";
 
         private void ContainerOnItemDetached(object sender, Item item)
         {
@@ -153,7 +177,8 @@ namespace SS3D.Systems.Inventory.Containers
             Transform itemParent = item.transform.parent;
             if (itemParent != null && itemParent != display && itemParent.parent == display)
             {
-                // Still on our grip pivot: let go of the item and drop the pivot.
+                // Still on our grip pivot: back to full size, let go of the item and drop the pivot.
+                HeldItemScaleTween.Restore(itemParent);
                 item.transform.SetParent(null, true);
                 itemParent.gameObject.Dispose(true);
             }
@@ -164,7 +189,7 @@ namespace SS3D.Systems.Inventory.Containers
                 for (int i = display.childCount - 1; i >= 0; i--)
                 {
                     Transform child = display.GetChild(i);
-                    if (child.name == "TempPivotPoint" && child.childCount == 0)
+                    if (child.name == PivotName && child.childCount == 0)
                     {
                         child.gameObject.Dispose(true);
                     }

@@ -68,6 +68,16 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         [SyncVar(OnChange = nameof(SyncProceduralBody))]
         private bool _proceduralBody;
 
+        /// <summary>The owner's movement input (<see cref="MovementIntentCode"/>), for the other peers' procedural bodies.</summary>
+        [SyncVar(OnChange = nameof(SyncMovementIntent))]
+        private ushort _movementIntent = MovementIntentCode.None;
+        /// <summary>The input peers act on now: the replicated one, once the body shown has moved up to it.</summary>
+        private ushort _shownIntent = MovementIntentCode.None;
+        private float _showIntentAt;
+        private ushort _sentOwnerIntent = MovementIntentCode.None;
+        /// <summary>How far behind the replicated state a peer shows the transform: its interpolation, one tick.</summary>
+        private const float InterpolationSeconds = 1f / 30f;
+
         [SerializeField] private float _staggerDuration = 0.3f;
         [SerializeField] private float _seatProximityDistance = 0.5f;
         [SerializeField] private float _seatFacingAngle = 45f;
@@ -96,6 +106,64 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         /// <summary>The procedural body draws this humanoid (see <see cref="ServerSetProceduralBody"/>).</summary>
         public bool ProceduralBody => _proceduralBody;
+
+        /// <summary>
+        /// Where the owner's input means this body to go, planar world m/s, timed to the transform this peer shows; false for
+        /// a body no one drives.
+        /// </summary>
+        public bool TryGetMovementIntent(out Vector3 velocity)
+        {
+            if (_shownIntent != _movementIntent && Time.time >= _showIntentAt)
+            {
+                _shownIntent = _movementIntent;
+            }
+
+            return MovementIntentCode.TryDecode(_shownIntent, out velocity);
+        }
+
+        /// <summary>The owner: sends its input to the other peers when it changes (<paramref name="driven"/> false: none).</summary>
+        public void SubmitMovementIntent(bool driven, Vector3 velocity)
+        {
+            if (!IsOwner)
+            {
+                return;
+            }
+
+            ushort code = driven ? MovementIntentCode.Encode(velocity) : MovementIntentCode.None;
+            if (code == _sentOwnerIntent)
+            {
+                return;
+            }
+
+            _sentOwnerIntent = code;
+            if (IsServer)
+            {
+                _movementIntent = code;
+            }
+            else
+            {
+                CmdSetMovementIntent(code);
+            }
+        }
+
+        [ServerRpc]
+        private void CmdSetMovementIntent(ushort code) => _movementIntent = code;
+
+        private void SyncMovementIntent(ushort previous, ushort next, bool asServer) => _showIntentAt = Time.time + InterpolationSeconds;
+
+        /// <summary>Whoever drove the body no longer does: it means to stand until a new owner says otherwise.</summary>
+        public override void OnOwnershipServer(NetworkConnection previousOwner)
+        {
+            base.OnOwnershipServer(previousOwner);
+            _movementIntent = MovementIntentCode.None;
+        }
+
+        public override void OnOwnershipClient(NetworkConnection previousOwner)
+        {
+            base.OnOwnershipClient(previousOwner);
+            // The server forgot the intent with the change of owner: send it afresh.
+            _sentOwnerIntent = MovementIntentCode.None;
+        }
 
         protected override void OnAwake()
         {

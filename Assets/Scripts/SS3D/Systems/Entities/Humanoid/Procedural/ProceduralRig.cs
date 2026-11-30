@@ -91,6 +91,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Quaternion partnerRest = toRoot * all[_mirrorIndex[i]].rotation;
                 _mirrorCorrection[i] = Quaternion.Inverse(Reflect(partnerRest)) * (toRoot * all[i].rotation);
             }
+
+            // The chains were just measured at the armature's scale now; the height may already be applied.
+            BodyScale = CurrentScale();
         }
 
         /// <summary>A root-space rotation reflected across the body's centre plane (left and right swap).</summary>
@@ -271,15 +274,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Reads <see cref="BodyScale"/> again; true when it changed (the stance's measures are then stale).</summary>
         public bool RefreshBodyScale()
         {
-            float root = Mathf.Max(1e-4f, Root.lossyScale.y);
-            float scale = Hips.parent != null ? Hips.parent.lossyScale.y / root : 1f;
+            float scale = CurrentScale();
             if (Mathf.Abs(scale - BodyScale) < 1e-4f)
             {
                 return false;
             }
 
+            // The limbs' lengths follow, or the IK solves bent legs and arms (a short body stood on bent knees, off the floor).
+            float factor = scale / BodyScale;
+            LegLeft.Rescale(factor);
+            LegRight.Rescale(factor);
+            ArmLeft.Rescale(factor);
+            ArmRight.Rescale(factor);
             BodyScale = scale;
             return true;
+        }
+
+        private float CurrentScale()
+        {
+            float root = Mathf.Max(1e-4f, Root.lossyScale.y);
+            return Hips != null && Hips.parent != null ? Mathf.Max(1e-4f, Hips.parent.lossyScale.y / root) : 1f;
         }
 
         /// <summary>
@@ -548,6 +562,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public Vector3 ToRootSpace(Vector3 worldPoint) => Quaternion.Inverse(Root.rotation) * (worldPoint - Root.position);
 
         public Quaternion ToRootSpace(Quaternion worldRotation) => Quaternion.Inverse(Root.rotation) * worldRotation;
+
+        /// <summary>How far a left and right pair of joints is turned from the root's facing, degrees about up (+ turns right).</summary>
+        public float AcrossYaw(Transform left, Transform right)
+        {
+            Vector3 across = ToRootSpace(right.position) - ToRootSpace(left.position);
+            return Mathf.Atan2(-across.z, across.x) * Mathf.Rad2Deg;
+        }
 
         private int[] GetPoseMap(HumanoidKeyPose pose)
         {

@@ -1,10 +1,12 @@
 using Coimbra;
+using SS3D.Core;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Screens;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -56,6 +58,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Transform _muzzle;
         private Transform _gameMuzzle;
         private Transform _heldParent;
+        private Camera _view;
         private Vector3 _heldLocalPosition;
         private Quaternion _heldLocalRotation;
         private bool _heldMoved;
@@ -85,7 +88,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
             else if (!on && existing != null)
             {
-                Destroy(existing);
+                existing.Dispose(true);
             }
         }
 
@@ -112,11 +115,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _gameAnimator.WriteDefaultValues();
             _procedural = gameObject.AddComponent<ProceduralHumanoidAnimator>();
             _procedural.RunOverAnimator();
+            _procedural.UseSettings(_settings.Gait, _settings.Body);
             _procedural.Configure(_settings.KeyPoses, _settings.Actions);
             _procedural.DebugDraw = false;
             _procedural.GroundMask = GroundMask;
             _procedural.CoverWeight = 0f;
-            _procedural.Posed += PlaceHeldItem;
+            _procedural.OnPosed += PlaceHeldItem;
             SubscribeActions();
         }
 
@@ -126,8 +130,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ReleaseGrip();
             if (_procedural != null)
             {
-                _procedural.Posed -= PlaceHeldItem;
-                Destroy(_procedural);
+                _procedural.OnPosed -= PlaceHeldItem;
+                _procedural.Dispose(true);
             }
         }
 
@@ -144,6 +148,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ProceduralCombatState combat = BuildCombat(snapshot);
             FillActions(ref combat, snapshot);
             _procedural.Combat = combat;
+            bool hasIntent = MovementIntent(out Vector3 intended);
             _procedural.BodyState = new ProceduralBodyState
             {
                 Presentation = PresentationOf(_ragdoll),
@@ -154,17 +159,72 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 InjuredArmLeft = snapshot.InjuredArmLeft,
                 InjuredArmRight = snapshot.InjuredArmRight,
                 WaveSequence = _waveSequence,
-                // Only the owner's controller reads input: elsewhere the feet follow the path's curve.
-                HasIntent = _controller != null && _controller.IsOwner && _controller.enabled,
-                IntendedVelocity = _controller != null ? _controller.IntendedVelocity : Vector3.zero,
+                HasIntent = hasIntent,
+                IntendedVelocity = intended,
             };
             Covered = IsCovered(snapshot);
             _procedural.CoverWeight = Mathf.MoveTowards(_procedural.CoverWeight, Covered ? 1f : 0f, Time.deltaTime / CoverFadeSeconds);
+            SetDetail();
+        }
+
+        /// <summary>How often this body poses and whether its fingers do, from how large it shows on this screen.</summary>
+        private void SetDetail()
+        {
+            bool server = _state != null && _state.IsServer;
+            bool dedicated = server && !_state.IsClient;
+            Camera view = dedicated ? null : PlayerView();
+            float share = view != null ? ProceduralDetail.ScreenShare(view, transform.position) : -1f;
+            bool driven = _controller != null && _controller.IsOwner && _controller.enabled;
+            ProceduralDetail.Level level = ProceduralDetail.For(driven, dedicated, server, share);
+            _procedural.UpdateInterval = level.Interval;
+            _procedural.Fingers = level.Fingers;
+        }
+
+        /// <summary>The gameplay camera, found once it exists.</summary>
+        private Camera PlayerView()
+        {
+            if (_view == null)
+            {
+                CameraSubSystem cameras = SubSystems.GetOrNull<CameraSubSystem>();
+                if (cameras == null || cameras.PlayerCamera == null || !cameras.PlayerCamera.TryGetComponent(out _view))
+                {
+                    _view = Camera.main;
+                }
+            }
+
+            return _view;
+        }
+
+        /// <summary>The procedural pose covers the whole body, so nothing the game writes to the bones before it shows.</summary>
+        public bool HidesAnimatorPose => Covered && _procedural != null && _procedural.CoverWeight >= 0.999f && isActiveAndEnabled;
+
+        /// <summary>
+        /// Where the body means to go: on its owner from the input (sent on to the other peers), elsewhere as the owner sent
+        /// it. A body no one drives has none, and its feet follow the path's curve.
+        /// </summary>
+        private bool MovementIntent(out Vector3 intended)
+        {
+            if (_controller != null && _controller.IsOwner)
+            {
+                bool driven = _controller.enabled;
+                intended = driven ? _controller.IntendedVelocity : Vector3.zero;
+                if (_state != null)
+                {
+                    _state.SubmitMovementIntent(driven, intended);
+                }
+
+                return driven;
+            }
+
+            intended = Vector3.zero;
+            return _state != null && _state.TryGetMovementIntent(out intended);
         }
 
         private ProceduralCombatState BuildCombat(BodyAnimationSnapshot snapshot)
         {
-            bool secondary = _gripPose != null && _gripPose.HasSecondary && _secondaryGrip != null;
+            // A pistol's off hand that holds something else leaves the grip (a two-handed gun's other hand is reserved).
+            bool secondary = _gripPose != null && _gripPose.HasSecondary && _secondaryGrip != null
+                && !(snapshot.PistolHold && snapshot.OffHandBusy);
             ProceduralCombatState state = new()
             {
                 Mode = snapshot.CombatMode,

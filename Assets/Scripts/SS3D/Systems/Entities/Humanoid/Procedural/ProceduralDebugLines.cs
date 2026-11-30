@@ -18,17 +18,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         private static readonly List<Line> Lines = new();
-        private static int _frame = -1;
-        private static Material _material;
-        private static bool _hooked;
+        private static int LinesFrame = -1;
+        private static Material LineMaterial;
+        private static bool Hooked;
 
         public static void Add(Vector3 a, Vector3 b, Color color)
         {
             Hook();
-            if (_frame != Time.frameCount)
+            if (LinesFrame != Time.frameCount)
             {
                 Lines.Clear();
-                _frame = Time.frameCount;
+                LinesFrame = Time.frameCount;
             }
 
             Lines.Add(new Line { A = a, B = b, Color = color });
@@ -57,23 +57,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private static void Hook()
         {
-            if (_hooked)
+            if (Hooked)
             {
                 return;
             }
 
-            _hooked = true;
+            Hooked = true;
             RenderPipelineManager.endCameraRendering += OnEndCameraRendering;
         }
 
         private static void OnEndCameraRendering(ScriptableRenderContext context, Camera camera)
         {
-            if (Lines.Count == 0 || _frame != Time.frameCount)
+            if (Lines.Count == 0 || LinesFrame != Time.frameCount)
             {
                 return;
             }
 
-            if (_material == null)
+            if (LineMaterial == null)
             {
                 Shader shader = Shader.Find("Hidden/Internal-Colored");
                 if (shader == null)
@@ -81,18 +81,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     return;
                 }
 
-                _material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
-                _material.SetInt("_ZTest", (int)CompareFunction.Always);
-                _material.SetInt("_ZWrite", 0);
-                _material.SetInt("_Cull", (int)CullMode.Off);
-                _material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-                _material.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+                LineMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+                LineMaterial.SetInt("_ZTest", (int)CompareFunction.Always);
+                LineMaterial.SetInt("_ZWrite", 0);
+                LineMaterial.SetInt("_Cull", (int)CullMode.Off);
+                LineMaterial.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                LineMaterial.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
             }
 
             GL.PushMatrix();
             GL.LoadProjectionMatrix(camera.projectionMatrix);
             GL.modelview = camera.worldToCameraMatrix;
-            _material.SetPass(0);
+            LineMaterial.SetPass(0);
             GL.Begin(GL.LINES);
             foreach (Line line in Lines)
             {

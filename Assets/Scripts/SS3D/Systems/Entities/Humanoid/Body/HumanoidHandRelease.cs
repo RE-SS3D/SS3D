@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -116,12 +117,15 @@ namespace SS3D.Systems.Entities.Humanoid
             /// <summary>This toss's size, and how far it leans forward of straight out (0 out to the side, 1 as far forward).</summary>
             public float Size = 1f;
             public float Forward;
+            /// <summary>Putting something away: the fingers open and close; the arm stays where the reach has it.</summary>
+            public bool Tuck;
 
             public bool Playing => Elapsed >= 0f;
             public bool HasArm => UpperArm != null && UpperArm.Bone != null && Forearm.Bone != null && Hand.Bone != null;
 
-            public void Restart()
+            public void Restart(bool tuck)
             {
+                Tuck = tuck;
                 Elapsed = 0f;
                 Size = Random.Range(0.8f, 1.25f);
                 Forward = Random.Range(-0.15f, 0.6f);
@@ -141,6 +145,12 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private readonly HandGesture _left = new() { Side = -1f };
         private readonly HandGesture _right = new() { Side = 1f };
+        /// <summary>Per side (right, left): until then, removals are the echo of a release this client already played.</summary>
+        private readonly float[] _predictedUntil = { float.NegativeInfinity, float.NegativeInfinity };
+        /// <summary>Per side: until then, a removal is the item being put away.</summary>
+        private readonly float[] _storingUntil = { float.NegativeInfinity, float.NegativeInfinity };
+        /// <summary>Items that just left a hand, judged in LateUpdate once any new holder has taken them in.</summary>
+        private readonly List<(HandSide Side, Item Item)> _leaving = new();
         private readonly List<(AttachedContainer Container, AttachedContainer.ContainerContentsHandler Handler)> _subscriptions = new();
 
         /// <summary>
@@ -188,8 +198,65 @@ namespace SS3D.Systems.Entities.Humanoid
             return envelope * Mathf.Sin(2f * Mathf.PI * hertz * seconds);
         }
 
-        /// <summary>Lets go with that hand now, unless it only just did (a host hears each release twice).</summary>
-        public void Play(HandSide side)
+        /// <summary>How long a release played ahead waits for the item to leave the hand, seconds.</summary>
+        private const float PredictionSeconds = 1.5f;
+
+        /// <summary>
+        /// Lets go with that hand now, ahead of the server: the owner's drop key. The container change that confirms it plays
+        /// nothing, however long it takes within <see cref="PredictionSeconds"/>.
+        /// </summary>
+        public void PlayPredicted(HandSide side)
+        {
+            Play(side);
+            _predictedUntil[(int)side] = Time.time + PredictionSeconds;
+        }
+
+        /// <summary>How long past a storage reach's contact its removal still counts as putting the item away, seconds.</summary>
+        private const float StoreGraceSeconds = 1f;
+
+        /// <summary>The hand is putting its item away: when it leaves, the fingers open without the toss.</summary>
+        public void ExpectStore(HandSide side, float contactSeconds) => _storingUntil[(int)side] = Time.time + contactSeconds + StoreGraceSeconds;
+
+        /// <summary>A put-away was called off: the next item to leave a hand is judged afresh.</summary>
+        public void ForgetStores() => _storingUntil[0] = _storingUntil[1] = float.NegativeInfinity;
+
+        /// <summary>An item left the hand's container: lets go, unless this is the echo of a release already played.</summary>
+        private void OnReleased(HandSide side, Item item)
+        {
+            if (Time.time < _predictedUntil[(int)side])
+            {
+                // A host hears it twice: ignore the second as well, then listen again.
+                _predictedUntil[(int)side] = Mathf.Min(_predictedUntil[(int)side], Time.time + SameReleaseSeconds);
+                return;
+            }
+
+            _leaving.Add((side, item));
+        }
+
+        /// <summary>Into another container (equipped, stored, passed to the other hand) or used up is no toss.</summary>
+        private void PlayDepartures()
+        {
+            foreach ((HandSide side, Item item) in _leaving)
+            {
+                bool putAway = Time.time < _storingUntil[(int)side] || item == null || item.LocalHolder != null;
+                Play(side, putAway);
+            }
+
+            _leaving.Clear();
+        }
+
+        /// <summary>Whether that hand is swinging its arm out, as for an item let go into the world.</summary>
+        public bool IsTossing(HandSide side)
+        {
+            HandGesture gesture = side == HandSide.Left ? _left : _right;
+            return gesture.Playing && !gesture.Tuck;
+        }
+
+        /// <summary>
+        /// Lets go with that hand now, unless it only just did (a host hears each release twice): tossing, or putting
+        /// something away (<paramref name="tuck"/>: the fingers only).
+        /// </summary>
+        public void Play(HandSide side, bool tuck = false)
         {
             HandGesture gesture = side == HandSide.Left ? _left : _right;
             if ((gesture.Fingers.Count == 0 && !gesture.HasArm) || (gesture.Playing && gesture.Elapsed < SameReleaseSeconds))
@@ -197,7 +264,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            gesture.Restart();
+            gesture.Restart(tuck);
         }
 
         private void Start()
@@ -233,11 +300,11 @@ namespace SS3D.Systems.Entities.Humanoid
                     }
 
                     HandSide side = hand.Side;
-                    AttachedContainer.ContainerContentsHandler handler = (_, _, _, type) =>
+                    AttachedContainer.ContainerContentsHandler handler = (_, oldItem, _, type) =>
                     {
                         if (type == ContainerChangeType.Remove)
                         {
-                            Play(side);
+                            OnReleased(side, oldItem);
                         }
                     };
                     hand.Container.OnContentsChanged += handler;
@@ -284,6 +351,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void LateUpdate()
         {
+            PlayDepartures();
             Pose(_left, Time.deltaTime);
             Pose(_right, Time.deltaTime);
         }
@@ -297,7 +365,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             gesture.Elapsed += dt;
             float elapsed = gesture.Elapsed;
-            if (gesture.HasArm)
+            if (gesture.HasArm && !gesture.Tuck)
             {
                 // Out is about the body's forward axis (a hanging right arm turned positively about it goes right), leaning
                 // forward about its left axis. The body's own axes, not the arm's bend: those flip as the arm straightens.

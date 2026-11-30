@@ -676,7 +676,8 @@ namespace SS3D.Systems.Interactions
             Hand hand = GetComponent<Hands>()?.SelectedHand;
             Item item = hand != null ? hand.ItemInHand : null;
             // Target-bound entries only: the source's own verbs are Drop (never a "use") and Reload (handled above).
-            return item != null && InteractInHand(item.gameObject, hand.gameObject, includeSourceOnly: false);
+            bool leaving = item != null && TryGetComponent(out HumanInventory inventory) && inventory.Pending.Destination(item) != null;
+            return item != null && !leaving && InteractInHand(item.gameObject, hand.gameObject, includeSourceOnly: false);
         }
 
         /// <summary>

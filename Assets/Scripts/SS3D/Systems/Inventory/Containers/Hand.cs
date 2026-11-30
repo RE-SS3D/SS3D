@@ -1,7 +1,6 @@
 ﻿using UnityEngine;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Items;
-using System.Linq;
 using SS3D.Interactions.Interfaces;
 using SS3D.Interactions;
 using FishNet.Object;
@@ -77,7 +76,19 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// The item held in this hand, if it exists
         /// </summary>
-        public Item ItemInHand => Container.Items.FirstOrDefault();
+        public Item ItemInHand
+        {
+            get
+            {
+                // A foreach over the view's struct enumerator: LINQ boxes it, and every body reads this each frame.
+                foreach (Item item in Container.Items)
+                {
+                    return item;
+                }
+
+                return null;
+            }
+        }
 
         public Vector3 InteractionOrigin => _interactionOrigin.position;
 
@@ -210,12 +221,28 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>
+        /// Whether this hand can let its item go: a working hand on a body that can act. Knocked down, getting up or
+        /// staggered, the item stays, as it does for a put-down and a throw (combat §2).
+        /// </summary>
+        public bool CanDropHeldItem() => !IsEmpty() && CanActNow();
+
+        /// <summary>
+        /// The server will let this hand do something: it is usable and the body can act (not knocked down or stunned).
+        /// Check it before predicting anything.
+        /// </summary>
+        public bool CanActNow()
+        {
+            HumanoidBodyStateMachine body = GetComponentInParent<HumanoidBodyStateMachine>();
+            return CanUseHand && (body == null || body.CanPerformAction());
+        }
+
+        /// <summary>
         /// The drop hotkey: the item leaves the hand where it is, tossed out to the hand's side (no put-down reach).
         /// </summary>
         [ServerRpc]
         public void CmdDropHeldItem()
         {
-            if (IsEmpty())
+            if (!CanDropHeldItem())
             {
                 return;
             }

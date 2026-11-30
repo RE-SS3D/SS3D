@@ -15,11 +15,11 @@ namespace SS3D.Systems.Entities.Humanoid
         private const float Skin = 0.02f;
         private const int PushPasses = 4;
         private static readonly Collider[] Overlaps = new Collider[16];
-        private static int _mask = -1;
+        private static int ResolvedMask = -1;
 
         /// <summary>What a standing body cannot stand inside: walls and props, not bodies, items or the ceiling's bounds.</summary>
-        public static int Mask => _mask != -1 ? _mask
-            : _mask = ~LayerMask.GetMask("Characters", "BodyParts", "Items", "UI", "TransparentFX", "Ignore Raycast", "StationCeiling", "VisionOccluder");
+        public static int Mask => ResolvedMask != -1 ? ResolvedMask
+            : ResolvedMask = ~LayerMask.GetMask("Characters", "BodyParts", "Items", "UI", "TransparentFX", "Ignore Raycast", "StationCeiling", "VisionOccluder");
 
         /// <summary>
         /// Moves a body whose get-up blend has begun to where its standing <paramref name="capsule"/> fits, keeping the bones

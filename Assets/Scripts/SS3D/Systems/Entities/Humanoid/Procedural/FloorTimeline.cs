@@ -1,0 +1,333 @@
+using SS3D.Systems.Entities.Humanoid.Body;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural
+{
+    /// <summary>
+    /// Where a body is between standing and lying, and how far through it: the floor's phases, weights and clocks, which
+    /// <see cref="FloorLayer"/> moves on and <see cref="FloorPoser"/> draws. It touches no bones and moves nothing.
+    /// </summary>
+    public sealed class FloorTimeline
+    {
+        /// <summary>The belly-down lying pose's loop (the controller's Crawl tree at Speed 0: Mix_DownedStill).</summary>
+        public const string DownedStillActionName = "Downed Still";
+
+        /// <summary>The crawl loop (the controller's Crawl tree at full crawl speed: Zombie Crawl).</summary>
+        public const string DownedCrawlActionName = "Downed Crawl";
+
+        /// <summary>The face-up lying loop (the controller's "Downed Face Up" state).</summary>
+        public const string DownedFaceUpActionName = DownedAnimation.FaceUpState;
+
+        private bool _sawPresentation;
+        private ProceduralPresentation _presentation;
+        private bool _startedThisFrame;
+        private bool _fading;
+        private float _targetCrawl;
+
+        internal ProceduralFloorPhase Phase { get; private set; }
+
+        /// <summary>How much of the body the floor pose holds (1 from the fall until the get-up hands back).</summary>
+        internal float Weight { get; private set; }
+
+        /// <summary>Lying (or last lay) face up.</summary>
+        internal bool FaceUp { get; private set; }
+
+        /// <summary>The playing fall or get-up, or null.</summary>
+        internal PreparedAction OneShot { get; private set; }
+
+        /// <summary>The playing fall or get-up's clock, seconds.</summary>
+        internal float Clock { get; private set; }
+
+        /// <summary>The running bone blend, 0 to 1.</summary>
+        internal float Blend { get; private set; }
+
+        /// <summary>How much of the pose the fall started from still shows.</summary>
+        internal float SnapshotWeight { get; private set; }
+
+        /// <summary>The get-up has handed control back.</summary>
+        internal bool ControlBack { get; private set; }
+
+        /// <summary>The running blend starts from a ragdoll: the bones' stretched positions ease back to rest over it, as the game's bone blend does.</summary>
+        internal bool FromRagdoll { get; private set; }
+
+        internal float StillTime { get; private set; }
+
+        internal float CrawlTime { get; private set; }
+
+        internal float FaceUpTime { get; private set; }
+
+        /// <summary>How much of the crawl the lying pose shows (0 still, 1 crawling at full speed).</summary>
+        internal float CrawlWeight { get; private set; }
+
+        /// <summary>How much the lying pose follows the floor's slope, 0 to 1.</summary>
+        internal float Follow { get; private set; }
+
+        /// <summary>
+        /// The game would let the body move now (its controller is on): standing, lying or crawling, and from a get-up's control
+        /// return; not while it falls, blends, rolls or gets up.
+        /// </summary>
+        internal bool BodyCanMove => Phase == ProceduralFloorPhase.None || Phase == ProceduralFloorPhase.Lying
+            || (Phase == ProceduralFloorPhase.GettingUp && ControlBack);
+
+        /// <summary>The fall has reached its end.</summary>
+        internal bool FallEnded => Clock >= OneShot.Source.Length;
+
+        /// <summary>
+        /// Where the game's bone blend puts the root before blending a body into a frame (<c>RagdollPoseBlend.Begin</c>): turned
+        /// about up (with <paramref name="turnToMatch"/>) so the frame's hips point their up axis (toward the head, lying) where the
+        /// body's do, then moved across the floor so the frame's hips land on the body's.
+        /// </summary>
+        public static void AlignRootToFrame(Vector3 rootPosition, Quaternion rootRotation, Vector3 currentHips, Vector3 currentHipsUp,
+            Vector3 frameHipsRoot, Quaternion frameHipsRotationRoot, bool turnToMatch, out Vector3 newRootPosition, out Quaternion newRootRotation)
+        {
+            Vector3 frameHips = rootPosition + (rootRotation * frameHipsRoot);
+            newRootRotation = rootRotation;
+            if (turnToMatch)
+            {
+                Vector3 from = Vector3.ProjectOnPlane(rootRotation * (frameHipsRotationRoot * Vector3.up), Vector3.up);
+                Vector3 to = Vector3.ProjectOnPlane(currentHipsUp, Vector3.up);
+                if (from.sqrMagnitude >= 0.01f && to.sqrMagnitude >= 0.01f)
+                {
+                    Quaternion turn = Quaternion.AngleAxis(Vector3.SignedAngle(from, to, Vector3.up), Vector3.up);
+                    newRootRotation = turn * rootRotation;
+                    frameHips = rootPosition + (turn * (frameHips - rootPosition));
+                }
+            }
+
+            Vector3 offset = currentHips - frameHips;
+            offset.y = 0f;
+            newRootPosition = rootPosition + offset;
+        }
+
+        /// <summary>
+        /// The crawl loop's clock (seconds into the loop captured at full crawl speed) after moving <paramref name="distance"/>
+        /// and turning <paramref name="turnDegrees"/>: a full-speed second per <paramref name="crawlSpeed"/> metres, and turning
+        /// counts as crawling the arc at <paramref name="turnRadius"/>.
+        /// </summary>
+        public static float AdvanceCrawlClock(float time, float distance, float turnDegrees, float crawlSpeed, float turnRadius, float cycle)
+        {
+            float travelled = Mathf.Abs(distance) + (Mathf.Abs(turnDegrees) * Mathf.Deg2Rad * turnRadius);
+            return Mathf.Repeat(time + (travelled / Mathf.Max(0.01f, crawlSpeed)), Mathf.Max(0.001f, cycle));
+        }
+
+        /// <summary>How much of the crawl a lying body shows at <paramref name="speed"/> m/s turning <paramref name="yawRate"/> °/s.</summary>
+        public static float CrawlWeightFor(float speed, float yawRate, float crawlSpeed, float turnRadius)
+        {
+            return Mathf.Clamp01((speed + (Mathf.Abs(yawRate) * Mathf.Deg2Rad * turnRadius)) / Mathf.Max(0.01f, crawlSpeed));
+        }
+
+        /// <summary>True for the first presentation seen, which it takes.</summary>
+        internal bool TrySeeFirst(ProceduralPresentation presentation)
+        {
+            if (_sawPresentation)
+            {
+                return false;
+            }
+
+            _sawPresentation = true;
+            _presentation = presentation;
+            return true;
+        }
+
+        /// <summary>True when the presentation differs from the last seen, which it takes.</summary>
+        internal bool TrySeeChange(ProceduralPresentation presentation)
+        {
+            if (presentation == _presentation)
+            {
+                return false;
+            }
+
+            _presentation = presentation;
+            return true;
+        }
+
+        /// <summary>Back on its feet with nothing seen (a restart).</summary>
+        internal void Reset()
+        {
+            StandStraightUp();
+            _sawPresentation = false;
+        }
+
+        internal void StandStraightUp()
+        {
+            Phase = ProceduralFloorPhase.None;
+            Weight = 0f;
+            OneShot = null;
+            Follow = 0f;
+        }
+
+        /// <summary>A ragdoll takes the body: whatever the floor was doing stops.</summary>
+        internal void GoRagdolled()
+        {
+            Phase = ProceduralFloorPhase.Ragdolled;
+            FromRagdoll = false;
+            Weight = 1f;
+            OneShot = null;
+            ControlBack = false;
+            _fading = false;
+            Follow = 0f;
+        }
+
+        /// <summary>Starts <paramref name="fall"/>, fading in from the pose the body last showed when it <paramref name="hasPose"/>.</summary>
+        internal void StartFall(PreparedAction fall, bool hasPose)
+        {
+            OneShot = fall;
+            Phase = ProceduralFloorPhase.Falling;
+            Weight = 1f;
+            Clock = 0f;
+            SnapshotWeight = hasPose ? 1f : 0f;
+            ControlBack = false;
+            _fading = false;
+            // The controller's cross-fade does not advance the fall on the frame it starts (measured on the twin).
+            _startedThisFrame = true;
+        }
+
+        /// <summary>True once on the first frame after a fall started.</summary>
+        internal bool TakeStartedThisFrame()
+        {
+            bool started = _startedThisFrame;
+            _startedThisFrame = false;
+            return started;
+        }
+
+        /// <summary>Moves the fall on; returns the clock before.</summary>
+        internal float AdvanceFall(float dt)
+        {
+            HumanoidAction source = OneShot.Source;
+            float before = Clock;
+            Clock = Mathf.Min(Clock + dt, source.Length);
+            SnapshotWeight = Mathf.MoveTowards(SnapshotWeight, 0f, dt / Mathf.Max(0.001f, source.BlendInSeconds));
+            return before;
+        }
+
+        /// <summary>How much of the crawl the lying state starts with after the blend into it.</summary>
+        internal void AimCrawl(float crawl) => _targetCrawl = crawl;
+
+        /// <summary>The coming blend goes into the lying pose for this facing.</summary>
+        internal void TargetLying(bool faceUp)
+        {
+            FaceUp = faceUp;
+            OneShot = null;
+        }
+
+        /// <summary>The coming blend goes into <paramref name="getUp"/>'s first frame.</summary>
+        internal void TargetGetUp(PreparedAction getUp) => OneShot = getUp;
+
+        /// <summary>Starts a bone blend as <paramref name="phase"/>.</summary>
+        internal void StartBlend(ProceduralFloorPhase phase)
+        {
+            Phase = phase;
+            Weight = 1f;
+            Blend = 0f;
+            ControlBack = false;
+            _fading = false;
+        }
+
+        internal void ForgetRagdoll() => FromRagdoll = false;
+
+        /// <summary>The blend just started leaves a ragdoll's pose.</summary>
+        internal void MarkFromRagdoll()
+        {
+            FromRagdoll = Phase == ProceduralFloorPhase.BlendingDown || Phase == ProceduralFloorPhase.BlendingUp;
+        }
+
+        /// <summary>Moves the bone blend on; at its end the body lies, or its get-up starts.</summary>
+        internal void TickBlend(float dt)
+        {
+            Blend = Mathf.Min(1f, Blend + (dt / GetUpAnimation.BlendInSeconds));
+            if (Blend < 1f)
+            {
+                return;
+            }
+
+            FromRagdoll = false;
+
+            if (Phase == ProceduralFloorPhase.BlendingUp)
+            {
+                // The get-up starts on the frame the blend ends, at its first frame (the Animator's Play does not advance it then).
+                Phase = ProceduralFloorPhase.GettingUp;
+                Clock = 0f;
+                _fading = false;
+                return;
+            }
+
+            LieDown(FaceUp, false);
+        }
+
+        /// <summary>Into the lying loop for the facing; <paramref name="snap"/> starts it fresh (no blend before it).</summary>
+        internal void LieDown(bool faceUp, bool snap)
+        {
+            Phase = ProceduralFloorPhase.Lying;
+            FaceUp = faceUp;
+            Weight = 1f;
+            OneShot = null;
+            ControlBack = false;
+            _fading = false;
+            StillTime = 0f;
+            CrawlTime = 0f;
+            FaceUpTime = 0f;
+            // The lying state starts from the frame the blend went to: still, or (after a roll) crawling as the body moved.
+            CrawlWeight = snap ? 0f : _targetCrawl;
+        }
+
+        internal void LieFaceUp(float dt) => FaceUpTime += dt;
+
+        /// <summary>Face down: eases toward <paramref name="targetCrawl"/> of the crawl.</summary>
+        internal void LieFaceDown(float targetCrawl, float crawlBlendSeconds, float dt)
+        {
+            CrawlWeight = Mathf.MoveTowards(CrawlWeight, targetCrawl, dt / Mathf.Max(0.001f, crawlBlendSeconds));
+            StillTime += dt;
+        }
+
+        /// <summary>Moves the crawl loop's clock by the ground covered (<see cref="AdvanceCrawlClock"/>).</summary>
+        internal void Crawl(float distance, float turnDegrees, float crawlSpeed, float turnRadius, float cycle)
+        {
+            CrawlTime = AdvanceCrawlClock(CrawlTime, distance, turnDegrees, crawlSpeed, turnRadius, cycle);
+        }
+
+        /// <summary>Moves the get-up on; true on the frame the feet go back to the gait, where it leaves them.</summary>
+        internal bool TickGetUp(float dt)
+        {
+            HumanoidAction source = OneShot.Source;
+            Clock = Mathf.Min(Clock + dt, source.Length);
+            if (_fading && !ControlBack)
+            {
+                // The game sees the get-up pass 80% a frame after the Animator does, and hands control back then.
+                ControlBack = true;
+            }
+
+            bool handBack = false;
+            if (!_fading && Clock >= source.BlendOutStart)
+            {
+                // The controller's exit transition starts: the feet go to the gait where the get-up leaves them, and the stance
+                // takes over across the rest.
+                _fading = true;
+                handBack = true;
+            }
+
+            if (_fading)
+            {
+                Weight = Mathf.MoveTowards(Weight, 0f, dt / Mathf.Max(0.001f, source.BlendOutSeconds));
+                if (Weight <= 0f || Clock >= source.Length)
+                {
+                    StandStraightUp();
+                }
+            }
+
+            return handBack;
+        }
+
+        /// <summary>
+        /// Into lying the floor's tilt comes in with the blend, out of it it goes with the blend (the held pose starts
+        /// untilted). A ragdoll already lies on the floor as it is, so a get-up from one has no tilt to take off.
+        /// </summary>
+        internal void UpdateFollow()
+        {
+            bool following = Phase == ProceduralFloorPhase.Lying || Phase == ProceduralFloorPhase.Rolling;
+            Follow = following ? 1f
+                : Phase == ProceduralFloorPhase.BlendingDown ? Blend
+                : Phase == ProceduralFloorPhase.BlendingUp && !FromRagdoll ? 1f - Blend
+                : 0f;
+        }
+    }
+}

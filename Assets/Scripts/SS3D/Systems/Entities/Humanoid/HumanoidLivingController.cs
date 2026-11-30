@@ -288,8 +288,9 @@ namespace SS3D.Systems.Entities.Humanoid
             }
             else
             {
-                MovePlayer();
+                // The target first, as with input, so a released key slows the body this frame, not the next.
                 MoveMovementTarget(Vector2.zero, TurnsWithHeading);
+                MovePlayer();
                 if (IsCombatMode())
                 {
                     RotatePlayerToCombatAim();
@@ -408,8 +409,9 @@ namespace SS3D.Systems.Entities.Humanoid
             }
             else
             {
-                MovePlayer();
+                // The target first, as with input, so a released key slows the body this frame, not the next.
                 MoveMovementTarget(Vector2.zero, TurnsWithHeading);
+                MovePlayer();
                 if (IsCombatMode())
                 {
                     RotatePlayerToCombatAim();

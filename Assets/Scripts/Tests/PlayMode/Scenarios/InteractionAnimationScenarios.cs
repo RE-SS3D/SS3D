@@ -11,6 +11,8 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
@@ -91,11 +93,16 @@ namespace SS3D.Tests
         {
             PlaceBody();
             HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            // The procedural body is on by default, so the Animator case takes it off.
+            state.ServerSetProceduralBody(procedural);
             if (procedural)
             {
-                state.ServerSetProceduralBody(true);
                 yield return WaitFor(() => Body.TryGetComponent(out ProceduralGameBody body) && body.Procedural != null && body.Procedural.CoverWeight >= 0.999f,
                     "the procedural body draws the standing body", 3f);
+            }
+            else
+            {
+                yield return WaitFor(() => Body.GetComponent<ProceduralGameBody>() == null, "the procedural body comes off", 3f);
             }
 
             Hand hand = Body.GetComponent<Hands>().SelectedHand;
@@ -124,10 +131,53 @@ namespace SS3D.Tests
             Assert.Less(mostOpen, held * 0.5f, "The fingers open as the hand lets go");
             Assert.Greater(after, held * 0.6f, "Then they go back to the animation's pose");
             wrench.Delete();
-            if (procedural)
+        }
+
+        // Procedural animation review A1: the drop hotkey let a knocked-down player drop and toss what they held.
+        [UnityTest]
+        public IEnumerator DropHotkey_KeepsTheItem_WhileKnockedDown()
+        {
+            PlaceBody();
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            Item wrench = SubSystems.Get<ItemSubSystem>().SpawnItem(Wrench, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(hand.Container.AddItem(wrench), "The wrench goes in the active hand");
+            yield return Hold(0.5f);
+
+            Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
+            ragdoll.ServerKnockdown(1f);
+            yield return WaitFor(() => ragdoll.IsKnockedDown, "the body is knocked down", 1f);
+            yield return PressDropKey();
+            Assert.AreSame(wrench, hand.ItemInHand, "The hotkey leaves a knocked-down body's item in its hand");
+            hand.CmdDropHeldItem();
+            yield return Hold(0.2f);
+            Assert.AreSame(wrench, hand.ItemInHand, "The server refuses the drop as well");
+
+            yield return WaitFor(() => ragdoll.Presentation == BodyPresentationState.Locomotion && !ragdoll.IsGettingUp, "the body gets up", 8f);
+            yield return PressDropKey();
+            yield return WaitFor(() => hand.ItemInHand != wrench, "standing, the same key drops it", 0.5f);
+            wrench.Delete();
+        }
+
+        /// <summary>Presses and releases the drop hotkey as a player would, with the editor unfocused.</summary>
+        private IEnumerator PressDropKey()
+        {
+            InputSettings.BackgroundBehavior background = InputSystem.settings.backgroundBehavior;
+            InputSettings.EditorInputBehaviorInPlayMode editor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            try
             {
-                state.ServerSetProceduralBody(false);
-                yield return WaitFor(() => Body.GetComponent<ProceduralGameBody>() == null, "the procedural body detaches", 3f);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q));
+                yield return Hold(0.1f);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return Hold(0.2f);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.backgroundBehavior = background;
+                InputSystem.settings.editorInputBehaviorInPlayMode = editor;
             }
         }
 
@@ -273,6 +323,314 @@ namespace SS3D.Tests
             yield return WaitFor(() => !InState(animator, 0, kneel.StateName), "the body stands", 1f);
             Assert.IsTrue(charge.Armed, "The cancelled defuse leaves the charge armed");
             charge.GetComponent<Item>().Delete();
+        }
+
+        // Owner request, 2026-11-30: taking an item out of storage reaches for it on the body and grows it into the hand.
+        [UnityTest]
+        public IEnumerator PocketTake_LandsWhenTheHandReachesThePocket_AndGrowsIn([Values] bool procedural,
+            [Values(0.88f, 1.12f)] float height)
+        {
+            PlaceBody();
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            state.ServerSetProceduralBody(procedural);
+            yield return WaitFor(() => (Body.GetComponent<ProceduralGameBody>() != null) == procedural, "the body to be drawn that way");
+            Transform armature = Body.GetComponent<HumanoidRigReferences>().ArmatureRoot;
+            Vector3 bodyScale = armature.localScale;
+            armature.localScale = Vector3.one * height;
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            AttachedContainer pocket = Pocket();
+            Item cutters = SubSystems.Get<ItemSubSystem>().SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(pocket.AddItem(cutters), "The wirecutters go in a pocket");
+            yield return Hold(0.5f);
+            HumanoidReachIk reach = Body.GetComponent<HumanoidReachIk>();
+            float contact = BodyStorageSpots.Of(StorageSpot.Pocket).ContactSeconds;
+
+            inventory.ClientInteractWithContainerSlot(pocket, pocket.PositionOf(cutters));
+            float clickedAt = Time.time;
+            Assert.IsTrue(inventory.Pending.IsPending(cutters), "The HUD knows the move is on its way");
+            yield return WaitFor(() => reach.IsReaching, "the hand reaches for the pocket", 0.2f);
+            Assert.AreEqual(StorageSpot.Pocket, reach.Spot);
+            Assert.AreNotSame(cutters, hand.ItemInHand, "It stays in the pocket until the hand gets there");
+
+            yield return WaitFor(() => hand.ItemInHand == cutters, "the wirecutters come out", contact + 0.4f);
+            Assert.That(Time.time - clickedAt, Is.InRange(contact - 0.05f, contact + 0.2f), "At the reach's contact");
+            Transform pivot = cutters.transform.parent;
+            Assert.Less(pivot.localScale.x, 0.95f, "It comes out small");
+            yield return new WaitForEndOfFrame();
+            Transform handBone = Body.GetComponent<Animator>().GetBoneTransform(hand.Side == HandSide.Left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+            Assert.Less(Vector3.Distance(handBone.position, reach.Target), 0.2f, "The hand is at the pocket as it comes out");
+            yield return Hold(0.3f);
+            Assert.That(pivot.localScale.x, Is.EqualTo(1f).Within(1e-3f), "And grows to full size");
+            Assert.IsFalse(inventory.Pending.IsPending(cutters), "The move has landed");
+            armature.localScale = bodyScale;
+            state.ServerSetProceduralBody(true);
+            cutters.Delete();
+        }
+
+        // Each spot is somewhere the arm can get to, on either body: the hand is on it as the item moves.
+        [UnityTest]
+        public IEnumerator EveryStorageSpot_IsWithinTheHandsReach([Values] bool procedural)
+        {
+            PlaceBody();
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            state.ServerSetProceduralBody(procedural);
+            yield return WaitFor(() => (Body.GetComponent<ProceduralGameBody>() != null) == procedural, "the body to be drawn that way");
+            yield return Hold(0.5f);
+            HumanoidReachIk reach = Body.GetComponent<HumanoidReachIk>();
+            Animator animator = Body.GetComponent<Animator>();
+            foreach (StorageSpot spot in new[] { StorageSpot.Pocket, StorageSpot.Belt, StorageSpot.Back, StorageSpot.Chest, StorageSpot.SuitStorage, StorageSpot.OtherHand })
+            {
+                // A long reach, so frames fall inside its contact however slow the editor runs.
+                Assert.IsTrue(reach.ReachForStorage(spot, true, 0.6f), $"The {spot} reach plays");
+                float nearest = float.PositiveInfinity;
+                while (reach.IsReaching)
+                {
+                    yield return new WaitForEndOfFrame();
+                    if (reach.Weight > 0.97f)
+                    {
+                        nearest = Mathf.Min(nearest, Vector3.Distance(animator.GetBoneTransform(HumanBodyBones.RightHand).position, reach.Target));
+                    }
+                }
+
+                // Reaching across to the other hand stops short: the arm only comes so far round the body.
+                Assert.Less(nearest, spot == StorageSpot.OtherHand ? 0.12f : 0.05f, $"The hand gets to the {spot} spot");
+                yield return Hold(0.3f);
+            }
+
+            state.ServerSetProceduralBody(true);
+        }
+
+        // Quick clicks: the next reach carries on from where the arm is instead of dropping it to rest first.
+        [UnityTest]
+        public IEnumerator AReachTakingOver_CarriesOnFromWhereTheArmIs()
+        {
+            PlaceBody();
+            yield return Hold(0.5f);
+            HumanoidReachIk reach = Body.GetComponent<HumanoidReachIk>();
+            Assert.IsTrue(reach.ReachForStorage(StorageSpot.Back, true, 0.5f));
+            yield return WaitFor(() => reach.PosedWeight > 0.9f, "the hand gets to the bag", 1f);
+
+            Assert.IsTrue(reach.ReachForStorage(StorageSpot.Chest, true, 0.5f));
+            yield return null;
+            yield return new WaitForEndOfFrame();
+
+            Assert.Greater(reach.PosedWeight, 0.5f, "The arm stays up on its way to the next spot");
+        }
+
+        [UnityTest]
+        public IEnumerator PocketStore_ShrinksTheItemAway_AtTheContact()
+        {
+            PlaceBody();
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            AttachedContainer pocket = Pocket();
+            Item cutters = SubSystems.Get<ItemSubSystem>().SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);
+            Vector3 size = cutters.transform.lossyScale;
+            Assert.IsTrue(hand.Container.AddItem(cutters), "The wirecutters go in the hand");
+            yield return Hold(0.5f);
+            Transform pivot = cutters.transform.parent;
+
+            Assert.IsTrue(pocket.TryFindPositionFor(cutters, out Vector2Int position));
+            inventory.ClientTransferItem(cutters, position, pocket);
+            HumanoidHandRelease release = Body.GetComponent<HumanoidHandRelease>();
+            float smallest = 1f;
+            float start = Time.time;
+            while (hand.ItemInHand == cutters)
+            {
+                Assert.IsFalse(release.IsTossing(hand.Side), "Putting away swings no arm");
+                smallest = Mathf.Min(smallest, pivot != null ? pivot.localScale.x : smallest);
+                Assert.Less(Time.time - start, 0.8f, "It goes into the pocket");
+                yield return null;
+            }
+
+            Assert.Less(smallest, 0.5f, "It shrinks away before it goes");
+            yield return null;
+            Assert.IsFalse(release.IsTossing(hand.Side), "Nor does letting go of it into the pocket");
+            yield return Hold(0.3f);
+            Assert.AreEqual(pocket, cutters.Container);
+            pocket.RemoveItem(cutters);
+            yield return Hold(0.2f);
+            Assert.That(Vector3.Distance(cutters.transform.lossyScale, size), Is.LessThan(1e-3f), "Its own size is unchanged");
+            cutters.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator KnockdownBeforeContact_LeavesTheItemInThePocket()
+        {
+            PlaceBody();
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            AttachedContainer pocket = Pocket();
+            Item cutters = SubSystems.Get<ItemSubSystem>().SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(pocket.AddItem(cutters), "The wirecutters go in a pocket");
+            yield return Hold(0.5f);
+
+            inventory.ClientInteractWithContainerSlot(pocket, pocket.PositionOf(cutters));
+            yield return Hold(0.05f);
+            Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
+            ragdoll.ServerKnockdown(1f);
+            yield return Hold(BodyStorageSpots.Of(StorageSpot.Pocket).ContactSeconds + 0.3f);
+
+            Assert.AreEqual(pocket, cutters.Container, "An interrupted take leaves it in the pocket");
+            Assert.AreNotSame(cutters, hand.ItemInHand);
+            yield return WaitFor(() => ragdoll.Presentation == BodyPresentationState.Locomotion && !ragdoll.IsGettingUp, "the body gets up", 8f);
+        }
+
+        // Shuffling stays quick: a second move lands the first at once and builds on it.
+        [UnityTest]
+        public IEnumerator QuickClicks_LandTheFirstMove_AndStartTheSecond()
+        {
+            PlaceBody();
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            AttachedContainer pocket = Pocket();
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            Item held = items.SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);
+            Item stored = items.SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(hand.Container.AddItem(held));
+            Assert.IsTrue(pocket.AddItem(stored));
+            yield return Hold(0.5f);
+            Vector2Int from = pocket.PositionOf(stored);
+            Assert.IsTrue(pocket.TryFindPositionFor(held, out Vector2Int free));
+
+            inventory.ClientTransferItem(held, free, pocket);
+            inventory.ClientInteractWithContainerSlot(pocket, from);
+
+            yield return WaitFor(() => hand.ItemInHand == stored && held.Container == pocket, "both moves land", 1f);
+        }
+
+        // A take undone before the hand got there leaves the hand free for the next take.
+        [UnityTest]
+        public IEnumerator PuttingBackBeforeItArrives_FreesTheHandForTheNextTake()
+        {
+            PlaceBody();
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            AttachedContainer pocket = Pocket();
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            Item first = items.SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);
+            Item second = items.SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(pocket.AddItem(first));
+            Assert.IsTrue(pocket.AddItem(second));
+            yield return Hold(0.5f);
+
+            Vector2Int slot = pocket.PositionOf(first);
+            inventory.ClientInteractWithContainerSlot(pocket, slot);
+            // Clicked again before the hand has it: back into the slot it is still leaving.
+            inventory.ClientInteractWithContainerSlot(pocket, slot);
+            Assert.IsNull(inventory.HeldAfterPending(hand), "The hand ends up empty");
+            inventory.ClientInteractWithContainerSlot(pocket, pocket.PositionOf(second));
+
+            yield return WaitFor(() => hand.ItemInHand == second && first.Container == pocket, "all three moves land", 1.5f);
+            first.Delete();
+            second.Delete();
+        }
+
+        // A cancelled put-away leaves the item its own size in the hand, at once.
+        [UnityTest]
+        public IEnumerator SwappingHandsMidStore_GivesTheItemBack()
+        {
+            PlaceBody();
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            Hands hands = Body.GetComponent<Hands>();
+            Hand hand = hands.SelectedHand;
+            AttachedContainer pocket = Pocket();
+            Item cutters = SubSystems.Get<ItemSubSystem>().SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(hand.Container.AddItem(cutters));
+            yield return Hold(0.5f);
+            Transform pivot = cutters.transform.parent;
+            Assert.IsTrue(pocket.TryFindPositionFor(cutters, out Vector2Int position));
+
+            inventory.ClientTransferItem(cutters, position, pocket);
+            foreach (Hand other in hands.PlayerHands)
+            {
+                if (other != hand)
+                {
+                    inventory.ActivateHand(other.Container);
+                }
+            }
+            // The server calls it off at contact, before the owner's own wait runs out (contact + 0.5 s) and long before the
+            // item would give up and grow back by itself.
+            float contact = BodyStorageSpots.Of(StorageSpot.Pocket).ContactSeconds;
+            yield return WaitFor(() => hands.SelectedHand != hand && !inventory.Pending.IsPending(cutters), "the move is called off", contact + 0.4f);
+            yield return null;
+
+            Assert.AreSame(cutters, hand.ItemInHand, "It stays in the hand");
+            Assert.That(pivot.localScale.x, Is.EqualTo(1f).Within(1e-3f), "At its own size");
+            inventory.ActivateHand(hand.Container);
+            cutters.Delete();
+        }
+
+        // Nothing is predicted that the server would refuse.
+        [UnityTest]
+        public IEnumerator ClickingAPocket_WhileKnockedDown_ShowsNothing()
+        {
+            PlaceBody();
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            AttachedContainer pocket = Pocket();
+            Item cutters = SubSystems.Get<ItemSubSystem>().SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(pocket.AddItem(cutters));
+            yield return Hold(0.5f);
+            Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
+            ragdoll.ServerKnockdown(1f);
+            yield return Hold(0.2f);
+
+            inventory.ClientInteractWithContainerSlot(pocket, pocket.PositionOf(cutters));
+
+            Assert.IsFalse(inventory.Pending.IsPending(cutters), "No move waits");
+            Assert.IsFalse(Body.GetComponent<HumanoidReachIk>().IsReaching, "And no hand reaches");
+            yield return WaitFor(() => ragdoll.Presentation == BodyPresentationState.Locomotion && !ragdoll.IsGettingUp, "the body gets up", 8f);
+            cutters.Delete();
+        }
+
+        // As PickupAndDrop_KeepTheItemsSize_ForAShortHolder, through storage: no tween ever bakes into the item's scale.
+        [UnityTest]
+        public IEnumerator PocketRoundTrips_KeepTheItemsSize_ForAShortHolder()
+        {
+            PlaceBody();
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            AttachedContainer pocket = Pocket();
+            Transform armature = Body.GetComponent<HumanoidRigReferences>().ArmatureRoot;
+            Vector3 bodyScale = armature.localScale;
+            Item cutters = SubSystems.Get<ItemSubSystem>().SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);
+            Vector3 ownScale = cutters.transform.lossyScale;
+            Assert.IsTrue(pocket.AddItem(cutters));
+            try
+            {
+                armature.localScale = Vector3.one * 0.88f;
+                yield return Hold(0.5f);
+                for (int i = 0; i < 3; i++)
+                {
+                    inventory.ClientInteractWithContainerSlot(pocket, pocket.PositionOf(cutters));
+                    yield return WaitFor(() => hand.ItemInHand == cutters, "out of the pocket", 0.8f);
+                    // Half way through growing in, straight back.
+                    yield return Hold(0.05f);
+                    Assert.IsTrue(pocket.TryFindPositionFor(cutters, out Vector2Int position));
+                    inventory.ClientTransferItem(cutters, position, pocket);
+                    yield return WaitFor(() => cutters.Container == pocket, "back in the pocket", 0.8f);
+                    yield return Hold(0.3f);
+                }
+
+                hand.Container.AddItem(cutters);
+                yield return Hold(0.2f);
+                hand.Container.RemoveItem(cutters);
+                yield return Hold(0.2f);
+                Assert.That(Vector3.Distance(cutters.transform.lossyScale, ownScale), Is.LessThan(1e-3f),
+                    $"The wirecutters keep their own size ({ownScale}), not {cutters.transform.lossyScale}");
+            }
+            finally
+            {
+                armature.localScale = bodyScale;
+                cutters.Delete();
+            }
+        }
+
+        private AttachedContainer Pocket()
+        {
+            Assert.IsTrue(Body.GetComponent<HumanInventory>().TryGetTypeContainer(ContainerType.Pocket, 0, out AttachedContainer pocket), "The body has a pocket");
+            return pocket;
         }
 
         private InteractionController Interactions => Body.GetComponent<InteractionController>();

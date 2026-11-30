@@ -322,7 +322,7 @@ namespace EditorTests
                 Vector3 position = new(1.2f, 1.7f, 3.4f);
                 Quaternion rotation = Quaternion.Euler(-35f, 15f, 60f);
 
-                HandGrip local = ProceduralAnimationViewer.PoseIn(frame.transform, position, rotation);
+                HandGrip local = ViewerItemPositioning.PoseIn(frame.transform, position, rotation);
 
                 Assert.That(Vector3.Distance(frame.transform.position + (frame.transform.rotation * local.Position), position), Is.LessThan(0.0001f));
                 Assert.That(Quaternion.Angle(frame.transform.rotation * local.RotationQuaternion, rotation), Is.LessThan(0.05f));

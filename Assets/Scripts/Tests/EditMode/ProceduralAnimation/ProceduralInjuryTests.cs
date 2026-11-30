@@ -17,10 +17,10 @@ namespace EditorTests
         {
             ProceduralBodySettings body = new();
 
-            Assert.That(ProceduralHumanoidAnimator.LimpAmount(LimpSide.None, 1f, body), Is.EqualTo(0f), "No limp side, no limp.");
-            Assert.That(ProceduralHumanoidAnimator.LimpAmount(LimpSide.Right, 0.3f, body), Is.EqualTo(0f).Within(1e-5f), "The game's limp line.");
-            Assert.That(ProceduralHumanoidAnimator.LimpAmount(LimpSide.Left, 0.65f, body), Is.EqualTo(0.5f).Within(1e-5f));
-            Assert.That(ProceduralHumanoidAnimator.LimpAmount(LimpSide.Right, 1f, body), Is.EqualTo(1f).Within(1e-5f), "A disabled leg.");
+            Assert.That(LimpModel.LimpAmount(LimpSide.None, 1f, body), Is.EqualTo(0f), "No limp side, no limp.");
+            Assert.That(LimpModel.LimpAmount(LimpSide.Right, 0.3f, body), Is.EqualTo(0f).Within(1e-5f), "The game's limp line.");
+            Assert.That(LimpModel.LimpAmount(LimpSide.Left, 0.65f, body), Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(LimpModel.LimpAmount(LimpSide.Right, 1f, body), Is.EqualTo(1f).Within(1e-5f), "A disabled leg.");
         }
 
         [TestCase(0f, 0f, 0f)]
@@ -32,7 +32,7 @@ namespace EditorTests
         public void HurtingOverlay_WeighsAsTheGamesAdditiveLayer(float injuredLeg, float injuredArm, float expected)
         {
             // AnimationOrchestrator.ApplyInjuries: a quarter of the arm past a worse leg of 0.65, else 0.15–0.55 by the arm.
-            Assert.That(ProceduralHumanoidAnimator.HurtingOverlayTarget(injuredLeg, injuredArm), Is.EqualTo(expected).Within(1e-4f));
+            Assert.That(HurtingOverlay.TargetWeight(injuredLeg, injuredArm), Is.EqualTo(expected).Within(1e-4f));
         }
 
         [Test]
@@ -41,7 +41,7 @@ namespace EditorTests
             HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionsPath);
             Assert.IsNotNull(library);
 
-            Assert.IsTrue(library.TryGet(ProceduralHumanoidAnimator.WaveActionName, out HumanoidAction wave),
+            Assert.IsTrue(library.TryGet(LimpModel.WaveActionName, out HumanoidAction wave),
                 "No injured wave captured (viewer: Capture the Injured stance, wave and hurting overlay from the twin).");
             Assert.AreEqual(ActionBodyPart.WholeBody, wave.Part);
             // The controller's wave: in over 0.05 s, out from 85% over 0.1 s.
@@ -49,7 +49,7 @@ namespace EditorTests
             Assert.That(wave.BlendOutStart, Is.EqualTo(0.85f * wave.Length).Within(1e-3f));
             Assert.That(wave.BlendOutSeconds, Is.EqualTo(0.1f).Within(1e-4f));
 
-            Assert.IsTrue(library.TryGet(ProceduralHumanoidAnimator.HurtingOverlayName, out HumanoidAction overlay), "No hurting overlay captured.");
+            Assert.IsTrue(library.TryGet(HurtingOverlay.ActionName, out HumanoidAction overlay), "No hurting overlay captured.");
             Assert.AreEqual(ActionBodyPart.Loop, overlay.Part);
             Assert.That(overlay.Keys.Count, Is.GreaterThan(3));
             foreach (string bone in overlay.BoneNames)

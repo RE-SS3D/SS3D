@@ -247,6 +247,7 @@ namespace SS3D.UI.MainHud
             RefreshIntent();
             RefreshZoneReticle();
             RefreshStackCounts();
+            PendingMoveHighlight.Refresh(_view, _inventory, _hands);
             _view.SetInternals(_evaGear != null && _evaGear.InternalsAvailable, _evaGear != null && _evaGear.InternalsOn);
             _view.SetMagboots(_evaGear != null && _evaGear.MagbootsAvailable, _evaGear != null && _evaGear.MagbootsOn);
             _view.SetGearLocked(_evaGear != null && !_evaGear.CanSwitch);
@@ -563,7 +564,7 @@ namespace SS3D.UI.MainHud
         private void HandlePocketClicked()
         {
             Hand hand = _hands != null ? _hands.SelectedHand : null;
-            Item held = hand != null ? hand.ItemInHand : null;
+            Item held = _inventory.HeldAfterPending(hand);
             foreach (AttachedContainer pocket in PocketContainers())
             {
                 if (held != null)
@@ -577,7 +578,7 @@ namespace SS3D.UI.MainHud
                     continue;
                 }
 
-                Item stored = pocket.Items.FirstOrDefault();
+                Item stored = pocket.Items.FirstOrDefault(item => _inventory.Pending.Destination(item) == null);
                 if (stored != null)
                 {
                     _inventory.ClientInteractWithContainerSlot(pocket, pocket.PositionOf(stored));
@@ -1111,7 +1112,9 @@ namespace SS3D.UI.MainHud
             Item held = hand.ItemInHand;
             if (hand == _hands.SelectedHand)
             {
+                // An item on its way into storage is no longer there to use or open.
                 if (held == null
+                    || _inventory.Pending.Destination(held) != null
                     || !_inventory.TryGetComponent(out InteractionController controller)
                     || controller.TryUseHeldItem()
                     || _view == null)
@@ -1194,8 +1197,7 @@ namespace SS3D.UI.MainHud
         /// </summary>
         private bool TryStoreHeldItemIn(Item wornItem)
         {
-            Hand hand = _hands?.SelectedHand;
-            Item held = hand != null ? hand.ItemInHand : null;
+            Item held = _inventory.HeldAfterPending(_hands?.SelectedHand);
             if (!ItemStorage.TryFindStoreTarget(_inventory, held, wornItem, out AttachedContainer storage, out Vector2Int position))
             {
                 return false;

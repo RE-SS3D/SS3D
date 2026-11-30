@@ -1,0 +1,152 @@
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural
+{
+    /// <summary>
+    /// The geometry of a <see cref="GaitGenerator"/> step: where the root will be when a foot lands, where a landing may go
+    /// so the legs do not cross, and the path a swing takes past the other foot.
+    /// </summary>
+    internal static class FootLanding
+    {
+        /// <summary>How fast a swing changes its mind about passing on its own side, per second.</summary>
+        private const float OwnSideRate = 8f;
+        /// <summary>Furthest round the curve it is on the body is expected to go before a foot lands, degrees.</summary>
+        private const float MaxPredictedTurn = 90f;
+
+        /// <summary>The spot beside the root a moving foot's landing is led from.</summary>
+        public static Vector3 RestSpot(FootState foot, Vector3 rootPosition, float rootYaw, float halfWidth)
+        {
+            return rootPosition + (Quaternion.Euler(0f, rootYaw, 0f) * new Vector3(foot.Side * halfWidth, 0f, 0f));
+        }
+
+        /// <summary>
+        /// How the root will be moving in <paramref name="seconds"/>, and where it will have gone (<paramref name="travel"/>).
+        /// Knowing where the body means to go (the owner's input), its velocity eases toward that over
+        /// <see cref="GaitSettings.IntentResponse"/>, as the movement's inertia turns it; otherwise it carries on round the
+        /// curve it is on. Either way, on a zig-zag or a circle a foot lands where the body will be, not on a straight line
+        /// from where it is now.
+        /// </summary>
+        public static Vector3 PredictTravel(GaitSettings settings, in GaitInput input, float seconds, out Vector3 travel)
+        {
+            Vector3 velocity = new(input.Velocity.x, 0f, input.Velocity.z);
+            if (seconds <= 0f)
+            {
+                travel = Vector3.zero;
+                return velocity;
+            }
+
+            if (input.HasIntent)
+            {
+                Vector3 intended = new(input.IntendedVelocity.x, 0f, input.IntendedVelocity.z);
+                float response = Mathf.Max(0.01f, settings.IntentResponse);
+                float left = Mathf.Exp(-seconds / response);
+                travel = (intended * seconds) + ((velocity - intended) * (response * (1f - left)));
+                return intended + ((velocity - intended) * left);
+            }
+
+            float turn = Mathf.Clamp(input.VelocityTurnRate * seconds, -MaxPredictedTurn, MaxPredictedTurn);
+            if (Mathf.Abs(turn) < 1f)
+            {
+                travel = velocity * seconds;
+                return velocity;
+            }
+
+            // Round an arc: ahead by sin, to the side it turns toward by 1 - cos, at radius speed / turn rate.
+            float radians = turn * Mathf.Deg2Rad;
+            float rate = radians / seconds;
+            Vector3 side = Vector3.Cross(Vector3.up, velocity);
+            travel = (velocity * (Mathf.Sin(radians) / rate)) + (side * ((1f - Mathf.Cos(radians)) / rate));
+            return Quaternion.AngleAxis(turn, Vector3.up) * velocity;
+        }
+
+        /// <summary>
+        /// Keeps the landing on its own side of the other foot, so a side step does not cross the legs. When that would
+        /// pull the step back too far (fast strafing, or a body turned round so the other foot is on this one's side),
+        /// the foot crosses over instead, landing clear in front of or behind the other foot, whichever way it was going.
+        /// </summary>
+        public static Vector3 KeepFeetApart(GaitSettings settings, FootState foot, FootState other, Vector3 point, Vector3 frameOrigin,
+            float frameYaw, float maxPull)
+        {
+            Quaternion frame = Quaternion.Euler(0f, frameYaw, 0f);
+            Quaternion inverse = Quaternion.Inverse(frame);
+            Vector3 local = inverse * (point - frameOrigin);
+            Vector3 otherLocal = inverse * (other.Point - frameOrigin);
+            float shortfall = settings.MinFootGap - (foot.Side * (local.x - otherLocal.x));
+            if (shortfall <= 0f)
+            {
+                return point;
+            }
+
+            if (shortfall <= maxPull)
+            {
+                local.x += foot.Side * shortfall;
+            }
+            else
+            {
+                float clearance = settings.CrossOverClearance;
+                local.z = local.z >= otherLocal.z ? Mathf.Max(local.z, otherLocal.z + clearance) : Mathf.Min(local.z, otherLocal.z - clearance);
+            }
+
+            return frameOrigin + (frame * local);
+        }
+
+        /// <summary>
+        /// A swing that lands on its own side of the other foot also passes it on its own side: while it is beside the other
+        /// foot (fore and aft) it keeps <see cref="GaitSettings.SwingClearance"/> to the side of it, fading in and out with the
+        /// swing so it leaves and lands where it planned. A swing that crosses over is left to its bulge.
+        /// </summary>
+        public static Vector3 KeepSwingClear(GaitSettings settings, FootState foot, FootState other, Vector3 point, Vector3 landing, float t,
+            float rootYaw, float dt)
+        {
+            Quaternion frame = Quaternion.Euler(0f, rootYaw, 0f);
+            Vector3 right = frame * Vector3.right;
+            Vector3 forward = frame * Vector3.forward;
+            // How surely it lands on its own side: 0 for a crossing (or level) landing, 1 from 5 cm out. Eased, or a landing
+            // that changes sides mid-swing jumps the foot across.
+            float ownSide = Mathf.InverseLerp(0f, 0.05f, foot.Side * Vector3.Dot(landing - other.Point, right));
+            foot.SwingOwnSide = foot.SwingOwnSide < 0f ? ownSide : Mathf.MoveTowards(foot.SwingOwnSide, ownSide, OwnSideRate * dt);
+            ownSide = foot.SwingOwnSide;
+            Vector3 fromOther = point - other.Point;
+            float shortfall = settings.SwingClearance - (foot.Side * Vector3.Dot(fromOther, right));
+            if (ownSide <= 0f || shortfall <= 0f)
+            {
+                return point;
+            }
+
+            float beside = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.35f, Mathf.Abs(Vector3.Dot(fromOther, forward))));
+            return point + (right * (foot.Side * shortfall * beside * ownSide * Mathf.Sin(t * Mathf.PI)));
+        }
+
+        /// <summary>
+        /// A swing that passes the other foot (starts on one side of it and lands on the other) bows round it, in front or
+        /// behind, whichever side its path already passes on, by as much as it needs to clear it. World offset at mid-swing.
+        /// </summary>
+        public static Vector3 BulgePast(GaitSettings settings, FootState foot, FootState other, Vector3 target, Vector3 frameOrigin, float frameYaw)
+        {
+            Quaternion frame = Quaternion.Euler(0f, frameYaw, 0f);
+            Quaternion inverse = Quaternion.Inverse(frame);
+            Vector3 start = inverse * (foot.SwingFromPoint - frameOrigin);
+            Vector3 end = inverse * (target - frameOrigin);
+            Vector3 otherLocal = inverse * (other.Point - frameOrigin);
+            float startSide = start.x - otherLocal.x;
+            float endSide = end.x - otherLocal.x;
+            if (startSide * endSide >= 0f)
+            {
+                return Vector3.zero;
+            }
+
+            // Where along the path it passes the other foot, and how far in front of (or behind) it that is.
+            float u = startSide / (startSide - endSide);
+            float along = Mathf.Lerp(start.z, end.z, u) - otherLocal.z;
+            float need = settings.CrossOverClearance - Mathf.Abs(along);
+            if (need <= 0f)
+            {
+                return Vector3.zero;
+            }
+
+            // The bulge peaks at mid-swing; scale it up when the path passes the other foot early or late.
+            float bulge = Mathf.Min(need / Mathf.Max(0.5f, Mathf.Sin(u * Mathf.PI)), 2f * settings.CrossOverClearance);
+            return frame * new Vector3(0f, 0f, along >= 0f ? bulge : -bulge);
+        }
+    }
+}

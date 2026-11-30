@@ -45,6 +45,14 @@ namespace SS3D.Tests
             };
         }
 
+        /// <summary>Takes the procedural body off (it is on by default), so what is measured next is the Animator's.</summary>
+        private IEnumerator TurnOff(HumanoidBodyStateMachine state)
+        {
+            state.ServerSetProceduralBody(false);
+            yield return WaitFor(() => state.GetComponent<ProceduralGameBody>() == null && state.GetComponent<ProceduralHumanoidAnimator>() == null,
+                "the procedural body comes off");
+        }
+
         private IEnumerator TurnOn(HumanoidBodyStateMachine state, System.Action<ProceduralGameBody> found)
         {
             state.ServerSetProceduralBody(true);
@@ -59,6 +67,7 @@ namespace SS3D.Tests
         {
             Animator animator = Body.GetComponent<Animator>();
             HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            yield return TurnOff(state);
             yield return Hold(0.5f);
             yield return new WaitForEndOfFrame();
             Heights byAnimator = Measure(animator);
@@ -70,16 +79,15 @@ namespace SS3D.Tests
             yield return Hold(0.5f);
             yield return new WaitForEndOfFrame();
             Heights byProcedural = Measure(animator);
-            Debug.Log($"[ProceduralBodyScenarios] standing: hips {byAnimator.Hips:F3}/{byProcedural.Hips:F3}, head {byAnimator.Head:F3}/{byProcedural.Head:F3}, "
-                + $"feet {byProcedural.LeftFoot:F3} {byProcedural.RightFoot:F3} (Animator/procedural, m over the root)");
+            Debug.Log($"[ProceduralBodyScenarios] standing, Animator/procedural, m over the root: hips {byAnimator.Hips:F3}/{byProcedural.Hips:F3}, "
+                + $"head {byAnimator.Head:F3}/{byProcedural.Head:F3}, left foot {byAnimator.LeftFoot:F3}/{byProcedural.LeftFoot:F3}, "
+                + $"right foot {byAnimator.RightFoot:F3}/{byProcedural.RightFoot:F3}");
             Assert.That(byProcedural.Hips, Is.EqualTo(byAnimator.Hips).Within(0.1f), "The procedural hips stand at the Animator's height");
             Assert.That(byProcedural.Head, Is.EqualTo(byAnimator.Head).Within(0.1f), "The procedural head stands at the Animator's height");
             Assert.That(byProcedural.LeftFoot, Is.EqualTo(byAnimator.LeftFoot).Within(0.05f), "The left foot stands on the floor");
             Assert.That(byProcedural.RightFoot, Is.EqualTo(byAnimator.RightFoot).Within(0.05f), "The right foot stands on the floor");
 
-            state.ServerSetProceduralBody(false);
-            yield return WaitFor(() => Body.GetComponent<ProceduralGameBody>() == null && Body.GetComponent<ProceduralHumanoidAnimator>() == null,
-                "the procedural body comes off");
+            yield return TurnOff(state);
             Assert.IsTrue(animator.enabled, "The Animator draws the body again");
         }
 
@@ -168,11 +176,12 @@ namespace SS3D.Tests
         }
 
         private const string Taser = "b35a2498ed516c0ad8a703bd70069a85";
+        /// <summary>How far off the game's aim point the muzzle may point at a spot 1.2 m ahead, degrees.</summary>
+        private const float MaxMuzzleError = 8f;
 
         [UnityTest]
-        // Right-handed only: a left-handed taser in the game points 47-56° off the game's aim point with the procedural body (0.4° in
-        // the viewer), cause not found yet (Phase 5 group 2 findings).
-        public IEnumerator ProceduralBody_HoldsAGunInHarm_AndAimsItWhereTheGameAims([Values(HandSide.Right)] HandSide side)
+        public IEnumerator ProceduralBody_HoldsAGunInHarm_AndAimsItWhereTheGameAims([Values(HandSide.Right, HandSide.Left)] HandSide side,
+            [Values(1.3f, 0.15f)] float spotHeight)
         {
             Hands hands = Body.GetComponent<Hands>();
             Hand gunHand = TwoHandedWeaponRules.FindHand(hands, side);
@@ -188,7 +197,7 @@ namespace SS3D.Tests
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
-            Vector3 spot = Body.transform.position + (Body.transform.forward * 1.2f) + (Vector3.up * 1.3f);
+            Vector3 spot = Body.transform.position + (Body.transform.forward * 1.2f) + (Vector3.up * spotHeight);
             bool aiming = true;
             IEnumerator AimMouse()
             {
@@ -205,16 +214,9 @@ namespace SS3D.Tests
             }
 
             Body.StartCoroutine(AimMouse());
-            yield return Hold(0.8f);
-            yield return new WaitForEndOfFrame();
-            HumanoidIkController gameIk = Body.GetComponent<HumanoidIkController>();
-            gameIk.TryGetCombatAimPoint(out Vector3 gameAim);
-            taser.GetComponent<RangedWeaponItemExtension>().GetMuzzleWorldPose(out Vector3 gameMuzzle, out Vector3 gameForward);
-            float gameError = Vector3.Angle(gameForward, gameAim - gameMuzzle);
-            Debug.Log($"[ProceduralBodyScenarios] {side} hand pistol by the Animator: muzzle {gameError:F1}° off, aim point {Body.transform.InverseTransformPoint(gameAim)} in the body's frame");
             ProceduralGameBody body = null;
             yield return TurnOn(state, found => body = found);
-            yield return Hold(0.5f);
+            yield return Hold(1.3f);
             yield return new WaitForEndOfFrame();
 
             Animator animator = Body.GetComponent<Animator>();
@@ -225,7 +227,8 @@ namespace SS3D.Tests
             float gripGap = Vector3.Distance(animator.GetBoneTransform(HumanBodyBones.LeftHand).position, animator.GetBoneTransform(HumanBodyBones.RightHand).position);
             Debug.Log($"[ProceduralBodyScenarios] {side} hand pistol: muzzle {aimError:F1}° off the game's aim point (procedural's own {body.Procedural.AimErrorDegrees:F1}), aim point {Body.transform.InverseTransformPoint(aim)}, hands {gripGap:F3} m apart, covered {body.Covered}");
             Assert.IsTrue(body.Covered, "The procedural body draws the pistol stance");
-            Assert.Less(aimError, gameError + 5f, "The procedural body points the gun at the game's aim point as well as the Animator does");
+            // An absolute bar: the Animator it replaces measured about 11° off here.
+            Assert.Less(aimError, MaxMuzzleError, "The procedural body points the gun at the game's aim point");
             aiming = false;
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = editor;

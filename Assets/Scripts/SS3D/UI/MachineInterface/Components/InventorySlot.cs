@@ -235,6 +235,13 @@ namespace SS3D.UI.MachineInterface.Components
             EnableInClassList("inventory-slot--taking", false);
         }
 
+        /// <summary>The item here is on its way elsewhere (a move waiting for the hand): the well is dimmed.</summary>
+        public bool Pending
+        {
+            get => ClassListContains("inventory-slot--pending");
+            set => EnableInClassList("inventory-slot--pending", value);
+        }
+
         /// <summary>Units in the held stack; shown as "×N" in the well's corner when above 1.</summary>
         public int StackCount
         {

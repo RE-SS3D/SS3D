@@ -33,9 +33,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public Transform Upper { get; }
         public Transform Lower { get; }
         public Transform End { get; }
-        public float UpperLength { get; }
-        public float LowerLength { get; }
+        public float UpperLength { get; private set; }
+        public float LowerLength { get; private set; }
         public float Length => UpperLength + LowerLength;
+
+        /// <summary>The bones grew or shrank by <paramref name="factor"/>: a character's height scales its armature.</summary>
+        public void Rescale(float factor)
+        {
+            UpperLength *= factor;
+            LowerLength *= factor;
+        }
 
         /// <summary>Hinge axis in the upper bone's local frame. A positive turn about it flexes the joint.</summary>
         public Vector3 UpperHingeLocal { get; }

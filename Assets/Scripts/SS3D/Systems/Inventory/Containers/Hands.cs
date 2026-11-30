@@ -251,8 +251,8 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            // Nothing to drop: the server would ignore it, but the put-down would already be playing here.
-            if (!IsOwner || !enabled || SelectedHand == null || SelectedHand.IsEmpty())
+            // The server refuses the same cases; asking here keeps the key quiet.
+            if (!IsOwner || !enabled || SelectedHand == null || !SelectedHand.CanDropHeldItem())
                 return;
 
             // Drop is a Help-mode world verb; Harm is combat-exclusive (melee / future combat chords).
@@ -263,7 +263,13 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            // The hotkey lets go where the hand is: no reach to the floor, the hand opens and goes back to its idle.
+            // The hotkey lets go where the hand is: no reach to the floor, the hand opens and goes back to its idle, at once
+            // here and when the item leaves the hand elsewhere.
+            if (TryGetComponent(out HumanoidHandRelease release))
+            {
+                release.PlayPredicted(SelectedHand.Side);
+            }
+
             SelectedHand.CmdDropHeldItem();
         }
 

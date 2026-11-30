@@ -59,24 +59,24 @@ namespace EditorTests
         public void CrawlClock_RunsASecondPerSecondAtFullSpeed_AndByDistanceBelowIt()
         {
             float cycle = 3.06f;
-            Assert.That(ProceduralHumanoidAnimator.AdvanceCrawlClock(0f, CrawlSpeed * 0.5f, 0f, CrawlSpeed, TurnRadius, cycle), Is.EqualTo(0.5f).Within(1e-5f),
+            Assert.That(FloorTimeline.AdvanceCrawlClock(0f, CrawlSpeed * 0.5f, 0f, CrawlSpeed, TurnRadius, cycle), Is.EqualTo(0.5f).Within(1e-5f),
                 "Half a second at full speed.");
-            Assert.That(ProceduralHumanoidAnimator.AdvanceCrawlClock(0f, CrawlSpeed * 0.25f, 0f, CrawlSpeed, TurnRadius, cycle), Is.EqualTo(0.25f).Within(1e-5f),
+            Assert.That(FloorTimeline.AdvanceCrawlClock(0f, CrawlSpeed * 0.25f, 0f, CrawlSpeed, TurnRadius, cycle), Is.EqualTo(0.25f).Within(1e-5f),
                 "Slower crawling covers less of the cycle for the same time, as far as it travels.");
-            Assert.That(ProceduralHumanoidAnimator.AdvanceCrawlClock(3f, CrawlSpeed * 0.1f, 0f, CrawlSpeed, TurnRadius, cycle), Is.EqualTo(0.04f).Within(1e-4f),
+            Assert.That(FloorTimeline.AdvanceCrawlClock(3f, CrawlSpeed * 0.1f, 0f, CrawlSpeed, TurnRadius, cycle), Is.EqualTo(0.04f).Within(1e-4f),
                 "The clock wraps round the cycle.");
-            float turn = ProceduralHumanoidAnimator.AdvanceCrawlClock(0f, 0f, 90f, CrawlSpeed, TurnRadius, cycle);
+            float turn = FloorTimeline.AdvanceCrawlClock(0f, 0f, 90f, CrawlSpeed, TurnRadius, cycle);
             Assert.That(turn, Is.EqualTo(Mathf.PI * 0.5f * TurnRadius / CrawlSpeed).Within(1e-4f), "Turning in place crawls the arc.");
-            Assert.That(ProceduralHumanoidAnimator.AdvanceCrawlClock(1f, 0f, 0f, CrawlSpeed, TurnRadius, cycle), Is.EqualTo(1f), "Still, the clock waits.");
+            Assert.That(FloorTimeline.AdvanceCrawlClock(1f, 0f, 0f, CrawlSpeed, TurnRadius, cycle), Is.EqualTo(1f), "Still, the clock waits.");
         }
 
         [Test]
         public void CrawlWeight_IsFullAtCrawlSpeed_AndShowsTurning()
         {
-            Assert.That(ProceduralHumanoidAnimator.CrawlWeightFor(0f, 0f, CrawlSpeed, TurnRadius), Is.EqualTo(0f));
-            Assert.That(ProceduralHumanoidAnimator.CrawlWeightFor(CrawlSpeed * 0.5f, 0f, CrawlSpeed, TurnRadius), Is.EqualTo(0.5f).Within(1e-5f));
-            Assert.That(ProceduralHumanoidAnimator.CrawlWeightFor(CrawlSpeed * 2f, 0f, CrawlSpeed, TurnRadius), Is.EqualTo(1f));
-            Assert.That(ProceduralHumanoidAnimator.CrawlWeightFor(0f, 60f, CrawlSpeed, TurnRadius), Is.GreaterThan(0.9f), "Turning 60 degrees a second.");
+            Assert.That(FloorTimeline.CrawlWeightFor(0f, 0f, CrawlSpeed, TurnRadius), Is.EqualTo(0f));
+            Assert.That(FloorTimeline.CrawlWeightFor(CrawlSpeed * 0.5f, 0f, CrawlSpeed, TurnRadius), Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(FloorTimeline.CrawlWeightFor(CrawlSpeed * 2f, 0f, CrawlSpeed, TurnRadius), Is.EqualTo(1f));
+            Assert.That(FloorTimeline.CrawlWeightFor(0f, 60f, CrawlSpeed, TurnRadius), Is.GreaterThan(0.9f), "Turning 60 degrees a second.");
         }
 
         [Test]
@@ -88,7 +88,7 @@ namespace EditorTests
             Vector3 frameHips = new(0f, 0.1f, -0.68f);
             Quaternion frameHipsRotation = Quaternion.FromToRotation(Vector3.up, Vector3.forward);
 
-            ProceduralHumanoidAnimator.AlignRootToFrame(Vector3.zero, Quaternion.identity, hips, Vector3.right, frameHips, frameHipsRotation, true,
+            FloorTimeline.AlignRootToFrame(Vector3.zero, Quaternion.identity, hips, Vector3.right, frameHips, frameHipsRotation, true,
                 out Vector3 root, out Quaternion rotation);
 
             Vector3 landed = root + (rotation * frameHips);
@@ -97,7 +97,7 @@ namespace EditorTests
             Vector3 head = rotation * (frameHipsRotation * Vector3.up);
             Assert.That(Vector3.Angle(head, Vector3.right), Is.LessThan(0.01f), "The frame's head points where the body's does.");
 
-            ProceduralHumanoidAnimator.AlignRootToFrame(Vector3.zero, Quaternion.identity, hips, Vector3.right, frameHips, frameHipsRotation, false,
+            FloorTimeline.AlignRootToFrame(Vector3.zero, Quaternion.identity, hips, Vector3.right, frameHips, frameHipsRotation, false,
                 out _, out Quaternion unturned);
             Assert.That(Quaternion.Angle(unturned, Quaternion.identity), Is.LessThan(0.01f), "A get-up's blend moves the root without turning it.");
         }
@@ -107,13 +107,13 @@ namespace EditorTests
         {
             Vector3 along = Vector3.forward;
             float ramp = Mathf.Tan(8.5f * Mathf.Deg2Rad);
-            ProceduralHumanoidAnimator.FitFloorLine(new Vector3(0f, 0f, 0f), new Vector3(0f, ramp * 0.8f, 0.8f), new Vector3(0f, ramp * 1.4f, 1.4f), along,
+            FloorPoser.FitFloorLine(new Vector3(0f, 0f, 0f), new Vector3(0f, ramp * 0.8f, 0.8f), new Vector3(0f, ramp * 1.4f, 1.4f), along,
                 out float slope, out float atHips);
             Assert.That(slope, Is.EqualTo(ramp).Within(1e-4f));
             Assert.That(atHips, Is.EqualTo(ramp * 0.8f).Within(1e-4f));
 
             // Feet and hips on one step, the neck on the next one up (0.15 m): far gentler than the step edge's own 0.15 m over 0.6 m.
-            ProceduralHumanoidAnimator.FitFloorLine(new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 0.8f), new Vector3(0f, 0.15f, 1.4f), along,
+            FloorPoser.FitFloorLine(new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 0.8f), new Vector3(0f, 0.15f, 1.4f), along,
                 out float stepSlope, out _);
             Assert.That(stepSlope, Is.LessThan(0.15f / 0.6f));
             Assert.That(stepSlope, Is.GreaterThan(0f));
@@ -165,8 +165,8 @@ namespace EditorTests
             Assert.IsNotNull(library);
             foreach (string loop in new[]
                      {
-                         ProceduralHumanoidAnimator.DownedStillActionName, ProceduralHumanoidAnimator.DownedCrawlActionName,
-                         ProceduralHumanoidAnimator.DownedFaceUpActionName,
+                         FloorTimeline.DownedStillActionName, FloorTimeline.DownedCrawlActionName,
+                         FloorTimeline.DownedFaceUpActionName,
                      })
             {
                 Assert.IsTrue(library.TryGet(loop, out HumanoidAction action), $"No {loop}.");
@@ -174,7 +174,7 @@ namespace EditorTests
             }
 
             // The Crawl tree's crawl: Zombie Crawl (5.13 s) at the time scale that makes it 0.375 m/s (1.68).
-            library.TryGet(ProceduralHumanoidAnimator.DownedCrawlActionName, out HumanoidAction crawl);
+            library.TryGet(FloorTimeline.DownedCrawlActionName, out HumanoidAction crawl);
             Assert.That(crawl.Length, Is.EqualTo(3.06f).Within(0.05f));
 
             foreach (GetUpAnimation.Clip clip in GetUpAnimation.All)

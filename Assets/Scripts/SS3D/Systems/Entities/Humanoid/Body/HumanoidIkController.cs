@@ -3,6 +3,7 @@ using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -266,9 +267,14 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void LateUpdate()
         {
-            ApplyRangedAimCorrection();
-            ApplyThrowTwist();
-            ApplyShotKick();
+            // Under a procedural body that covers the whole pose, bone writes here would never show.
+            if (!TryGetComponent(out ProceduralGameBody procedural) || !procedural.HidesAnimatorPose)
+            {
+                ApplyRangedAimCorrection();
+                ApplyThrowTwist();
+                ApplyShotKick();
+            }
+
             UpdateMagazineHandoff();
         }
 

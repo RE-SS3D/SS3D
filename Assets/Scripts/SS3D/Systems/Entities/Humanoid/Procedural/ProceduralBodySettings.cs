@@ -47,15 +47,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float WalkArmHang = -5f;
         public float RunArmHang = -20f;
 
-        [Header("Lean")]
-        [Tooltip("Forward lean per m/s² of acceleration, degrees.")]
-        public float AccelerationLean = 1.2f;
-        public float MaxAccelerationLean = 8f;
-        [Tooltip("Sideways lean into a turn per (m/s × rad/s), degrees.")]
-        public float TurnBank = 3f;
-        public float MaxTurnBank = 10f;
-        public float LeanSmoothing = 0.12f;
-
         [Header("Feet")]
         [Tooltip("Heel-strike toe lift at walk and run, degrees.")]
         public float WalkHeelStrike = 14f;
@@ -70,6 +61,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float HeelBack = 0.05f;
         [Tooltip("Legs straighten to at most this fraction of their length.")]
         public float MaxLegExtension = 0.99f;
+        [Tooltip("A planted leg that would be out of reach this far ahead, seconds, with its heel lifted StretchHeelShare of "
+            + "the way up, steps now.")]
+        public float StepAheadSeconds = 0f;
+        [Range(0f, 1f)]
+        public float StretchHeelShare = 0.85f;
+        [Tooltip("How far a swinging knee turns toward the facing the foot lands with, at the top of the swing.")]
+        [Range(0f, 1f)]
+        public float KneeLead = 0.15f;
 
         [Header("Arms")]
         [Tooltip("Arm swing per metre the feet are apart along the body, degrees.")]
@@ -137,19 +136,32 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             + "body will face TurnLeadSeconds ahead. Not in a combat stance, whose aim holds the upper body.")]
         public float MaxTurnLead = 60f;
         public float TurnLeadSeconds = 0.2f;
-        public float TurnLeadSmoothing = 0.1f;
-        [Tooltip("Shares of the turn lead the spine, the chest, the neck and the head take, each on top of the one below it, so "
-            + "the turn runs up the body from the hips to the head (the owner, 2026-11-30: the chest and spine did not move "
-            + "ahead enough; it all moved in one go).")]
-        public float TurnLeadSpine = 0.2f;
-        public float TurnLeadChest = 0.35f;
-        public float TurnLeadNeck = 0.15f;
-        public float TurnLeadHead = 0.4f;
+        [Tooltip("Share of the turn lead the spine, the chest and the head each turn to, from the root's facing, so the turn "
+            + "runs up the body from the hips to the head (the owner, 2026-11-30: the chest and spine did not move ahead "
+            + "enough; it all moved in one go). The neck sits between the chest and the head.")]
+        public float TurnLeadSpine = 0.25f;
+        public float TurnLeadChest = 0.55f;
+        public float TurnLeadHead = 1f;
+        [Range(0f, 1f)]
+        public float TurnLeadNeckShare = 0.4f;
+        [Tooltip("How long each takes to get there, seconds: the head first, then the chest, then the spine.")]
+        public float SpineTurnSeconds = 0.16f;
+        public float ChestTurnSeconds = 0.11f;
+        public float HeadTurnSeconds = 0.06f;
+        [Tooltip("Fastest each turns in the world, degrees per second.")]
+        public float SpineTurnRate = 330f;
+        public float ChestTurnRate = 380f;
+        public float HeadTurnRate = 430f;
+        [Tooltip("The chest turns no further than this from the hips, degrees.")]
+        public float MaxChestTwist = 36f;
         [Tooltip("The hips turn this share of the way toward where the feet face, so in a turn they trail the body behind the "
             + "planted feet while the chest leads: the turn twists through the torso instead of turning it as one piece.")]
         public float PelvisFollowFeet = 0.5f;
         [Tooltip("Furthest the hips turn after the feet, degrees.")]
         public float MaxPelvisFollowFeet = 25f;
+        [Tooltip("The hips follow the feet's facing through this much smoothing, seconds, so a foot stepping round does not "
+            + "whip them with it.")]
+        public float PelvisFollowSeconds = 0.15f;
         [Tooltip("Natural hip rotation: the knee turns out from the way the pelvis faces at most this far, degrees, and in at "
             + "most HipInternalRotation.")]
         public float HipExternalRotation = 40f;
@@ -187,8 +199,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float AimSmoothing = 14f;
         [Tooltip("Rate the aim fades in and out when combat starts or ends, per second.")]
         public float AimBlendRate = 8f;
-        [Tooltip("Aim points closer than this to the muzzle (or chest) aim straight ahead, metres.")]
-        public float MinAimDistance = 1f;
+        [Tooltip("Aim points nearer than this to the muzzle (or chest) are read from this far back, so the aim stays steady, metres.")]
+        public float MinAimDistance = 0.8f;
         [Tooltip("Share of the head's turn toward the aim point (the game's look-at head weight).")]
         [Range(0f, 1f)]
         public float HeadLookWeight = 0.65f;

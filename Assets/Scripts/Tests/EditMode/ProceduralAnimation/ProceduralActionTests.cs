@@ -229,7 +229,7 @@ namespace EditorTests
         [TestCase(90f, 90f, 1f, 0f)]
         public void ThrowTwist_TurnsByWhatTheFacingLeaves_UpToSeventyDegrees(float bodyYaw, float targetYaw, float blend, float expected)
         {
-            Assert.That(ProceduralHumanoidAnimator.ThrowTwistTarget(bodyYaw, targetYaw, 70f, blend), Is.EqualTo(expected).Within(1e-3f));
+            Assert.That(ThrowTwistLayer.ThrowTwistTarget(bodyYaw, targetYaw, 70f, blend), Is.EqualTo(expected).Within(1e-3f));
         }
 
         [Test]
@@ -409,17 +409,17 @@ namespace EditorTests
         public void Reach_CarriesTheHandAtMostItsLimit_InFromTheStartAndOutAfterContact()
         {
             Vector3 hand = new(0.2f, 1f, 0.4f);
-            Assert.That(Vector3.Distance(ProceduralHumanoidAnimator.ReachCorrection(hand, hand + new Vector3(0f, -0.1f, 0.1f), 0.3f), new Vector3(0f, -0.1f, 0.1f)), Is.LessThan(1e-5f));
-            Vector3 far = ProceduralHumanoidAnimator.ReachCorrection(hand, hand + new Vector3(0f, 0.8f, 0f), 0.3f);
+            Assert.That(Vector3.Distance(ReachSolver.ReachCorrection(hand, hand + new Vector3(0f, -0.1f, 0.1f), 0.3f), new Vector3(0f, -0.1f, 0.1f)), Is.LessThan(1e-5f));
+            Vector3 far = ReachSolver.ReachCorrection(hand, hand + new Vector3(0f, 0.8f, 0f), 0.3f);
             Assert.That(far.magnitude, Is.EqualTo(0.3f).Within(1e-5f), "A target beyond the limit is reached only as far as the limit.");
             Assert.That(far.normalized.y, Is.EqualTo(1f).Within(1e-5f));
 
             const float contact = 0.4f;
             const float recovery = 0.35f;
-            Assert.That(ProceduralHumanoidAnimator.ReachWeight(0f, contact, recovery), Is.EqualTo(0f).Within(1e-5f));
-            Assert.That(ProceduralHumanoidAnimator.ReachWeight(contact * 0.5f, contact, recovery), Is.InRange(0.3f, 0.7f));
-            Assert.That(ProceduralHumanoidAnimator.ReachWeight(contact, contact, recovery), Is.EqualTo(1f).Within(1e-5f), "The hand is on the target at contact.");
-            Assert.That(ProceduralHumanoidAnimator.ReachWeight(contact + recovery, contact, recovery), Is.EqualTo(0f).Within(1e-5f));
+            Assert.That(ReachSolver.ReachWeight(0f, contact, recovery), Is.EqualTo(0f).Within(1e-5f));
+            Assert.That(ReachSolver.ReachWeight(contact * 0.5f, contact, recovery), Is.InRange(0.3f, 0.7f));
+            Assert.That(ReachSolver.ReachWeight(contact, contact, recovery), Is.EqualTo(1f).Within(1e-5f), "The hand is on the target at contact.");
+            Assert.That(ReachSolver.ReachWeight(contact + recovery, contact, recovery), Is.EqualTo(0f).Within(1e-5f));
         }
 
         [Test]
@@ -427,7 +427,7 @@ namespace EditorTests
         {
             ProceduralBodySettings body = new();
             SpringKick kick = default;
-            kick.Kick(ProceduralHumanoidAnimator.KickSpeed(body.ShotKick));
+            kick.Kick(Recoil.KickSpeed(body.ShotKick));
             float peak = 0f;
             float peakTime = 0f;
             float lastOverTenth = 0f;
@@ -462,13 +462,13 @@ namespace EditorTests
             float previous = 0f;
             for (int strength = 0; strength <= 3; strength++)
             {
-                float degrees = ProceduralHumanoidAnimator.FlinchDegrees(strength, body);
+                float degrees = HitReactions.FlinchDegrees(strength, body);
                 Assert.That(degrees, Is.GreaterThan(previous), $"Strength {strength} jolts harder than the one below.");
                 previous = degrees;
             }
 
-            Assert.That(ProceduralHumanoidAnimator.FlinchDegrees(0, body), Is.EqualTo(body.FlinchMinDegrees));
-            Assert.That(ProceduralHumanoidAnimator.FlinchDegrees(3, body), Is.EqualTo(body.FlinchMaxDegrees));
+            Assert.That(HitReactions.FlinchDegrees(0, body), Is.EqualTo(body.FlinchMinDegrees));
+            Assert.That(HitReactions.FlinchDegrees(3, body), Is.EqualTo(body.FlinchMaxDegrees));
             Assert.That(body.StaggerDegrees, Is.GreaterThan(body.FlinchMaxDegrees));
             Assert.That(body.StumbleDistance, Is.LessThanOrEqualTo(0.3f), "Decision 20: a stumble step of at most 30 cm.");
         }
@@ -477,10 +477,10 @@ namespace EditorTests
         public void HitWithoutADirection_PushesTheBodyBackward()
         {
             Vector3 facing = new(1f, 0f, 1f);
-            Vector3 push = ProceduralHumanoidAnimator.PushDirection(false, Vector3.zero, facing);
+            Vector3 push = HitReactions.PushDirection(false, Vector3.zero, facing);
             Assert.That(Vector3.Distance(push, -facing.normalized), Is.LessThan(1e-5f), "The game sends no direction yet: from the front.");
 
-            push = ProceduralHumanoidAnimator.PushDirection(true, new Vector3(0f, -3f, 2f), facing);
+            push = HitReactions.PushDirection(true, new Vector3(0f, -3f, 2f), facing);
             Assert.That(Vector3.Distance(push, Vector3.forward), Is.LessThan(1e-5f), "Along the hit, flat.");
         }
 
@@ -489,8 +489,8 @@ namespace EditorTests
         {
             ProceduralBodySettings body = new();
             SpringKick kick = default;
-            float degrees = ProceduralHumanoidAnimator.FlinchDegrees(3, body);
-            kick.Kick(degrees * ProceduralHumanoidAnimator.KickSpeed(body.FlinchSpring));
+            float degrees = HitReactions.FlinchDegrees(3, body);
+            kick.Kick(degrees * Recoil.KickSpeed(body.FlinchSpring));
             float peak = 0f;
             float last = 0f;
             for (float t = 0f; t < 1.5f; t += 1f / 60f)
@@ -508,7 +508,7 @@ namespace EditorTests
         {
             HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionsPath);
             Assert.IsNotNull(library, $"No action library at {ActionsPath}.");
-            Assert.IsTrue(library.TryGet(ProceduralHumanoidAnimator.ReloadActionName, out HumanoidAction action),
+            Assert.IsTrue(library.TryGet(ActionPlayer.ReloadActionName, out HumanoidAction action),
                 "No reload captured (viewer: Capture the reload from the twin).");
 
             Assert.AreEqual(ActionBodyPart.UpperBody, action.Part);
@@ -519,8 +519,8 @@ namespace EditorTests
             Assert.That(action.BlendOutSeconds, Is.EqualTo(0.15f).Within(1e-4f));
 
             float[] times = action.KeyTimes();
-            Assert.That(action.Marks.Count, Is.EqualTo(ProceduralAnimationViewer.ReloadMarks.Length));
-            foreach ((string name, float seconds) in ProceduralAnimationViewer.ReloadMarks)
+            Assert.That(action.Marks.Count, Is.EqualTo(ViewerGuns.ReloadMarks.Length));
+            foreach ((string name, float seconds) in ViewerGuns.ReloadMarks)
             {
                 Assert.IsTrue(action.TryGetMark(name, out float mark), $"The reload has no '{name}' mark.");
                 Assert.That(mark, Is.EqualTo(seconds).Within(1e-4f), name);
