@@ -24,6 +24,11 @@ namespace SS3D.Systems.Tile.Connections
             EnsureInitialized();
             _adjacencyMap.DeserializeFromByte(connections);
             UpdateMeshAndDirection();
+            // Parents too: a girder's shapes are child connectors under the root that listens.
+            foreach (IAdjacencyViewListener listener in GetComponentsInParent<IAdjacencyViewListener>(true))
+            {
+                listener.OnAdjacencyApplied(connections);
+            }
         }
 
         private void EnsureInitialized()

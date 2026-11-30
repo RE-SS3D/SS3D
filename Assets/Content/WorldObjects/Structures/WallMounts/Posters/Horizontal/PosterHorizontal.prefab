@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 572534049949638412}
   - component: {fileID: -6649806029176807412}
   - component: {fileID: 3631720108572547202}
+  - component: {fileID: 4176872037722866376}
   m_Layer: 0
   m_Name: PosterHorizontal
   m_TagString: Untagged
@@ -266,3 +267,15 @@ MonoBehaviour:
   _syncMapId: 0
   _syncIntegrityRemaining: -1
   _syncIntegrityStage: 0
+--- !u!114 &4176872037722866376
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5161561551087789900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df42e77888b28cf469096b18895faf74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.WallMountStandoff

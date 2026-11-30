@@ -270,6 +270,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 case "ConstructionPullPlate":
                 case "ConstructionLiftPane":
                 case "ConstructionDismantleGirder":
+                // Wall panelling (WallPanels): fitting or prying a panel is wall work too.
+                case "WallPanelFit":
+                case "WallPanelFitSplit":
+                case "WallPanelPry":
                 // Nuke defuse: both hands in the device's panel for the step's whole timer.
                 case "NukeOpenPanel":
                 case "NukeCutWires":

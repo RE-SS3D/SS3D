@@ -30,6 +30,9 @@ namespace SS3D.Systems.Examine
         public const string WindowLiftPane = "examine.construction.window_lift_pane";
         public const string WindowLiftPaneFallback = "A crowbar could lift the pane out.";
 
+        public const string WallPanelled = "examine.construction.wall_panelled";
+        public const string WallPanelledFallback = "It's panelled. A crowbar would pry the panelling off.";
+
         public const string Reinforced = "examine.construction.reinforced";
         public const string ReinforcedFallback = "Reinforced. A welder can patch it, but only explosives will take it apart.";
 
@@ -44,6 +47,7 @@ namespace SS3D.Systems.Examine
             (GirderPlated, GirderPlatedFallback),
             (WallCutSeams, WallCutSeamsFallback),
             (WindowLiftPane, WindowLiftPaneFallback),
+            (WallPanelled, WallPanelledFallback),
             (Reinforced, ReinforcedFallback),
         };
     }

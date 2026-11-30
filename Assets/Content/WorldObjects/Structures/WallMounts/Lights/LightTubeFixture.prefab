@@ -145,6 +145,8 @@ GameObject:
   - component: {fileID: 8389503200029662141}
   - component: {fileID: 3939076134283697641}
   - component: {fileID: 1659092034380762614}
+  - component: {fileID: 5580110160786340397}
+  - component: {fileID: 8837527617142136836}
   m_Layer: 0
   m_Name: LightTubeFixture
   m_TagString: Untagged
@@ -360,6 +362,31 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.SimpleExaminable
   key: {fileID: 11400000, guid: 0c4f0a70b798e824c9bedd2c6fe407b3, type: 2}
+--- !u!114 &5580110160786340397
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4866668043303595546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa5cdda6ddbca914f9b2724f8c19a794, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.ClassicWallHeight
+  _mode: 1
+--- !u!114 &8837527617142136836
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4866668043303595546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df42e77888b28cf469096b18895faf74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.WallMountStandoff
 --- !u!1 &6499595157872319857
 GameObject:
   m_ObjectHideFlags: 0

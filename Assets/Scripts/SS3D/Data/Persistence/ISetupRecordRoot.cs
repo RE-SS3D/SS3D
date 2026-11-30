@@ -1,8 +1,9 @@
 namespace SS3D.Data.Persistence
 {
     /// <summary>
-    /// An object saved as a record of its own, such as an item. Stored in a container it is parented under its holder, so
-    /// <see cref="ObjectSetup"/> stops at it: its setup travels in the container's contents, not as the holder's.
+    /// An object saved as a record of its own: an item, or a placed tile object. Stored in a container an item is parented
+    /// under its holder, and a tile prefab can nest other tile objects (a door with its walls), so <see cref="ObjectSetup"/>
+    /// stops at it: its setup travels in its own record, not as the holder's.
     /// </summary>
     public interface ISetupRecordRoot
     {
