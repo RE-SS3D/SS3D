@@ -10,7 +10,7 @@ Arguments: a catalog row id (`U7`), a milestone slice (`M15`), a free-text featu
 ## 1. Pick (only when no target was given)
 
 1. **Landing work first.** `gh pr list --repo RE-SS3D/SS3D --author "@me" --state open --json number,title,isDraft,reviewDecision,statusCheckRollup`. A PR with failing checks or unanswered review comments beats new work: report it and stop, unless the user says to plan anyway.
-2. **Candidates**: [Documents/milestones/INDEX.md](../../../Documents/milestones/INDEX.md) **Current focus**, then [expected-content.md](../../../Documents/milestones/expected-content.md) **Ready next**, top down. Skip rows marked after Playtest 1 while Playtest 1 is the target.
+2. **Candidates**: [Documents/milestones/INDEX.md](../../../Documents/milestones/INDEX.md) **Current focus**, then [expected-content.md](../../../Documents/milestones/expected-content.md) **Ready next**, top down: rows whose **Gate** is the current gate first, then the next gate. Never pick an `unscheduled` row; propose a gate for it to the owner instead.
 3. **Overlap**: drop a candidate whose system maps cover files an open PR or a `feature/*` branch from the last two weeks already changes (`gh pr list … --json files`; for a branch, `git diff --name-only origin/develop...origin/<branch>`, which lists only the branch's own changes).
 
 Done when one target is named, with the line that picked it.

@@ -132,6 +132,9 @@ Settled with the owner in a grilling session, 2026-11-17.
     makes, got dimension 1 `n/a`. `Documents/design/`, `Documents/plans/` and `Documents/milestones/`
     now go to the Gameplay reader. Reviews also run with auto-memory off, since the author's notes
     otherwise load into the "blind" pass. Both change the skill, so decision 16's re-run applies.
+25. **External PRs get the review by default** (owner, 2026-11-30). Phase 3 runs it on every upstream
+    PR, first-time contributors included; [CONTRIBUTING.md](../../CONTRIBUTING.md) says what the comment
+    is and isn't.
 
 ## Phases
 

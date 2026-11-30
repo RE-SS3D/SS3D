@@ -1,15 +1,17 @@
 > Purpose: the minimum set of player interactions a Nuclear Operatives round should have, from SS14 as the default spec, crossed against what SS3D has and what art exists
-> Status: draft — tiers await owner review
+> Status: draft — tiers reviewed by the owner 2026-11-18; the **Gate** column is an agent proposal (2026-11-30) awaiting the owner
+> Owner sign-off: —
 > Scope: Nuke Ops round, operatives and the five MVP1 crew jobs, plus the universal verbs both sides use
 > Sources: SS14 `space-wizards/space-station-14` at `466d113` (2026-11-18): `Resources/Prototypes`, `Resources/ServerInfo/Guidebook`, `Resources/Locale/en-US`. SS3D audit of `develop` as of `5e7bb867d`; rows updated for PRs merged through `c5e48c62d` (2026-11-30).
 
 # Expected content: Nuclear Operatives
 
-This is the backlog the milestones draw from. A gate doc says *when* something has to work. This catalog says *what players expect to be able to do*, so that agents can pick work that serves the round without the owner specifying each item. A row that is `must` or `expected` and not `done` is a candidate for the next piece of work. Anything outside this catalog is dilution unless the owner says otherwise.
+This is the backlog the milestones draw from: the gap between what SS3D does today and what a Nuke Ops round needs, broken down by gate. A gate doc says *when* something has to work. This catalog says *what players expect to be able to do*, so that agents can pick work that serves the round without the owner specifying each item. A row that isn't `done` and is assigned to the current gate is a candidate for the next piece of work. Anything outside this catalog is dilution unless the owner says otherwise.
 
 **How to read a row**
 
 - **Tier.** `must`: the round feels broken or not like SS13/SS14 without it. `expected`: players notice it's missing in their first round or two. `later`: nice to have. The tiers are proposed from SS14 and await the owner's review.
+- **Gate.** The milestone slice the row lands in (`M14` = MVP1, `S4` = MVP2, `T` = test server), `after Playtest 1`, `MVP1 deferred` (the gate's explicitly deferred list), or `unscheduled`. `—` means the row is done or dropped. **Assigning a gate is the owner's call**; an agent proposes, as for any change to a finish line. The tier says what players expect; the gate says when it's needed.
 - **SS3D.** `done` means the code path exists. `partial` means the verb exists with a gap, named in the note. `missing` means there's no code for it.
 - **Art.** `in game` means a prefab already uses it, `SS3D-Art` means the model is in [art-available-for-import.json](../art-available-for-import.json), `none` means no art was found, and `—` means none is needed.
 - **SS14.** A path relative to the SS14 repo (`P/` = `Resources/Prototypes/`, `G/` = `Resources/ServerInfo/Guidebook/`), with a prototype id where there is one.
@@ -17,88 +19,88 @@ This is the backlog the milestones draw from. A gate doc says *when* something h
 
 ## Operatives
 
-| Id | Interaction | Tier | SS3D | Art | SS14 | Note |
-|---|---|---|---|---|---|---|
-| N1 | Spawn geared: hardsuit, internals, magboots, gun, tools | must | done | in game | `P/Roles/Antags/nukeops.yml` `SyndicateOperativeGearFullNoUplink` | SS3D: survival gear, full toolbelt and a Stechkin sidearm; the C-20r, C4, minibomb and bomb beacon are bought on the uplink (N12, RE-SS3D/SS3D#1550) |
-| N2 | Spare magazines in the kit | must | missing | none (magazine models only in reload animations) | `P/Catalog/UplinkCatalog/ammo.yml` | `antagonist-content.md` §6 first pass promises spare magazines; no loadout carries one. Blocked on M1c physical magazines |
-| N3 | Pinpointer toward the disk | must | missing | SS3D-Art `locator` | `P/Entities/Objects/Devices/pinpointer.yml` `PinpointerSyndicateNuclear` | `antagonist-content.md` §6 **first pass** says every operative carries one; MVP1 calls it "thin". 3D form decided 2026-11-18: a HUD compass shown while the pinpointer is in hand (Decision 2). Planned as MVP1 M14 in its own PR |
-| N4 | Team radio channel | expected | missing | — | `P/Roles/Antags/nukeops.yml` `ClothingHeadsetAltSyndicate` | Operatives spawn with no headset. Needs radio gating (U14) to be meaningful |
-| N5 | Briefing and objective on spawn | expected | done | — | `L/…/preset-nukeops.ftl` `nukeops-briefing` | M4 squad draw and briefing |
-| N6 | Role split: Commander, Corpsman, Operative | expected | missing | — | `P/Roles/Antags/nukeops.yml` `NukeopsCommander`, `NukeopsMedic` | Corpsman kit (N7) and the war declarator (N13) hang off it |
-| N7 | Corpsman medical kit | expected | missing | partial (hypospray in SS3D-Art) | `nukeops.yml` `SyndicateOperativeMedicFull` | Needs N6 |
-| N8 | Take the disk, load it into the nuke | must | done | in game | `P/Entities/Structures/Machines/nuke.yml` `diskSlot` | |
-| N9 | Arm the nuke, countdown, station-wide announcement | must | done | in game | `nuke.yml` `alertLevelOnActivate: DeltaNuke` | SS3D: 3 min; SS14: 300 s |
-| N10 | Enter the nuke code; anchor the nuke | dropped | missing | — | `L/nuke/nuke-component.ftl` | Owner decided 2026-11-18: keep SS3D's rule from `antagonist-content.md` §6, a plain timed charge with no code or anchoring (Decision 5) |
-| N11 | Detonation ends the round with a result screen | must | done | — | `preset-nukeops.ftl` | M4/M5 |
-| N12 | Uplink with telecrystals: open, browse, buy | must, after Playtest 1 | done | in game | `P/Entities/Objects/Specific/syndicate.yml` `BaseUplinkRadio40TC`; `P/Catalog/UplinkCatalog/` | Owner decided 2026-11-18 (Decision 4): a standalone uplink item that opens a machine-interface panel. This deviates from `antagonist-content.md` §4, which puts it in a PDA tab, until the PDA exists. Shipped in RE-SS3D/SS3D#1550 |
-| N13 | Declare war (+40 TC, crew warned, departure delayed) | later | missing | none | `P/Entities/Objects/Devices/Syndicate_Gadgets/war_declarator.yml` | Owner decided 2026-11-18: later, with the shuttle (Decision 6) |
-| N14 | Uplink stock: firearms, ammo, explosives, melee, wearables, medicine | must, after Playtest 1 | partial | SS3D-Art `bulldogshotgun`, `l6`, `energyswords`, `fraggrenades`, `riotshield`; in game: C20R, C4, minibomb, Syndicate bomb | `P/Catalog/UplinkCatalog/*.yml` | The uplink sells a first stock from its `UplinkCatalog` (RE-SS3D/SS3D#1550). Most iconic SS14 items have SS3D-Art models but aren't listed yet |
-| N15 | Start off-station and travel in (shuttle) | later | missing | — | `computers.yml` `ComputerShuttleSyndie` | Owner decided 2026-11-18: later; shuttles are MVP2 and a spawn pad stands in (Decision 6) |
-| N16 | Jetpack through vacuum | later | missing | none (only a game-icons SVG, no 3D model) | `P/Catalog/UplinkCatalog/wearables.yml` `UplinkJetpack` | Owner: now if art exists. It doesn't, so it waits for a model. Zero-g movement (U31) covers moving without one (Decision 6) |
-| N17 | Toggle hardsuit helmet | expected | missing | in game | `P/Actions/types.yml` `ActionToggleSuitPiece` | SS3D seals hardsuit + helmet as separate items |
-| N18 | Syndicate bomb: place, set timer, defuse | later | done | in game | `P/Entities/Structures/Machines/bombs.yml` `SyndicateBomb` | Ahead of SS14's tier |
+| Id | Interaction | Tier | Gate | SS3D | Art | SS14 | Note |
+|---|---|---|---|---|---|---|---|
+| N1 | Spawn geared: hardsuit, internals, magboots, gun, tools | must | — | done | in game | `P/Roles/Antags/nukeops.yml` `SyndicateOperativeGearFullNoUplink` | SS3D: survival gear, full toolbelt and a Stechkin sidearm; the C-20r, C4, minibomb and bomb beacon are bought on the uplink (N12, RE-SS3D/SS3D#1550) |
+| N2 | Spare magazines in the kit | must | M1c | missing | none (magazine models only in reload animations) | `P/Catalog/UplinkCatalog/ammo.yml` | `antagonist-content.md` §6 first pass promises spare magazines; no loadout carries one. Blocked on M1c physical magazines |
+| N3 | Pinpointer toward the disk | must | M14 | missing | SS3D-Art `locator` | `P/Entities/Objects/Devices/pinpointer.yml` `PinpointerSyndicateNuclear` | `antagonist-content.md` §6 **first pass** says every operative carries one; MVP1 calls it "thin". 3D form decided 2026-11-18: a HUD compass shown while the pinpointer is in hand (Decision 2). Planned as MVP1 M14 in its own PR |
+| N4 | Team radio channel | expected | S4 | missing | — | `P/Roles/Antags/nukeops.yml` `ClothingHeadsetAltSyndicate` | Operatives spawn with no headset. Needs radio gating (U14) to be meaningful |
+| N5 | Briefing and objective on spawn | expected | — | done | — | `L/…/preset-nukeops.ftl` `nukeops-briefing` | M4 squad draw and briefing |
+| N6 | Role split: Commander, Corpsman, Operative | expected | unscheduled | missing | — | `P/Roles/Antags/nukeops.yml` `NukeopsCommander`, `NukeopsMedic` | Corpsman kit (N7) and the war declarator (N13) hang off it |
+| N7 | Corpsman medical kit | expected | unscheduled | missing | partial (hypospray in SS3D-Art) | `nukeops.yml` `SyndicateOperativeMedicFull` | Needs N6 |
+| N8 | Take the disk, load it into the nuke | must | — | done | in game | `P/Entities/Structures/Machines/nuke.yml` `diskSlot` | |
+| N9 | Arm the nuke, countdown, station-wide announcement | must | — | done | in game | `nuke.yml` `alertLevelOnActivate: DeltaNuke` | SS3D: 3 min; SS14: 300 s |
+| N10 | Enter the nuke code; anchor the nuke | dropped | — | missing | — | `L/nuke/nuke-component.ftl` | Owner decided 2026-11-18: keep SS3D's rule from `antagonist-content.md` §6, a plain timed charge with no code or anchoring (Decision 5) |
+| N11 | Detonation ends the round with a result screen | must | — | done | — | `preset-nukeops.ftl` | M4/M5 |
+| N12 | Uplink with telecrystals: open, browse, buy | must, after Playtest 1 | — | done | in game | `P/Entities/Objects/Specific/syndicate.yml` `BaseUplinkRadio40TC`; `P/Catalog/UplinkCatalog/` | Owner decided 2026-11-18 (Decision 4): a standalone uplink item that opens a machine-interface panel. This deviates from `antagonist-content.md` §4, which puts it in a PDA tab, until the PDA exists. Shipped in RE-SS3D/SS3D#1550 |
+| N13 | Declare war (+40 TC, crew warned, departure delayed) | later | unscheduled | missing | none | `P/Entities/Objects/Devices/Syndicate_Gadgets/war_declarator.yml` | Owner decided 2026-11-18: later, with the shuttle (Decision 6) |
+| N14 | Uplink stock: firearms, ammo, explosives, melee, wearables, medicine | must, after Playtest 1 | after Playtest 1 | partial | SS3D-Art `bulldogshotgun`, `l6`, `energyswords`, `fraggrenades`, `riotshield`; in game: C20R, C4, minibomb, Syndicate bomb | `P/Catalog/UplinkCatalog/*.yml` | The uplink sells a first stock from its `UplinkCatalog` (RE-SS3D/SS3D#1550). Most iconic SS14 items have SS3D-Art models but aren't listed yet |
+| N15 | Start off-station and travel in (shuttle) | later | unscheduled | missing | — | `computers.yml` `ComputerShuttleSyndie` | Owner decided 2026-11-18: later; shuttles are MVP2 and a spawn pad stands in (Decision 6) |
+| N16 | Jetpack through vacuum | later | unscheduled | missing | none (only a game-icons SVG, no 3D model) | `P/Catalog/UplinkCatalog/wearables.yml` `UplinkJetpack` | Owner: now if art exists. It doesn't, so it waits for a model. Zero-g movement (U31) covers moving without one (Decision 6) |
+| N17 | Toggle hardsuit helmet | expected | unscheduled | missing | in game | `P/Actions/types.yml` `ActionToggleSuitPiece` | SS3D seals hardsuit + helmet as separate items |
+| N18 | Syndicate bomb: place, set timer, defuse | later | — | done | in game | `P/Entities/Structures/Machines/bombs.yml` `SyndicateBomb` | Ahead of SS14's tier |
 
 ## Crew by job
 
-| Id | Interaction | Tier | SS3D | Art | SS14 | Note |
-|---|---|---|---|---|---|---|
-| C1 | Captain: hold or hide the disk | must | done (vault) | in game | `P/Catalog/Fills/Lockers/heads.yml` `LockerFillCaptainNoLaser` | SS14 puts it in the Captain's locker; SS3D design puts it in the vault. Both work |
-| C2 | Captain: own pinpointer to find the disk again | expected | missing | SS3D-Art `locator` | `heads.yml` `PinpointerNuclear` | Same item as N3 |
-| C3 | Captain: broad access ID | expected | done | — | `P/Roles/Jobs/Command/captain.yml` | Command access; not re-verified in code |
-| C4 | Captain: station announcement from a console | expected | missing | SS3D-Art `consolecmd`, `requestconsole` | `computers.yml` `ComputerComms` | Only server-side station cues exist |
-| C5 | Security: fire and reload | must | done | in game | `P/Entities/Objects/Weapons/Guns/Pistols/pistols.yml` | |
-| C6 | Security: spare magazine in kit | expected | missing | none | `P/Roles/Jobs/Security/security_officer.yml` | Same blocker as N2 |
-| C7 | Security: handcuff someone | expected, after Playtest 1 | missing | SS3D-Art `handcuffs`, `cablerestraints` | `P/Entities/Objects/Misc/handcuffs.yml` | MVP1 defers handcuffs to MVP2, but `antagonist-content.md` §6 gives crew the win when every operative is "dead or restrained". Owner decided 2026-11-18: after Playtest 1, with U9 (Decision 3) |
-| C8 | Security: stun baton knockdown | expected | partial | in game | `P/Entities/Objects/Weapons/security.yml` `Stunbaton` | Awaits the owner's hand test (M1c) |
-| C9 | Security: flash | expected | missing | SS3D-Art `flash` | `security.yml` `Flash` | |
-| C10 | Security: armory with lethal guns | expected | missing | in game (M4), SS3D-Art shotguns | `P/Catalog/Fills/Lockers/security.yml` | M1c open: the M4 in an armory |
-| C11 | Engineer: seal a hull breach | must | done | in game | `G/Engineering/ExpandingRepairingStation.xml` | |
-| C12 | Engineer: refill a spaced room | expected | done | in game | `G/Engineering/Spacing.xml` | Air alarm + supply network (#285) |
-| C13 | Engineer: spawn with a tool belt | expected | done | in game | `P/Catalog/Fills/Items/belt.yml` `ClothingBeltUtilityEngineering` | |
-| C14 | Engineer: build from a construction list | expected | partial | — | `G/Engineering/Construction.xml` | SS3D: radial "Construct X" per target, no recipe browser |
-| C15 | Engineer: open a wire panel; cut, mend, pulse | later | missing | — | `G/Engineering/WirePanels.xml` | `hacking-interface.md` is deferred |
-| C16 | Doctor: scan a patient with a health analyzer | must | done | in game `healthscanner` | `P/Entities/Objects/Specific/Medical/healthanalyzer.yml` | Live vitals scan shipped in RE-SS3D/SS3D#1544 |
-| C17 | Doctor: treat brute and burn | must | done | in game | `healing.yml` `Brutepack` | Patches + dressings |
-| C18 | Doctor: stop bleeding with gauze | expected | done | in game | `healing.yml` `Gauze` | |
-| C19 | Doctor: defibrillate | expected | done | in game | `P/Entities/Objects/Specific/Medical/defib.yml` | |
-| C20 | Anyone: emergency medipen on a critical body | expected | missing | SS3D-Art `hypospray`; no medipen model | `hypospray.yml` `EmergencyMedipen` | |
-| C21 | Assistant: spawn with ID, headset, maintenance access | expected | done | in game | `P/Roles/Jobs/Civilian/passenger.yml` | |
+| Id | Interaction | Tier | Gate | SS3D | Art | SS14 | Note |
+|---|---|---|---|---|---|---|---|
+| C1 | Captain: hold or hide the disk | must | — | done (vault) | in game | `P/Catalog/Fills/Lockers/heads.yml` `LockerFillCaptainNoLaser` | SS14 puts it in the Captain's locker; SS3D design puts it in the vault. Both work |
+| C2 | Captain: own pinpointer to find the disk again | expected | M14 | missing | SS3D-Art `locator` | `heads.yml` `PinpointerNuclear` | Same item as N3 |
+| C3 | Captain: broad access ID | expected | — | done | — | `P/Roles/Jobs/Command/captain.yml` | Command access; not re-verified in code |
+| C4 | Captain: station announcement from a console | expected | unscheduled | missing | SS3D-Art `consolecmd`, `requestconsole` | `computers.yml` `ComputerComms` | Only server-side station cues exist |
+| C5 | Security: fire and reload | must | — | done | in game | `P/Entities/Objects/Weapons/Guns/Pistols/pistols.yml` | |
+| C6 | Security: spare magazine in kit | expected | M1c | missing | none | `P/Roles/Jobs/Security/security_officer.yml` | Same blocker as N2 |
+| C7 | Security: handcuff someone | expected, after Playtest 1 | S5 | missing | SS3D-Art `handcuffs`, `cablerestraints` | `P/Entities/Objects/Misc/handcuffs.yml` | MVP1 defers handcuffs to MVP2, but `antagonist-content.md` §6 gives crew the win when every operative is "dead or restrained". Owner decided 2026-11-18: after Playtest 1, with U9 (Decision 3) |
+| C8 | Security: stun baton knockdown | expected | M1c | partial | in game | `P/Entities/Objects/Weapons/security.yml` `Stunbaton` | Awaits the owner's hand test (M1c) |
+| C9 | Security: flash | expected | unscheduled | missing | SS3D-Art `flash` | `security.yml` `Flash` | |
+| C10 | Security: armory with lethal guns | expected | M1c | missing | in game (M4), SS3D-Art shotguns | `P/Catalog/Fills/Lockers/security.yml` | M1c open: the M4 in an armory |
+| C11 | Engineer: seal a hull breach | must | — | done | in game | `G/Engineering/ExpandingRepairingStation.xml` | |
+| C12 | Engineer: refill a spaced room | expected | — | done | in game | `G/Engineering/Spacing.xml` | Air alarm + supply network (#285) |
+| C13 | Engineer: spawn with a tool belt | expected | — | done | in game | `P/Catalog/Fills/Items/belt.yml` `ClothingBeltUtilityEngineering` | |
+| C14 | Engineer: build from a construction list | expected | unscheduled | partial | — | `G/Engineering/Construction.xml` | SS3D: radial "Construct X" per target, no recipe browser |
+| C15 | Engineer: open a wire panel; cut, mend, pulse | later | unscheduled | missing | — | `G/Engineering/WirePanels.xml` | `hacking-interface.md` is deferred |
+| C16 | Doctor: scan a patient with a health analyzer | must | — | done | in game `healthscanner` | `P/Entities/Objects/Specific/Medical/healthanalyzer.yml` | Live vitals scan shipped in RE-SS3D/SS3D#1544 |
+| C17 | Doctor: treat brute and burn | must | — | done | in game | `healing.yml` `Brutepack` | Patches + dressings |
+| C18 | Doctor: stop bleeding with gauze | expected | — | done | in game | `healing.yml` `Gauze` | |
+| C19 | Doctor: defibrillate | expected | — | done | in game | `P/Entities/Objects/Specific/Medical/defib.yml` | |
+| C20 | Anyone: emergency medipen on a critical body | expected | unscheduled | missing | SS3D-Art `hypospray`; no medipen model | `hypospray.yml` `EmergencyMedipen` | |
+| C21 | Assistant: spawn with ID, headset, maintenance access | expected | — | done | in game | `P/Roles/Jobs/Civilian/passenger.yml` | |
 
 ## Universal
 
-| Id | Interaction | Tier | SS3D | Art | SS14 | Note |
-|---|---|---|---|---|---|---|
-| U1 | Move, walk/run toggle, sprint | must | done | — | `G/NewPlayer/Controls/Controls.xml` | M1m |
-| U2 | Pick up, drop, swap hands, use in hand | must | done | — | `Controls.xml` | |
-| U3 | Use a held item on a target | must | done | — | `Controls.xml` | |
-| U4 | Throw an item | must | done | — | `Controls.xml` | Throw mode (R) |
-| U5 | Examine, including a body's wounds | must | done | — | `P/Entities/Mobs/base.yml` `Examiner` | |
-| U6 | Combat mode, melee, shoot | must | done | — | `P/Body/species_base.yml` `CombatMode` | Help/Harm intent (F) |
-| U7 | **Pull and drag a body or object** | must | missing | — | `species_base.yml` `Puller` | Only furniture is draggable (girder, Syndicate bomb, supply crate); no bodies. The plan ships with its code on `feature/m13-drag-zero-g`. Blocks carrying the wounded to medbay and carrying off the disk holder. Owner decided 2026-11-18: `must`, before Playtest 1 as MVP1 M15 (Decision 1). Built on its own branch, not yet merged |
-| U8 | Strip: take from another body | must | done | — | `species_base.yml` `Stripping` | Search + Take |
-| U9 | Strip: put an item on another body | expected, after Playtest 1 | missing | — | `Controls.xml` (strip menu) | Dress, put on a mask, cuff. Lands with C7 (Decision 3) |
-| U10 | Open doors with ID access | must | done | in game | `G/Engineering/Airlocks.xml` | |
-| U11 | Pry an unpowered airlock with a crowbar | expected | done | — | `P/Entities/Objects/Tools/crowbars.yml` `Prying` | MVP1 M12; shipped in RE-SS3D/SS3D#1561 with tgstation's unpowered rule |
-| U12 | Open, close and lock lockers | expected | done | in game | `Controls.xml` | |
-| U13 | Local speech, whisper, shout | must | done | — | `G/NewPlayer/Controls/Radio.xml` | |
-| U14 | Radio over a headset, channels by key | must | partial | — | `Radio.xml` | Sends, but the headset requirement is data only ("until MVP2 gating") |
-| U15 | Emote by text or menu | expected | partial | — | `P/Voice/speech_emotes.yml` | Emotes render, but no player trigger was found |
-| U16 | Toggle internals | must | done | — | `P/Actions/internals.yml` | |
-| U17 | Decompression vents air and pulls bodies | must | done | — | `G/Engineering/Spacing.xml` | M8 |
-| U18 | Breathing and suffocation | expected | done | — | `species_base.yml` `Respirator` | |
-| U19 | Equip and unequip clothing slots | expected | done | — | `Controls.xml` | |
-| U20 | Open backpack and belt | expected | done | — | `Controls.xml` | |
-| U21 | Crawl when downed | expected | done | — | `species_base.yml` `Crawler` | M1s |
-| U22 | Lie down or rest by choice | expected | missing | — | not found in SS14 prototypes | Owner decided 2026-11-18: `expected`, reusing the Downed crawl pose (Decision 7). Playing dead is classic SS13 |
-| U23 | Buckle to a chair or bed | expected | partial | in game: chairs, beds; SS3D-Art `shuttleseat`, `stools` | `species_base.yml` `Buckle` | `SitInteraction` exists, but no prefab has a `SeatAnchor` |
-| U24 | Bleed, go critical, die | expected | done | — | `P/Entities/Mobs/base.yml` `Bloodstream`, `MobThresholds` | |
-| U25 | Catch fire; stop, drop and roll | expected | unverified | — | `base.yml` `Flammable` | The flamethrower and napalm exist; burning bodies not checked |
-| U26 | Fire extinguisher | expected | missing | in game `fire-extinguisher`; SS3D-Art cabinets | `P/Entities/Objects/Misc/fire_extinguisher.yml` | SS14 rates it `later`; with a flamethrower in the arsenal it's `expected` here. In the MVP1 feel pass |
-| U27 | Station alert level on nuke arm | expected | partial | — | `nuke.yml` `DeltaNuke` | Announcement only; no alert state or lighting change |
-| U28 | Observe as a ghost after death | expected | done | — | `P/Entities/Mobs/Player/observer.yml` | No follow-lock |
-| U29 | Crates: open, close, drag | expected | partial | in game `crates` | `Controls.xml` | Crates arrived with cargo's first pass (RE-SS3D/SS3D#1562); dragging needs U7 |
-| U30 | Radial verb menu for extra actions | expected | done | — | `Controls.xml` (context menu) | SS3D's adaptation of right-click verbs |
-| U31 | **Move in zero-g: push off structures, drift, throw to propel** | must | missing | — | `Controls.xml` (spacewalks); jetpack in N16 | Without magboots, a body off the floor ragdolls with no control and no way back. Owner decided 2026-11-18: `must`, before Playtest 1 as MVP1 M15 (Decision 1). Built with U7, not yet merged |
+| Id | Interaction | Tier | Gate | SS3D | Art | SS14 | Note |
+|---|---|---|---|---|---|---|---|
+| U1 | Move, walk/run toggle, sprint | must | — | done | — | `G/NewPlayer/Controls/Controls.xml` | M1m |
+| U2 | Pick up, drop, swap hands, use in hand | must | — | done | — | `Controls.xml` | |
+| U3 | Use a held item on a target | must | — | done | — | `Controls.xml` | |
+| U4 | Throw an item | must | — | done | — | `Controls.xml` | Throw mode (R) |
+| U5 | Examine, including a body's wounds | must | — | done | — | `P/Entities/Mobs/base.yml` `Examiner` | |
+| U6 | Combat mode, melee, shoot | must | — | done | — | `P/Body/species_base.yml` `CombatMode` | Help/Harm intent (F) |
+| U7 | **Pull and drag a body or object** | must | M15 | missing | — | `species_base.yml` `Puller` | Only furniture is draggable (girder, Syndicate bomb, supply crate); no bodies. The plan ships with its code on `feature/m13-drag-zero-g`. Blocks carrying the wounded to medbay and carrying off the disk holder. Owner decided 2026-11-18: `must`, before Playtest 1 as MVP1 M15 (Decision 1). Built on its own branch, not yet merged |
+| U8 | Strip: take from another body | must | — | done | — | `species_base.yml` `Stripping` | Search + Take |
+| U9 | Strip: put an item on another body | expected, after Playtest 1 | S5 | missing | — | `Controls.xml` (strip menu) | Dress, put on a mask, cuff. Lands with C7 (Decision 3) |
+| U10 | Open doors with ID access | must | — | done | in game | `G/Engineering/Airlocks.xml` | |
+| U11 | Pry an unpowered airlock with a crowbar | expected | — | done | — | `P/Entities/Objects/Tools/crowbars.yml` `Prying` | MVP1 M12; shipped in RE-SS3D/SS3D#1561 with tgstation's unpowered rule |
+| U12 | Open, close and lock lockers | expected | — | done | in game | `Controls.xml` | |
+| U13 | Local speech, whisper, shout | must | — | done | — | `G/NewPlayer/Controls/Radio.xml` | |
+| U14 | Radio over a headset, channels by key | must | S4 | partial | — | `Radio.xml` | Sends, but the headset requirement is data only ("until MVP2 gating") |
+| U15 | Emote by text or menu | expected | unscheduled | partial | — | `P/Voice/speech_emotes.yml` | Emotes render, but no player trigger was found |
+| U16 | Toggle internals | must | — | done | — | `P/Actions/internals.yml` | |
+| U17 | Decompression vents air and pulls bodies | must | — | done | — | `G/Engineering/Spacing.xml` | M8 |
+| U18 | Breathing and suffocation | expected | — | done | — | `species_base.yml` `Respirator` | |
+| U19 | Equip and unequip clothing slots | expected | — | done | — | `Controls.xml` | |
+| U20 | Open backpack and belt | expected | — | done | — | `Controls.xml` | |
+| U21 | Crawl when downed | expected | — | done | — | `species_base.yml` `Crawler` | M1s |
+| U22 | Lie down or rest by choice | expected | unscheduled | missing | — | not found in SS14 prototypes | Owner decided 2026-11-18: `expected`, reusing the Downed crawl pose (Decision 7). Playing dead is classic SS13 |
+| U23 | Buckle to a chair or bed | expected | unscheduled | partial | in game: chairs, beds; SS3D-Art `shuttleseat`, `stools` | `species_base.yml` `Buckle` | `SitInteraction` exists, but no prefab has a `SeatAnchor` |
+| U24 | Bleed, go critical, die | expected | — | done | — | `P/Entities/Mobs/base.yml` `Bloodstream`, `MobThresholds` | |
+| U25 | Catch fire; stop, drop and roll | expected | unscheduled | unverified | — | `base.yml` `Flammable` | The flamethrower and napalm exist; burning bodies not checked |
+| U26 | Fire extinguisher | expected | MVP1 deferred | missing | in game `fire-extinguisher`; SS3D-Art cabinets | `P/Entities/Objects/Misc/fire_extinguisher.yml` | SS14 rates it `later`; with a flamethrower in the arsenal it's `expected` here. In the MVP1 feel pass |
+| U27 | Station alert level on nuke arm | expected | unscheduled | partial | — | `nuke.yml` `DeltaNuke` | Announcement only; no alert state or lighting change |
+| U28 | Observe as a ghost after death | expected | — | done | — | `P/Entities/Mobs/Player/observer.yml` | No follow-lock |
+| U29 | Crates: open, close, drag | expected | S7 | partial | in game `crates` | `Controls.xml` | Crates arrived with cargo's first pass (RE-SS3D/SS3D#1562); dragging needs U7 |
+| U30 | Radial verb menu for extra actions | expected | — | done | — | `Controls.xml` (context menu) | SS3D's adaptation of right-click verbs |
+| U31 | **Move in zero-g: push off structures, drift, throw to propel** | must | M15 | missing | — | `Controls.xml` (spacewalks); jetpack in N16 | Without magboots, a body off the floor ragdolls with no control and no way back. Owner decided 2026-11-18: `must`, before Playtest 1 as MVP1 M15 (Decision 1). Built with U7, not yet merged |
 
 ## Later
 
@@ -106,7 +108,7 @@ Held back, so agents don't start them without the owner: door remote, Captain's 
 
 ## Decisions for the owner
 
-Each was a conflict between SS14 and a recorded SS3D decision. All seven were decided by the owner on 2026-11-18. New conflicts go here as open items; agents don't settle them.
+Each was a conflict between SS14 and a recorded SS3D decision. These rulings are provisional until the owner moves them into a design doc ([Documents/SKILL.md](../SKILL.md)); a design doc wins where they differ. All seven were decided by the owner on 2026-11-18. New conflicts go here as open items; agents don't settle them.
 
 1. ~~**Dragging bodies (U7).**~~ **Decided 2026-11-18: `must`, together with moving in zero-g (U31).** Pulling is core in SS14. Without it, the Doctor can't bring a downed crew member to safety and nobody can carry off a disk holder. The owner added zero-g movement: today, anyone who loses their footing without magboots ragdolls with no way to move. Both land before Playtest 1 as MVP1 M15; the slice ships with the code PR.
 2. ~~**Pinpointer (N3, C2).**~~ **Decided 2026-11-18: `must`; a HUD compass shown while the pinpointer is in hand.** That's the easiest form for now; an arrow on the held model can come later. `antagonist-content.md` §6 already lists the pinpointer in the first pass, so the code is behind the design. The Captain's pinpointer (C2) is the same item.
@@ -118,23 +120,15 @@ Each was a conflict between SS14 and a recorded SS3D decision. All seven were de
 
 ## Ready next
 
-`must` and `expected` rows that are missing or partial, whose owner decision (if any) is made, and have art or need none. Agents pick from the top:
+Rows that aren't done, whose owner decision (if any) is made, and have art or need none, **drawn from the current gate first** (Playtest 1: the slices M6 depends on), then the next gate. `unscheduled` rows wait until the owner assigns them a gate. Agents pick from the top:
 
-1. **N3 + C2** pinpointer with a HUD compass while it's in hand (owner-decided `must`)
-2. **U14 + N4** radio gating plus an operative team channel.
-3. **U15** player emote trigger.
-4. **U22** rest by choice, reusing the Downed crawl pose.
-5. **U23** seats: put `SeatAnchor` on the chairs that are already in game.
-6. **C9** flash (SS3D-Art model).
-7. **C20** emergency medipen.
-8. **U27** alert state on arm.
-9. **N17** hardsuit helmet toggle.
-10. **N6 + N7** operative roles and the Corpsman kit.
-11. **C4** Captain's announcement console.
+1. **N3 + C2** pinpointer with a HUD compass while it's in hand (M14, owner-decided `must`)
 
-After Playtest 1, not before: C7 + U9 (handcuffs and putting items on another body); N14 (more uplink stock).
+Current gate, in flight elsewhere, don't duplicate: U7 + U31 (M15, built, awaiting merge), N2/C6 and C10 (M1c), C8 (hand test).
 
-Already in flight elsewhere, don't duplicate: U7 + U31 (M15, built, awaiting merge), N2/C6 and C10 (M1c), C8 (hand test).
+After Playtest 1 (`after Playtest 1` and MVP2 slices): N12/N14 uplink stock; U14 + N4 radio gating and the operative channel (S4); C7 + U9 handcuffs and putting items on another body (S5); U29 crate dragging (S7, needs U7).
+
+Unscheduled, waiting for a gate: U15 emotes, U22 rest by choice, U23 seats, C9 flash, C20 medipen, U27 alert state, N17 helmet toggle, N6 + N7 operative roles and Corpsman kit, C4 announcement console, U25 burning bodies, C14 recipe browser.
 
 ## Maintenance
 

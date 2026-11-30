@@ -32,6 +32,7 @@ The owner was the bottleneck at every step: deciding what to work on, specifying
 9. **`independent-review` is the stage-5 gate** (owner, 2026-11-18, after the pilot). Its branch is merged into this effort's; the CI phase still waits for Playtest 1.
 10. **Tokens were measured during the trials, not as a standing report** (owner, 2026-11-30). For scale: catalog extraction about 266k (two agents), a self-grill questioner 90–120k over three or four rounds, an independent review 250–300k per PR.
 11. **The owner moves finish lines.** Adding a slice to the current gate, or moving one between gates, needs the owner's yes; a plan proposes it as a blocking owner question (review of #1565). M14 was added to Playtest 1 before the owner answered; the owner confirmed it on 2026-11-30.
+12. **The catalog breaks down the milestones** (review of #1565, owner, 2026-11-30). Each catalog row carries a **Gate** column (a slice, `after Playtest 1`, or `unscheduled`); only the owner assigns it, which makes decision 11 visible per row. **Ready next** draws from the current gate first and never from `unscheduled` rows. Catalog rulings are provisional until promoted to a design doc ([Documents/SKILL.md](../SKILL.md)). A later step: the roadmap generator shows rows done per milestone.
 
 ## Open
 
