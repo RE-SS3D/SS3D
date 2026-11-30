@@ -48,7 +48,8 @@ tinted with the stamp's ink, faded a little and turned with the scroll wheel; a 
 around its word. A stamp can set a **flag** on the document (`approved`, `denied`, each head's own, `received` for the
 generic one) with the stamper's character name: `NetworkedCanvas.HasFlag` / `TryGetFlag`, a server-written
 `SyncDictionary`. Flags can't be cleared. Cargo slips read them. Examine (`StampExamine`) says what a flat sheet is stamped from any
-distance ("It's stamped APPROVED and CAPTAIN.") and who stamped it up close; a bundle does the same for its top sheet.
+distance ("It's stamped APPROVED and CAPTAIN."), never who stamped it (a stamp can be stolen); a bundle does the same
+for its top sheet.
 
 **Shapes.** `PaperForm` keeps one NetworkObject with a child per shape (Flat, Crumpled, Plane from the SS3D-Art
 PaperCrafts blend), a server `SyncVar`, and per-shape collider and grip. Only a flat sheet reads, writes or bundles;

@@ -139,8 +139,7 @@ namespace SS3D.Tests
             page.AppendSections(null, lines);
             Assert.AreEqual("It's stamped APPROVED.", lines[0].Text, "Examine says what it's stamped");
             Assert.AreEqual(SS3D.Systems.Examine.ExamineBand.Any, lines[0].Band, "from any distance");
-            Assert.AreEqual($"Stamped by {stamper}.", lines[1].Text, "and who stamped it");
-            Assert.AreEqual(SS3D.Systems.Examine.ExamineBand.Close, lines[1].Band, "up close");
+            Assert.IsFalse(lines.Any(line => line.Text.Contains(stamper)), "but never who stamped it: a stamp can be stolen");
             canvas.CloseEditor();
 
             // Shapes: crumpled can't be read; flat barely throws, a plane goes further, a ball is normal.
