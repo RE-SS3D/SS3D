@@ -332,6 +332,22 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - cables
+  - AssetName: CargoOrderingConsole
+    Mode: 0
+    Subcategory: 105
+    Heading: Supply
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
+  - AssetName: CargoPad
+    Mode: 0
+    Subcategory: 105
+    Heading: Supply
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: Catwalk
     Mode: 1
     Subcategory: 200
@@ -1056,6 +1072,15 @@ MonoBehaviour:
     VariantLabel: Grey
     SearchTags:
     - furniture
+  - AssetName: OperativeUplink
+    Mode: 2
+    Subcategory: 306
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - weapons
   - AssetName: OxygenTank
     Mode: 2
     Subcategory: 307
@@ -1547,6 +1572,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: SupplyCrate
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: SurgeryAirlock
     Mode: 0
     Subcategory: 102

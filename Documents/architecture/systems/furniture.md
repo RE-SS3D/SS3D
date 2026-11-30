@@ -18,6 +18,8 @@ Steel tables leave procedural collapsed tops and legs through [structural-destru
 - `Assets/Scripts/SS3D/Systems/Furniture/AirLockOpener.cs` — padded proximity auto-open; click Open/Close (`AirLockDoorInteraction`); access-denied SFX + door-light blink; SyncVar→local Animator (no NetworkAnimator); power-gated; `IDynamicTileOccupant` notifies [atmospherics](atmospherics.md)
 - Airlock floor (half tiles copying the floors either side, plenum showing through an open half): owned by [tile](tile.md), `DoorAdjacencyConnector` + `AirlockFloorVisual`
 - `Assets/Scripts/SS3D/Systems/Furniture/AirLockDoorInteraction.cs` — Open requires ID; Close does not; manual open still auto-closes
+- `Assets/Scripts/SS3D/Systems/Furniture/AirLockPryInteraction.cs` — crowbar on an unpowered airlock: Pry open / Pry shut, no access check, instant (tgstation `try_to_crowbar`, unpowered branch); powered doors don't offer it. Server side is `AirLockOpener.ServerPryWithoutPower`; the door then stays put, since an unpowered door runs no proximity pass or close timer
+- `Assets/Scripts/SS3D/Systems/Furniture/MachineScreenVideo.cs` — a machine's screen video on one material slot (station consoles). One shared `VideoPlayer` and render texture per clip; the screen is unlit while powered and uses its off material without power. Presentation only, nothing networked, skipped with no graphics device. Videos are VP8 `.webm` under `Art/Videos/` (encode as in [ui-shell-main-menu](ui-shell-main-menu.md))
 - `Assets/Scripts/SS3D/Systems/Furniture/AirlockAudioTrackIds.cs` — `AirlockDeny` clip id ([audio](audio.md))
 - `Assets/Scripts/SS3D/Systems/Furniture/AirlockStateMachine.cs` — open/close SFX + door-light colors via `AirLockOpener.SetDoorLightColor`
 - `Assets/Scripts/SS3D/UI/MachineInterface/VendingMachineController.cs` — vending machines (machine-interface controller)
@@ -40,6 +42,8 @@ Steel tables leave procedural collapsed tops and legs through [structural-destru
 
 ## Pitfalls
 
+- **A power event alone misses an already-powered machine:** `BasicPowerConsumer.OnPowerStatusUpdated` fires from the SyncVar's change hook. A machine whose consumer is already Powered when it spawns never sees a change, so a screen that only listens stays dark. `MachineScreenVideo` also reads the status each frame. Hit 2026-11-28 (`CargoScenarios`).
+
 - **Room access edits do not affect doors:** civilian/security skins serialized fixed masks and disabled area defaults. `AirLockAccessGate` now resolves assigned-room explicit access, then department defaults; legacy skin masks (migrated via `FormerlySerializedAs`) are only fallbacks for unassigned doors. Public assigned rooms stay public.
 - **SS13-scale airlock FixedUpdate:** hundreds of doors each calling `SpawnedPlayers.ToList()` + `GetComponent` every physics tick (~814× on Metastation). Proximity is owned by `AirLockProximityService` (HashGrid neighborhood of players only). Empty close passes use `_pendingEmptyPass` (doors with occupants), not a walk of all `_openerCells` — `EmptyPassSweep` must stay O(pending). Do not re-add per-door `FixedUpdate`. Hit 2026-07-28 (perf capture).
 - **Airlock proximity GC per tick:** do not prune `_deniedOccupants` with `RemoveWhere` capturing `_proximityScratch` (allocates a display class + delegate every call). Use a list prune. Do not `TryGet` MapEditor/EntitySubSystem inside each door — hoist in the service and pass `SpawnedPlayers`. Do not read `renderer.sharedMaterials` on door-light updates (new array every call); resolve color property once and set via MPB material index. Hit 2026-07-29.
@@ -58,7 +62,7 @@ Steel tables leave procedural collapsed tops and legs through [structural-destru
 
 ## Tests
 
-`Assets/Scripts/Tests/EditMode/Furniture/` (`AirLockProximityServiceTests`, `AirLockAreaAccessTests`, `AirlockSkinTests`); PlayMode `Scenarios/AccessScenarios.cs` covers door access in the test room. `Scenarios/ReachScenarios.cs` covers off-camera panel motion and idle doors staying culled.
+`Assets/Scripts/Tests/EditMode/Furniture/` (`AirLockProximityServiceTests`, `AirLockAreaAccessTests`, `AirlockSkinTests`); PlayMode `Scenarios/AccessScenarios.cs` covers door access in the test room; `Scenarios/AirlockPryScenarios.cs` covers the crowbar on a powered and a dead door (APC broken). `Scenarios/ReachScenarios.cs` covers off-camera panel motion and idle doors staying culled.
 
 ## Depends on / Used by
 

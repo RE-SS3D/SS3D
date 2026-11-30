@@ -26,17 +26,21 @@ namespace SS3D.Editor
         private const float FlinchExitDuration = 0.28f;
         private const float FlinchExitTime = 0.7f;
 
+        // All SS3D's hand-keyed clips (HumanoidLocomotionBlendSetup.HandKeyed.cs). A Peaceful body turns to face where
+        // it goes, so sideways velocity only shows while it catches up in a turn; the lateral samples reuse the walk
+        // and run (as Injured does). Mixamo strafes there blended a different style in on every turn: a sideways
+        // lurch in the run. Paths are relative to AnimationsRoot.
         private static readonly (string File, string ClipName, Vector2 Pos)[] PeacefulClips =
         {
-            ("idle.fbx", "Mix_Idle", new Vector2(0f, 0f)),
-            ("walking.fbx", "Mix_Walking", new Vector2(0f, 0.3f)),
-            ("running.fbx", "Mix_Running", new Vector2(0f, 1f)),
-            ("left strafe walking.fbx", "Mix_LeftStrafeWalking", new Vector2(-1f, 0.3f)),
-            ("right strafe walking.fbx", "Mix_RightStrafeWalking", new Vector2(1f, 0.3f)),
-            ("left strafe.fbx", "Mix_LeftStrafe", new Vector2(-1f, 1f)),
-            ("right strafe.fbx", "Mix_RightStrafe", new Vector2(1f, 1f)),
-            ("left strafe walking.fbx", "Mix_LeftStrafeWalking", new Vector2(-1f, 0f)),
-            ("right strafe walking.fbx", "Mix_RightStrafeWalking", new Vector2(1f, 0f)),
+            ("Hand Keyed/" + HandKeyedIdle + ".anim", HandKeyedIdle, new Vector2(0f, 0f)),
+            ("Hand Keyed/" + HandKeyedWalk + ".anim", HandKeyedWalk, new Vector2(0f, 0.3f)),
+            ("Hand Keyed/" + HandKeyedRun + ".anim", HandKeyedRun, new Vector2(0f, 1f)),
+            ("Hand Keyed/" + HandKeyedWalk + ".anim", HandKeyedWalk, new Vector2(-1f, 0.3f)),
+            ("Hand Keyed/" + HandKeyedWalk + ".anim", HandKeyedWalk, new Vector2(1f, 0.3f)),
+            ("Hand Keyed/" + HandKeyedRun + ".anim", HandKeyedRun, new Vector2(-1f, 1f)),
+            ("Hand Keyed/" + HandKeyedRun + ".anim", HandKeyedRun, new Vector2(1f, 1f)),
+            ("Hand Keyed/" + HandKeyedWalk + ".anim", HandKeyedWalk, new Vector2(-1f, 0f)),
+            ("Hand Keyed/" + HandKeyedWalk + ".anim", HandKeyedWalk, new Vector2(1f, 0f)),
         };
 
         // Melee and Ranged are FreeformDirectional2D (M1m): one sample per direction per gait
@@ -361,9 +365,14 @@ namespace SS3D.Editor
             float CombatTargetSpeed(Vector2 pos) => pos.magnitude <= 0.31f ? combatWalkSpeed : combatRunSpeed;
             Debug.Log($"[HumanoidLocomotionBlendSetup] Combat gait targets: walk {combatWalkSpeed:F2} m/s, run {combatRunSpeed:F2} m/s.");
 
+            EnsureHandKeyedLocomotion();
             BlendTree peacefulTree = BuildBlendTree(
-                controller, "Peaceful Locomotion 2D", LocomotionPack, PeacefulClips,
+                controller, "Peaceful Locomotion 2D", AnimationsRoot, PeacefulClips,
                 BlendTreeType.FreeformCartesian2D, null, humanScale);
+            if (peacefulTree != null && TryReadPeacefulGaitSpeeds(out float peacefulWalk, out float peacefulRun))
+            {
+                SetHandKeyedTimeScales(peacefulTree, peacefulWalk, peacefulRun);
+            }
             BlendTree meleeTree = BuildBlendTree(
                 controller, "Melee Locomotion 2D", AnimationsRoot, MeleeClips,
                 BlendTreeType.FreeformDirectional2D, CombatTargetSpeed, humanScale);
@@ -1165,7 +1174,9 @@ namespace SS3D.Editor
         private static void WireThrowStates(
             AnimatorStateMachine upper, AnimatorState holdDefault, AnimatorState holdItem, AnimatorState holdWeapon)
         {
-            ConfigureOneshotImports(ThrowAnimation.Variants.Select(c => (c.File, c.ClipName, c.FirstFrame, c.LastFrame)));
+            // Hand-keyed takes keep their own import (SS3D's avatar, one clip per take).
+            ConfigureOneshotImports(ThrowAnimation.Variants.Where(c => !c.HandKeyed)
+                .Select(c => (c.File, c.ClipName, c.FirstFrame, c.LastFrame)));
 
             // The pre-2026-11 Throw entry had no variant condition and played a baked clip that posed nothing.
             foreach (AnimatorStateTransition stale in upper.anyStateTransitions

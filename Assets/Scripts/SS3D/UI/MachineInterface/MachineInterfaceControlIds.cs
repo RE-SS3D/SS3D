@@ -31,6 +31,24 @@ namespace SS3D.UI.MachineInterface
             public const byte ReadId = 2;
         }
 
+        public static class Uplink
+        {
+            /// <summary>Buy the listing at this catalog index. One click, no confirmation.</summary>
+            public const byte Buy = 0;
+        }
+
+        public static class Cargo
+        {
+            /// <summary>Order the supply pack at this catalog index (cargo.md §2).</summary>
+            public const byte Order = 0;
+
+            /// <summary>Approve the pending order with this id; the server checks the actor's ID (§3).</summary>
+            public const byte Approve = 1;
+
+            /// <summary>Deny the pending order with this id.</summary>
+            public const byte Deny = 2;
+        }
+
         public static class IdConsole
         {
             public const byte ToggleAccessLevel = 0;

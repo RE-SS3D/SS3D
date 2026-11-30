@@ -198,6 +198,72 @@ namespace SS3D.Editor
             }
         }
 
+        /// <summary>
+        /// Bakes the generic transform clips at <paramref name="clipPaths"/> into humanoid muscle curves in place,
+        /// without dialogs (the hand-keyed clips setup calls this). Clips already humanoid are skipped. Returns the
+        /// number baked; failures are logged.
+        /// </summary>
+        public static int BakeClips(IEnumerable<string> clipPaths)
+        {
+            Avatar avatar = LoadHumanAvatar();
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HumanPrefabPath);
+            if (avatar == null || prefab == null)
+            {
+                Debug.LogError($"[HumanoidClipBakeUtility] Need the Humanoid avatar on {HumanFbxPath} and {HumanPrefabPath}.");
+                return 0;
+            }
+
+            GameObject instance = PrefabUtility.InstantiatePrefab(prefab, EditorSceneManager.GetActiveScene()) as GameObject;
+            if (instance == null)
+            {
+                return 0;
+            }
+
+            int baked = 0;
+            try
+            {
+                instance.hideFlags = HideFlags.HideAndDontSave;
+                if (!TryPrepareBakeInstance(instance, out Transform skeletonRoot))
+                {
+                    Debug.LogError("[HumanoidClipBakeUtility] Could not find Armature on the Human prefab.");
+                    return 0;
+                }
+
+                // The legacy clips key their curves under "Armature/"; the Human model names that root differently,
+                // so the sampled copy of each clip is remapped onto it (the avatar must keep finding its own bones).
+                string skeletonRootName = skeletonRoot.name;
+
+                foreach (string path in clipPaths)
+                {
+                    AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+                    if (clip == null || !IsGenericTransformClip(clip))
+                    {
+                        continue;
+                    }
+
+                    Animator animator = instance.GetComponent<Animator>();
+                    if (animator != null)
+                    {
+                        animator.Rebind();
+                        animator.Update(0f);
+                    }
+
+                    if (TryBakeClipInPlace(instance, avatar, clip, skeletonRootName))
+                    {
+                        EditorUtility.SetDirty(clip);
+                        AssetDatabase.SaveAssetIfDirty(clip);
+                        baked++;
+                    }
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+
+            return baked;
+        }
+
         public static void CopyBakedLocomotionToPlaceholders()
         {
             string folder = HumanClipsFolder;
@@ -400,10 +466,15 @@ namespace SS3D.Editor
         private static bool TryBakeClipInPlace(
             GameObject root,
             Avatar avatar,
-            AnimationClip clip)
+            AnimationClip clip,
+            string skeletonRootName = null)
         {
             AnimationClip sampleClip = Object.Instantiate(clip);
             sampleClip.name = clip.name;
+            if (!string.IsNullOrEmpty(skeletonRootName) && skeletonRootName != "Armature")
+            {
+                RemapRoot(sampleClip, "Armature", skeletonRootName);
+            }
 
             AnimationEvent[] events = AnimationUtility.GetAnimationEvents(clip);
             AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
@@ -513,6 +584,27 @@ namespace SS3D.Editor
             AnimationUtility.SetAnimationEvents(clip, events);
             clip.frameRate = frameRate;
             return true;
+        }
+
+        /// <summary>Moves every curve under <paramref name="from"/> (and on it) to the same path under <paramref name="to"/>.</summary>
+        private static void RemapRoot(AnimationClip clip, string from, string to)
+        {
+            foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(clip))
+            {
+                string path = binding.path == from ? to
+                    : binding.path.StartsWith(from + "/", System.StringComparison.Ordinal) ? to + binding.path.Substring(from.Length)
+                    : null;
+                if (path == null)
+                {
+                    continue;
+                }
+
+                AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, binding);
+                AnimationUtility.SetEditorCurve(clip, binding, null);
+                EditorCurveBinding moved = binding;
+                moved.path = path;
+                AnimationUtility.SetEditorCurve(clip, moved, curve);
+            }
         }
 
         private static bool ClipHasAnimatedCurves(AnimationClip clip)

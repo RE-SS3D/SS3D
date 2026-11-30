@@ -35,6 +35,10 @@ namespace SS3D.Systems.Examine
 
             string name = LocalizedTextService.GetString(data.Name);
             string description = LocalizedTextService.GetString(data.Description);
+            if (examinable is Component describer && describer.TryGetComponent(out IExamineDescriptionProvider reworder))
+            {
+                description = reworder.Describe(description);
+            }
 
             List<ExamineSection> sections = new();
             if (examinable is Component owner && owner.TryGetComponent(out Item item))

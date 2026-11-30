@@ -5,7 +5,7 @@ description: "Turn an underspecified feature into a build-ready plan without the
 
 Produces a **plan the owner skims instead of a grill the owner sits through**. The `grilling` skill's rounds still happen, but a **questioner** sub-agent asks and you answer, with **SS14 as the oracle** for anything SS3D's design leaves open. The owner sees only the decisions that are theirs: taste and low-confidence calls, each with the recommendation the build will follow until they say otherwise.
 
-Arguments: a catalog row id (`U7`), a milestone slice (`M13`), a free-text feature, or nothing (step 1 picks).
+Arguments: a catalog row id (`U7`), a milestone slice (`M15`), a free-text feature, or nothing (step 1 picks).
 
 ## 1. Pick (only when no target was given)
 

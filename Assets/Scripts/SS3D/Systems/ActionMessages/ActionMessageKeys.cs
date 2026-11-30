@@ -20,6 +20,8 @@ namespace SS3D.Systems.ActionMessages
         public const string NukeCutWires = "action.nuke_cut_wires";
         public const string BoltDown = "action.bolt_down";
         public const string Unbolt = "action.unbolt";
+        public const string PryAirlockOpen = "action.pry_airlock_open";
+        public const string PryAirlockShut = "action.pry_airlock_shut";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -34,6 +36,8 @@ namespace SS3D.Systems.ActionMessages
             { NukeCutWires, "{0} starts cutting the {1}'s wires." },
             { BoltDown, "{0} starts bolting the {1} to the floor." },
             { Unbolt, "{0} starts unbolting the {1} from the floor." },
+            { PryAirlockOpen, "{0} pries the {1} open." },
+            { PryAirlockShut, "{0} forces the {1} shut." },
         };
 
         /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>

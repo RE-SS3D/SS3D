@@ -1,6 +1,6 @@
 ---
 name: Dragging bodies and zero-g movement
-overview: MVP1 M13. Drag Downed, Critical and dead bodies (and furniture) on a rope that turns corners and holds airlocks; move in zero-g by traction near structures, braking and throw-to-propel; a knockdown over open space recovers into floating instead of an endless ragdoll
+overview: MVP1 M15 (numbered M13 when written). Drag Downed, Critical and dead bodies (and furniture) on a rope that turns corners and holds airlocks; move in zero-g by traction near structures, braking and throw-to-propel; a knockdown over open space recovers into floating instead of an endless ragdoll
 todos:
   - id: tether-rules
     content: "blind: pure static rules + EditMode tests: rope target point (dragger→target line, rest 1.0 m bodies, start distance clamped to 1.5 m furniture), break rule (server dragger-to-target > 2.5 m for 1 s), who may be dragged (Downed/Critical/dead only), throw Δv curve, reach classification (static tile geometry yes; lockers, items, bodies no)"
@@ -39,7 +39,7 @@ todos:
     content: "rig: PlayMode scenarios (extend EnvironmentScenarios): knockdown over space → Floating, wind push without knockdown, push-off back to plenum, throw while Floating gives Δv, wall/window/grille/airlock colliders on the reach layer; MPPM: remote drag through an airlock, remote float, owner disconnect mid-drag; run_smoketest.sh separate-client line for the remote drag"
     status: pending
   - id: docs-sync
-    content: "blind: update-system-docs — entities, furniture (sweep Pitfall), interactions maps; M13 status; catalog U7/U31; animation-pass drag note (lockers draggable, IsDragging reads the SyncVar)"
+    content: "blind: update-system-docs — entities, furniture (sweep Pitfall), interactions maps; M15 status; catalog U7/U31; animation-pass drag note (lockers draggable, IsDragging reads the SyncVar)"
     status: pending
 isProject: false
 ---
@@ -50,12 +50,12 @@ Written by the `autoplan` skill on 2026-11-18: four self-grill rounds with a bli
 
 ## Implements
 
-- [mvp1-nuke-ops.md](../milestones/mvp1-nuke-ops.md) **M13**; [expected-content.md](../milestones/expected-content.md) **U7**, **U31** (owner Decision 1).
+- [mvp1-nuke-ops.md](../milestones/mvp1-nuke-ops.md) **M15**; [expected-content.md](../milestones/expected-content.md) **U7**, **U31** (owner Decision 1).
 - `Documents/design/health.md` §4: Downed bodies can be dragged by others.
 - `Documents/design/armor.md` §3: magboots work over floor, "do nothing over open space".
 - `Documents/design/atmospherics.md` §2: wind pushes people toward low pressure.
 - **Deviates from `armor.md` §8**, which lists moving through open space as out of scope. The owner brought it in on 2026-11-18. The rules are proposals below.
-- **Deviates from `combat.md` §5** for this pass: "a grab" during a knockdown window is deferred, because the M13 Done-when line doesn't need it.
+- **Deviates from `combat.md` §5** for this pass: "a grab" during a knockdown window is deferred, because the M15 Done-when line doesn't need it.
 
 ## Starting state
 

@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace SS3D.Systems.Entities.Humanoid.Body
 {
     /// <summary>
@@ -33,8 +35,23 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             /// <summary>Source frame where the item leaves the hand (hand moving forward, in front of the head).</summary>
             public readonly int ReleaseFrame;
 
-            public Clip(string stateName, string file, string clipName, int firstFrame, int lastFrame, int releaseFrame)
+            /// <summary>
+            /// A take of a hand-keyed multi-take FBX (the Probably Not sets, on SS3D's own avatar): <see cref="ClipName"/>
+            /// is the take, frames count from the take's start, and the rebuild leaves the file's import alone.
+            /// </summary>
+            public readonly bool HandKeyed;
+
+            /// <summary>
+            /// Source frame where the arm is back at the side; 0 when unknown. The Upper Body layer fades out from
+            /// here, so the state's exit blend into the hold pose never shows.
+            /// </summary>
+            public readonly int RestFrame;
+
+            public Clip(string stateName, string file, string clipName, int firstFrame, int lastFrame, int releaseFrame,
+                bool handKeyed = false, int restFrame = 0)
             {
+                HandKeyed = handKeyed;
+                RestFrame = restFrame;
                 StateName = stateName;
                 File = file;
                 ClipName = clipName;
@@ -47,13 +64,17 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             public float ReleaseSeconds => (ReleaseFrame - FirstFrame) / ClipFps;
         }
 
+        /// <summary>SS3D's hand-keyed action set (Probably Not, Maya): ThrowItem is the throw Space Station 3D Deluxe plays.</summary>
+        private const string HandKeyedActions = "Probably Not/HumanActionSetDEF.fbx";
+
         public static readonly Clip[] Variants =
         {
-            // Mixamo "Throw": overhand. Frames 0–7 are idle; the hand passes the head moving forward at 25.
-            new("Throw", "Throw/X Bot@Throw.fbx", "Mix_Throw", 8, 56, 25),
-            // Mixamo "Throw Grenade While Running": compact overhand lob. Only the Upper Body plays, so the
-            // run in the legs never shows. Release (peak forward hand speed) at 51.
-            new("Throw Grenade", "Throw/X Bot@Run And Throw Grenade.fbx", "Mix_RunAndThrowGrenade", 36, 64, 51),
+            // Hand-keyed overhand throw (the ThrowItem take): wound up behind the head by 7, the hand passes the head
+            // moving forward at 8 (release), the arm is back at the side by 20.
+            new("Throw", HandKeyedActions, "ThrowItem", 0, 30, 8, handKeyed: true, restFrame: 20),
+            // Explosives use the same throw: no hand-keyed lob exists. (Was Mixamo "Throw Grenade While Running",
+            // frames 36–64, release 51.)
+            new("Throw Grenade", HandKeyedActions, "ThrowItem", 0, 30, 8, handKeyed: true, restFrame: 20),
         };
 
         public static bool TryGetClip(int variant, out Clip clip)
@@ -72,9 +93,22 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public static float ReleaseSeconds(int variant) =>
             TryGetClip(variant, out Clip clip) ? clip.ReleaseSeconds : Variants[Overhand].ReleaseSeconds;
 
-        /// <summary>Seconds the throw keeps the Upper Body layer up (clip plus its exit blend).</summary>
-        public static float PlaySeconds(int variant) =>
-            (TryGetClip(variant, out Clip clip) ? clip.LengthSeconds : Variants[Overhand].LengthSeconds) * ExitTime
-            + ExitSeconds;
+        /// <summary>
+        /// Seconds the throw keeps the Upper Body layer up before it fades out over
+        /// <see cref="InteractionAnimation.LayerFadeOutSeconds"/>. When the clip says when the arm is back at the
+        /// side, the fade runs while the arm comes down and ends as it arrives, well before the exit blend (whose
+        /// hold pose raised the hands for a moment after a throw); else the clip plus its exit blend.
+        /// </summary>
+        public static float PlaySeconds(int variant)
+        {
+            Clip clip = TryGetClip(variant, out Clip found) ? found : Variants[Overhand];
+            if (clip.RestFrame <= clip.FirstFrame)
+            {
+                return (clip.LengthSeconds * ExitTime) + ExitSeconds;
+            }
+
+            float fadeEnd = Mathf.Min((clip.RestFrame - clip.FirstFrame) / ClipFps, clip.LengthSeconds * ExitTime);
+            return Mathf.Max(clip.ReleaseSeconds + (1f / ClipFps), fadeEnd - InteractionAnimation.LayerFadeOutSeconds);
+        }
     }
 }
