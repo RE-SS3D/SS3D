@@ -40,7 +40,7 @@ namespace SS3D.Systems.Entities.Humanoid
             // Boots hold an upright body; wind it already felt fades by itself (armor.md §3).
             if (TryGetComponent(out EvaGearController gear) && gear.ServerAnchored()) return;
             // Do not convert an existing health-owned timeless collapse to a timed knockdown. A floating body is
-            // pushed along, never floored: there is no floor (M13 R3).
+            // pushed along, never floored: there is no floor (M15 R3).
             bool floating = TryGetComponent(out HumanoidBodyStateMachine body) && body.Snapshot.IsFloating;
             if (ZeroGravityRules.WindKnocksDown(wind.magnitude, IsKnockedDown, floating))
             {
@@ -89,7 +89,7 @@ namespace SS3D.Systems.Entities.Humanoid
             if (_currentState != RagdollState.Walking || !IsRagdollPhysicsAuthority() || _characterController == null)
                 return;
 
-            // A floating owner takes wind into its coast, so it keeps drifting when the gust has passed (M13 Decision 3).
+            // A floating owner takes wind into its coast, so it keeps drifting when the gust has passed (M15 Decision 3).
             if (IsOwner && _humanoidLivingController != null && TryGetComponent(out HumanoidBodyStateMachine body)
                 && body.Snapshot.IsFloating)
             {

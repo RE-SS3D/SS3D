@@ -1,4 +1,5 @@
 using FishNet;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Tile.Connections;
 using UnityEngine;
 
@@ -176,8 +177,10 @@ namespace SS3D.Systems.Tile
             Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < renderers.Length; i++)
             {
-                if (renderers[i] != null)
-                    renderers[i].forceRenderingOff = hidden;
+                // Items stored in the tile (a locker's contents) hide through forceRenderingOff themselves
+                // (Item.SetVisibility); clearing it here would lay them out loose in the locker.
+                if (renderers[i] != null && renderers[i].GetComponentInParent<Inventory.Items.Item>(true) == null)
+                    RendererHiding.Set(renderers[i], RendererHiding.Reason.UnderfloorCover, hidden);
             }
         }
 

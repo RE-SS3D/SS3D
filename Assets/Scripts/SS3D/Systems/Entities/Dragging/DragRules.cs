@@ -12,7 +12,7 @@ namespace SS3D.Systems.Entities.Dragging
         Despawned,
         DraggerDown,
         Snagged,
-        TargetStood,
+        BrokeFree,
         Floating,
     }
 
@@ -35,15 +35,15 @@ namespace SS3D.Systems.Entities.Dragging
         public bool DraggerCanAct;
         /// <summary>The break rule fired (<see cref="DragRules.TickBreak"/>).</summary>
         public bool Snagged;
-        /// <summary>False once a dragged body stands up (<see cref="DragRules.MayBeDragged"/>). Furniture stays true.</summary>
-        public bool TargetStillDraggable;
+        /// <summary>A standing body walked out of the drag (<see cref="DragRules.MayBreakFree"/>). Furniture never does.</summary>
+        public bool TargetBrokeFree;
         public bool DraggerFloating;
         public bool TargetFloating;
     }
 
     /// <summary>
     /// Pure rules for dragging bodies and furniture (Documents/plans/drag-and-zero-g.plan.md, Decisions 9, 12, 13, 22,
-    /// 26; feel numbers from owner question 4, first guesses for the hand test). Everything here is planar: the rope
+    /// 26, 86; feel numbers from owner question 4, first guesses for the hand test). Everything here is planar: the rope
     /// pulls along the deck and never lifts.
     /// </summary>
     public static class DragRules
@@ -107,25 +107,15 @@ namespace SS3D.Systems.Entities.Dragging
         }
 
         /// <summary>
-        /// Downed, Critical and dead bodies can be dragged; standing ones and timed knockdowns can't (Decision 9).
-        /// <paramref name="presentation"/> is the body's <c>Ragdoll.Presentation</c>; <paramref name="healthIntent"/> is
-        /// what health wants it to be (<c>BodyPresentationIntent.FromSnapshot</c>). A knockdown ragdolls a body that
-        /// health still has standing, which is how the two tell a knockdown from Critical.
+        /// Any body can be dragged, standing, SSD, Downed, Critical or dead (Decision 86, owner 2026-11-30). A standing
+        /// body whose player moves walks out of it (SS14: the pullee's move input ends the pull); one nobody drives (SSD,
+        /// networking.md §2) never moves and stays dragged. Downed holds still on the rope (Decision 14), and Critical,
+        /// dead and knocked-down bodies can't move at all. <paramref name="presentation"/> is the body's
+        /// <c>Ragdoll.Presentation</c>; <paramref name="healthIntent"/> is what health wants it to be
+        /// (<c>BodyPresentationIntent.FromSnapshot</c>), so a body health has just Downed doesn't slip out on its way down.
         /// </summary>
-        public static bool MayBeDragged(BodyPresentationState presentation, BodyPresentationState healthIntent)
-        {
-            if (presentation == BodyPresentationState.Dead)
-            {
-                return true;
-            }
-
-            if (presentation == BodyPresentationState.Locomotion)
-            {
-                return false;
-            }
-
-            return healthIntent is BodyPresentationState.Downed or BodyPresentationState.Collapsed or BodyPresentationState.Dead;
-        }
+        public static bool MayBreakFree(BodyPresentationState presentation, BodyPresentationState healthIntent, bool moving) =>
+            moving && presentation == BodyPresentationState.Locomotion && healthIntent == BodyPresentationState.Locomotion;
 
         /// <summary>
         /// Whether <paramref name="target"/> (the hips) lies within <see cref="StartConeDegrees"/> of the dragger's
@@ -152,7 +142,7 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary>
         /// Whether a target's menu shows the drag entry for this source: start on a draggable target nobody drags, let go
-        /// of your own drag (even once the body stands), and nothing otherwise, so a standing body shows no greyed entry.
+        /// of your own drag, and nothing otherwise (no greyed entry), so someone else's drag offers nothing.
         /// </summary>
         public static DragOffer Offer(bool dragged, bool draggedBySource, bool targetDraggable)
         {
@@ -191,9 +181,9 @@ namespace SS3D.Systems.Entities.Dragging
                 return DragEndReason.Snagged;
             }
 
-            if (!inputs.TargetStillDraggable)
+            if (inputs.TargetBrokeFree)
             {
-                return DragEndReason.TargetStood;
+                return DragEndReason.BrokeFree;
             }
 
             if (inputs.DraggerFloating || inputs.TargetFloating)

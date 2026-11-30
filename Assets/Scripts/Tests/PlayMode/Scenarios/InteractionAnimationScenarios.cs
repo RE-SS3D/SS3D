@@ -35,12 +35,19 @@ namespace SS3D.Tests
             Body.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
             yield return Hold(0.5f);
 
+            // A pickup plays the procedural reach (Eiko's character controller port), not the bend clip: the body bends
+            // at the waist and the hand goes to the wrench, arriving at the clip's contact time.
+            HumanoidReachIk reach = Body.GetComponent<HumanoidReachIk>();
+            Assert.IsNotNull(reach, "The human carries the reach");
             Animator animator = Body.GetComponent<Animator>();
+            Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            float hipHeight = hips.position.y;
             string refusal = Interactions.RunInteractionForTesting(wrench.gameObject, wrench.transform.position, "Pickup", IntentType.Help);
             Assert.IsNull(refusal, refusal);
             float clickedAt = Time.time;
             InteractionAnimation.Clip bend = InteractionAnimation.All[InteractionAnimation.FloorPickup];
-            yield return WaitFor(() => InState(animator, 0, bend.StateName), "the body bends for the floor pickup", 0.3f);
+            yield return WaitFor(() => reach.IsReaching, "the body reaches for the floor pickup", 0.3f);
+            Assert.Less(Vector3.Distance(reach.Target, wrench.transform.position), 0.05f, "It reaches for the wrench itself");
             Assert.AreNotSame(wrench, hand.ItemInHand, "The wrench stays on the floor until the hand gets there");
             Assert.Less(Mathf.Abs(Mathf.DeltaAngle(Body.transform.eulerAngles.y, 0f)), 15f, "The body turned to face the item");
 
@@ -49,8 +56,10 @@ namespace SS3D.Tests
             Debug.Log($"[InteractionAnimationScenarios] wrench in hand {inHandAfter:F2}s after the click (contact {bend.ContactSeconds:F2}s)");
             Assert.That(inHandAfter, Is.InRange(bend.ContactSeconds - 0.05f, bend.ContactSeconds + 0.25f),
                 "It lands at the contact frame (revised Decision 15)");
+            Assert.Greater(reach.Weight, 0.8f, "The hand is at the wrench when it lands");
+            Assert.Less(Mathf.Abs(hips.position.y - hipHeight), 0.05f, "The body bends at the waist; the hips stay where they stand");
 
-            yield return WaitFor(() => !InState(animator, 0, bend.StateName), "the bend ends", bend.PlaySeconds + 1f);
+            yield return WaitFor(() => !reach.IsReaching, "the reach ends", bend.PlaySeconds + 1f);
             wrench.Delete();
         }
 

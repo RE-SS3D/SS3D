@@ -383,8 +383,27 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (publishSpeed)
             {
-                OnSpeedChanged(Input.magnitude != 0 ? inputFilteredSpeed : 0);
+                OnSpeedChanged(Input.magnitude != 0 ? inputFilteredSpeed * MovedShare : 0);
             }
+        }
+
+        /// <summary>
+        /// Share (0–1) of the commanded ground move the body actually made, smoothed. Space Station 3D Deluxe's
+        /// motion rule: the gait the animator, footsteps, stamina and body state see follows real movement, so
+        /// pushing into a wall stands still rather than running on the spot, and sliding along one slows the gait.
+        /// </summary>
+        protected float MovedShare { get; private set; } = 1f;
+
+        private const float MovedShareSmoothing = 12f;
+
+        /// <summary>Call after a commanded move with the step asked for and the step the body made.</summary>
+        protected void TrackMovedShare(Vector3 commandedStep, Vector3 actualStep)
+        {
+            commandedStep.y = 0f;
+            actualStep.y = 0f;
+            float commanded = commandedStep.sqrMagnitude;
+            float share = commanded > 1e-10f ? Mathf.Clamp01(Vector3.Dot(actualStep, commandedStep) / commanded) : 1f;
+            MovedShare = Mathf.Lerp(MovedShare, share, 1f - Mathf.Exp(-MovedShareSmoothing * Time.deltaTime));
         }
 
         /// <summary>
@@ -394,6 +413,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         protected void PublishLocomotionVelocity(Vector3 worldMoveDirection, float gaitSpeed)
         {
+            gaitSpeed *= MovedShare;
             float velX = 0f;
             float velZ = 0f;
 

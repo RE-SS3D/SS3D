@@ -10,7 +10,7 @@ namespace EditorTests
 {
     /// <summary>
     /// The rope, break and eligibility rules for dragging bodies and furniture
-    /// (Documents/plans/drag-and-zero-g.plan.md, Decisions 9, 12, 13, 26; owner question 4).
+    /// (Documents/plans/drag-and-zero-g.plan.md, Decisions 9, 12, 13, 26, 86; owner question 4).
     /// </summary>
     public sealed class DragRulesTests
     {
@@ -97,23 +97,19 @@ namespace EditorTests
             Assert.IsFalse(DragRules.TickBreak(ref over, DragRules.BreakDistance, 5f));
         }
 
-        [TestCase(BodyPresentationState.Downed, BodyPresentationState.Downed, true)]
-        [TestCase(BodyPresentationState.Collapsed, BodyPresentationState.Collapsed, true)] // Critical
-        [TestCase(BodyPresentationState.Dead, BodyPresentationState.Dead, true)]
-        [TestCase(BodyPresentationState.Collapsed, BodyPresentationState.Downed, true)] // a Downed body knocked over
-        [TestCase(BodyPresentationState.Locomotion, BodyPresentationState.Locomotion, false)] // standing
-        [TestCase(BodyPresentationState.Collapsed, BodyPresentationState.Locomotion, false)] // a timed knockdown
-        [TestCase(BodyPresentationState.Locomotion, BodyPresentationState.Downed, false)] // health says Downed, body still up
-        public void Eligibility_OnlyDownedCriticalAndDeadBodies(
-            BodyPresentationState presentation, BodyPresentationState healthIntent, bool expected)
+        [TestCase(BodyPresentationState.Locomotion, BodyPresentationState.Locomotion, true, true)] // standing, walks off
+        [TestCase(BodyPresentationState.Locomotion, BodyPresentationState.Locomotion, false, false)] // standing, still (SSD)
+        [TestCase(BodyPresentationState.Downed, BodyPresentationState.Downed, true, false)] // Downed holds still (Decision 14)
+        [TestCase(BodyPresentationState.Collapsed, BodyPresentationState.Collapsed, true, false)] // Critical
+        [TestCase(BodyPresentationState.Dead, BodyPresentationState.Dead, true, false)]
+        [TestCase(BodyPresentationState.Collapsed, BodyPresentationState.Locomotion, true, false)] // a timed knockdown
+        [TestCase(BodyPresentationState.Locomotion, BodyPresentationState.Downed, true, false)] // health says Downed, body still up
+        public void BreakFree_OnlyAStandingBodyThatMoves(
+            BodyPresentationState presentation, BodyPresentationState healthIntent, bool moving, bool expected)
         {
-            Assert.AreEqual(expected, DragRules.MayBeDragged(presentation, healthIntent));
-        }
-
-        [Test]
-        public void Eligibility_DeadStaysDraggableWhateverHealthSays()
-        {
-            Assert.IsTrue(DragRules.MayBeDragged(BodyPresentationState.Dead, BodyPresentationState.Locomotion));
+            // Anyone can be dragged (owner, 2026-11-30); a conscious player walks out of it (SS14: pullee move input
+            // ends the pull). A body nobody drives (SSD, networking.md §2) never moves, so it stays dragged.
+            Assert.AreEqual(expected, DragRules.MayBreakFree(presentation, healthIntent, moving));
         }
 
         [Test]
@@ -169,8 +165,8 @@ namespace EditorTests
             Assert.AreEqual(DragEndReason.Snagged, DragRules.EvaluateEnd(s));
 
             s = Healthy();
-            s.TargetStillDraggable = false;
-            Assert.AreEqual(DragEndReason.TargetStood, DragRules.EvaluateEnd(s));
+            s.TargetBrokeFree = true;
+            Assert.AreEqual(DragEndReason.BrokeFree, DragRules.EvaluateEnd(s));
 
             s = Healthy();
             s.DraggerFloating = true;
@@ -321,7 +317,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void Offer_StandingOrKnockedDownBodiesOfferNothing_NotAGreyedEntry()
+        public void Offer_AnUndraggableTargetOffersNothing_NotAGreyedEntry()
         {
             Assert.AreEqual(DragOffer.None, DragRules.Offer(dragged: false, draggedBySource: false, targetDraggable: false));
         }
@@ -333,7 +329,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void Offer_YourOwnDragOffersLettingGo_EvenOnceTheBodyStandsUp()
+        public void Offer_YourOwnDragOffersLettingGo_EvenWhenTheTargetCouldNotStartOne()
         {
             Assert.AreEqual(DragOffer.Release, DragRules.Offer(dragged: true, draggedBySource: true, targetDraggable: false));
         }
@@ -413,7 +409,6 @@ namespace EditorTests
         private static DragEndInputs Healthy() => new()
         {
             DraggerCanAct = true,
-            TargetStillDraggable = true,
         };
     }
 }

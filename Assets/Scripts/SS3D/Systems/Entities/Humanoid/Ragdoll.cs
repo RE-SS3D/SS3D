@@ -211,7 +211,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 if (_knockdownTimer <= 0 && MayRecoverFromKnockdown())
                 {
                     // Server-side recovery: ServerRecover is the only way up. Over open space the living controller
-                    // then finds no plenum and floats, instead of the body ragdolling forever (M13 R2).
+                    // then finds no plenum and floats, instead of the body ragdolling forever (M15 R2).
                     ServerRecover();
                 }
             }
@@ -704,7 +704,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _currentState = RagdollState.Walking;
             ToggleController(true);
             EnableAnimationDrivers();
-            // Getting up over open space: keep drifting the way the ragdoll was (M13 R2).
+            // Getting up over open space: keep drifting the way the ragdoll was (M15 R2).
             if (IsOwner && _humanoidLivingController != null) _humanoidLivingController.AddCoastImpulse(_recoveryDrift);
             _recoveryDrift = Vector3.zero;
         }

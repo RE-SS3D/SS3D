@@ -860,7 +860,7 @@ namespace SS3D.Systems.Inventory.Containers
                 hands = GetComponentInParent<Hands>();
             }
 
-            // The hand holding a drag's rope stays empty until it lets go (M13 Decision 10).
+            // The hand holding a drag's rope stays empty until it lets go (M15 Decision 10).
             return TwoHandedWeaponRules.CanPlaceInHand(item, hand, hands) && !DragHands.IsDraggingHand(hand);
         }
 

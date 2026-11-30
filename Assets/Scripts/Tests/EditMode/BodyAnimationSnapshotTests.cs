@@ -42,7 +42,7 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(BodyAnimationSnapshot.Default.Equals(snapshot), "A wall-work change republishes the snapshot");
         }
 
-        // Guards: M13's being-dragged flag has the last free bit and must not disturb the wall-work bit below it
+        // Guards: M15's being-dragged flag has the last free bit and must not disturb the wall-work bit below it
         [Test]
         public void Pack_RoundTripsIsBeingDragged_InTheTopBit()
         {

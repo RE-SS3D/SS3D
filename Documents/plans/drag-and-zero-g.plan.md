@@ -1,6 +1,6 @@
 ---
 name: Dragging bodies and zero-g movement
-overview: MVP1 M13. Drag Downed, Critical and dead bodies (and furniture) on a rope that turns corners and holds airlocks; move in zero-g by traction near structures, braking and throw-to-propel; a knockdown over open space recovers into floating instead of an endless ragdoll
+overview: MVP1 M15. Drag any body (standing, SSD, Downed, Critical or dead) and furniture on a rope that turns corners and holds airlocks; move in zero-g by traction near structures, braking and throw-to-propel; a knockdown over open space recovers into floating instead of an endless ragdoll
 todos:
   - id: tether-rules
     content: "blind: pure static rules + EditMode tests: rope target point (dragger→target line, rest 1.0 m bodies, start distance clamped to 1.5 m furniture), break rule (server dragger-to-target > 2.5 m for 1 s), who may be dragged (Downed/Critical/dead only), throw Δv curve, reach classification (static tile geometry yes; lockers, items, bodies no)"
@@ -39,7 +39,7 @@ todos:
     content: "rig: PlayMode scenarios (extend EnvironmentScenarios): knockdown over space → Floating, wind push without knockdown, push-off back to plenum, throw while Floating gives Δv, wall/window/grille/airlock colliders on the reach layer; MPPM: remote drag through an airlock, remote float, owner disconnect mid-drag; run_smoketest.sh separate-client line for the remote drag"
     status: completed
   - id: docs-sync
-    content: "blind: update-system-docs — entities, furniture (sweep Pitfall), interactions maps; M13 status; catalog U7/U31; animation-pass drag note (lockers draggable, IsDragging reads the SyncVar)"
+    content: "blind: update-system-docs — entities, furniture (sweep Pitfall), interactions maps; M15 status; catalog U7/U31; animation-pass drag note (lockers draggable, IsDragging reads the SyncVar)"
     status: pending
 isProject: false
 ---
@@ -50,16 +50,17 @@ Written by the `autoplan` skill on 2026-11-18: four self-grill rounds with a bli
 
 ## Implements
 
-- [mvp1-nuke-ops.md](../milestones/mvp1-nuke-ops.md) **M13**; [expected-content.md](../milestones/expected-content.md) **U7**, **U31** (owner Decision 1).
+- [mvp1-nuke-ops.md](../milestones/mvp1-nuke-ops.md) **M15**; [expected-content.md](../milestones/expected-content.md) **U7**, **U31** (owner Decision 1).
 - `Documents/design/health.md` §4: Downed bodies can be dragged by others.
+- `Documents/design/networking.md` §2: a disconnected (SSD) body can be dragged like anyone else (Decision 86).
 - `Documents/design/armor.md` §3: magboots work over floor, "do nothing over open space".
 - `Documents/design/atmospherics.md` §2: wind pushes people toward low pressure.
 - **Deviates from `armor.md` §8**, which lists moving through open space as out of scope. The owner brought it in on 2026-11-18. The rules are proposals below.
-- **Deviates from `combat.md` §5** for this pass: "a grab" during a knockdown window is deferred, because the M13 Done-when line doesn't need it.
+- **Deviates from `combat.md` §5** for this pass: "a grab" during a knockdown window is deferred, because the M15 Done-when line doesn't need it.
 
 ## Starting state
 
-- **Drag.** `Draggable` (`Assets/Scripts/SS3D/Systems/Furniture/Draggable.cs`) is on the unbolted girder, the Syndicate bomb and three locker prefabs. It holds a fixed world offset from the dragger, moved on the server. `HumanoidLivingController.IsDragging` reads the `Dragged` SyncVar. No body can be dragged.
+- **Drag.** On develop, `Draggable` (`Assets/Scripts/SS3D/Systems/Furniture/Draggable.cs`) is on the unbolted girder, the Syndicate bomb and the supply crate; this branch adds it to the three lockers (Decision 74). It holds a fixed world offset from the dragger, moved on the server. `HumanoidLivingController.IsDragging` reads the `Dragged` SyncVar. No body can be dragged.
 - **Zero-g.** Over a tile with no plenum, a living body floats and coasts with WASD off (`HumanoidLivingController.TryProcessSpaceFloat`). A wind knockdown recovers only with floor support (`Ragdoll.cs` ~l.209), so a body blown over open space ragdolls forever. That's the owner's "endless ragdoll".
 
 ## Owner questions
@@ -68,7 +69,7 @@ Written by the `autoplan` skill on 2026-11-18: four self-grill rounds with a bli
 
 1. **Drag escape by an unresponsive or modified client.** The dragged body's own client moves it (server authority is kept by re-sending the target). A client that ignores the target drifts off and the snag rule ends the drag. **Recommend accepting this for Playtest 1** and revisiting with a swept server move if players abuse it. → `body-drag-core`
 2. **A stranded spacewalker.** A suited player who drifts off with nothing to throw stays stuck for the round. **Recommend accepting it** as a real SS13 death, since vacuum or air runs out eventually. → `coast-impulse`
-3. **Dragging standing players and knocked-down bodies.** SS14 allows both, and `combat.md` §5 mentions "a grab". **Recommend deferring both** to the handcuffs work (Decision 3). → `drag-interaction`, `tether-rules`
+3. **Dragging standing players and knocked-down bodies.** SS14 allows both, and `combat.md` §5 mentions "a grab". **Recommend deferring both** to the handcuffs work (Decision 3). → `drag-interaction`, `tether-rules`. **Reversed by the owner on 2026-11-30 (Decision 86):** anyone can be dragged, and a conscious player breaks free by moving. The grab stays deferred.
 4. **Feel numbers.** Traction 25% of walking acceleration, walk top speed and 0.5 s braking; reach 1.5 m; throw Δv = clamp(1.0 + 1.5 × kg, 1.0, 2.5) m/s; drag at walk speed; break at 2.5 m for 1 s. **Recommend these as first guesses**, tuned at the hand test. → `tether-rules`, `coast-impulse`
 5. **Promote the proposed design rules** below into a design doc, and lift the `armor.md` §8 exclusion. **Recommend a "Moving in zero gravity" subsection** in `armor.md` §3, and the drag rules in `health.md` §4. → none (docs)
 
@@ -84,8 +85,8 @@ Design docs are owner-only, so these are the plan's assumptions until the owner 
 | R4 | Within reach of a structure you can move with low traction, and letting go of the keys brakes you: that's "grabbing on". | SS14 `Controls.xml` l.49 | `armor.md` §3 |
 | R5 | Reach means static station geometry only (walls, windows, grilles, airlocks, girders, lattices, floor edges). Lockers, items and bodies don't count. | adaptation | `armor.md` §3 |
 | R6 | Throwing something while floating pushes you the other way, harder for heavier items. | SS14 `Controls.xml` l.51 | `armor.md` §3 |
-| R9 | Downed, Critical and dead bodies can be dragged with an empty hand, which stays busy until you let go. | `health.md` §4 + SS14 `Controls.xml` l.68 | `health.md` §4 |
-| R13 | A drag ends when the dragger goes down, the body snags, either party floats, or the dragger lets go. | adaptation | `health.md` §4 |
+| R9 | Anyone can be dragged with an empty hand, standing, SSD, Downed, Critical or dead; the hand stays busy until you let go. | `health.md` §4 + `networking.md` §2 + SS14 `Controls.xml` l.68; owner 2026-11-30 | `health.md` §4 |
+| R13 | A drag ends when the dragger goes down, the body snags, either party floats, the dragger lets go, or a standing body's player moves. | adaptation + SS14 pullee move input | `health.md` §4 |
 
 ## Decision log
 
@@ -99,11 +100,11 @@ Design docs are owner-only, so these are the plan's assumptions until the owner 
 | 6 | Throw Δv = clamp(1.0 + 1.5 × kg, 1.0, 2.5) m/s, added, capped at run speed | SS14 direction; taste numbers | `Controls.xml` l.51; item weights |
 | 7 | No horizontal limit on drifting | SS14 | `StationBoundsRescue` stays height-only |
 | 8 | Reaching plenum ends Floating; magboots work again | SS3D | `armor.md` §3; `TryProcessSpaceFloat` |
-| 9 | Downed, Critical and dead can be dragged; standing and knockdown can't | SS3D + taste | `health.md` §4; owner question 3 |
+| 9 | ~~Downed, Critical and dead can be dragged; standing and knockdown can't~~ Superseded by Decision 86 | SS3D + taste | `health.md` §4; owner question 3 |
 | 10 | The drag needs an empty hand and reserves it | SS14 + SS3D | `Controls.xml` l.68; `Hands.cs:315`; `TwoHandedWeaponRules` |
 | 11 | No sprint while dragging, walk cap; airlocks and ID still work | adaptation + taste | `AirLockOpener`, `AccessCredentialResolver` |
 | 12 | Rope rule, independent of facing | adaptation | — |
-| 13 | End rules (dragger down, 2.5 m for 1 s, despawn, target stands, Floating, release); a second dragger is refused | SS3D + SS14 + adaptation | `Draggable.MayChangeDrag`; `Controls.xml` l.73 |
+| 13 | End rules (dragger down, 2.5 m for 1 s, despawn, ~~target stands~~ target breaks free (Decision 86), Floating, release); a second dragger is refused | SS3D + SS14 + adaptation | `Draggable.MayChangeDrag`; `Controls.xml` l.73 |
 | 14 | A dragged Downed body holds still, with no crawl | adaptation | `Ragdoll.WantsToCrawl` |
 | 15 | Dragged objects and corpses hold an airlock open | SS3D | `AirLockOpener.IsDoorwayBlocked` |
 | 16 | Wind keeps acting on the target; past the break, the drag ends | adaptation | supersedes a held-target rule |
@@ -116,11 +117,11 @@ Design docs are owner-only, so these are the plan's assumptions until the owner 
 | 23 | Movers: CC collision, ragdoll hips force, furniture sweep test | adaptation | furniture map has no rule (new Pitfall) |
 | 24 | Server-set `IsBeingDragged` snapshot bit, following the `InteractWork` pattern | SS3D | `HumanoidBodyStateMachine` |
 | 25 | Human.prefab wiring through a tier-B recipe | SS3D | AGENTS.md |
-| 26 | The interaction is filtered out on standing bodies; 60° cone to the hips | taste | `DragInteraction.IsInFront` (20°) |
+| 26 | The interaction is filtered out ~~on standing bodies~~ when someone else drags the body (Decision 86); 60° cone to the hips | taste | `DragInteraction.IsInFront` (20°) |
 | 27 | Console `drag <dragger> <target>`; Down a body with `hurt` | SS3D | `HurtCommand` |
 | 28 | Test tiers below | SS3D | testing philosophy D11 |
 | 29 | Drag escape by an unresponsive client accepted for Playtest 1 | owner | owner question 1, 2026-11-18 |
-| 30 | Build-time decisions below (30+) were made during the M13 build session, 2026-11-18, without the owner; each is open to review | SS3D | owner brief: record every decision |
+| 30 | Build-time decisions below (30+) were made during the M15 build session, 2026-11-18, without the owner; each is open to review | SS3D | owner brief: record every decision |
 | 31 | TDD seams: the pure static classes `DragRules` (Furniture) and `ZeroGravityRules` (Entities/Humanoid), EditMode only | SS3D | owner brief ("EditMode tests for every pure rule") |
 | 32 | The 60° cone is a half-angle (±60° of facing), measured on the deck plane; a target right underfoot counts | taste | hips on the floor sit below the pivot; a 3D angle would miss bodies at your feet |
 | 33 | Knockdown vs Critical: a ragdolled body is draggable only when health also wants it down (`BodyPresentationIntent`); a timed knockdown has health intent Locomotion | SS3D | `Ragdoll._isKnockdownTimed` is server-only; the health snapshot replicates |
@@ -167,15 +168,17 @@ Design docs are owner-only, so these are the plan's assumptions until the owner 
 | 74 | No locker prefab carried `Draggable` (the Starting state was wrong): `LockerDragPrefabSetup` adds it to the three lockers, registered on the Inventory content recipes. A dragged locker keeps its tile registration, so a saved map puts it back where it was placed | SS3D | `SavedPlacedTileObject` stores name/origin/dir |
 | 75 | The zero-g scenarios extend `EnvironmentScenarios` as a partial (`EnvironmentScenarios.ZeroG.cs`); the drag ones are a new `DragScenarios` class under a new `Drag` category | SS3D | testing philosophy D11 |
 | 76 | SS3D has no grille tile, so the reach-layer scenario covers wall, window, girder, airlock, lattice and plenum, plus a locker, an item and a body as non-reach | SS3D | `Resources/Structures` |
-| 77 | The remote proof's dragger is a server-side combat dummy, so an MPPM host and a dedicated server run the same steps; the steps keep the body Downed with single rounds, because a body downed right at the line stands within ~7 s and that ends a drag by "target stood" | SS3D | `DragAutomation.KeepDown` |
+| 77 | The remote proof's dragger is a server-side combat dummy, so an MPPM host and a dedicated server run the same steps; the steps keep the body Downed with single rounds, because a body downed right at the line stands within ~7 s (it ended the drag by "target stood" until Decision 86; now the proof just stays about a Downed body) | SS3D | `DragAutomation.KeepDown` |
 | 78 | The drag smoke line is `drag 1 nightly` in `smoke-set.txt`, so labelled-PR smoke runs don't grow | SS3D | testing philosophy D5 |
 | 79 | The zero-g scenarios suspend and restore the host's invincibility: a map-editor scenario earlier in the category leaves it on and a later one relies on it, and an invincible walker never floats | SS3D | `EntityInvincibility`; pre-existing test leak |
-| 80 | `docs-sync` was not run by the build session: `update-system-docs` is user-invoke-only, so the maps, M13 status and catalog rows U7/U31 wait for the owner's `/update-system-docs` | SS3D | skill frontmatter `disable-model-invocation` |
+| 80 | `docs-sync` was not run by the build session: `update-system-docs` is user-invoke-only, so the maps, M15 status and catalog rows U7/U31 wait for the owner's `/update-system-docs` | SS3D | skill frontmatter `disable-model-invocation` |
 | 81 | Owner hand test 2026-11-20: a body's rope is 0.8 m (was 1.0) and the ragdoll pull gain 8 /s (was 4), because the gap behind the dragger looked too wide | owner | hand test |
 | 82 | Dragged ragdoll bones get angular damping 8 while the rope pulls them, so floor friction no longer rolls the body over and over | adaptation | owner hand test 2026-11-20 |
 | 83 | `DragInteraction` keeps the target that offered it: the radial menu names petals from one event aimed at the object's first target (a locker's `Locker`, no `IGameObjectProvider`), which NRE'd | SS3D | owner hand test 2026-11-20 |
 | 84 | The furniture sweep casts a box captured relative to the transform at drag start, not the colliders' live bounds: with auto sync transforms off those lag the Update-rate move, the cast starts inside the wall and ignores it | SS3D | `scenarios:Drag` on the owner's machine |
 | 85 | The dragger-side lag of a living ragdoll (owner-authority round trip) is left as is for now; server authority over a dragged ragdoll is the next step if the hand test still finds it laggy | owner | owner question 1; hand test 2026-11-20 |
+| 86 | **Anyone can be dragged** (owner, 2026-11-30): standing, SSD, Downed, Critical, dead and knocked-down bodies all offer Drag. A standing body follows the rope on its controller, like a Downed one. A conscious standing player breaks free by moving: their client's move input sends `CmdBreakFree`, and the server ends the drag when `DragRules.MayBreakFree` holds (standing, and health agrees). An SSD body has no input, so it stays dragged. Downed keeps holding still with no way out (Decision 14), and knockdowns can't move at all. Fixes the unrecorded deviation from `networking.md` §2 found in the #1565 review | owner + SS14 + tg | SS14 pullee move input ends the pull; tg passive pull breaks on resist or moving away; `networking.md` §2 |
+| 87 | A standing dragged body slides on its rope with no walk animation: the animator follows input, not the rope's push. Left for the hand test to judge | low-confidence | `HumanoidLivingController` publishes speed from input |
 
 ## Phases
 

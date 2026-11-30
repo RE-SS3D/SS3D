@@ -1,0 +1,338 @@
+#if UNITY_EDITOR
+using System;
+using FishNet.Object;
+using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Audio;
+using SS3D.Systems.IdAccess;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Containers.Editor;
+using SS3D.Systems.Inventory.Items;
+using UnityEditor;
+using UnityEngine;
+using DB = UnityEditor.AssetDatabase;
+
+namespace SS3D.Systems.Cargo.Editor
+{
+    /// <summary>
+    /// Tier-B recipe for the supply crate item (cargo.md §5), run by <see cref="CargoContentPrefabRecipes"/>: the
+    /// one-tile crate, able to wear any <see cref="SupplyCrateStyle"/>. The meshes come from <c>Tools/export_cargo.py</c>
+    /// (<c>Crates.fbx</c>: Eiko's crates, every style with its secure lid; the large models are exported too but not
+    /// used yet). The prefab is a copy of the wirecutters item, re-skinned and given a <see cref="SupplyCrate"/> with
+    /// every style's look, a <see cref="Draggable"/> (too heavy to lift, so it is dragged like the Syndicate bomb) and
+    /// a storage grid that sits behind the lid. The body is drawn by a child pivoted at its base, so it can squash and
+    /// stretch while the root's collider and rigidbody stay put. Registered as an item (Items database, map editor
+    /// item) so <c>ItemSubSystem.SpawnItemAtRest(id)</c> works. Idempotent.
+    /// </summary>
+    public static class SupplyCrateSetup
+    {
+        public const string Name = "SupplyCrate";
+        public const string PrefabPath = Folder + Name + ".prefab";
+
+        private const string Folder = "Assets/Content/WorldObjects/Items/Functional/Storage/Objects/Crates/";
+        private const string Template = "Assets/Content/WorldObjects/Items/Functional/Tools/Engineering/Wirecutters.prefab";
+        private const string Art = "Assets/Art/Models/Furniture/Storage/";
+        private const string Model = Art + "Crates.fbx";
+        private const string MeshFolder = Art + "Crates/";
+        private const string MapItemFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Storage";
+        private const string ExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Storage/";
+
+        // The fallback: a crate names its own style when examined (SupplyCrate.Describe).
+        private const string Description = "A supply crate. Too heavy to pick up.";
+
+        // Keep in step with ItemSizeWeightTable ("Functional/Storage/Objects/Crates/SupplyCrate").
+        private const float Weight = 60f;
+        private const string ModelSize = "Small";
+
+        private sealed class Materials
+        {
+            public Material Palette;
+            public Material GreenLit;
+            public Material GreenDark;
+            public Material RedLit;
+            public Material RedDark;
+        }
+
+        public static ObjectAssetReference SetupAll()
+        {
+            DB.ImportAsset(Model, ImportAssetOptions.ForceSynchronousImport);
+            if (!DB.IsValidFolder(MeshFolder.TrimEnd('/')))
+            {
+                DB.CreateFolder(Art.TrimEnd('/'), "Crates");
+            }
+
+            Materials materials = new()
+            {
+                Palette = CargoRecipeKit.PaletteMaterial(),
+                GreenLit = CargoRecipeKit.FlatMaterial(MeshFolder + "CrateLightGreenLit.mat", new Color(0.25f, 1f, 0.3f), new Color(0.3f, 2.4f, 0.4f)),
+                GreenDark = CargoRecipeKit.FlatMaterial(MeshFolder + "CrateLightGreenDark.mat", new Color(0.04f, 0.16f, 0.06f), null),
+                RedLit = CargoRecipeKit.FlatMaterial(MeshFolder + "CrateLightRedLit.mat", new Color(1f, 0.15f, 0.1f), new Color(2.4f, 0.2f, 0.12f)),
+                RedDark = CargoRecipeKit.FlatMaterial(MeshFolder + "CrateLightRedDark.mat", new Color(0.18f, 0.03f, 0.03f), null),
+            };
+
+            SupplyCrateLook[] looks = BakeLooks(ModelSize);
+            SupplyCrateLook plain = Array.Find(looks, l => l.Style == SupplyCrateStyle.Plain);
+            Material[] bodyMaterials = { materials.Palette };
+
+            ObjectAssetReference reference = CargoRecipeKit.RegisterPrefab(Template, PrefabPath, Name);
+            GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
+            try
+            {
+                root.name = Name;
+                // Keeps the template's grip transform; drops every other child, so a rerun rebuilds Body, Lid and
+                // Storage. The box collider stays on the root; the mesh moves to the Body child.
+                ImportedItemPrefab.ReplaceVisual(root, plain.Body, bodyMaterials, "Attachment");
+                UnityEngine.Object.DestroyImmediate(root.GetComponent<MeshRenderer>());
+                UnityEngine.Object.DestroyImmediate(root.GetComponent<MeshFilter>());
+                Transform body = ImportedItemPrefab.EnsureMeshChild(root, "Body", plain.Body, bodyMaterials, Vector3.zero);
+
+                Bounds bounds = plain.Body.bounds;
+                bounds.Encapsulate(new Bounds(plain.LidBase + plain.Lid.bounds.center, plain.Lid.bounds.size));
+                BoxCollider box = root.GetComponent<BoxCollider>();
+                box.center = bounds.center;
+                box.size = bounds.size;
+                Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
+                grip.localPosition = bounds.center;
+                grip.localRotation = Quaternion.identity;
+
+                Transform lid = new GameObject("Lid").transform;
+                lid.SetParent(body, false);
+                lid.localPosition = plain.LidBase;
+                lid.localRotation = Quaternion.identity;
+                GameObject lidMesh = new("Mesh");
+                lidMesh.transform.SetParent(lid, false);
+                MeshFilter lidFilter = lidMesh.AddComponent<MeshFilter>();
+                lidFilter.sharedMesh = plain.Lid;
+                MeshRenderer lidRenderer = lidMesh.AddComponent<MeshRenderer>();
+                lidRenderer.sharedMaterials = Fill(plain.Lid.subMeshCount, materials.Palette);
+                lidRenderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                lidRenderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+
+                // Eiko's packing chips, modelled in place inside the crate; SupplyCrate shows them while it is open.
+                Mesh chips = Bake("PackingChips" + ModelSize, out _);
+                Transform packing = new GameObject("Packing").transform;
+                packing.SetParent(body, false);
+                MeshFilter packingFilter = packing.gameObject.AddComponent<MeshFilter>();
+                packingFilter.sharedMesh = chips;
+                MeshRenderer packingRenderer = packing.gameObject.AddComponent<MeshRenderer>();
+                packingRenderer.sharedMaterials = Fill(chips.subMeshCount, materials.Palette);
+                packingRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                packingRenderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                packingRenderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                packing.gameObject.SetActive(false);
+
+                AttachedContainer storage = BuildStorage(root);
+                ImportedItemPrefab.SetItem(root, reference, "Supply crate", Weight, grip, Vector3.zero, false, null);
+                ConfigureItem(root);
+                ConfigureCrate(root, storage, body.GetComponent<MeshFilter>(), lid, lidFilter, lidRenderer, looks, materials);
+                SerializedObject crateSo = new(root.GetComponent<SupplyCrate>());
+                crateSo.FindProperty("_packing").objectReferenceValue = packingFilter;
+                crateSo.ApplyModifiedPropertiesWithoutUndo();
+
+                if (!root.TryGetComponent(out AuthLogDeviceBehaviour log))
+                {
+                    log = root.AddComponent<AuthLogDeviceBehaviour>();
+                }
+
+                SerializedObject logSo = new(log);
+                logSo.FindProperty("_deviceId").stringValue = Name;
+                logSo.ApplyModifiedPropertiesWithoutUndo();
+
+                SerializedObject noisy = new(root.GetComponent<NoisyCollision>());
+                noisy.FindProperty("_material").enumValueIndex = (int)ItemCollisionMaterial.HeavyMetal;
+                noisy.ApplyModifiedPropertiesWithoutUndo();
+
+                ImportedItemPrefab.WireExamine(root, "items.storage.supply_crate", ExamineFolder + Name + ".asset", "Supply crate", Description);
+
+                StorageContainerPrefabSetup.RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
+                PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            ImportedItemPrefab.Register(reference, PrefabPath, Name, MapItemFolder);
+            DB.SaveAssets();
+            return reference;
+        }
+
+        /// <summary>
+        /// Every style's body, lid and secure lid for one model size. Lids are rebased onto their base centre (taken from
+        /// the plain lid, so a style's secure lid sits exactly where its lid does), and their lock-light slots found
+        /// from the source's "Emissive On" (green) and "Emissive Off" (red) materials.
+        /// </summary>
+        private static SupplyCrateLook[] BakeLooks(string size)
+        {
+            SupplyCrateStyle[] styles = (SupplyCrateStyle[])Enum.GetValues(typeof(SupplyCrateStyle));
+            SupplyCrateLook[] looks = new SupplyCrateLook[styles.Length];
+            for (int i = 0; i < styles.Length; i++)
+            {
+                string stem = $"Crate{styles[i]}{size}";
+                Mesh body = Bake(stem, out _);
+                Mesh lid = Bake(stem + "Lid", out Material[] lidSource);
+                Bounds lidBounds = lid.bounds;
+                Vector3 lidBase = new(lidBounds.center.x, lidBounds.min.y, lidBounds.center.z);
+                Rebase(lid, lidBase);
+
+                SupplyCrateLook look = new()
+                {
+                    Style = styles[i],
+                    Body = body,
+                    Lid = lid,
+                    LidBase = lidBase,
+                    LidLights = Lights(lidSource),
+                };
+
+                if (HasPart(stem + "LidSecure"))
+                {
+                    look.SecureLid = Bake(stem + "LidSecure", out Material[] secureSource);
+                    Rebase(look.SecureLid, lidBase);
+                    look.SecureLidLights = Lights(secureSource);
+                }
+
+                looks[i] = look;
+            }
+
+            return looks;
+        }
+
+        private static Mesh Bake(string name, out Material[] source) =>
+            ImportedItemPrefab.BakeMesh(Model, name, MeshFolder + name + "Mesh.asset", false, out _, out source);
+
+        private static bool HasPart(string name)
+        {
+            foreach (MeshFilter filter in DB.LoadAssetAtPath<GameObject>(Model).GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.name == name)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static void Rebase(Mesh mesh, Vector3 pivot)
+        {
+            Vector3[] vertices = mesh.vertices;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                vertices[i] -= pivot;
+            }
+
+            mesh.vertices = vertices;
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+        }
+
+        private static Vector2Int Lights(Material[] source) =>
+            new(Array.FindIndex(source, m => m != null && m.name.StartsWith("Emissive On", StringComparison.Ordinal)),
+                Array.FindIndex(source, m => m != null && m.name.StartsWith("Emissive Off", StringComparison.Ordinal)));
+
+        private static Material[] Fill(int count, Material material)
+        {
+            Material[] materials = new Material[Mathf.Max(1, count)];
+            for (int i = 0; i < materials.Length; i++)
+            {
+                materials[i] = material;
+            }
+
+            return materials;
+        }
+
+        /// <summary>
+        /// A 6 x 4 grid that takes anything up to Huge, so every pack fits (the biggest has 12 items), behind the crate's
+        /// <see cref="IStorageAccessGate"/>: not openable itself, so its Store and View interactions show whenever the
+        /// lid is off.
+        /// </summary>
+        private static AttachedContainer BuildStorage(GameObject root)
+        {
+            GameObject storageObject = new("Storage");
+            storageObject.transform.SetParent(root.transform, false);
+            AttachedContainer storage = storageObject.AddComponent<AttachedContainer>();
+            SerializedObject so = new(storage);
+            so.FindProperty("_automaticContainerSetUp").boolValue = true;
+            so.FindProperty("_hasUi").boolValue = true;
+            so.FindProperty("_displayAsSlotInUI").boolValue = false;
+            so.FindProperty("_isInteractive").boolValue = true;
+            so.FindProperty("_isOpenable").boolValue = false;
+            so.FindProperty("_onlyStoreWhenOpen").boolValue = false;
+            so.FindProperty("_openWhenContainerViewed").boolValue = false;
+            so.FindProperty("_hasCustomInteraction").boolValue = false;
+            so.FindProperty("_attachItems").boolValue = true;
+            so.FindProperty("_hideItems").boolValue = true;
+            so.FindProperty("_maxDistance").floatValue = 5f;
+            so.FindProperty("_size").vector2IntValue = new Vector2Int(6, 4);
+            so.FindProperty("_type").intValue = (int)ContainerType.None;
+            so.FindProperty("_startFilter").objectReferenceValue = null;
+            so.FindProperty("_maxSizeClass").enumValueIndex = (int)SizeClass.Huge;
+            so.FindProperty("_maxWeight").floatValue = 200f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            if (!root.TryGetComponent(out ContainerInteractive interactive))
+            {
+                interactive = root.AddComponent<ContainerInteractive>();
+            }
+
+            SerializedObject storageSo = new(storage);
+            storageSo.FindProperty("ContainerInteractive").objectReferenceValue = interactive;
+            storageSo.ApplyModifiedPropertiesWithoutUndo();
+            SerializedObject interactiveSo = new(interactive);
+            interactiveSo.FindProperty("attachedContainer").objectReferenceValue = storage;
+            interactiveSo.ApplyModifiedPropertiesWithoutUndo();
+            return storage;
+        }
+
+        /// <summary>Huge and too heavy to lift; dragged like the Syndicate bomb.</summary>
+        private static void ConfigureItem(GameObject root)
+        {
+            SerializedObject item = new(root.GetComponent<Item>());
+            item.FindProperty("_sizeClass").enumValueIndex = (int)SizeClass.Huge;
+            item.FindProperty("_tooHeavyToLift").boolValue = true;
+            item.ApplyModifiedPropertiesWithoutUndo();
+            root.GetComponent<Rigidbody>().mass = Weight;
+            if (!root.TryGetComponent(out Draggable _))
+            {
+                root.AddComponent<Draggable>();
+            }
+        }
+
+        private static void ConfigureCrate(GameObject root, AttachedContainer storage, MeshFilter body, Transform lid,
+            MeshFilter lidFilter, MeshRenderer lidRenderer, SupplyCrateLook[] looks, Materials materials)
+        {
+            if (!root.TryGetComponent(out SupplyCrate crate))
+            {
+                crate = root.AddComponent<SupplyCrate>();
+            }
+
+            SerializedObject so = new(crate);
+            so.FindProperty("_storage").objectReferenceValue = storage;
+            so.FindProperty("_body").objectReferenceValue = body;
+            so.FindProperty("_lid").objectReferenceValue = lid;
+            so.FindProperty("_lidMesh").objectReferenceValue = lidFilter;
+            so.FindProperty("_lidRenderer").objectReferenceValue = lidRenderer;
+            so.FindProperty("_palette").objectReferenceValue = materials.Palette;
+            so.FindProperty("_greenLit").objectReferenceValue = materials.GreenLit;
+            so.FindProperty("_greenDark").objectReferenceValue = materials.GreenDark;
+            so.FindProperty("_redLit").objectReferenceValue = materials.RedLit;
+            so.FindProperty("_redDark").objectReferenceValue = materials.RedDark;
+
+            SerializedProperty array = so.FindProperty("_looks");
+            array.arraySize = looks.Length;
+            for (int i = 0; i < looks.Length; i++)
+            {
+                SerializedProperty element = array.GetArrayElementAtIndex(i);
+                element.FindPropertyRelative(nameof(SupplyCrateLook.Style)).enumValueIndex = (int)looks[i].Style;
+                element.FindPropertyRelative(nameof(SupplyCrateLook.Body)).objectReferenceValue = looks[i].Body;
+                element.FindPropertyRelative(nameof(SupplyCrateLook.Lid)).objectReferenceValue = looks[i].Lid;
+                element.FindPropertyRelative(nameof(SupplyCrateLook.SecureLid)).objectReferenceValue = looks[i].SecureLid;
+                element.FindPropertyRelative(nameof(SupplyCrateLook.LidBase)).vector3Value = looks[i].LidBase;
+                element.FindPropertyRelative(nameof(SupplyCrateLook.LidLights)).vector2IntValue = looks[i].LidLights;
+                element.FindPropertyRelative(nameof(SupplyCrateLook.SecureLidLights)).vector2IntValue = looks[i].SecureLidLights;
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}
+#endif

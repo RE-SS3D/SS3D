@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Dragging
 {
     /// <summary>
-    /// Something a body can drag on a rope: furniture (<see cref="Draggable"/>) or a Downed, Critical or dead body
+    /// Something a body can drag on a rope: furniture (<see cref="Draggable"/>) or any body
     /// (<c>BodyDraggable</c>). The dragger is replicated, so every peer knows who drags what (<see cref="DragRegistry"/>).
     /// </summary>
     public interface IDragTarget

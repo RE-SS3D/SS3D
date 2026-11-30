@@ -315,7 +315,7 @@ namespace EditorTests
             }
         }
 
-        // M13: scenarios, MPPM and the smoke line drag a body through the console; Down it with `hurt` first
+        // M15: scenarios, MPPM and the smoke line drag a body through the console; Down it with `hurt` first
         [Test]
         public void DragCommand_IsAnAdminServerCommand_TargetOptionalSoItCanLetGo()
         {

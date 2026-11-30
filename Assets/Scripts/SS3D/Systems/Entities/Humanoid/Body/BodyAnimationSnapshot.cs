@@ -48,7 +48,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public bool InteractKneel;
         /// <summary>The body works at a wall for a construction step while this is set (server).</summary>
         public bool InteractWork;
-        /// <summary>Someone drags this body (server). A Downed owner stops crawling while it's set (M13 Decision 14).</summary>
+        /// <summary>Someone drags this body (server). A Downed owner stops crawling while it's set (M15 Decision 14).</summary>
         public bool IsBeingDragged;
 
         public uint Pack()

@@ -310,7 +310,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             PublishSnapshot();
         }
 
-        /// <summary>Server: someone started or stopped dragging this body (M13 Decision 24).</summary>
+        /// <summary>Server: someone started or stopped dragging this body (M15 Decision 24).</summary>
         public void SetBeingDragged(bool dragged)
         {
             if (!IsServer || _snapshot.IsBeingDragged == dragged)

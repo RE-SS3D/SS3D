@@ -18,8 +18,9 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: dragging on a rope (Documents/plans/drag-and-zero-g.plan.md, M13): a Downed body trails and holds still with
-    // the hand reserved, a corpse slides whole, a locker trails, stops at a wall and snags, and a dragged corpse holds an
+    // Guards: dragging on a rope (Documents/plans/drag-and-zero-g.plan.md, M15): a standing body nobody drives (SSD) trails
+    // on its controller and walks out of it when its player moves, a Downed body trails and holds still with the hand
+    // reserved and can't break free, a corpse slides whole, a locker trails, stops at a wall and snags, and a dragged corpse holds an
     // airlock open · Not cheaper because: the interaction's server path, the movers on the body's physics authority, the
     // furniture sweep against tile colliders and the airlock's doorway check only meet on spawned, networked objects
     [Category(TestCategories.Scenarios)]
@@ -42,9 +43,6 @@ namespace SS3D.Tests
             HumanoidLivingController controller = Body.GetComponent<HumanoidLivingController>();
             Hand hand = Body.GetComponent<Hands>().SelectedHand;
 
-            StandBeside(drag, 1f);
-            Assert.IsNotNull(Run(dummy.gameObject, "Drag"), "A standing body offers no drag");
-
             HumanHealthController health = dummy.GetComponent<HumanHealthController>();
             for (int i = 0; i < 7; i++)
             {
@@ -62,6 +60,9 @@ namespace SS3D.Tests
             yield return WaitFor(() => dummy.GetComponent<HumanoidBodyStateMachine>().Snapshot.IsBeingDragged, "the body knows it's dragged");
             Item wrench = SubSystems.Get<ItemSubSystem>().SpawnItem(WrenchAsset, Body.transform.position, Quaternion.identity);
             Assert.IsFalse(hand.Container.CanContainItem(wrench), "The dragging hand stays empty");
+            drag.ServerRequestBreakFree();
+            yield return Hold(0.2f);
+            Assert.IsTrue(drag.Dragged, "A Downed body can't walk out of the drag");
 
             Vector3 start = drag.BodyPosition;
             yield return WalkTo(Body.transform.position + Away(drag) * 1.6f);
@@ -76,6 +77,35 @@ namespace SS3D.Tests
             Assert.IsTrue(hand.Container.CanContainItem(wrench), "The hand is free again");
             yield return WaitFor(() => !dummy.GetComponent<HumanoidBodyStateMachine>().Snapshot.IsBeingDragged, "the body is let go");
             wrench.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator StandingBody_TrailsOnTheRope_AndBreaksFreeByMoving()
+        {
+            // The dummy has no owner, like an SSD body (networking.md §2): nobody moves it, so it stays dragged.
+            Entity dummy = SpawnDummy(new Vector3(0f, Body.transform.position.y, -2f));
+            yield return Hold(0.5f);
+            BodyDraggable drag = dummy.GetComponent<BodyDraggable>();
+            Ragdoll ragdoll = dummy.GetComponent<Ragdoll>();
+            Assert.AreEqual(BodyPresentationState.Locomotion, ragdoll.Presentation, "The dummy stands");
+
+            StandBeside(drag, 1f);
+            yield return Hold(0.2f);
+            Assert.IsNull(Run(dummy.gameObject, "Drag"), "Anyone can be dragged, standing included");
+            yield return WaitFor(() => drag.Dragged, "the drag starts");
+
+            Vector3 start = drag.BodyPosition;
+            yield return WalkTo(Body.transform.position + Away(drag) * 1.6f);
+            yield return Hold(1f);
+            Assert.That(Planar(drag.BodyPosition - start), Is.GreaterThan(0.8f), "The standing body follows on the rope");
+            Assert.That(Planar(drag.BodyPosition - Body.transform.position), Is.LessThan(1.4f), "It trails about a metre behind");
+            Assert.AreEqual(BodyPresentationState.Locomotion, ragdoll.Presentation, "It stays on its feet");
+            Assert.IsTrue(drag.Dragged, "A body nobody drives stays dragged");
+
+            // What the owner's move input sends (CmdBreakFree); the dummy has no owner to send it.
+            drag.ServerRequestBreakFree();
+            yield return WaitFor(() => !drag.Dragged, "a standing body that moves breaks free");
+            Assert.IsFalse(Body.GetComponent<HumanoidLivingController>().IsDragging, "The dragger's hand is free");
         }
 
         [UnityTest]

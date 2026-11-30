@@ -96,7 +96,7 @@ namespace EditorTests
                 "Human.prefab must have CombatInteractionNetwork (Harm primary RPCs).");
         }
 
-        // M13: bodies are dragged through BodyDraggable on the root, added by BodyDraggablePrefabSetup (never a hand edit)
+        // M15: bodies are dragged through BodyDraggable on the root, added by BodyDraggablePrefabSetup (never a hand edit)
         [Test]
         public void HumanPrefab_CanBeDragged_AndItsNetworkObjectListsTheDrag()
         {

@@ -373,6 +373,32 @@ namespace SS3D.Systems.Comms
         }
 
         /// <summary>
+        /// Server-only: a station device speaking on a department radio channel, e.g. the cargo console
+        /// announcing an order that needs approval on Supply (cargo.md §3). Same feed row as crew radio,
+        /// with <paramref name="sender"/> as the speaker. Ignored for an unknown or non-radio channel.
+        /// </summary>
+        public void SendDeviceRadio(string channelId, string sender, string text)
+        {
+            if (!IsServer || !TryNormalizeText(text, out text))
+            {
+                return;
+            }
+
+            if (!TryGetChannel(channelId, out CommsChannel channel) || channel.Kind != CommsChannelKind.Radio)
+            {
+                return;
+            }
+
+            BroadcastCommsMessage(new CommsMessage
+            {
+                ChannelId = channel.name,
+                Sender = string.IsNullOrWhiteSpace(sender) ? "Station" : sender,
+                Text = text,
+                Kind = CommsChannelKind.Radio,
+            });
+        }
+
+        /// <summary>
         /// Server-only: a line in one player's HUD feed that nobody else receives (an antagonist briefing).
         /// It uses the radio feed's row with <paramref name="header"/> as its header; the channel id
         /// matches no radio channel, so it is never writable or overheard. <paramref name="soundId"/>, when

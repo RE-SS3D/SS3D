@@ -76,7 +76,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 
             if (!body.IsDraggableNow)
             {
-                return $"{body.name} isn't Downed, Critical or dead";
+                return $"{body.name} can't be dragged";
             }
 
             if (!hand.IsEmpty())

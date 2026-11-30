@@ -1,0 +1,219 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9802c5f171380fa48bf3be3b9339eb82, type: 3}
+  m_Name: SupplyCatalog
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cargo.SupplyCatalog
+  _startingBudget: 3000
+  _approvalThreshold: 500
+  _stipend: 150
+  _stipendIntervalSeconds: 300
+  _deliverySeconds: 60
+  _categories:
+  - Medical
+  - Engineering
+  - Security
+  - Supplies
+  _packs:
+  - _id: medical-basic
+    _category: Medical
+    _name: Medical supplies
+    _cost: 350
+    _description: Two medkits, a health scanner and gauze for the medbay shelves.
+    _contents:
+    - {fileID: 11400000, guid: d9cc887ee78f4f64f9c399b8aaffe9f9, type: 2}
+    - {fileID: 11400000, guid: d9cc887ee78f4f64f9c399b8aaffe9f9, type: 2}
+    - {fileID: 11400000, guid: 8b24dd8aaf23acb41b038d6e4394f749, type: 2}
+    - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
+    - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
+    _crateStyle: 5
+    _secure: 0
+  - _id: medical-trauma
+    _category: Medical
+    _name: Trauma response kit
+    _cost: 300
+    _description: Brute and burn patches and gauze, for when the clinic runs dry.
+    _contents:
+    - {fileID: 11400000, guid: 8ec2a780fae01344a9431a9cb06d8a7c, type: 2}
+    - {fileID: 11400000, guid: 8ec2a780fae01344a9431a9cb06d8a7c, type: 2}
+    - {fileID: 11400000, guid: 8ec2a780fae01344a9431a9cb06d8a7c, type: 2}
+    - {fileID: 11400000, guid: 8ec2a780fae01344a9431a9cb06d8a7c, type: 2}
+    - {fileID: 11400000, guid: e28b644ad26ceae45acf3ceb84b8cbff, type: 2}
+    - {fileID: 11400000, guid: e28b644ad26ceae45acf3ceb84b8cbff, type: 2}
+    - {fileID: 11400000, guid: e28b644ad26ceae45acf3ceb84b8cbff, type: 2}
+    - {fileID: 11400000, guid: e28b644ad26ceae45acf3ceb84b8cbff, type: 2}
+    - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
+    - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
+    _crateStyle: 5
+    _secure: 0
+  - _id: medical-defib
+    _category: Medical
+    _name: Portable defibrillator
+    _cost: 800
+    _description: 'A portable defibrillator with a spare scanner and patches. Heart
+      stopped? Start here. Locked: Medical access.'
+    _contents:
+    - {fileID: 11400000, guid: 4cc1691fd8fca4e7a840b0538053bab8, type: 2}
+    - {fileID: 11400000, guid: 8b24dd8aaf23acb41b038d6e4394f749, type: 2}
+    - {fileID: 11400000, guid: 1a9f9df755637c3478bf4649e7ab04fd, type: 2}
+    - {fileID: 11400000, guid: 1a9f9df755637c3478bf4649e7ab04fd, type: 2}
+    _crateStyle: 5
+    _secure: 0
+  - _id: engineering-tools
+    _category: Engineering
+    _name: Engineering toolkit
+    _cost: 400
+    _description: Two toolboxes with a wrench, crowbar, wirecutters and screwdriver
+      each.
+    _contents:
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
+    - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    _crateStyle: 1
+    _secure: 0
+  - _id: engineering-materials
+    _category: Engineering
+    _name: Construction materials
+    _cost: 600
+    _description: 'Steel and glass sheets and rods for building and repairs. Nailed
+      shut: bring a crowbar.'
+    _contents:
+    - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
+    - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
+    - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
+    - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
+    - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
+    - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
+    - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
+    - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
+    - {fileID: 11400000, guid: 3f647cba5228eee4c96dcb4d68c089af, type: 2}
+    - {fileID: 11400000, guid: 3f647cba5228eee4c96dcb4d68c089af, type: 2}
+    _crateStyle: 13
+    _secure: 0
+  - _id: engineering-hazard
+    _category: Engineering
+    _name: Hazard gear
+    _cost: 450
+    _description: Insulated gloves, hard hats, welding masks, meson goggles and welders.
+    _contents:
+    - {fileID: 11400000, guid: 55deb25596d5d314b8b7dd58eafb8aec, type: 2}
+    - {fileID: 11400000, guid: 55deb25596d5d314b8b7dd58eafb8aec, type: 2}
+    - {fileID: 11400000, guid: 3382f491f257a3d8aaae2c0014959b0b, type: 2}
+    - {fileID: 11400000, guid: 3382f491f257a3d8aaae2c0014959b0b, type: 2}
+    - {fileID: 11400000, guid: 3039583aaf7edeb1ea4bf9f06802fce2, type: 2}
+    - {fileID: 11400000, guid: 3039583aaf7edeb1ea4bf9f06802fce2, type: 2}
+    - {fileID: 11400000, guid: 78d20e2cb9c3219f48a440ae5ac1902e, type: 2}
+    - {fileID: 11400000, guid: 78d20e2cb9c3219f48a440ae5ac1902e, type: 2}
+    - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+    - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+    _crateStyle: 9
+    _secure: 0
+  - _id: security-armor
+    _category: Security
+    _name: Riot armor
+    _cost: 700
+    _description: 'Armored vests, helmets and HUD glasses. Locked: Security access.'
+    _contents:
+    - {fileID: 11400000, guid: 4da8a4c35199b3417828e81d2b903c37, type: 2}
+    - {fileID: 11400000, guid: 4da8a4c35199b3417828e81d2b903c37, type: 2}
+    - {fileID: 11400000, guid: 4da8a4c35199b3417828e81d2b903c37, type: 2}
+    - {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
+    - {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
+    - {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
+    - {fileID: 11400000, guid: 1d46e679073c04069896f66c8d13dd94, type: 2}
+    - {fileID: 11400000, guid: 1d46e679073c04069896f66c8d13dd94, type: 2}
+    _crateStyle: 11
+    _secure: 0
+  - _id: security-sidearms
+    _category: Security
+    _name: Security sidearms
+    _cost: 900
+    _description: 'Three security pistols. Locked: Security access.'
+    _contents:
+    - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
+    - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
+    - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
+    _crateStyle: 12
+    _secure: 0
+  - _id: security-tasers
+    _category: Security
+    _name: Taser crate
+    _cost: 600
+    _description: 'Three tasers. Locked: Security access.'
+    _contents:
+    - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
+    - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
+    - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
+    _crateStyle: 12
+    _secure: 0
+  - _id: supplies-oxygen
+    _category: Supplies
+    _name: Emergency oxygen
+    _cost: 250
+    _description: Emergency oxygen tanks and gas masks, for the day the hull goes.
+    _contents:
+    - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
+    - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
+    - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
+    - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
+    - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
+    - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
+    - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
+    - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
+    _crateStyle: 6
+    _secure: 0
+  - _id: supplies-lighting
+    _category: Supplies
+    _name: Lighting replacements
+    _cost: 200
+    _description: Light tubes and bulbs.
+    _contents:
+    - {fileID: 11400000, guid: 4c5ca681c648d8ca98a8964fe8657ace, type: 2}
+    - {fileID: 11400000, guid: 4c5ca681c648d8ca98a8964fe8657ace, type: 2}
+    - {fileID: 11400000, guid: 4c5ca681c648d8ca98a8964fe8657ace, type: 2}
+    - {fileID: 11400000, guid: 4c5ca681c648d8ca98a8964fe8657ace, type: 2}
+    - {fileID: 11400000, guid: 4c5ca681c648d8ca98a8964fe8657ace, type: 2}
+    - {fileID: 11400000, guid: 4c5ca681c648d8ca98a8964fe8657ace, type: 2}
+    - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
+    - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
+    - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
+    - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
+    - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
+    - {fileID: 11400000, guid: d89b3c33478c1ea45a5e48d376d6ac52, type: 2}
+    _crateStyle: 2
+    _secure: 0
+  - _id: supplies-snacks
+    _category: Supplies
+    _name: Snack crate
+    _cost: 150
+    _description: Donk pockets and a few cans, kept cold.
+    _contents:
+    - {fileID: 11400000, guid: 5ebf0777f77019c469729ac80e12720b, type: 2}
+    - {fileID: 11400000, guid: 5ebf0777f77019c469729ac80e12720b, type: 2}
+    - {fileID: 11400000, guid: 5ebf0777f77019c469729ac80e12720b, type: 2}
+    - {fileID: 11400000, guid: 5ebf0777f77019c469729ac80e12720b, type: 2}
+    - {fileID: 11400000, guid: 5ebf0777f77019c469729ac80e12720b, type: 2}
+    - {fileID: 11400000, guid: 5ebf0777f77019c469729ac80e12720b, type: 2}
+    - {fileID: 11400000, guid: 1c4488c42b15c364b91b3ebc97c3a840, type: 2}
+    - {fileID: 11400000, guid: 1c4488c42b15c364b91b3ebc97c3a840, type: 2}
+    - {fileID: 11400000, guid: 1c4488c42b15c364b91b3ebc97c3a840, type: 2}
+    - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
+    - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
+    - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
+    _crateStyle: 3
+    _secure: 0

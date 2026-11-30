@@ -445,7 +445,7 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>
-        /// Throwing while floating pushes the thrower the other way, harder for heavier items (M13 R6, Decision 20). The
+        /// Throwing while floating pushes the thrower the other way, harder for heavier items (M15 R6, Decision 20). The
         /// server resolves the push at release and sends it to the owner, who moves the body (living movement is owner-side).
         /// </summary>
         [Server]

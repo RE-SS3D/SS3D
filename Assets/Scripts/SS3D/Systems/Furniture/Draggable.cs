@@ -149,7 +149,6 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
             DraggerCanAct = draggerGone || !_dragger.TryGetComponent(out Ragdoll body)
                 || body.Presentation == BodyPresentationState.Locomotion,
             Snagged = DragRules.TickBreak(ref _breakOverSeconds, apart.magnitude, seconds),
-            TargetStillDraggable = true,
             DraggerFloating = !draggerGone && HumanoidSpaceSupport.IsUnsupportedAt(_dragger.position),
             TargetFloating = HumanoidSpaceSupport.IsUnsupportedAt(transform.position),
         });

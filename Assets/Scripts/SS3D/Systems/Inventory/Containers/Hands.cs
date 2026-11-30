@@ -233,7 +233,7 @@ namespace SS3D.Systems.Inventory.Containers
         [Client]
         private void HandleDropHeldItem(InputAction.CallbackContext context)
         {
-            // Drop on the hand holding a drag lets go, in either intent: the Help-only gate below is for items (M13).
+            // Drop on the hand holding a drag lets go, in either intent: the Help-only gate below is for items (M15).
             if (IsOwner && enabled && DragHands.IsDraggingHand(SelectedHand))
             {
                 GetComponentInParent<HumanoidLivingController>()?.CmdReleaseDrag();

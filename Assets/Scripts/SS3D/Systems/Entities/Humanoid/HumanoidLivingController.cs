@@ -48,7 +48,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// The run toggle survives, so sprinting returns when the boots let go (armor.md §3) or the drag ends: a drag
-        /// goes at walk speed (M13 Decision 11).
+        /// goes at walk speed (M15 Decision 11).
         /// </summary>
         public override bool IsRunning => base.IsRunning && (_evaGear == null || !_evaGear.MagbootsAnchored)
             && (_healthController == null || _healthController.Snapshot.CanSprint) && !IsDragging;
@@ -219,8 +219,16 @@ namespace SS3D.Systems.Entities.Humanoid
             ProcessPlayerInput(publishSpeed: !coasting);
             if (BodyStateMachine != null && BodyStateMachine.Snapshot.IsBeingDragged)
             {
-                // A dragged Downed body holds still: the rope moves it (M13 Decision 14).
-                Input = Vector2.zero;
+                if (ragdoll != null && ragdoll.IsDowned)
+                {
+                    // A dragged Downed body holds still: the rope moves it (M15 Decision 14).
+                    Input = Vector2.zero;
+                }
+                else if (Input.sqrMagnitude > 0.0001f && TryGetComponent(out BodyDraggable draggable))
+                {
+                    // A standing player walks out of a drag (M15 Decision 86); the server ends it.
+                    draggable.RequestBreakFree();
+                }
             }
 
             if (TryProcessSpaceFloat(support))
@@ -248,7 +256,7 @@ namespace SS3D.Systems.Entities.Humanoid
             if (Input.magnitude != 0)
             {
                 MoveMovementTarget(Input);
-                // The rope trails whatever way the body faces (M13 Decision 12), so a drag no longer locks facing.
+                // The rope trails whatever way the body faces (M15 Decision 12), so a drag no longer locks facing.
                 if (IsCombatMode())
                 {
                     RotatePlayerToCombatAim();
@@ -259,7 +267,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
 
                 MovePlayer();
-                // Eased magnitude, not the gait target: animation and world speed ramp together.
+                // Eased magnitude, not the gait target: animation and world speed ramp together (scaled to the
+                // share actually moved, see MovedShare).
                 PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
             }
             else
@@ -367,7 +376,7 @@ namespace SS3D.Systems.Entities.Humanoid
             if (Input.magnitude != 0)
             {
                 MoveMovementTarget(Input);
-                // The rope trails whatever way the body faces (M13 Decision 12), so a drag no longer locks facing.
+                // The rope trails whatever way the body faces (M15 Decision 12), so a drag no longer locks facing.
                 if (IsCombatMode())
                 {
                     RotatePlayerToCombatAim();
@@ -378,7 +387,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
 
                 MovePlayer();
-                // Eased magnitude, not the gait target: animation and world speed ramp together.
+                // Eased magnitude, not the gait target: animation and world speed ramp together (scaled to the
+                // share actually moved, see MovedShare).
                 PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
             }
             else
@@ -468,8 +478,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 ? SprintExertion.MovementSpeedFactor(_staminaController.ExertionPenalty)
                 : 1f;
 
-            _characterController.Move(
-                TargetMovement * (_movementSpeed * healthMultiplier * GaitSpeedFactor() * exertionFactor * GearSpeedFactor * Time.deltaTime));
+            Vector3 step = TargetMovement * (_movementSpeed * healthMultiplier * GaitSpeedFactor() * exertionFactor * GearSpeedFactor * Time.deltaTime);
+            Vector3 before = transform.position;
+            _characterController.Move(step);
+            TrackMovedShare(step, transform.position - before);
         }
 
         /// <summary>

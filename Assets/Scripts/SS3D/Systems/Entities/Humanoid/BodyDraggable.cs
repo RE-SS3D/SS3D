@@ -14,10 +14,12 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// Lets a Downed, Critical or dead body be dragged on a rope (Documents/plans/drag-and-zero-g.plan.md, M13). The server
+    /// Lets any body be dragged on a rope, standing, SSD, Downed, Critical or dead (Documents/plans/drag-and-zero-g.plan.md,
+    /// M15, Decision 86). A standing player walks out of it by moving (<see cref="RequestBreakFree"/>). The server
     /// runs the drag: it checks the end rules, works out the rope's tether point and hands it to whichever peer simulates
     /// the body (<see cref="BodyPhysicsAuthority"/>: the owner while alive, the server for corpses and orphans), which
-    /// moves it with collision. A Downed body's controller steps toward the tether; a ragdoll's bones are pulled along.
+    /// moves it with collision. A standing or Downed body's controller steps toward the tether; a ragdoll's bones are
+    /// pulled along.
     /// The server re-sends the tether instead of teleporting the body, so a client that ignores it drifts off and snags
     /// (owner question 1).
     /// </summary>
@@ -37,6 +39,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>How quickly the dragged bones' velocity follows the rope, per second.</summary>
         private const float PullResponse = 10f;
+
+        /// <summary>The owner asks to break free at most this often while it keeps moving.</summary>
+        private const float BreakFreeRequestInterval = 0.2f;
 
         /// <summary>Angular damping on dragged bones, so the pull slides a ragdoll instead of rolling it.</summary>
         private const float PulledAngularDamping = 8f;
@@ -60,6 +65,10 @@ namespace SS3D.Systems.Entities.Humanoid
         private Vector3 _lastSentTether;
         private float _lastSentAt = float.NegativeInfinity;
         private bool _sentToOwner;
+        private bool _breakFreeRequested;
+
+        // Owner.
+        private float _lastBreakFreeRequestAt = float.NegativeInfinity;
 
         // Physics authority.
         private bool _hasTether;
@@ -79,9 +88,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Interaction targets resolve their object through this (interactions-framework Pitfalls).</summary>
         public GameObject GameObject => gameObject;
 
-        /// <summary>Downed, Critical or dead right now (<see cref="DragRules.MayBeDragged"/>).</summary>
-        public bool IsDraggableNow => Cache() && DragRules.MayBeDragged(_ragdoll.Presentation,
-            _health != null ? BodyPresentationIntent.FromSnapshot(_health.Snapshot) : _ragdoll.Presentation);
+        /// <summary>Any body can be dragged (Decision 86); false only before the body is set up.</summary>
+        public bool IsDraggableNow => Cache();
 
         /// <summary>Where the body is: its hips while ragdolled (the root lags there), else its root.</summary>
         public Vector3 BodyPosition => Cache() && _ragdoll.IsKnockedDown && _hips != null ? _hips.position : transform.position;
@@ -102,8 +110,8 @@ namespace SS3D.Systems.Entities.Humanoid
             dragger != null && DragRules.IsInDragCone(dragger.position, dragger.forward, BodyPosition);
 
         /// <summary>
-        /// Offers Drag on a Downed, Critical or dead body and Drop on your own drag; a standing or knocked-down body
-        /// offers nothing at all (Decision 26).
+        /// Offers Drag on a body nobody drags and Drop on your own drag; someone else's drag offers nothing at all
+        /// (Decision 26).
         /// </summary>
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
@@ -190,6 +198,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _breakOverSeconds = 0f;
             _lastSentAt = float.NegativeInfinity;
             _sentToOwner = false;
+            _breakFreeRequested = false;
             _bodyState?.SetBeingDragged(true);
         }
 
@@ -220,7 +229,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 ServerTick(Time.deltaTime);
             }
 
-            if (_hasTether && IsMover() && _ragdoll.IsDowned && !_ragdoll.IsFallingDowned)
+            if (_hasTether && IsMover() && IsOnController())
             {
                 StepController(Time.deltaTime);
             }
@@ -263,6 +272,38 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private bool IsMover() => Cache() && _ragdoll.IsRagdollPhysicsAuthority();
 
+        /// <summary>Standing, or Downed and done falling: the rope moves the body's controller, not its bones.</summary>
+        private bool IsOnController() =>
+            _ragdoll.IsDowned ? !_ragdoll.IsFallingDowned : _ragdoll.Presentation == BodyPresentationState.Locomotion;
+
+        /// <summary>
+        /// Owner: its player is moving while dragged, so ask the server to end the drag. The server decides with
+        /// <see cref="DragRules.MayBreakFree"/>, so only a standing body walks out of it (Decision 86).
+        /// </summary>
+        public void RequestBreakFree()
+        {
+            if (!Dragged || !IsOwner || Time.time - _lastBreakFreeRequestAt < BreakFreeRequestInterval)
+            {
+                return;
+            }
+
+            _lastBreakFreeRequestAt = Time.time;
+            CmdBreakFree();
+        }
+
+        [ServerRpc]
+        private void CmdBreakFree() => ServerRequestBreakFree();
+
+        /// <summary>Server: the body's player moved; the next drag tick ends the drag if the body may break free.</summary>
+        [Server]
+        public void ServerRequestBreakFree()
+        {
+            if (Dragged)
+            {
+                _breakFreeRequested = true;
+            }
+        }
+
         [Server]
         private void ServerTick(float seconds)
         {
@@ -277,11 +318,13 @@ namespace SS3D.Systems.Entities.Humanoid
                 DraggerGone = draggerGone,
                 DraggerCanAct = draggerGone || CanDraggerAct(_dragger),
                 Snagged = DragRules.TickBreak(ref _breakOverSeconds, apart.magnitude, seconds),
-                TargetStillDraggable = IsDraggableNow,
+                TargetBrokeFree = _breakFreeRequested && DragRules.MayBreakFree(_ragdoll.Presentation,
+                    _health != null ? BodyPresentationIntent.FromSnapshot(_health.Snapshot) : _ragdoll.Presentation, true),
                 DraggerFloating = !draggerGone && IsFloating(_dragger, dragger),
                 TargetFloating = HumanoidSpaceSupport.IsUnsupportedAt(body),
             };
 
+            _breakFreeRequested = false;
             DragEndReason reason = DragRules.EvaluateEnd(inputs);
             if (reason != DragEndReason.None)
             {
@@ -335,7 +378,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _tether = tether;
         }
 
-        /// <summary>A Downed body slides on its controller, so walls and doors stop it.</summary>
+        /// <summary>A standing or Downed body slides on its controller, so walls and doors stop it.</summary>
         private void StepController(float seconds)
         {
             if (_characterController == null)
@@ -355,10 +398,12 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            // Nobody owns it: the server moves it, with the controller on only for the move (see Ragdoll.MoveUpright).
+            // Nobody owns it (SSD or a corpse-to-be): the server moves it, with the controller on only for the move (see
+            // Ragdoll.MoveUpright), and leaves it as it found it.
+            bool wasEnabled = _characterController.enabled;
             _characterController.enabled = true;
             _characterController.Move(step);
-            _characterController.enabled = false;
+            _characterController.enabled = wasEnabled;
         }
 
         /// <summary>

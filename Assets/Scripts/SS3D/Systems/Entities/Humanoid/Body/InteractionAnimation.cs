@@ -194,6 +194,14 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         public const string WallWorkFile = "Interact/X Bot@Searching The Top Drawer Of A File Cabinet.fbx";
 
+        /// <summary>
+        /// Picking up and putting down (at a table or on the floor) play the procedural reach
+        /// (<see cref="SS3D.Systems.Entities.Humanoid.HumanoidReachIk"/>: the body bends at the waist and the arm goes
+        /// to the actual spot) instead of their clip. The clip's contact time still sets when the hand arrives, so
+        /// the server's timing is unchanged.
+        /// </summary>
+        public static bool UsesReachIk(int index) => index == Reach || index == FloorPickup || index == FloorPutDown;
+
         /// <summary>A held loop (kneel, wall work): replicated state for a step's duration, not a oneshot.</summary>
         public static bool IsHold(int index) => TryGetClip(index, out Clip clip) && clip.HoldParameter != null;
 

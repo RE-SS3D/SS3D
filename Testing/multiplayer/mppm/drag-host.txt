@@ -1,4 +1,4 @@
-# Guards: a remote client's Downed body is dragged through an airlock on its own client (the tether reaches its physics authority), and the drag carries on with the server moving the body once its owner disconnects (M13 Decisions 22, 29) · Not cheaper because: only a second process owns the dragged body and can drop its connection
+# Guards: a remote client's Downed body is dragged through an airlock on its own client (the tether reaches its physics authority), and the drag carries on with the server moving the body once its owner disconnects (M15 Decisions 22, 29) · Not cheaper because: only a second process owns the dragged body and can drop its connection
 # Main editor (host) side. Player2 runs mppm/drag-client.txt. The dragger is a server-side combat dummy.
 wait_timeout 120
 wait_connected

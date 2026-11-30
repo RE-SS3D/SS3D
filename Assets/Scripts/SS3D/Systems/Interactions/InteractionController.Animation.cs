@@ -66,11 +66,6 @@ namespace SS3D.Systems.Interactions
         [Client]
         public bool BeginOwnerHandAction(int clip, Vector3 targetPoint)
         {
-            if (clip == InteractionAnimation.None)
-            {
-                return true;
-            }
-
             float contact = InteractionAnimation.ContactSeconds(clip);
             if (contact > 0f)
             {
@@ -82,9 +77,15 @@ namespace SS3D.Systems.Interactions
                 _ownerHandActionUntil = Time.time + contact;
             }
 
+            // Every interaction turns the body toward what it acts on, with a clip or without one (Eiko's character
+            // controller port). Something in the body's own hands or on its own tile gives no direction to turn to.
             float yaw = YawToward(targetPoint);
-            PlayInteractionLocally(clip, yaw);
-            if (TryGetComponent(out HumanoidController controller))
+            if (clip != InteractionAnimation.None)
+            {
+                PlayInteractionLocally(clip, yaw, targetPoint);
+            }
+
+            if (IsFarEnoughToFace(targetPoint) && TryGetComponent(out HumanoidController controller))
             {
                 bool combat = TryGetComponent(out HumanoidBodyStateMachine body) && body.CombatMode.IsCombat();
                 if (!controller.HasMovementInput || combat)
@@ -126,7 +127,7 @@ namespace SS3D.Systems.Interactions
 
             if (clip != InteractionAnimation.None)
             {
-                RpcPlayInteractionAnimation((byte)clip, YawToward(targetPoint));
+                RpcPlayInteractionAnimation((byte)clip, YawToward(targetPoint), targetPoint);
             }
 
             if (contact <= 0f)
@@ -183,6 +184,12 @@ namespace SS3D.Systems.Interactions
 
         private Hand GetSelectedHand() => TryGetComponent(out Hands hands) ? hands.SelectedHand : null;
 
+        /// <summary>Targets closer than this (flat) to the body are its own hands or tile: no turn.</summary>
+        private const float MinFacingDistance = 0.15f;
+
+        private bool IsFarEnoughToFace(Vector3 targetPoint) =>
+            Vector3.ProjectOnPlane(targetPoint - transform.position, Vector3.up).sqrMagnitude > MinFacingDistance * MinFacingDistance;
+
         private float YawToward(Vector3 targetPoint)
         {
             Vector3 heading = targetPoint - transform.position;
@@ -219,7 +226,7 @@ namespace SS3D.Systems.Interactions
             }
             else if (clip != InteractionAnimation.None)
             {
-                RpcPlayInteractionAnimation((byte)clip, YawToward(targetPoint));
+                RpcPlayInteractionAnimation((byte)clip, YawToward(targetPoint), targetPoint);
             }
         }
 
@@ -244,12 +251,15 @@ namespace SS3D.Systems.Interactions
             }
         }
 
-        /// <summary>Peers other than the owner (who played it at the click): the clip and the torso twist.</summary>
+        /// <summary>Peers other than the owner (who played it at the click): the clip or reach, and the torso twist.</summary>
         [ObserversRpc(ExcludeOwner = true)]
-        private void RpcPlayInteractionAnimation(byte clip, float yaw) => PlayInteractionLocally(clip, yaw);
+        private void RpcPlayInteractionAnimation(byte clip, float yaw, Vector3 point) => PlayInteractionLocally(clip, yaw, point);
 
-        /// <summary>Plays the clip if this body's upper body is free and twists the torso toward the target.</summary>
-        private void PlayInteractionLocally(int clip, float yaw)
+        /// <summary>
+        /// Plays the clip (or, for a pickup or put-down, the reach to <paramref name="point"/> with the active hand)
+        /// if this body's upper body is free, and twists the torso toward the target.
+        /// </summary>
+        private void PlayInteractionLocally(int clip, float yaw, Vector3 point)
         {
             if (_animationOrchestrator == null)
             {
@@ -262,7 +272,14 @@ namespace SS3D.Systems.Interactions
             }
 
             _ikController?.SetThrowAimYaw(yaw);
-            _animationOrchestrator?.PlayInteraction(clip);
+            if (!InteractionAnimation.UsesReachIk(clip))
+            {
+                _animationOrchestrator?.PlayInteraction(clip);
+            }
+            else if (TryGetComponent(out HumanoidReachIk reach))
+            {
+                reach.ReachFor(clip, point, GetSelectedHand() is not { Side: HandSide.Left });
+            }
         }
 
         /// <summary>Where the hand goes: the drop point for a drop, else the target object, else the clicked point.</summary>

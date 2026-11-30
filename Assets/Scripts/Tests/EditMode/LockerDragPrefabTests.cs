@@ -7,7 +7,7 @@ using UnityEngine;
 namespace EditorTests
 {
     /// <summary>
-    /// M13 (Documents/plans/drag-and-zero-g.plan.md): lockers can be dragged. The recipe
+    /// M15 (Documents/plans/drag-and-zero-g.plan.md): lockers can be dragged. The recipe
     /// <c>LockerDragPrefabSetup</c> puts <see cref="Draggable"/> on each locker root and lists it on its NetworkObject.
     /// </summary>
     public sealed class LockerDragPrefabTests

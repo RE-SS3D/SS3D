@@ -20,6 +20,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0211c49cbbb3e58de96a4869fb087d4b
+    m_Address: OperativeUplink
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0457ff6928c09cf5fb2f211be2dd4360
     m_Address: Gauze
     m_ReadOnly: 0
@@ -502,6 +507,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 56b95b886827304408e01eca54e51caf
     m_Address: Assets/Content/WorldObjects/Structures/Doors/AtmosphericsAirlock.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 59ac4c9e46c8e794da547e8c778d4c3b
+    m_Address: SupplyCrate
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1150,6 +1160,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: daeaa9e49c660bf4fa8d680a28ec57d2
+    m_Address: CargoOrderingConsole
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: db15899bc1eb2794fb2b24129852a209
     m_Address: Assets/Content/WorldObjects/Items/Clothing/Headset.prefab
     m_ReadOnly: 0
@@ -1287,6 +1302,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f490a74616c067c4f83995017e10b420
     m_Address: Assets/Content/WorldObjects/Items/Consumable/Drinks/Soda/SodaCanBeepsSoda.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f4aa7acbb13f64e4590bf2c7bcc955e6
+    m_Address: CargoPad
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
