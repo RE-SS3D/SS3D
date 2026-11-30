@@ -283,6 +283,23 @@ namespace EditorTests
             Assert.AreSame(second, copiedUnset.Target);
         }
 
+        [Test]
+        public void DefaultIndex_SkipsMenuOnlyInteractions()
+        {
+            StubInteractionSource source = new();
+            List<InteractionEntry> entries = new()
+            {
+                CreateEntry(new MenuOnlyInteraction("Crumple", 50), "Crumple"),
+                CreateEntry("Read", 5),
+            };
+
+            List<InteractionEntry> viable = InteractionPipeline.FilterAndSort(source, entries, Vector3.zero, Vector3.up, IntentType.Help);
+
+            Assert.AreEqual("Crumple", viable[0].Interaction.GetGenericName(), "still first in the radial menu");
+            Assert.AreEqual("Read", viable[InteractionPipeline.DefaultIndex(viable)].Interaction.GetGenericName(), "but a click reads");
+            Assert.AreEqual(-1, InteractionPipeline.DefaultIndex(new List<InteractionEntry> { entries[0] }), "a click does nothing when only menu-only ones are left");
+        }
+
         private static InteractionEntry CreateEntry(string genericName, int priority)
         {
             return CreateEntry(new NamedInteraction(genericName, priority), genericName);
@@ -317,6 +334,13 @@ namespace EditorTests
             public bool CanInteract(InteractionEvent interactionEvent) => true;
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference) => false;
+        }
+
+        private sealed class MenuOnlyInteraction : NamedInteraction, IMenuOnlyInteraction
+        {
+            public MenuOnlyInteraction(string genericName, int priority) : base(genericName, priority)
+            {
+            }
         }
 
         private sealed class RefusingInteraction : NamedInteraction, IInteraction

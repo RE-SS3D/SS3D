@@ -108,8 +108,11 @@ namespace SS3D.Systems.Paper
             }
         }
 
-        /// <summary>Crumple (flat or plane into a ball), fold into a plane (flat), unfold (plane), or smooth out (ball).</summary>
-        private sealed class ShapeInteraction : IInteraction
+        /// <summary>
+        /// Crumple (flat or plane into a ball), fold into a plane (flat), unfold (plane), or smooth out (ball). Radial
+        /// menu only: a click reads, writes or picks up, never reshapes.
+        /// </summary>
+        private sealed class ShapeInteraction : IInteraction, IMenuOnlyInteraction
         {
             private readonly Paper _paper;
             private readonly PaperShape _to;
@@ -120,7 +123,7 @@ namespace SS3D.Systems.Paper
                 _to = to;
             }
 
-            public int Priority => 12;
+            public int Priority => 4;
 
             public string GetGenericName() => "PaperShape" + _to;
 

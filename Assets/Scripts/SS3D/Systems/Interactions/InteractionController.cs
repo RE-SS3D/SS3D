@@ -322,12 +322,14 @@ namespace SS3D.Systems.Interactions
             List<InteractionEntry> viableInteractions = FilterRadialInteractions(
                 GetViableInteractionsFromSelection(out InteractionEvent interactionEvent));
 
-            if (viableInteractions.Count <= 0)
+            // Menu-only interactions (crumpling paper) never run on a plain click.
+            int defaultIndex = InteractionPipeline.DefaultIndex(viableInteractions);
+            if (defaultIndex < 0)
             {
                 return;
             }
 
-            InteractionEntry interaction = viableInteractions[0];
+            InteractionEntry interaction = viableInteractions[defaultIndex];
             interactionEvent.Target = interaction.Target ?? ResolveFallbackTarget(interactionEvent, interaction);
 
             Log.Information(this, "Running interaction {interactionId} on target {target}", Logs.Generic, interaction.Id.GenericName, interaction.Target);
@@ -824,7 +826,15 @@ namespace SS3D.Systems.Interactions
             }
             else
             {
-                InteractionEntry firstEntry = entries.First();
+                // Menu-only interactions (crumpling paper) never run on a plain click.
+                int defaultIndex = InteractionPipeline.DefaultIndex(entries);
+                if (defaultIndex < 0)
+                {
+                    return false;
+                }
+
+                InteractionEntry firstEntry = entries[defaultIndex];
+                interactionEvent.Target = firstEntry.Target;
                 if (!BeginOwnerInteraction(firstEntry.Interaction, interactionEvent))
                 {
                     return false;
