@@ -773,6 +773,13 @@ Checked by side pictures in a hosted session; no tests were run (the owner's ins
 
 **Head look-ahead (the owner, 2026-11-30).** The head looked tied to the torso: its top turn rate (430°/s) barely beat the body's own (360–480°/s), so on a walking 90° turn it led by 4°, less than the shoulders. `HeadTurnRate` is now 650 and `HeadTurnSeconds` 0.05, so it leads by about 28° on a 90° turn and 40° on an about-turn, and settles with the body. This replaces the "about 90 ms" above. The torso's turn is unchanged, and so are gentle curves, where the lead is only the small angle between the input and the facing. Checked by old against new frames of the procedural body in edit mode; not played.
 
+**Running reach and sudden crossings (the owner, 2026-11-30).**
+
+- **Reach:** running, a planted leg trailed up to 48 cm behind and straightened out. It now lifts once it is `RunMaxTrail` (0.34 m) behind; the running cadence rises about 5%.
+- **Crossings:** the legs crossed in an instant while turning, from two causes. The clearance that holds a swinging foot to its side of the other could add up to 46 cm and drop it within a frame; it is now capped at `SwingClearance` and eased at `SwingClearanceRate`. A snap turn (a throw's or pickup's `HoldFacing`) left the planted feet where they were; a turn over `SnapTurnDegrees` in one tick now takes the feet and hips round with the body.
+- **Measured** by driving the body through scripted runs and turns in edit mode, at 60 fps: running straight, planted-leg frames over 97% of its length fell from 10.5% to 4.6%. Sudden crossings in 40 s fell from 25 to 16 in running turns, 85 to 9 in a running circle and 8 to 3 in walking turns, and standing snap turns no longer cross.
+- **Still open:** a sustained running circle now crosses slowly more often (17% to 25% of frames, shins within 7 cm 0.6% to 5%), and a fast standing combat spin crosses at 30 fps (8% of frames, none at 60 or 144).
+
 ### Later phases (planned, not grilled)
 
 - **Phase 6 — remove the Animator path state by state,** after the owner's playtest of Phase 5 (decision 52). What still depends on the Animator (read from the code, 2026-11-30):

@@ -50,7 +50,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float stanceStagger = (frame.Measure.Left.AnkleRoot.z - frame.Measure.Right.AnkleRoot.z) * (1f - moveBlend);
             float yaw = Mathf.Clamp((leftAhead - rightAhead - stanceStagger) * body.PelvisYawPerMetre, -body.MaxPelvisYaw, body.MaxPelvisYaw);
             float roll = body.PelvisRoll * (ProceduralMath.SwingArc(gait.Left) - ProceduralMath.SwingArc(gait.Right));
-            // The hips turn partway toward where the feet face, so in a turn they trail behind the planted feet.
+            // The hips turn partway toward where the feet face, so in a turn they trail behind the planted feet. Not
+            // behind a snap: the feet were taken round at once, and hips left behind would cross the legs.
+            _feetYaw += gait.SnapTurned;
             _feetYaw = Mathf.SmoothDampAngle(_feetYaw, Mathf.LerpAngle(gait.Left.Yaw, gait.Right.Yaw, 0.5f), ref _feetYawSpeed,
                 Mathf.Max(0.01f, body.PelvisFollowSeconds), Mathf.Infinity, dt);
             float feetYaw = Mathf.DeltaAngle(root.eulerAngles.y, _feetYaw);

@@ -34,6 +34,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private const float TurnTwistFull = 300f;
         /// <summary>How fast the twist limit follows the turn, degrees per second.</summary>
         private const float TwistLimitRate = 300f;
+        /// <summary>
+        /// A turn this fast or slower (degrees per second) is walked however far it went in the tick: bodies posed at a low
+        /// rate turn a long way between ticks.
+        /// </summary>
+        private const float FastestWalkedTurn = 900f;
 
         private Vector3 _leftRest;
         private Vector3 _rightRest;
@@ -60,6 +65,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private bool _hasIntent;
         // The keys are up: the body is coasting to a stop, and the feet land where it will stand.
         private bool _stopping;
+        private float _lastRootYaw = float.NaN;
 
         /// <summary>Standing feet rest <paramref name="idleHalfWidth"/> either side of the root.</summary>
         public GaitGenerator(GaitSettings settings, float idleHalfWidth)
@@ -88,6 +94,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>0 at walk speed and below, 1 at run speed.</summary>
         public float RunBlend { get; private set; }
         public bool IsMoving { get; private set; }
+        /// <summary>How far the feet were taken round by a snap turn this tick, degrees; 0 otherwise.</summary>
+        public float SnapTurned { get; private set; }
 
         /// <summary>Sets where standing feet rest, as root-space floor offsets.</summary>
         public void SetIdleStance(Vector3 leftRest, Vector3 rightRest)
@@ -111,6 +119,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             Phase = 0f;
             IsMoving = false;
+            ForgetTurn();
             PlantFoot(Left, left, leftYaw, floorHeight, probe);
             PlantFoot(Right, right, rightYaw, floorHeight, probe);
         }
@@ -149,14 +158,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             Phase = 0f;
             IsMoving = false;
+            ForgetTurn();
             PlantAtRest(Left, rootPosition, rootYaw, probe);
             PlantAtRest(Right, rootPosition, rootYaw, probe);
+        }
+
+        /// <summary>The feet are placed afresh: the next tick's facing is not a turn from the last one.</summary>
+        private void ForgetTurn()
+        {
+            _lastRootYaw = float.NaN;
+            SnapTurned = 0f;
         }
 
         public void Tick(in GaitInput raw, GroundProbe probe)
         {
             float dt = Mathf.Max(0f, raw.DeltaTime);
             GaitInput input = raw;
+            FollowSnapTurn(raw, dt);
             if (raw.HasIntent)
             {
                 Vector3 keys = new(raw.IntendedVelocity.x, 0f, raw.IntendedVelocity.z);
@@ -230,6 +248,37 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             IsMoving = moving;
             UpdateFoot(Left, Right, input, probe, dt);
             UpdateFoot(Right, Left, input, probe, dt);
+        }
+
+        /// <summary>
+        /// A body turned further in one tick than it could walk (a throw or a pickup snapping it to face) takes its feet
+        /// round with it, as it takes the rest of itself, so the legs are not left crossed under it.
+        /// </summary>
+        private void FollowSnapTurn(in GaitInput input, float dt)
+        {
+            float turned = float.IsNaN(_lastRootYaw) ? 0f : Mathf.DeltaAngle(_lastRootYaw, input.RootYaw);
+            _lastRootYaw = input.RootYaw;
+            SnapTurned = 0f;
+            if (Mathf.Abs(turned) > Settings.SnapTurnDegrees && Mathf.Abs(turned) > FastestWalkedTurn * dt)
+            {
+                SnapTurned = turned;
+                Quaternion round = Quaternion.Euler(0f, turned, 0f);
+                CarryRound(Left, input.RootPosition, round, turned);
+                CarryRound(Right, input.RootPosition, round, turned);
+            }
+        }
+
+        private static void CarryRound(FootState foot, Vector3 pivot, Quaternion round, float degrees)
+        {
+            foot.PlantPoint = pivot + (round * (foot.PlantPoint - pivot));
+            foot.Point = pivot + (round * (foot.Point - pivot));
+            foot.TargetPoint = pivot + (round * (foot.TargetPoint - pivot));
+            foot.SwingFromPoint = pivot + (round * (foot.SwingFromPoint - pivot));
+            foot.SwingBulge = round * foot.SwingBulge;
+            foot.PlantYaw += degrees;
+            foot.Yaw += degrees;
+            foot.TargetYaw += degrees;
+            foot.SwingFromYaw += degrees;
         }
 
         /// <summary>0 travelling the way the body faces, 1 sideways or backward.</summary>
@@ -464,8 +513,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private void TryReachStep(in GaitInput input, float dt)
         {
-            bool left = (input.LeftStretched || Left.WantsStep) && !Left.IsSwinging;
-            bool right = (input.RightStretched || Right.WantsStep) && !Right.IsSwinging;
+            bool left = (input.LeftStretched || Left.WantsStep || TrailsTooFar(Left, input)) && !Left.IsSwinging;
+            bool right = (input.RightStretched || Right.WantsStep || TrailsTooFar(Right, input)) && !Right.IsSwinging;
             if (!left && !right)
             {
                 return;
@@ -486,6 +535,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 HurrySwing(other, Settings.HurriedLanding);
             }
+        }
+
+        /// <summary>
+        /// Running, a planted foot more than <see cref="GaitSettings.RunMaxTrail"/> behind the body: it lifts before the
+        /// leg stretches out after it.
+        /// </summary>
+        private bool TrailsTooFar(FootState foot, in GaitInput input)
+        {
+            if (RunBlend < 0.5f || Speed < Settings.MoveThreshold)
+            {
+                return false;
+            }
+
+            Vector3 behind = input.RootPosition - foot.PlantPoint;
+            behind.y = 0f;
+            return Vector3.Dot(behind, _planarVelocity / Speed) > Settings.RunMaxTrail;
         }
 
         /// <summary>
@@ -609,6 +674,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             foot.SwingFromNormal = foot.PlantNormal;
             foot.SwingBulge = Vector3.zero;
             foot.SwingOwnSide = -1f;
+            foot.SwingClear = 0f;
             foot.SwingElapsed = 0f;
             foot.SwingDuration = Mathf.Max(0.05f, duration);
             foot.SwingHeight = height;

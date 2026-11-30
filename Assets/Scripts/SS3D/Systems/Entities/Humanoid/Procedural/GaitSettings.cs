@@ -92,6 +92,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("A swing that lands on its own side of the other foot passes it at least this far to the side, metres, so the "
             + "legs do not brush through each other (the owner, 2026-11-30: the legs looked like they trampled each other).")]
         public float SwingClearance = 0.2f;
+        [Tooltip("Fastest that sideways clearance builds and lets go, m/s, so a swinging foot never jumps across the other "
+            + "(the owner, 2026-11-30: the legs crossed in an instant while turning).")]
+        public float SwingClearanceRate = 1.2f;
+        [Tooltip("The body turning more than this in one tick, and faster than any turn it walks (a throw or a pickup "
+            + "snapping it to face), takes the feet round with it, degrees.")]
+        public float SnapTurnDegrees = 45f;
         [Tooltip("Moving, a planted foot this far across to the other foot's side of it (metres, across the body) steps back "
             + "to its own side as soon as the other foot is down.")]
         public float CrossedTolerance = 0.03f;
@@ -106,6 +112,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("Moving, a planted foot further than this from its hip (a turnaround, a sudden change of direction) steps at once "
             + "instead of waiting for its turn in the stride, metres.")]
         public float CatchUpDistance = 0.66f;
+        [Tooltip("Running, a planted foot this far behind the body lifts now, metres, before the leg stretches out after it "
+            + "(the owner, 2026-11-30).")]
+        public float RunMaxTrail = 0.34f;
         [Tooltip("A stumble step (a stagger's forced step) takes this long, seconds, and lifts the foot this high, metres.")]
         public float StumbleStepDuration = 0.25f;
         [Tooltip("Moving, a stumble by a foot already in the air keeps the rest of its swing, but takes at least this long, seconds.")]

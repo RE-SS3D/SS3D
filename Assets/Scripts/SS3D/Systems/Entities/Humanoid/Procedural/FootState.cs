@@ -36,6 +36,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal Vector3 SwingBulge;
         /// <summary>How surely the swing passes the other foot on its own side, eased (0 crossing, 1 its own side).</summary>
         internal float SwingOwnSide;
+        /// <summary>How far the swing is held out to its own side to clear the other foot, metres, eased.</summary>
+        internal float SwingClear;
         /// <summary>How far this stance's foot has turned on the spot, degrees.</summary>
         internal float Pivoted;
         /// <summary>The foot would have to turn further than a plant allows: it steps as soon as it can.</summary>

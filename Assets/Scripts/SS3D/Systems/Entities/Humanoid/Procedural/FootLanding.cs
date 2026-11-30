@@ -92,8 +92,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// A swing that lands on its own side of the other foot also passes it on its own side: while it is beside the other
-        /// foot (fore and aft) it keeps <see cref="GaitSettings.SwingClearance"/> to the side of it, fading in and out with the
-        /// swing so it leaves and lands where it planned. A swing that crosses over is left to its bulge.
+        /// foot (fore and aft) it is held up to <see cref="GaitSettings.SwingClearance"/> further to its own side, fading in
+        /// and out with the swing so it leaves and lands where it planned. The hold changes no faster than
+        /// <see cref="GaitSettings.SwingClearanceRate"/>. A swing that crosses over is left to its bulge.
         /// </summary>
         public static Vector3 KeepSwingClear(GaitSettings settings, FootState foot, FootState other, Vector3 point, Vector3 landing, float t,
             float rootYaw, float dt)
@@ -107,14 +108,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             foot.SwingOwnSide = foot.SwingOwnSide < 0f ? ownSide : Mathf.MoveTowards(foot.SwingOwnSide, ownSide, OwnSideRate * dt);
             ownSide = foot.SwingOwnSide;
             Vector3 fromOther = point - other.Point;
-            float shortfall = settings.SwingClearance - (foot.Side * Vector3.Dot(fromOther, right));
-            if (ownSide <= 0f || shortfall <= 0f)
-            {
-                return point;
-            }
-
+            // Capped: a foot far across the other is not dragged the whole way round.
+            float shortfall = Mathf.Clamp(settings.SwingClearance - (foot.Side * Vector3.Dot(fromOther, right)), 0f, settings.SwingClearance);
             float beside = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.35f, Mathf.Abs(Vector3.Dot(fromOther, forward))));
-            return point + (right * (foot.Side * shortfall * beside * ownSide * Mathf.Sin(t * Mathf.PI)));
+            // Eased: a fast swing passes from clear of the other foot to beside it within a frame or two.
+            foot.SwingClear = Mathf.MoveTowards(foot.SwingClear, shortfall * beside * ownSide, settings.SwingClearanceRate * dt);
+            return point + (right * (foot.Side * foot.SwingClear * Mathf.Sin(t * Mathf.PI)));
         }
 
         /// <summary>

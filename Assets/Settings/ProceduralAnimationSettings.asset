@@ -57,11 +57,14 @@ MonoBehaviour:
     MinSwingDuration: 0.16
     HurriedLanding: 0.07
     SwingClearance: 0.2
+    SwingClearanceRate: 1.2
+    SnapTurnDegrees: 45
     CrossedTolerance: 0.03
     IntentResponse: 0.15
     IntentSmoothing: 0.2
     MaxRetargetSpeed: 6
     CatchUpDistance: 0.66
+    RunMaxTrail: 0.34
     StumbleStepDuration: 0.25
     StumbleMinDuration: 0.15
     LimpSwingHeight: 0.15
