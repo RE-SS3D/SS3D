@@ -181,7 +181,9 @@ namespace SS3D.Systems.Tile.MapEditor
                 && existing != null
                 && existing.tileObjectSO != null)
             {
-                if (IsSameObject(tile, direction, existing.tileObjectSO, existing.Direction))
+                // A multi-cell object is only "already there" when anchored on this cell, not passing through it.
+                bool anchoredHere = !tile.IsMultiTile || TileFootprint.IsAnchor(existing, cell);
+                if (anchoredHere && IsSameObject(tile, direction, existing.tileObjectSO, existing.Direction))
                     return PlacementPlan.AlreadyThere;
 
                 if (PaintsOver(KindOf(tile), KindOf(existing.tileObjectSO)))
@@ -338,6 +340,29 @@ namespace SS3D.Systems.Tile.MapEditor
             int width = Math.Abs(corner.x - oppositeCorner.x) + 1;
             int depth = Math.Abs(corner.y - oppositeCorner.y) + 1;
             return $"{width} × {depth} · {width * depth} tiles";
+        }
+
+        /// <summary>
+        /// Whether a dragged <paramref name="cell"/> gets a copy of <paramref name="tile"/>: copies of a multi-cell
+        /// object sit one footprint apart from the drag's start, so a drag lays them side by side instead of
+        /// overlapping. Every cell qualifies for a one-cell object.
+        /// </summary>
+        public static bool IsOnFootprintStride(TileObjectSo tile, Direction direction, Vector2Int start, Vector2Int cell)
+        {
+            if (tile == null || !tile.IsMultiTile)
+                return true;
+
+            int minX = 0, maxX = 0, minZ = 0, maxZ = 0;
+            foreach (Vector2Int offset in tile.GetGridOffsetList(direction))
+            {
+                minX = Math.Min(minX, offset.x);
+                maxX = Math.Max(maxX, offset.x);
+                minZ = Math.Min(minZ, offset.y);
+                maxZ = Math.Max(maxZ, offset.y);
+            }
+
+            return (cell.x - start.x) % (maxX - minX + 1) == 0
+                && (cell.y - start.y) % (maxZ - minZ + 1) == 0;
         }
     }
 }

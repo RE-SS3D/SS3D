@@ -21,6 +21,8 @@ namespace SS3D.Systems.Tile
         WreckageInTheWay,
         /// <summary>Floors, walls and windows need a real plenum; a catwalk or lattice does not hold them.</summary>
         TurfNeedsPlenum,
+        /// <summary>A multi-cell object faces a diagonal; its footprint only turns to the four cardinals.</summary>
+        MultiTileNeedsCardinalFacing,
     }
 
     /// <summary>
@@ -43,6 +45,7 @@ namespace SS3D.Systems.Tile
                 BuildFailReason.BodyInTheWay => "Someone is standing there",
                 BuildFailReason.WreckageInTheWay => "Clear the wreckage first",
                 BuildFailReason.TurfNeedsPlenum => "Floors and walls need a plenum underneath",
+                BuildFailReason.MultiTileNeedsCardinalFacing => "Turn it to face straight along the grid",
                 _ => "Cannot place here",
             };
 

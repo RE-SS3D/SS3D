@@ -57,38 +57,37 @@ namespace SS3D.Systems.Tile
             return gridPosition;
         }
 
+        /// <summary>Whether the object covers more than its anchor cell.</summary>
+        public bool IsMultiTile => width > 1 || height > 1;
+
         /// <summary>
-        /// TODO : document and understand properly this method. Why the diagonal directions are not treated ?
+        /// The cells the object covers, as offsets from its anchor cell (the cell it is placed on, which is also
+        /// where it saves). Facing North the model extends from the anchor toward its local -X (<see cref="width"/>
+        /// cells) and -Z (<see cref="height"/> cells); the footprint turns with the model around the anchor.
+        /// Multi-cell objects only turn to cardinals: a diagonal gives the anchor alone.
         /// </summary>
         public List<Vector2Int> GetGridOffsetList(Direction dir)
         {
-            List<Vector2Int> gridOffsetList = new List<Vector2Int>();
+            List<Vector2Int> gridOffsetList = new List<Vector2Int>(width * height);
+
+            if (!TileHelper.IsCardinalDirection(dir))
+            {
+                gridOffsetList.Add(Vector2Int.zero);
+                return gridOffsetList;
+            }
 
             for (int x = 0; x < width; x++)
             {
-                for (int y = 0; y < height; y++)
+                for (int z = 0; z < height; z++)
                 {
-                    switch (dir)
+                    // Local (-x, -z) under the Y rotation PlacedTileObject gives the model.
+                    gridOffsetList.Add(dir switch
                     {
-                        case Direction.South:
-                            gridOffsetList.Add(Vector2Int.zero + new Vector2Int(x, y));
-                            break;
-                        case Direction.North:
-                            gridOffsetList.Add(Vector2Int.zero - new Vector2Int(x, y));
-                            break;
-                        case Direction.West:
-                            gridOffsetList.Add(Vector2Int.zero - new Vector2Int(-x, y));
-                            break;
-                        case Direction.East:
-                            gridOffsetList.Add(Vector2Int.zero + new Vector2Int(-x, y));
-                            break;
-
-                        // This probably doesn't work for tilemap objects bigger than a single tile
-                        // and facing a diagonal direction. TODO, properly do it for those cases.
-                        default:
-                            gridOffsetList.Add(Vector2Int.zero);
-                            break;
-                    }
+                        Direction.East => new Vector2Int(-z, x),
+                        Direction.South => new Vector2Int(x, z),
+                        Direction.West => new Vector2Int(z, -x),
+                        _ => new Vector2Int(-x, -z),
+                    });
                 }
             }
             return gridOffsetList;
