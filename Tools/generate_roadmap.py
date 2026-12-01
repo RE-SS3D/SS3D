@@ -5,6 +5,14 @@ The gate docs are the source of truth. Each gate doc needs:
   - a `> Goal:` and a `> Roadmap: <Name> — <one-line player summary>` header line
   - a `## Slices` table with `Id`, `Status` and `Player view` columns
 
+A gate doc may also carry `> Catalog: <catalog file>, stage <tier>`. Its slices are then backed by
+that catalog's rows: a row belongs to the slice named in its `Slice` column, and to the stage named by
+its `Tier`. Each such row becomes a square, and a slice with rows must have the status its rows give
+(all done: shipped; none done or partial: pending; otherwise partial), or `--check` fails. Gates that
+share a catalog are drawn together as one table, one line per slice and one column per gate.
+
+Gates whose Pillars cell in the Gates table reads "enabler" are shown on one line under the others.
+
 Gate order comes from the Gates table in Documents/milestones/INDEX.md. A slice's icon comes
 from the first word of its Status cell: shipped, partial, pending or blocked. A slice whose
 Player view starts with "Finish line:" is shown as the gate's finish line, not counted.
@@ -56,10 +64,13 @@ def section(text, heading):
 def gate_files():
     text = (MILESTONES / "INDEX.md").read_text(encoding="utf-8")
     files = []
-    for cells in table_rows(section(text, "## Gates")):
+    rows = list(table_rows(section(text, "## Gates")))
+    pillars = rows[0].index("Pillars") if rows and "Pillars" in rows[0] else None
+    for cells in rows:
         m = re.search(r"\]\(([\w.-]+\.md)\)", cells[-1])
         if m:
-            files.append(m.group(1))
+            enabler = pillars is not None and "enabler" in cells[pillars].lower()
+            files.append((m.group(1), enabler))
     if not files:
         raise RoadmapError("no gate links found in the Gates table of Documents/milestones/INDEX.md")
     return files
@@ -72,7 +83,48 @@ def header(text, key, path):
     return m.group(1).strip()
 
 
-def parse_gate(filename):
+ROW_ID = re.compile(r"^[A-Z]+\d+$")
+ROW_ICONS = {"done": "✅", "partial": "🟡", "missing": "⬜"}
+
+
+def load_catalog(filename):
+    """Map slice id -> stage -> [(row id, status, interaction)] for a catalog's live rows."""
+    text = (MILESTONES / filename).read_text(encoding="utf-8")
+    rows, head = {}, None
+    for cells in table_rows(text.splitlines()):
+        if cells and cells[0] == "Id":
+            head = cells if {"Tier", "Slice", "SS3D", "Interaction"} <= set(cells) else None
+            continue
+        if not head or len(cells) != len(head) or not ROW_ID.match(cells[0]):
+            continue
+        row = dict(zip(head, cells))
+        if "(proposed)" in row.get("Note", ""):
+            continue
+        tier = re.match(r"\w+", row["Tier"])
+        word = re.match(r"\w+", row["SS3D"])
+        status = word.group(0).lower() if word else ""
+        if not tier or status not in ROW_ICONS:
+            continue
+        text_ = re.sub(r"\*\*|⚑\s*", "", row["Interaction"]).strip()
+        rows.setdefault(row["Slice"], {}).setdefault(tier.group(0).lower(), []).append((cells[0], status, text_))
+    return rows
+
+
+def rows_status(rows):
+    done = sum(s == "done" for _, s, _ in rows)
+    if done == len(rows):
+        return "shipped"
+    if done + sum(s == "partial" for _, s, _ in rows) == 0:
+        return "pending"
+    return "partial"
+
+
+def row_squares(rows):
+    order = list(ROW_ICONS)
+    return "".join(ROW_ICONS[s] for _, s, _ in sorted(rows, key=lambda r: order.index(r[1])))
+
+
+def parse_gate(filename, enabler=False):
     path = f"Documents/milestones/{filename}"
     text = (MILESTONES / filename).read_text(encoding="utf-8")
     name, _, summary = header(text, "Roadmap", path).partition(" — ")
@@ -86,7 +138,13 @@ def parse_gate(filename):
         cid, cstatus, cview = head.index("Id"), head.index("Status"), head.index("Player view")
     except ValueError:
         raise RoadmapError(f"{path}: Slices table needs Id, Status and Player view columns") from None
-    slices, finish = [], None
+    cname = head.index("Name") if "Name" in head else None
+    catalog, stage = None, None
+    m = re.search(r"^>\s*Catalog:\s*([\w.-]+\.md),\s*stage\s+(\w+)\s*$", text, re.MULTILINE)
+    if m:
+        catalog, stage = m.group(1), m.group(2).lower()
+        catalog_rows = load_catalog(catalog)
+    slices, finish, rowmap, names, drift = [], None, {}, {}, []
     for cells in rows[2:]:
         sid, view = cells[cid], cells[cview]
         word = re.match(r"\w+", cells[cstatus])
@@ -97,9 +155,26 @@ def parse_gate(filename):
             raise RoadmapError(f"{path}: slice {sid} has an empty Player view")
         if view.startswith(FINISH):
             finish = (sid, view[len(FINISH):].strip())
-        else:
-            slices.append((sid, status, view))
+            continue
+        slices.append((sid, status, view))
+        if cname is not None:
+            bold = re.search(r"\*\*(.+?)\*\*", cells[cname])
+            names[sid] = bold.group(1) if bold else cells[cname]
+        if catalog:
+            own = catalog_rows.get(sid, {}).get(stage, [])
+            if own:
+                rowmap[sid] = own
+                want = rows_status(own)
+                if want != status:
+                    drift.append(f"{sid} is `{status}` but its {stage} rows in {catalog} say `{want}`")
+    if drift:
+        raise RoadmapError(f"{path}: slice status out of step with the catalog: " + "; ".join(drift))
     return {
+        "enabler": enabler,
+        "catalog": catalog,
+        "stage": stage,
+        "rows": rowmap,
+        "names": names,
         "name": name.strip(),
         "summary": summary.strip(),
         "goal": header(text, "Goal", path),
@@ -125,6 +200,55 @@ def progress(gate):
 def squares(gate):
     statuses = sorted((s for _, s, _ in gate["slices"]), key=ORDER.index)
     return "".join(ICONS[s] for s in statuses)
+
+
+def slice_cell(gate, sid):
+    """Squares for one slice of a gate: its catalog rows, or its own status icon."""
+    if sid in gate["rows"]:
+        return row_squares(gate["rows"][sid])
+    for s_id, status, _ in gate["slices"]:
+        if s_id == sid:
+            return ICONS[status]
+    return "—"
+
+
+def catalog_groups(gates):
+    """Gameplay gates without a catalog, then groups of gates that share one, in gate order."""
+    plain, groups = [], {}
+    for g in gates:
+        if g["enabler"]:
+            continue
+        if g["catalog"]:
+            if g["catalog"] not in groups:
+                groups[g["catalog"]] = []
+                plain.append(groups[g["catalog"]])
+            groups[g["catalog"]].append(g)
+        else:
+            plain.append(g)
+    return plain
+
+
+def group_slices(group):
+    seen, order = set(), []
+    for g in group:
+        for sid, _, _ in g["slices"]:
+            if sid not in seen:
+                seen.add(sid)
+                order.append((sid, g))
+    return order
+
+
+def group_table(group):
+    lead = group[0]["name"] + ": "
+    titles = [g["name"][len(lead):].capitalize() if g["name"].startswith(lead) else g["name"] for g in group]
+    head = "| | " + " | ".join(titles) + " |"
+    out = [head, "|---|" + "---|" * len(group)]
+    for sid, first in group_slices(group):
+        view = next(v for s, _, v in first["slices"] if s == sid)
+        label, sep, rest = view.partition(": ")
+        view = f"**{label}**: {rest}" if sep and len(label) < 30 else view
+        out.append(f"| {view} | " + " | ".join(slice_cell(g, sid) for g in group) + " |")
+    return out
 
 
 def render_roadmap(gates):
@@ -165,6 +289,14 @@ def render_roadmap(gates):
             "|---|---|---|",
         ]
         out += [f"| {ICONS[s]} | {sid} | {view} |" for sid, s, view in g["slices"]]
+        for sid, _, _ in g["slices"]:
+            rows = g["rows"].get(sid)
+            if not rows:
+                continue
+            label = g["names"].get(sid, sid)
+            out += ["", f"<details><summary>{label}: {row_squares(rows)}</summary>", ""]
+            out += [f"- {ROW_ICONS[s]} {text_}" for _, s, text_ in rows]
+            out += ["", "</details>"]
         if g["finish"]:
             sid, view = g["finish"]
             out += ["", f"**Finish line ({sid}):** {view.rstrip('.')}."]
@@ -186,10 +318,29 @@ def render_readme_block(gates):
         "| Goal | Progress |",
         "|------|----------|",
     ]
-    out += [f"| **{g['name']}**: {g['summary']} | {squares(g)} |" for g in gates]
+    groups = []
+    for item in catalog_groups(gates):
+        if isinstance(item, list):
+            groups.append(item)
+        else:
+            out.append(f"| **{item['name']}**: {item['summary']} | {squares(item)} |")
+    out += ["", f"Each square is one slice of the goal: {LEGEND}."]
+    for group in groups:
+        first = group[0]
+        out += [
+            "",
+            f"**{first['name']}, job by job.** {first['summary']}; then " + ", then ".join(
+                g["summary"][0].lower() + g["summary"][1:] for g in group[1:]) + "."
+            if len(group) > 1 else f"**{first['name']}, job by job.** {first['summary']}.",
+            "",
+        ]
+        out += group_table(group)
+        out += ["", "Here each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not yet."]
+    enablers = [g for g in gates if g["enabler"]]
+    if enablers:
+        out += ["", "**Infrastructure:** " + " · ".join(f"{g['name']} {squares(g)}" for g in enablers)]
     out += [
         "",
-        f"Each square is one slice of the goal: {LEGEND}.",
         "**[Read the roadmap →](ROADMAP.md)**",
         README_END,
     ]
@@ -206,7 +357,7 @@ def splice_readme(readme, block):
 def main(argv):
     check = "--check" in argv
     try:
-        gates = [parse_gate(f) for f in gate_files()]
+        gates = [parse_gate(f, enabler) for f, enabler in gate_files()]
         roadmap = render_roadmap(gates)
         readme_old = README.read_text(encoding="utf-8")
         readme = splice_readme(readme_old, render_readme_block(gates))

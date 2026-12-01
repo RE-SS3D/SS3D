@@ -42,6 +42,7 @@ Not focus: Area-id merge on breach, shuttles, PDA and Traitor, handcuffs, ranged
 | Map authoring — tester-built maps | in-progress | enabler for MVP1 (maintenance) | test-server T1 | [map-authoring.md](map-authoring.md) |
 | MVP1 — Nuclear Operatives round | in-progress | 2, 4, 6 (1 thin) | — | [mvp1-nuke-ops.md](mvp1-nuke-ops.md) |
 | MVP2 — Bare-bones station round | in-progress | 1, 3, 4, 5 | MVP1 | [mvp2-station-round.md](mvp2-station-round.md) |
+| MVP2b — Station round: full shift | planned | 1, 2, 3 | MVP2 | [mvp2-full-shift.md](mvp2-full-shift.md) |
 
 ### Beyond MVP2
 
