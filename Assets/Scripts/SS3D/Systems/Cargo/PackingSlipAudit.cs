@@ -56,7 +56,7 @@ namespace SS3D.Systems.Cargo
     public static class PackingSlipAudit
     {
         /// <summary>The share of slips that come with a mistake. Tests may set it (0 for a correct slip, 1 for a wrong one).</summary>
-        public static float ErrorChance = 1f / 6f;
+        public static float ErrorChance = 1f / 20f;
 
         /// <summary>Pack names a wrong slip might carry instead of the real one.</summary>
         public static readonly string[] DecoyPacks =

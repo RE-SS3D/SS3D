@@ -35,7 +35,9 @@ with base weights. Its role rules multiply a font's weight or force a font:
 - Silicons always get Courier Prime.
 - The ornate hands are rare.
 
-The fonts are third-party (OFL / Apache 2.0); licenses sit beside each font, and `Fonts/Paper/README.md` lists them.
+The handwriting and print fonts are third-party (OFL / Apache 2.0), with their licenses beside each font. F-01 and
+F-02, the Nanotrasen script on printed forms, are Eiko's own (FontStruct, shipped by their author's choice).
+`Fonts/Paper/README.md` lists them all.
 
 **Ink comes from Palette05.** A utensil names a palette cell; `PaperPrefabSetup` bakes the colour into the prefab,
 and `PaperCanvasTests` keeps the two in step.
@@ -46,8 +48,8 @@ inside a form's stamp area (`ServerSetStampArea`; a packing slip sets its "STAMP
 rules, rate limit and flags as the window. "Place stamp" in the radial menu opens the page window to place it by hand. Its mark is Eiko's white stamp art (`Assets/Art/Textures/Items/Paper/Stamps`)
 tinted with the stamp's ink, faded a little and turned with the scroll wheel; a stamp without art falls back to a box
 around its word. A stamp can set a **flag** on the document (`approved`, `denied`, each head's own, `received` for the
-generic one) with the stamper's character name: `NetworkedCanvas.HasFlag` / `TryGetFlag`, a server-written
-`SyncDictionary`. Flags can't be cleared. Cargo slips read them. Examine (`StampExamine`) says what a flat sheet is stamped from any
+generic one): `NetworkedCanvas.HasFlag`, a server-written `SyncHashSet` of flag names. Who stamped stays on the
+server (`ServerTryGetStamper`), never sent to clients. Flags can't be cleared. Cargo slips read them. Examine (`StampExamine`) says what a flat sheet is stamped from any
 distance ("It's stamped APPROVED and CAPTAIN."), never who stamped it (a stamp can be stolen); a bundle does the same
 for its top sheet.
 
@@ -70,16 +72,17 @@ nose kept along its flight. A ball and a bundle throw like anything light (a bun
 - **Paper bundle:** a flat sheet in hand used on another flat sheet ("Put together"). It shows its top page, takes
   more sheets on top, and lets you read or write on the top sheet where it lies. Taking the top sheet off a two-sheet
   bundle turns it back into the last sheet (in the hand that held it, or where it lay).
-- **Paper bin:** the SS3D-Art tray. It fills itself with 15 blank sheets when spawned (container contents aren't
-  saved with the map), hands one to an empty hand, and takes sheets back.
+- **Paper bin:** the SS3D-Art tray. It fills itself with 15 blank sheets when spawned (its container's
+  `_saveContents` is off, so a map save doesn't keep them on top of the refill), hands one to an empty hand, and
+  takes sheets back. A bundle's sheets are saved.
 
 **Stuck-on paper.** A `PaperMount` is one place a flat sheet hangs on a surface: a one-slot `AttachedContainer`
 with a display point turned so the sheet lies flat, front out, top up (so it networks, freezes and saves like
 anything stored). `PaperMounts` on the object's root offers "Stick paper on" (a flat sheet in hand) and "Take paper
-off" (empty hand) for the mount facing you, both at priority 65. Sticking on beats opening a door (30) or a crate.
+off" (empty hand) for the mount facing you, both at priority 65. Sticking on beats opening a door (30).
 Taking off is radial-menu only on a door, so a click still opens and closes it with a note on; a crate sets
 `_clickTakesOff` (`EnsureMounts(..., clickTakesOff: true)` in `SupplyCrateSetup`), so a click tears its slip off
-first. Every
+first, and sticking it back on is radial-menu only there, so a click with the slip in hand opens the crate. Every
 placeable door has one on each face (against the middle seam of the leaf on your left as you face it, halfway up: `NoteFront` on the left leaf,
 `NoteBack` on the right; the
 external airlock's ride its sinking bone), added by `PaperPrefabSetup.SetupDoorMounts`; rerun it after the door
@@ -99,6 +102,17 @@ are decoration and never anyone's handwriting. `NetworkedCanvas.ServerFlagSet` t
 sets a flag. The server also remembers who wrote or drew on a page (`ServerHasWriter`; not stamps), never sent to
 clients or shown: cargo uses it to see whether the orderer signed for a delivery.
 
+**Edit log, for admins.** Every change to a page is logged on the server (`CanvasEditLog`, `NetworkedCanvas.ServerLog`):
+the time, the player's account and character, and what they did ("wrote a text box and drew 3 lines on the front",
+"quick stamped APPROVED on the front", "printed a form", "loaded from the map"), up to 100 lines a page for the
+round. Never sent to clients or shown in game: players stay anonymous to each other. Admins read it with the
+`paperlog` console command, for the paper in their hands or the written page nearest them (a door note, a crate's
+slip), which is how a note on a door can be traced to its writer.
+
+**Map saves keep the writing.** `NetworkedCanvas` is an `IPersistentSetup` (`NetworkedCanvas.Setup.cs`): a written
+page saves every side's edits and its flags (not who made them), and loads back with a "loaded from the map" log
+line. A blank page saves nothing. A mapper's door note, or a pre-filled form, survives a save.
+
 ## Guard rails
 
 - **Server (`CanvasLimits`, `CanvasRateLimiter`, `NetworkedCanvas.CmdCommit`):**
@@ -115,7 +129,8 @@ clients or shown: cargo uses it to see whether the orderer signed for a delivery
   - checks run four times a second;
   - one side is drawn per frame, through one shared offscreen panel;
   - blank sides take no texture;
-  - at most 48 side textures live; the least recently seen is freed and redrawn on sight.
+  - about 48 side textures live; the least recently seen that's off screen is freed and redrawn on sight. A page on
+    screen is never freed: with more than 48 in view the pool grows instead of flickering.
   - The server never draws.
 
 ## Start here
@@ -158,4 +173,4 @@ clients or shown: cargo uses it to see whether the orderer signed for a delivery
   straight-line writer, photos: see the plan's phases. Stamp art for lawyers, security officers and detectives exists
   (`Lawstuff`, `Sec4`, `sec`) with no stamp model yet.
 - Paper planes don't hit eyes (D5) and there is no "crumpled paper" item name: examine adds a line instead.
-- No save of written pages: round snapshots don't exist yet (`persistence.md`).
+- Written pages save with the map (setup), not with round snapshots: those don't exist yet (`persistence.md`).

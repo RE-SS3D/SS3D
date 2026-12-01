@@ -5,8 +5,10 @@ namespace SS3D.Systems.Paper
 {
     /// <summary>
     /// Client: the side textures of every written page, capped at <see cref="CanvasLimits.MaxBakedTextures"/>.
-    /// Asking for one past the cap frees the least recently seen; its owner is told so it draws the page again
-    /// the next time it's on screen. Blank sides never take one.
+    /// Asking for one past the cap frees the least recently seen that is off screen; its owner is told so it draws
+    /// the page again the next time it's on screen. Pages still on screen are never freed: with more than the cap in
+    /// view the pool grows instead (redrawing them every check made a bay full of slips flicker). Blank sides never
+    /// take one.
     /// </summary>
     public static class CanvasTexturePool
     {
@@ -33,9 +35,10 @@ namespace SS3D.Systems.Paper
             if (Entries.Count >= CanvasLimits.MaxBakedTextures)
             {
                 Entry oldest = null;
+                float onScreenSince = Time.unscaledTime - CanvasLimits.OnScreenSeconds;
                 foreach (Entry entry in Entries)
                 {
-                    if (oldest == null || entry.LastSeen < oldest.LastSeen)
+                    if (entry.LastSeen < onScreenSince && (oldest == null || entry.LastSeen < oldest.LastSeen))
                     {
                         oldest = entry;
                     }

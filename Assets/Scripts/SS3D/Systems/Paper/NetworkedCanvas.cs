@@ -24,7 +24,7 @@ namespace SS3D.Systems.Paper
     /// before appending them.
     /// </para>
     /// </summary>
-    public sealed class NetworkedCanvas : NetworkBehaviour
+    public sealed partial class NetworkedCanvas : NetworkBehaviour
     {
         private sealed class EditSession
         {
@@ -52,9 +52,18 @@ namespace SS3D.Systems.Paper
         [SyncObject]
         private readonly SyncList<byte[]> _sides = new();
 
-        /// <summary>Flags stamps have set on this document (flag → who stamped it). Cargo reads these on packing slips.</summary>
+        /// <summary>
+        /// Flags stamps have set on this document (approved, denied…). Cargo reads these on packing slips. Only the
+        /// flags travel: who stamped stays on the server (<see cref="_stampers"/>), as examine never names them.
+        /// </summary>
         [SyncObject]
-        private readonly SyncDictionary<string, string> _flags = new();
+        private readonly SyncHashSet<string> _flags = new();
+
+        /// <summary>Server only: who set each flag. Never sent to clients.</summary>
+        private readonly Dictionary<string, string> _stampers = new();
+
+        /// <summary>Server only: every change to the page and who made it, for admins. Never sent to clients.</summary>
+        private readonly CanvasEditLog _log = new();
 
         private readonly Dictionary<int, List<CanvasOp>> _decoded = new();
         private readonly Dictionary<NetworkConnection, EditSession> _sessions = new();
@@ -222,12 +231,17 @@ namespace SS3D.Systems.Paper
         /// <summary>Client: closes the editor without (further) edits.</summary>
         public void CloseEditor() => CmdCloseEditor();
 
-        /// <summary>Who set a flag (a stamp's name, e.g. "approved"), if anyone has.</summary>
-        public bool TryGetFlag(string flag, out string setBy) => _flags.TryGetValue(flag, out setBy);
+        /// <summary>Server: who set a flag (a stamp's name, e.g. "approved"), if anyone has.</summary>
+        [Server]
+        public bool ServerTryGetStamper(string flag, out string stamper) => _stampers.TryGetValue(flag, out stamper);
 
-        public bool HasFlag(string flag) => _flags.ContainsKey(flag);
+        /// <summary>Whether a stamp has set <paramref name="flag"/> (client and server).</summary>
+        public bool HasFlag(string flag) => _flags.Contains(flag);
 
-        public IReadOnlyDictionary<string, string> Flags => _flags;
+        public int FlagCount => _flags.Count;
+
+        /// <summary>Server only (empty on clients): who changed this page and how, for admins (the <c>paperlog</c> console command).</summary>
+        public CanvasEditLog ServerLog => _log;
 
         [ServerRpc(RequireOwnership = false)]
         private void CmdCommit(byte[] commit, NetworkConnection conn = null)
@@ -309,6 +323,7 @@ namespace SS3D.Systems.Paper
                 _decoded[side] = merged;
                 SetStampFlags(added, stamper);
                 RecordWriter(added, session.Writer);
+                _log.Add(session.Writer, CanvasEditLog.Describe(added, side));
                 SideChanged?.Invoke(side);
             }
 
@@ -333,6 +348,7 @@ namespace SS3D.Systems.Paper
             merged.AddRange(ops);
             _sides[side] = CanvasSerializer.Pack(merged);
             _decoded[side] = merged;
+            _log.Add((Entity)null, $"printed a form on {CanvasEditLog.SideName(side)}");
             SideChanged?.Invoke(side);
         }
 
@@ -401,6 +417,7 @@ namespace SS3D.Systems.Paper
             _sides[0] = packed;
             _decoded[0] = merged;
             SetStampFlags(_scratchAccepted.ToArray(), stamper != null && stamper.Mind != null ? stamper.Mind.DisplayName : "someone");
+            _log.Add(stamper, "quick " + CanvasEditLog.Describe(_scratchAccepted, 0));
             SideChanged?.Invoke(0);
             return true;
         }
@@ -434,9 +451,10 @@ namespace SS3D.Systems.Paper
             foreach (CanvasOp op in added)
             {
                 if (op.Kind == CanvasOpKind.Stamp && settings.TryGetStamp(op.Stamp, out PaperStampEntry stamp)
-                    && !string.IsNullOrEmpty(stamp.Flag) && !_flags.ContainsKey(stamp.Flag))
+                    && !string.IsNullOrEmpty(stamp.Flag) && !_flags.Contains(stamp.Flag))
                 {
-                    _flags[stamp.Flag] = stamper;
+                    _flags.Add(stamp.Flag);
+                    _stampers[stamp.Flag] = stamper;
                     ServerFlagSet?.Invoke(this, stamp.Flag, stamper);
                 }
             }

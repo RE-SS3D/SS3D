@@ -167,6 +167,24 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Paperwork_PenaltyNeverTakesTheBudgetBelowZero()
+        {
+            CargoOrder last = null;
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.AreEqual(CargoRefusal.None, _ledger.TryOrder(_catalog.At(0), "Ada", 10 + i, out last));
+            }
+
+            Assert.AreEqual(0, _ledger.Balance, "Five 200-credit orders spend the 1000 budget");
+            _ledger.MarkDelivered(last, 70);
+            PaperworkVerdict bad = PackingSlipAudit.Judge(ManifestError.None, false, true, false, last.Cost);
+            Assert.Less(bad.Delta, 0);
+            Assert.IsTrue(_ledger.PostPaperwork(last.Id, bad, false, 80));
+            Assert.AreEqual(0, _ledger.Balance, "The penalty takes what's left, never more");
+            Assert.AreEqual(0, _ledger.Entries.Last().Delta);
+        }
+
+        [Test]
         public void PaperworkAudit_GoodAndBadStampJobs()
         {
             // Only approval and denial count; any number of the right one is good, one of the wrong one is bad.

@@ -27,7 +27,7 @@ namespace SS3D.Systems.Paper
         [SerializeField]
         private string _noun = "a note";
 
-        [Tooltip("An empty-hand click takes the sheet off, ahead of the object's own click (a crate's slip). Off, taking it off is radial-menu only (a door's note).")]
+        [Tooltip("An empty-hand click takes the sheet off, ahead of the object's own click (a crate's slip), and sticking one back on is radial-menu only, so a click with the slip in hand opens the crate. Off, taking it off is radial-menu only and a click with a sheet sticks it on (a door's note).")]
         [SerializeField]
         private bool _clickTakesOff;
 
@@ -68,7 +68,9 @@ namespace SS3D.Systems.Paper
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[]
         {
-            new StickInteraction(this),
+            // Where a click takes the sheet off (a crate), a click with it in hand must not put it straight back:
+            // sticking it on is radial-menu only there, and the click opens the crate.
+            _clickTakesOff ? new MenuStickInteraction(this) : new StickInteraction(this),
             _clickTakesOff ? new TakeOffInteraction(this) : new MenuTakeOffInteraction(this),
             new ReadInteraction(this),
         };
@@ -89,7 +91,7 @@ namespace SS3D.Systems.Paper
 
         private static Hand HandOf(InteractionEvent interactionEvent) => interactionEvent.Source?.GetRootSource() as Hand;
 
-        private sealed class StickInteraction : IInteraction, IHeldItemInteraction
+        private class StickInteraction : IInteraction, IHeldItemInteraction
         {
             private readonly PaperMounts _mounts;
 
@@ -125,6 +127,14 @@ namespace SS3D.Systems.Paper
         }
 
         /// <summary>Reads the sheet on the face you're at without taking it off. Radial menu only: a click still takes it off.</summary>
+        private sealed class MenuStickInteraction : StickInteraction, IMenuOnlyInteraction
+        {
+            public MenuStickInteraction(PaperMounts mounts)
+                : base(mounts)
+            {
+            }
+        }
+
         private sealed class ReadInteraction : IInteraction, IMenuOnlyInteraction
         {
             private readonly PaperMounts _mounts;

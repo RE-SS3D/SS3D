@@ -120,7 +120,8 @@ namespace SS3D.Systems.Paper
 
         private IEnumerator FillWithBlankSheets()
         {
-            // Contents aren't saved with the map, so a bin fills itself each time it's spawned.
+            // A bin's contents aren't saved with the map (its container's save-contents switch is off), so it fills
+            // itself each time it's spawned.
             yield return null;
             if (!SubSystems.TryGet(out ItemSubSystem items))
             {

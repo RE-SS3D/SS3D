@@ -58,8 +58,15 @@ namespace SS3D.Systems.Paper
         /// <summary>Client: canvas sides drawn into textures per frame.</summary>
         public const int MaxBakesPerFrame = 1;
 
-        /// <summary>Client: baked side textures kept at once; the least recently seen are freed and redrawn on sight.</summary>
+        /// <summary>
+        /// Client: baked side textures kept at once; the least recently seen are freed and redrawn on sight. A soft cap:
+        /// a texture seen within <see cref="OnScreenSeconds"/> is never freed, so with more written pages than this on
+        /// screen the pool grows rather than redrawing pages still in view.
+        /// </summary>
         public const int MaxBakedTextures = 48;
+
+        /// <summary>Client: a side texture touched this recently counts as on screen (surfaces touch theirs every 0.25 s).</summary>
+        public const float OnScreenSeconds = 1f;
 
         /// <summary>Client: a page further from the camera than this is not drawn until it comes closer.</summary>
         public const float MaxBakeDistance = 12f;

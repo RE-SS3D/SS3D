@@ -135,7 +135,7 @@ namespace SS3D.Tests
             });
             yield return WaitFor(() => canvas.GetOps(0).Count == 1 && canvas.GetOps(1).Count == 1, "Both sides are stamped in one save", timeout: 3f);
             Assert.AreEqual(stamp.Spec.Stamp, canvas.GetOps(0)[0].Stamp, "the stamp's own mark, not the client's");
-            Assert.IsTrue(canvas.TryGetFlag("approved", out string stamper), "Approved sets its flag");
+            Assert.IsTrue(canvas.ServerTryGetStamper("approved", out string stamper), "Approved sets its flag");
             Assert.IsFalse(string.IsNullOrEmpty(stamper), "with who stamped it");
             List<SS3D.Systems.Examine.ExamineSection> lines = new();
             page.AppendSections(null, lines);

@@ -68,6 +68,8 @@ it (ideas only, tg is AGPL).
 
 ## What exists today (2026-11-29)
 
+(A snapshot from before the work started; `Documents/architecture/systems/paper.md` describes what shipped.)
+
 None of the pieces exist yet. There is no paper, pen or stamp prefab. Nothing renders text to a texture, no
 texture is sent over the network, and there is no per-character random trait. Notes on what does exist:
 
@@ -94,7 +96,7 @@ texture is sent over the network, and there is no per-character random trait. No
 
 ### 1. Canvas core (generic: paper now, photos later)
 
-**`CanvasDocument`** is plain data: N sides, each an ordered list of **ops**, plus a small set of **flags**.
+**`NetworkedCanvas`** holds the page: N sides, each an ordered list of **ops** (`CanvasOp`), plus a small set of **flags**. (The plan's separate `CanvasDocument` data class was folded into it.)
 
 | Op | Holds | Notes |
 |---|---|---|
@@ -104,25 +106,29 @@ texture is sent over the network, and there is no per-character random trait. No
 | `Stamp` | stamp id, centre, rotation | Uses the stamp's image. |
 | `Image` | JPEG bytes, rect | For photos later; paper won't use it. |
 
-- **Flags** are named values with who set them, for example `stamp.approved = "Jane Doe"`. A stamp sets them, and
-  gameplay reads them (cargo slips).
+- **Flags** are names a stamp sets, for example `approved`. Gameplay reads them (cargo slips). Who set each one stays
+  on the server (`ServerTryGetStamper`); clients only learn which flags are set.
 - **Ops are kept, not pixels.** Every client draws the same ops into its own texture. That is what baking means
   here: confirmed ops are permanent and drawn into the side's texture. A page stays a few KB instead of a few
   hundred, survives any texture size, and saves easily (see D1).
 - **Wire and save format:** each side packs into a versioned byte blob (a header, then the ops).
-  - On the network it travels as a **SyncVar per side** on `NetworkedCanvas`, so new observers and late joiners
-    get the page with the object.
-  - An edit is one **ServerRpc** carrying only the new ops (the draft). The server checks it, appends it and
-    republishes the side.
+  - On the network the sides travel as a **`SyncList<byte[]>`** (one blob per side) on `NetworkedCanvas`, so new
+    observers and late joiners get the page with the object.
+  - Editing is a **server session**: an interaction opens the editor for one connection with one utensil
+    (`ServerOpenEditor`), and the client's Confirm is one **ServerRpc** (`CmdCommit`) carrying only the new ops for
+    every side it touched. The server checks the whole commit, then appends it and republishes the sides.
   - Bumps `ProtocolVersion`.
 - **The server's rules:**
-  - The editor must be holding the paper (or have it in reach on a table) and the utensil.
+  - The writer must still hold the utensil, with the page within 2 m (it can lie on a table or be held). A page
+    stuck on a door or crate can only be read.
   - Colour, width and size come from the utensil on the server, never from the client.
   - The font comes from the editor's handwriting on the server.
   - Op kinds must be ones the utensil allows.
-  - Limits per side: 2,000 characters, 64 ops, 4,096 stroke points and 16 stamps (tunable, tested).
+  - Limits per side: 2,000 characters, 96 ops, 4,096 stroke points (512 a stroke), 16 stamps and 48 KB, plus a
+    per-player rate limit (`CanvasLimits`, tested).
+  - Every change is logged on the server for admins (`CanvasEditLog`, the `paperlog` command).
 
-**`CanvasRasterizer`** (client only) draws a side's ops into a `RenderTexture`.
+**`CanvasBaker`** (client only; the plan called it `CanvasRasterizer`) draws a side's ops into a `RenderTexture`, one bake a frame, from a pool of about 48 textures that never frees one on screen.
 - It uses an offscreen UI Toolkit panel (`PanelSettings.targetTexture`):
   - a `Label` per text box, in the font asset for its font id;
   - a `Painter2D` element for strokes and lines;
@@ -132,7 +138,7 @@ texture is sent over the network, and there is no per-character random trait. No
 
 ### 2. Handwriting
 
-- **`HandwritingTable`** (a ScriptableObject, in Project Settings › SS3D like `DepartmentColors`):
+- **`PaperSettings`** (the plan's `HandwritingTable`; a ScriptableObject in Project Settings › SS3D › Assets › Paper):
   - every hand with a base weight;
   - per-role rules that multiply weights or **force** a hand (borg: Courier Prime only);
   - a `silicon` rule ready for when borgs are playable.
@@ -151,9 +157,10 @@ texture is sent over the network, and there is no per-character random trait. No
 | Redacted Script | 0.5 | Doctor ×80, about 1 in 2 doctors |
 | Courier Prime | 0 | Forced for silicons; no one else gets it |
 
-- **Rolled once on the server at spawn,** after the role is known, using the round seed and the character. It's
-  stored as a SyncVar beside `_appearance`, so it holds for the round and every client sees the same hand.
-- Shown on the character's examine-self page ("Your handwriting is neat / scrawled / unreadable").
+- **Rolled on the server the first time a character writes,** from the odds and their role, and kept per mind for
+  the round (`Handwriting.ServerFor`). It isn't synced: the server sets the font on every text edit itself, and
+  the editor is told the writer's hand so the draft previews in it.
+- Not shown on examine-self yet.
 
 ### 3. Writing utensils
 
@@ -171,10 +178,11 @@ texture is sent over the network, and there is no per-character random trait. No
 | Black pen | (1,0) #131314 | text, freehand |
 | Blue pen | (6,7) #39579d | text, freehand |
 | Red pen | (4,3) #8d3131 | text, freehand |
-| Marker | (2,0) #353538, wide | text (large), freehand |
 | Approved stamp | green (10,8) | stamp; sets `approved` |
 | Denied stamp | red (4,3) | stamp; sets `denied` |
-| Department stamps | from the stamp textures | stamp |
+| Department and generic stamps (15 in all) | from Eiko's stamp art | stamp; each head's sets its own flag, the generic one `received` |
+
+The marker was dropped from the first set.
 
 A borg's built-in writer is Line mode only, with Courier Prime for text. There's no borg to give it to yet, so it's
 covered by a test.
@@ -204,26 +212,32 @@ covered by a test.
   - **Fold into plane:** radial verb on a flat sheet. Unfold returns the flat sheet.
   - **Smooth out:** radial verb on a ball, if allowed (D4).
   - Writing needs Flat.
-- **Throwing:** a new `IThrowRangeModifier` on items, read by `ThrowRules.MaxRange`.
+- **Throwing:** a new `IThrowFlightModifier` on items, read by `ThrowRules`.
   - Flat: range ×0.15, about 1.5 m, and it flutters down.
   - Crumpled: the normal range for its weight.
   - Plane: ×1.3 with a longer, flatter flight time, so it glides.
   - tg's 2% eye hit is a candidate (D5).
-- **Stacking:** see D3.
+- **Stacking:** a flat sheet used on another makes a **paper bundle** (real sheets in a hidden container, top one
+  shown and writable). The **paper bin** fills itself with 15 blank sheets and hands them out; its contents aren't
+  saved with the map. (D3's "blank sheets use the normal item stack" didn't ship: every sheet is its own item.)
+- **Holding:** a flat sheet or bundle is held upright in the Pinch hold, by a long edge.
 
 ### 6. Stamps and flags
 
-- Stamping is the Stamp tool in the edit window. Confirm bakes the stamp image and sets the stamp's flag on the
-  document, recording who stamped and when.
+- A click with a stamp in hand stamps at once (`ServerQuickStamp`, in a form's stamp box if it has one); "Place
+  stamp" in the radial menu opens the edit window to place it by hand. Either sets the stamp's flag, with who
+  stamped kept on the server.
 - Flags can't be cleared (stamps can't be removed, as in tg).
-- `CanvasDocument.HasFlag("approved")` is what cargo's packing slip checks.
+- `NetworkedCanvas.HasFlag("approved")` is what cargo's packing slip checks. Examine names a page's stamps, never
+  who used them.
 
 ### 7. Cargo packing slips (after the cargo first pass merges)
 
-- Each delivered crate also spawns a paper **packing slip**. It's printed in Courier Prime by the server (premade
-  text ops), with the manifest and "Stamp to confirm receipt".
-- Stamping it Approved confirms receipt in the ledger (`CargoLedger` gets a Received step).
-- tg's manifest errors and rewards are a later option for the owner.
+- Shipped (the cargo first pass had merged): every crate ships with a printed **packing slip** taped to it (the
+  /tg/ manifest loop, `design/cargo.md` §5). The server prints it in Courier Prime with F-01/F-02 decoration: the
+  order, a checklist of the contents and a box to stamp.
+- One slip in twenty is wrong, as on /tg/. Stamp it APPROVED or DENIED and hand it in at the console: the ledger
+  grades it (reward, refund, signature bonus or penalty, never below zero).
 
 ### 8. Photos (later)
 
@@ -248,12 +262,13 @@ covered by a test.
 ## Phases
 
 1. **Canvas core and rasterizer,** with EditMode tests (pack round-trip, limits, server checks).
-2. **Handwriting, utensils, edit window,** and blank paper plus pens (placeholder meshes until P5).
+2. **Handwriting, utensils, edit window,** and blank paper plus pens.
 3. **Stamps and flags.**
 4. **Forms, throw modifier, stacking.**
 5. **Art import.**
-6. **Cargo packing slips,** after the cargo first pass merges.
+6. **Cargo packing slips.**
 7. **Photos.**
 
-Phases 1 and 2 are the first PR: you can pick up paper and a pen, write, draw, flip and confirm, and other clients
-see it. Each later phase is its own PR.
+Phases 1 to 6 shipped together as one PR (RE-SS3D/SS3D#1571), at the maintainers' preference for fewer, larger
+PRs, along with door notes, the Pinch hold, map saves of written pages and the admin edit log. Photos are still to
+come.

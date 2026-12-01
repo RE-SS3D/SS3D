@@ -25,7 +25,7 @@ namespace SS3D.Systems.Paper
         public static List<string> Stamps(NetworkedCanvas canvas)
         {
             List<string> stamps = new();
-            if (canvas == null || canvas.Flags.Count == 0)
+            if (canvas == null || canvas.FlagCount == 0)
             {
                 return stamps;
             }

@@ -279,8 +279,11 @@ namespace SS3D.Systems.Cargo
             }
 
             order.State = approvedStamp ? CargoOrderState.Received : CargoOrderState.Disputed;
+            // A penalty takes what's left, never more: the budget doesn't go below zero (orders and approvals
+            // already refuse what it can't cover).
+            int delta = System.Math.Max(verdict.Delta, -Balance);
             Post(roundSeconds, approvedStamp ? CargoLedgerKind.Received : CargoLedgerKind.Disputed,
-                $"Order #{order.Id}: {order.PackName}, paperwork returned. {verdict.Summary}", verdict.Delta);
+                $"Order #{order.Id}: {order.PackName}, paperwork returned. {verdict.Summary}", delta);
             return true;
         }
 

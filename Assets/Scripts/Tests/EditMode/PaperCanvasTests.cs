@@ -24,6 +24,33 @@ namespace SS3D.Tests.EditMode
         private static readonly UtensilSpec BorgWriter = new(WritingModes.Text | WritingModes.Line, Black, 4, 36, 0);
 
         [Test]
+        public void EditLog_DescribesWhatChanged_AndKeepsTheNewest()
+        {
+            List<CanvasOp> added = new()
+            {
+                CanvasOp.TextBox(80, 80, 300, 100, "hi", 0, Black, 40),
+                CanvasOp.StraightLine(0, 0, 10, 10, Black, 4),
+                CanvasOp.StraightLine(0, 10, 10, 0, Black, 4),
+            };
+            Assert.AreEqual("wrote a text box and drew 2 lines on the back", CanvasEditLog.Describe(added, 1));
+
+            CanvasEditLog log = new();
+            log.Add("ckey1", "Hector Duarte", CanvasEditLog.Describe(added, 0));
+            log.Add((SS3D.Systems.Entities.Entity)null, "printed a form on the front");
+            string text = log.Format("Paper log:");
+            StringAssert.Contains("Hector Duarte (ckey1): wrote a text box and drew 2 lines on the front", text);
+            StringAssert.Contains("the game: printed a form on the front", text);
+
+            for (int i = 0; i < CanvasEditLog.MaxEntries + 5; i++)
+            {
+                log.Add("ckey" + i, "Writer " + i, "drew a line on the front");
+            }
+
+            Assert.AreEqual(CanvasEditLog.MaxEntries, log.Entries.Count, "Capped");
+            Assert.AreEqual("ckey" + (CanvasEditLog.MaxEntries + 4), log.Entries[log.Entries.Count - 1].Ckey, "The newest is kept");
+        }
+
+        [Test]
         public void Pack_RoundTripsEveryEditKind()
         {
             List<CanvasOp> ops = new()

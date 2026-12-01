@@ -462,6 +462,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 settings.FindProperty("_hasCustomInteraction").boolValue = true;
                 settings.FindProperty("_maxSizeClass").intValue = (int)SizeClass.Tiny;
                 settings.FindProperty("_maxWeight").floatValue = 5f;
+                // A bin fills itself with blank sheets when spawned, so its contents aren't saved with the map (they'd
+                // come back on top of the refill). A bundle's sheets are the bundle, so they are.
+                settings.FindProperty("_saveContents").boolValue = isBundle;
                 settings.ApplyModifiedPropertiesWithoutUndo();
 
                 if (!root.TryGetComponent(out PaperStack stack))
