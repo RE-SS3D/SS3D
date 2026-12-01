@@ -169,6 +169,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private readonly float[] _storingUntil = { float.NegativeInfinity, float.NegativeInfinity };
         /// <summary>Items that just left a hand, judged in LateUpdate once any new holder has taken them in.</summary>
         private readonly List<(HandSide Side, Item Item)> _leaving = new();
+        private Ragdoll _ragdoll;
         private readonly List<(AttachedContainer Container, AttachedContainer.ContainerContentsHandler Handler)> _subscriptions = new();
 
         /// <summary>
@@ -306,6 +307,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 rest[bone.name] = bone.rotation;
             }
 
+            _ragdoll = GetComponent<Ragdoll>();
             Collect(animator, true, rest, _left);
             Collect(animator, false, rest, _right);
 
@@ -370,6 +372,14 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void LateUpdate()
         {
+            // A ragdoll's bones belong to physics: opening the hand of a body that just fell would yank its arm.
+            if (_ragdoll != null && _ragdoll.IsKnockedDown)
+            {
+                _leaving.Clear();
+                _left.Elapsed = _right.Elapsed = -1f;
+                return;
+            }
+
             PlayDepartures();
             Pose(_left, Time.deltaTime);
             Pose(_right, Time.deltaTime);

@@ -95,6 +95,12 @@ namespace SS3D.Systems.Inventory.Containers
                 gameObject.AddComponent<HumanoidHandRelease>();
             }
 
+            // And a dragging hand holding on to the body it drags.
+            if (!TryGetComponent(out HumanoidDragHold _))
+            {
+                gameObject.AddComponent<HumanoidDragHold>();
+            }
+
             if (!TryGetComponent(out HumanoidDropPoint pose))
             {
                 pose = gameObject.AddComponent<HumanoidDropPoint>();

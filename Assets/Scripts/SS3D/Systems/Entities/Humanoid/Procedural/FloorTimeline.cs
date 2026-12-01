@@ -272,11 +272,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         internal void LieFaceUp(float dt) => FaceUpTime += dt;
 
-        /// <summary>Face down: eases toward <paramref name="targetCrawl"/> of the crawl.</summary>
-        internal void LieFaceDown(float targetCrawl, float crawlBlendSeconds, float dt)
+        /// <summary>
+        /// Face down: eases toward <paramref name="targetCrawl"/> of the crawl. <paramref name="held"/> stops the still pose's
+        /// loop where it is.
+        /// </summary>
+        internal void LieFaceDown(float targetCrawl, float crawlBlendSeconds, float dt, bool held = false)
         {
             CrawlWeight = Mathf.MoveTowards(CrawlWeight, targetCrawl, dt / Mathf.Max(0.001f, crawlBlendSeconds));
-            StillTime += dt;
+            if (!held)
+            {
+                StillTime += dt;
+            }
         }
 
         /// <summary>Moves the crawl loop's clock by the ground covered (<see cref="AdvanceCrawlClock"/>).</summary>

@@ -175,7 +175,7 @@ For whoever picks up dragging in the feel pass:
 
 - **Mixamo pull clips** (`Assets/Art/Animations/Pulling/`, and newer `(1)` exports in the owner's Downloads that differ byte-for-byte) show pulling something big and heavy, walking backwards. They fit furniture and machines, not bodies.
 - **Body dragging** has an older SS3D clip: `Assets/Art/Animations/Probably Not/HumanDragBodySet(1).fbx` (also on upstream's `nat-shitcode` branch). Takes `DragBodySS` (frames 1–31, the dragger) and `DragBodySS_Pose` (31–61, the dragged body). It uses the old SS3D rig (`hips`, `thigh_l`…), so it needs retargeting to the Humanoid avatar.
-- **Today's drag (M15, 2026-11-30):** anyone can be dragged, plus the girder, Syndicate bomb, supply crate and lockers ([dragging](systems/dragging.md)). `HumanoidLivingController.IsDragging` reads the replicated dragger SyncVar through `DragRegistry`, so every peer sees it, and the dragged body carries `IsBeingDragged` in its snapshot. The animator declares `IsDragging` but nothing reads it: the M15 drag is mechanics only, and these clips are the follow-up.
+- **Today's drag (M15, 2026-11-30):** anyone can be dragged, plus the girder, Syndicate bomb, supply crate and lockers ([dragging](systems/dragging.md)). `HumanoidLivingController.IsDragging` reads the replicated dragger SyncVar through `DragRegistry`, so every peer sees it, and the dragged body carries `IsBeingDragged` in its snapshot. The animator declares `IsDragging` but nothing reads it. A dragged body is held by a procedural grip ([dragging](systems/dragging.md)); furniture has no drag pose, and these clips are its follow-up.
 
 ## Open questions for the owner
 

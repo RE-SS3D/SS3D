@@ -48,6 +48,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public Vector3 IntendedVelocity;
         public bool HasIntent;
+        /// <summary>Someone drags this body: lying, it neither crawls nor rolls over, however it is moved, and its loop holds.</summary>
+        public bool Dragged;
 
         /// <summary>The worse arm's damage fraction.</summary>
         public readonly float InjuredArm => Mathf.Max(InjuredArmLeft, InjuredArmRight);

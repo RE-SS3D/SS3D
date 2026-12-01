@@ -37,6 +37,8 @@ namespace SS3D.Systems.Health
         private SystemicPools _pools = SystemicPools.Default;
         private ShockState _shock = ShockState.None;
         private float _unsteadyUntil;
+        /// <summary>Held Downed until treated in full (<see cref="ForceDowned"/>).</summary>
+        private bool _heldDown;
         private Entity _entity;
         private WoundVfx _woundVfx;
         private HumanAnatomyController _anatomy;
@@ -548,9 +550,22 @@ namespace SS3D.Systems.Health
             PublishSnapshot();
         }
 
+        /// <summary>
+        /// Puts the body Downed through shock and keeps it there until <see cref="RestoreSystemicPools"/> (a full heal).
+        /// Testing tool: the <c>down</c> console command.
+        /// </summary>
+        [Server]
+        public void ForceDowned()
+        {
+            _heldDown = true;
+            _shock.Shock = Mathf.Max(_shock.Shock, HealthConstants.ShockDownedThreshold);
+            PublishSnapshot();
+        }
+
         [Server]
         public void RestoreSystemicPools()
         {
+            _heldDown = false;
             _pools = SystemicPools.Default;
             _shock = ShockState.None;
             PublishSnapshot();
@@ -676,6 +691,11 @@ namespace SS3D.Systems.Health
             }
 
             _shock = ShockSimulation.Tick(_shock, ShockSimulation.Floor(_zones, _pools.BloodVolumeRatio));
+            if (_heldDown)
+            {
+                _shock.Shock = Mathf.Max(_shock.Shock, HealthConstants.ShockDownedThreshold);
+            }
+
             PublishSnapshot();
             if (MayVocalize())
             {

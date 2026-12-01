@@ -51,9 +51,11 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// After the torso has bent: the hips give toward <paramref name="spot"/> for the arm from <paramref name="shoulder"/>,
         /// by <paramref name="weight"/>, and the legs go back onto the remembered feet. <paramref name="low"/> is how near the
-        /// floor the spot is, 0 to 1.
+        /// floor the spot is, 0 to 1. <paramref name="give"/> scales how far the hips may go (a hold on a body gives more than
+        /// a pickup).
         /// </summary>
-        public void Apply(Transform body, Transform shoulder, Transform elbow, Transform wrist, Vector3 spot, float low, float weight)
+        public void Apply(Transform body, Transform shoulder, Transform elbow, Transform wrist, Vector3 spot, float low, float weight,
+            float give = 1f)
         {
             if (!HasLegs)
             {
@@ -66,8 +68,8 @@ namespace SS3D.Systems.Entities.Humanoid
             float arm = Vector3.Distance(shoulder.position, elbow.position) + Vector3.Distance(elbow.position, wrist.position);
             Vector3 need = spot - shoulder.position;
             Vector3 missing = need.magnitude > arm * ArmStretch ? need - (need.normalized * (arm * ArmStretch)) : Vector3.zero;
-            float dip = Mathf.Min(low * LowDip * scale + Mathf.Max(0f, -missing.y) * 0.25f, MaxDip * scale);
-            Vector3 lean = Vector3.ClampMagnitude(new Vector3(missing.x, 0f, missing.z), MaxLean * scale);
+            float dip = Mathf.Min((low * LowDip * scale * give) + (Mathf.Max(0f, -missing.y) * 0.25f * give), MaxDip * scale * give);
+            Vector3 lean = Vector3.ClampMagnitude(new Vector3(missing.x, 0f, missing.z), MaxLean * scale * give);
             _hips.position += (lean + (Vector3.down * dip)) * weight;
 
             // Lower still if a leg cannot get back to its foot from there.

@@ -39,7 +39,7 @@ namespace SS3D.Systems.Entities.Humanoid
         [SerializeField] protected MovementFeel _movementFeel = new();
         /// <summary>What the movement's inertia carries between frames: reset it with <see cref="TargetMovement"/> to stop dead.</summary>
         protected MovementInertia.State _movementState;
-        /// <summary>Yaw slerp rate toward the move direction for a ghost or a dragging body (a living body otherwise faces its heading, <see cref="MovementFeel"/>).</summary>
+        /// <summary>A ghost's yaw slerp rate toward its move direction (a living body faces its heading, <see cref="MovementFeel"/>).</summary>
         [SerializeField] protected float _facingTurnRate = 15f;
         /// <summary>Yaw turn rate while aiming in combat (lower than peaceful for less twitchy facing).</summary>
         [SerializeField] protected float _combatRotationLerpMultiplier = 3.5f;
@@ -420,7 +420,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// Turns the body to where it moves. A body that turns with its heading (<see cref="MoveMovementTarget"/>) faces it,
         /// turning no faster than <see cref="MovementFeel.FacingTurnRate"/>: the heading already turns smoothly, and
-        /// easing behind it would leave the legs walking sideways through a turn. Otherwise (a ghost, a dragging body) the facing eases toward
+        /// easing behind it would leave the legs walking sideways through a turn. Otherwise (a ghost) the facing eases toward
         /// the movement at <see cref="_facingTurnRate"/>.
         /// </summary>
         protected void RotatePlayerToMovement(bool facesHeading = false)

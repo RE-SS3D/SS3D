@@ -142,6 +142,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         private bool CanHoldPose => _frame.Bones.HasFinalPose && _floor.Timeline.Phase == ProceduralFloorPhase.None
+            // A body just knocked down is not on the floor path yet: holding its standing pose would yank its ragdoll upright.
+            && _frame.State.Presentation == ProceduralPresentation.Standing
             && (!_frame.OverAnimator || _coverWeight >= 0.999f)
             && string.IsNullOrEmpty(_previewPose);
 
@@ -230,6 +232,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             // The order matters: each step reads what the ones before it wrote, to the bones or to the frame.
             UpdateState(dt);
+            // A ragdoll's bones belong to physics, so in the game this body only reads them. Writing them back, even
+            // unchanged, moves every rigidbody to the written pose each frame: the ragdoll flickers and jams.
+            if (_frame.OverAnimator && _floor.Timeline.Phase == ProceduralFloorPhase.Ragdolled)
+            {
+                _frame.Bones.Record(Rig);
+                OnPosed?.Invoke();
+                return;
+            }
+
             PoseStance(dt);
             StepGait(dt);
             PoseBody(dt);

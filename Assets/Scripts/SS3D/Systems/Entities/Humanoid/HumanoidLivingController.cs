@@ -39,7 +39,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Facing where it goes (Peaceful, not dragging), the body's movement turns with its heading, so it turns round in an
-        /// arc; strafing (a combat stance, a throw's aim) or pulling a body, it does not (<see cref="MovementInertia"/>).
+        /// arc; strafing (a combat stance, a throw's aim) or pulling a body, it does not (<see cref="MovementInertia"/>). A
+        /// dragging body still turns to face its movement, at the same limited rate.
         /// </summary>
         private bool TurnsWithHeading => !FacesAim && !IsDragging;
 
@@ -278,7 +279,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
                 else
                 {
-                    RotatePlayerToMovement(facesHeading: TurnsWithHeading);
+                    RotatePlayerToMovement(facesHeading: true);
                 }
 
                 MovePlayer();
@@ -399,7 +400,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
                 else
                 {
-                    RotatePlayerToMovement(facesHeading: TurnsWithHeading);
+                    RotatePlayerToMovement(facesHeading: true);
                 }
 
                 MovePlayer();

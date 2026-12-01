@@ -24,7 +24,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// </summary>
     /// <remarks>
     /// Coverage: the procedural body draws every state it has (locomotion, stances and aim, actions and reactions, injured
-    /// movement, Downed and the ragdoll). The few it has no clip for (floating, the jump and the quarter turns, the stab,
+    /// movement, dragging, Downed and the ragdoll). The few it has no clip for (floating, the jump and the quarter turns, the stab,
     /// downward and kick swings nothing calls, sitting, and the emote while not limping) show the Animator's pose, fading over
     /// <see cref="CoverFadeSeconds"/> either way. Its floor states follow <c>Ragdoll</c>, which moves the root itself.
     /// </remarks>
@@ -161,6 +161,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 WaveSequence = _waveSequence,
                 HasIntent = hasIntent,
                 IntendedVelocity = intended,
+                Dragged = snapshot.IsBeingDragged,
             };
             Covered = IsCovered(snapshot);
             _procedural.CoverWeight = Mathf.MoveTowards(_procedural.CoverWeight, Covered ? 1f : 0f, Time.deltaTime / CoverFadeSeconds);
@@ -260,12 +261,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// Everything but floating, sitting and being dragged, and the Animator states the procedural body has no clip for. A
-        /// ragdoll is covered with the Animator off: the procedural body shows the bones as the ragdoll leaves them.
+        /// Everything but floating and sitting, and the Animator states the procedural body has no clip for. A ragdoll is
+        /// covered with the Animator off: the procedural body shows the bones as the ragdoll leaves them. A dragging body is
+        /// covered too: <see cref="HumanoidDragHold"/> poses its grip on top.
         /// </summary>
         private bool IsCovered(BodyAnimationSnapshot snapshot)
         {
-            if (snapshot.IsFloating || snapshot.IsSeated || snapshot.IsDragging)
+            if (snapshot.IsFloating || snapshot.IsSeated)
             {
                 return false;
             }

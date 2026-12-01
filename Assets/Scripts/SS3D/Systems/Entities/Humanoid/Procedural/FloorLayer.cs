@@ -321,6 +321,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void TickLying(ProceduralFrame frame, float dt, float distance, float turnDegrees)
         {
+            if (frame.State.Dragged)
+            {
+                // Pulled along and turned by someone else: none of that is the body crawling.
+                distance = 0f;
+                turnDegrees = 0f;
+            }
+
             if (Timeline.FaceUp)
             {
                 // Face up, the body lies still until it moves; then it rolls onto its belly (the controller waits for the roll).
@@ -331,16 +338,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     return;
                 }
 
-                Timeline.LieFaceUp(dt);
+                // Dragged, the lying loop holds where it is: the loose limbs move it instead.
+                Timeline.LieFaceUp(frame.State.Dragged ? 0f : dt);
                 return;
             }
 
             ProceduralBodySettings body = frame.Body;
             // A prone aim holds the lying pose still (decision 37), turning or not.
-            float target = ProneAimLayer.IsWanted(frame.Combat)
+            float target = ProneAimLayer.IsWanted(frame.Combat) || frame.State.Dragged
                 ? 0f
                 : FloorTimeline.CrawlWeightFor(frame.Motion.Velocity.magnitude, frame.Motion.YawRate, body.CrawlSpeed, body.CrawlTurnRadius);
-            Timeline.LieFaceDown(target, body.CrawlBlendSeconds, dt);
+            Timeline.LieFaceDown(target, body.CrawlBlendSeconds, dt, frame.State.Dragged);
             if (frame.Prepared.TryPrepare(frame, FloorTimeline.DownedCrawlActionName, out PreparedAction crawl))
             {
                 Timeline.Crawl(distance, turnDegrees, body.CrawlSpeed, body.CrawlTurnRadius, crawl.Source.Length);
