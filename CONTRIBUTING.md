@@ -72,8 +72,8 @@ The rules agents follow apply to you as well. The ones that cost the most when b
 - **Docs synced** (step 6).
 - **Validated** with the targeted checks above. Anything networked works for host, dedicated server and a
   remote client, and stays in sync between clients (the PR template has the checklist).
-- **Versioned**: bump `PersistenceEnvelope.CurrentSchemaVersion` or `ProtocolVersion.Current` when old saves or
-  clients break; end the commit with a `Version-Bump: minor` trailer when it completes a player-visible feature
+- **Versioned**: bump `PersistenceEnvelope.CurrentSchemaVersion` when old saves break, and end a commit with a
+  `Protocol-Bump: yes` trailer when old clients break (the build counts these, so nobody edits the number); end the commit with a `Version-Bump: minor` trailer when it completes a player-visible feature
   ([game versioning](Documents/architecture/2026-10_game-versioning.md)).
 - **Green checks**: `develop` requires the **EditMode** and **Independent review** checks on the PR's latest
   commit, plus a human approval. A push after the review needs a new review; another maintainer can waive one with the

@@ -17,13 +17,16 @@ TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 FIRST_RELEASE = (0, 1, 0)
 LEVELS = ["patch", "minor", "major"]
 
-# Integer constants whose increase means old saves / old clients no longer work.
+# Integer constants whose increase means old saves / old clients no longer work. The protocol's is the
+# base it counts from (it was hand-bumped as `Current` before the Protocol-Bump trailer).
 COMPAT_CONSTANTS = [
     ("Assets/Scripts/SS3D/Data/Persistence/PersistenceEnvelope.cs",
      r"CurrentSchemaVersion\s*=\s*(\d+)", "save schema"),
     ("Assets/Scripts/SS3D/Networking/ProtocolVersion.cs",
-     r"\bCurrent\s*=\s*(\d+)", "network protocol"),
+     r"\b(?:Current|Base)\s*=\s*(\d+)", "network protocol"),
 ]
+# A commit that breaks wire compatibility says so in a trailer; ProtocolVersion.cs counts them at build time.
+PROTOCOL_TRAILER = "Protocol-Bump"
 MILESTONE_DIR = "Documents/milestones"
 SLICE_ROW = re.compile(r"^\|\s*([A-Za-z0-9]+)\s*\|[^|]*\|\s*([^|]*?)\s*\|")
 GATE_STATUS = re.compile(r"^>\s*Status:\s*(\S+)", re.MULTILINE)
@@ -92,6 +95,19 @@ def trailer_signals(tag):
                 print(f"warning: ignoring unknown Version-Bump '{value}' on {sha}", file=sys.stderr)
 
 
+def protocol_bump_count(rev_range):
+    """Commits in the range whose Protocol-Bump trailer says yes. Mirrors ProtocolVersion.CountBumps."""
+    out = git("log", rev_range, f"--format=%(trailers:key={PROTOCOL_TRAILER},valueonly,separator=%x2C)")
+    return sum(1 for line in out.splitlines()
+               if any(v.strip().lower() in ("yes", "true") for v in line.split(",")))
+
+
+def protocol_signals(tag):
+    count = protocol_bump_count(f"{tag}..HEAD")
+    if count:
+        yield "minor", f"network protocol changed ({count} {PROTOCOL_TRAILER} trailer(s))"
+
+
 def bump(version, level):
     major, minor, patch = version
     if level == "major":
@@ -122,7 +138,8 @@ def cmd_next(requested):
         print(f"error: HEAD is already released as {tag}; nothing to release", file=sys.stderr)
         return 2
 
-    signals = list(compat_signals(tag)) + list(milestone_signals(tag)) + list(trailer_signals(tag))
+    signals = (list(compat_signals(tag)) + list(protocol_signals(tag)) + list(milestone_signals(tag))
+               + list(trailer_signals(tag)))
     if requested == "auto":
         level = max((LEVELS.index(lvl) for lvl, _ in signals), default=0)
         level = LEVELS[level]

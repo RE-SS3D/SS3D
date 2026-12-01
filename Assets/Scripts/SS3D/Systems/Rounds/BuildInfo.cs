@@ -51,6 +51,9 @@ namespace SS3D.Systems.Rounds
 
             public Entry[] entries = Array.Empty<Entry>();
 
+            /// <summary><c>Protocol-Bump</c> trailers since the protocol anchor; read by <c>SS3D.Networking.ProtocolVersion</c>.</summary>
+            public int protocolBumps;
+
             /// <summary>The repository's releases page, or null when the repository is unknown.</summary>
             public string ReleasesUrl => string.IsNullOrEmpty(repository) ? null : repository + "/releases";
         }
