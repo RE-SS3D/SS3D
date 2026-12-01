@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: -5414623717715724467}
   - component: {fileID: -778452391642015778}
   - component: {fileID: 1818524827503369740}
+  - component: {fileID: 1044012517500819804}
   m_Layer: 0
   m_Name: FuelTank
   m_TagString: Untagged
@@ -112,6 +113,20 @@ MonoBehaviour:
   _syncMapId: 0
   _syncIntegrityRemaining: -1
   _syncIntegrityStage: 0
+--- !u!114 &1044012517500819804
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1918783493706165866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _crackedHiss: {fileID: 0}
+  _hissVolume: 0.35
 --- !u!1 &4379219507269237858
 GameObject:
   m_ObjectHideFlags: 0

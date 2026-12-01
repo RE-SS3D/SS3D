@@ -72,7 +72,6 @@ namespace SS3D.Systems.Cargo.Editor
             tile.width = 1;
             tile.height = 1;
             tile.placementYOffset = placementYOffset;
-            tile.structuralDamageEnabled = false;
             EditorUtility.SetDirty(tile);
             return tile;
         }

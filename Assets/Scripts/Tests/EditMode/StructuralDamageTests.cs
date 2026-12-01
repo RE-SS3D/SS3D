@@ -67,6 +67,42 @@ namespace EditorTests
             finally { Object.DestroyImmediate(so); }
         }
 
+        [TestCase(StructuralMaterialOverride.Derived, true)]
+        [TestCase(StructuralMaterialOverride.Wood, false)]
+        public void OptedInFurniture_IsStructural_AndMetalOnlyByMaterial(StructuralMaterialOverride material, bool metal)
+        {
+            var so = ScriptableObject.CreateInstance<TileObjectSo>();
+            try
+            {
+                so.layer = TileLayer.FurnitureBase;
+                so.structuralDamageEnabled = true;
+                so.impactMaterial = material;
+                Assert.IsTrue(StructuralIntegrityRules.IsStructural(so));
+                Assert.AreEqual(metal, StructuralIntegrityRules.IsMetalFurniture(so));
+            }
+            finally { Object.DestroyImmediate(so); }
+        }
+
+        [TestCase(TileLayer.Turf, TileObjectGenericType.Wall)]
+        [TestCase(TileLayer.Turf, TileObjectGenericType.Floor)]
+        [TestCase(TileLayer.Plenum, TileObjectGenericType.Plenum)]
+        [TestCase(TileLayer.FurnitureBase, TileObjectGenericType.Table)]
+        public void Indestructible_TakesNoStructuralDamage(TileLayer layer, TileObjectGenericType type)
+        {
+            var so = ScriptableObject.CreateInstance<TileObjectSo>();
+            try
+            {
+                so.layer = layer;
+                so.genericType = type;
+                so.specificType = TileObjectSpecificType.Steel;
+                so.structuralDamageEnabled = true;
+                so.indestructible = true;
+                Assert.IsFalse(StructuralIntegrityRules.IsStructural(so));
+                Assert.IsFalse(StructuralIntegrityRules.IsBlastFloor(so));
+            }
+            finally { Object.DestroyImmediate(so); }
+        }
+
         [Test]
         public void StageFromRemaining_UsesProvisionalFractions()
         {
