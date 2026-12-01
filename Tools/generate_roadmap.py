@@ -280,17 +280,17 @@ def render_group(group):
     out = ["", f"## {title}", ""]
     out += [f"- **{stage}:** {g['goal'].rstrip('.')}. [Details](Documents/milestones/{g['file']})"
             for g, stage in zip(group, titles)]
-    out += ["", f"Each square is one thing that job can do: {ROW_LEGEND}. A single square is a shared piece "
-            "of the round that has no list of its own yet.", ""]
-    out += group_table(group)
-    out += ["", "What each job can do, stage by stage (click to expand):"]
+    out += ["", f"Each square is one thing that job can do: {ROW_LEGEND}. Click a job to see the list; "
+            "a single square is a shared piece of the round that has no list of its own yet."]
     for sid, first in group_slices(group):
-        if not any(sid in g["rows"] for g in group):
-            continue
-        label, _ = slice_label(next(v for s, _, v in first["slices"] if s == sid))
+        label, rest = slice_label(next(v for s, _, v in first["slices"] if s == sid))
         name = label or first["names"].get(sid, sid)
-        marks = " · ".join(f"{stage} {row_squares(g['rows'][sid])}" for g, stage in zip(group, titles) if sid in g["rows"])
-        out += ["", f"<details><summary><b>{name}</b> — {marks}</summary>", "",
+        marks = " · ".join(f"{stage} {slice_cell(g, sid)}" for g, stage in zip(group, titles)
+                           if slice_cell(g, sid) != "—")
+        if not any(sid in g["rows"] for g in group):
+            out += ["", f"**{name}**: {rest} — {marks}"]
+            continue
+        out += ["", f"<details><summary><b>{name}</b>: {rest} — {marks}</summary>", "",
                 "| | What you can do | Stage |", "|---|---|---|"]
         for g, stage in zip(group, titles):
             out += [f"| {ROW_ICONS[s]} | {text_} | {stage} |" for _, s, text_ in g["rows"].get(sid, [])]

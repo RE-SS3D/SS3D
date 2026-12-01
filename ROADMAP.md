@@ -53,25 +53,9 @@ What already works, system by system, is in the
 - **Basics:** A short bare-bones SS13 station shift where every one of seven jobs can do its basics, Traitors hide among the crew, and the round ends by evac. [Details](Documents/milestones/mvp2-station-round.md)
 - **Full shift:** Every station job does what an SS13 player expects of it in a normal shift, not only its basics. [Details](Documents/milestones/mvp2-full-shift.md)
 
-Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not yet. A single square is a shared piece of the round that has no list of its own yet.
+Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not yet. Click a job to see the list; a single square is a shared piece of the round that has no list of its own yet.
 
-| | Basics | Full shift |
-|---|---|---|
-| **Captain**: guard the disk and call the evacuation shuttle | ✅✅⬜ | ✅🟡🟡⬜⬜ |
-| **Security Officer**: stun, cuff, search and lead away a suspect | ✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
-| **Station Engineer**: get the power running, lay cable, seal breaches and rebuild | ✅✅✅🟡⬜ | ✅⬜⬜⬜⬜⬜⬜⬜ |
-| **Medical Doctor**: scan, treat and revive the wounded | ✅✅✅✅ | ✅🟡⬜ |
-| **Cargo Technician**: order supplies and deliver the crates | ✅✅✅🟡⬜ | ✅⬜⬜⬜ |
-| **Janitor**: mop up the blood a fight leaves behind | 🟡⬜⬜ | ✅🟡🟡⬜⬜⬜⬜⬜⬜⬜ |
-| **Assistant**: join any time and roam maintenance | ✅✅ | ✅✅✅🟡🟡⬜ |
-| **Radio**: your headset decides which department channels you hear, and everyone shares a common channel | 🟡🟡🟡⬜ | 🟡⬜ |
-| **Station map**: a brig and a cargo bay | 🟡⬜ | 🟡⬜ |
-| **Traitor**: hides among the crew, with objectives and an uplink | ⬜ | ⬜ |
-| **Evac**: the shuttle docks, people board, and the round ends when it leaves | ⬜ | — |
-
-What each job can do, stage by stage (click to expand):
-
-<details><summary><b>Captain</b> — Basics ✅✅⬜ · Full shift ✅🟡🟡⬜⬜</summary>
+<details><summary><b>Captain</b>: guard the disk and call the evacuation shuttle — Basics ✅✅⬜ · Full shift ✅🟡🟡⬜⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -86,7 +70,7 @@ What each job can do, stage by stage (click to expand):
 
 </details>
 
-<details><summary><b>Security Officer</b> — Basics ✅✅🟡🟡⬜ · Full shift ✅🟡⬜⬜⬜</summary>
+<details><summary><b>Security Officer</b>: stun, cuff, search and lead away a suspect — Basics ✅✅🟡🟡⬜ · Full shift ✅🟡⬜⬜⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -103,7 +87,7 @@ What each job can do, stage by stage (click to expand):
 
 </details>
 
-<details><summary><b>Station Engineer</b> — Basics ✅✅✅🟡⬜ · Full shift ✅⬜⬜⬜⬜⬜⬜⬜</summary>
+<details><summary><b>Station Engineer</b>: get the power running, lay cable, seal breaches and rebuild — Basics ✅✅✅🟡⬜ · Full shift ✅⬜⬜⬜⬜⬜⬜⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -123,7 +107,7 @@ What each job can do, stage by stage (click to expand):
 
 </details>
 
-<details><summary><b>Medical Doctor</b> — Basics ✅✅✅✅ · Full shift ✅🟡⬜</summary>
+<details><summary><b>Medical Doctor</b>: scan, treat and revive the wounded — Basics ✅✅✅✅ · Full shift ✅🟡⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -137,7 +121,7 @@ What each job can do, stage by stage (click to expand):
 
 </details>
 
-<details><summary><b>Cargo Technician</b> — Basics ✅✅✅🟡⬜ · Full shift ✅⬜⬜⬜</summary>
+<details><summary><b>Cargo Technician</b>: order supplies and deliver the crates — Basics ✅✅✅🟡⬜ · Full shift ✅⬜⬜⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -153,7 +137,7 @@ What each job can do, stage by stage (click to expand):
 
 </details>
 
-<details><summary><b>Janitor</b> — Basics 🟡⬜⬜ · Full shift ✅🟡🟡⬜⬜⬜⬜⬜⬜⬜</summary>
+<details><summary><b>Janitor</b>: mop up the blood a fight leaves behind — Basics 🟡⬜⬜ · Full shift ✅🟡🟡⬜⬜⬜⬜⬜⬜⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -173,7 +157,7 @@ What each job can do, stage by stage (click to expand):
 
 </details>
 
-<details><summary><b>Assistant</b> — Basics ✅✅ · Full shift ✅✅✅🟡🟡⬜</summary>
+<details><summary><b>Assistant</b>: join any time and roam maintenance — Basics ✅✅ · Full shift ✅✅✅🟡🟡⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -188,7 +172,7 @@ What each job can do, stage by stage (click to expand):
 
 </details>
 
-<details><summary><b>Radio</b> — Basics 🟡🟡🟡⬜ · Full shift 🟡⬜</summary>
+<details><summary><b>Radio</b>: your headset decides which department channels you hear, and everyone shares a common channel — Basics 🟡🟡🟡⬜ · Full shift 🟡⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -201,7 +185,7 @@ What each job can do, stage by stage (click to expand):
 
 </details>
 
-<details><summary><b>Station map</b> — Basics 🟡⬜ · Full shift 🟡⬜</summary>
+<details><summary><b>Station map</b>: a brig and a cargo bay — Basics 🟡⬜ · Full shift 🟡⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -212,13 +196,15 @@ What each job can do, stage by stage (click to expand):
 
 </details>
 
-<details><summary><b>Traitor</b> — Full shift ⬜</summary>
+<details><summary><b>Traitor</b>: hides among the crew, with objectives and an uplink — Basics ⬜ · Full shift ⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
 | ⬜ | Be a target: the Captain's ID, gun and disk are traitor steal objectives | Full shift |
 
 </details>
+
+**Evac**: the shuttle docks, people board, and the round ends when it leaves — Basics ⬜
 
 **Finish lines.** Basics: a short shift where every job does its basics, a traitor plays, and the round ends by evacuation. Full shift: a full shift where every job does what an SS13 player expects of it.
 
