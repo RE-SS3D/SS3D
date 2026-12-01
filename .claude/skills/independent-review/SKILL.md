@@ -3,7 +3,7 @@ name: independent-review
 description: "Advisory independent review of a pull request, written as a review comment for its author and human reviewer: rates gameplay and design consistency, architectural integrity, correctness and regression risk, and proportionality, from a blind read of the code and docs before the author's explanation. Use when asked for an independent, advisory or second-opinion review of a PR."
 ---
 
-Produces a **review comment** for the PR: a short, plain-spoken note to its author and human reviewer that rates the PR on four dimensions with a traffic light, says what must change before merge and what needs an owner decision. Behind it sits a local **briefing** with the evidence and the check of the author's claims. It approves nothing and never runs the PR's code. Posting sets the required **Independent review** status on the PR head: red while a confirmed blocker stands, green otherwise (decisions 27–29). Decisions and pilot status: [2026-11_independent-review](../../../Documents/architecture/2026-11_independent-review.md).
+Produces a **review comment** for the PR: a short, plain-spoken note to its author and human reviewer that rates the PR on four dimensions with a traffic light, says what must change before merge and what needs an owner decision. Behind it sits a local **briefing** with the evidence and the check of the author's claims. It approves nothing and never runs the PR's code. Posting sets the required **Independent review** status on the PR head: red while a confirmed blocker stands, green otherwise (decisions 27–29, 31). Decisions and pilot status: [2026-11_independent-review](../../../Documents/architecture/2026-11_independent-review.md).
 
 The leading word is **blind**: pass 1 forms its own view from the code and the docs before anything sees the author's reasoning. The second is **lean**: this runs on every PR, so each step reads only what its dimension needs, and small PRs use no sub-agents at all.
 
@@ -16,7 +16,7 @@ Arguments: a PR number on `RE-SS3D/SS3D` (required); `--out <dir>` (default `rev
 3. **Correctness and regression risk.** Multiplayer (client-reachable `ServerRpc`s and input handlers that change server state without validation; state that late joiners and observers miss, such as RPC-only state or SyncVar initial values), scene load, despawn and destroy order, old saves and clients (`ProtocolVersion.Current`, `PersistenceEnvelope.CurrentSchemaVersion`), each touched map's **Pitfalls**, hot paths. **Tests:** do the tests and CI actually prove the riskiest changed behaviour? Each gap becomes a test sketch in the cheapest tier that proves it ([testing philosophy](../../../Documents/architecture/2026-11_testing-philosophy.md) § Tiers).
 4. **Proportionality and maintainability.** Needless complexity, new debt, a simpler approach that would do. Then the final call this dimension owns: are the imperfections found in 1–4 serious enough to block?
 
-**Ratings:** `Sound` (nothing worth a reviewer's time) · `Concerns` (noted items only) · `Blocking` (at least one likely blocker) · `n/a` (the PR doesn't touch this dimension; say why in three words).
+**Ratings:** `Sound` (nothing worth a reviewer's time) · `Concerns` (noted items only) · `Blocking` (at least one **confirmed** likely blocker; a dimension whose only blockers are suspected rates `Concerns`) · `n/a` (the PR doesn't touch this dimension; say why in three words).
 
 ## 1. Pin the PR
 
@@ -71,7 +71,10 @@ Every reader works from the sources file and the diff files, and every brief car
   Action: <smallest fix or next step>
 ```
 
-**Confirmed** means traced through the code end to end; anything less is **suspected**.
+**Confirmed** depends on the kind of finding; anything less is **suspected**:
+- a code defect: traced through the code end to end, from a trigger to the failure;
+- a conflict between docs, or a silent deviation from a design doc: both sides quoted at `path:line` on the PR head, plus the rule that says which one wins (`Documents/SKILL.md`, `AGENTS.md`). Reading the quoted lines is the whole check, so a quoted conflict is confirmed, not suspected;
+- a hard-rule breach: the rule quoted, and the diff line that breaks it.
 
 ## 4. Pass 2: reconcile the author's claims
 
@@ -147,7 +150,7 @@ PR #<n> · head `<sha>` · against develop `<sha>` · focus: <milestone focus, o
 Write `pr-<n>.comment.md` in `--out` from the briefing. It is the main output: show it to the user in full and give both paths. The comment is **feedback**, a reviewer talking to the author, so it reads as advice in plain words. Evidence blocks, confirmed/suspected labels, checkboxes and the claims table stay in the briefing; a contradicted claim appears only as the finding it became.
 
 - **Opening:** two or three sentences: what the PR gets right, then the overall call ("N things should be settled before merge" or "good to merge from what I read"). On the risk route, start with the scope: "This PR is too large to read whole, so I reviewed the riskiest <read> of <counted> lines", and the ratings cover only those.
-- **Table:** one row per dimension with a light and a few words. `Sound` → 🟢 Looks good · `Concerns` → 🟡 Some concerns · `Blocking` → 🔴 Fix before merge · `n/a` → ⚪ Not touched.
+- **Table:** one row per dimension with a light and a few words. `Sound` → 🟢 Looks good · `Concerns` → 🟡 Some concerns · `Blocking` → 🔴 Fix before merge · `n/a` → ⚪ Not touched. 🔴 marks a confirmed blocker and nothing else: the status the gate sets must say the same thing as the table.
 - **Since the last review** (scoped re-run only): one line per carried finding, resolved ones struck through.
 - **Before merge:** the likely blockers, numbered. Each one is a bold one-line claim, then what goes wrong, with one `path:line`, and the smallest fix. A suspected blocker becomes a request: "Could you hand-check …?"
 - **Worth a decision (owner):** **Decisions for you**, one question per bullet, with what the code does now.
@@ -189,6 +192,6 @@ Skeleton:
 <sub>…</sub>
 ```
 
-Then write `pr-<n>.gate` in `--out`, two lines: `head: <full sha of the reviewed head>` and `confirmed-blockers: <count>`, counting the likely blockers marked **confirmed**, carried ones still open included. A suspected blocker stays a request in the comment and doesn't count.
+Then write `pr-<n>.gate` in `--out`, two lines: `head: <full sha of the reviewed head>` and `confirmed-blockers: <count>`, counting the likely blockers marked **confirmed**, carried ones still open included. A suspected blocker stays a request in the comment and doesn't count. The 🔴 rows and the count must agree: `post_review.sh` refuses to post a 🔴 with a count of 0, or a count above 0 with no 🔴.
 
 **Posting** happens only when the user says to post: run `Tools/review/post_review.sh <n> <out>` with `GH_TOKEN` set to an installation token of the `ss3d-review` GitHub App and `REVIEW_LOGIN=ss3d-review[bot]`. It refuses a bare `@name` (GitHub notifies that user; put such names in backticks), posts the comment as a new one and collapses the earlier rounds as outdated (decision 30), then sets the **Independent review** status on the reviewed head from `pr-<n>.gate`. Give the user the comment URL and the status it set; when the PR has moved past the reviewed head, say a re-run is needed before it can merge.

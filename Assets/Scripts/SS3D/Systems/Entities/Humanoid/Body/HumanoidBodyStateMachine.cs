@@ -4,6 +4,7 @@ using FishNet.Object.Synchronizing;
 using SS3D.Core.Behaviours;
 using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using System;
 using UnityEngine;
 
@@ -55,6 +56,25 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         [SyncVar(OnChange = nameof(SyncTriggerSequence))]
         private byte _triggerSequence;
 
+        /// <summary>
+        /// The procedural body draws this humanoid on every peer, over the Animator that keeps evaluating underneath
+        /// (procedural humanoid animation effort, Phase 5, decision 50). Server-set: the <c>procedural</c> console command, or
+        /// <see cref="ProceduralAnimationSettings.OnByDefault"/> for every body that spawns.
+        /// </summary>
+        [SyncVar(OnChange = nameof(SyncProceduralBody))]
+        private bool _proceduralBody;
+
+        /// <summary>The owner's movement input (<see cref="MovementIntentCode"/>), for the other peers' procedural bodies.</summary>
+        [SyncVar(OnChange = nameof(SyncMovementIntent))]
+        private ushort _movementIntent = MovementIntentCode.None;
+        /// <summary>The input peers act on now: the replicated one, once the body shown has moved up to it.</summary>
+        private ushort _shownIntent = MovementIntentCode.None;
+        private float _showIntentAt;
+        private ushort _sentOwnerIntent = MovementIntentCode.None;
+        private uint _intentSentTick;
+        /// <summary>How far behind the replicated state a peer shows the transform: its interpolation, one tick.</summary>
+        private const float InterpolationSeconds = 1f / 30f;
+
         [SerializeField] private float _staggerDuration = 0.3f;
         [SerializeField] private float _seatProximityDistance = 0.5f;
         [SerializeField] private float _seatFacingAngle = 45f;
@@ -78,12 +98,110 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public HumanoidCombatMode CombatMode => _snapshot.CombatMode;
         public byte TriggerSequence => _triggerSequence;
 
+        /// <summary>The procedural body draws this humanoid (see <see cref="ServerSetProceduralBody"/>).</summary>
+        public bool ProceduralBody => _proceduralBody;
+
+        /// <summary>
+        /// Where the owner's input means this body to go, planar world m/s, timed to the transform this peer shows; false for
+        /// a body no one drives.
+        /// </summary>
+        public bool TryGetMovementIntent(out Vector3 velocity)
+        {
+            if (_shownIntent != _movementIntent && Time.time >= _showIntentAt)
+            {
+                _shownIntent = _movementIntent;
+            }
+
+            return MovementIntentCode.TryDecode(_shownIntent, out velocity);
+        }
+
+        /// <summary>
+        /// The owner: sends its input to the other peers when it changes (<paramref name="driven"/> false: none). A client
+        /// sends at most once a network tick; a later frame sends what the input says by then.
+        /// </summary>
+        public void SubmitMovementIntent(bool driven, Vector3 velocity)
+        {
+            if (!IsOwner)
+            {
+                return;
+            }
+
+            ushort code = driven ? MovementIntentCode.Encode(velocity) : MovementIntentCode.None;
+            if (code == _sentOwnerIntent || (!IsServer && TimeManager.LocalTick == _intentSentTick))
+            {
+                return;
+            }
+
+            _sentOwnerIntent = code;
+            _intentSentTick = TimeManager.LocalTick;
+            if (IsServer)
+            {
+                _movementIntent = code;
+            }
+            else
+            {
+                CmdSetMovementIntent(code);
+            }
+        }
+
+        /// <summary>No faster than this body runs, whatever the client says: the intent poses the server's body too.</summary>
+        [ServerRpc]
+        private void CmdSetMovementIntent(ushort code) => _movementIntent =
+            TryGetComponent(out HumanoidLivingController living) ? MovementIntentCode.Limit(code, living.RunSpeed) : code;
+
+        private void SyncMovementIntent(ushort previous, ushort next, bool asServer) => _showIntentAt = Time.time + InterpolationSeconds;
+
+        /// <summary>Whoever drove the body no longer does: it means to stand until a new owner says otherwise.</summary>
+        public override void OnOwnershipServer(NetworkConnection previousOwner)
+        {
+            base.OnOwnershipServer(previousOwner);
+            _movementIntent = MovementIntentCode.None;
+        }
+
+        public override void OnOwnershipClient(NetworkConnection previousOwner)
+        {
+            base.OnOwnershipClient(previousOwner);
+            // The server forgot the intent with the change of owner: send it afresh.
+            _sentOwnerIntent = MovementIntentCode.None;
+        }
+
         protected override void OnAwake()
         {
             base.OnAwake();
             _orchestrator = GetComponent<AnimationOrchestrator>();
             _ragdoll = GetComponent<Ragdoll>();
         }
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            ProceduralAnimationSettings settings = Coimbra.ScriptableSettings.GetOrFind<ProceduralAnimationSettings>();
+            if (settings != null && settings.OnByDefault)
+            {
+                _proceduralBody = true;
+            }
+
+            ApplyProceduralBody();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            ApplyProceduralBody();
+        }
+
+        /// <summary>Draws this humanoid with the procedural body on every client, or back with the Animator alone.</summary>
+        [Server]
+        public void ServerSetProceduralBody(bool on)
+        {
+            _proceduralBody = on;
+            ApplyProceduralBody();
+        }
+
+        private void SyncProceduralBody(bool previous, bool next, bool asServer) => ApplyProceduralBody();
+
+        /// <summary>Every peer runs it, the server too, so the hit zones follow the body as it is drawn (decision 49).</summary>
+        private void ApplyProceduralBody() => ProceduralGameBody.Apply(gameObject, _proceduralBody);
 
         public override void OnStartNetwork()
         {
@@ -418,6 +536,16 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                     : HumanoidCombatMode.Melee;
             }
 
+            _snapshot.CombatMode = mode;
+            ApplyLocalSnapshot();
+        }
+
+        /// <summary>Puts a body no one drives into a stance and an aim (the performance run's crowd).</summary>
+        [Server]
+        public void ServerSetCombat(HumanoidCombatMode mode, float aimYaw, float aimPitch)
+        {
+            _aimYaw = aimYaw;
+            _aimPitch = Mathf.Clamp(aimPitch, -60f, 60f);
             _snapshot.CombatMode = mode;
             ApplyLocalSnapshot();
         }

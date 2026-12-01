@@ -36,9 +36,14 @@ namespace SS3D.Systems.Combat
                     continue;
                 }
 
+                // Only a body physics still moves takes a velocity; setting one on a kinematic body logs a warning.
+                if (!body.isKinematic)
+                {
+                    body.linearVelocity = Vector3.zero;
+                    body.angularVelocity = Vector3.zero;
+                }
+
                 body.isKinematic = true;
-                body.linearVelocity = Vector3.zero;
-                body.angularVelocity = Vector3.zero;
             }
 
             gameObject.name = "CombatDummy";

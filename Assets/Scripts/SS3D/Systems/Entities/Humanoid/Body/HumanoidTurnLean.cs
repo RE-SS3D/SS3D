@@ -1,3 +1,4 @@
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -85,6 +86,13 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void LateUpdate()
         {
+            // A covering procedural body leans by itself; the next time this one shows, it starts upright.
+            if (TryGetComponent(out ProceduralGameBody procedural) && procedural.HidesAnimatorPose)
+            {
+                _model.Reset();
+                return;
+            }
+
             Configure();
             _model.Step(transform.position, transform.forward, Time.deltaTime);
 

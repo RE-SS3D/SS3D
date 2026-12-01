@@ -31,7 +31,7 @@ What already works, system by system, is in the
 |---|---|---|
 | 🟡 | M0 | A test station where every job spawns with the right gear and ID, and ops and crew are easy to tell apart (job picking works) |
 | ✅ | M1 | Guns shoot and hit; armor absorbs damage |
-| ✅ | M1m | Walking and running respond instantly, like a quick RPG |
+| ✅ | M1m | Walking and running respond quickly, with weight in starts, stops and turns |
 | 🟡 | M1c | Ops and Security each have their own guns, magazines, C4 and a stun baton (all four guns fire, reload and sound right; C4/X4 attach to walls with a visible timer and wirecutter defuse; the minibomb can be thrown) |
 | ✅ | M1s | Getting shot puts you on the floor: you crawl, call a medic, and a bandage and a hand get you back up |
 | ✅ | M2 | Walls take damage and explosions tear through the station |

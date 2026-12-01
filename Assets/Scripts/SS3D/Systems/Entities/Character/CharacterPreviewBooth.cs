@@ -1,13 +1,7 @@
 using System.Collections.Generic;
 using Coimbra;
-using FishNet.Object;
-using FishNet.Observing;
-using SS3D.Systems.Combat;
-using SS3D.Systems.Comms;
 using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Inventory.Containers;
-using SS3D.Systems.Entities.Humanoid;
-using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 using Cloth = SS3D.Systems.Inventory.Containers.Cloth;
 #if UNITY_RENDER_PIPELINE_UNIVERSAL
@@ -540,23 +534,12 @@ namespace SS3D.Systems.Entities.Character
 
             Transform parent = _spawnPoint != null ? _spawnPoint : transform;
 
-            // Instantiate inactive so gameplay components never Awake: on a remote client the booth is
-            // built before CameraSubSystem exists and HumanoidController.Setup throws.
-            GameObject staging = new("CharacterPreviewStaging");
-            staging.SetActive(false);
-            staging.transform.SetParent(parent, false);
-            _dummy = Instantiate(_humanPrefab, staging.transform);
-            _dummy.name = "CharacterPreviewDummy";
-
-            StripNetworking(_dummy);
-            DisableGameplay(_dummy);
-            SetLayerRecursively(_dummy.transform, PreviewLayer);
-
-            _dummy.transform.SetParent(parent, false);
-            _dummy.transform.localPosition = Vector3.zero;
+            _dummy = OfflineHumanoid.Instantiate(
+                _humanPrefab,
+                parent,
+                "CharacterPreviewDummy",
+                copy => SetLayerRecursively(copy.transform, PreviewLayer));
             _dummy.transform.localRotation = Quaternion.Euler(0f, BaseYawDegrees, 0f);
-            _dummy.transform.localScale = Vector3.one;
-            staging.Dispose(true);
 
             // Animator parameters set while inactive are lost on activation.
             ConfigurePreviewLocomotion(_dummy, PreviewWalkSpeed, PreviewWalkSpeed);
@@ -668,73 +651,6 @@ namespace SS3D.Systems.Entities.Character
             for (int i = 0; i < root.childCount; i++)
             {
                 SetLayerRecursively(root.GetChild(i), layer);
-            }
-        }
-
-        private static void StripNetworking(GameObject root)
-        {
-            // Remove RequireComponent dependents before their providers. Prefab component
-            // order is not dependency order, and the body bridge is not a NetworkBehaviour.
-            DestroyAll<CombatInteractionNetwork>(root);
-            DestroyAll<LocalSpeechEmitter>(root);
-            DestroyAll<HumanoidCombatController>(root);
-            DestroyAll<HumanoidBodyStateBridge>(root);
-            DestroyAll<RagdollPart>(root);
-            // Asserts its AttachedContainer (a NetworkBehaviour) in Awake, which still runs when disabled.
-            DestroyAll<ContainerItemDisplay>(root);
-            DestroyAll<NetworkObserver>(root);
-            DestroyAll<NetworkBehaviour>(root);
-            DestroyAll<NetworkObject>(root);
-        }
-
-        private static void DestroyAll<T>(GameObject root) where T : Object
-        {
-            T[] components = root.GetComponentsInChildren<T>(true);
-            for (int i = 0; i < components.Length; i++)
-            {
-                T component = components[i];
-                if (component == null)
-                {
-                    continue;
-                }
-
-                // Immediate: the dummy activates in the same frame, and a deferred Destroy would still Awake.
-                DestroyImmediate(component);
-            }
-        }
-
-        private static void DisableGameplay(GameObject root)
-        {
-            foreach (Behaviour behaviour in root.GetComponentsInChildren<Behaviour>(true))
-            {
-                if (behaviour == null)
-                {
-                    continue;
-                }
-
-                if (behaviour is Animator animator)
-                {
-                    animator.enabled = true;
-                    animator.speed = 1f;
-                    animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                    continue;
-                }
-
-                // Leave only the Animator driving preview locomotion; strip everything else.
-                behaviour.enabled = false;
-            }
-
-            Collider[] colliders = root.GetComponentsInChildren<Collider>(true);
-            foreach (Collider collider in colliders)
-            {
-                collider.enabled = false;
-            }
-
-            Rigidbody[] bodies = root.GetComponentsInChildren<Rigidbody>(true);
-            foreach (Rigidbody body in bodies)
-            {
-                body.isKinematic = true;
-                body.detectCollisions = false;
             }
         }
 

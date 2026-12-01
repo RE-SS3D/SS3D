@@ -644,6 +644,10 @@ namespace SS3D.Systems.Entities.Humanoid
             // Downed turns the root so the lying frame's head points where the body's head does: a roll, not a spin.
             _poseBlend.Begin(_animator, _armatureRoot, _hips, _character,
                 intoDowned ? ChooseDownedTarget() : _getUp.StateName, intoDowned ? DownedAnimation.Layer : 0, turnToMatch: intoDowned);
+            if (!intoDowned)
+            {
+                StandUpClearance.ClearRoot(_poseBlend, _characterController, _character, _hips);
+            }
         }
 
         private bool IsHipsFacingDown() => _hips.forward.y < 0;
