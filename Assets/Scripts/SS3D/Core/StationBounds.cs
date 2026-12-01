@@ -11,6 +11,9 @@ namespace SS3D.Core
     {
         public const string CeilingLayerName = "StationCeiling";
 
+        /// <summary>World height of the deck, the same on every tile.</summary>
+        public const float DeckHeight = 0f;
+
         /// <summary>Underside of the ceiling on Plenum.prefab, just under the wall tops so nothing can rest on a wall.</summary>
         public const float CeilingHeight = 2.5f;
 
