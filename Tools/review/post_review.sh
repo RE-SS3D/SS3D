@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Posts an independent-review comment and sets its merge gate (independent-review decision 27).
-# A confirmed likely blocker submits a "changes requested" review that points at the comment; a run
-# without one dismisses the earlier change request. It never approves: a human approval merges.
+# Posts an independent-review comment and sets the required "Independent review" commit status on the
+# reviewed head (independent-review decisions 27-29): failure while a confirmed blocker stands, success
+# otherwise. It never approves: a human approval merges. A push clears it, since statuses are per commit.
 # Usage: Tools/review/post_review.sh <pr> [out-dir] [--force]
-#   GH_TOKEN      the review bot's token (a GitHub App installation token), so the gate comes from the
-#                 bot; without it, your gh login, which GitHub won't let request changes on your own PR
+#   GH_TOKEN      an installation token of the ss3d-review GitHub App (pull requests write, commit
+#                 statuses write), so the comment and status come from the bot
 #   REVIEW_LOGIN  the login that token posts as, e.g. ss3d-review[bot] (an app token can't look it up)
 set -euo pipefail
 pr=${1:?usage: post_review.sh <pr> [out-dir] [--force]}
@@ -22,39 +22,35 @@ if grep -nE '(^|[^`[:alnum:]])@[A-Za-z0-9-]+' "$comment"; then
 fi
 
 me=${REVIEW_LOGIN:-$(gh api user --jq .login)}
-# REST only: GraphQL's viewer and `gh pr comment --edit-last` don't work with an app token.
-last_id=$(gh api "repos/$repo/issues/$pr/comments" --paginate \
-    --jq ".[] | select(.user.login==\"$me\" and (.body | startswith(\"### Independent review\"))) | .id" | tail -1)
-if [[ -n $last_id ]]; then
-    url=$(gh api "repos/$repo/issues/comments/$last_id" -X PATCH -F body=@"$comment" --jq .html_url)
-else
-    url=$(gh api "repos/$repo/issues/$pr/comments" -X POST -F body=@"$comment" --jq .html_url)
-fi
+# Each review round is a new comment, so the earlier rounds stay readable (decision 15, as changed by
+# decision 30); the earlier ones are collapsed as outdated. REST for the lookups: GraphQL's viewer and
+# `gh pr comment --edit-last` don't work with an app token.
+earlier=$(gh api "repos/$repo/issues/$pr/comments" --paginate \
+    --jq ".[] | select(.user.login==\"$me\" and (.body | startswith(\"### Independent review\"))) | .node_id")
+url=$(gh api "repos/$repo/issues/$pr/comments" -X POST -F body=@"$comment" --jq .html_url)
 echo "$url"
+for node in $earlier; do
+    gh api graphql -f id="$node" -f query='mutation($id: ID!) {
+        minimizeComment(input: {subjectId: $id, classifier: OUTDATED}) { clientMutationId } }' >/dev/null \
+        || echo "couldn't collapse an earlier review comment ($node)" >&2
+done
 
 if [[ ! -s $gate ]]; then
-    echo "no $gate (older skill version): comment only, gate unchanged" >&2
+    echo "no $gate (older skill version): comment only, status unchanged" >&2
     exit 0
 fi
+head=$(sed -n 's/^head: *\([0-9a-f]\{40\}\).*/\1/p' "$gate")
 blockers=$(sed -n 's/^confirmed-blockers: *\([0-9]\+\).*/\1/p' "$gate")
-[[ -n $blockers ]] || { echo "can't read $gate; gate unchanged" >&2; exit 1; }
-
-open_requests=$(gh api "repos/$repo/pulls/$pr/reviews" --paginate \
-    --jq ".[] | select(.user.login==\"$me\" and .state==\"CHANGES_REQUESTED\") | .id")
+[[ -n $head && -n $blockers ]] || { echo "can't read head and confirmed-blockers from $gate; status unchanged" >&2; exit 1; }
 
 if (( blockers > 0 )); then
-    if [[ -n $open_requests ]]; then
-        echo "changes already requested by $me; gate unchanged"
-    elif [[ $(gh api "repos/$repo/pulls/$pr" --jq .user.login) == "$me" ]]; then
-        echo "$blockers confirmed blocker(s), but $me is the PR's author and GitHub won't request changes on your own PR; post with the review bot's token" >&2
-    else
-        gh api "repos/$repo/pulls/$pr/reviews" -X POST -f event=REQUEST_CHANGES -f body="The independent review found $blockers confirmed blocker(s): see $url.
-
-A re-run that finds none dismisses this review, and a maintainer can dismiss it to override. This review never approves; a human reviewer does." --jq .html_url
-    fi
+    state=failure description="$blockers confirmed blocker(s): see the review comment"
 else
-    for id in $open_requests; do
-        gh api "repos/$repo/pulls/$pr/reviews/$id/dismissals" -X PUT -f event=DISMISS \
-            -f message="The latest independent review found no confirmed blockers." --jq '"dismissed \(.html_url)"'
-    done
+    state=success description="No confirmed blockers"
 fi
+gh api "repos/$repo/statuses/$head" -X POST -f state="$state" -f context="Independent review" \
+    -f description="$description" -f target_url="$url" >/dev/null
+echo "Independent review: $state on ${head:0:9} ($description)"
+
+current=$(gh api "repos/$repo/pulls/$pr" --jq .head.sha)
+[[ $current == "$head" ]] || echo "PR #$pr has moved to ${current:0:9} since the review: re-run it before it can merge" >&2
