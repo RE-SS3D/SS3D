@@ -685,6 +685,7 @@ namespace SS3D.Systems.Tile
             if (placed != null)
             {
                 RecordRemoval(placed);
+                TileFootprint.ForgetOtherCells(this, placed, tileLocation);
                 NotifyTileCleared(placed, placePosition, layer);
                 TileLayer[] portLines = placed.TryGetComponent(out IPipePortDevice device) ? device.PortLines : null;
 
@@ -724,7 +725,10 @@ namespace SS3D.Systems.Tile
                 var allPlaced = clearLocation.GetAllPlacedObject();
 
                 foreach (PlacedTileObject removed in allPlaced)
+                {
                     RecordRemoval(removed);
+                    TileFootprint.ForgetOtherCells(this, removed, clearLocation);
+                }
 
                 // Cascaded removal must reach gas, cable and pipe observers just like a direct clear.
                 foreach (PlacedTileObject removed in allPlaced)

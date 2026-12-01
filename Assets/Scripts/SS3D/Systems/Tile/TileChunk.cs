@@ -376,7 +376,10 @@ namespace SS3D.Systems.Tile
                         {
                             continue;
                         }
-                        SavedTiles.Add(tileLocation.Save());       
+                        // Null for the cells of a multi-cell object other than its anchor: it saves once.
+                        ISavedTileLocation saved = tileLocation.Save();
+                        if (saved != null)
+                            SavedTiles.Add(saved);
                     }
                 }
             }
