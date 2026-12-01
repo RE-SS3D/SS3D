@@ -52,7 +52,10 @@ namespace SS3D.Systems.Comms
         public string Text;
         public long UnixSeconds;
         public bool IsSystem;
-        /// <summary>LOOC: the sender's character, shown as "Character (account)". Empty on every other channel.</summary>
+        /// <summary>
+        /// The sender's character: on LOOC shown as "Character (account)", on dead chat alone (the character the ghost
+        /// joined as). Empty on every other channel, and for someone who only ever observed.
+        /// </summary>
         public string Character;
         /// <summary>
         /// Stays in the HUD column until the player dismisses it, with the bwoink: an admin's message to this player
@@ -170,14 +173,16 @@ namespace SS3D.Systems.Comms
         public static string ClassSuffix(OocChannel channel) => Tag(channel).ToLowerInvariant();
 
         /// <summary>
-        /// The account name for OOC, admin and dead chat, so OOC can't casually tie a player to who they're playing;
-        /// "Character (account)" for LOOC, since it's about the people around you (comms.md §7). Empty for a system line.
+        /// The account name for OOC and admin chat, so OOC can't casually tie a player to who they're playing;
+        /// "Character (account)" for LOOC, since it's about the people around you (comms.md §7); the character the
+        /// ghost joined as for dead chat (owner, 2026-12-01), the account if they only observed. Empty for a system line.
         /// </summary>
         public static string SenderName(OocChatMessage message)
         {
             if (message.IsSystem) return string.Empty;
             string account = message.Sender ?? string.Empty;
             if (message.Channel == OocChannel.Help && !string.IsNullOrEmpty(message.Recipient)) return $"{account} → {message.Recipient}";
+            if (message.Channel == OocChannel.Dead) return string.IsNullOrWhiteSpace(message.Character) ? account : message.Character;
             return message.Channel == OocChannel.Looc && !string.IsNullOrWhiteSpace(message.Character)
                 ? $"{message.Character} ({account})"
                 : account;

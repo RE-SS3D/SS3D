@@ -172,7 +172,7 @@ namespace SS3D.Systems.Comms
 
             if (request.Channel == OocChannel.Dead)
             {
-                SendDead(players, ckey, role, text);
+                SendDead(conn, players, ckey, role, text);
                 return;
             }
 
@@ -224,8 +224,12 @@ namespace SS3D.Systems.Comms
             InstanceFinder.ServerManager.Broadcast(recipients, message);
         }
 
-        /// <summary>Dead chat reaches ghosts, observers and admins. It keeps no history, so it can't be replayed to the living.</summary>
-        private void SendDead(PlayerSubSystem players, string ckey, ServerRoleTypes role, string text)
+        /// <summary>
+        /// Dead chat reaches ghosts, observers and admins, living admins included (owner, 2026-12-01). It keeps no
+        /// history, so it can't be replayed to the living. Lines carry the character the sender joined as: the mind
+        /// moves to the ghost at death, so it still has the name.
+        /// </summary>
+        private void SendDead(NetworkConnection conn, PlayerSubSystem players, string ckey, ServerRoleTypes role, string text)
         {
             HashSet<NetworkConnection> recipients = new();
             foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
@@ -233,6 +237,7 @@ namespace SS3D.Systems.Comms
                     recipients.Add(client);
 
             OocChatMessage message = NewOocMessage(OocChannel.Dead, ckey, role, text, false);
+            message.Character = CharacterOf(conn);
             AppendOocLog(message);
             InstanceFinder.ServerManager.Broadcast(recipients, message);
         }
@@ -274,6 +279,15 @@ namespace SS3D.Systems.Comms
                 foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
                     if (GetRole(players.GetCkey(client)) >= ServerRoleTypes.Administrator) admins.Add(client);
             return admins;
+        }
+
+        /// <summary>The character name on the mind of whatever the connection controls (a body or a ghost); empty if none.</summary>
+        private static string CharacterOf(NetworkConnection conn)
+        {
+            foreach (FishNet.Object.NetworkObject nob in conn.Objects)
+                if (nob != null && nob.TryGetComponent(out Entity entity) && entity.Mind != null && !string.IsNullOrEmpty(entity.Mind.CharacterName))
+                    return entity.Mind.CharacterName;
+            return string.Empty;
         }
 
         /// <summary>A ghost, or a player observing the round: who may read and write dead chat.</summary>

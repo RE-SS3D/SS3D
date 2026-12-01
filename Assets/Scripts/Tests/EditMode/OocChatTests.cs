@@ -83,6 +83,10 @@ namespace EditorTests
             Assert.AreEqual("Marcus Voss (henk)", OocChatFormat.SenderName(looc));
             looc.Character = "";
             Assert.AreEqual("henk", OocChatFormat.SenderName(looc), "no character: just the account");
+            OocChatMessage dead = new() { Channel = OocChannel.Dead, Sender = "henk", Character = "Marcus Voss" };
+            Assert.AreEqual("Marcus Voss", OocChatFormat.SenderName(dead), "dead chat names the character the ghost joined as");
+            dead.Character = "";
+            Assert.AreEqual("henk", OocChatFormat.SenderName(dead), "an observer who never joined: the account");
             Assert.AreEqual("", OocChatFormat.SenderName(new OocChatMessage { IsSystem = true, Sender = "" }));
         }
 
