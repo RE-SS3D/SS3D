@@ -19,6 +19,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             clothing += GasTankSetup.SetupAll();
             int storage = StorageContainerPrefabSetup.HookUpAll();
             int lockerDrag = LockerDragPrefabSetup.SetupAll();
+            int pinpointer = PinpointerPrefabSetup.SetupAll();
             int sizeWeight = ItemSizeWeightRecipe.SetupAll();
             int restPose = ItemRestPoseRecipe.SetupAll();
 
@@ -27,6 +28,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 $"Clothing presentation: updated {clothing} prefab(s).\n" +
                 $"Storage hook-up: updated {storage} prefab(s).\n" +
                 $"Locker drag: updated {lockerDrag} prefab(s).\n" +
+                $"Pinpointer: updated {pinpointer} prefab(s).\n" +
                 $"Item size/weight: updated {sizeWeight} prefab(s).\n" +
                 $"Item rest pose: updated {restPose} prefab(s).",
                 "OK");
@@ -40,10 +42,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             clothing += GasTankSetup.SetupAll();
             int storage = StorageContainerPrefabSetup.HookUpAll();
             int lockerDrag = LockerDragPrefabSetup.SetupAll();
+            int pinpointer = PinpointerPrefabSetup.SetupAll();
             int sizeWeight = ItemSizeWeightRecipe.SetupAll();
             int restPose = ItemRestPoseRecipe.SetupAll();
             Debug.Log(
-                $"[InventoryContentPrefabRecipes] Clothing {clothing}; Storage {storage}; LockerDrag {lockerDrag}; SizeWeight {sizeWeight}; "
+                $"[InventoryContentPrefabRecipes] Clothing {clothing}; Storage {storage}; LockerDrag {lockerDrag}; Pinpointer {pinpointer}; SizeWeight {sizeWeight}; "
                 + $"RestPose {restPose}.");
 
             if (UnityEngine.Application.isBatchMode)

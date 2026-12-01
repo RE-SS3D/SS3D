@@ -1305,6 +1305,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: Pinpointer
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: PlantEarth
     Mode: 0
     Subcategory: 104

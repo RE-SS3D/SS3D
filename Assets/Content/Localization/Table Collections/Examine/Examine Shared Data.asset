@@ -2659,6 +2659,14 @@ MonoBehaviour:
     m_Key: examine.cargo.crate_style.wooden
     m_Metadata:
       m_Items: []
+  - m_Id: 305216632844951552
+    m_Key: items.tools.pinpointer.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305216632865923072
+    m_Key: items.tools.pinpointer.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 305035596913676288
     m_Key: examine.cargo.crate_pack_orderer
     m_Metadata:

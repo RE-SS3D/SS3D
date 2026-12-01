@@ -1,0 +1,16 @@
+# Guards: a remote holder of the disk pinpointer gets its bearing and band, and the stop when it leaves the hand (MVP1 M14) · Not cheaper because: the readings go by TargetRpc to the holder only, which needs a client that is not also the server
+# Main editor (host) side. Player2 runs scenarios/pinpointer-client.txt.
+wait_timeout 180
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 6
+give_client_pinpointer
+wait_seconds 8
+take_client_pinpointer
+wait_seconds 10

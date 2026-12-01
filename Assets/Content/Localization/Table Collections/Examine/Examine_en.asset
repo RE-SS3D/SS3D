@@ -2753,6 +2753,16 @@ MonoBehaviour:
     m_Localized: A wooden crate
     m_Metadata:
       m_Items: []
+  - m_Id: 305216632844951552
+    m_Localized: Pinpointer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305216632865923072
+    m_Localized: 'A handheld tracking device. Turn it on and hold it to see which
+      way the target is and how close. It is tracking: the nuclear authentication
+      disk.'
+    m_Metadata:
+      m_Items: []
   - m_Id: 305035596913676288
     m_Localized: '{0}, ordered by {1}.'
     m_Metadata:

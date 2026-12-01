@@ -1,6 +1,7 @@
 using System;
 using DG.Tweening;
 using SS3D.Interactions;
+using SS3D.Systems.Gamemodes;
 using SS3D.UI.MainHud.Components;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -60,6 +61,7 @@ namespace SS3D.UI.MainHud
         private GearToggleChip _magbootsChip;
         private EquipmentGrid _equipmentGrid;
         private HandsGearStrip _handsGearStrip;
+        private PinpointerChip _pinpointerChip;
         private IntentModule _intentModule;
         private ZoneTargetReticle _zoneReticle;
         private ZoneReticleDriver _zoneReticleDriver;
@@ -106,6 +108,7 @@ namespace SS3D.UI.MainHud
             _root = null;
             _zoneReticle = null;
             _zoneReticleDriver = null;
+            _pinpointerChip = null;
         }
 
         public void SetVisible(bool visible)
@@ -176,6 +179,24 @@ namespace SS3D.UI.MainHud
         public void SetMagboots(bool available, bool on)
         {
             _magbootsChip.SetState(available, on);
+        }
+
+        /// <summary>The disk pinpointer readout above the hands; null hides it (no pinpointer in hand).</summary>
+        public void SetPinpointer(PinpointerReading? reading, float cameraYaw)
+        {
+            if (_pinpointerChip == null)
+            {
+                return;
+            }
+
+            if (reading == null)
+            {
+                _pinpointerChip.Hide();
+            }
+            else
+            {
+                _pinpointerChip.Show(reading.Value, cameraYaw);
+            }
         }
 
         /// <summary>Greys the EVA switches while the body cannot work them.</summary>
@@ -417,6 +438,14 @@ namespace SS3D.UI.MainHud
             gearToggles.Add(_internalsChip);
             gearToggles.Add(_magbootsChip);
             handsGearZone.Add(gearToggles);
+
+            // Disk pinpointer readout, centred above the two hand wells (MVP1 M14).
+            VisualElement pinpointerHost = new();
+            pinpointerHost.AddToClassList("pinpointer-chip-host");
+            pinpointerHost.pickingMode = PickingMode.Ignore;
+            _pinpointerChip = new PinpointerChip();
+            pinpointerHost.Add(_pinpointerChip);
+            _handsGearStrip.HandsGroup.Add(pinpointerHost);
 
             _intentModule = new IntentModule();
             _intentModule.ToggleRequested += () => IntentToggleRequested?.Invoke();

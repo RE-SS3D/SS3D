@@ -10,7 +10,7 @@ namespace SS3D.Systems.Roles.Editor
 {
     /// <summary>
     /// Puts the Playtest 1 weapons and medical gear into the job loadouts (mvp1-nuke-ops.md M0/M1c):
-    /// operatives carry a Stechkin sidearm and their telecrystal uplink, Security a security pistol and a stun
+    /// operatives carry a Stechkin sidearm, their telecrystal uplink and a disk pinpointer (the Captain one too), Security a security pistol and a stun
     /// baton, the Doctor gauze in the medkit and a defibrillator. The uplink replaces the operative's fixed weapons
     /// and explosives (antagonist-content.md §6): the C-20r, C4, minibomb and Syndicate bomb beacon are bought on it.
     /// Clothing stays with ClothingImportSetup. Re-running it is idempotent.
@@ -31,7 +31,14 @@ namespace SS3D.Systems.Roles.Editor
             // Each operative carries a personal telecrystal uplink (OperativeUplinkPrefabSetup builds it).
             AddToStorage(operative, ContainerType.Bag, "OperativeUplink");
             RemoveEverywhere(operative, "C20R", "C4", "SyndicateMiniBomb", "SyndicateBombBeacon");
+            // Every operative carries a disk pinpointer (antagonist-content.md §6 first pass; MVP1 M14).
+            AddToStorage(operative, ContainerType.Bag, "Pinpointer");
             Save(operative);
+
+            // The Captain carries one in every mode to find the disk again (SS14 heads.yml; M14 Decision 11).
+            RoleLoadout captain = Load("CaptainLoadout");
+            AddToStorage(captain, ContainerType.Bag, "Pinpointer");
+            Save(captain);
 
             RoleLoadout security = Load("SecurityLoadout");
             security.HandRightAsset = Reference("SecurityPistol");
