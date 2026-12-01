@@ -3,7 +3,7 @@ name: independent-review
 description: "Advisory independent review of a pull request, written as a review comment for its author and human reviewer: rates gameplay and design consistency, architectural integrity, correctness and regression risk, and proportionality, from a blind read of the code and docs before the author's explanation. Use when asked for an independent, advisory or second-opinion review of a PR."
 ---
 
-Produces a **review comment** for the PR: a short, plain-spoken note to its author and human reviewer that rates the PR on four dimensions with a traffic light, says what must change before merge and what needs an owner decision. Behind it sits a local **briefing** with the evidence and the check of the author's claims. It is advisory: it approves nothing and it never runs the PR's code. Decisions and pilot status: [2026-11_independent-review](../../../Documents/architecture/2026-11_independent-review.md).
+Produces a **review comment** for the PR: a short, plain-spoken note to its author and human reviewer that rates the PR on four dimensions with a traffic light, says what must change before merge and what needs an owner decision. Behind it sits a local **briefing** with the evidence and the check of the author's claims. It approves nothing and never runs the PR's code; a confirmed blocker holds the merge with a *changes requested* review once the comment is posted (decision 27). Decisions and pilot status: [2026-11_independent-review](../../../Documents/architecture/2026-11_independent-review.md).
 
 The leading word is **blind**: pass 1 forms its own view from the code and the docs before anything sees the author's reasoning. The second is **lean**: this runs on every PR, so each step reads only what its dimension needs, and small PRs use no sub-agents at all.
 
@@ -184,4 +184,6 @@ Skeleton:
 <sub>…</sub>
 ```
 
-**Posting** happens only when the user says to post. Then run `gh pr comment <n> --repo RE-SS3D/SS3D --body-file <out>/pr-<n>.comment.md`. On a re-run, when your last comment on the PR is the earlier review, add `--edit-last` so the one comment is updated (decision 15); otherwise post a new one, after checking the file for bare `@name` (GitHub notifies that user; put such names in backticks). Give the user the comment URL.
+Then write `pr-<n>.gate` in `--out`: the one line `confirmed-blockers: <count>`, counting the likely blockers marked **confirmed**. A suspected blocker stays a request in the comment and doesn't count.
+
+**Posting** happens only when the user says to post: run `Tools/review/post_review.sh <n> <out>` with `GH_TOKEN` set to the review bot's token. It refuses a bare `@name` (GitHub notifies that user; put such names in backticks), posts the comment or updates the earlier one (decision 15), then sets the gate from `pr-<n>.gate`: a confirmed blocker submits a *changes requested* review pointing at the comment, and a run without one dismisses the bot's earlier change request. Give the user the comment URL and what the script did to the gate.

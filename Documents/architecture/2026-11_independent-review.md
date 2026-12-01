@@ -67,7 +67,8 @@ Settled with the owner in a grilling session, 2026-11-17.
    refuses to run in a session that wrote the PR, or from its head branch, without `--allow-self`.
 9. **Pilot output is a local file.** After the pilot, the briefing becomes one PR comment headed
    "Independent AI review — advisory, not an approval", edited in place on re-runs. It is never a
-   GitHub review state, so branch protection can't turn it into a gate.
+   GitHub review state, so branch protection can't turn it into a gate. *Refined by decision 27:* a
+   confirmed blocker now holds the merge; the review still never approves.
 10. **Pilot protocol.** The owner writes their own assessment of each pilot PR first ("what I'd want
     a reviewer to check"), so the bot's output doesn't anchor it. They then mark every finding valid,
     false positive or accepted debt and list what it missed. Go / no-go is below.
@@ -144,6 +145,14 @@ Settled with the owner in a grilling session, 2026-11-17.
     listed by group as unread in the briefing and the comment, and the ratings cover only what was read.
     The owner waived decision 16's re-run for this change (only #1543 in the set is over the cap, and it
     ran on a size override).
+27. **A confirmed blocker requests changes** (owner, 2026-12-01). A comment alone left blockers easy to
+    merge past. When the comment is posted, `Tools/review/post_review.sh` submits a *changes requested*
+    review if the briefing has a **confirmed** likely blocker; develop's branch protection then holds the
+    merge until a clean re-run dismisses it or a maintainer does. Suspected blockers stay requests in the
+    comment, since pass 1 can't prove them. The review **never approves**: the one required approval stays
+    human. It posts as a **bot account** with write access, so the hold reads as the review's, not a
+    person's, and applies to the owner's PRs too (GitHub refuses changes requested on your own PR). In a
+    session it still posts only after the owner's preview. This refines decisions 1 and 9.
 
 ## Phases
 
@@ -191,6 +200,7 @@ joins the set as a fifth case before Phase 3 goes live. The pilot doesn't wait f
   `workflow_dispatch` with `pr` for fork PRs and re-runs; skip docs-only PRs (decisions 11, 15, 17)
 - [ ] Agent step with read-only file tools only; CI results pre-fetched to files; a separate
   step posts or edits the one comment (decisions 9, 11)
+- [ ] Bot token secret for `post_review.sh` (decision 27)
 - [ ] API key secret and per-run spending cap; role row in [project infrastructure](2026-11_project-infrastructure.md) (decision 12)
 - [ ] Tally script for the feedback checkboxes (decision 14). Since decision 23 the checkboxes live in local, git-ignored briefings, so the tally has no data until the owner decides where marked-up findings are kept
 - [ ] Sync [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [CI pipeline](2026-07_ci-develop-release-pipeline.md) doc
