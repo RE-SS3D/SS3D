@@ -111,13 +111,42 @@ namespace EditorTests
                 observer.Changed);
         }
 
+        [Test]
+        public void PlaceAndClearThroughTheFarTile_ReachEveryTile()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(instantiated);
+            TileObjectSo door = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "TestWideDoor");
+            door.genericType = TileObjectGenericType.Door;
+            door.width = 2;
+            var observer = new StateRecorder();
+            context.Map.RegisterMutationObserver(observer);
+            TileCoord anchor = new(context.Map.MapId, 5, 5);
+            TileCoord far = new(context.Map.MapId, 4, 5);
+
+            Assert.IsTrue(context.Map.PlaceTileObject(door, new Vector3(5, 0, 5), Direction.North, true, false, true, out _));
+            CollectionAssert.Contains(observer.Touched, far, "Atmos must see the far tile sealed as soon as the door is placed");
+
+            observer.Touched.Clear();
+            context.Map.ClearTileObject(new Vector3(4, 0, 5), TileLayer.Turf, Direction.North);
+            CollectionAssert.Contains(observer.Touched, anchor, "Cleared through the far tile, the anchor tile opens too");
+            context.Map.TryGetTileLocation(TileLayer.Turf, new Vector3(5, 0, 5), out ITileLocation anchorLocation);
+            Assert.IsTrue(ReferenceEquals(((SingleTileLocation)anchorLocation).PlacedObject, null));
+        }
+
         private sealed class StateRecorder : ITileMutationObserver
         {
             public readonly List<TileCoord> Changed = new();
-            public void OnTilePlaced(ITileOccupant occupant, TileCoord coord) { }
-            public void OnTileCleared(ITileOccupant occupant, TileCoord coord, TileLayer layer) { }
+            /// <summary>Every cell any notification named: placed, cleared or changed.</summary>
+            public readonly List<TileCoord> Touched = new();
+            public void OnTilePlaced(ITileOccupant occupant, TileCoord coord) => Touched.Add(coord);
+            public void OnTileCleared(ITileOccupant occupant, TileCoord coord, TileLayer layer) => Touched.Add(coord);
             public void OnChunkCreated(TileChunkRef chunk) { }
-            public void OnTileStateChanged(TileCoord coord) => Changed.Add(coord);
+
+            public void OnTileStateChanged(TileCoord coord)
+            {
+                Changed.Add(coord);
+                Touched.Add(coord);
+            }
         }
 
         private TileMap CreateMap()

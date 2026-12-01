@@ -202,6 +202,51 @@ namespace EditorTests
         }
 
         [Test]
+        public void Load_ObjectInsideAGrownFootprint_IsReportedNotOrphaned()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            GameObject chairPrefab = new("EditModeChairPrefab");
+            _objects.Add(chairPrefab);
+            chairPrefab.AddComponent<PlacedTileObject>();
+            chairPrefab.SetActive(false);
+            TileObjectSo chair = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureBase, "TestChair", chairPrefab, "edit-mode-chair");
+            TileObjectSo cryotube = Furniture(1, 1);
+
+            // Saved when the Cryotube was 1 x 1, with a chair in what is now its far corner.
+            Assert.True(context.Map.PlaceTileObject(cryotube, Vector3.zero, Direction.North, true, false, false, out _));
+            Assert.True(context.Map.PlaceTileObject(chair, new Vector3(-1, 0, -1), Direction.North, true, false, false, out _));
+            SavedTileMap saved = context.Map.Save();
+            cryotube.width = 2;
+            cryotube.height = 2;
+
+            TileSubSystem tiles = RegisterTileSystem(cryotube, chair);
+            try
+            {
+                TileMap loaded = TileMap.Create("GrownFootprintLoadMap");
+                _objects.Add(loaded.gameObject);
+                loaded.Load(saved, invokeMapLoadedEvent: false);
+
+                int skipped = 0;
+                foreach (int count in loaded.LastLoadSkipped.Values)
+                    skipped += count;
+                Assert.AreEqual(1, skipped, "One of the two is reported in the load report");
+
+                // Whatever loaded is in the tile map, so the next save keeps it.
+                foreach (PlacedTileObject placed in loaded.GetComponentsInChildren<PlacedTileObject>(true))
+                {
+                    Assert.True(loaded.TryGetTileLocation(placed.Layer, new Vector3(placed.WorldOrigin.x, 0, placed.WorldOrigin.y),
+                        out ITileLocation location));
+                    Assert.True(location.TryGetPlacedObject(out PlacedTileObject there));
+                    Assert.AreSame(placed, there, placed.NameString + " dropped out of the tile map");
+                }
+            }
+            finally
+            {
+                SubSystems.Unregister(tiles);
+            }
+        }
+
+        [Test]
         public void ClearMap_DestroysAMultiCellObjectOnce()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
@@ -220,17 +265,18 @@ namespace EditorTests
                 Assert.True(ReferenceEquals(((SingleTileLocation)location).PlacedObject, null));
         }
 
-        private TileSubSystem RegisterTileSystem(TileObjectSo asset)
+        private TileSubSystem RegisterTileSystem(params TileObjectSo[] assets)
         {
             GameObject go = new("MultiTileLoadSubsystem");
             _objects.Add(go);
             TileSubSystem tiles = go.AddComponent<TileSubSystem>();
             TileResourceLoader loader = go.AddComponent<TileResourceLoader>();
-            typeof(TileResourceLoader).GetProperty(nameof(TileResourceLoader.Assets))!.SetValue(loader, new List<GenericObjectSo> { asset });
+            typeof(TileResourceLoader).GetProperty(nameof(TileResourceLoader.Assets))!.SetValue(loader, new List<GenericObjectSo>(assets));
             var byId = (Dictionary<string, GenericObjectSo>)typeof(TileResourceLoader)
                 .GetField("_assetsById", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(loader);
-            byId[asset.PrefabAsset.Id] = asset;
-            loader.Catalog.Build(new GenericObjectSo[] { asset });
+            foreach (TileObjectSo asset in assets)
+                byId[asset.PrefabAsset.Id] = asset;
+            loader.Catalog.Build(assets);
             typeof(TileSubSystem).GetProperty("Loader")!.GetSetMethod(true).Invoke(tiles, new object[] { loader });
             SubSystems.Register(tiles);
             return tiles;

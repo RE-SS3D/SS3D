@@ -640,6 +640,7 @@ namespace SS3D.Systems.Tile
 
                 placedObjectGo = placedObject.gameObject;
                 NotifyTilePlaced(placedObject, placePosition);
+                TileFootprint.NotifyStateChanged(this, placedObject, onlyMultiTile: true);
 
                 if (tileObjectSo.layer == TileLayer.Turf)
                 {
@@ -708,6 +709,9 @@ namespace SS3D.Systems.Tile
                     AirlockFloorSides.RefreshDoorsBeside(this, underfloorRefreshCells[i]);
                 }
             }
+
+            // Cleared through one cell: the others changed too (gas, passability).
+            TileFootprint.NotifyStateChanged(this, placed, onlyMultiTile: true);
         }
 
 
@@ -737,6 +741,9 @@ namespace SS3D.Systems.Tile
                 }
 
                 clearLocation.ClearAllPlacedObject();
+
+                foreach (PlacedTileObject removed in allPlaced)
+                    TileFootprint.NotifyStateChanged(this, removed, onlyMultiTile: true);
             }
         }
 
@@ -1055,6 +1062,13 @@ namespace SS3D.Systems.Tile
                     }
 
                     Vector3 placePosition = chunk.GetWorldPosition(cell.x, cell.y);
+
+                    // Two objects claiming one cell (a footprint grown since the save): keep the first, report the other.
+                    if (TileFootprint.OverlapsOnLoad(this, toBePlaced, placePosition, savedObject.dir))
+                    {
+                        CountSkipped(toBePlaced.NameString + " (overlapping another object)");
+                        continue;
+                    }
 
                     // Skipping build check here to allow loading tile objects in a non-valid order. A migrated
                     // asset is a different object, so the old one's setup doesn't apply to it.

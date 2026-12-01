@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Logging;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile
@@ -17,6 +18,31 @@ namespace SS3D.Systems.Tile
                 cells[i] += placed.WorldOrigin;
 
             return cells;
+        }
+
+        /// <summary>
+        /// On load: whether placing <paramref name="tile"/> would take a cell another object already holds, with a
+        /// multi-cell object on either side. A save has one object per cell, so this only happens when a footprint
+        /// grew after the save (the Cryotube went 2 × 2); the object loaded second is skipped and reported.
+        /// </summary>
+        public static bool OverlapsOnLoad(TileMap map, TileObjectSo tile, Vector3 anchor, Direction direction)
+        {
+            foreach (Vector2Int offset in tile.GetGridOffsetList(direction))
+            {
+                Vector3 cell = new(anchor.x + offset.x, 0f, anchor.z + offset.y);
+                if (map.TryGetTileLocation(tile.layer, cell, out ITileLocation location)
+                    && location is SingleTileLocation { PlacedObject: { } there }
+                    && there != null
+                    && (tile.IsMultiTile || there.tileObjectSO is { IsMultiTile: true }))
+                {
+                    Log.Warning(typeof(TileFootprint),
+                        "Skipping {asset} at {cell} while loading: {other} already holds that cell; save the map to drop it",
+                        Logs.Generic, tile.NameString, cell, there.NameString);
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Whether <paramref name="cell"/> is where <paramref name="placed"/> is anchored (and saved).</summary>
@@ -60,10 +86,19 @@ namespace SS3D.Systems.Tile
             return neighbours;
         }
 
-        /// <summary>Open/closed changed: every cell's passability and airtightness may have.</summary>
-        public static void NotifyStateChanged(TileMap map, PlacedTileObject placed)
+        /// <summary>
+        /// Every cell's passability and airtightness may have changed: opened or closed, or placed or cleared through
+        /// one cell (whose own place/clear notify covers only that cell). State changes, not extra places, so a
+        /// powered machine still registers once.
+        /// </summary>
+        /// <param name="onlyMultiTile">Do nothing for a one-cell object (its place or clear notify was enough).</param>
+        public static void NotifyStateChanged(TileMap map, PlacedTileObject placed, bool onlyMultiTile = false)
         {
-            if (map == null || placed == null)
+            // ReferenceEquals: a cleared object is despawned, but its footprint is still readable.
+            if (map == null || ReferenceEquals(placed, null) || placed.tileObjectSO == null)
+                return;
+
+            if (onlyMultiTile && !placed.tileObjectSO.IsMultiTile)
                 return;
 
             foreach (Vector2Int cell in WorldCells(placed))
