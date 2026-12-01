@@ -5,8 +5,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// <summary>
     /// How much work a procedural body gets on this peer: how often it poses afresh (between, it holds its last pose, carried
     /// by the root) and whether its fingers are posed. The body this player drives and the bodies large on screen get
-    /// everything; small, distant and unseen ones less. A dedicated server poses at the tick rate without fingers, which is
-    /// enough for hit tests, and a host never poses any body less often than that.
+    /// everything; small, distant and unseen ones less. A dedicated server poses 12 times a second without fingers: its hit
+    /// tests see limbs up to 83 ms old on a body that is where it is now, a trade the owner made for the server's cost. A
+    /// host never poses any body less often than the tick.
     /// </summary>
     public static class ProceduralDetail
     {
@@ -16,6 +17,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public const float LargeOnScreen = 0.12f;
         public const float SmallOnScreen = 0.05f;
         public const float TickSeconds = 1f / 30f;
+        public const float ServerSeconds = 1f / 12f;
         public const float SmallSeconds = 1f / 20f;
         public const float UnseenSeconds = 1f / 10f;
 
@@ -40,7 +42,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             if (dedicatedServer)
             {
-                return new Level(TickSeconds, false);
+                return new Level(ServerSeconds, false);
             }
 
             if (driven || screenShare >= LargeOnScreen)

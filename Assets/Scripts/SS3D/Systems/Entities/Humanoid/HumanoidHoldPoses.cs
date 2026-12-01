@@ -33,6 +33,8 @@ namespace SS3D.Systems.Entities.Humanoid
             public HandSide Side;
             public bool Left;
             public Dictionary<string, Transform> Bones;
+            /// <summary>Each pose's bones, looked up the first time the arm takes it.</summary>
+            public readonly Dictionary<HoldGuide.Pose, Transform[]> PoseBones = new();
             public Transform Socket;
             public Vector3 RestPosition;
             public Quaternion RestRotation;
@@ -53,6 +55,8 @@ namespace SS3D.Systems.Entities.Humanoid
         private HumanoidReachIk _reach;
         /// <summary>Added at runtime when the body turns procedural; null while the Animator draws it.</summary>
         private ProceduralHumanoidAnimator _procedural;
+        /// <summary>Time since the holds were last eased and posed.</summary>
+        private float _waitedSeconds;
         private int _upperBodyLayer = -1;
         private Dictionary<HoldStyle, HoldGuide.Pose> _poses;
 
@@ -105,15 +109,27 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            float rate = Time.deltaTime / HoldAnimation.BlendSeconds;
-            bool upright = (_ragdoll == null || _ragdoll.Presentation == BodyPresentationState.Locomotion)
-                && (_orchestrator == null || !_orchestrator.IsFullBodyInteractionPlaying);
-            float upperBody = _upperBodyLayer >= 0 ? _animator.GetLayerWeight(_upperBodyLayer) : 0f;
             if (_procedural == null)
             {
                 TryGetComponent(out _procedural);
             }
 
+            bool overProcedural = _procedural != null && _procedural.isActiveAndEnabled;
+            _waitedSeconds += Time.deltaTime;
+            // Between its full poses a procedural body shows the last one, these holds in it (RecordPose, below).
+            if (overProcedural && _procedural.HeldPoseThisFrame)
+            {
+                return;
+            }
+
+            // Marked without what follows OnPosed, which is counted as the bridge's.
+            ProceduralProfiling.HoldPoses.Begin();
+            float rate = _waitedSeconds / HoldAnimation.BlendSeconds;
+            _waitedSeconds = 0f;
+            bool posed = false;
+            bool upright = (_ragdoll == null || _ragdoll.Presentation == BodyPresentationState.Locomotion)
+                && (_orchestrator == null || !_orchestrator.IsFullBodyInteractionPlaying);
+            float upperBody = _upperBodyLayer >= 0 ? _animator.GetLayerWeight(_upperBodyLayer) : 0f;
             float taken = _procedural != null ? _procedural.ArmsTaken : 0f;
 
             foreach (Arm arm in _arms)
@@ -147,7 +163,13 @@ namespace SS3D.Systems.Entities.Humanoid
                 HoldGuide.Pose pose = arm.Shown > 0f ? _poses[arm.Playing] : null;
                 if (pose != null)
                 {
-                    HoldGuide.Apply(pose, arm.Bones, arm.Left, arm.Shown);
+                    if (!arm.PoseBones.TryGetValue(pose, out Transform[] bones))
+                    {
+                        arm.PoseBones[pose] = bones = HoldGuide.Resolve(pose, arm.Bones);
+                    }
+
+                    HoldGuide.Apply(pose, bones, arm.Left, arm.Shown);
+                    posed = true;
                 }
 
                 if (arm.Socket != null)
@@ -156,6 +178,12 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
             }
 
+            if (posed && overProcedural)
+            {
+                _procedural.RecordPose();
+            }
+
+            ProceduralProfiling.HoldPoses.End();
             OnPosed?.Invoke();
         }
 

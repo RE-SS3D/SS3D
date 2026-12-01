@@ -40,10 +40,32 @@ namespace SS3D.Editor
         }
 
         /// <summary>
+        /// A player for this machine's performance runs (Testing/performance/), to <c>-customBuildPath</c>: a development
+        /// player, so profiler markers and allocation counts record, unless <c>-releaseBuild</c> is passed.
+        /// </summary>
+        public static void BuildPerformancePlayer()
+        {
+            string buildPath = GetCommandLineArgument("-customBuildPath");
+
+            if (string.IsNullOrEmpty(buildPath))
+            {
+                throw new ArgumentException("Missing -customBuildPath command line argument.");
+            }
+
+            bool release = Environment.GetCommandLineArgs().Contains("-releaseBuild");
+            BuildTarget target = UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WindowsEditor
+                ? BuildTarget.StandaloneWindows64
+                : BuildTarget.StandaloneLinux64;
+            Build(buildPath, target, release ? BuildOptions.None : BuildOptions.Development);
+        }
+
+        /// <summary>
         /// Builds the client to <paramref name="buildPath"/>. Used by the menu item, CI
         /// (<see cref="BuildClient()"/>), and <c>SS3D/Build/Client + Dedicated Server (Linux)</c>.
         /// </summary>
-        public static void BuildClient(string buildPath)
+        public static void BuildClient(string buildPath) => Build(buildPath, BuildTarget.StandaloneLinux64, BuildOptions.None);
+
+        private static void Build(string buildPath, BuildTarget target, BuildOptions options)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(buildPath) ?? string.Empty);
 
@@ -54,9 +76,9 @@ namespace SS3D.Editor
             {
                 scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
                 locationPathName = buildPath,
-                target = BuildTarget.StandaloneLinux64,
+                target = target,
                 subtarget = (int)StandaloneBuildSubtarget.Player,
-                options = BuildOptions.None,
+                options = options,
             };
 
             UnityEditor.Build.Reporting.BuildReport report = BuildPipeline.BuildPlayer(buildPlayerOptions);

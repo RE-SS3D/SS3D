@@ -198,6 +198,7 @@ Humanoid/silicon entity spawning, minds, and join/round ordering with [rounds-lo
 - `scenarios:Combat` also runs `ThrowScenarios`: the throw state plays, the item leaves at the release frame and lands on the aim point. EditMode `ThrowRulesTests` covers the clip table and its import.
 - `scenarios:Environment` also runs `EnvironmentScenarios.ZeroG`: knockdown over space recovers into Floating, wind pushes without knocking down, push-off back to plenum, throw recoil, and which structures count as reach. `mppm:float` covers a remote client floating and drifting in the server's wind.
 - EditMode `HumanoidSpaceCoastTests` covers the coast-velocity fallback used when the server's Floating SyncVar outruns client AOI (henkhooft/SS3D#124).
+- `python Testing/performance/procedural_perf.py build` then `run` measures the procedural body's cost, errors and leftovers with crowds in a player build, host and headless server ([runbook](../../../Testing/performance/README.md)).
 
 ## Depends on / Used by
 

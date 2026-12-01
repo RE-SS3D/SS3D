@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -226,6 +227,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void LateUpdate()
         {
+            using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Overlays.Auto();
             if (!_active)
             {
                 return;

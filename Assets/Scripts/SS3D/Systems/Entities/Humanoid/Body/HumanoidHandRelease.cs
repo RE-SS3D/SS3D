@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -372,6 +373,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void LateUpdate()
         {
+            using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Overlays.Auto();
             // A ragdoll's bones belong to physics: opening the hand of a body that just fell would yank its arm.
             if (_ragdoll != null && _ragdoll.IsKnockedDown)
             {

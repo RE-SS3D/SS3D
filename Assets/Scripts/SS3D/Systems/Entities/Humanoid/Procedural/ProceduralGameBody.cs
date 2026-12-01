@@ -64,6 +64,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Vector3 _heldLocalPosition;
         private Quaternion _heldLocalRotation;
         private bool _heldMoved;
+        /// <summary>Time since the procedural body's inputs were last read.</summary>
+        private float _waitedSeconds;
         private readonly Quaternion[][] _mirroredFingers = new Quaternion[2][];
         private readonly Quaternion[][] _mirroredFingerSources = new Quaternion[2][];
 
@@ -149,11 +151,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>After the Animator and the IK controller, before the procedural body poses (it runs at 10).</summary>
         private void LateUpdate()
         {
+            using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Bridge.Auto();
             if (_procedural == null || _procedural.Rig == null)
             {
                 return;
             }
 
+            _waitedSeconds += Time.deltaTime;
+            // Between full poses the body shows its last one, so its inputs wait for the next. A knockdown does not: the
+            // body must take it this frame, or it would write its held pose over the ragdoll.
+            ProceduralPresentation presentation = PresentationOf(_ragdoll);
+            if (!_procedural.PosesNext && presentation == _procedural.BodyState.Presentation)
+            {
+                return;
+            }
+
+            float waited = _waitedSeconds;
+            _waitedSeconds = 0f;
             BodyAnimationSnapshot snapshot = _state != null ? _state.Snapshot : BodyAnimationSnapshot.Default;
             TrackHeldItem();
             ProceduralCombatState combat = BuildCombat(snapshot);
@@ -162,7 +176,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool hasIntent = MovementIntent(out Vector3 intended);
             _procedural.BodyState = new ProceduralBodyState
             {
-                Presentation = PresentationOf(_ragdoll),
+                Presentation = presentation,
                 // The Animator's Speed, eased as the orchestrator sets it: what Ragdoll picks the Downed fall by.
                 GaitSpeed = _gameAnimator.GetFloat(Animations.Humanoid.MovementSpeed),
                 LimpSide = snapshot.LimpSide,
@@ -175,7 +189,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Dragged = snapshot.IsBeingDragged,
             };
             Covered = IsCovered(snapshot);
-            _procedural.CoverWeight = Mathf.MoveTowards(_procedural.CoverWeight, Covered ? 1f : 0f, Time.deltaTime / CoverFadeSeconds);
+            _procedural.CoverWeight = Mathf.MoveTowards(_procedural.CoverWeight, Covered ? 1f : 0f, waited / CoverFadeSeconds);
             SetDetail();
         }
 
@@ -388,6 +402,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private void PlaceHeldItem()
         {
+            using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Bridge.Auto();
             RestoreHeldItem();
             if (_procedural == null || _procedural.Rig == null || _gripItem == null || _gripPose == null)
             {

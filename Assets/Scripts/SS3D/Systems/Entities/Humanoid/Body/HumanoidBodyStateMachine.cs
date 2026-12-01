@@ -540,6 +540,16 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             ApplyLocalSnapshot();
         }
 
+        /// <summary>Puts a body no one drives into a stance and an aim (the performance run's crowd).</summary>
+        [Server]
+        public void ServerSetCombat(HumanoidCombatMode mode, float aimYaw, float aimPitch)
+        {
+            _aimYaw = aimYaw;
+            _aimPitch = Mathf.Clamp(aimPitch, -60f, 60f);
+            _snapshot.CombatMode = mode;
+            ApplyLocalSnapshot();
+        }
+
         [ServerRpc]
         public void CmdSetAimYaw(float aimYaw)
         {

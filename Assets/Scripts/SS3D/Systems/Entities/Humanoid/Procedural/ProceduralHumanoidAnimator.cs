@@ -58,8 +58,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Animator _animator;
         private bool _disabledAnimator;
         private GroundProbe _probe;
-        /// <summary>Time since the last full pose; the first is offset so bodies at one rate do not all pose on one frame.</summary>
+        /// <summary>Time since the last full pose.</summary>
         private float _unposedSeconds;
+        /// <summary>
+        /// Where this body's pose times fall within an interval, 0 to 1: a different one for each body, so bodies posing at
+        /// one rate do so in different frames, however they started.
+        /// </summary>
+        private float _stagger;
+        private static int s_bodies;
+        /// <summary>The interval (<see cref="SlotNow"/>) the last full pose was in.</summary>
+        private long _posedSlot;
 
         /// <summary>Raised once the body has its pose for the frame (end of LateUpdate): what rides on the bones can follow it.</summary>
         public event System.Action OnPosed;
@@ -140,6 +148,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public float UpdateInterval { get; set; }
 
+        /// <summary>This frame showed the last pose again instead of posing afresh (<see cref="UpdateInterval"/>).</summary>
+        public bool HeldPoseThisFrame { get; private set; }
+
+        /// <summary>
+        /// Asked before this frame's LateUpdate: whether it will pose afresh, as things stand. What only feeds the pose can
+        /// wait for those frames.
+        /// </summary>
+        public bool PosesNext => !Holds();
+
         /// <summary>Whether the fingers are posed; far and unseen bodies skip them.</summary>
         public bool Fingers
         {
@@ -181,7 +198,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>Measures the key poses again (after the library's poses were captured or replaced).</summary>
-        public void RefreshPoses() => _stances.RefreshPoses();
+        public void RefreshPoses()
+        {
+            Rig?.ForgetPoses();
+            _stances.RefreshPoses();
+        }
 
         /// <summary>Prepares the actions again (after the library's actions were captured or replaced); stops the playing one.</summary>
         public void RefreshActions()
@@ -268,7 +289,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private void Awake()
         {
             _probe = ProbeGround;
-            _unposedSeconds = Mathf.Abs(GetInstanceID() % 16) / 16f * ProceduralDetail.TickSeconds;
+            // Steps of the golden ratio spread any number of bodies evenly.
+            _stagger = Mathf.Repeat(s_bodies++ * 0.618034f, 1f);
             _animator = GetComponent<Animator>();
             DisableAnimator();
             _frame.Root = transform;
@@ -298,17 +320,30 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void LateUpdate()
         {
+            using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Pose.Auto();
             _unposedSeconds += Time.deltaTime;
-            // Half a frame early counts as due, or a 30 Hz body on a 60 fps screen would land on every third frame.
-            if (UpdateInterval > 0f && _unposedSeconds < UpdateInterval - (Time.deltaTime * 0.5f) && CanHoldPose)
+            HeldPoseThisFrame = Holds();
+            if (HeldPoseThisFrame)
             {
                 HoldPose();
                 return;
             }
 
+            _posedSlot = SlotNow();
             Tick(_unposedSeconds);
             _unposedSeconds = 0f;
         }
+
+        /// <summary>Takes what was posed over this frame's pose (the hold poses) into the pose shown again between full ones.</summary>
+        public void RecordPose() => _frame.Bones.Record(Rig);
+
+        private bool Holds() => UpdateInterval > 0f && SlotNow() == _posedSlot && CanHoldPose;
+
+        /// <summary>
+        /// Time cut into intervals, each body's shifted by its stagger: a body poses in the first frame of each. Counting
+        /// from the clock rather than from the last pose keeps bodies apart and holds the rate at any frame rate.
+        /// </summary>
+        private long SlotNow() => UpdateInterval > 0f ? (long)System.Math.Floor((Time.timeAsDouble / UpdateInterval) + _stagger) : 0L;
 
         private void DisableAnimator()
         {

@@ -16,8 +16,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly Dictionary<string, int> _boneIndex = new();
         private readonly Dictionary<HumanoidKeyPose, int[]> _poseMaps = new();
         private readonly Quaternion[] _blendScratch;
+        private readonly Dictionary<HumanoidKeyPose, Vector4[]> _mixRotations = new();
         private readonly Vector4[] _mixSums;
-        private readonly float[] _mixCovered;
+        private readonly Quaternion[] _poseScratch;
+        private readonly int _hipsIndex;
         private readonly int[] _armBonesLeft;
         private readonly int[] _armBonesRight;
         private readonly int[] _parentIndex;
@@ -33,7 +35,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _bones = all;
             _blendScratch = new Quaternion[all.Length];
             _mixSums = new Vector4[all.Length];
-            _mixCovered = new float[all.Length];
+            _poseScratch = new Quaternion[all.Length];
             _restLocalRotations = new Quaternion[all.Length];
             _restLocalPositions = new Vector3[all.Length];
             for (int i = 0; i < all.Length; i++)
@@ -44,6 +46,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             Hips = Bone(HumanoidBoneNames.Hips);
+            _hipsIndex = System.Array.IndexOf(all, Hips);
             Spine = Bone(HumanoidBoneNames.Spine);
             Chest = Bone(HumanoidBoneNames.Chest);
             Neck = Bone(HumanoidBoneNames.Neck);
@@ -338,22 +341,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public void ApplyPose(HumanoidKeyPose pose)
         {
-            for (int i = 0; i < _bones.Length; i++)
-            {
-                _bones[i].localRotation = _restLocalRotations[i];
-                _bones[i].localPosition = _restLocalPositions[i];
-            }
-
+            System.Array.Copy(_restLocalRotations, _poseScratch, _bones.Length);
             int[] map = GetPoseMap(pose);
             for (int i = 0; i < map.Length; i++)
             {
                 int bone = map[i];
-                if (bone >= 0 && _bones[bone] != Hips)
+                if (bone >= 0)
                 {
-                    _bones[bone].localRotation = pose.GetLocalRotation(i);
+                    _poseScratch[bone] = pose.GetLocalRotation(i);
                 }
             }
 
+            WriteBones(_poseScratch);
             Hips.SetPositionAndRotation(
                 Root.TransformPoint(pose.HipsPosition * BodyScale),
                 Root.rotation * pose.HipsRotation);
@@ -377,21 +376,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public void ApplyRotations(int[] map, Quaternion[] rotations, Vector3 hipsPosition, Quaternion hipsRotation)
         {
-            for (int i = 0; i < _bones.Length; i++)
-            {
-                _bones[i].localRotation = _restLocalRotations[i];
-                _bones[i].localPosition = _restLocalPositions[i];
-            }
-
+            System.Array.Copy(_restLocalRotations, _poseScratch, _bones.Length);
             for (int i = 0; i < map.Length; i++)
             {
                 int bone = map[i];
-                if (bone >= 0 && _bones[bone] != Hips)
+                if (bone >= 0)
                 {
-                    _bones[bone].localRotation = rotations[i];
+                    _poseScratch[bone] = rotations[i];
                 }
             }
 
+            WriteBones(_poseScratch);
             Hips.SetPositionAndRotation(Root.TransformPoint(hipsPosition), Root.rotation * hipsRotation);
         }
 
@@ -445,7 +440,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector4 hipsSum = Vector4.zero;
             Quaternion hipsReference = Quaternion.identity;
             System.Array.Clear(_mixSums, 0, _mixSums.Length);
-            System.Array.Clear(_mixCovered, 0, _mixCovered.Length);
             for (int k = 0; k < poses.Count; k++)
             {
                 float weight = weights[k];
@@ -463,15 +457,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 total += weight;
                 hipsPosition += pose.HipsPosition * weight;
                 hipsSum += Aligned(pose.HipsRotation, hipsReference) * weight;
-                int[] map = GetPoseMap(pose);
-                for (int i = 0; i < map.Length; i++)
+                // Component by component: this runs for every bone of every pose of every body, and Mono does not
+                // inline the vector operators.
+                Vector4[] rotations = MixRotations(pose);
+                for (int i = 0; i < rotations.Length; i++)
                 {
-                    int bone = map[i];
-                    if (bone >= 0)
-                    {
-                        _mixSums[bone] += Aligned(pose.GetLocalRotation(i), _restLocalRotations[bone]) * weight;
-                        _mixCovered[bone] += weight;
-                    }
+                    _mixSums[i].x += rotations[i].x * weight;
+                    _mixSums[i].y += rotations[i].y * weight;
+                    _mixSums[i].z += rotations[i].z * weight;
+                    _mixSums[i].w += rotations[i].w * weight;
                 }
             }
 
@@ -484,19 +478,66 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             for (int i = 0; i < _bones.Length; i++)
             {
-                _bones[i].localPosition = _restLocalPositions[i];
-                if (_bones[i] == Hips)
-                {
-                    continue;
-                }
-
-                Vector4 sum = _mixSums[i] + (Aligned(_restLocalRotations[i], _restLocalRotations[i]) * (total - _mixCovered[i]));
-                _bones[i].localRotation = ToRotation(sum);
+                _poseScratch[i] = ToRotation(_mixSums[i]);
             }
 
+            WriteBones(_poseScratch);
             hipsPosition *= BodyScale / total;
             hipsRotation = ToRotation(hipsSum);
             Hips.SetPositionAndRotation(Root.TransformPoint(hipsPosition), Root.rotation * hipsRotation);
+        }
+
+        /// <summary>
+        /// <paramref name="pose"/> as the mix adds it up, made once: for every bone its rotation (the rest rotation where
+        /// the pose has none) as a vector on the rest rotation's side, so a weighted sum averages it.
+        /// </summary>
+        private Vector4[] MixRotations(HumanoidKeyPose pose)
+        {
+            if (_mixRotations.TryGetValue(pose, out Vector4[] rotations))
+            {
+                return rotations;
+            }
+
+            rotations = new Vector4[_bones.Length];
+            for (int i = 0; i < rotations.Length; i++)
+            {
+                rotations[i] = Aligned(_restLocalRotations[i], _restLocalRotations[i]);
+            }
+
+            int[] map = GetPoseMap(pose);
+            for (int i = 0; i < map.Length; i++)
+            {
+                int bone = map[i];
+                if (bone >= 0)
+                {
+                    rotations[bone] = Aligned(pose.GetLocalRotation(i), _restLocalRotations[bone]);
+                }
+            }
+
+            _mixRotations[pose] = rotations;
+            return rotations;
+        }
+
+        /// <summary>Forgets what was worked out from the key poses (after poses were captured again).</summary>
+        public void ForgetPoses()
+        {
+            _poseMaps.Clear();
+            _mixRotations.Clear();
+        }
+
+        /// <summary>
+        /// Every bone but the hips to its rest position and <paramref name="rotations"/>' turn, in one write each. The
+        /// caller places the hips.
+        /// </summary>
+        private void WriteBones(Quaternion[] rotations)
+        {
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                if (i != _hipsIndex)
+                {
+                    _bones[i].SetLocalPositionAndRotation(_restLocalPositions[i], rotations[i]);
+                }
+            }
         }
 
         /// <summary>
@@ -554,8 +595,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private static Quaternion ToRotation(Vector4 sum)
         {
-            Vector4 n = sum.normalized;
-            return new Quaternion(n.x, n.y, n.z, n.w);
+            float length = Mathf.Sqrt((sum.x * sum.x) + (sum.y * sum.y) + (sum.z * sum.z) + (sum.w * sum.w));
+            return length > 1e-5f ? new Quaternion(sum.x / length, sum.y / length, sum.z / length, sum.w / length) : default;
         }
 
         /// <summary>A world-space point expressed in root space (yaw frame on the floor, no scale).</summary>

@@ -135,6 +135,13 @@ namespace SS3D.Systems.Testing
 
                 SubSystems.Get<NetworkSessionSubSystem>().StartNetworkSession();
             }
+#if !UNITY_SERVER
+            else if (!UnityEngine.Application.isEditor)
+            {
+                // A player build run as a server (-serveronly): only a server build starts its session by itself.
+                SubSystems.Get<NetworkSessionSubSystem>().StartNetworkSession();
+            }
+#endif
 
             yield return RunScript(scriptPath);
         }
@@ -585,6 +592,24 @@ namespace SS3D.Systems.Testing
                     yield return SampleAtmosBudget(float.Parse(instruction.Args[0], System.Globalization.CultureInfo.InvariantCulture));
                     break;
 
+                // Server: where perf_bodies and perf_churn write their JSON (Testing/performance/).
+                case "perf_output":
+                    ProceduralPerfAutomation.SetOutput(instruction.ArgsJoined);
+                    break;
+
+                // Server: <warmup s> <sample s> <repeats> <bodies>...: frame cost of crowds, procedural body on and off.
+                case "perf_bodies":
+                    yield return ProceduralPerfAutomation.Bodies(Number(instruction.Args[0]), Number(instruction.Args[1]),
+                        int.Parse(instruction.Args[2]), Array.ConvertAll(instruction.Args[3..], int.Parse));
+                    TestSignal.Emit(this, "PerfBodiesDone");
+                    break;
+
+                // Server: <cycles> <bodies>: spawns, changes and removes crowds, recording what stays behind.
+                case "perf_churn":
+                    yield return ProceduralPerfAutomation.Churn(int.Parse(instruction.Args[0]), int.Parse(instruction.Args[1]));
+                    TestSignal.Emit(this, "PerfChurnDone");
+                    break;
+
                 // Client: records the bytes this process really received from the server for this many seconds.
                 case "client_traffic":
                     yield return SampleClientTraffic(float.Parse(instruction.Args[0], System.Globalization.CultureInfo.InvariantCulture));
@@ -729,6 +754,8 @@ namespace SS3D.Systems.Testing
                     throw new InvalidOperationException($"Unknown automation instruction '{instruction.Opcode}'");
             }
         }
+
+        private static float Number(string text) => float.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 
         private bool IsServerRole()
         {

@@ -88,6 +88,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void LateUpdate()
         {
+            using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Overlays.Auto();
             bool dragging = DragRegistry.TryGetTarget(_self, out object found) && found is BodyDraggable;
             if (dragging && !ReferenceEquals(found, _target))
             {

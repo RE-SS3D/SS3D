@@ -124,7 +124,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             float rate = dt / Mathf.Max(0.01f, body.StanceBlendSeconds);
             _stanceBlend = Mathf.MoveTowards(_stanceBlend, 1f, rate);
-            frame.Measure = StanceMeasure.Lerp(Measure(frame, _stanceFrom), Measure(frame, _stanceTo), StanceWeight);
+            // Settled in a stance (almost every frame of almost every body), there is nothing to blend.
+            float blend = StanceWeight;
+            frame.Measure = blend >= 1f
+                ? Measure(frame, _stanceTo)
+                : StanceMeasure.Lerp(Measure(frame, _stanceFrom), Measure(frame, _stanceTo), blend);
             frame.Gait.SetIdleStance(frame.Measure.Left.AnkleRoot, frame.Measure.Right.AnkleRoot);
 
             bool combat = state.Mode.IsCombat();

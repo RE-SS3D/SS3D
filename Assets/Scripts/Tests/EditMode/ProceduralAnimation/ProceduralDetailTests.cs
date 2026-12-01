@@ -5,7 +5,7 @@ using UnityEngine;
 namespace EditorTests
 {
     // Guards: the procedural body's level of detail: full rate for the driven body and large ones, less for small and unseen
-    // ones, the tick rate without fingers on a dedicated server, and never slower than the tick on a host · Not cheaper
+    // ones, 12 Hz without fingers on a dedicated server, and never slower than the tick on a host · Not cheaper
     // because: pure rules and camera maths
     public class ProceduralDetailTests
     {
@@ -33,10 +33,10 @@ namespace EditorTests
         }
 
         [Test]
-        public void ADedicatedServer_PosesAtTheTick_WithoutFingers()
+        public void ADedicatedServer_PosesTwelveTimesASecond_WithoutFingers()
         {
             ProceduralDetail.Level level = ProceduralDetail.For(false, true, true, -1f);
-            Assert.AreEqual(ProceduralDetail.TickSeconds, level.Interval);
+            Assert.AreEqual(ProceduralDetail.ServerSeconds, level.Interval);
             Assert.IsFalse(level.Fingers);
         }
 

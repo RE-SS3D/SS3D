@@ -225,6 +225,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void Pose(float dt)
         {
+            using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Overlays.Auto();
             bool blocked = (_ragdoll != null && _ragdoll.IsKnockedDown) || (_reach != null && _reach.IsReaching);
             bool raised = (_aiming || _linger > 0f) && !blocked;
             bool swinging = _swing < HumanoidHandRelease.FlailSeconds;

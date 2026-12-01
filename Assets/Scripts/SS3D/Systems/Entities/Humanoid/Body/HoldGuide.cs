@@ -141,12 +141,32 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             return bones;
         }
 
-        /// <summary>Turns the arm's bones toward <paramref name="pose"/> by <paramref name="weight"/>, mirrored for the left.</summary>
-        public static void Apply(Pose pose, IReadOnlyDictionary<string, Transform> bones, bool left, float weight)
+        /// <summary>
+        /// The bones <paramref name="pose"/> turns, in its order, null where the arm has none. Look them up once: matching
+        /// names every frame is slow.
+        /// </summary>
+        public static Transform[] Resolve(Pose pose, IReadOnlyDictionary<string, Transform> bones)
         {
-            for (int i = 0; i < pose.Bones.Length; i++)
+            Transform[] resolved = new Transform[pose.Bones.Length];
+            for (int i = 0; i < resolved.Length; i++)
             {
-                if (!bones.TryGetValue(pose.Bones[i], out Transform bone))
+                bones.TryGetValue(pose.Bones[i], out resolved[i]);
+            }
+
+            return resolved;
+        }
+
+        /// <summary>Turns the arm's bones toward <paramref name="pose"/> by <paramref name="weight"/>, mirrored for the left.</summary>
+        public static void Apply(Pose pose, IReadOnlyDictionary<string, Transform> bones, bool left, float weight) =>
+            Apply(pose, Resolve(pose, bones), left, weight);
+
+        /// <summary>As the above, with the pose's bones already looked up (<see cref="Resolve"/>).</summary>
+        public static void Apply(Pose pose, Transform[] bones, bool left, float weight)
+        {
+            for (int i = 0; i < bones.Length; i++)
+            {
+                Transform bone = bones[i];
+                if (bone == null)
                 {
                     continue;
                 }

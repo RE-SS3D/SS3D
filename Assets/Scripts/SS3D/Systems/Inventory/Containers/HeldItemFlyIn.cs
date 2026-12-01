@@ -1,3 +1,4 @@
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Containers
@@ -57,6 +58,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         private void LateUpdate()
         {
+            using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Overlays.Auto();
             float t = (Time.time - _start) / Seconds;
             if (t >= 1f)
             {
