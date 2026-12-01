@@ -1,8 +1,8 @@
-> Purpose: the jobs a station round should have and, per job, the player interactions that make it worth playing, from SS14 as the default spec, crossed against what SS3D has and what art exists
-> Status: draft — step 1 (job roster) decided by the owner 2026-12-01; step 2 rows written 2026-12-01, their gates are agent proposals awaiting the owner
+> Purpose: the jobs a station round should have and, per job, the player interactions that make it worth playing, from /tg/station as the default gameplay spec and SS14 as the source for item lists, crossed against what SS3D has and what art exists
+> Status: draft — job roster and decisions 1–12, 14, 15 decided by the owner 2026-12-01; decision 13 and the row gates await the owner
 > Owner sign-off: —
 > Scope: every SS14 station job; full depth only for the jobs gated to MVP2
-> Sources: SS14 `space-wizards/space-station-14` local checkout at `f5d967135b`: `Resources/Prototypes` (`P/`), `Resources/ServerInfo/Guidebook` (`G/`), `Resources/Locale/en-US` (`L/`); map job slots in `P/Maps/*.yml`. SS3D audit of `57eb3dca7` (2026-12-01).
+> Sources: /tg/station `tgstation/tgstation` at `44f537bd` (2026-12-01) for decisions 5–15; rows were sourced from SS14 before the owner made /tg/ the gameplay spec, and a /tg/ re-check of the rows is open. SS14 `space-wizards/space-station-14` local checkout at `f5d967135b`: `Resources/Prototypes` (`P/`), `Resources/ServerInfo/Guidebook` (`G/`), `Resources/Locale/en-US` (`L/`); map job slots in `P/Maps/*.yml`. SS3D audit of `57eb3dca7` (2026-12-01).
 
 # Expected content: station round
 
@@ -446,19 +446,20 @@ Decisions 1–4 were made by the owner on 2026-12-01. These rulings are provisio
 3. ~~**Clown.**~~ **Decided: MVP4.** Without slipping, a Clown is just a costume.
 4. ~~**Trainee jobs.**~~ **Decided: skip until player accounts exist.** Without playtime there's nothing that separates a Cadet from an Officer.
 
-Open since step 2 (2026-12-01). The first eight affect MVP2.
 
-5. **Who can call evac (CAP6).** `round-end.md` §3 lets any crew member call, and leaves the policy open in §12. SS14 puts the call behind Command access, which makes it the Captain's decision.
-6. **Restraint (SEC3).** `inventory-storage.md` §C and `main-hud.md` §7 restrain with an Alt+click grab, which has no code. SS14 restrains only with handcuffs. Do cuffs replace the grab or sit beside it?
-7. **Armory access (WRD2, HOS3, SEC11).** `id-access.md` §5 gives every Security Officer Armory access. In SS14 only the Warden and HoS have it, which is what makes them its key-holders.
-8. **Random station events (ENG14).** No design doc covers them. SS14 uses meteors, breaker flips, gas leaks and grid checks to keep Engineering busy in a quiet shift. Does MVP2 have them, or do generator fuel and a draining SMES (ENG1, ENG2) carry the engineer's loop?
-9. **Crew monitor (DOC7, CMO2, PAR1).** `pda.md` §5 defers live crew location on purpose. A version without coordinates (name, alive, hurt, critical or dead, room name) might fit. The cheaper alternative for MVP2 is a medical HUD (DOC8).
-10. **Exports from a pad (CGO10).** `cargo.md` §6–§7 sends exports on the cargo shuttle. Selling from a pad is the same stand-in the first pass made for delivery, and gives the Cargo Technician an income loop at MVP2.
-11. **Cleaning and slipping (JAN2, JAN8).** No design doc covers mess, cleaning or slipping. The proposal: mess becomes server state that everyone sees and late joiners get. A wet tile slips anyone who runs onto it: a short Downed fall, safe when walking or in galoshes. The Janitor's slice needs this decided first.
-12. **Cryo (not a row).** `cryogenics.md` uses cryo for leaving the round. SS14's cryo pod heals. The in-game `cryotube` can't be both.
-13. **Main engine (CE2, MVP3).** `electricity.md` §2 defers its reactor and rules out singularity, supermatter and tesla, but SS3D-Art has models for the SS13 engines and none for the reactor.
-14. **Handheld gas analyzer (ATM3, MVP3).** `atmospherics.md` reads gas from gauges on devices only.
-15. **Firelocks and extinguishers (ATM6, MVP3).** `atmospherics.md` §12 puts firefighting equipment out of scope, yet 11 fire alarms sit on `classic-ministation` as set dressing.
+Decisions 5–15 came out of step 2. The owner agreed with the recommendations on 2026-12-01 and asked for /tg/station's gameplay over SS14's; each was re-checked against /tg/ (`tgstation/tgstation` at `44f537bd`). Where a ruling changes a design doc, the owner makes that edit.
+
+5. ~~**Who can call evac (CAP6).**~~ **Decided: Command only.** The call and recall happen at the communications console behind Command access, so it's the Captain's call at MVP2. If too many of the crew die, the shuttle is called automatically and can't be recalled. /tg/ does both: `communications.dm` `req_access = ACCESS_COMMAND`; `SSshuttle.CheckAutoEvac` with a configurable dead-crew threshold. Changes `round-end.md` §3, which lets anyone call.
+6. ~~**Restraint (SEC3).**~~ **Decided: handcuffs replace the Alt+click grab.** Dragging (U7) already does what a grab would; cuffs give a clear prisoner state (no hands, breaks free over time). Changes `inventory-storage.md` §C and `main-hud.md` §7.
+7. ~~**Armory access (WRD2, HOS3, SEC11).**~~ **Decided: Warden, Head of Security and Captain only, so at MVP2 the Captain.** /tg/'s officer trim has no Armory access even on a small crew (`id_trim/jobs.dm` `security_officer`). **The change lands after Playtest 1**, because the M4 armory (C10) is for defending against Nuke Ops and an 8-player round may have no Captain. Changes `id-access.md` §5.
+8. ~~**Random station events (ENG14).**~~ **Decided: fuel first, then a few events.** First the Engineer's shift opener: SMES partly charged, generators that burn fuel sheets, solars on the map (ENG1–ENG3, already in `electricity.md`). Then three events that reuse existing systems: an APC breaker flips, a gas leak, a small meteor breach. The events need a section in `round-config.md`.
+9. ~~**Crew monitor (DOC7, CMO2, PAR1).**~~ **Decided: medical HUD at MVP2, crew monitor at MVP3.** The HUD is named in `examine.md` and is a recolour of the Security HUD. The crew monitor shows name, status and room, without coordinates, which stays inside what `pda.md` §5 defers.
+10. ~~**Exports from a pad (CGO10).**~~ **Decided: yes, until the cargo shuttle exists.** The same stand-in the first pass made for delivery; a small first price table (scrap, sheets, salvaged parts). Changes `cargo.md` §6–§7 for the first pass.
+11. ~~**Cleaning and slipping (JAN2, JAN8).**~~ **Decided: both, minimal.** Blood, puddles and glass shards become per-tile server state that late joiners receive, and mopping removes them. Running onto a wet tile drops you into the Downed fall briefly; walking or galoshes keep you safe, as in /tg/. Needs a new design doc (`cleaning.md`) before the Janitor's slice.
+12. ~~**Cryo.**~~ **Decided: two machines.** The healing cryo pod (/tg/'s cryo cell) arrives at MVP3 with chemistry and uses the in-game `cryotube`. `cryogenics.md`'s leave-the-round machine is called **cryostorage**.
+13. **Main engine (CE2, MVP3).** **Recommended, awaiting the owner: the supermatter.** Every /tg/ station map runs one (Delta, IceBox, Kilo, Meta, Nebula, Tram). SS3D-Art has `supermatercrystal`, `emitter`, `emitterreflectors`, `radiationcollector` and `teslacoil`, and the cooling loop runs on atmos machinery SS3D already has. SS3D-Art also has complete singularity and tesla sets (`singularityseed`, `particleaccelerator`, `fieldgenerator`) and a `thermalelectricgenerator`. The reactor `electricity.md` §2 designs is the only engine with no art. Choosing the supermatter changes `electricity.md` §2, which rules it out.
+14. ~~**Handheld gas analyzer (ATM3).**~~ **Decided: yes, at MVP3.** Gauges stay the main readout; SS3D-Art has `atmosphericanalyzer`.
+15. ~~**Firelocks and extinguishers (ATM6).**~~ **Decided: in scope.** The extinguisher stays after Playtest 1 (U26); firelocks at MVP3, closing on fire alarms and on pressure loss as in /tg/. Check against breach behaviour first. Changes `atmospherics.md` §12.
 
 ## Maintenance
 

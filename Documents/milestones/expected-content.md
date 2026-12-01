@@ -1,4 +1,4 @@
-> Purpose: the minimum set of player interactions a Nuclear Operatives round should have, from SS14 as the default spec, crossed against what SS3D has and what art exists
+> Purpose: the minimum set of player interactions a Nuclear Operatives round should have, from /tg/station as the default gameplay spec and SS14 as the source for item lists, crossed against what SS3D has and what art exists
 > Status: draft — tiers reviewed by the owner 2026-11-18; the **Gate** column is an agent proposal (2026-11-30) awaiting the owner
 > Owner sign-off: —
 > Scope: Nuke Ops round, operatives and the five MVP1 crew jobs, plus the universal verbs both sides use
@@ -15,7 +15,7 @@ This is the backlog the milestones draw from: the gap between what SS3D does tod
 - **SS3D.** `done` means the code path exists. `partial` means the verb exists with a gap, named in the note. `missing` means there's no code for it.
 - **Art.** `in game` means a prefab already uses it, `SS3D-Art` means the model is in [art-available-for-import.json](../art-available-for-import.json), `none` means no art was found, and `—` means none is needed.
 - **SS14.** A path relative to the SS14 repo (`P/` = `Resources/Prototypes/`, `G/` = `Resources/ServerInfo/Guidebook/`), with a prototype id where there is one.
-- **Default spec.** SS14 decides unless a row is marked **⚑**. A ⚑ row conflicts with an owner decision already recorded in a design doc or milestone, or needs a 3D adaptation. Those rows are settled under [Decisions for the owner](#decisions-for-the-owner), not by an agent.
+- **Default spec.** /tg/station decides how a row plays, and SS14 supplies the item lists and numbers /tg/ leaves open (owner, 2026-12-01; rows were sourced from SS14 before that, and a row where /tg/ plays differently is open for the owner). Both apply unless a row is marked **⚑**. A ⚑ row conflicts with an owner decision already recorded in a design doc or milestone, or needs a 3D adaptation. Those rows are settled under [Decisions for the owner](#decisions-for-the-owner), not by an agent.
 
 ## Gates
 
