@@ -60,7 +60,9 @@ Blast floors and the hull beneath them now take independent accumulated damage: 
 
 - Wall-mounted machines that break rather than clear (the APC): add `BreakableDevice`. Ranged and melee find it by its collider (`BreakableDeviceResolver`) before the wall behind; `StructuralDamageService` passes blast force to the wall mounts on each tile it hits, before the wall itself (a destroyed wall still takes its mounts with it).
 
-- Metal furniture is opt-in via `TileObjectSo.structuralDamageEnabled` on FurnitureBase; `StructuralIntegrityPrefabSetup` owns the explicit locker/machine asset list. Tables opt in by generic/specific material.
+- Every FurnitureBase object takes damage unless its `TileObjectSo.indestructible` is set (the nuke cart). `StructuralIntegrityPrefabSetup` sets `structuralDamageEnabled` on every such asset under `Resources/Furniture` and adds the presenter to its prefab (found through `PrefabAsset`); it swaps in `StructuralIntegrityExaminable` only over a plain `SimpleExaminable`, so tanks keep their contents examine and the unselectable cargo pad stays unselectable. Metal-casing overlay and torn-metal text follow `StructuralMaterials.Resolve` (`IsMetalFurniture`); wood furniture (plants, wooden frame, poker table) uses the tint fallback. Tables use their generic/specific material.
+- **Every tile object is damageable or marked `indestructible`:** AssetAudit `TileObjectDamageAuditTests` checks it. Pipes, cables, disposals and wall mounts without a `BreakableDevice` are on its `KnownUndamageable` ratchet until damage reaches their layers; delete entries as they do, never add one.
+- A seated body stands up when its seat is destroyed (`HumanoidBodyStateMachine` server update).
 
 ## Pitfalls
 
