@@ -1,0 +1,12 @@
+# Client side of mppm:pinpointer: joins the running round, reads the pinpointer the host puts in its hand, then sees it stop.
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_pinpointer
+assert_pinpointer_stopped
+wait_seconds 2
+disconnect

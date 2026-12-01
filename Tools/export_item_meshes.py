@@ -8,7 +8,8 @@ main object's space. Shape keys are flattened to the mix the source shows. Objec
 `join` are merged into the main mesh. Palette UVs and material slots are untouched.
 
 Unity-side recipes read these FBXs: SS3D -> Combat -> Run Content Prefab Recipes (guns, stun baton)
-and SS3D -> Health -> Run Medical Item Recipes (gauze, defibrillator).
+SS3D -> Health -> Run Medical Item Recipes (gauze, defibrillator) and SS3D -> Inventory -> Run Content
+Prefab Recipes (pinpointer).
 """
 import sys
 from pathlib import Path
@@ -25,6 +26,7 @@ ITEMS = {
     'Gauze': ('Items/Consumable/Chemical/Medications/Bandages', 'Gauze', [], []),
     'PortableDefibrillator': ('Items/Functional/Tools/Medical/PortableDefibrillator', 'PortableDefibrillator', [],
                               ['PortableDefibrillatorPaddle']),
+    'Pinpointer': ('Items/Functional/Tools/Generic/Locator', 'Locator', [], []),
     'PenBlack': ('Items/Functional/Generic/BooksPapersPens/Pens', 'PenBlack', [], []),
     'PenBlue': ('Items/Functional/Generic/BooksPapersPens/Pens', 'PenBlue', [], []),
     'PenRed': ('Items/Functional/Generic/BooksPapersPens/Pens', 'PenRed', [], []),

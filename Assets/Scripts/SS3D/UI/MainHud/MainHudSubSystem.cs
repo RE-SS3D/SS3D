@@ -98,6 +98,7 @@ namespace SS3D.UI.MainHud
         private StaminaController _stamina;
         private HumanInventory _inventory;
         private Hands _hands;
+        private readonly PinpointerHud _pinpointerHud = new();
         private IIntentProvider _intentProvider;
         private IntentType? _cachedIntent;
         private Hand _cachedSelectedHand;
@@ -250,6 +251,7 @@ namespace SS3D.UI.MainHud
             _view.SetInternals(_evaGear != null && _evaGear.InternalsAvailable, _evaGear != null && _evaGear.InternalsOn);
             _view.SetMagboots(_evaGear != null && _evaGear.MagbootsAvailable, _evaGear != null && _evaGear.MagbootsOn);
             _view.SetGearLocked(_evaGear != null && !_evaGear.CanSwitch);
+            _pinpointerHud.Refresh(_hands, _view);
         }
 
         private void RefreshZoneReticle()
@@ -910,6 +912,7 @@ namespace SS3D.UI.MainHud
 
             _view?.SetInternals(false, false);
             _view?.SetMagboots(false, false);
+            _view?.SetPinpointer(null, 0f);
             _localPlayer = null;
             _healthController = null;
             _evaGear = null;

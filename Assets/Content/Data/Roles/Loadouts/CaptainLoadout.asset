@@ -36,5 +36,7 @@ MonoBehaviour:
   - Slot: 4
     Items:
     - {fileID: 11400000, guid: cb8a18ff6b582ec45a3aa1f689a18564, type: 2}
+    - {fileID: 11400000, guid: a36fdebc71fdffc15841e5d7aaa8685c, type: 2}
+  FirstHolderContents: []
   HandLeftContents: []
   HandRightContents: []
