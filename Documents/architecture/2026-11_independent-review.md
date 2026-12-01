@@ -150,8 +150,9 @@ Settled with the owner in a grilling session, 2026-11-17.
     review if the briefing has a **confirmed** likely blocker; develop's branch protection then holds the
     merge until a clean re-run dismisses it or a maintainer does. Suspected blockers stay requests in the
     comment, since pass 1 can't prove them. The review **never approves**: the one required approval stays
-    human. It posts as a **bot account** with write access, so the hold reads as the review's, not a
-    person's, and applies to the owner's PRs too (GitHub refuses changes requested on your own PR). In a
+    human. It posts as the **`ss3d-review` GitHub App** (App ID 6007680, installed on RE-SS3D/SS3D only, with
+    pull requests read and write and contents read), so the hold reads as the review's, not a person's,
+    and applies to the owner's PRs too (GitHub refuses changes requested on your own PR). In a
     session it still posts only after the owner's preview. This refines decisions 1 and 9.
 
 ## Phases
@@ -200,7 +201,7 @@ joins the set as a fifth case before Phase 3 goes live. The pilot doesn't wait f
   `workflow_dispatch` with `pr` for fork PRs and re-runs; skip docs-only PRs (decisions 11, 15, 17)
 - [ ] Agent step with read-only file tools only; CI results pre-fetched to files; a separate
   step posts or edits the one comment (decisions 9, 11)
-- [ ] Bot token secret for `post_review.sh` (decision 27)
+- [ ] The `ss3d-review` app's key as a secret; `actions/create-github-app-token` feeds `post_review.sh` (decision 27)
 - [ ] API key secret and per-run spending cap; role row in [project infrastructure](2026-11_project-infrastructure.md) (decision 12)
 - [ ] Tally script for the feedback checkboxes (decision 14). Since decision 23 the checkboxes live in local, git-ignored briefings, so the tally has no data until the owner decides where marked-up findings are kept
 - [ ] Sync [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [CI pipeline](2026-07_ci-develop-release-pipeline.md) doc
