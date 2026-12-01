@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -14,10 +15,12 @@ namespace SS3D.Systems.Entities.Humanoid
     /// held item's grip point (its <c>AttachmentPoint</c>, the hold gizmo in Prefab mode) sits on the socket, so the
     /// item sits in the hand as the gizmo shows, in every hold.
     /// Presentation only: every peer already knows what each hand holds, so no data is sent. A throw, swing or
-    /// weapon stance on the Upper Body layer, a reach with that hand, a full-body interaction or lying down lets go
-    /// of the hold and the arm comes back to it after. Runs after <see cref="HumanoidTurnLean"/> and before <see cref="HumanoidReachIk"/>.
+    /// weapon stance on the Upper Body layer, an action or readied throw of the procedural body, a reach with that
+    /// hand, a full-body interaction or lying down lets go of the hold and the arm comes back to it after. Runs after
+    /// <see cref="HumanoidTurnLean"/> and the procedural body (<see cref="ProceduralHumanoidAnimator"/>, 10), whose
+    /// walking arm the hold replaces, and before <see cref="HumanoidReachIk"/>.
     /// </summary>
-    [DefaultExecutionOrder(10)]
+    [DefaultExecutionOrder(15)]
     public sealed class HumanoidHoldPoses : MonoBehaviour
     {
         [Tooltip("Eiko's hold guide data (HoldGuidePoses.json): each hold's arm pose and grip, right side.")]
@@ -48,8 +51,13 @@ namespace SS3D.Systems.Entities.Humanoid
         private Ragdoll _ragdoll;
         private AnimationOrchestrator _orchestrator;
         private HumanoidReachIk _reach;
+        /// <summary>Added at runtime when the body turns procedural; null while the Animator draws it.</summary>
+        private ProceduralHumanoidAnimator _procedural;
         private int _upperBodyLayer = -1;
         private Dictionary<HoldStyle, HoldGuide.Pose> _poses;
+
+        /// <summary>Raised once the arms and grip sockets are posed for the frame: what places a held item can follow.</summary>
+        public event System.Action OnPosed;
 
         /// <summary>The hold a hand is playing (None when it holds nothing posed).</summary>
         public HoldStyle Playing(HandSide side) => ArmFor(side).Playing;
@@ -101,6 +109,12 @@ namespace SS3D.Systems.Entities.Humanoid
             bool upright = (_ragdoll == null || _ragdoll.Presentation == BodyPresentationState.Locomotion)
                 && (_orchestrator == null || !_orchestrator.IsFullBodyInteractionPlaying);
             float upperBody = _upperBodyLayer >= 0 ? _animator.GetLayerWeight(_upperBodyLayer) : 0f;
+            if (_procedural == null)
+            {
+                TryGetComponent(out _procedural);
+            }
+
+            float taken = _procedural != null ? _procedural.ArmsTaken : 0f;
 
             foreach (Arm arm in _arms)
             {
@@ -128,7 +142,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
 
                 bool reaching = _reach != null && _reach.IsReaching && _reach.ReachesWithRightHand == !arm.Left;
-                float free = (upright ? 1f : 0f) * (1f - upperBody) * (reaching ? 1f - _reach.Weight : 1f);
+                float free = (upright ? 1f : 0f) * (1f - upperBody) * (1f - taken) * (reaching ? 1f - _reach.Weight : 1f);
                 arm.Shown = arm.Playing != HoldStyle.None ? arm.Weight * free : 0f;
                 HoldGuide.Pose pose = arm.Shown > 0f ? _poses[arm.Playing] : null;
                 if (pose != null)
@@ -141,6 +155,8 @@ namespace SS3D.Systems.Entities.Humanoid
                     MoveSocket(arm, pose);
                 }
             }
+
+            OnPosed?.Invoke();
         }
 
         private Item HeldBy(HandSide side)

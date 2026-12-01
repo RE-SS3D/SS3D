@@ -31,7 +31,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public const string ForearmRight = "forearm_r";
         public const string HandRight = "hand_r";
 
-        /// <summary>The hands' item displays: a held item's grip sits here (calibrated <c>GripSocket</c>).</summary>
+        /// <summary>The hands' item displays: a held item's grip sits here (<c>HumanoidHoldPoses</c> moves it per hold).</summary>
         public const string HoldLeft = "hold.l";
         public const string HoldRight = "hold.r";
 

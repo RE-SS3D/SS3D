@@ -17,10 +17,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// <see cref="ProceduralHumanoidAnimator"/> over the Animator, which keeps evaluating underneath as the game's timing source.
     /// Every frame, before that body poses, it turns the game's state into the procedural inputs: the stance and hold from the
     /// replicated snapshot, the aim from <see cref="HumanoidIkController"/> (the owner's point, else rebuilt from the synced yaw
-    /// and pitch), and the held item's second-hand grip and muzzle. A right-handed item stays where the inventory holds it: every
-    /// grip in <see cref="HeldItemPoseLibrary"/> was captured from the game's own hold. A left-handed one is held by the mirror of
-    /// the right-hand grip, as the procedural body's mirrored stances expect (the game places it for the Animator's mirrored
-    /// pose, 54° off for a pistol), while the procedural body draws the body; the game's placement comes back otherwise.
+    /// and pitch), and the held item's second-hand grip and muzzle. Out of combat a held item stays where the inventory holds
+    /// it, on the hand's hold socket, and <see cref="HumanoidHoldPoses"/> poses that arm. In a combat stance an item with a
+    /// grip in <see cref="HeldItemPoseLibrary"/> moves to it (the stances' arms and fingers were captured with the item
+    /// there), the left hand by the mirror of the right-hand grip, as the mirrored stances expect.
     /// </summary>
     /// <remarks>
     /// Coverage: the procedural body draws every state it has (locomotion, stances and aim, actions and reactions, injured
@@ -51,6 +51,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The body's controller: on the owner it knows where the input means the body to go.</summary>
         private HumanoidController _controller;
         private Hands _hands;
+        /// <summary>The body's hold poses, which move the hands' sockets: the held item is placed after them.</summary>
+        private HumanoidHoldPoses _holds;
         private GameObject _gripItem;
         private bool _gripLeft;
         private HeldItemPose _gripPose;
@@ -103,6 +105,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _ragdoll = GetComponent<Ragdoll>();
             _controller = GetComponent<HumanoidController>();
             _hands = GetComponent<Hands>();
+            _holds = GetComponent<HumanoidHoldPoses>();
             if (_settings == null || _settings.KeyPoses == null || _gameAnimator == null || !_gameAnimator.isHuman)
             {
                 UnityEngine.Debug.LogWarning("[ProceduralGameBody] No procedural animation settings or no humanoid Animator: the body keeps the Animator.", this);
@@ -120,7 +123,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _procedural.DebugDraw = false;
             _procedural.GroundMask = GroundMask;
             _procedural.CoverWeight = 0f;
-            _procedural.OnPosed += PlaceHeldItem;
+            if (_holds != null)
+            {
+                _holds.OnPosed += PlaceHeldItem;
+            }
+
             SubscribeActions();
         }
 
@@ -128,9 +135,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             UnsubscribeActions();
             ReleaseGrip();
+            if (_holds != null)
+            {
+                _holds.OnPosed -= PlaceHeldItem;
+            }
+
             if (_procedural != null)
             {
-                _procedural.OnPosed -= PlaceHeldItem;
                 _procedural.Dispose(true);
             }
         }
@@ -322,13 +333,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (_settings.HeldItemPoses != null && _settings.HeldItemPoses.TryGetByName(itemObject.name, out HeldItemPose pose))
             {
                 _gripPose = pose;
-                if (_gripLeft)
-                {
-                    // Where the inventory placed it, to put back.
-                    _heldParent = itemObject.transform.parent;
-                    itemObject.transform.GetLocalPositionAndRotation(out _heldLocalPosition, out _heldLocalRotation);
-                }
-
                 if (pose.HasSecondary)
                 {
                     _secondaryGrip = new GameObject("Procedural Secondary Grip").transform;
@@ -379,30 +383,40 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// Once the procedural body has posed: a left-handed item goes where the mirrored right-hand grip puts it in the left hand
-        /// while the procedural body draws the body, and back to the inventory's placement when it does not.
+        /// Once the arms are posed: as the body turns into a combat stance, the held item moves from the inventory's placement to
+        /// where its library grip puts it in the hand (the mirrored right-hand grip for the left), and back as it leaves.
         /// </summary>
         private void PlaceHeldItem()
         {
-            if (_heldParent == null || _gripItem == null || _gripPose == null)
+            RestoreHeldItem();
+            if (_procedural == null || _procedural.Rig == null || _gripItem == null || _gripPose == null)
             {
                 return;
             }
 
-            if (!Covered || _procedural.CoverWeight < 0.5f)
+            float weight = _procedural.CombatBlend * _procedural.CoverWeight;
+            Transform item = _gripItem.transform;
+            if (weight <= 0f || item.parent == null)
             {
-                RestoreHeldItem();
                 return;
             }
 
-            Transform hand = _procedural.Rig.ArmLeft.End;
+            // Where the inventory placed it, to put back.
+            _heldParent = item.parent;
+            item.GetLocalPositionAndRotation(out _heldLocalPosition, out _heldLocalRotation);
+            Transform hand = _gripLeft ? _procedural.Rig.ArmLeft.End : _procedural.Rig.ArmRight.End;
             _gripPose.Primary.ItemInHand(out Vector3 position, out Quaternion rotation);
-            _procedural.Rig.MirrorInBone(hand, ref position, ref rotation);
-            _gripItem.transform.SetPositionAndRotation(hand.position + (hand.rotation * position), hand.rotation * rotation);
+            if (_gripLeft)
+            {
+                _procedural.Rig.MirrorInBone(hand, ref position, ref rotation);
+            }
+
+            item.SetPositionAndRotation(Vector3.Lerp(item.position, hand.position + (hand.rotation * position), weight),
+                Quaternion.Slerp(item.rotation, hand.rotation * rotation, weight));
             _heldMoved = true;
         }
 
-        /// <summary>The left-handed item back where the inventory placed it, if it is still there.</summary>
+        /// <summary>The held item back where the inventory placed it, if it is still there.</summary>
         private void RestoreHeldItem()
         {
             if (!_heldMoved)

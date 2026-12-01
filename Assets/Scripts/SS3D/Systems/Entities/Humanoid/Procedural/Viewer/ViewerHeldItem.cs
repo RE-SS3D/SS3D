@@ -17,8 +17,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// <summary>
     /// An item held in the viewer: the visible part of a real item prefab (transforms, meshes and materials only, so no
     /// networked or gameplay component ever exists), gripped at a hand's item display exactly as the game grips it
-    /// (<see cref="ContainerItemDisplay.PlaceAtDisplay"/>: the item's <c>AttachmentPoint</c> on the display, turned by
-    /// the display's calibrated <see cref="GripSocket"/> reference).
+    /// (<see cref="ContainerItemDisplay.PlaceAtDisplay"/>: the item's <c>AttachmentPoint</c> lands on the display,
+    /// position and axes).
     /// </summary>
     public static class ViewerHeldItem
     {
@@ -54,19 +54,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 attachment = leftHand && item.AttachmentPointAlt != null ? item.AttachmentPointAlt : item.AttachmentPoint;
             }
 
+            Vector3 gripPosition = Vector3.zero;
+            Quaternion gripRotation = Quaternion.identity;
+            if (attachment != null)
+            {
+                ContainerItemDisplay.GripInItem(prefab.transform, attachment, leftHand && attachment == item.AttachmentPoint,
+                    out gripPosition, out gripRotation);
+            }
+
             GameObject pivot = new($"Held {prefab.name}");
             pivot.transform.SetParent(display, false);
-            Quaternion reference = display.TryGetComponent(out GripSocket socket) && socket.IsCalibrated
-                ? socket.ReferenceRotation
-                : Quaternion.identity;
-            pivot.transform.localRotation = attachment != null
-                ? HeldItemGrip.PivotLocalRotation(reference, attachment.localRotation)
-                : Quaternion.identity;
+            pivot.transform.localRotation = Quaternion.Inverse(gripRotation);
 
             Transform copy = CopyVisual(prefab.transform, pivot.transform);
             itemRoot = copy;
             copy.localRotation = Quaternion.identity;
-            copy.localPosition = attachment != null ? -attachment.localPosition : Vector3.zero;
+            copy.localPosition = -Vector3.Scale(gripPosition, copy.localScale);
 
             RangedWeaponItemExtension weapon = prefab.GetComponent<RangedWeaponItemExtension>();
             if (weapon != null)

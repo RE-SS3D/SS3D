@@ -131,9 +131,8 @@ namespace SS3D.Systems.Inventory.Items
 
     /// <summary>
     /// On an item's components: how the item flies when thrown, for things that don't fly like a rock (flat paper
-    /// barely leaves the hand, a paper plane glides). Read by the aim preview and the server launch alike, so the
-    /// arc shown is the arc flown. The item cancels the gravity the flight leaves out while it's airborne (see
-    /// <see cref="GravityScale"/>).
+    /// barely leaves the hand, a paper plane glides). Read by the throw's range and the server's launch. The item
+    /// cancels the gravity the flight leaves out while it's airborne (see <see cref="GravityScale"/>).
     /// </summary>
     public interface IThrowFlightModifier
     {
