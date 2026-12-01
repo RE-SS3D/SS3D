@@ -20,6 +20,11 @@ namespace SS3D.Systems.Comms
         Admin = 2,
         /// <summary>Ghosts and observers, plus administrators (observer.md §4); not kept in history, so the living never get it replayed.</summary>
         Dead = 3,
+        /// <summary>
+        /// Admin help (admin-tools.md §3): a player writes to every online admin (AHELP); an admin answers one player,
+        /// or writes to them first (PM, with <see cref="OocChatMessage.Recipient"/>). Never muted, never kept in history.
+        /// </summary>
+        Help = 4,
     }
 
     /// <summary>Why the server refuses a chat line; <see cref="None"/> lets it through.</summary>
@@ -50,10 +55,12 @@ namespace SS3D.Systems.Comms
         /// <summary>LOOC: the sender's character, shown as "Character (account)". Empty on every other channel.</summary>
         public string Character;
         /// <summary>
-        /// Stays in the HUD column until the player dismisses it, with its own sound: a message from an admin to
-        /// this player (comms.md §7). Nothing sends one until admin help exists (admin-tools.md §3).
+        /// Stays in the HUD column until the player dismisses it, with the bwoink: an admin's message to this player
+        /// (comms.md §7). Set only on the copy the player gets.
         /// </summary>
         public bool Persistent;
+        /// <summary>Admin help: the player an admin wrote to (a PM). Empty for a player's AHELP and every other channel.</summary>
+        public string Recipient;
     }
 
     /// <summary>Client → server chat request; the server resolves the sender from the connection.</summary>
@@ -61,6 +68,8 @@ namespace SS3D.Systems.Comms
     {
         public OocChannel Channel;
         public string Text;
+        /// <summary>Admin help from an admin: the ckey of the player to answer. Ignored from anyone else.</summary>
+        public string Target;
     }
 
     /// <summary>Client → server: replay the OOC (and, for admins, Admin) history to the sender.</summary>
@@ -144,10 +153,15 @@ namespace SS3D.Systems.Comms
             OocChannel.Looc => "LOOC",
             OocChannel.Admin => "ADMIN",
             OocChannel.Dead => "DEAD",
+            OocChannel.Help => "AHELP",
             _ => "OOC",
         };
 
-        /// <summary>The lowercase name used in style classes: <c>ooc</c>, <c>looc</c>, <c>admin</c>, <c>dead</c>.</summary>
+        /// <summary>A line's tag: as its channel's, except an admin's message to one player reads PM.</summary>
+        public static string Tag(OocChatMessage message) =>
+            message.Channel == OocChannel.Help && !string.IsNullOrEmpty(message.Recipient) ? "PM" : Tag(message.Channel);
+
+        /// <summary>The lowercase name used in style classes: <c>ooc</c>, <c>looc</c>, <c>admin</c>, <c>dead</c>, <c>ahelp</c>.</summary>
         public static string ClassSuffix(OocChannel channel) => Tag(channel).ToLowerInvariant();
 
         /// <summary>
@@ -158,12 +172,16 @@ namespace SS3D.Systems.Comms
         {
             if (message.IsSystem) return string.Empty;
             string account = message.Sender ?? string.Empty;
+            if (message.Channel == OocChannel.Help && !string.IsNullOrEmpty(message.Recipient)) return $"{account} → {message.Recipient}";
             return message.Channel == OocChannel.Looc && !string.IsNullOrWhiteSpace(message.Character)
                 ? $"{message.Character} ({account})"
                 : account;
         }
 
-        /// <summary>The slash word that sends one message to a channel from the compose box: /ooc, /looc, /dead, /admin.</summary>
+        /// <summary>
+        /// The slash word that sends one message to a channel from the compose box: /ooc, /looc, /dead, /admin, /ahelp.
+        /// An admin's /pm takes a ckey as well, so it's parsed by <see cref="TrySplitPm"/>.
+        /// </summary>
         public static bool TryParseComposeWord(string token, out OocChannel channel)
         {
             channel = OocChannel.Ooc;
@@ -173,8 +191,22 @@ namespace SS3D.Systems.Comms
                 case "looc": channel = OocChannel.Looc; return true;
                 case "dead": case "dsay": channel = OocChannel.Dead; return true;
                 case "admin": case "asay": channel = OocChannel.Admin; return true;
+                case "ahelp": case "adminhelp": channel = OocChannel.Help; return true;
                 default: return false;
             }
+        }
+
+        /// <summary>An admin's <c>/pm ckey message</c>: <paramref name="token"/> is the slash word, <paramref name="rest"/> what follows it.</summary>
+        public static bool TrySplitPm(string token, string rest, out string target, out string text)
+        {
+            target = null;
+            text = string.Empty;
+            if (!string.Equals((token ?? string.Empty).Trim().TrimStart('/'), "pm", StringComparison.OrdinalIgnoreCase)) return false;
+            string trimmed = (rest ?? string.Empty).Trim();
+            int space = trimmed.IndexOf(' ');
+            target = space < 0 ? trimmed : trimmed.Substring(0, space);
+            text = space < 0 ? string.Empty : trimmed.Substring(space + 1).Trim();
+            return true;
         }
     }
 

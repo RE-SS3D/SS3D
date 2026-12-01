@@ -144,7 +144,7 @@ namespace EditorTests
 
             column.Collect(100f, recalled: true, log, shown);
             Assert.AreEqual(1 + OocColumnModel.RecallLines, shown.Count);
-            Assert.IsTrue(shown[0].Persistent, "the admin's message stays on top");
+            Assert.IsTrue(shown[0].Pinned, "the admin's message stays on top");
             Assert.AreEqual(20 - OocColumnModel.RecallLines + 1, shown[1].Message.Id, "the newest lines, oldest first");
             Assert.AreEqual(20, shown[shown.Count - 1].Message.Id);
 
@@ -222,13 +222,13 @@ namespace EditorTests
         }
 
         [Test]
-        public void ComposeTargets_Ghost_GetsDeadAndOocOnly()
+        public void ComposeTargets_Ghost_GetsDeadOocAndAdminHelp()
         {
             ComposeTargets targets = new();
             targets.Rebuild(canSpeak: false, ghost: true, admin: false, null);
             targets.Select(null);
 
-            Assert.AreEqual(2, targets.Count);
+            Assert.AreEqual(3, targets.Count, "DEAD, OOC, AHELP");
             Assert.AreEqual(OocChannel.Dead, targets.CurrentOoc, "no voice: opens on dead chat");
             targets.Select(OocChannel.Looc);
             Assert.AreEqual(OocChannel.Dead, targets.CurrentOoc, "no LOOC for ghosts");
@@ -260,6 +260,84 @@ namespace EditorTests
             Assert.IsNull(route.Ooc);
             Assert.IsNull(route.Radio, "local speech");
             UnityEngine.Object.DestroyImmediate(eng);
+        }
+
+        [Test]
+        public void Column_FilteredChannelsStayOut_ButNoticesAndAdminMessagesShow()
+        {
+            OocColumnModel column = new() { Hidden = SS3D.Systems.Settings.OocColumnFilter.Ooc | SS3D.Systems.Settings.OocColumnFilter.Admin };
+            List<OocColumnModel.Shown> shown = new();
+            OocChatMessage ooc = Line(1);
+            OocChatMessage looc = new() { Id = 2, Channel = OocChannel.Looc, Sender = "x", Text = "brb", UnixSeconds = 1000 };
+            OocChatMessage adminChat = new() { Id = 3, Channel = OocChannel.Admin, Sender = "henk", Text = "eyes on cargo", UnixSeconds = 1000 };
+            OocChatMessage notice = new() { Id = 4, Channel = OocChannel.Ooc, IsSystem = true, Text = "OOC is muted.", UnixSeconds = 1000 };
+            OocChatMessage toYou = new() { Id = 5, Channel = OocChannel.Admin, Sender = "henk", Text = "stop that", UnixSeconds = 1000, Persistent = true };
+
+            Assert.IsFalse(column.Receive(ooc, 0f, 1000), "filtered OOC doesn't flash up");
+            Assert.IsTrue(column.Receive(looc, 0f, 1000));
+            Assert.IsFalse(column.Receive(adminChat, 0f, 1000), "filtered admin chat doesn't flash up");
+            Assert.IsTrue(column.Receive(notice, 0f, 1000), "server notices can't be filtered");
+            Assert.IsTrue(column.Receive(toYou, 0f, 1000), "an admin's message to you can't be filtered");
+
+            column.Collect(1f, true, new[] { ooc, looc, adminChat, notice }, shown);
+            CollectionAssert.AreEqual(new long[] { 5, 2, 4 }, shown.Select(line => line.Message.Id).ToArray(), "recall skips filtered channels too");
+
+            column.Hidden = SS3D.Systems.Settings.OocColumnFilter.None;
+            column.Collect(1f, true, new[] { ooc, looc, adminChat, notice }, shown);
+            Assert.AreEqual(5, shown.Count, "unfiltering brings them back");
+        }
+
+        [Test]
+        public void Column_DismissedAdminMessage_ComesBackAsHistory()
+        {
+            OocColumnModel column = new();
+            List<OocColumnModel.Shown> shown = new();
+            OocChatMessage toYou = new() { Id = 7, Channel = OocChannel.Admin, Sender = "henk", Text = "stop that", UnixSeconds = 1000, Persistent = true };
+            OocChatMessage ooc = Line(8);
+            column.Receive(toYou, 0f, 1000);
+            column.Receive(ooc, 0f, 1000);
+            OocChatMessage[] log = { toYou, ooc };
+
+            column.Collect(1f, true, log, shown);
+            CollectionAssert.AreEqual(new long[] { 7, 8 }, shown.Select(line => line.Message.Id).ToArray(), "pinned once, not again from the log");
+
+            Assert.IsTrue(shown[0].Pinned);
+
+            column.Dismiss(7);
+            column.Collect(1f, false, log, shown);
+            CollectionAssert.AreEqual(new long[] { 8 }, shown.Select(line => line.Message.Id).ToArray(), "gone from the live column");
+            column.Collect(1f, true, log, shown);
+            CollectionAssert.AreEqual(new long[] { 7, 8 }, shown.Select(line => line.Message.Id).ToArray(), "but in the expanded history");
+            Assert.IsFalse(shown[0].Pinned, "as an ordinary line, not pinned again");
+            Assert.IsFalse(column.Receive(toYou, 2f, 1000), "nor does the same message arriving again");
+        }
+
+        [Test]
+        public void AdminHelp_PmReadsAsPm_AndAhelpAsAhelp()
+        {
+            OocChatMessage pm = new() { Channel = OocChannel.Help, Sender = "henk", Recipient = "bob", Text = "hi" };
+            OocChatMessage ahelp = new() { Channel = OocChannel.Help, Sender = "bob", Text = "stuck in a wall" };
+            Assert.AreEqual("PM", OocChatFormat.Tag(pm));
+            Assert.AreEqual("henk → bob", OocChatFormat.SenderName(pm));
+            Assert.AreEqual("AHELP", OocChatFormat.Tag(ahelp));
+            Assert.AreEqual("bob", OocChatFormat.SenderName(ahelp));
+            Assert.AreEqual(OocRefusal.None, OocChatRules.CanPost(OocChannel.Help, ServerRoleTypes.None, oocMuted: true, isDead: true),
+                "admin help is never muted, and ghosts can use it");
+        }
+
+        [Test]
+        public void ComposeTargets_Pm_RoutesToOnePlayer()
+        {
+            ComposeTargets targets = new();
+            targets.Rebuild(canSpeak: true, ghost: false, admin: true, null);
+            ComposeRoute route = targets.Route("/pm bob  please stop", null);
+            Assert.AreEqual(OocChannel.Help, route.Ooc);
+            Assert.AreEqual("bob", route.Target);
+            Assert.AreEqual("please stop", route.Body);
+
+            route = targets.Route("/ahelp how do I open this", null);
+            Assert.AreEqual(OocChannel.Help, route.Ooc);
+            Assert.IsNull(route.Target, "/ahelp goes to every admin");
         }
 
         private static OocChatMessage Line(long id) => new() { Id = id, Channel = OocChannel.Ooc, Sender = "x", Text = $"line {id}", UnixSeconds = 1000 };

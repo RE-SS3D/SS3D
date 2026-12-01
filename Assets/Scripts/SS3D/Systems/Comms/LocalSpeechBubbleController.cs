@@ -6,7 +6,6 @@ using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Entities.Humanoid;
-using SS3D.Systems.Session;
 using SS3D.Systems.Inputs;
 using SS3D.UI.Shell;
 using System;
@@ -162,6 +161,29 @@ namespace SS3D.Systems.Comms
             BeginCompose(OocChannel.Ooc);
         }
 
+        /// <summary>
+        /// "Click to reply" on a direct message (comms.md §7): opens compose on admin help to the admins, or, with
+        /// <paramref name="toCkey"/>, an admin's /pm to that player.
+        /// </summary>
+        public void BeginReply(string toCkey)
+        {
+            if (!_isComposing)
+            {
+                BeginCompose(OocChannel.Help);
+            }
+
+            if (!_isComposing || _view?.DraftField == null)
+            {
+                return;
+            }
+
+            _composeTargets.Select(OocChannel.Help);
+            string prefix = string.IsNullOrEmpty(toCkey) ? string.Empty : $"/pm {toCkey} ";
+            _view.DraftField.value = prefix;
+            _view.FocusDraft();
+            _view.DraftField.SelectRange(prefix.Length, prefix.Length);
+        }
+
         private void BeginCompose(OocChannel? startOn)
         {
             if (_localViewer == null)
@@ -200,7 +222,7 @@ namespace SS3D.Systems.Comms
             CommsSubSystem comms = _commsSubSystem != null ? _commsSubSystem : SubSystems.Get<CommsSubSystem>();
             bool canSpeak = _localViewer != null && _localViewer.TryGetComponent(out LocalSpeechEmitter _);
             bool ghost = _localViewer != null && _localViewer.TryGetComponent(out HumanoidGhostController _);
-            _composeTargets.Rebuild(canSpeak, ghost, ClientSessionSubSystem.LocalPlayerIsAdmin(),
+            _composeTargets.Rebuild(canSpeak, ghost, LocalChatRole.IsAdmin(),
                 comms != null ? comms.GetWritableRadioChannels() : null);
         }
 
@@ -212,10 +234,11 @@ namespace SS3D.Systems.Comms
 
         /// <summary>The draft's frame shows where the line will go: the same route the send takes.</summary>
         private void ResolveComposeDraftChrome(out SpeechMode mode, out string channelHeader, out bool isAnnouncement,
-            out OocChannel? ooc)
+            out OocChannel? ooc, out string oocHeader)
         {
             ComposeRoute route = _composeTargets.Route(_view?.DraftField?.value, _radioWord);
             ooc = route.Ooc;
+            oocHeader = string.IsNullOrEmpty(route.Target) ? null : "PM " + route.Target;
             isAnnouncement = route.Radio != null && route.Radio.Kind == CommsChannelKind.Announcement;
             mode = isAnnouncement ? SpeechMode.Announcement
                 : ooc.HasValue || route.Radio != null ? SpeechMode.Speak
@@ -275,7 +298,7 @@ namespace SS3D.Systems.Comms
             {
                 if (comms != null && body.Length > 0)
                 {
-                    comms.SendOoc(route.Ooc.Value, body);
+                    comms.SendOoc(route.Ooc.Value, body, route.Target);
                 }
             }
             else if (body.Length > 0 && _localViewer != null && _localViewer.TryGetComponent(out LocalSpeechEmitter emitter))
@@ -739,7 +762,7 @@ namespace SS3D.Systems.Comms
             if (_isComposing && localDraftScreen.HasValue)
             {
                 ResolveComposeDraftChrome(out SpeechMode draftMode, out string channelHeader, out bool isAnnouncement,
-                    out OocChannel? draftOoc);
+                    out OocChannel? draftOoc, out string draftOocHeader);
                 _view.ShowDraft(
                     localDraftScreen.Value.x,
                     localDraftScreen.Value.y,
@@ -747,7 +770,8 @@ namespace SS3D.Systems.Comms
                     draftMode,
                     channelHeader,
                     isAnnouncement,
-                    draftOoc);
+                    draftOoc,
+                    draftOocHeader);
             }
             else if (!_isComposing)
             {

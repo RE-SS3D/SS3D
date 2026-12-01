@@ -5,8 +5,9 @@ namespace SS3D.Systems.Comms
 {
     /// <summary>
     /// Where the compose box sends a line (comms.md §5, §7). Tab cycles local speech (if the body can speak), then its
-    /// writable radios, then the out-of-character channels this player may use. A slash word beats the Tab selection
-    /// for one message: an out-of-character word (/ooc, /looc, /dead, /admin) first, then a radio word. The draft's
+    /// writable radios, then the out-of-character channels this player may use (AHELP for players, ADMIN for admins).
+    /// A slash word beats the Tab selection for one message: an out-of-character word (/ooc, /looc, /dead, /admin,
+    /// /ahelp, or an admin's /pm ckey) first, then a radio word. The draft's
     /// frame and the send both ask <see cref="Route"/>, so the box always shows where the line will go.
     /// </summary>
     public sealed class ComposeTargets
@@ -53,10 +54,8 @@ namespace SS3D.Systems.Comms
                 _ooc.Add(OocChannel.Looc);
             }
 
-            if (admin)
-            {
-                _ooc.Add(OocChannel.Admin);
-            }
+            // Admins answer admin help with /pm (or by clicking the line), so only players get AHELP in the cycle.
+            _ooc.Add(admin ? OocChannel.Admin : OocChannel.Help);
 
             if (Index >= Count)
             {
@@ -92,6 +91,11 @@ namespace SS3D.Systems.Comms
         {
             if (CommsComposePrefix.TrySplit(draft, out string token, out string rest))
             {
+                if (OocChatFormat.TrySplitPm(token, rest, out string target, out string text))
+                {
+                    return new ComposeRoute(OocChannel.Help, null, text, target);
+                }
+
                 if (OocChatFormat.TryParseComposeWord(token, out OocChannel word))
                 {
                     return new ComposeRoute(word, null, rest);
@@ -117,11 +121,15 @@ namespace SS3D.Systems.Comms
         /// <summary>The text to send: after the slash word if one chose the route, else the whole draft.</summary>
         public readonly string Body;
 
-        public ComposeRoute(OocChannel? ooc, CommsChannel radio, string body)
+        /// <summary>An admin's /pm: the player to answer. Null otherwise.</summary>
+        public readonly string Target;
+
+        public ComposeRoute(OocChannel? ooc, CommsChannel radio, string body, string target = null)
         {
             Ooc = ooc;
             Radio = radio;
             Body = body ?? string.Empty;
+            Target = target;
         }
     }
 }

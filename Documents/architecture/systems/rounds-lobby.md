@@ -22,7 +22,7 @@ Round lifecycle state machine with single-flight `CancellationTokenSource` (prev
 **Deviations from the lobby design** (owner-approved in the [lobby effort](../../archive/architecture/2026-11_lobby-character-window.md)):
 - Characters and their preferences are saved on the player's machine, not as server-side player data ([persistence-save.md](../../design/persistence-save.md) §5); a second machine starts with a random character. Move them when player data exists.
 - The `-nukeops` profile keeps antagonist opt-ins on by default ([lobby.md](../../design/lobby.md) §4) for Playtest 1, so an 8-player draw finds operatives. Remove after the playtest.
-- Players can't send to Admin chat; the Chat tab shows the Admin channel to admins only (§7). Player-to-admin help belongs to [admin-tools.md](../../design/admin-tools.md).
+- Players can't send to Admin chat; the Chat tab shows the Admin channel to admins only (§7). Players get an *Admin help* channel instead, which reaches every online admin; PMs and AHELP lines show there for whoever got them ([admin-tools.md](../../design/admin-tools.md) §3; ticket claiming isn't built).
 - The locked job row exists, but no job has a playtime requirement yet (§2); that needs [player-accounts.md](../../design/player-accounts.md).
 - From the canvas: Duplicate keeps the original's name (brackets break the name rule); switcher rows show Duplicate / Delete on every row, dimmed until hovered, focused or selected, so Tab reaches them; the Join picker's only-Assistant notice says "or you can observe instead" (an observer ghost can't open the picker) and dims the lobby behind it; the Jobs tab shows the full roster with unrun jobs locked, not the five-job playtest board.
 

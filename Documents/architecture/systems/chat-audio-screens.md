@@ -24,10 +24,13 @@ prefixes (`/eng`, `/sec`, `/announce`) also route commit (prefix wins over Tab);
 prefix-only (not in Tab). Radio → `CmdSendRadio`; announce → `CmdSendAnnouncement`. Feed UI on
 `UiShell` HUD: middle-left radio stack + top ALL-STATION banner.
 
-**OOC / LOOC / Admin / dead chat (comms.md §7):** server-attributed, rate-limited broadcasts in the
+**OOC / LOOC / Admin / dead chat / admin help (comms.md §7):** server-attributed, rate-limited broadcasts in the
 `CommsSubSystem.Ooc.cs` partial. OOC goes to everyone, Admin only to Administrators, LOOC to
 spawned players within 10 m of the sender's body (with the sender's character name), and dead chat
-to ghosts, observers and admins. The server keeps a bounded OOC/Admin history, replayed by id on
+to ghosts, observers and admins. Admin help (`OocChannel.Help`, admin-tools.md §3): a player's AHELP goes to every
+online admin and back to them; an admin's answer (`/pm <ckey>` in compose, a click on the AHELP line, or the `pm`
+console command) goes to that player as a PM (`OocChatMessage.Recipient`, pinned and bwoinking on their side) with
+plain copies to the other admins. Never muted, never kept in history; no ticket claiming yet. The server keeps a bounded OOC/Admin history, replayed by id on
 connect; LOOC and dead chat keep none. An admin can mute OOC from Server Settings; the server
 refuses non-admin OOC while it's muted. In a round the lines show in the HUD's right-edge OOC
 column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
@@ -39,7 +42,7 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
   in a single player's radio feed under a custom header, overheard by nobody (Nuke Ops `OperativeBriefing`).
 - `CommsSubSystem.StationCue.cs` — `SendStationCue(soundId)` (server): a sound with no banner for every player with a body, played by `CommsFeedController` on the announcement source (the nuke's final alarm)
 - `CommsSubSystem.Ooc.cs` — `SendOoc` / `RequestOocHistory` / `OocMessageReceived` (client), `PostOocSystem` / `ServerSetOocMuted` (server); `OocChat.cs` — messages, `OocChatRules` (`CanPost`: mute, admin and dead-chat access), `OocChatFormat` (tags, names, compose words), `OocRateLimiter`, `OocChatHistory` (EditMode-tested in `OocChatTests`).
-- `OocColumnController` + `OocColumnView` + `OocColumnModel` — the out-of-character column on `UiLayer.Hud`, right edge, middle (main-hud.md §4), shown only while the local player is spawned. Lines appear, fade after `OocColumnModel.ShowSeconds` and go; holding *Show OOC Chat* (unbound), hovering a showing line, or the *Always show OOC chat* setting recalls the last 12. History replays (stamped over 30 s ago) go to the log, never flash up. A `Persistent` line stays on top with a dismiss button and the alert cue, ready for admin PMs; nothing sends one yet. Style: `Assets/Content/Systems/UI/Comms/OocColumn/OocColumn.uss` (channel colours as the lobby Chat tab's).
+- `OocColumnController` + `OocColumnView` + `OocColumnModel` — the out-of-character column on `UiLayer.Hud`, right edge, middle (main-hud.md §4), shown only while the local player is spawned. Lines stack from a small always-present OOC tab toward the middle of the screen (the tab drags anywhere, saved as `PlayerDisplaySettings.OocColumnTabPosition`; double-click puts it back), fade after `OocColumnModel.ShowSeconds` and go. Hovering the tab or a showing line opens the panel (0.3 s grace on leave): the last 12 lines plus filter chips and an *Always show* chip; holding *Show OOC Chat* (unbound) or the *Always show OOC chat* setting also recalls the last 12. An admin's message to you is pinned until dismissed, then shows in recall as ordinary history. PM and AHELP lines offer "Click to reply" (`LocalSpeechBubbleController.BeginReply`): a player answers on AHELP, an admin gets `/pm <ckey> ` filled in. History replays (stamped over 30 s ago) go to the log, never flash up. The panel's chips and Settings → Display → Interface filter OOC, LOOC, dead and admin chat out of the column (`PlayerDisplaySettings.OocColumnHidden`, an `OocColumnFilter` flag per `OocChannel`); server notices and persistent lines always show, and the lobby Chat tab is unfiltered. A `Persistent` line stays on top with a dismiss button and the bwoink (`PersonalAudioSubSystem.PlayAdminMessageCue`, SS14 `adminhelp.ogg`), sent by the admin `pm <target> <message>` console command (`CommsSubSystem.SendAdminMessageTo`, logged as `[ADMIN PM]`); admins may write first. Replies wait for the Admin help channel. Style: `Assets/Content/Systems/UI/Comms/OocColumn/OocColumn.uss` (channel colours as the lobby Chat tab's).
 - `LocalSpeechEmitter` — `CmdSpeak` / `CmdSendRadio` / `CmdSendAnnouncement` on the speaking Entity; `CanSpeak` reads health. All three server handlers refuse critical, unconscious, arrested or dead speakers; OOC remains separate.
 - `CommsComposePrefix` — pure `/token` parse/strip (EditMode-tested).
 - `LocalSpeechBubbleController` + `LocalSpeechBubbleView` — head chips + compose on
@@ -60,7 +63,7 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 ## Extension points
 
 - Mode-pip fading hints (comms.md §5); whisper presence-while-typing for other viewers.
-- Admin help and admin PMs (admin-tools.md §3): send an `OocChatMessage` with `Persistent = true` to one connection and the column keeps it until dismissed. Per-channel filters for the column (comms.md §7). Ban moderation; persistent history.
+- Admin help and admin PMs (admin-tools.md §3): send an `OocChatMessage` with `Persistent = true` to one connection and the column keeps it until dismissed. Ban moderation; persistent history.
 - PDA log / history ([comms.md](../../design/comms.md) §9).
 - A station device speaking on a department radio channel: server `CommsSubSystem.SendDeviceRadio(channelId, sender, text)` (the cargo console announces pending orders on `Supply`, [cargo](cargo.md)).
 - Channel radial; headset/ID gating (MVP2 S4) — replaces interim Tab + slash prefixes.

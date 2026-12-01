@@ -2,6 +2,9 @@
  * Out-of-character column (comms.md §7, main-hud.md §4): right edge, middle. Never in-character, so it must not look
  * like the radio cards, speech chips or action lines: lines hug the right edge with the channel's colour on their
  * outer (right) side, where every in-world surface puts its accent on the left or none at all.
+ * Lines stack from a small OOC tab toward the middle of the screen: new lines and recalled history grow the same
+ * way, so nothing under the pointer jumps when the panel opens. The tab can be dragged anywhere (OocColumnView.Place
+ * positions the panel); on the left half the column mirrors (--left), on the upper half it grows downward (--top).
  * Channel colours are the lobby Chat tab's (Lobby.uss --chan): OOC white, LOOC info, ADMIN warn, DEAD dead. The HUD
  * shell loads ss3d-tokens, not ui-tokens, so they're repeated here.
  */
@@ -11,18 +14,138 @@
 
 .ooc-column {
     position: absolute;
-    right: 16px;
+    left: 0;
     top: 0;
+    right: 0;
     bottom: 0;
-    width: 380px;
-    justify-content: center;
+}
+
+.ooc-column__panel {
+    position: absolute;
+    right: 0;
+    bottom: 40%;
+    flex-direction: row;
     align-items: flex-end;
+}
+
+.ooc-column__body {
+    flex-direction: column;
+    align-items: flex-end;
+    max-width: 392px;
+    max-height: 100%;
+    margin-right: 6px;
+    padding: 0;
+    border-radius: 4px;
+}
+
+/* Open: a faint frame says "this is the history", and the filters show under it. */
+.ooc-column__panel--open .ooc-column__body {
+    padding: 6px;
+    background-color: rgba(10, 11, 13, 0.35);
 }
 
 .ooc-column__lines {
     flex-direction: column;
     align-items: flex-end;
-    max-height: 60%;
+    flex-shrink: 1;
+    overflow: hidden;
+    justify-content: flex-end;
+}
+
+/* Left half: mirrored, the channel's edge on the outer (left) side. */
+.ooc-column--left .ooc-column__body,
+.ooc-column--left .ooc-column__lines {
+    align-items: flex-start;
+}
+
+.ooc-column--left .ooc-column__body {
+    margin-right: 0;
+    margin-left: 6px;
+}
+
+.ooc-column--left .ooc-column__options {
+    justify-content: flex-start;
+}
+
+.ooc-column--left .ooc-line {
+    border-right-width: 0;
+    border-left-width: 2px;
+    border-left-color: var(--chan);
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-top-right-radius: 3px;
+    border-bottom-right-radius: 3px;
+}
+
+.ooc-column--left .ooc-column__tab {
+    border-width: 1px 1px 1px 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-top-right-radius: 3px;
+    border-bottom-right-radius: 3px;
+}
+
+/* Away from the screen's edge the tab is framed and rounded on every side. */
+.ooc-column--floating .ooc-column__tab {
+    border-width: 1px;
+    border-radius: 3px;
+}
+
+/* Upper half: newest next to the tab, growing downward; the far end clips first. */
+.ooc-column--top .ooc-column__body,
+.ooc-column--top .ooc-column__lines {
+    flex-direction: column-reverse;
+}
+
+.ooc-column--top .ooc-column__options {
+    margin-top: 0;
+    margin-bottom: 6px;
+}
+
+.ooc-column__empty {
+    margin: 4px 2px 0 0;
+    padding: 0;
+    font-size: 13px;
+    -unity-font-style: italic;
+    color: rgb(154, 150, 144);
+}
+
+/* The one piece always on screen: small, faint, on the very edge. */
+.ooc-column__tab {
+    width: 18px;
+    height: 46px;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(10, 11, 13, 0.5);
+    border-width: 1px 0 1px 1px;
+    border-color: rgba(61, 65, 73, 0.8);
+    border-top-left-radius: 3px;
+    border-bottom-left-radius: 3px;
+}
+
+.ooc-column__tab-label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/SpessmanFontSDF.asset");
+    font-size: 9px;
+    -unity-text-align: middle-center;
+    color: rgb(154, 150, 144);
+}
+
+.ooc-column__panel--open .ooc-column__tab {
+    background-color: rgba(35, 38, 43, 0.92);
+    border-color: rgb(253, 253, 251);
+}
+
+.ooc-column__panel--open .ooc-column__tab-label {
+    color: rgb(253, 253, 251);
+}
+
+.ooc-column__options {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-top: 6px;
 }
 
 .ooc-line {
@@ -31,6 +154,7 @@
     /* Tag and name stay put; only the message wraps, beside them. */
     flex-wrap: nowrap;
     align-items: flex-start;
+    flex-shrink: 0;
     max-width: 380px;
     margin-top: 4px;
     padding: 4px 10px 5px 10px;
@@ -45,6 +169,8 @@
 .ooc-line--looc { --chan: rgb(86, 178, 255); }
 .ooc-line--admin { --chan: rgb(255, 188, 64); }
 .ooc-line--dead { --chan: rgb(170, 156, 214); }
+/* Admin help: AHELP and PM, in the admin colour. */
+.ooc-line--ahelp { --chan: rgb(255, 188, 64); }
 /* Server and system notices sit in neutral grey (comms.md §7). */
 .ooc-line--system { --chan: rgb(154, 150, 144); }
 
@@ -56,6 +182,37 @@
     font-size: 13px;
     letter-spacing: 1px;
     color: var(--chan);
+}
+
+.ooc-line__content {
+    flex-direction: column;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.ooc-line__first {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.ooc-line__reply {
+    margin: 2px 0 0 0;
+    padding: 0;
+    font-size: 12px;
+    -unity-font-style: italic;
+    color: var(--chan);
+}
+
+.ooc-line--replyable:hover {
+    background-color: rgba(35, 38, 43, 0.95);
+}
+
+/* Dismissed, an admin's message to you keeps a thin frame in the history. */
+.ooc-line--direct {
+    border-width: 1px;
+    border-right-width: 2px;
+    border-color: rgba(255, 188, 64, 0.5);
+    border-right-color: var(--chan);
 }
 
 .ooc-line__name {
@@ -105,4 +262,36 @@
 
 .ooc-line__dismiss:hover {
     background-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Filter chips: on (shown) in the channel's colour, off dimmed with a grey border. */
+.ooc-chip {
+    --chan: rgb(253, 253, 251);
+    margin: 2px 0 0 4px;
+    padding: 1px 7px;
+    min-width: 0;
+    height: 20px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/SpessmanFontSDF.asset");
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--chan);
+    background-color: rgba(10, 11, 13, 0.8);
+    border-width: 1px;
+    border-color: var(--chan);
+    border-radius: 2px;
+}
+
+.ooc-chip:hover {
+    background-color: rgba(35, 38, 43, 0.95);
+}
+
+.ooc-chip--ooc { --chan: rgb(253, 253, 251); }
+.ooc-chip--looc { --chan: rgb(86, 178, 255); }
+.ooc-chip--admin { --chan: rgb(255, 188, 64); }
+.ooc-chip--dead { --chan: rgb(170, 156, 214); }
+.ooc-chip--setting { --chan: rgb(232, 230, 227); }
+
+.ooc-chip--off {
+    opacity: 0.4;
+    border-color: rgb(61, 65, 73);
 }

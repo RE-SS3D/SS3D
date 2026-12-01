@@ -26,16 +26,8 @@ namespace SS3D.Tests
             comms.SendOoc(OocChannel.Admin, "keep an eye on the cargo bay");
             comms.SendOoc(OocChannel.Dead, "they're about to blow the vault");
             comms.PostOocSystem(OocChannel.Ooc, "The round ends in 5 minutes.");
-            // Nothing sends an admin's message to one player yet (admin-tools.md §3); deliver one as the client would get it.
-            typeof(CommsSubSystem).GetMethod("OnClientReceiveOoc", BindingFlags.Instance | BindingFlags.NonPublic)
-                .Invoke(comms, new object[]
-                {
-                    new OocChatMessage
-                    {
-                        Id = 100000, Channel = OocChannel.Admin, Sender = "henk", Text = "Please stop bolting the bridge doors.",
-                        UnixSeconds = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds(), Persistent = true,
-                    },
-                });
+            // An admin's message to this player, as the admin `pm` command sends it.
+            Assert.IsTrue(comms.SendAdminMessageTo(Body.Mind.player.Owner, Body.Mind.player.Ckey, "henk", "Please stop bolting the bridge doors."));
 
             VisualElement lines = null;
             yield return WaitFor(() => (lines = ColumnLines()) != null && lines.childCount >= 6, "six lines in the column");
@@ -44,11 +36,12 @@ namespace SS3D.Tests
             string[] texts = lines.Children().Select(row => row.Q<Label>(className: "ooc-line__text").text).ToArray();
             Debug.Log("[OocColumn] lines: " + string.Join(" | ", tags.Zip(texts, (tag, text) => $"{tag} {text}")));
             // The round's own server notices may show too; each of ours shows once.
-            CollectionAssert.IsSubsetOf(new[] { "OOC", "LOOC", "ADMIN", "DEAD", "SERVER" }, tags);
-            Assert.AreEqual(2, tags.Count(tag => tag == "ADMIN"), "admin chat and the admin's message");
+            CollectionAssert.IsSubsetOf(new[] { "OOC", "LOOC", "ADMIN", "DEAD", "SERVER", "PM" }, tags);
+            Assert.AreEqual(1, tags.Count(tag => tag == "PM"), "the admin's message to you reads PM");
             Assert.AreEqual(1, texts.Count(text => text == "The round ends in 5 minutes."), "the server notice shows once");
             Assert.IsTrue(lines[0].ClassListContains("ooc-line--persistent"), "the admin's message sits on top");
             Assert.IsNotNull(lines[0].Q<Button>(className: "ooc-line__dismiss"), "and can be dismissed");
+            Assert.IsNotNull(lines[0].Q<Label>(className: "ooc-line__reply"), "and offers a reply");
             VisualElement looc = lines.Children().First(row => row.ClassListContains("ooc-line--looc"));
             string character = Body.Mind.CharacterName;
             string expected = string.IsNullOrEmpty(character) ? $"{Body.Mind.player.Ckey}:" : $"{character} ({Body.Mind.player.Ckey}):";

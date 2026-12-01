@@ -67,15 +67,18 @@ namespace SS3D.Systems.Comms
             OocLogVersion++;
         }
 
-        /// <summary>Client: sends a chat line; the server validates channel access and rate.</summary>
-        public void SendOoc(OocChannel channel, string text)
+        /// <summary>
+        /// Client: sends a chat line; the server validates channel access and rate. <paramref name="target"/> is the
+        /// player an admin answers on admin help.
+        /// </summary>
+        public void SendOoc(OocChannel channel, string text, string target = null)
         {
             if (!OocChatRules.TryNormalize(text, out string normalized)) return;
             // A bare /bug opens the bug report dialog; /bug <note> still files from the server.
             if (BugReports.BugCommand.TryParse(normalized, out string bugNote) && bugNote.Length == 0
                 && BugReports.BugReportRequests.RequestOpen()) return;
             if (InstanceFinder.ClientManager == null || !InstanceFinder.ClientManager.Started) return;
-            InstanceFinder.ClientManager.Broadcast(new OocChatSendMessage { Channel = channel, Text = normalized });
+            InstanceFinder.ClientManager.Broadcast(new OocChatSendMessage { Channel = channel, Text = normalized, Target = target });
         }
 
         /// <summary>Client: asks for lines newer than the local log (once per connection, after the player record exists).</summary>
@@ -90,6 +93,25 @@ namespace SS3D.Systems.Comms
         {
             if (!IsServer || !OocChatRules.KeepsHistory(channel) || !OocChatRules.TryNormalize(text, out text)) return;
             DispatchOoc(NewOocMessage(channel, "", ServerRoleTypes.None, text, true));
+        }
+
+        /// <summary>
+        /// Server: an admin's message to one player (a PM), who may not have written first (comms.md §7,
+        /// admin-tools.md §3). The player's copy stays in their column until dismissed and bwoinks; the other admins
+        /// get a plain copy, so the thread is in front of all of them. History doesn't keep it.
+        /// </summary>
+        public bool SendAdminMessageTo(NetworkConnection target, string targetCkey, string adminCkey, string text)
+        {
+            if (!IsServer || target == null || !target.IsActive || !OocChatRules.TryNormalize(text, out text)) return false;
+            OocChatMessage message = NewOocMessage(OocChannel.Help, adminCkey, GetRole(adminCkey), text, false);
+            message.Recipient = targetCkey;
+            AppendServerLogLine($"[PM] [{adminCkey} -> {targetCkey}] {text}");
+            HashSet<NetworkConnection> admins = AdminConnections();
+            admins.Remove(target);
+            InstanceFinder.ServerManager.Broadcast(admins, message);
+            message.Persistent = true;
+            InstanceFinder.ServerManager.Broadcast(target, message);
+            return true;
         }
 
         /// <summary>Server: a system line in one player's OOC chat that nobody else sees and history doesn't keep.</summary>
@@ -133,6 +155,12 @@ namespace SS3D.Systems.Comms
             if (BugReports.BugCommand.TryParse(text, out string bugNote))
             {
                 SendOocNotice(conn, request.Channel, BugReports.BugReportRequests.FileChatNote(conn, ckey, bugNote));
+                return;
+            }
+
+            if (request.Channel == OocChannel.Help)
+            {
+                SendHelp(conn, players, ckey, role, text, request.Target);
                 return;
             }
 
@@ -205,6 +233,45 @@ namespace SS3D.Systems.Comms
             InstanceFinder.ServerManager.Broadcast(recipients, message);
         }
 
+        /// <summary>
+        /// Admin help (admin-tools.md §3): a player's line goes to every online admin and back to them; an admin's
+        /// answer goes to the one player named, as a PM. Never muted, never kept in history.
+        /// </summary>
+        private void SendHelp(NetworkConnection conn, PlayerSubSystem players, string ckey, ServerRoleTypes role, string text, string target)
+        {
+            if (role >= ServerRoleTypes.Administrator)
+            {
+                Player player = string.IsNullOrEmpty(target) ? null : players.GetPlayer(target);
+                if (player == null || player.Owner == null || !player.Owner.IsActive)
+                {
+                    SendOocNotice(conn, OocChannel.Help, string.IsNullOrEmpty(target)
+                        ? "Answer a player with /pm <ckey> <message>, or click their AHELP line."
+                        : $"No connected player '{target}'.");
+                    return;
+                }
+
+                SendAdminMessageTo(player.Owner, target, ckey, text);
+                return;
+            }
+
+            HashSet<NetworkConnection> recipients = AdminConnections();
+            bool anyAdmin = recipients.Count > 0;
+            recipients.Add(conn);
+            OocChatMessage message = NewOocMessage(OocChannel.Help, ckey, role, text, false);
+            AppendOocLog(message);
+            InstanceFinder.ServerManager.Broadcast(recipients, message);
+            if (!anyAdmin) SendOocNotice(conn, OocChannel.Help, "No admins are online right now; your message is in the server log.");
+        }
+
+        private HashSet<NetworkConnection> AdminConnections()
+        {
+            HashSet<NetworkConnection> admins = new();
+            if (SubSystems.TryGet(out PlayerSubSystem players))
+                foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
+                    if (GetRole(players.GetCkey(client)) >= ServerRoleTypes.Administrator) admins.Add(client);
+            return admins;
+        }
+
         /// <summary>A ghost, or a player observing the round: who may read and write dead chat.</summary>
         private static bool IsDead(NetworkConnection conn, PlayerSubSystem players)
         {
@@ -218,11 +285,7 @@ namespace SS3D.Systems.Comms
             if (message.Channel == OocChannel.Admin)
             {
                 _serverAdminHistory.Add(message);
-                HashSet<NetworkConnection> admins = new();
-                if (SubSystems.TryGet(out PlayerSubSystem players))
-                    foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
-                        if (GetRole(players.GetCkey(client)) >= ServerRoleTypes.Administrator) admins.Add(client);
-                InstanceFinder.ServerManager.Broadcast(admins, message);
+                InstanceFinder.ServerManager.Broadcast(AdminConnections(), message);
                 return;
             }
 

@@ -30,6 +30,8 @@ namespace SS3D.UI.Lobby
         private readonly ScrollView _log;
         private readonly TextField _input;
         private readonly Button _adminChannel;
+        // Players write to the admins on admin help; admins answer with /pm in the round, or click the line.
+        private readonly Button _helpChannel;
         private readonly VisualElement _composer;
         private readonly Dictionary<OocChannel, Button> _channels = new();
         private OocChannel _channel = OocChannel.Ooc;
@@ -67,6 +69,7 @@ namespace SS3D.UI.Lobby
             AddChannel(channels, OocChannel.Ooc, "OOC");
             AddChannel(channels, OocChannel.Looc, "LOOC");
             _adminChannel = AddChannel(channels, OocChannel.Admin, "Admin");
+            _helpChannel = AddChannel(channels, OocChannel.Help, "Admin help");
             VisualElement line = LobbyUi.Box("lobby-chat__composer-row");
             line.AddToClassList("lobby-chat__composer-row--field");
             composer.Add(line);
@@ -129,13 +132,14 @@ namespace SS3D.UI.Lobby
             _channel = channel;
             foreach ((OocChannel key, Button button) in _channels)
                 button.EnableInClassList("lobby-chat__channel-button--active", key == channel);
-            foreach (OocChannel each in new OocChannel[] { OocChannel.Ooc, OocChannel.Looc, OocChannel.Admin })
-                _composer.EnableInClassList("lobby-chat__composer--" + each.ToString().ToLowerInvariant(), each == channel);
+            foreach (OocChannel each in new OocChannel[] { OocChannel.Ooc, OocChannel.Looc, OocChannel.Admin, OocChannel.Help })
+                _composer.EnableInClassList("lobby-chat__composer--" + OocChatFormat.ClassSuffix(each), each == channel);
             if (_input.textEdition != null)
                 _input.textEdition.placeholder = channel switch
                 {
                     OocChannel.Looc => "Say something to players near your character",
                     OocChannel.Admin => "Message the other admins",
+                    OocChannel.Help => "Ask the admins for help",
                     _ => "Say something out of character",
                 };
         }
@@ -179,7 +183,9 @@ namespace SS3D.UI.Lobby
             {
                 _admin = admin;
                 _adminChannel.style.display = admin ? DisplayStyle.Flex : DisplayStyle.None;
+                _helpChannel.style.display = admin ? DisplayStyle.None : DisplayStyle.Flex;
                 if (!admin && _channel == OocChannel.Admin) SelectChannel(OocChannel.Ooc);
+                if (admin && _channel == OocChannel.Help) SelectChannel(OocChannel.Ooc);
                 _version = -1;
                 rebuild = true;
             }
@@ -266,10 +272,10 @@ namespace SS3D.UI.Lobby
         {
             VisualElement row = LobbyUi.Box("lobby-chat__line");
             // Admin lines are an area in the admin colour (Lobby.uss), so they stand out of the scroll.
-            row.EnableInClassList("lobby-chat__line--admin", message.Channel == OocChannel.Admin);
+            row.EnableInClassList("lobby-chat__line--admin", message.Channel is OocChannel.Admin or OocChannel.Help);
             string time = DateTimeOffset.FromUnixTimeSeconds(message.UnixSeconds).ToLocalTime().ToString("HH:mm");
             row.Add(LobbyUi.Mono(time, "lobby-chat__time"));
-            Label channel = LobbyUi.Text(OocChatFormat.Tag(message.Channel), "lobby-chat__channel");
+            Label channel = LobbyUi.Text(OocChatFormat.Tag(message), "lobby-chat__channel");
             channel.AddToClassList("lobby-chat__channel--" + OocChatFormat.ClassSuffix(message.Channel));
             row.Add(channel);
 

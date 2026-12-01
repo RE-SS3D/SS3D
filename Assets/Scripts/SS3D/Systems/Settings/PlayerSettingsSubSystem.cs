@@ -219,6 +219,24 @@ namespace SS3D.Systems.Settings
             Changed?.Invoke();
         }
 
+        /// <summary>Filters <paramref name="channel"/> out of the OOC column, or back in; OocColumnController reads it each frame.</summary>
+        public void SetOocColumnHidden(OocColumnFilter channel, bool hidden)
+        {
+            Settings.Display.OocColumnHidden = hidden
+                ? Settings.Display.OocColumnHidden | channel
+                : Settings.Display.OocColumnHidden & ~channel;
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Where the OOC column's tab sits (its centre as a fraction of the screen); saved when a drag ends.</summary>
+        public void SetOocColumnTabPosition(UnityEngine.Vector2 position)
+        {
+            Settings.Display.OocColumnTabPosition = new UnityEngine.Vector2(Mathf.Clamp01(position.x), Mathf.Clamp01(position.y));
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
         /// <summary>Display-only overlay toggle; LogIndicatorView applies it to the console.</summary>
         public void SetShowLogIndicator(bool on)
         {

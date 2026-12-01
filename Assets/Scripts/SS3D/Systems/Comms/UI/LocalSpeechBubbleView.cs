@@ -196,7 +196,8 @@ namespace SS3D.Systems.Comms.UI
             SpeechMode mode,
             string channelHeader = null,
             bool isAnnouncement = false,
-            OocChannel? ooc = null)
+            OocChannel? ooc = null,
+            string oocHeader = null)
         {
             if (_draftChip == null)
             {
@@ -214,7 +215,7 @@ namespace SS3D.Systems.Comms.UI
             if (ooc.HasValue)
             {
                 isAnnouncement = false;
-                channelHeader = OocChatFormat.Tag(ooc.Value);
+                channelHeader = oocHeader ?? OocChatFormat.Tag(ooc.Value);
             }
 
             bool isChannelled = isAnnouncement || !string.IsNullOrEmpty(channelHeader);
@@ -245,7 +246,7 @@ namespace SS3D.Systems.Comms.UI
         /// </summary>
         private void ApplyDraftOocChrome(OocChannel? ooc)
         {
-            foreach (OocChannel each in new[] { OocChannel.Ooc, OocChannel.Looc, OocChannel.Admin, OocChannel.Dead })
+            foreach (OocChannel each in new[] { OocChannel.Ooc, OocChannel.Looc, OocChannel.Admin, OocChannel.Dead, OocChannel.Help })
                 _draftChip.EnableInClassList("comms-draft--ooc-" + OocChatFormat.ClassSuffix(each), ooc == each);
             _draftChip.EnableInClassList("comms-draft--ooc", ooc.HasValue);
             _draftChip.EnableInClassList("comms-draft--channelled", ooc.HasValue || _draftChip.ClassListContains("comms-draft--channelled"));
@@ -273,7 +274,7 @@ namespace SS3D.Systems.Comms.UI
         private static Color DraftOocColour(OocChannel channel) => channel switch
         {
             OocChannel.Looc => new Color(86f / 255f, 178f / 255f, 1f),
-            OocChannel.Admin => new Color(1f, 188f / 255f, 64f / 255f),
+            OocChannel.Admin or OocChannel.Help => new Color(1f, 188f / 255f, 64f / 255f),
             OocChannel.Dead => new Color(170f / 255f, 156f / 255f, 214f / 255f),
             _ => new Color(253f / 255f, 253f / 255f, 251f / 255f),
         };

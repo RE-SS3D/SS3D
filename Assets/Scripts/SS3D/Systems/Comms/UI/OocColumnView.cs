@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Systems.Settings;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -7,22 +8,65 @@ namespace SS3D.Systems.Comms.UI
 {
     /// <summary>
     /// The out-of-character column on the HUD layer (comms.md §7): draws what <see cref="OocColumnModel"/> collects.
-    /// Click-through except where lines are showing, so hovering them recalls the history and a persistent line's
-    /// dismiss button works; the rest of the right edge stays the world's.
+    /// Lines stack from a small OOC tab, the one piece always on screen, toward the middle of the screen, so new and
+    /// recalled lines grow the same way and nothing under the pointer jumps. Hovering the tab or a showing line opens
+    /// the panel (recent history plus the channel filters). The tab can be dragged anywhere and double-clicked back
+    /// home. The rest of the screen stays the world's.
     /// </summary>
     public sealed class OocColumnView
     {
+        private const float TabWidth = 18f;
+        private const float TabHeight = 46f;
+        private const float DragThreshold = 4f;
+        private const float EdgeGap = 8f;
+
+        private static readonly (OocColumnFilter Channel, string Tag, string Suffix)[] FilterChips =
+        {
+            (OocColumnFilter.Ooc, "OOC", "ooc"),
+            (OocColumnFilter.Looc, "LOOC", "looc"),
+            (OocColumnFilter.Dead, "DEAD", "dead"),
+            (OocColumnFilter.Admin, "ADMIN", "admin"),
+        };
+
         private readonly StyleSheet _styleSheet;
         private readonly Dictionary<long, VisualElement> _rows = new();
         private readonly List<long> _order = new();
+        private readonly Dictionary<OocColumnFilter, Button> _chips = new();
         private VisualElement _root;
+        private VisualElement _panel;
+        private VisualElement _body;
         private VisualElement _lines;
+        private VisualElement _options;
+        private VisualElement _tab;
+        private Label _empty;
+        private Button _alwaysShowChip;
+        private bool _open;
+        private bool _hovered;
+        private Vector2 _tabPosition = PlayerDisplaySettings.DefaultOocColumnTabPosition;
+        private bool _dragging;
+        private bool _dragMoved;
+        private Vector2 _dragStart;
 
-        /// <summary>The pointer is over a showing line: the controller recalls the history while it is.</summary>
-        public bool Hovered { get; private set; }
+        /// <summary>The pointer is over the tab, a line or the open panel, or is dragging the tab.</summary>
+        public bool Hovered => _hovered || _dragging;
 
-        /// <summary>The player dismissed a persistent line.</summary>
+        /// <summary>Whether a line offers "Click to reply"; set by the controller, which knows who the player is.</summary>
+        public Func<OocChatMessage, bool> CanReply { get; set; }
+
+        /// <summary>The player dismissed a pinned line.</summary>
         public event Action<long> DismissRequested;
+
+        /// <summary>The player clicked a line that offers a reply.</summary>
+        public event Action<OocChatMessage> ReplyRequested;
+
+        /// <summary>A channel chip was clicked: show that channel in the column, or hide it.</summary>
+        public event Action<OocColumnFilter> FilterToggled;
+
+        /// <summary>The "Always show" chip was clicked.</summary>
+        public event Action AlwaysShowToggled;
+
+        /// <summary>The tab was dropped somewhere new (or double-clicked home): its centre as a fraction of the screen.</summary>
+        public event Action<Vector2> TabMoved;
 
         public OocColumnView(StyleSheet styleSheet) => _styleSheet = styleSheet;
 
@@ -31,39 +75,97 @@ namespace SS3D.Systems.Comms.UI
             _root = new VisualElement { name = "ooc-column", pickingMode = PickingMode.Ignore };
             _root.AddToClassList("ooc-column");
             if (_styleSheet != null) _root.styleSheets.Add(_styleSheet);
+            _root.RegisterCallback<GeometryChangedEvent>(_ => Place());
 
-            _lines = new VisualElement { name = "ooc-column-lines", pickingMode = PickingMode.Position };
+            // The panel only covers what's drawn (the tab, plus lines when there are any), so it blocks no more of
+            // the world than that.
+            _panel = new VisualElement { name = "ooc-column-panel", pickingMode = PickingMode.Position };
+            _panel.AddToClassList("ooc-column__panel");
+            _panel.RegisterCallback<PointerEnterEvent>(_ => _hovered = true);
+            _panel.RegisterCallback<PointerLeaveEvent>(_ => _hovered = false);
+
+            _body = new VisualElement { pickingMode = PickingMode.Ignore };
+            _body.AddToClassList("ooc-column__body");
+
+            _lines = new VisualElement { name = "ooc-column-lines", pickingMode = PickingMode.Ignore };
             _lines.AddToClassList("ooc-column__lines");
-            _lines.RegisterCallback<PointerEnterEvent>(_ => Hovered = true);
-            _lines.RegisterCallback<PointerLeaveEvent>(_ => Hovered = false);
-            _root.Add(_lines);
+            _body.Add(_lines);
+
+            _empty = Text("No out-of-character chat yet.", "ooc-column__empty");
+            _body.Add(_empty);
+
+            _body.Add(BuildOptions());
+            _panel.Add(_body);
+            _panel.Add(BuildTab());
+            _root.Add(_panel);
             layerRoot.Add(_root);
+            _open = false;
+            _options.style.display = DisplayStyle.None;
         }
 
         public void Detach()
         {
             _root?.RemoveFromHierarchy();
             _root = null;
+            _panel = null;
+            _body = null;
             _lines = null;
+            _options = null;
+            _tab = null;
+            _empty = null;
+            _alwaysShowChip = null;
             _rows.Clear();
             _order.Clear();
-            Hovered = false;
+            _chips.Clear();
+            _hovered = false;
+            _dragging = false;
         }
 
         public void SetShown(bool shown)
         {
             if (_root == null) return;
             _root.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!shown) Hovered = false;
+            if (!shown) _hovered = false;
         }
 
-        /// <summary>Draws <paramref name="shown"/> top to bottom; rows are rebuilt only when the set of lines changes.</summary>
+        /// <summary>Open: the panel shows its history frame and the channel filters.</summary>
+        public void SetOpen(bool open)
+        {
+            if (_panel == null || _open == open) return;
+            _open = open;
+            _panel.EnableInClassList("ooc-column__panel--open", open);
+            _options.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        /// <summary>The saved tab position (its centre, as a fraction of the screen); ignored mid-drag.</summary>
+        public void SetTabPosition(Vector2 position)
+        {
+            if (_dragging || position == _tabPosition) return;
+            _tabPosition = position;
+            Place();
+        }
+
+        /// <summary>Marks each chip on (shown) or off (filtered out); the ADMIN chip only for admins.</summary>
+        public void SetOptions(OocColumnFilter hidden, bool alwaysShow, bool admin)
+        {
+            if (_options == null) return;
+            foreach (KeyValuePair<OocColumnFilter, Button> chip in _chips)
+            {
+                chip.Value.EnableInClassList("ooc-chip--off", (hidden & chip.Key) != 0);
+                if (chip.Key == OocColumnFilter.Admin)
+                    chip.Value.style.display = admin ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            _alwaysShowChip.EnableInClassList("ooc-chip--off", !alwaysShow);
+        }
+
+        /// <summary>Draws <paramref name="shown"/> in order; rows are rebuilt only when the set of lines changes.</summary>
         public void Render(IReadOnlyList<OocColumnModel.Shown> shown)
         {
             if (_lines == null) return;
 
             bool same = shown.Count == _order.Count;
-            for (int i = 0; same && i < shown.Count; i++) same = shown[i].Message.Id == _order[i];
+            for (int i = 0; same && i < shown.Count; i++) same = RowKey(shown[i]) == _order[i];
             if (!same)
             {
                 _lines.Clear();
@@ -71,36 +173,182 @@ namespace SS3D.Systems.Comms.UI
                 Dictionary<long, VisualElement> kept = new();
                 foreach (OocColumnModel.Shown line in shown)
                 {
-                    if (!_rows.TryGetValue(line.Message.Id, out VisualElement row)) row = BuildRow(line.Message);
-                    kept[line.Message.Id] = row;
+                    long key = RowKey(line);
+                    if (!_rows.TryGetValue(key, out VisualElement row)) row = BuildRow(line.Message, line.Pinned);
+                    kept[key] = row;
                     _lines.Add(row);
-                    _order.Add(line.Message.Id);
+                    _order.Add(key);
                 }
 
                 _rows.Clear();
                 foreach (KeyValuePair<long, VisualElement> pair in kept) _rows[pair.Key] = pair.Value;
             }
 
-            for (int i = 0; i < shown.Count; i++) _rows[shown[i].Message.Id].style.opacity = shown[i].Opacity;
-
-            // Nothing to hover once the lines are gone: let clicks through the whole column again.
-            _lines.pickingMode = shown.Count > 0 ? PickingMode.Position : PickingMode.Ignore;
-            if (shown.Count == 0) Hovered = false;
+            for (int i = 0; i < shown.Count; i++) _rows[RowKey(shown[i])].style.opacity = shown[i].Opacity;
+            _empty.style.display = _open && shown.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        private VisualElement BuildRow(OocChatMessage message)
+        // A pinned line and the same message as history are drawn differently, so they're different rows.
+        private static long RowKey(OocColumnModel.Shown line) => line.Pinned ? -line.Message.Id : line.Message.Id;
+
+        /// <summary>
+        /// Puts the panel against the tab. The lines open toward the middle of the screen: to the tab's left on the
+        /// right half, to its right on the left half; upward from it on the lower half, downward on the upper half.
+        /// </summary>
+        private void Place()
+        {
+            if (_root == null) return;
+            float width = _root.layout.width;
+            float height = _root.layout.height;
+            if (float.IsNaN(width) || float.IsNaN(height) || width <= 0f || height <= 0f) return;
+
+            float x = Mathf.Clamp(_tabPosition.x * width, TabWidth / 2f, width - (TabWidth / 2f));
+            float y = Mathf.Clamp(_tabPosition.y * height, TabHeight / 2f, height - (TabHeight / 2f));
+            bool rightSide = x >= width / 2f;
+            bool lowerHalf = y >= height / 2f;
+
+            _root.EnableInClassList("ooc-column--left", !rightSide);
+            // Against its side of the screen the tab is a pull-tab, open on the edge; anywhere else it's rounded all round.
+            bool docked = rightSide ? x + (TabWidth / 2f) >= width - 1f : x - (TabWidth / 2f) <= 1f;
+            _root.EnableInClassList("ooc-column--floating", !docked);
+            _root.EnableInClassList("ooc-column--top", !lowerHalf);
+            _panel.style.flexDirection = rightSide ? FlexDirection.Row : FlexDirection.RowReverse;
+            _panel.style.alignItems = lowerHalf ? Align.FlexEnd : Align.FlexStart;
+
+            if (rightSide)
+            {
+                _panel.style.right = width - (x + (TabWidth / 2f));
+                _panel.style.left = StyleKeyword.Auto;
+            }
+            else
+            {
+                _panel.style.left = x - (TabWidth / 2f);
+                _panel.style.right = StyleKeyword.Auto;
+            }
+
+            if (lowerHalf)
+            {
+                _panel.style.bottom = height - (y + (TabHeight / 2f));
+                _panel.style.top = StyleKeyword.Auto;
+                _body.style.maxHeight = Mathf.Max(TabHeight, y + (TabHeight / 2f) - EdgeGap);
+            }
+            else
+            {
+                _panel.style.top = y - (TabHeight / 2f);
+                _panel.style.bottom = StyleKeyword.Auto;
+                _body.style.maxHeight = Mathf.Max(TabHeight, height - (y - (TabHeight / 2f)) - EdgeGap);
+            }
+        }
+
+        private VisualElement BuildTab()
+        {
+            _tab = new VisualElement { name = "ooc-column-tab", tooltip = "Out-of-character chat. Drag to move; double-click to put it back." };
+            _tab.AddToClassList("ooc-column__tab");
+            _tab.Add(Text("O\nO\nC", "ooc-column__tab-label"));
+            _tab.RegisterCallback<PointerDownEvent>(OnTabPointerDown);
+            _tab.RegisterCallback<PointerMoveEvent>(OnTabPointerMove);
+            _tab.RegisterCallback<PointerUpEvent>(OnTabPointerUp);
+            _tab.RegisterCallback<PointerCaptureOutEvent>(_ => _dragging = false);
+            return _tab;
+        }
+
+        private void OnTabPointerDown(PointerDownEvent evt)
+        {
+            if (evt.button != 0) return;
+            if (evt.clickCount >= 2)
+            {
+                _tabPosition = PlayerDisplaySettings.DefaultOocColumnTabPosition;
+                Place();
+                TabMoved?.Invoke(_tabPosition);
+                evt.StopPropagation();
+                return;
+            }
+
+            _dragging = true;
+            _dragMoved = false;
+            _dragStart = evt.position;
+            _tab.CapturePointer(evt.pointerId);
+            evt.StopPropagation();
+        }
+
+        private void OnTabPointerMove(PointerMoveEvent evt)
+        {
+            if (!_dragging || !_tab.HasPointerCapture(evt.pointerId)) return;
+            if (!_dragMoved && Vector2.Distance(evt.position, _dragStart) < DragThreshold) return;
+            _dragMoved = true;
+            Vector2 local = _root.WorldToLocal(evt.position);
+            _tabPosition = new Vector2(
+                Mathf.Clamp01(local.x / Mathf.Max(1f, _root.layout.width)),
+                Mathf.Clamp01(local.y / Mathf.Max(1f, _root.layout.height)));
+            Place();
+            evt.StopPropagation();
+        }
+
+        private void OnTabPointerUp(PointerUpEvent evt)
+        {
+            if (!_dragging) return;
+            _dragging = false;
+            if (_tab.HasPointerCapture(evt.pointerId)) _tab.ReleasePointer(evt.pointerId);
+            if (_dragMoved) TabMoved?.Invoke(_tabPosition);
+            evt.StopPropagation();
+        }
+
+        private VisualElement BuildOptions()
+        {
+            _options = new VisualElement { name = "ooc-column-options" };
+            _options.AddToClassList("ooc-column__options");
+            foreach ((OocColumnFilter channel, string tag, string suffix) in FilterChips)
+            {
+                OocColumnFilter each = channel;
+                Button chip = new(() => FilterToggled?.Invoke(each)) { text = tag, tooltip = $"Show or hide {tag} in this column" };
+                chip.AddToClassList("ooc-chip");
+                chip.AddToClassList("ooc-chip--" + suffix);
+                _chips[channel] = chip;
+                _options.Add(chip);
+            }
+
+            _alwaysShowChip = new Button(() => AlwaysShowToggled?.Invoke())
+            {
+                text = "Always show", tooltip = "Keep recent lines up instead of letting them fade",
+            };
+            _alwaysShowChip.AddToClassList("ooc-chip");
+            _alwaysShowChip.AddToClassList("ooc-chip--setting");
+            _options.Add(_alwaysShowChip);
+            return _options;
+        }
+
+        private VisualElement BuildRow(OocChatMessage message, bool pinned)
         {
             VisualElement row = new() { pickingMode = PickingMode.Ignore };
             row.AddToClassList("ooc-line");
             row.AddToClassList(message.IsSystem ? "ooc-line--system" : "ooc-line--" + OocChatFormat.ClassSuffix(message.Channel));
-            row.EnableInClassList("ooc-line--persistent", message.Persistent);
+            row.EnableInClassList("ooc-line--persistent", pinned);
+            // Dismissed, an admin's message to you stays marked as yours in the history.
+            row.EnableInClassList("ooc-line--direct", !pinned && message.Persistent);
 
-            row.Add(Text(message.IsSystem ? "SERVER" : OocChatFormat.Tag(message.Channel), "ooc-line__tag"));
+            row.Add(Text(message.IsSystem ? "SERVER" : OocChatFormat.Tag(message), "ooc-line__tag"));
+            VisualElement content = new() { pickingMode = PickingMode.Ignore };
+            content.AddToClassList("ooc-line__content");
+            VisualElement first = new() { pickingMode = PickingMode.Ignore };
+            first.AddToClassList("ooc-line__first");
             string name = OocChatFormat.SenderName(message);
-            if (name.Length > 0) row.Add(Text(name + ":", "ooc-line__name"));
-            row.Add(Text(message.Text, "ooc-line__text"));
+            if (name.Length > 0) first.Add(Text(name + ":", "ooc-line__name"));
+            first.Add(Text(message.Text, "ooc-line__text"));
+            content.Add(first);
 
-            if (message.Persistent)
+            if (CanReply != null && CanReply(message))
+            {
+                content.Add(Text("Click to reply", "ooc-line__reply"));
+                row.pickingMode = PickingMode.Position;
+                row.AddToClassList("ooc-line--replyable");
+                // Clickable, as a Button uses: it holds the pointer from press to release, so the click lands even
+                // if the panel redraws in between. The dismiss button's own Clickable takes its clicks first.
+                row.AddManipulator(new Clickable(() => ReplyRequested?.Invoke(message)));
+            }
+
+            row.Add(content);
+
+            if (pinned)
             {
                 long id = message.Id;
                 Button dismiss = new(() => DismissRequested?.Invoke(id)) { text = "×", tooltip = "Dismiss" };
@@ -116,7 +364,7 @@ namespace SS3D.Systems.Comms.UI
             // Player-supplied text: never interpret rich-text tags.
             Label label = new(text) { enableRichText = false, pickingMode = PickingMode.Ignore };
             label.AddToClassList(className);
-            if (className != "ooc-line__tag") label.AddToClassList("font-body");
+            if (className is not ("ooc-line__tag" or "ooc-column__tab-label")) label.AddToClassList("font-body");
             return label;
         }
     }
