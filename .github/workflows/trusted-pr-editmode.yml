@@ -1,17 +1,20 @@
-# EditMode for fork PRs whose author can already push to this repository.
+# EditMode for fork PRs whose author can already push to this repository, or whom the maintainers
+# listed in .github/trusted-contributors.
 #
 # A PR from a fork never runs Unity under its own pull_request event: it would get no secrets, and its
 # workflow files come from the fork. editmodetestrunner.yml posts a notice instead and a maintainer
 # dispatches `-f pr=<number>`. This workflow does that dispatch automatically when the PR's author has
-# write access here and the PR comes from the author's own fork. Those authors can already push branches
-# here and dispatch any workflow, so this adds no trust that same-repo PRs don't already have
-# (project-infrastructure § Keeping the runner safe). Everyone else's fork PRs still wait for a maintainer.
+# write access here, or is listed in .github/trusted-contributors, and the PR comes from the author's own
+# fork. Write authors can already push branches here and dispatch any workflow, so they add no new trust;
+# a listed contributor is trusted by a maintainer's merged one-line PR to that file (project-infrastructure
+# § Keeping the runner safe). Everyone else's fork PRs get a pending "EditMode" status saying they wait for
+# a maintainer.
 #
 # workflow_run runs this file from the default branch, never from the PR, and the dispatched run uses
 # develop's editmodetestrunner.yml. This job checks out nothing and treats every value from the PR
 # (branch name, head owner) as data passed through env, never interpolated into the script.
 #
-# The dispatched run reports back as the "EditMode (dispatched)" commit status on the PR head. That status
+# The dispatched run reports back as the required "EditMode" commit status on the PR head. That status
 # also stops a second dispatch for the same commit (a reopen, or a re-run of Run Tests).
 name: EditMode for trusted fork PRs
 on:
@@ -31,6 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: write
+      contents: read
       pull-requests: read
       statuses: write
     steps:
@@ -41,7 +45,7 @@ jobs:
           HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          STATUS_CONTEXT: EditMode (dispatched)
+          STATUS_CONTEXT: EditMode
         run: |
           set -euo pipefail
           # workflow_run lists no pull requests for a fork, so find the open PR at this exact head.
@@ -60,15 +64,25 @@ jobs:
           # .permission is admin, write, read or none; maintain reports as write, triage as read.
           permission=$(gh api "repos/$REPO/collaborators/$author/permission" --jq .permission 2>/dev/null || echo none)
           case "$permission" in
-            admin|write) ;;
+            admin|write) trusted_as="$permission access" ;;
             *)
-              echo "$author has '$permission' access. PR #$pr waits for a maintainer's dispatch."
-              exit 0
+              # The list is read from develop, so a PR can't add its own author. One login per line; # comments.
+              listed=$(gh api -H "Accept: application/vnd.github.raw" \
+                "repos/$REPO/contents/.github/trusted-contributors?ref=develop" 2>/dev/null \
+                | sed 's/#.*//' | tr -d '[:blank:]' | grep -ixF -- "$author" || true)
+              if [ -z "$listed" ]; then
+                echo "$author has '$permission' access and isn't in .github/trusted-contributors. PR #$pr waits for a maintainer's dispatch."
+                gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context="$STATUS_CONTEXT" \
+                  -f description="Waiting for a maintainer to run EditMode (outside contributor)" \
+                  -f target_url="${{ github.server_url }}/$REPO/actions/workflows/editmodetestrunner.yml" > /dev/null
+                exit 0
+              fi
+              trusted_as="trusted-contributors"
               ;;
           esac
 
           already=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses" \
-            --jq '[.[] | select(.context == env.STATUS_CONTEXT)] | length')
+            --jq '[.[] | select(.context == env.STATUS_CONTEXT and (.description | startswith("Waiting") | not))] | length')
           if [ "$already" != "0" ]; then
             echo "EditMode was already dispatched for $HEAD_SHA. Not dispatching again."
             exit 0
@@ -76,6 +90,6 @@ jobs:
 
           gh workflow run editmodetestrunner.yml --repo "$REPO" --ref develop -f pr="$pr"
           gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context="$STATUS_CONTEXT" \
-            -f description="Queued: $author has write access" \
+            -f description="Queued: $author ($trusted_as)" \
             -f target_url="${{ github.server_url }}/$REPO/actions/workflows/editmodetestrunner.yml" > /dev/null
-          echo "Dispatched EditMode for PR #$pr ($author, $permission) at $HEAD_SHA."
+          echo "Dispatched EditMode for PR #$pr ($author, $trusted_as) at $HEAD_SHA."

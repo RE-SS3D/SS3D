@@ -39,6 +39,13 @@ workflow. It runs from the default branch on `workflow_run`, checks out nothing,
 someone else pushed to that fork (its own collaborators) run too, and removing a person's write access here
 is what stops it. The multiplayer smoke set still needs a maintainer's dispatch.
 
+**Trusted contributors.** `.github/trusted-contributors` lists outside contributors who get the same automatic
+dispatch without write access (owner, 2026-12-01: approving every run of a regular contributor was the cost).
+This does add trust: a listed person's PR code runs on the runner with the Unity license, so the list holds
+only people a maintainer knows, added by a reviewed PR. The dispatcher reads it from `develop`, so a PR can't
+list its own author. Everyone else still waits for a maintainer and sees a pending `EditMode` status saying so;
+the repository setting that holds their workflow runs stays on.
+
 ## When hosting changes hands
 
 1. Register a new runner with the same labels and work through the § Ops setup in

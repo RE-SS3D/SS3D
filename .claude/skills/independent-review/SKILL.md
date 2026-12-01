@@ -3,7 +3,7 @@ name: independent-review
 description: "Advisory independent review of a pull request, written as a review comment for its author and human reviewer: rates gameplay and design consistency, architectural integrity, correctness and regression risk, and proportionality, from a blind read of the code and docs before the author's explanation. Use when asked for an independent, advisory or second-opinion review of a PR."
 ---
 
-Produces a **review comment** for the PR: a short, plain-spoken note to its author and human reviewer that rates the PR on four dimensions with a traffic light, says what must change before merge and what needs an owner decision. Behind it sits a local **briefing** with the evidence and the check of the author's claims. It approves nothing and never runs the PR's code; a confirmed blocker holds the merge with a *changes requested* review once the comment is posted (decision 27). Decisions and pilot status: [2026-11_independent-review](../../../Documents/architecture/2026-11_independent-review.md).
+Produces a **review comment** for the PR: a short, plain-spoken note to its author and human reviewer that rates the PR on four dimensions with a traffic light, says what must change before merge and what needs an owner decision. Behind it sits a local **briefing** with the evidence and the check of the author's claims. It approves nothing and never runs the PR's code. Posting sets the required **Independent review** status on the PR head: red while a confirmed blocker stands, green otherwise (decisions 27–29). Decisions and pilot status: [2026-11_independent-review](../../../Documents/architecture/2026-11_independent-review.md).
 
 The leading word is **blind**: pass 1 forms its own view from the code and the docs before anything sees the author's reasoning. The second is **lean**: this runs on every PR, so each step reads only what its dimension needs, and small PRs use no sub-agents at all.
 
@@ -34,7 +34,8 @@ Arguments: a PR number on `RE-SS3D/SS3D` (required); `--out <dir>` (default `rev
      5. the remaining runtime code under `Assets/Scripts/SS3D/`, largest change first.
 
      A file that matches 1–3 joins even past the budget. Write `pr-<n>.unread.md`: the files outside the set, grouped by system or folder, one line per group saying what changed, read from `git diff --stat` and the file names only. Done when every counted file is in the set or in a group.
-5. Write two diff files to `--out`, serialized files left out of both (list their paths instead). On the risk route they hold the review set only:
+5. **Re-run.** When `--out` already holds `pr-<n>.md` for an older head, and that head is an ancestor of the new one, this is a **scoped re-run**: the diff files, the route and pass 1 cover only `git diff <old head>..<new head>`, and the earlier briefing's blockers and noted items become **carried findings**. Pass 2 marks each one **resolved**, **still open** or **answered** (the author replied in the PR's comments with a reason; the reply settles a noted item but not a blocker). New findings come only from the new commits, so a re-run converges instead of finding a fresh six. After a rebase (the old head isn't an ancestor), review the whole PR again.
+6. Write two diff files to `--out`, serialized files left out of both (list their paths instead). On the risk route they hold the review set only:
    - `pr-<n>.diff`: everything else;
    - `pr-<n>.gameplay.diff`: player-facing changes only: runtime code under `Assets/Scripts/SS3D/` outside `Editor/` and `Systems/Testing/`, UXML/USS, and `Builds/Game/Data/`, plus `Documents/design/**`, `Documents/plans/**` and `Documents/milestones/**` (a plan or a catalog row decides gameplay before any code does). Then append the changed serialized **values** of prefabs and assets (`git diff -U0` on `*.prefab` and `*.asset`, keeping only `+`/`-` lines of the form `  <field>: <value>` and dropping `fileID`, `guid`, transform and `m_` engine fields). Content PRs keep their behaviour there (a door's `_autoCloseDelay`, an access fallback), and without it the Gameplay reader sees a thin diff. Empty means dimension 1 is `n/a` and its agent doesn't run.
 
@@ -82,7 +83,7 @@ Then reconcile **decisions**: match the pass-1 decision lists against the PR's *
 
 Merge duplicates, then sort each finding:
 
-- **Likely blocker:** has evidence **and** breaks an `AGENTS.md` hard rule (a silent deviation from a design doc is one), breaks server authority or ownership, or breaks something the current milestone's **Done when** depends on, including a **Done when** line of a gate doc the focus names. A suspected one stays a blocker only with its **Confirm by** step.
+- **Likely blocker:** has evidence **and** breaks an `AGENTS.md` hard rule (a silent deviation from a design doc is one), breaks server authority or ownership, or breaks something the current milestone's **Done when** depends on, including a **Done when** line of a gate doc the focus names. Two more count only when **confirmed**: a **defect** players or saves will hit, traced from a concrete trigger to the failure (a gas leak through a door half, an object dropped from the next save), and a test that claims to cover the change but **can't fail** without it. A suspected one stays a blocker only with its **Confirm by** step.
 - **Noted:** the single most consequential remaining finding per dimension, so at most four. Each ends "not a merge blocker".
 - **Dropped:** the rest: analyzer-enforced style, improvements with no concrete failure, findings that rest only on an unverified map's claim.
 
@@ -111,6 +112,9 @@ PR #<n> · head `<sha>` · against develop `<sha>` · focus: <milestone focus, o
 
 ### What this PR does (read from the code)
 <2–4 lines>
+
+### Since the last review (scoped re-run)
+- **[D<n>] <title>** — <resolved | still open | answered: the reply, one line> · head `<old sha>`
 
 ### Likely blockers
 1. **[D<n>] <title>** — <confirmed | suspected>
@@ -144,6 +148,7 @@ Write `pr-<n>.comment.md` in `--out` from the briefing. It is the main output: s
 
 - **Opening:** two or three sentences: what the PR gets right, then the overall call ("N things should be settled before merge" or "good to merge from what I read"). On the risk route, start with the scope: "This PR is too large to read whole, so I reviewed the riskiest <read> of <counted> lines", and the ratings cover only those.
 - **Table:** one row per dimension with a light and a few words. `Sound` → 🟢 Looks good · `Concerns` → 🟡 Some concerns · `Blocking` → 🔴 Fix before merge · `n/a` → ⚪ Not touched.
+- **Since the last review** (scoped re-run only): one line per carried finding, resolved ones struck through.
 - **Before merge:** the likely blockers, numbered. Each one is a bold one-line claim, then what goes wrong, with one `path:line`, and the smallest fix. A suspected blocker becomes a request: "Could you hand-check …?"
 - **Worth a decision (owner):** **Decisions for you**, one question per bullet, with what the code does now.
 - **Smaller things (not blocking):** one line each, six at most: the noted items first, then the most useful dropped ones.
@@ -184,6 +189,6 @@ Skeleton:
 <sub>…</sub>
 ```
 
-Then write `pr-<n>.gate` in `--out`: the one line `confirmed-blockers: <count>`, counting the likely blockers marked **confirmed**. A suspected blocker stays a request in the comment and doesn't count.
+Then write `pr-<n>.gate` in `--out`, two lines: `head: <full sha of the reviewed head>` and `confirmed-blockers: <count>`, counting the likely blockers marked **confirmed**, carried ones still open included. A suspected blocker stays a request in the comment and doesn't count.
 
-**Posting** happens only when the user says to post: run `Tools/review/post_review.sh <n> <out>` with `GH_TOKEN` set to an installation token of the `ss3d-review` GitHub App and `REVIEW_LOGIN=ss3d-review[bot]`. It refuses a bare `@name` (GitHub notifies that user; put such names in backticks), posts the comment or updates the earlier one (decision 15), then sets the gate from `pr-<n>.gate`: a confirmed blocker submits a *changes requested* review pointing at the comment, and a run without one dismisses the bot's earlier change request. Give the user the comment URL and what the script did to the gate.
+**Posting** happens only when the user says to post: run `Tools/review/post_review.sh <n> <out>` with `GH_TOKEN` set to an installation token of the `ss3d-review` GitHub App and `REVIEW_LOGIN=ss3d-review[bot]`. It refuses a bare `@name` (GitHub notifies that user; put such names in backticks), posts the comment or updates the earlier one (decision 15), then sets the **Independent review** status on the reviewed head from `pr-<n>.gate`. Give the user the comment URL and the status it set; when the PR has moved past the reviewed head, say a re-run is needed before it can merge.

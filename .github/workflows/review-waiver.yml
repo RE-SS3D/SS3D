@@ -1,0 +1,47 @@
+# The "review-waived" label passes the required "Independent review" status on a PR's current head
+# without a review (independent-review decision 29). It exists so a maintainer can merge when no review
+# can run, and it leaves a record: the status and a comment name who waived it, for which commit.
+# The label is removed again, so a later push needs a review or a fresh waiver.
+#
+# pull_request_target so the status can be written on fork PRs. It checks out nothing and runs no PR
+# code. Only someone with write access counts; anyone else's label is removed with a note.
+name: Independent review waiver
+on:
+  pull_request_target:
+    types: [labeled]
+permissions: {}
+jobs:
+  waive:
+    name: Waive the independent review
+    if: github.event.label.name == 'review-waived'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Pass the status for a maintainer, then remove the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SENDER: ${{ github.event.sender.login }}
+        run: |
+          set -euo pipefail
+          # .permission is admin, write, read or none; maintain reports as write.
+          permission=$(gh api "repos/$REPO/collaborators/$SENDER/permission" --jq .permission 2>/dev/null || echo none)
+          gh api -X DELETE "repos/$REPO/issues/$PR/labels/review-waived" > /dev/null || true
+          case "$permission" in
+            admin|write) ;;
+            *)
+              gh api -X POST "repos/$REPO/issues/$PR/comments" \
+                -f body="The \`review-waived\` label needs write access; \`$SENDER\` has \`$permission\`, so the review still stands." > /dev/null
+              exit 0
+              ;;
+          esac
+          gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=success -f context="Independent review" \
+            -f description="Waived by $SENDER, no review" > /dev/null
+          gh api -X POST "repos/$REPO/issues/$PR/comments" \
+            -f body="Independent review **waived** by \`$SENDER\` for \`${HEAD_SHA:0:9}\`. A later push needs a review or a new waiver." > /dev/null
+          echo "Waived by $SENDER at $HEAD_SHA"
