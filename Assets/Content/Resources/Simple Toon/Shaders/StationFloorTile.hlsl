@@ -7,8 +7,9 @@
 // The pattern lives in mesh UV space, like the textures it replaces: UV 0..1 is
 // one grid cell, cut into 2 × 2 tiles (squares). Grout lines run on every tile
 // edge, half a line on each side of a cell border, so neighbouring cells join
-// into full lines. A grout diamond sits on every other crossing (the cell
-// centre), and Checkerboard alternates two tile colours.
+// into full lines. A grout diamond is centred on the middle of each U edge, so
+// a cell draws two halves that join its neighbours' into whole diamonds; floors
+// must share a facing for them to meet. Checkerboard alternates two tile colours.
 //
 // Floor paint: each square can be painted a palette colour in the map editor.
 // The colours come from one global texture with a texel per square, looked up
@@ -73,11 +74,12 @@ float FloorTile_Lines(float2 p)
     return lerp(lines.x, 1.0, lines.y);
 }
 
-// Coverage (0..1) of grout diamonds on every other crossing (odd, odd squares).
+// Coverage (0..1) of grout diamonds on every other crossing (even, odd squares):
+// the middle of a cell's two U edges, half a diamond in each cell.
 float FloorTile_Diamonds(float2 p)
 {
     // Distance to the nearest diamond centre, per axis, in squares (0..1).
-    float2 q = 2.0 * abs(frac(p * 0.5) - 0.5);
+    float2 q = 2.0 * abs(frac((p + float2(1.0, 0.0)) * 0.5) - 0.5);
     float distanceL1 = q.x + q.y;
     float radius = _DiamondSize * 0.5;
 

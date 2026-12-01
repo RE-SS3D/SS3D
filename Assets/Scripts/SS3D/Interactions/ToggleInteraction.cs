@@ -59,8 +59,9 @@ namespace SS3D.Interactions
 
         /// <summary>
         /// World device toggles (generators, switches) sit above inventory fallbacks but below machine UI panels.
+        /// A toggle on a carried item lowers it so picking the item up wins.
         /// </summary>
-        public int Priority => 40;
+        public int Priority { get; set; } = 40;
 
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {
