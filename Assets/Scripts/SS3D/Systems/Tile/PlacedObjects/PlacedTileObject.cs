@@ -687,7 +687,7 @@ namespace SS3D.Systems.Tile
         public bool IsInFront(PlacedTileObject other)
         {
             Vector2Int diff = TileHelper.CoordinateDifferenceInFrontFacingDirection(other.Direction);
-            return WorldOrigin == other.WorldOrigin + diff;
+            return TileFootprint.IsBeside(this, other, diff);
         }
 
         /// <summary>
@@ -696,7 +696,7 @@ namespace SS3D.Systems.Tile
         public bool IsBehind(PlacedTileObject other)
         {
             Vector2Int diff = TileHelper.CoordinateDifferenceInFrontFacingDirection(other.Direction);
-            return WorldOrigin == other.WorldOrigin - diff;
+            return TileFootprint.IsBeside(this, other, -diff);
         }
 
         /// <summary>
@@ -706,7 +706,7 @@ namespace SS3D.Systems.Tile
         {
             Direction dirOnRight = TileHelper.GetNextCardinalDir(other.Direction);
             Vector2Int diff = TileHelper.CoordinateDifferenceInFrontFacingDirection(dirOnRight);
-            return WorldOrigin == other.WorldOrigin + diff;
+            return TileFootprint.IsBeside(this, other, diff);
         }
 
         /// <summary>
@@ -716,7 +716,7 @@ namespace SS3D.Systems.Tile
         {
             Direction dirOnLeft = TileHelper.GetNextCardinalDir(other.Direction);
             Vector2Int diff = TileHelper.CoordinateDifferenceInFrontFacingDirection(dirOnLeft);
-            return WorldOrigin == other.WorldOrigin - diff;
+            return TileFootprint.IsBeside(this, other, -diff);
         }
 
         /// <summary>

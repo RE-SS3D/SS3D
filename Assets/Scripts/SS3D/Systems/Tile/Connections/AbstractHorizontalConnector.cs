@@ -240,6 +240,9 @@ namespace SS3D.Systems.Tile.Connections
             if (tileSystem?.CurrentMap == null)
                 return new List<PlacedTileObject>();
 
+            if (_placedObject.tileObjectSO != null && _placedObject.tileObjectSO.IsMultiTile)
+                return TileFootprint.NeighbourObjects(tileSystem.CurrentMap, _placedObject);
+
             var neighbours = tileSystem.CurrentMap
                 .GetNeighbourPlacedObjects(_placedObject.Layer, _placedObject.gameObject.transform.position)
                 .ToList();

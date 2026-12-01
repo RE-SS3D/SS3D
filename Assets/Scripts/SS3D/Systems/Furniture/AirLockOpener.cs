@@ -804,7 +804,12 @@ namespace SS3D.Systems.Furniture
 
         private void NotifyTileStateChanged()
         {
-            SubSystems.GetOrNull<TileSubSystem>()?.NotifyTileStateChanged(transform.position);
+            TileSubSystem tiles = SubSystems.GetOrNull<TileSubSystem>();
+            // A wide door opens and closes every tile it covers.
+            if (tiles != null && TryGetComponent(out PlacedTileObject placed) && placed.tileObjectSO is { IsMultiTile: true })
+                TileFootprint.NotifyStateChanged(tiles.CurrentMap, placed);
+            else
+                tiles?.NotifyTileStateChanged(transform.position);
         }
 
         private void HandlePowerStatusUpdated(object sender, PowerStatus newStatus)
