@@ -155,7 +155,7 @@ flowchart TB
 
 - Aim IK at close range and when aiming at the floor
 - Blood, knockdown and stagger clarity
-- Drag animations: M15 ships the mechanics only, so the dragger has no pulling pose and a dragged standing body slides with no walk (plan Decision 87); pulling heavy furniture with its own gait. Clips and today's drag gaps are listed in [humanoid-animation-pass](../architecture/2026-11_humanoid-animation-pass.md#notes-for-the-drag-pass)
+- Drag animations: the procedural body gives the dragger a grip on the dragged body, which reaches back or is lifted by a limb ([dragging](../architecture/systems/dragging.md)); pulling heavy furniture with its own gait is still open. Clips and earlier drag gaps are listed in [humanoid-animation-pass](../architecture/2026-11_humanoid-animation-pass.md#notes-for-the-drag-pass)
 - Air alarms that alarm, fire response (extinguishers)
 - Frag grenades; energy weapons and ranged stuns ([combat.md](../design/combat.md) §11)
 - Wall damage readable at range on authored prefabs
