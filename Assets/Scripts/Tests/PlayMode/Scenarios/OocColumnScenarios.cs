@@ -32,7 +32,7 @@ namespace SS3D.Tests
             VisualElement lines = null;
             yield return WaitFor(() => (lines = ColumnLines()) != null && lines.childCount >= 6, "six lines in the column");
 
-            string[] tags = lines.Children().Select(row => row.Q<Label>(className: "ooc-line__tag").text).ToArray();
+            string[] tags = lines.Children().Select(row => row.Q<Label>(className: "ooc-line__tag-label").text).ToArray();
             string[] texts = lines.Children().Select(row => row.Q<Label>(className: "ooc-line__text").text).ToArray();
             Debug.Log("[OocColumn] lines: " + string.Join(" | ", tags.Zip(texts, (tag, text) => $"{tag} {text}")));
             // The round's own server notices may show too; each of ours shows once.
@@ -41,10 +41,11 @@ namespace SS3D.Tests
             Assert.AreEqual(1, texts.Count(text => text == "The round ends in 5 minutes."), "the server notice shows once");
             Assert.IsTrue(lines[0].ClassListContains("ooc-line--persistent"), "the admin's message sits on top");
             Assert.IsNotNull(lines[0].Q<Button>(className: "ooc-line__dismiss"), "and can be dismissed");
-            Assert.IsNotNull(lines[0].Q<Label>(className: "ooc-line__reply"), "and offers a reply");
+            Assert.IsNotNull(lines[0].Q(className: "ooc-line__reply"), "and offers a reply");
+            Assert.IsNotNull(lines[0].Q(className: "ooc-icon--send"), "with the PM's icon");
             VisualElement looc = lines.Children().First(row => row.ClassListContains("ooc-line--looc"));
             string character = Body.Mind.CharacterName;
-            string expected = string.IsNullOrEmpty(character) ? $"{Body.Mind.player.Ckey}:" : $"{character} ({Body.Mind.player.Ckey}):";
+            string expected = string.IsNullOrEmpty(character) ? Body.Mind.player.Ckey : $"{character} ({Body.Mind.player.Ckey})";
             Assert.AreEqual(expected, looc.Q<Label>(className: "ooc-line__name").text, "LOOC names the character and the account");
 
             // The compose box on OOC, for the same picture.

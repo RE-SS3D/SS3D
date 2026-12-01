@@ -426,20 +426,20 @@
 }
 
 /* Out of character (comms.md §7): the chip is framed all round in the channel's colour (set in code,
-   LocalSpeechBubbleView.ApplyDraftOocChrome) on a near-black plate, square-cornered like the OOC column, so
-   "you are typing in OOC" can't be mistaken for speech or radio before sending. */
+   LocalSpeechBubbleView.ApplyDraftOocChrome) on the HUD's container plate (the bible's ooc-column card: 2 px, 8 px
+   corners, --ui-hud-panel), so "you are typing in OOC" can't be mistaken for speech or radio before sending. */
 .comms-draft--ooc {
     align-items: flex-start;
-    background-color: rgba(10, 11, 13, 0.9);
-    border-width: 1px;
-    border-left-width: 1px;
-    border-right-width: 3px;
-    border-top-left-radius: 3px;
-    border-bottom-left-radius: 3px;
-    border-top-right-radius: 3px;
-    border-bottom-right-radius: 3px;
+    background-color: rgba(16, 16, 16, 0.93);
+    border-width: 2px;
+    border-top-left-radius: 8px;
+    border-bottom-left-radius: 8px;
+    border-top-right-radius: 8px;
+    border-bottom-right-radius: 8px;
 }
 
-.comms-draft--ooc .comms-draft__name {
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/SpessmanFontSDF.asset");
+/* The column's tag face (Disket Mono Bold). Chained classes so it beats the .font-terminal the view adds. */
+.comms-draft.comms-draft--ooc .comms-draft__name,
+.comms-draft.comms-draft--ooc .comms-draft__name.font-terminal {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
 }

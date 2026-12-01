@@ -105,8 +105,11 @@
     --ui-ok: rgb(92, 214, 122);
     /* News, not a fault: a newer version, a changed setting, joining (main menu, settings) */
     --ui-info: rgb(86, 178, 255);
-    /* Dead chat (comms.md §7): a muted violet, apart from Science's brighter purple and the three state colours */
-    --ui-dead: rgb(170, 156, 214);
+    /* Gameplay (the bible's gameplay redraw, 2026-11-30). Containers over the world near-solid, chips and slots a
+       little less; the access category's blue is also dead chat's (the ghost's colour). */
+    --ui-hud-panel: rgba(16, 16, 16, 0.93);
+    --ui-hud-well: rgba(18, 18, 17, 0.86);
+    --ui-cat-access: rgb(142, 160, 255);
     /* Soft fills: a state as an area (a ready card, a notice, a working row). UI Toolkit blends in linear space, so a
        few percent here reads as the bible's 10 to 15 % tint over the dark plates. */
     --ui-danger-soft: rgba(242, 88, 74, 0.06);

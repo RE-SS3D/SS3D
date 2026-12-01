@@ -275,8 +275,8 @@ namespace SS3D.Systems.Comms.UI
         {
             OocChannel.Looc => new Color(86f / 255f, 178f / 255f, 1f),
             OocChannel.Admin or OocChannel.Help => new Color(1f, 188f / 255f, 64f / 255f),
-            OocChannel.Dead => new Color(170f / 255f, 156f / 255f, 214f / 255f),
-            _ => new Color(253f / 255f, 253f / 255f, 251f / 255f),
+            OocChannel.Dead => new Color(142f / 255f, 160f / 255f, 1f),
+            _ => new Color(242f / 255f, 242f / 255f, 240f / 255f),
         };
 
         /// <summary>

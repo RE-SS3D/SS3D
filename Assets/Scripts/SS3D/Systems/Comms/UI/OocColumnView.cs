@@ -15,8 +15,8 @@ namespace SS3D.Systems.Comms.UI
     /// </summary>
     public sealed class OocColumnView
     {
-        private const float TabWidth = 18f;
-        private const float TabHeight = 46f;
+        private const float TabWidth = 26f;
+        private const float TabHeight = 50f;
         private const float DragThreshold = 4f;
         private const float EdgeGap = 8f;
 
@@ -26,6 +26,12 @@ namespace SS3D.Systems.Comms.UI
             (OocColumnFilter.Looc, "LOOC", "looc"),
             (OocColumnFilter.Dead, "DEAD", "dead"),
             (OocColumnFilter.Admin, "ADMIN", "admin"),
+        };
+
+        // The bible card's icon per channel (white sprites, tinted by the line's --tone in OocColumn.uss).
+        private static readonly Dictionary<string, string> ChannelIcons = new()
+        {
+            ["ooc"] = "chat", ["looc"] = "users", ["dead"] = "ghost", ["admin"] = "badge",
         };
 
         private readonly StyleSheet _styleSheet;
@@ -244,7 +250,8 @@ namespace SS3D.Systems.Comms.UI
         {
             _tab = new VisualElement { name = "ooc-column-tab", tooltip = "Out-of-character chat. Drag to move; double-click to put it back." };
             _tab.AddToClassList("ooc-column__tab");
-            _tab.Add(Text("O\nO\nC", "ooc-column__tab-label"));
+            _tab.Add(Icon("chat"));
+            _tab.Add(Text("OOC", "ooc-column__tab-label"));
             _tab.RegisterCallback<PointerDownEvent>(OnTabPointerDown);
             _tab.RegisterCallback<PointerMoveEvent>(OnTabPointerMove);
             _tab.RegisterCallback<PointerUpEvent>(OnTabPointerUp);
@@ -300,18 +307,13 @@ namespace SS3D.Systems.Comms.UI
             foreach ((OocColumnFilter channel, string tag, string suffix) in FilterChips)
             {
                 OocColumnFilter each = channel;
-                Button chip = new(() => FilterToggled?.Invoke(each)) { text = tag, tooltip = $"Show or hide {tag} in this column" };
-                chip.AddToClassList("ooc-chip");
+                Button chip = Chip(() => FilterToggled?.Invoke(each), ChannelIcons[suffix], tag, $"Show or hide {tag} in this column");
                 chip.AddToClassList("ooc-chip--" + suffix);
                 _chips[channel] = chip;
                 _options.Add(chip);
             }
 
-            _alwaysShowChip = new Button(() => AlwaysShowToggled?.Invoke())
-            {
-                text = "Always show", tooltip = "Keep recent lines up instead of letting them fade",
-            };
-            _alwaysShowChip.AddToClassList("ooc-chip");
+            _alwaysShowChip = Chip(() => AlwaysShowToggled?.Invoke(), "pause", "Always show", "Keep recent lines up instead of letting them fade");
             _alwaysShowChip.AddToClassList("ooc-chip--setting");
             _options.Add(_alwaysShowChip);
             return _options;
@@ -326,19 +328,17 @@ namespace SS3D.Systems.Comms.UI
             // Dismissed, an admin's message to you stays marked as yours in the history.
             row.EnableInClassList("ooc-line--direct", !pinned && message.Persistent);
 
-            row.Add(Text(message.IsSystem ? "SERVER" : OocChatFormat.Tag(message), "ooc-line__tag"));
+            string tag = message.IsSystem ? "SERVER" : OocChatFormat.Tag(message);
+            row.Add(Group("ooc-line__tag", Icon(IconFor(message, tag)), Text(tag, "ooc-line__tag-label")));
             VisualElement content = new() { pickingMode = PickingMode.Ignore };
             content.AddToClassList("ooc-line__content");
-            VisualElement first = new() { pickingMode = PickingMode.Ignore };
-            first.AddToClassList("ooc-line__first");
             string name = OocChatFormat.SenderName(message);
-            if (name.Length > 0) first.Add(Text(name + ":", "ooc-line__name"));
-            first.Add(Text(message.Text, "ooc-line__text"));
-            content.Add(first);
+            if (name.Length > 0) content.Add(Text(name, "ooc-line__name"));
+            content.Add(Text(message.Text, "ooc-line__text"));
 
             if (CanReply != null && CanReply(message))
             {
-                content.Add(Text("Click to reply", "ooc-line__reply"));
+                content.Add(Group("ooc-line__reply", Icon("send"), Text("Click to reply", "ooc-line__reply-label")));
                 row.pickingMode = PickingMode.Position;
                 row.AddToClassList("ooc-line--replyable");
                 // Clickable, as a Button uses: it holds the pointer from press to release, so the click lands even
@@ -351,8 +351,9 @@ namespace SS3D.Systems.Comms.UI
             if (pinned)
             {
                 long id = message.Id;
-                Button dismiss = new(() => DismissRequested?.Invoke(id)) { text = "×", tooltip = "Dismiss" };
+                Button dismiss = new(() => DismissRequested?.Invoke(id)) { tooltip = "Dismiss" };
                 dismiss.AddToClassList("ooc-line__dismiss");
+                dismiss.Add(Icon("x"));
                 row.Add(dismiss);
             }
 
@@ -364,8 +365,38 @@ namespace SS3D.Systems.Comms.UI
             // Player-supplied text: never interpret rich-text tags.
             Label label = new(text) { enableRichText = false, pickingMode = PickingMode.Ignore };
             label.AddToClassList(className);
-            if (className is not ("ooc-line__tag" or "ooc-column__tab-label")) label.AddToClassList("font-body");
             return label;
+        }
+
+        private static string IconFor(OocChatMessage message, string tag) =>
+            message.IsSystem ? "info"
+            : message.Channel == OocChannel.Help ? (tag == "PM" ? "send" : "megaphone")
+            : ChannelIcons.TryGetValue(OocChatFormat.ClassSuffix(message.Channel), out string icon) ? icon : "chat";
+
+        private static VisualElement Icon(string name)
+        {
+            VisualElement icon = new() { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("ooc-icon");
+            icon.AddToClassList("ooc-icon--" + name);
+            return icon;
+        }
+
+        private static VisualElement Group(string className, params VisualElement[] children)
+        {
+            VisualElement group = new() { pickingMode = PickingMode.Ignore };
+            group.AddToClassList(className);
+            foreach (VisualElement child in children) group.Add(child);
+            return group;
+        }
+
+        // A chip holds its icon and label as children: a Button's own text would draw over them.
+        private static Button Chip(Action clicked, string icon, string label, string tooltip)
+        {
+            Button chip = new(clicked) { tooltip = tooltip };
+            chip.AddToClassList("ooc-chip");
+            chip.Add(Icon(icon));
+            chip.Add(Text(label, "ooc-chip__label"));
+            return chip;
         }
     }
 }

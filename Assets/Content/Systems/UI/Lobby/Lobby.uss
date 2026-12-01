@@ -2066,7 +2066,7 @@
 }
 
 .lobby .lobby-chat__channel--dead {
-    --chan: var(--ui-dead);
+    --chan: var(--ui-cat-access);
 }
 
 .lobby .lobby-chat__channel {

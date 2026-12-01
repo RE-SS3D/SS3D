@@ -47,9 +47,10 @@ Built on `feature/ooc-column` (2026-12-01):
 - **Admins can still post OOC while it's muted**, so they can say why. The mute is the one server rule saved to disk (`SavedServerInfo.oocMuted`); no boolean was saved before.
 - **Filters are chips in the column's open panel**, mirrored by four Show/Hide settings rows (Display → Interface). Server notices and an admin's message to you can't be filtered, since comms.md §7 says those can't be missed. The lobby Chat tab stays unfiltered, for longer reading.
 - **Recall shows the last 12 lines** without scrolling.
-- **A small OOC tab stays on the right edge** (18 × 46 px), the column's one piece of always-on chrome, so hovering can recall an empty column (owner, 2026-12-01). Lines stack upward from a fixed point beside it, so opening the panel never moves the line under the pointer. Only the tab and drawn lines take clicks.
+- **A small OOC tab stays on the right edge** (26 × 50 px), the column's one piece of always-on chrome, so hovering can recall an empty column (owner, 2026-12-01). Lines stack upward from a fixed point beside it, so opening the panel never moves the line under the pointer. Only the tab and drawn lines take clicks.
 - **A minimal admin help came with the column** (owner, 2026-12-01), so a direct message can be answered: `OocChannel.Help`. Players write AHELP to every online admin (Tab, `/ahelp`, the lobby's *Admin help* channel, or "Click to reply" on a PM); admins answer, or write first, with `/pm <ckey>` (or clicking the AHELP line, or the `pm` console command), and the player gets a pinned PM with SS14's `adminhelp.ogg` bwoink (CC0). Admins hear it on AHELPs too. Ticket claiming and kept threads (`admin-tools.md` §3) are not built.
 - **A dismissed PM stays in the expanded history** as an ordinary line, and the tab can be dragged anywhere and double-clicked home (owner, 2026-12-01).
+- **The look was built straight in USS**, not ported from the UI bible's card. The card (`#gameplay/ooc-column`) now draws everything above in the bible's tokens, fonts and icons, and the column's USS was ported from it (2026-12-01); the bible's motion waits for UiMotion.
 - **Visual capture** is a PlayMode scenario, `OocColumnScenarios`, which saves `artifacts/ui/ooc-column.png`, rather than a `validate.sh --steps visual` pilot: that step never spawns a body.
 
 ## Tests

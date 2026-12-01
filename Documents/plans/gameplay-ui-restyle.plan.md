@@ -124,7 +124,7 @@ Not a port: each needs its system or part of it. A screen is built from its card
 
 | Screen | What the game has | Built |
 |--------|-------------------|-------|
-| Out-of-character column | The column, with dead chat and the Mute OOC setting ([OOC column plan](ooc-column.plan.md)) | Built; the card's restyle applies on top |
+| Out-of-character column | The column, with dead chat, admin help and the Mute OOC setting ([OOC column plan](ooc-column.plan.md)) | Built, and its look ported from the card (2026-12-01); motion not yet |
 | Defibrillator readout | Chest-zone defibrillation | Can start now |
 | Antagonist briefing and notes | Objectives; the briefing is a feed message | Can start now |
 | Area name | Areas | Can start now |
