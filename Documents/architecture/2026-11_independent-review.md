@@ -82,7 +82,8 @@ Settled with the owner in a grilling session, 2026-11-17.
 13. **Size gate.** Diffs over about 3,000 changed lines get a notice ("split the PR or review by hand")
     instead of a review. *Refined while writing the skill:* Unity serialized files (`.unity`, `.prefab`,
     `.asset`, `.meta` and similar) don't count toward the cap. Map PRs would otherwise always trip it,
-    and their YAML isn't readable review material anyway.
+    and their YAML isn't readable review material anyway. *Replaced by decision 26:* big PRs get a
+    risk-area review instead of the notice.
 14. **Feedback.** Each posted finding ends with `valid · false positive · accepted debt` checkboxes
     that maintainers tick. A script tallies them into this doc on demand. Accepted debt reaches
     [TECH_DEBT.md](TECH_DEBT.md) only when a human moves it.
@@ -135,6 +136,14 @@ Settled with the owner in a grilling session, 2026-11-17.
 25. **External PRs get the review by default** (owner, 2026-11-30). Phase 3 runs it on every upstream
     PR, first-time contributors included; [CONTRIBUTING.md](../../CONTRIBUTING.md) says what the comment
     is and isn't.
+26. **Big PRs get a risk-area review, not a notice** (owner, 2026-12-01). The 3,000-line notice left the
+    human reviewer with nothing on exactly the PRs they most need help with. Over the cap, the **risk route**
+    reviews a set of about 1,500 counted lines, picked in order: client-reachable server state, wire and
+    save formats, code a map's Pitfalls or the milestone's **Done when** names, hard-rule areas, then the
+    largest runtime changes. Files in the first three classes join past the budget. Everything else is
+    listed by group as unread in the briefing and the comment, and the ratings cover only what was read.
+    The owner waived decision 16's re-run for this change (only #1543 in the set is over the cap, and it
+    ran on a size override).
 
 ## Phases
 
@@ -179,7 +188,7 @@ joins the set as a fifth case before Phase 3 goes live. The pilot doesn't wait f
 
 - [x] Fifth regression case: the first upstream PR by another contributor (#1543, 2026-11-18)
 - [ ] Workflow: GitHub-hosted; `pull_request` (opened, ready_for_review) for same-repo PRs,
-  `workflow_dispatch` with `pr` for fork PRs and re-runs; skip docs-only PRs and the size gate (decisions 11, 13, 15, 17)
+  `workflow_dispatch` with `pr` for fork PRs and re-runs; skip docs-only PRs (decisions 11, 15, 17)
 - [ ] Agent step with read-only file tools only; CI results pre-fetched to files; a separate
   step posts or edits the one comment (decisions 9, 11)
 - [ ] API key secret and per-run spending cap; role row in [project infrastructure](2026-11_project-infrastructure.md) (decision 12)
@@ -204,6 +213,7 @@ valid blocker is still found, and any new false-positive blockers.
 - **2026-11-30, RE-SS3D/SS3D#1564** (hold positions, an outside contributor). Agent route. 2 blockers:
   the weapon recipes and `combat.md` still encode the old grip contract, and the guns moved off the
   M1c hand-tested stance. This was the first briefing posted as a comment, which led to decision 23.
+- **2026-12-01, risk route** (decision 26): the set not re-run, waived by the owner.
 
 ## Risks
 
