@@ -8,11 +8,13 @@ name: EditMode for docs-only PRs
 on:
   pull_request_target:
     branches: [develop]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 permissions: {}
 jobs:
   docs_only:
     name: Pass EditMode when only docs changed
+    # Like Run Tests: an edit only matters when it moved the base (a stacked PR now targeting develop).
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read

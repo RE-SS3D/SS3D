@@ -160,6 +160,9 @@ jobs:
           # No LFS-tracked files; git lfs fetch fails ("missing object") in the self-hosted
           # runner's reused workspace, a partial clone left by develop-release's blob:none checkouts.
           lfs: false
+          # The PR's own code runs in this workspace; a token left in .git/config could set the required
+          # EditMode and Independent review statuses. Later steps pass GH_TOKEN explicitly.
+          persist-credentials: false
           # Explicit PR head (and its repo) so we never silently test the base branch.
           # A maintainer's dispatch with -f pr=<number> tests that PR's head instead.
           ref: ${{ inputs.pr && format('refs/pull/{0}/head', inputs.pr) || github.event.pull_request.head.sha || github.sha }}

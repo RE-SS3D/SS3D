@@ -49,7 +49,7 @@ Every change takes the same loop. The skill column is what to ask your agent for
 | 2. **Plan** | Decide HOW and IN WHAT ORDER: an architecture effort (`Documents/architecture/YYYY-MM_*.md`) for multi-system work, a plan (`Documents/plans/`) for a smaller piece. [Documents/SKILL.md](Documents/SKILL.md) defines both. | `grilling` |
 | 3. **Build** | Start from [architecture/INDEX.md](Documents/architecture/INDEX.md) and the system map for your domain, and read its **Pitfalls** first. Write the test before the fix where you can. | `tdd`, `diagnosing-bugs` |
 | 4. **Validate** | Run targeted checks: `Testing/ui/validate.sh --steps compile,editmode` plus the steps for what you touched; add `visual` for visual changes. Which tier a test belongs in: [testing philosophy](Documents/architecture/2026-11_testing-philosophy.md). | |
-| 5. **Review** | Check the branch against its plan and the project's conventions. Every PR gets an AI review comment before it merges: feedback for you and the human reviewer from a fresh read of your diff and the docs. It never approves anything. It sets the required **Independent review** check, which fails while it has confirmed a blocker, such as a server-authority hole or a bug players will hit. Fix or answer its other points; a re-run checks them. | `spec-review`, `independent-review` | | `spec-review`, `independent-review` |
+| 5. **Review** | Check the branch against its plan and the project's conventions. Every PR gets an AI review comment before it merges: feedback for you and the human reviewer from a fresh read of your diff and the docs. It never approves anything. It sets the required **Independent review** check, which fails while it has confirmed a blocker, such as a server-authority hole or a bug players will hit. Fix or answer its other points; a re-run checks them. | `spec-review`, `independent-review` |
 | 6. **Sync docs** | Update the system maps (with their `Verified` stamp and any new Pitfalls), the INDEX, the plan or effort, and any milestone slice the work advanced. | `update-system-docs` |
 | 7. **PR** | Open a PR into `develop` and fill in the template. | |
 
@@ -76,7 +76,7 @@ The rules agents follow apply to you as well. The ones that cost the most when b
   clients break; end the commit with a `Version-Bump: minor` trailer when it completes a player-visible feature
   ([game versioning](Documents/architecture/2026-10_game-versioning.md)).
 - **Green checks**: `develop` requires the **EditMode** and **Independent review** checks on the PR's latest
-  commit, plus a human approval. A push after the review needs a new review; a maintainer can waive one with the
+  commit, plus a human approval. A push after the review needs a new review; another maintainer can waive one with the
   `review-waived` label, which records who did it.
 - **Honest about AI help**: name the agent you used in the PR. You have read and understood the whole diff, and
   you can explain any line of it.

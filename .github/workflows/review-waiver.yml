@@ -3,8 +3,12 @@
 # can run, and it leaves a record: the status and a comment name who waived it, for which commit.
 # The label is removed again, so a later push needs a review or a fresh waiver.
 #
-# pull_request_target so the status can be written on fork PRs. It checks out nothing and runs no PR
-# code. Only someone with write access counts; anyone else's label is removed with a note.
+# Only someone with write access who isn't the PR's author counts; anyone else's label is removed with
+# a note. Branch protection pins "Independent review" to the ss3d-review app, so the status is posted
+# with an app token minted from the SS3D_REVIEW_APP_KEY secret.
+#
+# pull_request_target so it works on fork PRs and can read that secret. It checks out nothing and runs
+# no PR code.
 name: Independent review waiver
 on:
   pull_request_target:
@@ -18,10 +22,44 @@ jobs:
     permissions:
       issues: write
       pull-requests: write
-      statuses: write
     steps:
-      - name: Pass the status for a maintainer, then remove the label
+      - name: Check who added the label
+        id: who
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          SENDER: ${{ github.event.sender.login }}
+        run: |
+          set -euo pipefail
+          gh api -X DELETE "repos/$REPO/issues/$PR/labels/review-waived" > /dev/null || true
+          # .permission is admin, write, read or none; maintain reports as write.
+          permission=$(gh api "repos/$REPO/collaborators/$SENDER/permission" --jq .permission 2>/dev/null || echo none)
+          if [ "$SENDER" = "$AUTHOR" ]; then
+            reason="authors can't waive the review of their own PR; run the review, or ask another maintainer"
+          elif [ "$permission" != admin ] && [ "$permission" != write ]; then
+            reason="the label needs write access, and \`$SENDER\` has \`$permission\`"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api -X POST "repos/$REPO/issues/$PR/comments" \
+            -f body="Not waived: $reason. The independent review still stands." > /dev/null
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+      - name: Mint an ss3d-review app token
+        id: app
+        if: steps.who.outputs.ok == 'true'
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: 6007680
+          private-key: ${{ secrets.SS3D_REVIEW_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+      - name: Pass the status and record the waiver
+        if: steps.who.outputs.ok == 'true'
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
@@ -29,19 +67,8 @@ jobs:
           SENDER: ${{ github.event.sender.login }}
         run: |
           set -euo pipefail
-          # .permission is admin, write, read or none; maintain reports as write.
-          permission=$(gh api "repos/$REPO/collaborators/$SENDER/permission" --jq .permission 2>/dev/null || echo none)
-          gh api -X DELETE "repos/$REPO/issues/$PR/labels/review-waived" > /dev/null || true
-          case "$permission" in
-            admin|write) ;;
-            *)
-              gh api -X POST "repos/$REPO/issues/$PR/comments" \
-                -f body="The \`review-waived\` label needs write access; \`$SENDER\` has \`$permission\`, so the review still stands." > /dev/null
-              exit 0
-              ;;
-          esac
-          gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=success -f context="Independent review" \
-            -f description="Waived by $SENDER, no review" > /dev/null
+          GH_TOKEN=$APP_TOKEN gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=success \
+            -f context="Independent review" -f description="Waived by $SENDER, no review" > /dev/null
           gh api -X POST "repos/$REPO/issues/$PR/comments" \
             -f body="Independent review **waived** by \`$SENDER\` for \`${HEAD_SHA:0:9}\`. A later push needs a review or a new waiver." > /dev/null
           echo "Waived by $SENDER at $HEAD_SHA"

@@ -68,7 +68,7 @@ Steps left open when the merge effort was archived (2026-11-16):
 
 - [ ] Cut v0.17.2 on this repository (`version_bump: patch`, or `auto`). The central team then points ss3d.space at
   this repository's releases page.
-- [ ] Protect `develop` with the EditMode run as a required check.
+- [ ] Protect `develop` with the EditMode run as a required check: now with **Independent review** too, tracked in [independent review](2026-11_independent-review.md) Phase 3 (decision 29).
 - [ ] Give the nightly release dispatcher a token for this repository.
 - [ ] Old fork: disable Actions, Issues and Discussions. The scheduled workflows are already off.
 - [ ] Decide what happens to the bounties on issues the merge completed (#1464, #1394, #1377, #1373, #1333,

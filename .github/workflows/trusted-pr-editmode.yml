@@ -61,6 +61,13 @@ jobs:
             echo "PR #$pr is by $author but comes from $HEAD_OWNER's fork. A maintainer runs it by hand."
             exit 0
           fi
+          already=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses" \
+            --jq '[.[] | select(.context == env.STATUS_CONTEXT and (.description | startswith("Waiting") | not))] | length')
+          if [ "$already" != "0" ]; then
+            echo "EditMode was already dispatched for $HEAD_SHA. Leaving it alone (a reopen, retarget or re-run)."
+            exit 0
+          fi
+
           # .permission is admin, write, read or none; maintain reports as write, triage as read.
           permission=$(gh api "repos/$REPO/collaborators/$author/permission" --jq .permission 2>/dev/null || echo none)
           case "$permission" in
@@ -80,13 +87,6 @@ jobs:
               trusted_as="trusted-contributors"
               ;;
           esac
-
-          already=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses" \
-            --jq '[.[] | select(.context == env.STATUS_CONTEXT and (.description | startswith("Waiting") | not))] | length')
-          if [ "$already" != "0" ]; then
-            echo "EditMode was already dispatched for $HEAD_SHA. Not dispatching again."
-            exit 0
-          fi
 
           gh workflow run editmodetestrunner.yml --repo "$REPO" --ref develop -f pr="$pr"
           gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context="$STATUS_CONTEXT" \

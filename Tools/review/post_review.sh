@@ -22,15 +22,18 @@ if grep -nE '(^|[^`[:alnum:]])@[A-Za-z0-9-]+' "$comment"; then
 fi
 
 me=${REVIEW_LOGIN:-$(gh api user --jq .login)}
-# REST only: GraphQL's viewer and `gh pr comment --edit-last` don't work with an app token.
-last_id=$(gh api "repos/$repo/issues/$pr/comments" --paginate \
-    --jq ".[] | select(.user.login==\"$me\" and (.body | startswith(\"### Independent review\"))) | .id" | tail -1)
-if [[ -n $last_id ]]; then
-    url=$(gh api "repos/$repo/issues/comments/$last_id" -X PATCH -F body=@"$comment" --jq .html_url)
-else
-    url=$(gh api "repos/$repo/issues/$pr/comments" -X POST -F body=@"$comment" --jq .html_url)
-fi
+# Each review round is a new comment, so the earlier rounds stay readable (decision 15, as changed by
+# decision 30); the earlier ones are collapsed as outdated. REST for the lookups: GraphQL's viewer and
+# `gh pr comment --edit-last` don't work with an app token.
+earlier=$(gh api "repos/$repo/issues/$pr/comments" --paginate \
+    --jq ".[] | select(.user.login==\"$me\" and (.body | startswith(\"### Independent review\"))) | .node_id")
+url=$(gh api "repos/$repo/issues/$pr/comments" -X POST -F body=@"$comment" --jq .html_url)
 echo "$url"
+for node in $earlier; do
+    gh api graphql -f id="$node" -f query='mutation($id: ID!) {
+        minimizeComment(input: {subjectId: $id, classifier: OUTDATED}) { clientMutationId } }' >/dev/null \
+        || echo "couldn't collapse an earlier review comment ($node)" >&2
+done
 
 if [[ ! -s $gate ]]; then
     echo "no $gate (older skill version): comment only, status unchanged" >&2
