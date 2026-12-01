@@ -236,7 +236,7 @@ joins the set as a fifth case before Phase 3 goes live. The pilot doesn't wait f
 - [ ] Agent step with read-only file tools only; CI results pre-fetched to files; a separate
   step posts or edits the one comment (decisions 9, 11)
 - [ ] The `ss3d-review` app's key as the `SS3D_REVIEW_APP_KEY` secret: the waiver needs it now; Phase 3's `post_review.sh` step later (decisions 27, 29)
-- [ ] Require **EditMode** (source: GitHub Actions) and **Independent review** (source: the `ss3d-review` app) on develop; create the `review-waived` label (decision 29)
+- [x] Require **EditMode** (source: GitHub Actions) and **Independent review** (source: the `ss3d-review` app) on develop, without "up to date before merging", so a merge doesn't force re-reviews of the other PRs; create the `review-waived` label (decision 29, 2026-12-01)
 - [ ] API key secret and per-run spending cap; role row in [project infrastructure](2026-11_project-infrastructure.md) (decision 12)
 - [ ] Tally script for the feedback checkboxes (decision 14). Since decision 23 the checkboxes live in local, git-ignored briefings, so the tally has no data until the owner decides where marked-up findings are kept
 - [ ] Sync [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [CI pipeline](2026-07_ci-develop-release-pipeline.md) doc
@@ -261,7 +261,9 @@ valid blocker is still found, and any new false-positive blockers.
   M1c hand-tested stance. This was the first briefing posted as a comment, which led to decision 23.
 - **2026-12-01, risk route** (decision 26): the set not re-run, waived by the owner.
 - **2026-12-01, wider blocker bar and scoped re-runs** (decision 28): not re-run; the next reviews of
-  #1575/#1576-style PRs show whether confirmed defects now land as blockers.
+  #1575/#1576-style PRs show whether confirmed defects now land as blockers. First scoped re-run, RE-SS3D/SS3D#1580
+  round 2 (24 counted lines): inline route, 2 minutes, about 110k new input, 39k output and 2M cache reads,
+  against 720k, 135k and 19M for #1576's full re-run. It carried round 1's points as answered or still open.
 
 ## Risks
 

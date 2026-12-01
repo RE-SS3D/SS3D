@@ -29,10 +29,14 @@ earlier=$(gh api "repos/$repo/issues/$pr/comments" --paginate \
     --jq ".[] | select(.user.login==\"$me\" and (.body | startswith(\"### Independent review\"))) | .node_id")
 url=$(gh api "repos/$repo/issues/$pr/comments" -X POST -F body=@"$comment" --jq .html_url)
 echo "$url"
+# GraphQL sometimes answers "Something went wrong" once and succeeds on a retry (#1580's re-review).
 for node in $earlier; do
-    gh api graphql -f id="$node" -f query='mutation($id: ID!) {
-        minimizeComment(input: {subjectId: $id, classifier: OUTDATED}) { clientMutationId } }' >/dev/null \
-        || echo "couldn't collapse an earlier review comment ($node)" >&2
+    for attempt in 1 2 3; do
+        gh api graphql -f id="$node" -f query='mutation($id: ID!) {
+            minimizeComment(input: {subjectId: $id, classifier: OUTDATED}) { clientMutationId } }' >/dev/null 2>&1 && break
+        (( attempt == 3 )) && echo "couldn't collapse an earlier review comment ($node)" >&2
+        sleep $((attempt * 5))
+    done
 done
 
 if [[ ! -s $gate ]]; then
