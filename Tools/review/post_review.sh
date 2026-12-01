@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Posts an independent-review comment and sets the required "Independent review" commit status on the
 # reviewed head (independent-review decisions 27-29): failure while a confirmed blocker stands, success
-# otherwise. It never approves: a human approval merges. A push clears it, since statuses are per commit.
+# otherwise. It never approves: a human approval merges. A push clears it, since statuses are per commit,
+# unless the push only merges develop (review-carry-forward.yml carries it, decision 32).
 # Usage: Tools/review/post_review.sh <pr> [out-dir] [--force]
 #   GH_TOKEN      an installation token of the ss3d-review GitHub App (pull requests write, commit
 #                 statuses write), so the comment and status come from the bot
