@@ -89,6 +89,28 @@ namespace SS3D.Tests.EditMode
             AssertBarrelFollowsTheGrip(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Weapons/" + name + ".prefab"));
 
         /// <summary>
+        /// The ID slot isn't a hand: it hangs each item by its <c>WornPoint</c>, so a card or PDA lies on the chest
+        /// face out as it did before the hold guide (its top, item +Z, up the slot's +Y), whatever its hand grip.
+        /// </summary>
+        [TestCase("Identification/IDCard")]
+        [TestCase("Identification/SecurityIDCard")]
+        [TestCase("Identification/PDA")]
+        [TestCase("Identification/SecurityPDA")]
+        public void IdSlotItem_HangsByItsWornPoint(string name)
+        {
+            GameObject torso = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanTorso.prefab");
+            ContainerItemDisplay slot = torso.GetComponentsInChildren<ContainerItemDisplay>(true).Single();
+            Assert.AreEqual("WornPoint", slot.ItemPoint, "the ID slot hangs items by their WornPoint");
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Items/Functional/Generic/" + name + ".prefab");
+            Transform point = prefab.transform.Find(slot.ItemPoint);
+            Assert.IsNotNull(point, prefab.name + " has a WornPoint");
+            Quaternion inSlot = Quaternion.Inverse(Quaternion.Inverse(prefab.transform.rotation) * point.rotation);
+            Assert.Less(Vector3.Angle(inSlot * Vector3.forward, Vector3.up), 15f, prefab.name + " lies with its top up the slot");
+        }
+
+        /// <summary>
         /// A gun in the hand: its barrel runs out the knuckles (the hold gizmo's F, toward the trigger), tilted toward
         /// the thumb by no more than its grip's slant and never sideways, and its top is toward the thumb (U).
         /// </summary>

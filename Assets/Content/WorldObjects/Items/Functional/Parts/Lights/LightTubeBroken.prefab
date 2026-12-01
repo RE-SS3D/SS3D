@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3318970276516417103
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6826542325726652437}
+  m_Layer: 10
+  m_Name: AttachmentPointAlt
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6826542325726652437
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3318970276516417103}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.58061564, y: 0.52983004, z: -0.5281463, w: 0.32128987}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6104867219766065872}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4292740740182341727
 GameObject:
   m_ObjectHideFlags: 0
@@ -152,6 +183,7 @@ Transform:
   m_Children:
   - {fileID: 8776331283961773675}
   - {fileID: 8309000899177645629}
+  - {fileID: 6826542325726652437}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &3882670034855778047
@@ -286,7 +318,7 @@ MonoBehaviour:
   _startingTraits: []
   _rigidbody: {fileID: 3882670034855778047}
   AttachmentPoint: {fileID: 8309000899177645629}
-  AttachmentPointAlt: {fileID: 8309000899177645629}
+  AttachmentPointAlt: {fileID: 6826542325726652437}
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 0
@@ -368,8 +400,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8648817992091836969}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.48422292, y: 0.49081105, z: -0.5114732, w: 0.5128625}
-  m_LocalPosition: {x: -0.1, y: 0, z: 0}
+  m_LocalRotation: {x: -0.5301537, y: 0.5804185, z: -0.32164586, w: 0.5278214}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

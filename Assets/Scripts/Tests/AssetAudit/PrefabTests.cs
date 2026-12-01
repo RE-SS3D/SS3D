@@ -92,9 +92,18 @@ namespace AssetAudit
                     continue;
                 }
 
+                // All eight corners into root space, so a rotated child (a vest's world shape) is measured as it lies.
                 Bounds local = filter.sharedMesh.bounds;
-                Bounds inRoot = new(prefab.transform.InverseTransformPoint(filter.transform.TransformPoint(local.center)),
-                    Vector3.Scale(local.size, filter.transform.lossyScale));
+                Bounds inRoot = new(prefab.transform.InverseTransformPoint(filter.transform.TransformPoint(local.min)), Vector3.zero);
+                for (int corner = 1; corner < 8; corner++)
+                {
+                    Vector3 point = new(
+                        (corner & 1) == 0 ? local.min.x : local.max.x,
+                        (corner & 2) == 0 ? local.min.y : local.max.y,
+                        (corner & 4) == 0 ? local.min.z : local.max.z);
+                    inRoot.Encapsulate(prefab.transform.InverseTransformPoint(filter.transform.TransformPoint(point)));
+                }
+
                 if (meshBounds is Bounds sofar)
                 {
                     sofar.Encapsulate(inRoot);

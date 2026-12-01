@@ -2761,6 +2761,10 @@ MonoBehaviour:
     m_Localized: '{0}.'
     m_Metadata:
       m_Items: []
+  - m_Id: 305059265815744512
+    m_Localized: It's panelled. A crowbar would pry the panelling off.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

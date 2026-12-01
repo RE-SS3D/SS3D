@@ -21,7 +21,7 @@ A 3D Space Station 13. Every gate names the [vision](../design/vision.md) pillar
 4. **Fog of war** (M13): confirm its cost on the Metastation
 5. **Playtest 1** itself (M6)
 
-Already shipped and owner-tested: movement (M1m), getting shot down (M1s), the nuke (M3), win/lose and the end screen (M4, M5), space and hull breaches (M8), power and lights (M9), repair and rebuild (M10), the lobby (M11).
+Already shipped and owner-tested: movement (M1m), getting shot down (M1s), the nuke (M3), win/lose and the end screen (M4, M5), space and hull breaches (M8), power and lights (M9), repair and rebuild (M10), the lobby (M11), dragging and zero-g (M15, mechanics; drag animations are follow-up).
 
 **Enabler** — [test-server.md](test-server.md), serves Playtest 1:
 
@@ -55,4 +55,5 @@ A sketch, so every gate above sits on a path to a recognizable SS13 shift. No do
 1. Open this hub for current focus.
 2. Open the active gate doc for the dependency tree and slice status.
 3. Follow leaf links into design §§, architecture efforts, or plans for HOW — do not restate them here.
-4. On ship, run `update-system-docs` so slice status and this hub’s current focus stay accurate.
+4. Picking work without an owner brief: take a row from [expected-content.md](expected-content.md) **Ready next**. That catalog lists the player interactions a Nuke Ops round should have, using SS14 as the default spec, and holds the conflicts the owner still has to decide.
+5. On ship, run `update-system-docs` so slice status and this hub’s current focus stay accurate.

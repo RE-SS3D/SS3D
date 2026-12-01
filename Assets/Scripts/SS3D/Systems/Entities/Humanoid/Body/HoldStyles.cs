@@ -26,6 +26,14 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "SteelReinforcedSheet", HoldStyle.Briefcase },
             { "GlassSheet", HoldStyle.Briefcase },
             { "GlassReinforcedSheet", HoldStyle.Briefcase },
+            // Bulky clothing hangs at the side too, by a top grab point (a backpack's handle, a vest's collar, a
+            // folded suit's collar, a belt's buckle): under the arm it never fit.
+            { "Backpack", HoldStyle.Briefcase },
+            { "ArmorVest", HoldStyle.Briefcase },
+            { "SyndicateHardsuit", HoldStyle.Briefcase },
+            { "Toolbelt", HoldStyle.Briefcase },
+            // A broken light tube is short: carried at the side, not over the shoulder like a whole one.
+            { "LightTubeBroken", HoldStyle.Briefcase },
             // Long things over the shoulder.
             { "SteelRod", HoldStyle.ShoulderCarry },
             { "WoodPlank", HoldStyle.ShoulderCarry },
@@ -57,7 +65,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "Stamp", HoldStyle.Soda },
         };
 
-        /// <summary>The hold for <paramref name="item"/>; never <see cref="HoldStyle.Auto"/>.</summary>
+        /// <summary>
+        /// The hold for <paramref name="item"/>; never <see cref="HoldStyle.Auto"/>. Allocates (it reads the object's
+        /// name), so resolve once per item a hand takes, not every frame.
+        /// </summary>
         public static HoldStyle Resolve(Item item)
         {
             if (item == null)
@@ -65,13 +76,20 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return HoldStyle.None;
             }
 
-            if (item.TryGetComponent(out ItemHoldStyle own) && own.Style != HoldStyle.Auto)
+            HoldStyle own = item.TryGetComponent(out ItemHoldStyle component) ? component.Style : HoldStyle.Auto;
+            return Resolve(own, item.gameObject.name, item.SizeClass);
+        }
+
+        /// <summary>The rule itself: the item's own hold, else the table's by name, else by size.</summary>
+        public static HoldStyle Resolve(HoldStyle own, string name, SizeClass size)
+        {
+            if (own != HoldStyle.Auto)
             {
-                return own.Style;
+                return own;
             }
 
-            HoldStyle byName = ForPrefabName(item.gameObject.name);
-            return byName != HoldStyle.Auto ? byName : ForSize(item.SizeClass);
+            HoldStyle byName = ForPrefabName(name);
+            return byName != HoldStyle.Auto ? byName : ForSize(size);
         }
 
         /// <summary>The table's hold for a prefab or instance name ("(Clone)" ignored); Auto when it has none.</summary>
