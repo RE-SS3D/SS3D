@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Paper;
 using UnityEditor;
@@ -312,11 +313,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 folded.SetActive(false);
 
                 Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
-                // Carried at the side by the top edge (Briefcase): knuckles (F) down the page, thumb (U) along the
-                // top edge, the front facing out.
-                grip.localPosition = new Vector3(0f, 0f, (SheetSize.y * 0.5f) - 0.015f);
-                grip.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.down);
+                // Pinched by the side edge (the Pinch hold), the written face toward the thumb.
+                grip.localPosition = PaperForm.FlatGripPosition;
+                grip.localRotation = PaperForm.FlatGripRotation;
                 ImportedItemPrefab.SetItem(root, reference, "Paper", 0.1f, grip, Vector3.zero, false, null);
+                EnsurePinch(root);
 
                 if (!root.TryGetComponent(out NetworkedCanvas _))
                 {
@@ -396,9 +397,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     BoxCollider box = root.AddComponent<BoxCollider>();
                     box.size = new Vector3(SheetSize.x, 0.012f, SheetSize.y);
                     pileBase = -0.006f;
-                    // Carried by the top edge like a single sheet.
-                    grip.localPosition = new Vector3(0f, 0f, (SheetSize.y * 0.5f) - 0.015f);
-                    grip.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.down);
+                    // Pinched by the side edge like a single sheet.
+                    grip.localPosition = PaperForm.FlatGripPosition;
+                    grip.localRotation = PaperForm.FlatGripRotation;
+                    EnsurePinch(root);
                 }
                 else
                 {
@@ -633,6 +635,17 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
             target.EditorSet(mounts, noun, clickTakesOff);
             return target;
+        }
+
+        /// <summary>A flat sheet or a bundle is held in the Pinch; a sheet turns it off while crumpled or folded (PaperForm).</summary>
+        private static void EnsurePinch(GameObject root)
+        {
+            if (!root.TryGetComponent(out ItemHoldStyle hold))
+            {
+                hold = root.AddComponent<ItemHoldStyle>();
+            }
+
+            hold.SetStyle(HoldStyle.Pinch);
         }
 
         private static Renderer SheetChild(GameObject root, string name, Mesh mesh, Material material)

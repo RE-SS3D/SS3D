@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1482927691604096075}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.7071068, y: 0, z: 0.7071068, w: 0}
-  m_LocalPosition: {x: 0, y: 0, z: 0.1465}
+  m_LocalRotation: {x: 0.26769617, y: -0.32673946, z: 0.70439017, w: 0.5704513}
+  m_LocalPosition: {x: 0.111, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -265,6 +265,7 @@ GameObject:
   - component: {fileID: 6172347984185124567}
   - component: {fileID: 1699952918913481297}
   - component: {fileID: 186190548049684595}
+  - component: {fileID: 2663008414729362760}
   m_Layer: 10
   m_Name: Paper
   m_TagString: Untagged
@@ -560,6 +561,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.246, y: 0.004, z: 0.323}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &2663008414729362760
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5161561551087789900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 335e9aaf403a26845a8bb18166e34aca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
+  _style: 11
 --- !u!1 &5370885862116588923
 GameObject:
   m_ObjectHideFlags: 0

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -93,10 +94,16 @@ namespace SS3D.Systems.Paper
 
         public bool UsesGrenadeThrow => false;
 
-        /// <summary>A flat sheet's grip (its attachment point): the middle of its top edge, knuckles down the page, thumb along the edge.</summary>
-        public static Vector3 FlatGripPosition => new(0f, 0f, (PaperSurface.SheetSize.y * 0.5f) - 0.015f);
+        /// <summary>
+        /// A flat sheet's grip (its attachment point), for the Pinch: the middle of its right long edge, just inside it
+        /// (the left hand takes the left edge, mirrored). In the Pinch the sheet stands upright like a page being read:
+        /// long edges vertical, short edges top and bottom, square to the body: the page reaches straight across it
+        /// from the pinch and the written face (Y) faces straight back at the holder. The turn is measured on the Pinch
+        /// pose (the hold bone sits about 50° from the hand's usual turn), so it isn't a round number.
+        /// </summary>
+        public static Vector3 FlatGripPosition => new((PaperSurface.SheetSize.x * 0.5f) - 0.012f, 0f, 0f);
 
-        public static Quaternion FlatGripRotation => Quaternion.LookRotation(Vector3.right, Vector3.down);
+        public static Quaternion FlatGripRotation => new(0.2676962f, -0.3267395f, 0.7043902f, 0.5704514f);
 
         private Item Item => _item != null ? _item : _item = GetComponent<Item>();
 
@@ -193,6 +200,12 @@ namespace SS3D.Systems.Paper
                 _grip.SetLocalPositionAndRotation(gripPosition, gripRotation);
             }
 
+            // Only a flat sheet fits the pinch; a ball or a plane would go through the fingers.
+            if (TryGetComponent(out ItemHoldStyle hold))
+            {
+                hold.SetStyle(next == PaperShape.Flat ? HoldStyle.Pinch : HoldStyle.Auto);
+            }
+
             Regrip();
             if (Item != null)
             {
@@ -216,9 +229,9 @@ namespace SS3D.Systems.Paper
         };
 
         /// <summary>
-        /// Collider size and grip per shape. Flat: carried at the side by the top edge, knuckles (F) down the page,
-        /// thumb (U) along the edge. Ball: the same hold at its middle. Plane: held level by the belly, knuckles
-        /// down, thumb along the nose.
+        /// Collider size and grip per shape. Flat: held upright by the side edge (<see cref="FlatGripPosition"/>), in the
+        /// Pinch hold. Ball: knuckles (F) along its X, thumb (U) up, at its middle. Plane: held level by the belly,
+        /// knuckles down, thumb along the nose. The ball and the plane let their size pick the hold.
         /// </summary>
         private (Vector3 Size, Vector3 GripPosition, Quaternion GripRotation) Layout(PaperShape shape)
         {

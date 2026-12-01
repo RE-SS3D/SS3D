@@ -55,6 +55,12 @@ for its top sheet.
 PaperCrafts blend), a server `SyncVar`, and per-shape collider and grip. Only a flat sheet reads, writes or bundles;
 the writing survives every shape. Smoothing a ball out leaves the sheet `Wrinkled` (a slightly greyer page).
 
+**Holding.** A flat sheet and a bundle are held in the Pinch (the thumb and index brought together, see
+[entities](entities.md)), upright like a page being read: long edges vertical, held by the middle of a long edge (the right hand holds the right edge, the left hand the left), square to the body, the page reaching straight across it and the written face straight back at the holder
+(`PaperForm.FlatGripPosition`). Each carries an `ItemHoldStyle`; `PaperForm` sets it to Pinch while flat and back
+to Auto (by size) when crumpled or folded, since a ball or a plane would go through the fingers. The hand re-reads
+an item's own hold when it changes (`HumanoidHoldPoses`).
+
 **Throwing.** `IThrowFlightModifier` (in `ThrowRules.cs`) changes an item's range, flight time and the share of gravity
 its flight is planned with; the aim preview and the server launch both read it (`ThrowFlight.For`). The item cancels
 the rest of gravity itself while airborne. A flat sheet: range ×0.15, slow, floaty and wobbling. A plane: ×1.3 with its
