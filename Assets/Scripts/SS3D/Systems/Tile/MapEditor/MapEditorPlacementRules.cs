@@ -182,8 +182,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 && existing.tileObjectSO != null)
             {
                 // A multi-cell object is only "already there" when anchored on this cell, not passing through it.
-                bool anchoredHere = !tile.IsMultiTile
-                    || existing.WorldOrigin == new Vector2Int(Mathf.RoundToInt(cell.x), Mathf.RoundToInt(cell.z));
+                bool anchoredHere = !tile.IsMultiTile || TileFootprint.IsAnchor(existing, cell);
                 if (anchoredHere && IsSameObject(tile, direction, existing.tileObjectSO, existing.Direction))
                     return PlacementPlan.AlreadyThere;
 

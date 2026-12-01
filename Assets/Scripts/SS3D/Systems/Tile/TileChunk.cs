@@ -350,6 +350,17 @@ namespace SS3D.Systems.Tile
                     for (int y = 0; y < ChunkSize; y++)
                     {
                         ITileLocation tileLocation = GetTileLocation(layer, x, y);
+
+                        // A multi-cell object sits in several cells, maybe several chunks: only its anchor's cell
+                        // destroys it, or it would be despawned (and its contents deleted) once per cell.
+                        if (tileLocation is SingleTileLocation { PlacedObject: { } placed }
+                            && placed.tileObjectSO is { IsMultiTile: true }
+                            && !TileFootprint.IsAnchor(placed, GetWorldPosition(x, y)))
+                        {
+                            tileLocation.TryForgetPlacedObject();
+                            continue;
+                        }
+
                         tileLocation.ClearAllPlacedObject();
                     }
                 }

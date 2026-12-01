@@ -127,6 +127,30 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Move_MultiCellObjectOneTile_PassesOverItsOwnCells_AndUndoes()
+        {
+            TileMapTestUtilities.MapContext mapCtx = TileMapTestUtilities.CreateContext(_instantiated);
+            for (int x = 8; x <= 11; x++)
+                for (int z = 8; z <= 9; z++)
+                    TileMapTestUtilities.PlacePlenum(mapCtx, new Vector3(x, 0, z));
+            TileObjectSo cryotube = RegisterTile(TileLayer.FurnitureBase, "MovedCryotube", TileObjectGenericType.None);
+            cryotube.width = 2;
+            cryotube.height = 2;
+            MapEditorCommandService service = CreateService(mapCtx);
+            Assert.IsTrue(service.Execute(new PlaceTileCommand(cryotube.NameString, new Vector3(10, 0, 9), Direction.North, false)));
+
+            // Grabbed by its far corner and dragged one tile east: the anchor moves one tile too.
+            Assert.IsTrue(service.Execute(new MoveTileCommand(cryotube.NameString, new Vector3(9, 0, 8), new Vector3(10, 0, 8), Direction.North)));
+            Assert.IsTrue(HasOccupant(mapCtx, TileLayer.FurnitureBase, new Vector3(11, 0, 9)));
+            Assert.IsTrue(HasOccupant(mapCtx, TileLayer.FurnitureBase, new Vector3(10, 0, 8)));
+            Assert.IsFalse(HasOccupant(mapCtx, TileLayer.FurnitureBase, new Vector3(9, 0, 9)));
+
+            Assert.IsTrue(service.Undo());
+            Assert.IsTrue(HasOccupant(mapCtx, TileLayer.FurnitureBase, new Vector3(9, 0, 8)));
+            Assert.IsFalse(HasOccupant(mapCtx, TileLayer.FurnitureBase, new Vector3(11, 0, 9)));
+        }
+
+        [Test]
         public void Replace_Undo_RestoresPreviousAsset()
         {
             TileMapTestUtilities.MapContext mapCtx = TileMapTestUtilities.CreateContext(_instantiated);
