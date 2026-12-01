@@ -22,6 +22,11 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The hardest it pulls, m/s².</summary>
         private const float MaxAcceleration = 45f;
         /// <summary>
+        /// Metres per second the body slides faster per metre the held end lies off the grip. Gentle: the limb's spring is
+        /// damped against that speed, and a strong correction makes the pair chase each other, so the limb buzzes.
+        /// </summary>
+        private const float FollowGain = 2f;
+        /// <summary>
         /// The dragger's speed is eased over about this long, seconds (its position arrives in steps over the network), and the
         /// place the grip hangs from is drawn back to theirs over about this long.
         /// </summary>
@@ -135,7 +140,7 @@ namespace SS3D.Systems.Entities.Humanoid
             // they stand within its rest distance. Coming round to face them is the turn's job.
             if (apart > DragRules.BodyRestDistance)
             {
-                Vector3 wanted = _draggerVelocity + ((grip - end) * DragRules.RagdollPullGain);
+                Vector3 wanted = _draggerVelocity + ((grip - end) * FollowGain);
                 follow = toward * Mathf.Clamp(Vector3.Dot(wanted, toward), 0f, DragRules.CatchUpSpeed);
             }
 

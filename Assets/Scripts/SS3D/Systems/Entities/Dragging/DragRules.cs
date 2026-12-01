@@ -60,9 +60,6 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>... for this long.</summary>
         public const float BreakSeconds = 1f;
 
-        /// <summary>The server sends the tether again when the target lies further than this from it.</summary>
-        public const float ResendDistance = 1.5f;
-
         /// <summary>Half-angle of the cone in front of the dragger that the target's hips must be in to start.</summary>
         public const float StartConeDegrees = 60f;
 
@@ -360,14 +357,6 @@ namespace SS3D.Systems.Entities.Dragging
             }
 
             return delta * (Mathf.Clamp(hitDistance - SweepSkin, 0f, length) / length);
-        }
-
-        /// <summary>True when the target has drifted far enough off the tether that its authority needs it again.</summary>
-        public static bool NeedsResend(Vector3 target, Vector3 tether)
-        {
-            Vector3 off = target - tether;
-            off.y = 0f;
-            return off.sqrMagnitude > ResendDistance * ResendDistance;
         }
     }
 }

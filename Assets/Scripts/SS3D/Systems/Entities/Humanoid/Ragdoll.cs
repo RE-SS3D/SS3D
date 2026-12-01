@@ -91,9 +91,6 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The hips' velocity when a ragdoll over open space starts to get up; handed to the coast.</summary>
         private Vector3 _recoveryDrift;
 
-        [SerializeField]
-        private byte _ragdollPartSyncInterval;
-
         private bool _ragdollPartsCached;
         /// <summary>
         /// Death corpses must stay down — ownership/network teardown can disable this component
@@ -185,14 +182,6 @@ namespace SS3D.Systems.Entities.Humanoid
             base.OnOwnershipClient(prevOwner);
 
             CacheRagdollParts();
-
-            if (IsOwner)
-            {
-                foreach (Transform part in _ragdollParts)
-                {
-                    part.GetComponent<NetworkTransform>().SetInterval(_ragdollPartSyncInterval);
-                }
-            }
 
             // Reclaim does not change the presentation SyncVar. Reapply its physics authority
             // when ownership changes, otherwise the new owner inherits kinematic observer bones.
@@ -772,7 +761,8 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Toggle the network transform syncing of the ragdoll parts, to save up on those sweet bytes.
+        /// Toggle the network transform syncing of the ragdoll parts, to save up on those sweet bytes. While on, they send
+        /// every tick: don't lengthen their interval, the server reads a client's poses as one tick apart.
         /// </summary>
         /// <param name="isActive"> true if the network transform of the ragdoll parts should sync</param>
         /// <returns></returns>
