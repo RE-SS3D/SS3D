@@ -13,15 +13,9 @@ once its model is in SS3D-Art and the catalog row is updated. Uniforms and other
 exist in the clothing sources outside SS3D-Art, so ask before starting one.
 
 Each entry says what it's for. The row ids (N2, CAP7…) point into the catalogs, where the `/tg/`
-column names the /tg/station object to use as a visual reference.
-
-## Playtest 1
-
-Needed for the first public playtest, a Nuclear Operatives round.
-
-| # | Art to make | What it's for |
-|---|---|---|
-| 1 | Spare magazines for each gun (today they exist only inside the reload animations) | security: spare magazine in kit (C6)<br>spare magazines in the kit (N2) |
+column names the /tg/station object to use as a visual reference. Small texture jobs on models
+the game already has are listed separately under [Recolours](#recolours), and models that exist
+but aren't in the game yet under [Already modelled](#already-modelled-waiting-for-import).
 
 ## Nuke Ops, after Playtest 1
 
@@ -29,16 +23,7 @@ Part of the Nuke Ops round, needed soon after the playtest.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 2 | Doorjack (an override card) | get through a locked airlock with an override card (doorjack/emag) (N19) |
-
-## Station round: basics
-
-Every station job doing its basics: the next playable goal.
-
-| # | Art to make | What it's for |
-|---|---|---|
-| 3 | Cargo jumpsuit (texture recolour of the in-game jumpsuit) | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
-| 4 | Janitor jumpsuit (purple texture recolour) | Janitor: join as Janitor: Service + Maintenance access, janitor jumpsuit, galoshes, headset, a janitor closet on the map (JAN1) |
+| 1 | Doorjack (an override card) | get through a locked airlock with an override card (doorjack/emag) (N19) |
 
 ## Station round: full shift
 
@@ -46,14 +31,8 @@ Every station job doing what an SS13 player expects of it.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 5 | Crew EVA suit | Station Engineer: magboots and an EVA suit for outside hull work (ENG12)<br>Paramedic: retrieve a body from space in an EVA suit (PAR4) |
-| 6 | Appraisal tool (handheld price scanner) | Cargo Technician: appraisal tool: read an item's sale price (CGO11) |
-| 7 | Bloody footprint decals | Janitor: footprints: walking through blood leaves bloody footprints that also need mopping (JAN16) |
-| 8 | Galoshes | Janitor: galoshes: no slipping while worn (JAN10) |
-| 9 | Generator fuel sheets, plasma or uranium (a recolour of `steelsheet` would do) | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
-| 10 | Light replacer | Janitor: light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs (JAN17) |
-| 11 | Medical HUD glasses (the Security HUD could be recoloured) | Medical Doctor: medical HUD: see who is hurt at a glance (DOC8) |
-| 12 | Security belt (only the engineering `Toolbelt` is in game) | Security Officer: security belt holding the baton and two pairs of cuffs (SEC10) |
+| 2 | Appraisal tool (handheld price scanner) | Cargo Technician: appraisal tool: read an item's sale price (CGO11) |
+| 3 | Light replacer | Janitor: light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs (JAN17) |
 
 ## MVP3: departments
 
@@ -61,13 +40,11 @@ Heads of staff and the second job in each department.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 13 | Handheld crew monitor | Chief Medical Officer: track the crew's condition from a handheld crew monitor (CMO2)<br>Paramedic: locate the injured (handheld crew monitor) (PAR1) |
-| 14 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Command headset (HOP4) |
-| 15 | Head of Security uniform | Head of Security: spawn as HoS: Security, Command and Armory access; Security and Command headset; sidearm and flash (HOS1) |
-| 16 | Quartermaster jumpsuit and cap | Quartermaster: join as Quartermaster with cargo-budget approval access (QM1) |
-| 17 | Research Director and scientist garments | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
-| 18 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
-| 19 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
+| 4 | Handheld crew monitor | Chief Medical Officer: track the crew's condition from a handheld crew monitor (CMO2)<br>Paramedic: locate the injured (handheld crew monitor) (PAR1) |
+| 5 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Command headset (HOP4) |
+| 6 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
+| 7 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
+| 8 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
 
 ## Later
 
@@ -75,32 +52,55 @@ Nice to have.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 20 | Jetpack (only a game-icons SVG exists) | jetpack through vacuum (N16) |
-| 21 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
+| 9 | Jetpack (only a game-icons SVG exists) | jetpack through vacuum (N16) |
+| 10 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
+
+## Recolours
+
+Texture-only jobs: a new colour or pattern on a model the game already has. A good first task.
+
+| Recolour | What it's for |
+|---|---|
+| Medical HUD glasses (from the in-game `GlassesSecurityHud`) | Medical Doctor: medical HUD: see who is hurt at a glance (DOC8) |
+| Plasma fuel sheet (from the in-game `SteelSheet`) | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
+| Security belt (from the in-game `Toolbelt`) | Security Officer: security belt holding the baton and two pairs of cuffs (SEC10) |
 
 ## Already modelled, waiting for import
 
-These models are in SS3D-Art but not in the game yet, and the station round or Nuke Ops needs them.
-Importing them is developer work, not art work; it's listed here so nobody models them twice.
+These models exist but aren't in the game yet, and the station round or Nuke Ops needs them:
+in the [SS3D-Art](https://github.com/RE-SS3D/SS3D-Art) repo, or in its Google Drive export
+(`Pulled from Google Drive/`). Importing them is developer work, not art work; it's listed here so
+nobody models them twice.
 
-| SS3D-Art model | What it's for |
-|---|---|
-| `bulldogshotgun` | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
-| `energyswords` | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
-| `fraggrenades` | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
-| `l6` | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
-| `riotshield` | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
-| `consoles` | Captain: call, and recall, the evacuation shuttle (CAP6)<br>Captain: make a station announcement from the communications console (CAP5)<br>Captain: grant or revoke a crew member's access at the ID console (CAP8) |
-| `cablerestraints` | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
-| `handcuffs` | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
-| `bucket` | Janitor: mop: wet it in a bucket of water, mop a dirty tile clean (JAN3) |
-| `mop` | Janitor: mop: wet it in a bucket of water, mop a dirty tile clean (JAN3) |
-| `windoor` | Security Officer: lock a prisoner in a brig cell (SEC6) |
-| `disabler` | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: ranged non-lethal: disabler, or the taser (SEC9) |
-| `flash` | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: blind or stun with a flash (SEC8) |
-| `captainslasergun` | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9) |
-| `janitorialcart` | Janitor: janitorial cart: carries the bucket, mop, bag and signs; drag it around (JAN6) |
-| `rollerbed` | Medical Doctor: lay a patient on a medical bed to work on them (DOC6) |
-| `trashbag` | Janitor: trash bag: scoop up small loose items, empty the bag into a disposal chute (JAN4) |
-| `trayscanner` | Station Engineer: see underfloor cable and pipe with a T-ray scanner (ENG15) |
-| `wetfloorsign` | Janitor: wet floor sign: put one down to warn people (JAN9) |
+| Model | Where | What it's for |
+|---|---|---|
+| `Officer_Pistol_Pack.blend` | Google Drive | spare magazines in the kit (N2) |
+| `bulldogshotgun` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
+| `energyswords` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
+| `fraggrenades` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
+| `l6` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
+| `riotshield` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
+| `consoles` | SS3D-Art | Captain: call, and recall, the evacuation shuttle (CAP6)<br>Captain: make a station announcement from the communications console (CAP5)<br>Captain: grant or revoke a crew member's access at the ID console (CAP8) |
+| `cablerestraints` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
+| `handcuffs` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
+| `bucket` | SS3D-Art | Janitor: mop: wet it in a bucket of water, mop a dirty tile clean (JAN3) |
+| `Cargo Cap.fbx` | Google Drive | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
+| `Cargo Technician Jumpsuit.fbx` | Google Drive | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
+| `Janitor Jumpsuit.fbx` | Google Drive | Janitor: join as Janitor: Service + Maintenance access, janitor jumpsuit, galoshes, headset, a janitor closet on the map (JAN1) |
+| `mop` | SS3D-Art | Janitor: mop: wet it in a bucket of water, mop a dirty tile clean (JAN3) |
+| `windoor` | SS3D-Art | Security Officer: lock a prisoner in a brig cell (SEC6) |
+| `disabler` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: ranged non-lethal: disabler, or the taser (SEC9) |
+| `flash` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: blind or stun with a flash (SEC8) |
+| `AtmosphericHardsuit.fbx` | Google Drive | Station Engineer: magboots and an EVA suit for outside hull work (ENG12) |
+| `captainslasergun` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9) |
+| `EngineerHardsuit.fbx` | Google Drive | Station Engineer: magboots and an EVA suit for outside hull work (ENG12) |
+| `FootprintBoot` | SS3D-Art | Janitor: footprints: walking through blood leaves bloody footprints that also need mopping (JAN16) |
+| `FootprintHuman` | SS3D-Art | Janitor: footprints: walking through blood leaves bloody footprints that also need mopping (JAN16) |
+| `FootprintShoe` | SS3D-Art | Janitor: footprints: walking through blood leaves bloody footprints that also need mopping (JAN16) |
+| `janitorialcart` | SS3D-Art | Janitor: janitorial cart: carries the bucket, mop, bag and signs; drag it around (JAN6) |
+| `Processed Uranium.fbx` | Google Drive | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
+| `rollerbed` | SS3D-Art | Medical Doctor: lay a patient on a medical bed to work on them (DOC6) |
+| `Rubber Boots.fbx` | Google Drive | Janitor: galoshes: no slipping while worn (JAN10) |
+| `trashbag` | SS3D-Art | Janitor: trash bag: scoop up small loose items, empty the bag into a disposal chute (JAN4) |
+| `trayscanner` | SS3D-Art | Station Engineer: see underfloor cable and pipe with a T-ray scanner (ENG15) |
+| `wetfloorsign` | SS3D-Art | Janitor: wet floor sign: put one down to warn people (JAN9) |
