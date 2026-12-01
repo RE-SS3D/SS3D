@@ -3,7 +3,7 @@ name: independent-review
 description: "Advisory independent review of a pull request, written as a review comment for its author and human reviewer: rates gameplay and design consistency, architectural integrity, correctness and regression risk, and proportionality, from a blind read of the code and docs before the author's explanation. Use when asked for an independent, advisory or second-opinion review of a PR."
 ---
 
-Produces a **review comment** for the PR: a short, plain-spoken note to its author and human reviewer that rates the PR on four dimensions with a traffic light, says what must change before merge and what needs an owner decision. Behind it sits a local **briefing** with the evidence and the check of the author's claims. It is advisory: it approves nothing and it never runs the PR's code. Decisions and pilot status: [2026-11_independent-review](../../../Documents/architecture/2026-11_independent-review.md).
+Produces a **review comment** for the PR: a short, plain-spoken note to its author and human reviewer that rates the PR on four dimensions with a traffic light, says what must change before merge and what needs an owner decision. Behind it sits a local **briefing** with the evidence and the check of the author's claims. It approves nothing and never runs the PR's code; a confirmed blocker holds the merge with a *changes requested* review once the comment is posted (decision 27). Decisions and pilot status: [2026-11_independent-review](../../../Documents/architecture/2026-11_independent-review.md).
 
 The leading word is **blind**: pass 1 forms its own view from the code and the docs before anything sees the author's reasoning. The second is **lean**: this runs on every PR, so each step reads only what its dimension needs, and small PRs use no sub-agents at all.
 
@@ -24,10 +24,17 @@ Arguments: a PR number on `RE-SS3D/SS3D` (required); `--out <dir>` (default `rev
 2. Read the PR's metadata **without its body**: title, head and base branch, files, CI check conclusions (`gh pr view <n> --repo RE-SS3D/SS3D --json title,headRefName,baseRefName,files,statusCheckRollup`, or the GitHub MCP `pull_request_read` tool). Without API access, carry on and mark the claims and CI sections "not available".
 3. **Self-review guard:** stop and ask for a fresh session when this conversation wrote or edited any of the PR's commits, or the current branch is the PR's head branch. `--allow-self` overrides; say so in the header. Run reviews with auto-memory off: the author's session notes load into a fresh session through it, which breaks the blind pass. If memory notes about this PR or its branch are in your context, say so in the header.
 4. **Size and route.** Count changed lines in the merge-base diff, excluding Unity serialized files (`*.unity`, `*.prefab`, `*.asset`, `*.mat`, `*.meta`, `*.controller`, `*.anim`):
-   - over **3,000** → write the one-line "too large for an automated review; split the PR or review by hand" briefing and stop;
    - up to **300** → **inline route**: you run pass 1 yourself, no sub-agents;
-   - otherwise → **agent route**.
-5. Write two diff files to `--out`, serialized files left out of both (list their paths instead):
+   - up to **3,000** → **agent route**;
+   - over **3,000** → **risk route**: the agent route on a **review set** of the riskiest files, about 1,500 counted lines, with everything else named as unread. Pick the set in this order, taking whole files, until the next file would pass the budget:
+     1. client-reachable server state: files that add or change a `ServerRpc`, an input handler that changes server state, or a `SyncVar`/`SyncType`;
+     2. wire and save formats: `ProtocolVersion`, `PersistenceEnvelope`, serializers, anything that changes what old clients or saves read;
+     3. code a touched map's **Pitfalls** name, and code the current milestone's **Done when** (or its gate docs' **Done when**) depends on;
+     4. `AGENTS.md` hard-rule areas: `Documents/design/**`, and the plans and maps the PR changes;
+     5. the remaining runtime code under `Assets/Scripts/SS3D/`, largest change first.
+
+     A file that matches 1–3 joins even past the budget. Write `pr-<n>.unread.md`: the files outside the set, grouped by system or folder, one line per group saying what changed, read from `git diff --stat` and the file names only. Done when every counted file is in the set or in a group.
+5. Write two diff files to `--out`, serialized files left out of both (list their paths instead). On the risk route they hold the review set only:
    - `pr-<n>.diff`: everything else;
    - `pr-<n>.gameplay.diff`: player-facing changes only: runtime code under `Assets/Scripts/SS3D/` outside `Editor/` and `Systems/Testing/`, UXML/USS, and `Builds/Game/Data/`, plus `Documents/design/**`, `Documents/plans/**` and `Documents/milestones/**` (a plan or a catalog row decides gameplay before any code does). Then append the changed serialized **values** of prefabs and assets (`git diff -U0` on `*.prefab` and `*.asset`, keeping only `+`/`-` lines of the form `  <field>: <value>` and dropping `fileID`, `guid`, transform and `m_` engine fields). Content PRs keep their behaviour there (a door's `_autoCloseDelay`, an access fallback), and without it the Gameplay reader sees a thin diff. Empty means dimension 1 is `n/a` and its agent doesn't run.
 
@@ -40,7 +47,7 @@ Collect **paths and short facts**; pass 1 does the reading.
 - **Milestone:** `Documents/milestones/INDEX.md` § Current focus, the milestone's **Done when**, and the gate docs it names (for Playtest 1: `mvp1-nuke-ops.md` and `test-server.md`, whose slice **Done when** lines such as T3 count too).
 - **CI:** conclusions, the last ~30 lines of any failed log, and open `nightly-failure` / `weekly-failure` / `editmode-nightly-failure` issues (a failure develop already has isn't the PR's).
 
-Write these to `pr-<n>.sources.md`. Done when every changed code file is under a map or listed as unmapped.
+Write these to `pr-<n>.sources.md`. Done when every changed code file is under a map or listed as unmapped. On the risk route, "changed" means the review set; the map grep still covers every file, since it feeds the set's step 3.
 
 ## 3. Pass 1 (blind)
 
@@ -88,7 +95,7 @@ Write `pr-<n>.md` in `--out`: the evidence record behind the comment, and where 
 ```markdown
 ## Independent AI review — advisory, not an approval
 
-PR #<n> · head `<sha>` · against develop `<sha>` · focus: <milestone focus, one line> · route: <inline | agents><· self-review override>
+PR #<n> · head `<sha>` · against develop `<sha>` · focus: <milestone focus, one line> · route: <inline | agents | risk (<read> of <counted> lines)><· self-review override>
 
 **Verdict:** <No likely blockers | N likely blocker(s)> — <one sentence>
 
@@ -124,6 +131,9 @@ PR #<n> · head `<sha>` · against develop `<sha>` · focus: <milestone focus, o
 - Covered: <behaviour → test>
 - Missing: <behaviour → tier, test sketch>
 
+### Not reviewed (risk route)
+<the groups from `pr-<n>.unread.md`, one line each>
+
 ### Sources
 <maps with verified/unverified status · spec · design §§ · unmapped files>
 ```
@@ -132,12 +142,13 @@ PR #<n> · head `<sha>` · against develop `<sha>` · focus: <milestone focus, o
 
 Write `pr-<n>.comment.md` in `--out` from the briefing. It is the main output: show it to the user in full and give both paths. The comment is **feedback**, a reviewer talking to the author, so it reads as advice in plain words. Evidence blocks, confirmed/suspected labels, checkboxes and the claims table stay in the briefing; a contradicted claim appears only as the finding it became.
 
-- **Opening:** two or three sentences: what the PR gets right, then the overall call ("N things should be settled before merge" or "good to merge from what I read").
+- **Opening:** two or three sentences: what the PR gets right, then the overall call ("N things should be settled before merge" or "good to merge from what I read"). On the risk route, start with the scope: "This PR is too large to read whole, so I reviewed the riskiest <read> of <counted> lines", and the ratings cover only those.
 - **Table:** one row per dimension with a light and a few words. `Sound` → 🟢 Looks good · `Concerns` → 🟡 Some concerns · `Blocking` → 🔴 Fix before merge · `n/a` → ⚪ Not touched.
 - **Before merge:** the likely blockers, numbered. Each one is a bold one-line claim, then what goes wrong, with one `path:line`, and the smallest fix. A suspected blocker becomes a request: "Could you hand-check …?"
 - **Worth a decision (owner):** **Decisions for you**, one question per bullet, with what the code does now.
 - **Smaller things (not blocking):** one line each, six at most: the noted items first, then the most useful dropped ones.
 - **Tests that would help:** the one or two cheapest missing tests, in a sentence.
+- **Not reviewed** (risk route only): the unread groups, one short line each, so the human reviewer knows where their own read is the only one. Suggest a split along those groups when one stands on its own.
 - **Footer:** `<sub>` line saying this is an automated second opinion from a fresh read of the code and docs, that it approves nothing and the human reviewer decides. Add a note when CI didn't run.
 
 Skeleton:
@@ -168,7 +179,11 @@ Skeleton:
 
 **Tests that would help:** <one sentence>
 
+**Not reviewed:** <risk route only: one line per unread group>
+
 <sub>…</sub>
 ```
 
-**Posting** happens only when the user says to post. Then run `gh pr comment <n> --repo RE-SS3D/SS3D --body-file <out>/pr-<n>.comment.md`. On a re-run, when your last comment on the PR is the earlier review, add `--edit-last` so the one comment is updated (decision 15); otherwise post a new one, after checking the file for bare `@name` (GitHub notifies that user; put such names in backticks). Give the user the comment URL.
+Then write `pr-<n>.gate` in `--out`: the one line `confirmed-blockers: <count>`, counting the likely blockers marked **confirmed**. A suspected blocker stays a request in the comment and doesn't count.
+
+**Posting** happens only when the user says to post: run `Tools/review/post_review.sh <n> <out>` with `GH_TOKEN` set to an installation token of the `ss3d-review` GitHub App and `REVIEW_LOGIN=ss3d-review[bot]`. It refuses a bare `@name` (GitHub notifies that user; put such names in backticks), posts the comment or updates the earlier one (decision 15), then sets the gate from `pr-<n>.gate`: a confirmed blocker submits a *changes requested* review pointing at the comment, and a run without one dismisses the bot's earlier change request. Give the user the comment URL and what the script did to the gate.
