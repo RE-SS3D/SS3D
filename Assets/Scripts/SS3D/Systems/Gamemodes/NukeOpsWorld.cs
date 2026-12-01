@@ -98,7 +98,7 @@ namespace SS3D.Systems.Gamemodes
         /// What holds a node: an item's container belongs to another item (a bag) or to a body. A body holds
         /// nothing further up.
         /// </summary>
-        private static Component HolderOf(Component node)
+        internal static Component HolderOf(Component node)
         {
             if (node is not Item item || item.Container == null)
                 return null;

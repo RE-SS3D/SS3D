@@ -10,6 +10,14 @@
 .gp-live iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
 .gp-ss13__empty { margin: 0 0 10px; padding: 18px 12px; border: 1px dashed var(--ui-cell-edge); font-size: 12px; text-align: center; color: var(--ui-text-faint); }
 .gp-ss13__caption { margin: 0 0 10px; font-size: 12px; color: var(--ui-text-faint); }
+/* "Download required SS13 assets": shown where their screens would be while none are built. */
+.gp-ss13-get { margin: 0 0 14px; padding: 10px 12px; border: 1px dashed var(--ui-cell-edge); font-size: 12px; color: var(--ui-text-dim); }
+.gp-ss13-get b { display: block; margin: 0 0 6px; color: var(--ui-text); }
+.gp-ss13-get p { margin: 0 0 8px; max-width: 78ch; }
+.gp-ss13-get .chip-btn:disabled { opacity: 0.6; cursor: default; }
+.gp-ss13-get__error { color: var(--ui-danger); }
+.gp-ss13-get__log { margin: 8px 0 0; padding: 6px 8px; max-height: 11em; overflow: auto; border: 1px solid var(--ui-cell-edge); font: 11px/1.4 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ui-text-faint); }
+.gp-ss13-get--card { margin-bottom: 10px; }
 .gp-ss13__files { margin: 6px 0 0; font-size: 12px; color: var(--ui-text-faint); overflow-wrap: anywhere; }
 .gp-ss13__ideas { margin: 8px 0 0; padding-left: 18px; }
 .gp-ss13__ideas li { margin: 2px 0; }

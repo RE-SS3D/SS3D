@@ -546,6 +546,11 @@ namespace SS3D.Systems.Testing
                     TestSignal.Emit(this, "StoodSeen");
                     break;
 
+                // M14 pinpointer remote proof (mppm:pinpointer).
+                case var pinpointerStep when PinpointerAutomation.Handles(pinpointerStep):
+                    yield return PinpointerAutomation.Run(pinpointerStep, _waitTimeoutSeconds);
+                    break;
+
                 // Server: narrates the examine cue from the host's body onto the first remote body (target-only line).
                 case "narrate_on_client":
                     TestSignal.Emit(this, "ActionNarrated", NarrateOnClient());

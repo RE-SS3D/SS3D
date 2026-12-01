@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Rendering/, Assets/Content/Resources/Simple Toon/, Assets/Content/Resources/CORTAO/, Assets/Scripts/External/CORTAO/
 > Entry points: SelectionPickRendererFeature, AtmosRendererFeature, VisionRendererFeature, CortaoAmbientOcclusionFeature, StationShadingFeature
 > Status: partial
-> Verified: f481dc3b1 — 2026-11-05
+> Verified: 1e18e5ae4 — 2026-12-01
 
 # Rendering
 
@@ -88,6 +88,7 @@ Client FOV / fog of war (`VisionRendererFeature` and its mask and composite pass
 - **URP's `ShadowCasterPass.hlsl` reads Lit's inputs:** with `_ALPHATEST_ON` it samples `_BaseMap` / `_BaseColor`, which the station shaders don't have. `STDefault` uses its own `StationShadowVertex` / `StationShadowFragment` in `StationFlat.hlsl`; keep its shadow bias and clamping in step with URP's pass on URP upgrades.
 - **GPU instancing still limited after probes Off:** Frame Debugger on Metastation — after Content probe clear + GenericShadeless instancing, remaining breaks are mostly different adjacency/door meshes and intentional emissive MPBs; do not expect floor-like instance counts on airlocks. Hit 2026-07-29.
 - **Floor tile icons still show the old texture:** `IconPreviewGenerator` renders every material as `_MainTex` × `_Color` through `ObjectIcon`, never through the floor shader. `StationFloorTile` doesn't draw `_MainTex`, so the steel floor materials keep their old tile texture there for icons only (old thick grout in the map editor palette and floor-tile item icons). If you recolour a floor material, change that texture too or the icon drifts.
+- **Floor grout diamonds only meet between floors that face alike:** `StationFloorTile` centres each diamond on the middle of a cell's two U edges, half in each cell, so neighbours join them only when their U edges line up (North with South, or East with West). A floor a quarter turn off its neighbour draws half diamonds on the wrong edges. Construction places North, DMM import South, and airlock floor halves are world-aligned like a North floor, so only a floor the map editor places facing East or West shows it.
 - **Item/tile icons depend on scene lighting:** do not render icons with live station materials or bare scene lights. Use `IconPreviewGenerator` (`Unlit/ObjectIcon` overrides). `RuntimePreviewGenerator` still spawns temporary preview lights as a fallback path — do not rely on scene lighting. Keep `ObjectIcon` in Always Included Shaders (same pattern as InteractionOutline).
 - **Shiny player head under close point lights:** close URP point lights create a bright N·L hotspot on bald/curved meshes (bloom amplifies it). The station shader has no specular, and `LightRolloff` flattens hotspots; move or dim the light rather than copying Built-in intensities.
 

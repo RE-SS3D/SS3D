@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Interactions/
 > Entry points: InteractionController, InteractionDiscovery, InteractionDispatch, RadialInteractionSubSystem, ArmedInteractionSubSystem
 > Status: shipped
-> Verified: 77ce6acb3 — 2026-11-12
+> Verified: 1e18e5ae4 — 2026-12-01
 
 # Interactions (runtime)
 
@@ -58,6 +58,7 @@ Discover / `HasPoint` contract: [interactions-framework](interactions-framework.
 - `Assets/Scripts/SS3D/Systems/Interactions/DelayedProgressRingSubSystem.cs` — progress ring presenter (`DelayedProgressFeedback.Presenter`)
 - `Assets/Scripts/SS3D/Systems/Interactions/IWorldClickHandler.cs` — `InteractionController.WorldClickHandler` gets the primary click and Cancel before target interactions (the [construction](construction.md) hull-hole ghost registers itself)
 - `Assets/Scripts/SS3D/Systems/Interactions/InteractionController.Animation.cs` — interaction clips, held loops (`SetServerHold`), `ServerBeginStepAnimation` for construction cell steps
+- `Assets/Scripts/SS3D/Systems/Interactions/InteractionFacing.cs` — where an interaction reaches (`ResolveTargetPoint`) and the point the body turns toward (`FacingPoint`); kept out of `InteractionController`, which sits at its G3 class-size ratchet
 - `Assets/Scripts/SS3D/Systems/Interactions/RadialInteractionSubSystem.cs` — three-tier radial menu subsystem
 - `Assets/Scripts/SS3D/Systems/Interactions/UI/RadialInteractionMenuView.cs` — radial menu UI (UI Toolkit)
 - `Assets/Scripts/SS3D/Systems/Interactions/UI/RadialInteractionPetal.cs` — dynamic petal elements
@@ -102,6 +103,7 @@ Discover / `HasPoint` contract: [interactions-framework](interactions-framework.
 - **Hover outline and examine tooltip flicker at some angles:** the outline hull used to draw at `Geometry-1` with `ZWrite On`. The selection pick pass reuses scene depth after opaques, so where the expanded hull poked in front of the object's own surface the object failed its own pick, lost hover, hid the outline and regained hover next frame. `InteractionOutline.shader` now draws at `Geometry+1` with `ZWrite Off`; keep it from writing depth.
 - **Reach cast only sees the Default layer:** wall and door solids sit on Default; the Walls layer holds only the vision-obstacle child boxes. The cast stops 5 cm short of each end and runs both ways, so an origin inside a wall still blocks. A blocker that is (or contains) the target never blocks, so walls and airlocks stay interactable from their own side. Many targets, airlocks included, aren't `IGameObjectProvider`s, so resolve a target's transform with `GetTargetTransform`, not `GetGameObject()` alone.
 - **Wall mounts sit inside the wall's 1 m solid:** a mount shares its wall's tile and its colliders are centred there, so a picked point is 0.4 m inside the wall. Reach goes through `IReachSurface` to the face in the mount's `dir`, the side `BuildChecker` keeps free of walls.
+- **Use on a held item turns the body toward its own hand:** hands sit further out than the facing's `MinFacingDistance`. `BeginOwnerInteraction` turns toward `InteractionFacing.FacingPoint`, which is the body's own position (no turn) for a clipless interaction on an item the actor holds.
 - **Unsubscribe input without checking `IsOwner`:** when a session ends (leave to main menu), FishNet has already cleared ownership by the time a body's `OnDisable` runs. `InteractionController` and `HumanoidController` used to unsubscribe only `if (IsOwner)`, so the `Controls` actions (which outlive the body in `InputSubSystem`) kept calling the destroyed controllers, and every click after re-hosting logged an NRE (henkhooft/SS3D#215). Their subscribe/unsubscribe are idempotent, so `OnDisabled` unsubscribes unconditionally. A round-end despawn does not show this; only a session stop does. `RespawnScenarios.LeavingToMainMenu_LeavesNoInputCallbacksBehind` checks every action's callbacks for destroyed targets.
 - **New interaction icons:** image assets belong under `Assets/Art/Icons/`; consult the [icon index](../../icon-index.md). The legacy interaction icon builder still targets `Assets/Art/Graphics/UI/Interactions/InteractionIcons/` and must be updated before using it for new images.
 

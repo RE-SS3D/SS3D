@@ -1,0 +1,6 @@
+# The SS13 screens and what they are built from: /tg/station's AGPL code and CC BY-SA art, and the ss13-render tool.
+# The page's "Download required SS13 assets" button (ss13_fetch.py) fills these folders; nothing in them is committed.
+# The rules live here, not inside the folders, so deleting a folder doesn't lose them.
+/ss13-source/
+/ss13-live/*
+!/ss13-live/.gitignore

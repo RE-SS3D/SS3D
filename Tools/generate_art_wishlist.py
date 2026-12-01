@@ -5,8 +5,8 @@ The catalogs (Documents/milestones/expected-content*.md) are the source of truth
   - `none: <item>` is art to make; `recolour: <item> (from <model>)` is a texture job on an existing
     model. The item text runs to the next `;` or the end of the cell, and the words before any `(`
     name it, so rows that need the same thing share one entry.
-  - `SS3D-Art \`stem\`` and `Drive \`file\`` name models that exist (in the SS3D-Art repo, or in its
-    Google Drive export) but aren't in the game yet: they go on the import list.
+  - `SS3D-Art \`stem\`` and `Drive \`file\`` name models that exist (in the SS3D-Art repo, or only in
+    the project's old Google Drive) but aren't in the game yet: they go on the import list.
 Rows that are done, dropped or still only proposed are left out.
 
 Entries are ordered by when the game needs them: the stage of the earliest row that needs the item
@@ -211,16 +211,16 @@ def render(wanted, recolours, imports):
             "",
             "## Already modelled, waiting for import",
             "",
-            "These models exist but aren't in the game yet, and the station round or Nuke Ops needs them:",
-            "in the [SS3D-Art](https://github.com/RE-SS3D/SS3D-Art) repo, or in its Google Drive export",
-            "(`Pulled from Google Drive/`). Importing them is developer work, not art work; it's listed here so",
-            "nobody models them twice.",
+            "These models exist but aren't in the game yet, and the station round or Nuke Ops needs them.",
+            "Most are in the [SS3D-Art](https://github.com/RE-SS3D/SS3D-Art) repo. Those marked *old Google Drive*",
+            "exist only in the project's old Google Drive: they need adding to SS3D-Art first, so ask on Discord.",
+            "Importing is developer work, not art work; it's listed here so nobody models them twice.",
             "",
             "| Model | Where | What it's for |",
             "|---|---|---|",
         ]
         for (source, stem), uses in sorted(imports.items(), key=lambda kv: (rank(kv[1]), kv[0][1].lower())):
-            out.append(f"| `{stem}` | {'Google Drive' if source == 'Drive' else source} | {for_text(uses)} |")
+            out.append(f"| `{stem}` | {'*old Google Drive*' if source == 'Drive' else source} | {for_text(uses)} |")
     out.append("")
     return "\n".join(out)
 

@@ -43,7 +43,7 @@ namespace SS3D.Systems.Intro
                 return;
             }
 
-            if (applicationSettings.SkipIntro)
+            if (applicationSettings.SkipIntro || MultiplayerPlayModePlayer.IsQuickplay)
             {
                 Destroy(_temporaryAudioSource);
 
