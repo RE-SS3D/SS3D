@@ -140,6 +140,12 @@ namespace SS3D.SceneManagement
                 }
             }
 
+            // Quickplay goes straight into a hosted session, whatever the Launcher toggle says.
+            if (MultiplayerPlayModePlayer.IsQuickplay)
+            {
+                sceneToLoad = Scenes.Intro;
+            }
+
             Log.Debug(this, $"Loading main scene as {sceneToLoad}", Logs.Important);
 
             // This call is async and not awaited. Hence the pragma disable.

@@ -18,7 +18,36 @@ namespace SS3D.Application
     {
         public const string ScriptTagPrefix = "smoke:";
 
+        /// <summary>
+        /// The player tag the <c>Quickplay</c> play mode scenario (<c>Assets/Settings/PlayMode</c>) puts on the main
+        /// editor while it runs.
+        /// </summary>
+        public const string QuickplayTag = "quickplay";
+
         private const string VirtualProjectMarker = "/Library/VP/";
+
+        /// <summary>True in the main editor while the Quickplay play mode scenario runs; false in built players.</summary>
+        public static bool IsQuickplay
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (IsVirtualPlayer)
+                {
+                    return false;
+                }
+
+                foreach (string tag in Unity.Multiplayer.PlayMode.CurrentPlayer.Tags)
+                {
+                    if (tag == QuickplayTag)
+                    {
+                        return true;
+                    }
+                }
+#endif
+                return false;
+            }
+        }
 
         /// <summary>True in an MPPM clone editor (Player2..4).</summary>
         public static bool IsVirtualPlayer
