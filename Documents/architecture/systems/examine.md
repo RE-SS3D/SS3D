@@ -33,7 +33,7 @@ Glance examine (hover + Shift-hold) is **not** an `IInteraction` — `Examinable
 Paths are under `Assets/Scripts/SS3D/Systems/` unless they start with `UI/` (`Assets/Scripts/SS3D/UI/`).
 
 - `Examine/ExamineSubSystem.cs` — hover/detailed/character-window events
-- `Examine/ExamineContentResolver.cs` / `ExamineData.cs` / `IExaminable.cs` / `ExaminableBase.cs` / `IExamineContentProvider.cs`
+- `Examine/ExamineContentResolver.cs` / `ExamineData.cs` / `IExaminable.cs` / `ExaminableBase.cs` / `IExamineContentProvider.cs` / `IExamineDescriptionProvider.cs` (optional: rewords the static description from state, e.g. a supply crate naming its style)
 - `Examine/ExamineSection.cs` / `ExamineBand.cs` / `ExamineConfig.cs` / `ExamineDetailText.cs` — range bands and panel body
 - `Examine/ExamineKeywordFormatter.cs` — `<k=…>` → colour spans; `ExamineText.cs` — table lookup with formatted English fallback
 - `Examine/ItemFallbackExaminable.cs` / `ItemExamineLines.cs` — bare items; `ExamineSubSystem.GetCurrentExaminable` makes the fallback

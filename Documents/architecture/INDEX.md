@@ -19,10 +19,10 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | ai-cyborgs | [ai-cyborgs](../design/ai-cyborgs.md) | none yet | none yet |
 | antagonist-content | [antagonist-content](../design/antagonist-content.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) — partial |
 | area | [area](../design/area.md) | [area-foundation](../archive/architecture/2026-07_area-foundation.md) — shipped | [area](systems/area.md) — partial |
-| armor | [armor](../design/armor.md) | [combat plan](../plans/combat_implementation_plan.md) Phase 5 — in-progress; [EVA gear plan](../plans/eva-gear.plan.md) — in-progress | [combat](systems/combat.md) — partial |
+| armor | [armor](../design/armor.md) | [combat plan](../plans/combat_implementation_plan.md) Phase 5 — in-progress; [EVA gear plan](../plans/eva-gear.plan.md) — in-progress; [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (zero-g movement, §8 deviation) — shipped | [combat](systems/combat.md) — partial; [entities](systems/entities.md) (zero-g movement) — partial |
 | atmospherics | [atmospherics](../design/atmospherics.md) | [atmos-ecs-foundation](../archive/architecture/2026-07_atmos-ecs-foundation.md) — shipped; [atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) — shipped; [atmos-edge-flow](2026-11_atmos-edge-flow.md) — in-progress; [metastation-scale-perf](../archive/architecture/2026-07_metastation-scale-perf.md) — shipped | [atmospherics](systems/atmospherics.md) — partial |
 | audio | [audio](../design/audio.md) | [audio-foundation](2026-07_audio-foundation.md) — in-progress; [ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md) — shipped | [audio](systems/audio.md) — partial |
-| cargo | [cargo](../design/cargo.md) | none yet | none yet |
+| cargo | [cargo](../design/cargo.md) | [cargo-first-pass](2026-11_cargo-first-pass.md) — in-progress | [cargo](systems/cargo.md) — partial |
 | chemistry | [chemistry](../design/chemistry.md) | [substances-foundation](../archive/architecture/2026-07_substances-foundation.md) — shipped | [substances](systems/substances.md) — partial |
 | combat | [combat](../design/combat.md) | [combat plan](../plans/combat_implementation_plan.md) — in-progress; [player-body-animation](../archive/architecture/2026-07_player-body-animation.md), [animation-polish](../archive/architecture/2026-07_animation-polish.md) — shipped; [humanoid-animation-pass](2026-11_humanoid-animation-pass.md) — in-progress | [combat](systems/combat.md) — partial |
 | comms | [comms](../design/comms.md) | [comms-non-diegetic-feed](../archive/architecture/2026-07_comms-non-diegetic-feed.md) — shipped; [OOC column plan](../plans/ooc-column.plan.md) — planned | [chat-audio-screens](systems/chat-audio-screens.md) — partial |
@@ -37,7 +37,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | explosives-destruction | [explosives-destruction](../design/explosives-destruction.md) | [structural-destruction](2026-07_structural-destruction.md) — in-progress | [structural-destruction](systems/structural-destruction.md) — partial |
 | fov | [fov](../design/fov.md) | [fov-rework](../archive/architecture/2026-11_fov-rework.md) — shipped | [fov](systems/fov.md) — partial |
 | hacking-interface | [hacking-interface](../design/hacking-interface.md) | none yet | none yet |
-| health | [health](../design/health.md) | [health plan](../plans/health_implementation_plan.md) — in-progress; [body-presentation-authority](../archive/architecture/2026-07_body-presentation-authority.md), [health-env-feel](../archive/architecture/2026-07_health-env-feel.md) — shipped | [health](systems/health.md) — partial |
+| health | [health](../design/health.md) | [health plan](../plans/health_implementation_plan.md) — in-progress; [body-presentation-authority](../archive/architecture/2026-07_body-presentation-authority.md), [health-env-feel](../archive/architecture/2026-07_health-env-feel.md), [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (dragging) — shipped | [health](systems/health.md) — partial; [dragging](systems/dragging.md) — partial |
 | id-access | [id-access](../design/id-access.md) | none yet | [id-access](systems/id-access.md) — partial |
 | inventory-storage | [inventory-storage](../design/inventory-storage.md) | [inventory-storage-redesign](../archive/architecture/2026-07_inventory-storage-redesign.md) — shipped | [inventory](systems/inventory.md) — partial |
 | lobby | [lobby](../design/lobby.md) | [lobby-character-window](../archive/architecture/2026-11_lobby-character-window.md) — shipped; [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
@@ -79,7 +79,9 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [core-subsystems](systems/core-subsystems.md) | partial | `SubSystems.Get<T>()`, bootstrap, world-readiness graph |
 | [crafting](systems/crafting.md) | stub | Nothing live; awaits redesign |
 | [data-codegen](systems/data-codegen.md) | partial | Asset databases, generated refs, Addressables |
+| [cargo](systems/cargo.md) | partial | Supply ordering console, station budget ledger, approval gating, supply crates, cargo pad |
 | [disposal](systems/disposal.md) | partial | Item disposal network |
+| [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand; mechanics only, no drag animation |
 | [electricity](systems/electricity.md) | partial | kWh grid, APCs, SMES, solar |
 | [entities](systems/entities.md) | partial | Humanoids, minds, spawning, body animation; [Entity prefab recipes](systems/entities-prefab-recipes.md) |
 | [action-messages](systems/action-messages.md) | partial | Narrated action lines: server recipient split, chips on the speech controller, examine cue |
@@ -137,6 +139,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-07_urp-lighting-look-polish](2026-07_urp-lighting-look-polish.md) | in-progress |
 | [2026-10_game-versioning](2026-10_game-versioning.md) | shipped (reference) |
 | [2026-10_player-settings](2026-10_player-settings.md) | in-progress |
+| [2026-11_cargo-first-pass](2026-11_cargo-first-pass.md) | in-progress |
 | [2026-11_sandbox-server](2026-11_sandbox-server.md) | in-progress |
 | [2026-11_atmos-edge-flow](2026-11_atmos-edge-flow.md) | in-progress |
 | [2026-11_humanoid-animation-pass](2026-11_humanoid-animation-pass.md) | shipped |
@@ -146,6 +149,8 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-11_object-setup-persistence](2026-11_object-setup-persistence.md) | in-progress (both slices built; owner hand test pending) |
 | [2026-11_tech-debt-paydown](2026-11_tech-debt-paydown.md) | in-progress (Phases 0–3 shipped; Phase 6 under way: P6.1–P6.4 done) |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
+| [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
+| [2026-11_independent-review](2026-11_independent-review.md) | in-progress (go 2026-11-18; Phase 3 CI next) |
 | [agent_validation_loop.plan](../plans/agent_validation_loop.plan.md) | shipped (reference) |
 | [eva-gear.plan](../plans/eva-gear.plan.md) | in-progress |
 | [ooc-column.plan](../plans/ooc-column.plan.md) | planned |

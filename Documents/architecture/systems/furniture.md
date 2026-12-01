@@ -18,6 +18,8 @@ Steel tables leave procedural collapsed tops and legs through [structural-destru
 - `Assets/Scripts/SS3D/Systems/Furniture/AirLockOpener.cs` — padded proximity auto-open; click Open/Close (`AirLockDoorInteraction`); access-denied SFX + door-light blink; SyncVar→local Animator (no NetworkAnimator); power-gated; `IDynamicTileOccupant` notifies [atmospherics](atmospherics.md)
 - Airlock floor (half tiles copying the floors either side, plenum showing through an open half): owned by [tile](tile.md), `DoorAdjacencyConnector` + `AirlockFloorVisual`
 - `Assets/Scripts/SS3D/Systems/Furniture/AirLockDoorInteraction.cs` — Open requires ID; Close does not; manual open still auto-closes
+- `Assets/Scripts/SS3D/Systems/Furniture/AirLockPryInteraction.cs` — crowbar on an unpowered airlock: Pry open / Pry shut, no access check, instant (tgstation `try_to_crowbar`, unpowered branch); powered doors don't offer it. Server side is `AirLockOpener.ServerPryWithoutPower`; the door then stays put, since an unpowered door runs no proximity pass or close timer
+- `Assets/Scripts/SS3D/Systems/Furniture/MachineScreenVideo.cs` — a machine's screen video on one material slot (station consoles). One shared `VideoPlayer` and render texture per clip; the screen is unlit while powered and uses its off material without power. Presentation only, nothing networked, skipped with no graphics device. Videos are VP8 `.webm` under `Art/Videos/` (encode as in [ui-shell-main-menu](ui-shell-main-menu.md))
 - `Assets/Scripts/SS3D/Systems/Furniture/AirlockAudioTrackIds.cs` — `AirlockDeny` clip id ([audio](audio.md))
 - `Assets/Scripts/SS3D/Systems/Furniture/AirlockStateMachine.cs` — open/close SFX + door-light colors via `AirLockOpener.SetDoorLightColor`
 - `Assets/Scripts/SS3D/UI/MachineInterface/VendingMachineController.cs` — vending machines (machine-interface controller)
@@ -26,6 +28,7 @@ Steel tables leave procedural collapsed tops and legs through [structural-destru
 - `Assets/Scripts/SS3D/Systems/Furniture/AirLockAccessGate.cs` — door access from assigned room / department defaults ([id-access](id-access.md))
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/Editor/AirlockSkinSetup.cs` — tier-B recipe: 14 department skins × solid/glass from `SS13Airlocks.fbx`, copied from `CivillianAirlock` (leaf meshes, glass material, light slot, fallback access, examine). Each skin's tile pair lives in its own `Resources/Structures/Doors/<Skin>AirlockVariants/` folder: 14 Doors palette entries, each cycling Standard ↔ Glass with V. Glass names add only a `Glass` suffix (`EngineeringAirlockGlass`, `CivillianAirlockGlass`) so the shared prefix makes the labels Standard and Glass. Rerun after editing the Civilian door so every skin picks it up. Double-width doors aren't built: the tile system has no two-tile objects.
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/Editor/ExternalAirlockSetup.cs` — tier-B recipe for the external airlock (SS3D-Art `Firelock.blend`, exported by `Tools/export_firelock.py`): a `CivillianAirlock` copy whose leaves are swapped for the skinned model that sinks into the floor. It opens only through the Open interaction (`AirLockOpener._opensOnApproach` off, so it never joins `AirLockProximityService`) and closes itself after `_autoCloseDelay` (6 s) once the doorway is clear. The airlock animator is reused through `ExternalAirlockAnimator.overrideController`, with Opening/Closing clips rebuilt from the FBX action (paths re-rooted under `Model/`, Closing reversed). The solid `Blocker` collider rides the `Top` bone. It plays SS14's `airlock_ext_open`/`airlock_ext_close` through `AirLockOpener._openSoundId`/`_closeSoundId` (empty = the standard airlock sounds, read by `AirlockStateMachine`). SS13 `/obj/machinery/door/airlock/external` imports as it.
+- `Assets/Scripts/SS3D/Systems/Furniture/Draggable.cs` — furniture drag on a rope (girder, Syndicate bomb, supply crate, three lockers via `LockerDragPrefabSetup`): server swept move that stops at walls; a dragged object or corpse in the doorway holds an airlock open (`AirLockOpener` doorway check). Documented in [dragging](dragging.md)
 - `Assets/Scripts/SS3D/Systems/Furniture/Nuke.cs` / `NukeDeviceState.cs` — nuclear device: disk, arm countdown, defuse, examine; documented in [gamemodes-roles-traits](gamemodes-roles-traits.md)
 - Disposal: see [disposal](disposal.md) (`DisposalBin`, `DisposalOutlet`, `DisposalSubSystem`)
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/Editor/StructuralIntegrityPrefabSetup.cs` — tier-B presentation/examine recipe for supported tables, lockers, machines and civilian/security airlocks
@@ -39,6 +42,8 @@ Steel tables leave procedural collapsed tops and legs through [structural-destru
 - Debug/automation door hold: `AirLockOpener.ServerDebugHoldOpen` (powered doors only; `door` console command).
 
 ## Pitfalls
+
+- **A power event alone misses an already-powered machine:** `BasicPowerConsumer.OnPowerStatusUpdated` fires from the SyncVar's change hook. A machine whose consumer is already Powered when it spawns never sees a change, so a screen that only listens stays dark. `MachineScreenVideo` also reads the status each frame. Hit 2026-11-28 (`CargoScenarios`).
 
 - **Room access edits do not affect doors:** civilian/security skins serialized fixed masks and disabled area defaults. `AirLockAccessGate` now resolves assigned-room explicit access, then department defaults; legacy skin masks (migrated via `FormerlySerializedAs`) are only fallbacks for unassigned doors. Public assigned rooms stay public.
 - **SS13-scale airlock FixedUpdate:** hundreds of doors each calling `SpawnedPlayers.ToList()` + `GetComponent` every physics tick (~814× on Metastation). Proximity is owned by `AirLockProximityService` (HashGrid neighborhood of players only). Empty close passes use `_pendingEmptyPass` (doors with occupants), not a walk of all `_openerCells` — `EmptyPassSweep` must stay O(pending). Do not re-add per-door `FixedUpdate`. Hit 2026-07-28 (perf capture).
@@ -58,12 +63,12 @@ Steel tables leave procedural collapsed tops and legs through [structural-destru
 
 ## Tests
 
-`Assets/Scripts/Tests/EditMode/Furniture/` (`AirLockProximityServiceTests`, `AirLockAreaAccessTests`, `AirlockSkinTests`); PlayMode `Scenarios/AccessScenarios.cs` covers door access in the test room. `Scenarios/ReachScenarios.cs` covers off-camera panel motion and idle doors staying culled.
+`Assets/Scripts/Tests/EditMode/Furniture/` (`AirLockProximityServiceTests`, `AirLockAreaAccessTests`, `AirlockSkinTests`); PlayMode `Scenarios/AccessScenarios.cs` covers door access in the test room; `Scenarios/AirlockPryScenarios.cs` covers the crowbar on a powered and a dead door (APC broken). `Scenarios/ReachScenarios.cs` covers off-camera panel motion and idle doors staying culled.
 
 ## Depends on / Used by
 
 - **Depends on:** [interactions-framework](interactions-framework.md), [interactions-runtime](interactions-runtime.md), [tile](tile.md), [electricity](electricity.md), [area](area.md) (airlock/switch area resolution), [atmospherics](atmospherics.md) (airlock passability), [audio](audio.md) (deny/open/close SFX), [id-access](id-access.md), [machine-interface](machine-interface.md) (vending), [disposal](disposal.md) (chute/outlet behaviours)
-- **Used by:** world scenes and construction content
+- **Used by:** world scenes and construction content; [dragging](dragging.md) (`Draggable`)
 
 ## Related docs
 

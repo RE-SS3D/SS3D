@@ -6,6 +6,7 @@ using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Screens;
+using SS3D.Systems.Selection;
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -283,17 +284,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _camera = SubSystems.Get<CameraSubSystem>().PlayerCamera;
             }
 
-            Vector3 forwardBasis = _camera != null
-                ? Vector3.Cross(_camera.Right, Vector3.up).normalized
-                : Vector3.forward;
-            Vector3 rightBasis = _camera != null
-                ? Vector3.Cross(Vector3.up, _camera.Forward).normalized
-                : Vector3.right;
-
-            //makes the movement align to the camera view
-            Vector3 newTargetMovement =
-                movementInput.y * forwardBasis +
-                movementInput.x * rightBasis;
+            Vector3 newTargetMovement = InputToWorld(movementInput);
 
             bool slowing = newTargetMovement.sqrMagnitude < TargetMovement.sqrMagnitude;
             float rampTime = Mathf.Max(0.001f, slowing ? _decelerationTime : _accelerationTime);
@@ -302,6 +293,23 @@ namespace SS3D.Systems.Entities.Humanoid
 
             AbsoluteMovement = TargetMovement + Position;
             _movementTarget.position = AbsoluteMovement;
+        }
+
+        /// <summary>Camera-relative movement input as a planar world vector (same length as the input).</summary>
+        protected Vector3 InputToWorld(Vector2 movementInput)
+        {
+            if (_camera == null)
+            {
+                _camera = SubSystems.Get<CameraSubSystem>().PlayerCamera;
+            }
+
+            Vector3 forwardBasis = _camera != null
+                ? Vector3.Cross(_camera.Right, Vector3.up).normalized
+                : Vector3.forward;
+            Vector3 rightBasis = _camera != null
+                ? Vector3.Cross(Vector3.up, _camera.Forward).normalized
+                : Vector3.right;
+            return movementInput.y * forwardBasis + movementInput.x * rightBasis;
         }
 
         /// <summary>True while the owner is pressing a movement direction.</summary>
@@ -557,6 +565,13 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private bool TryResolveAimPoint(Ray ray, float maxDistance, float fallbackDistance, out Vector3 aimPoint)
         {
+            // You hit what is highlighted under the cursor. The highlight picks by what is drawn, so a wall mount wins over
+            // the full-tile collider of the wall it sits in, which a physics ray reaches first (an APC, a light bulb).
+            if (TryAimAtHighlighted(ray, maxDistance, out aimPoint))
+            {
+                return true;
+            }
+
             aimPoint = ray.GetPoint(fallbackDistance);
             RaycastHit[] hits = Physics.RaycastAll(ray, maxDistance, StationBounds.WithoutCeiling(Physics.DefaultRaycastLayers), QueryTriggerInteraction.Ignore);
             if (hits.Length == 0)
@@ -577,6 +592,25 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// The point under the cursor on the highlighted object's own colliders (the selection pick), unless nothing is
+        /// highlighted, it is this body, or it is out of range. The server still traces from the eyes to this point.
+        /// </summary>
+        private bool TryAimAtHighlighted(Ray ray, float maxDistance, out Vector3 aimPoint)
+        {
+            aimPoint = default;
+            if (!SubSystems.TryGet(out SelectionSubSystem selection)
+                || !selection.TryGetCurrentSelectable(out Selectable highlighted)
+                || highlighted == null
+                || highlighted.transform.IsChildOf(transform)
+                || !SelectionTargetUtility.TryResolveInteractionPoint(ray, highlighted, out aimPoint, out _))
+            {
+                return false;
+            }
+
+            return (aimPoint - ray.origin).sqrMagnitude <= maxDistance * maxDistance;
         }
 
         protected virtual float FilterSpeed()

@@ -1,6 +1,7 @@
 using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Health;
 using SS3D.Systems.Stamina;
 using UnityEngine;
@@ -23,32 +24,65 @@ namespace SS3D.Systems.Entities.Humanoid
         private EvaGearController _evaGear;
         private HumanHealthController _healthController;
 
-        private Draggable _dragTarget;
-
         /// <summary>
-        /// True while the object this body started dragging still exists and is still dragged. Read from the object
-        /// rather than stored, so a drag that ends any other way (the object blows up, is deleted or the server lets go)
-        /// frees the body to turn again (#1535).
+        /// True while this body drags something. Read from the replicated dragger on the target (<see cref="DragRegistry"/>),
+        /// so it holds on a remote client too, and a drag that ends any other way (the object blows up, is deleted or the
+        /// server lets go) frees the body to turn again (#1535).
         /// </summary>
-        public bool IsDragging => _dragTarget != null && _dragTarget.Dragged;
+        public bool IsDragging => DragRegistry.TryGetTarget(NetworkObject, out _);
 
-        /// <summary>Called by <see cref="Furniture.DragInteraction"/> when this body starts (or, with null, stops) a drag.</summary>
-        public void SetDragTarget(Draggable target) => _dragTarget = target;
+        /// <summary>What this body drags, or null.</summary>
+        public IDragTarget DragTarget => DragRegistry.TryGetTarget(NetworkObject, out object target) ? target as IDragTarget : null;
+
+        /// <summary>Let go of whatever this body drags: Drop on the dragging hand, or a click on its badge (Decision 10).</summary>
+        [FishNet.Object.ServerRpc]
+        public void CmdReleaseDrag()
+        {
+            DragTarget?.ServerSetDrag(false, transform);
+        }
 
         /// <summary>Exhausted bodies move slower; feet slow by the same factor (ExertionPenalty is a SyncVar, so remotes match).</summary>
         public override float LocomotionPlaybackRate => GearSpeedFactor * (_staminaController != null
             ? SprintExertion.MovementSpeedFactor(_staminaController.ExertionPenalty)
             : 1f);
 
-        /// <summary>The run toggle survives, so sprinting returns when the boots let go (armor.md §3).</summary>
+        /// <summary>
+        /// The run toggle survives, so sprinting returns when the boots let go (armor.md §3) or the drag ends: a drag
+        /// goes at walk speed (M15 Decision 11).
+        /// </summary>
         public override bool IsRunning => base.IsRunning && (_evaGear == null || !_evaGear.MagbootsAnchored)
-            && (_healthController == null || _healthController.Snapshot.CanSprint);
+            && (_healthController == null || _healthController.Snapshot.CanSprint) && !IsDragging;
 
         /// <summary>World speed scale from worn gear. Reads synced state, because movement is owner-side.</summary>
         public float GearSpeedFactor => _evaGear != null ? _evaGear.MovementSpeedFactor : 1f;
 
         /// <summary>Planar coast while unsupported (no plenum). Used when predicted movement is disabled.</summary>
         private Vector3 _coastVelocity;
+
+        /// <summary>Planar coast velocity while floating; read by wind (<see cref="ZeroGravityRules.FloatingWindImpulse"/>).</summary>
+        public Vector3 CoastVelocity => _coastVelocity;
+
+        /// <summary>Peaceful walk speed: the traction cap and the braking reference (Decision 4).</summary>
+        public float WalkSpeed => _movementSpeed * WalkAnimatorValue;
+
+        /// <summary>Peaceful run speed: no impulse pushes a coast past it (Decision 6).</summary>
+        public float RunSpeed => _movementSpeed * RunAnimatorValue * _peacefulRunSpeedFactor;
+
+        /// <summary>The locomotion ramp's acceleration; traction is a share of it (Decision 34).</summary>
+        public float WalkAcceleration => _movementSpeed * RunAnimatorValue / Mathf.Max(0.001f, _accelerationTime);
+
+        /// <summary>
+        /// The single writer of outside pushes into the coast (Decision 19): wind, a throw's recoil, a ragdoll's drift.
+        /// Owner-side, because living movement is owner-driven. Only lands while floating: on the deck the next
+        /// supported frame clears the coast.
+        /// </summary>
+        public void AddCoastImpulse(Vector3 impulse)
+        {
+            _coastVelocity = ZeroGravityRules.AddImpulse(_coastVelocity, impulse, RunSpeed);
+        }
+
+        private bool HasStructureInReach() => ZeroGravityReach.IsStructureInReach(
+            transform.position + Vector3.up * (_characterController != null ? _characterController.height * 0.5f : 0.9f));
 
         /// <summary>
         /// Last frame's planar locomotion velocity while standing on support. A pure client never
@@ -183,6 +217,19 @@ namespace SS3D.Systems.Entities.Humanoid
             bool coasting = ShouldCoast(support);
             // Avoid publishing walk Speed the same frame we enter space float (clears Floating via gait).
             ProcessPlayerInput(publishSpeed: !coasting);
+            if (BodyStateMachine != null && BodyStateMachine.Snapshot.IsBeingDragged)
+            {
+                if (ragdoll != null && ragdoll.IsDowned)
+                {
+                    // A dragged Downed body holds still: the rope moves it (M15 Decision 14).
+                    Input = Vector2.zero;
+                }
+                else if (Input.sqrMagnitude > 0.0001f && TryGetComponent(out BodyDraggable draggable))
+                {
+                    // A standing player walks out of a drag (M15 Decision 86); the server ends it.
+                    draggable.RequestBreakFree();
+                }
+            }
 
             if (TryProcessSpaceFloat(support))
             {
@@ -209,16 +256,14 @@ namespace SS3D.Systems.Entities.Humanoid
             if (Input.magnitude != 0)
             {
                 MoveMovementTarget(Input);
-                if (!IsDragging)
+                // The rope trails whatever way the body faces (M15 Decision 12), so a drag no longer locks facing.
+                if (IsCombatMode())
                 {
-                    if (IsCombatMode())
-                    {
-                        RotatePlayerToCombatAim();
-                    }
-                    else
-                    {
-                        RotatePlayerToMovement();
-                    }
+                    RotatePlayerToCombatAim();
+                }
+                else
+                {
+                    RotatePlayerToMovement();
                 }
 
                 MovePlayer();
@@ -230,7 +275,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 MovePlayer();
                 MoveMovementTarget(Vector2.zero);
-                if (IsCombatMode() && !IsDragging)
+                if (IsCombatMode())
                 {
                     RotatePlayerToCombatAim();
                 }
@@ -288,7 +333,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (!wasFloating)
             {
-                _coastVelocity = CaptureLivingCoastVelocity();
+                // A walk off the edge carries its speed; a body getting up over open space keeps the drift its
+                // ragdoll handed over through AddCoastImpulse.
+                _coastVelocity = ResolveCoastVelocity(CaptureLivingCoastVelocity(), _coastVelocity);
                 BodyStateMachine?.SetFloating(true);
             }
             else if (_coastVelocity.sqrMagnitude <= 0.0001f)
@@ -298,13 +345,21 @@ namespace SS3D.Systems.Entities.Humanoid
                 _coastVelocity = ResolveCoastVelocity(_coastVelocity, _lastGroundedVelocity);
             }
 
+            // Grab on (R4): within reach, held keys push with low traction and no keys brake.
+            Vector3 push = Input.sqrMagnitude > 0.0001f ? InputToWorld(Input.normalized) : Vector3.zero;
+            if (push != Vector3.zero || _coastVelocity.sqrMagnitude > 0.0001f)
+            {
+                _coastVelocity = ZeroGravityRules.TractionStep(_coastVelocity, push, HasStructureInReach(), WalkSpeed,
+                    WalkAcceleration, Time.deltaTime);
+            }
+
             if (_coastVelocity.sqrMagnitude > 0.0001f)
             {
                 _characterController.Move(_coastVelocity * Time.deltaTime);
             }
 
             MoveMovementTarget(Vector2.zero);
-            if (IsCombatMode() && !IsDragging)
+            if (IsCombatMode())
             {
                 RotatePlayerToCombatAim();
             }
@@ -321,16 +376,14 @@ namespace SS3D.Systems.Entities.Humanoid
             if (Input.magnitude != 0)
             {
                 MoveMovementTarget(Input);
-                if (!IsDragging)
+                // The rope trails whatever way the body faces (M15 Decision 12), so a drag no longer locks facing.
+                if (IsCombatMode())
                 {
-                    if (IsCombatMode())
-                    {
-                        RotatePlayerToCombatAim();
-                    }
-                    else
-                    {
-                        RotatePlayerToMovement();
-                    }
+                    RotatePlayerToCombatAim();
+                }
+                else
+                {
+                    RotatePlayerToMovement();
                 }
 
                 MovePlayer();
@@ -342,7 +395,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 MovePlayer();
                 MoveMovementTarget(Vector2.zero);
-                if (IsCombatMode() && !IsDragging)
+                if (IsCombatMode())
                 {
                     RotatePlayerToCombatAim();
                 }

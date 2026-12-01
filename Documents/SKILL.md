@@ -82,7 +82,7 @@ runbooks as `shipped (reference)` or `shipped (standing policy)`; trim their his
 
 Playable product gates and focus sequencing — not a substitute for design, architecture efforts, or plans. A milestone answers **what to work on next** and shows the **dependency tree** of features that unlock a playable goal (e.g. Nuke Ops → ranged combat → armor/health; nuke device → blast → station structural damage). Domain-level “what's designed / built” stays in the INDEX coverage table; structural risk stays in [TECH_DEBT.md](architecture/TECH_DEBT.md).
 
-Hub: [milestones/INDEX.md](milestones/INDEX.md) (current focus + list of gates). One file per playable gate (e.g. `mvp1-nuke-ops.md`).
+Hub: [milestones/INDEX.md](milestones/INDEX.md) (current focus + list of gates). One file per playable gate (e.g. `mvp1-nuke-ops.md`). The exception is [milestones/expected-content.md](milestones/expected-content.md), the catalog of expected player interactions (SS14 as the default spec) that gates and agents draw work from. It is not a gate, isn't listed in the Gates table, and keeps its own header. Its **Gate** column assigns each row to a gate slice; only the owner assigns gates. Its owner rulings (**Decisions for the owner**) are provisional until the owner moves them into a design doc, and a design doc wins where the two differ. Agents don't treat a catalog ruling as design.
 
 **Rules:**
 
@@ -91,7 +91,8 @@ Hub: [milestones/INDEX.md](milestones/INDEX.md) (current focus + list of gates).
 - Status on a milestone is about the **playable gate**, not “is the design active” or “did one PR ship.”
 - Do not invent a parallel `Documents/plans/*.plan.md` as a second source of truth for the same gate — day-to-day HOW stays in plans/efforts; the milestone tracks focus and tree status.
 - A gate is `planned` until one of its slices ships, then `in-progress` until the gate itself ships.
-- **Slice status** starts with one word: `shipped | partial | pending | blocked`, optionally followed by ` — <detail>`. Versioning and the roadmap generator both read that first word.
+- **Slice status** starts with one word: `shipped | partial | pending | blocked`, optionally followed by ` — <detail>`. Versioning and the roadmap generator both read that first word. Keep the detail to one line: where it shipped, or what's left. The history of how it got there belongs in the PR and its effort doc.
+- **Slice name** starts with a short plain name in bold ("**Weapons**", "**Fog of war**") before the scope and Done-when, so a reader who doesn't know the codes can follow. The active gate keeps a short **Left for <finish line>** list near the top, in plain words with the slice code in brackets.
 - **Player view** (last Slices column) says what the slice means for a player, in plain language with no internal names: the outcome, then what already works in parentheses when `partial`. A closing slice that only checks the others together starts with `Finish line:` and is not counted as progress. Run `python3 Tools/generate_roadmap.py` after changing any slice status, Player view, or the `Goal`/`Roadmap` header; CI (`docs-check.yml`) fails when ROADMAP.md is stale.
 - Every gate names the [vision](design/vision.md) pillars it advances, or, for an enabler gate (servers, tooling, testing), the gameplay gate it serves. An enabler slice that serves no gameplay gate goes to **Explicitly deferred**.
 - **Playable definition** opens with a **Done when** acceptance scenario someone could run and fail; slices that aren't closing slices say what done means in their Name or Status.

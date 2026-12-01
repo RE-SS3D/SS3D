@@ -40,6 +40,8 @@ namespace SS3D.Data.Generated
         public const string BrutePatch = "b5be0a52925e2674193d081d2deb68cb";
         public const string BurnPatch = "162e188d33a82b440a239f20901c716a";
         public const string Cables = "92d3eb280886ba74cb1e19f4e01669a7";
+        public const string CargoOrderingConsole = "daeaa9e49c660bf4fa8d680a28ec57d2";
+        public const string CargoPad = "f4aa7acbb13f64e4590bf2c7bcc955e6";
         public const string Catwalk = "a28267798293970468ab30803632a3f7";
         public const string ChemicalDispenser = "829e74fee2b909242821055cc2b096e0";
         public const string ChemistryAirlock = "27b21cef08daec17cb2dd1b8ee0f44f1";
@@ -185,6 +187,7 @@ namespace SS3D.Data.Generated
         public const string Sunglasses = "9b9f6bd470226a74b903e74dbe9e423a";
         public const string SupplyAirlock = "df4fadad2e440b678a6498464062c064";
         public const string SupplyAirlockGlass = "c1bc9e998c907032baffafeada44c893";
+        public const string SupplyCrate = "59ac4c9e46c8e794da547e8c778d4c3b";
         public const string SurgeryAirlock = "0c31beba7ae1c9eb09d4198d0eab5a8d";
         public const string SurgeryAirlockGlass = "feea20a91ee07ca20931c4c3e4f152de";
         public const string SyndicateHardsuit = "e5e035169e67c766b8bc119007b84634";

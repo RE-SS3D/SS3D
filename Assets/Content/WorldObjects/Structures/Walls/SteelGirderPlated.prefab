@@ -55,6 +55,7 @@ GameObject:
   - component: {fileID: 6688630055897953856}
   - component: {fileID: 6387198082220593626}
   - component: {fileID: 1981014433315207993}
+  - component: {fileID: 5841303693806374900}
   m_Layer: 0
   m_Name: SteelGirderPlated
   m_TagString: Untagged
@@ -264,6 +265,19 @@ MonoBehaviour:
   _east: {fileID: 4197438742320010265}
   _south: {fileID: 7316665538751434751}
   _west: {fileID: 8361812750453691286}
+--- !u!114 &5841303693806374900
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3591147544166670882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa5cdda6ddbca914f9b2724f8c19a794, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.ClassicWallHeight
+  _mode: 0
 --- !u!1 &4197438742320010265
 GameObject:
   m_ObjectHideFlags: 0

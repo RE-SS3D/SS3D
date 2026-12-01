@@ -132,6 +132,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Weapons/SyndicateBomb", SizeClass.Huge, 100f),
             new("Weapons/SyndicateBombBeacon", SizeClass.Small, 0.3f),
             new("Weapons/OperativeUplink", SizeClass.Small, 0.3f),
+            // Too heavy to lift (SupplyCrate); Huge so any storage item packed inside it still nests.
+            new("Functional/Storage/Objects/Crates/SupplyCrate", SizeClass.Huge, 60f),
             new("Weapons/IonRifle", SizeClass.Normal, 2.5f),
             new("Weapons/LaserRifle", SizeClass.Normal, 2.5f),
             new("Weapons/M4", SizeClass.Normal, 3.5f),

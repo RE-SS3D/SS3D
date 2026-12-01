@@ -276,7 +276,7 @@ namespace SS3D.Tests.EditMode
 
             string[] headings = MapEditorCatalog.GroupByHeading(machines, entries).Select(group => group.Heading).ToArray();
 
-            CollectionAssert.AreEqual(new[] { "Atmos", "Disposal", "Kitchen", "Medical", "Power", "Vendors", "General" }, headings);
+            CollectionAssert.AreEqual(new[] { "Atmos", "Disposal", "Kitchen", "Medical", "Power", "Supply", "Vendors", "General" }, headings);
         }
 
         [Test]

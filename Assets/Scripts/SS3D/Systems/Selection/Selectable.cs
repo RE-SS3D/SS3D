@@ -151,6 +151,18 @@ namespace SS3D.Systems.Selection
             }
         }
 
+        /// <summary>
+        /// Children with meshes were added or removed after the first pick (wall panelling rebuilt): gather them again
+        /// on the next one, or the new pieces are drawn but never picked.
+        /// </summary>
+        public void RefreshPickRenderers()
+        {
+            _meshFilters.Clear();
+            _meshRenderers.Clear();
+            _skinnedRenderers.Clear();
+            _pickCacheBuilt = false;
+        }
+
         void EnsurePickCache()
         {
             if (_pickCacheBuilt)

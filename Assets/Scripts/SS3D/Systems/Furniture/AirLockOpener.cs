@@ -10,6 +10,7 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Selection;
@@ -78,6 +79,7 @@ namespace SS3D.Systems.Furniture
         static readonly int ColorId = Shader.PropertyToID("_Color");
 
         private AirLockDoorInteraction _cachedDoorInteraction;
+        private AirLockPryInteraction _cachedPryInteraction;
         private IInteraction[] _cachedDoorInteractions;
 
         [SerializeField]
@@ -166,6 +168,9 @@ namespace SS3D.Systems.Furniture
 
         public bool IsPowered => PowerGate.IsPowered(_powerConsumer, NullConsumerPolicy.Allow);
 
+        /// <summary>False for external airlocks, which open only when used (and so lead to space).</summary>
+        public bool OpensOnApproach => _opensOnApproach;
+
         /// <summary>True when this door still needs a proximity pass after players leave its HashGrid neighborhood.</summary>
         internal bool NeedsEmptyProximityPass =>
             _authorizedOccupants.Count > 0 || _deniedOccupants.Count > 0 || _closeHeldOccupants.Count > 0;
@@ -176,6 +181,12 @@ namespace SS3D.Systems.Furniture
 
         private void Awake()
         {
+            // Every peer needs it, not only the server: the door light reads IsPowered on clients too.
+            if (_powerConsumer == null)
+            {
+                TryGetComponent(out _powerConsumer);
+            }
+
             if (_animator != null)
             {
                 _restingCullingMode = _animator.cullingMode;
@@ -245,15 +256,23 @@ namespace SS3D.Systems.Furniture
         {
             _cachedDoorInteraction ??= new AirLockDoorInteraction(this);
             _cachedDoorInteraction.Name = IsOpen ? "Close" : "Open";
-            _cachedDoorInteractions ??= new IInteraction[] { _cachedDoorInteraction };
+            _cachedPryInteraction ??= new AirLockPryInteraction(this);
+            _cachedDoorInteractions ??= new IInteraction[] { _cachedDoorInteraction, _cachedPryInteraction };
             return _cachedDoorInteractions;
         }
 
         /// <summary>
         /// Shared door-light presentation used by the animator state machine and access-denied blink.
+        /// A door with no power keeps its light dark: a crowbar pry still runs the Opening and Closing
+        /// states, but nothing powers the light (the power status is a SyncVar, so every peer agrees).
         /// </summary>
         public void SetDoorLightColor(Color color)
         {
+            if (!IsPowered)
+            {
+                color = DoorLightIdleColor;
+            }
+
             if (_meshesToColor != null)
             {
                 EnsureDoorLightColorProperty();
@@ -405,6 +424,28 @@ namespace SS3D.Systems.Furniture
             _closeHeldOccupants.Clear();
             CancelCloseTimer();
             SetOpen(true);
+            return true;
+        }
+
+        /// <summary>
+        /// A crowbar on a door with no power: forces it open if it's shut, shut if it's open, ignoring
+        /// access (tgstation <c>try_to_crowbar</c>, unpowered branch). A powered door's motors resist,
+        /// so it refuses. The door then stays where it was put: with no power there is no proximity
+        /// pass and no close timer to move it again.
+        /// </summary>
+        [Server]
+        public bool ServerPryWithoutPower()
+        {
+            // Not gated on PanelsInMotion: that flag only drives off-camera culling, and prying a door
+            // mid-swing just sends it back the other way.
+            if (IsPowered)
+            {
+                return false;
+            }
+
+            CancelCloseTimer();
+            _closeHeldOccupants.Clear();
+            SetOpen(!_isOpen, ignorePower: true);
             return true;
         }
 
@@ -590,9 +631,9 @@ namespace SS3D.Systems.Furniture
         }
 
         [Server]
-        private void SetOpen(bool open)
+        private void SetOpen(bool open, bool ignorePower = false)
         {
-            if (open && !IsPowered)
+            if (open && !IsPowered && !ignorePower)
             {
                 return;
             }
@@ -640,7 +681,8 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>
-        /// True while any player body, authorized or not, stands where the closed panels would be.
+        /// True while any player body, authorized or not, stands where the closed panels would be, or anything dragged
+        /// (furniture, a corpse) lies there: the dragger mustn't have the door shut on what they pull (M15 Decision 15).
         /// </summary>
         private bool IsDoorwayBlocked()
         {
@@ -656,6 +698,14 @@ namespace SS3D.Systems.Furniture
                 // Ghosts (dead players and observers) have no physical footprint (observer.md §3).
                 if (entity != null && !entity.TryGetComponent(out HumanoidGhostController _)
                     && IsInDoorway(entity.transform.position + Vector3.up * OccupantSampleHeight))
+                {
+                    return true;
+                }
+            }
+
+            foreach (object dragged in DragRegistry.Targets)
+            {
+                if (dragged is IDragTarget target && IsInDoorway(target.FootprintPosition + Vector3.up * OccupantSampleHeight))
                 {
                     return true;
                 }
