@@ -39,7 +39,7 @@ todos:
     content: "Draw the 21 screens the design calls for that the game doesn't have (gameplay/new.js, new.css), on the gameplay tab as 'drawn', each with its design source and what it waits on"
     status: completed
   - id: ss13-comparisons
-    content: "Compare every screen with tgstation's on its card (gameplay/ss13.js), under or beside the drawing, with their screens live where built (ss13-live/, from D:/Projects/ss13-render)"
+    content: "Compare every screen with tgstation's on its card (gameplay/ss13.js), under or beside the drawing, with their screens live where built (ss13-live/, downloaded and built from the bible page)"
     status: completed
   - id: owner-review
     content: "Owner reviews the redraws and settles the open questions; a row moves to 'approved' in GAMEPLAY_SURFACES"
@@ -116,7 +116,7 @@ After the owner approves the cards. Per surface: rewrite its USS from the redraw
 
 Drawn on the owner's request (2026-11-30) for every screen the [design documents](../design) ask for that isn't built. They have no shipped tree to start from: [`new.js`](assets/ui-bible/gameplay/new.js) writes each state as the same kind of tree, out of the shared parts the shipped machines use, and [`new.css`](assets/ui-bible/gameplay/new.css) lays out what is new. Content follows the design docs and their review notes; names, numbers and text are examples. Where two docs disagree, the card says so and picks one: that list is on the bible's [open questions](assets/ui-bible/index.html#questions) tab.
 
-**Next to SS13.** Every card also compares its screen with /tg/station's, under the drawing or beside it ([`ss13.js`](assets/ui-bible/gameplay/ss13.js)), read from its source at `c5578cb5`. Their code is AGPL-3.0 and their art CC BY-SA 3.0, while this repo is MIT code and CC BY-NC-SA assets: the comparisons are in our own words and nothing of theirs is committed. Their screens are built on the owner's machine with made-up data (owner, 2026-11-30) by a tool outside the repo into `ss13-live/`, which git ignores; the [bible's README](assets/ui-bible/README.md) says how. HUD screens, which aren't HTML, are put together from their sprites and are approximations.
+**Next to SS13.** Every card also compares its screen with /tg/station's, under the drawing or beside it ([`ss13.js`](assets/ui-bible/gameplay/ss13.js)), read from its source at `c5578cb5`. Their code is AGPL-3.0 and their art CC BY-SA 3.0, while this repo is MIT code and CC BY-NC-SA assets: the comparisons are in our own words and nothing of theirs is committed. Their screens are built with made-up data (owner, 2026-11-30) by a tool outside the repo into `ss13-live/`, which git ignores. The bible page's **Download required SS13 assets** button fetches their source into the ignored `ss13-source/` and builds them; the [bible's README](assets/ui-bible/README.md) says how. HUD screens, which aren't HTML, are put together from their sprites and are approximations.
 
 ## Phase 3: building the new screens (pending)
 
