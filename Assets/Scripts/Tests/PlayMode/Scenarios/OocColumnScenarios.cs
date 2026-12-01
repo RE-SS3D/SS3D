@@ -20,7 +20,10 @@ namespace SS3D.Tests
         public IEnumerator Column_ShowsEachChannel_AndThePersistentLine()
         {
             CommsSubSystem comms = SubSystems.Get<CommsSubSystem>();
-            // The test host is the server owner, so it may post admin and dead chat as well.
+            // The test host is the server owner, so it may post admin chat. It's playing a body, so dead chat starts
+            // off for it (observer.md §4) until the deadchat command turns it on.
+            Assert.IsTrue(comms.TryToggleAdminDeadChat(Body.Mind.player.Owner, Body.Mind.player.Ckey, out bool deadChatOn) && deadChatOn,
+                "a playing admin can turn dead chat on for this body");
             comms.SendOoc(OocChannel.Ooc, "anyone know where the disk is kept on this map?");
             comms.SendOoc(OocChannel.Looc, "sorry, lagged");
             comms.SendOoc(OocChannel.Admin, "keep an eye on the cargo bay");

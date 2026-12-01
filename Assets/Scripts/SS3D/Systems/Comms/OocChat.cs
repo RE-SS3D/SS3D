@@ -127,21 +127,31 @@ namespace SS3D.Systems.Comms
         public const string MutedNotice = "OOC is muted by an admin. LOOC and dead chat still work.";
 
         /// <summary>
-        /// Server: may a player with <paramref name="role"/> post on <paramref name="channel"/>? Admins may always
-        /// post, OOC included while it's muted, so they can say why. Dead chat is for ghosts and observers.
+        /// Server: may a player with <paramref name="role"/> post on <paramref name="channel"/>? Admins may post OOC
+        /// while it's muted, so they can say why. Dead chat is for whoever reads it (<see cref="ReadsDeadChat"/>).
         /// </summary>
-        public static OocRefusal CanPost(OocChannel channel, ServerRoleTypes role, bool oocMuted, bool isDead)
+        public static OocRefusal CanPost(OocChannel channel, ServerRoleTypes role, bool oocMuted, bool isDead, bool readsDeadChat)
         {
             bool admin = role >= ServerRoleTypes.Administrator;
             return channel switch
             {
                 OocChannel.Admin when !admin => OocRefusal.NoAccess,
                 OocChannel.Ooc when oocMuted && !admin => OocRefusal.Muted,
-                OocChannel.Dead when !isDead && !admin => OocRefusal.NotDead,
+                OocChannel.Dead when !readsDeadChat => OocRefusal.NotDead,
                 OocChannel.Looc when isDead => OocRefusal.DeadCannotLooc,
                 _ => OocRefusal.None,
             };
         }
+
+        /// <summary>
+        /// Who reads (and may write) dead chat (observer.md §4): ghosts and observers; and admins, except while they
+        /// play a living body, when it's off unless they turned it on for that body. A new body starts with it off.
+        /// </summary>
+        public static bool ReadsDeadChat(bool isDead, bool admin, bool playingLivingBody, bool turnedOnForThisBody) =>
+            isDead || (admin && (!playingLivingBody || turnedOnForThisBody));
+
+        /// <summary>What a living admin who tries dead chat with it off is told.</summary>
+        public const string AdminDeadChatOffNotice = "Dead chat is off while you're playing. Type deadchat in the console to turn it on for this life.";
 
         /// <summary>The notice the sender gets for a refusal; null when nothing is said (an admin channel probe).</summary>
         public static string RefusalNotice(OocRefusal refusal) => refusal switch

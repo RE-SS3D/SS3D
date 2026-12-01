@@ -23,6 +23,7 @@ namespace SS3D.Systems.Comms
         private readonly OocChatHistory _serverOocHistory = new(OocHistoryCapacity);
         private readonly OocChatHistory _serverAdminHistory = new(OocHistoryCapacity);
         private readonly OocRateLimiter _oocRateLimiter = new();
+        private readonly AdminDeadChat _adminDeadChat = new();
         private long _nextOocId;
 
         private readonly OocChatHistory _clientOocLog = new(OocHistoryCapacity);
@@ -137,10 +138,12 @@ namespace SS3D.Systems.Comms
             if (string.IsNullOrEmpty(ckey)) return;
 
             ServerRoleTypes role = GetRole(ckey);
-            OocRefusal refusal = OocChatRules.CanPost(request.Channel, role, OocMuted, IsDead(conn, players));
+            OocRefusal refusal = OocChatRules.CanPost(request.Channel, role, OocMuted, IsDead(conn, players), ReadsDeadChat(conn, players));
             if (refusal != OocRefusal.None)
             {
-                string notice = OocChatRules.RefusalNotice(refusal);
+                string notice = refusal == OocRefusal.NotDead && role >= ServerRoleTypes.Administrator
+                    ? OocChatRules.AdminDeadChatOffNotice
+                    : OocChatRules.RefusalNotice(refusal);
                 if (notice != null) SendOocNotice(conn, request.Channel, notice);
                 return;
             }
@@ -225,7 +228,8 @@ namespace SS3D.Systems.Comms
         }
 
         /// <summary>
-        /// Dead chat reaches ghosts, observers and admins, living admins included (owner, 2026-12-01). It keeps no
+        /// Dead chat reaches ghosts, observers and admins; a living admin only if they turned it on for that body
+        /// (<see cref="TryToggleAdminDeadChat"/>, owner, 2026-12-01). It keeps no
         /// history, so it can't be replayed to the living. Lines carry the character the sender joined as: the mind
         /// moves to the ghost at death, so it still has the name.
         /// </summary>
@@ -233,8 +237,7 @@ namespace SS3D.Systems.Comms
         {
             HashSet<NetworkConnection> recipients = new();
             foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
-                if (IsDead(client, players) || GetRole(players.GetCkey(client)) >= ServerRoleTypes.Administrator)
-                    recipients.Add(client);
+                if (ReadsDeadChat(client, players)) recipients.Add(client);
 
             OocChatMessage message = NewOocMessage(OocChannel.Dead, ckey, role, text, false);
             message.Character = CharacterOf(conn);
@@ -279,6 +282,31 @@ namespace SS3D.Systems.Comms
                 foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
                     if (GetRole(players.GetCkey(client)) >= ServerRoleTypes.Administrator) admins.Add(client);
             return admins;
+        }
+
+        /// <summary>
+        /// Server: a living admin's dead chat, on or off for the body they're playing (the `deadchat` command).
+        /// False when they aren't playing a living body, since then they read it anyway.
+        /// </summary>
+        public bool TryToggleAdminDeadChat(NetworkConnection conn, string ckey, out bool on)
+        {
+            on = false;
+            if (!IsServer || !SubSystems.TryGet(out PlayerSubSystem players) || IsDead(conn, players) || !TryGetLivingBody(conn, out Entity body)) return false;
+            on = _adminDeadChat.Toggle(ckey, body);
+            return true;
+        }
+
+        private bool ReadsDeadChat(NetworkConnection conn, PlayerSubSystem players)
+        {
+            string ckey = players.GetCkey(conn);
+            bool playing = TryGetLivingBody(conn, out Entity body);
+            return OocChatRules.ReadsDeadChat(IsDead(conn, players), GetRole(ckey) >= ServerRoleTypes.Administrator, playing, playing && _adminDeadChat.IsOn(ckey, body));
+        }
+
+        private static bool TryGetLivingBody(NetworkConnection conn, out Entity body)
+        {
+            body = null;
+            return SubSystems.TryGet(out EntitySubSystem entities) && entities.TryGetSpawnedEntity(conn, out body) && body != null;
         }
 
         /// <summary>The character name on the mind of whatever the connection controls (a body or a ghost); empty if none.</summary>

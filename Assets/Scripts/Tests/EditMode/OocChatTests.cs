@@ -53,18 +53,39 @@ namespace EditorTests
             const ServerRoleTypes player = ServerRoleTypes.None;
             const ServerRoleTypes admin = ServerRoleTypes.Administrator;
 
-            Assert.AreEqual(OocRefusal.None, OocChatRules.CanPost(OocChannel.Ooc, player, oocMuted: false, isDead: false));
-            Assert.AreEqual(OocRefusal.Muted, OocChatRules.CanPost(OocChannel.Ooc, player, oocMuted: true, isDead: false));
-            Assert.AreEqual(OocRefusal.None, OocChatRules.CanPost(OocChannel.Ooc, admin, oocMuted: true, isDead: false), "admins can say why");
-            Assert.AreEqual(OocRefusal.None, OocChatRules.CanPost(OocChannel.Looc, player, oocMuted: true, isDead: false), "LOOC isn't muted");
-            Assert.AreEqual(OocRefusal.None, OocChatRules.CanPost(OocChannel.Dead, player, oocMuted: true, isDead: true), "nor dead chat");
+            Assert.AreEqual(OocRefusal.None, OocChatRules.CanPost(OocChannel.Ooc, player, oocMuted: false, isDead: false, readsDeadChat: false));
+            Assert.AreEqual(OocRefusal.Muted, OocChatRules.CanPost(OocChannel.Ooc, player, oocMuted: true, isDead: false, readsDeadChat: false));
+            Assert.AreEqual(OocRefusal.None, OocChatRules.CanPost(OocChannel.Ooc, admin, oocMuted: true, isDead: false, readsDeadChat: false), "admins can say why");
+            Assert.AreEqual(OocRefusal.None, OocChatRules.CanPost(OocChannel.Looc, player, oocMuted: true, isDead: false, readsDeadChat: false), "LOOC isn't muted");
+            Assert.AreEqual(OocRefusal.None, OocChatRules.CanPost(OocChannel.Dead, player, oocMuted: true, isDead: true, readsDeadChat: true), "nor dead chat");
 
-            Assert.AreEqual(OocRefusal.NotDead, OocChatRules.CanPost(OocChannel.Dead, player, false, isDead: false));
-            Assert.AreEqual(OocRefusal.None, OocChatRules.CanPost(OocChannel.Dead, admin, false, isDead: false));
-            Assert.AreEqual(OocRefusal.DeadCannotLooc, OocChatRules.CanPost(OocChannel.Looc, player, false, isDead: true));
-            Assert.AreEqual(OocRefusal.NoAccess, OocChatRules.CanPost(OocChannel.Admin, player, false, false));
+            Assert.AreEqual(OocRefusal.NotDead, OocChatRules.CanPost(OocChannel.Dead, player, false, isDead: false, readsDeadChat: false));
+            Assert.AreEqual(OocRefusal.NotDead, OocChatRules.CanPost(OocChannel.Dead, admin, false, isDead: false, readsDeadChat: false), "a playing admin with it off");
+            Assert.AreEqual(OocRefusal.None, OocChatRules.CanPost(OocChannel.Dead, admin, false, isDead: false, readsDeadChat: true));
+            Assert.AreEqual(OocRefusal.DeadCannotLooc, OocChatRules.CanPost(OocChannel.Looc, player, false, isDead: true, readsDeadChat: true));
+            Assert.AreEqual(OocRefusal.NoAccess, OocChatRules.CanPost(OocChannel.Admin, player, false, false, false));
             Assert.IsNull(OocChatRules.RefusalNotice(OocRefusal.NoAccess), "a non-admin probing admin chat gets no answer");
             StringAssert.Contains("muted", OocChatRules.RefusalNotice(OocRefusal.Muted));
+        }
+
+        // Guards: observer.md §4: an admin's dead chat turns off the moment they play a living body, and turning it on lasts that body only (owner, 2026-12-01) · Not cheaper because: already pure
+        [Test]
+        public void DeadChat_OffForPlayingAdmins_UntilTurnedOnForThatBody()
+        {
+            Assert.IsTrue(OocChatRules.ReadsDeadChat(isDead: true, admin: false, playingLivingBody: false, turnedOnForThisBody: false), "ghosts and observers");
+            Assert.IsFalse(OocChatRules.ReadsDeadChat(false, admin: false, playingLivingBody: true, turnedOnForThisBody: false), "the living");
+            Assert.IsTrue(OocChatRules.ReadsDeadChat(false, admin: true, playingLivingBody: false, turnedOnForThisBody: false), "an admin not playing");
+            Assert.IsFalse(OocChatRules.ReadsDeadChat(false, admin: true, playingLivingBody: true, turnedOnForThisBody: false), "an admin playing: off");
+            Assert.IsTrue(OocChatRules.ReadsDeadChat(false, admin: true, playingLivingBody: true, turnedOnForThisBody: true), "unless they turned it on");
+
+            AdminDeadChat toggles = new();
+            object firstBody = new(), secondBody = new();
+            Assert.IsTrue(toggles.Toggle("henk", firstBody));
+            Assert.IsTrue(toggles.IsOn("henk", firstBody));
+            Assert.IsFalse(toggles.IsOn("henk", secondBody), "a new body starts with it off");
+            Assert.IsFalse(toggles.IsOn("john", firstBody), "it's one admin's choice");
+            Assert.IsFalse(toggles.Toggle("henk", firstBody), "toggling again turns it off");
+            Assert.IsFalse(toggles.IsOn("henk", firstBody));
         }
 
         // Guards: comms.md §7 names: the account for OOC, admin and dead chat; "Character (account)" for LOOC · Not cheaper because: already pure
@@ -339,7 +360,7 @@ namespace EditorTests
             Assert.AreEqual("henk → bob", OocChatFormat.SenderName(pm));
             Assert.AreEqual("AHELP", OocChatFormat.Tag(ahelp));
             Assert.AreEqual("bob", OocChatFormat.SenderName(ahelp));
-            Assert.AreEqual(OocRefusal.None, OocChatRules.CanPost(OocChannel.Help, ServerRoleTypes.None, oocMuted: true, isDead: true),
+            Assert.AreEqual(OocRefusal.None, OocChatRules.CanPost(OocChannel.Help, ServerRoleTypes.None, oocMuted: true, isDead: true, readsDeadChat: true),
                 "admin help is never muted, and ghosts can use it");
         }
 

@@ -42,10 +42,10 @@ No body means no diegetic surface to hang feedback on — the same problem the A
 
 ## 4. Dead chat
 
-- A meta channel for ghosts and observers, one more channel in the same chat feed as everything else (`comms.md` §5), not a second chat system. **Admins read and write it too, alive or dead**, so they can moderate it (2026-12-01).
+- A meta channel for ghosts and observers, one more channel in the same chat feed as everything else (`comms.md` §5), not a second chat system. **Admins read and write it too**, so they can moderate it, **except while they play a living body**: the moment an admin takes one, dead chat turns off for them, and they can turn it back on for that life (2026-12-01).
 - **A line names the character the ghost joined as**, not the account: dead chat is still the round's story, told by the people who were in it. Someone who only ever observed has no character, so their account shows.
 - **Not proximity-gated.** Unlike local speech, this is explicitly non-positional — it's meta, not diegetic, consistent with ghosts being invisible in the first place.
-- **No path from dead chat into the living simulation, ever.** The one exception is admins, who are trusted not to carry what they read there into play. Any leak here undermines the entire premise of choosing invisible, undetectable ghosts in §1.
+- **No path from dead chat into the living simulation, ever.** The one exception is a playing admin who turns it back on, trusted not to carry what they read there into play. Any leak here undermines the entire premise of choosing invisible, undetectable ghosts in §1.
 
 ## 5. Possession — the canonical mechanism
 

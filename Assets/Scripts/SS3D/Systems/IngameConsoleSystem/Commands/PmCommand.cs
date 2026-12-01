@@ -7,7 +7,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 {
     /// <summary>
     /// An admin's message to one player (comms.md §7, admin-tools.md §3): it stays in their OOC column until
-    /// dismissed and plays the bwoink. Admins may write first. Replies wait for the Admin help channel.
+    /// dismissed and plays the bwoink. Admins may write first; the player answers on Admin help.
     /// </summary>
     public class PmCommand : Command
     {

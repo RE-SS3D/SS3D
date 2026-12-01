@@ -28,7 +28,7 @@ prefix-only (not in Tab). Radio → `CmdSendRadio`; announce → `CmdSendAnnounc
 **OOC / LOOC / Admin / dead chat / admin help (comms.md §7):** server-attributed, rate-limited broadcasts in the
 `CommsSubSystem.Ooc.cs` partial. OOC goes to everyone, Admin only to Administrators, LOOC to
 spawned players within 10 m of the sender's body (with the sender's character name), and dead chat
-to ghosts, observers and admins, living admins included (named by the character the ghost joined as). Admin help (`OocChannel.Help`, admin-tools.md §3): a player's AHELP goes to every
+to ghosts, observers and admins (named by the character the ghost joined as). A living admin's is off: the `deadchat` console command turns it on for the body they're playing, and a new body starts with it off (`AdminDeadChat`, `OocChatRules.ReadsDeadChat`). Admin help (`OocChannel.Help`, admin-tools.md §3): a player's AHELP goes to every
 online admin and back to them; an admin's answer (`/pm <ckey>` in compose, a click on the AHELP line, or the `pm`
 console command) goes to that player as a PM (`OocChatMessage.Recipient`, pinned and bwoinking on their side) with
 plain copies to the other admins. Never muted, never kept in history; no ticket claiming yet. The server keeps a bounded OOC/Admin history, replayed by id on
