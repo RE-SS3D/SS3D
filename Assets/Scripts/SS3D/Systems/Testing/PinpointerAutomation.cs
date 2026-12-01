@@ -108,7 +108,9 @@ namespace SS3D.Systems.Testing
             PinpointerReading reading = _seen.ClientReading;
             NukeCard disk = UnityEngine.Object.FindFirstObjectByType<NukeCard>();
             string detail = $"band {reading.Band}, bearing {reading.WorldYaw:F0}";
-            if (disk != null && reading.Band != PinpointerBand.Reached)
+            if (disk == null)
+                throw new InvalidOperationException($"assert_pinpointer: {detail}, but this client sees no disk to check the bearing against");
+            if (reading.Band != PinpointerBand.Reached)
             {
                 float expected = PinpointerRules.PlanarYaw(body.transform.position, disk.transform.position);
                 float off = Mathf.Abs(Mathf.DeltaAngle(expected, reading.WorldYaw));

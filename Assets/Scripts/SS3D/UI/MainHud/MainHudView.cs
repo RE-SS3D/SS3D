@@ -181,7 +181,6 @@ namespace SS3D.UI.MainHud
             _magbootsChip.SetState(available, on);
         }
 
-        /// <summary>Greys the EVA switches while the body cannot work them.</summary>
         /// <summary>The disk pinpointer readout above the hands; null hides it (no pinpointer in hand).</summary>
         public void SetPinpointer(PinpointerReading? reading, float cameraYaw)
         {
@@ -200,6 +199,7 @@ namespace SS3D.UI.MainHud
             }
         }
 
+        /// <summary>Greys the EVA switches while the body cannot work them.</summary>
         public void SetGearLocked(bool locked)
         {
             _internalsChip.SetLocked(locked);

@@ -63,7 +63,7 @@ None of these block the build. It follows each recommendation.
 |---|---|---|---|
 | 1 | Arrow plus SS14's bands, no metres | owner + SS14 | Decision 2; `pinpointer.yml` TargetDistance |
 | 2 | Chip above the hands strip, hidden when not relevant | taste | `main-hud.md` §1, §4, §9 |
-| 3 | Shown while in either hand; one chip for two; no toggle | owner + taste | Decision 2 |
+| 3 | Shown while in either hand; one chip for two; ~~no toggle~~ (superseded 2026-11-30: E toggles it, see Implementation notes) | owner + taste | Decision 2 |
 | 4 | Anyone can read it; one prefab, Locator look | SS3D + SS14 + taste | `antagonist-content.md` §4; SS14 variants are cosmetic |
 | 5 | Nearest `NukeCard`, re-picked each tick; gamemode-agnostic; Unknown with no disk | SS3D + taste | `SceneRegistry<NukeCard>`, `NukeOpsWorld` |
 | 6 | Position from the disk's transform | SS3D | `AttachedContainer._attachItems` (default true) |
@@ -82,7 +82,7 @@ None of these block the build. It follows each recommendation.
 | 19 | Tests reuse `NukeOpsScenarios` | SS3D | `NukeOpsScenarios.cs` |
 | 20 | Deviation recorded in `inventory.md`'s "Design deviation" paragraphs | SS3D | AGENTS.md; Documents/SKILL.md |
 | 21 | New slice M14 before Playtest 1 | owner + SS3D | Decision 2; `antagonist-content.md` §6 |
-| 22 | Out of scope: arrow on the model, toggle and sound, other targets, universal pinpointer, Syndicate look | SS3D | — |
+| 22 | Out of scope: arrow on the model, ~~toggle~~ (superseded 2026-11-30: built) and sound, other targets, universal pinpointer, Syndicate look | SS3D | — |
 
 ## Phases
 
