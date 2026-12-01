@@ -89,6 +89,10 @@ namespace SS3D.Rendering.URP
         Material _glowMaterial;
         Material _distortionMaterial;
 
+        // Before the vision composite (BeforeRenderingPostProcessing + 1) so hidden pixels stay black
+        // (systems/fov.md Render). At AfterRenderingPostProcessing the gas drew over the FOV darkness.
+        const RenderPassEvent AtmosPassEvent = RenderPassEvent.BeforeRenderingPostProcessing;
+
         public override void Create()
         {
             if (_scatterShader == null)
@@ -107,12 +111,12 @@ namespace SS3D.Rendering.URP
 
             _scatterPass = new AtmosFullscreenPass(_scatterMaterial, "SS3D Atmos Scatter", "SS3D Atmos Copy Scene")
             {
-                renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing,
+                renderPassEvent = AtmosPassEvent,
                 requiresIntermediateTexture = true,
             };
             _glowPass = new AtmosFullscreenPass(_glowMaterial, "SS3D Atmos Glow", "SS3D Atmos Copy Scene Glow")
             {
-                renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing,
+                renderPassEvent = AtmosPassEvent,
                 requiresIntermediateTexture = true,
             };
             _distortionPass = new AtmosFullscreenPass(
@@ -120,7 +124,7 @@ namespace SS3D.Rendering.URP
                 "SS3D Atmos Distortion",
                 "SS3D Atmos Copy Scene Distortion")
             {
-                renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing,
+                renderPassEvent = AtmosPassEvent,
                 requiresIntermediateTexture = true,
             };
 
