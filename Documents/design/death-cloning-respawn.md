@@ -124,6 +124,6 @@ Records live on the genetics console / crew records as a real, breakable databas
 - Exact numeric values — biomass cost, pod build time, defib charge capacity/recharge rate, cloning fidelity-loss amount, respawn time threshold (a balancing pass, not a design decision)
 - Antagonist- or gamemode-specific permadeath rules (server/gamemode policy, not a base mechanic)
 - Corpse decomposition over time (not modeled; husk/destruction is the only disqualifying condition, not elapsed time)
-- Cryogenics/cryo storage as a holding state for logged-off characters — designed in `cryogenics.md`, a genuinely separate "pause" mechanic, not a revival path
+- Cryostorage as a holding state for logged-off characters — designed in `cryogenics.md`, a genuinely separate "pause" mechanic, not a revival path
 - Cybernetic revival paths beyond what `health.md` §9 already covers
 

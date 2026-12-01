@@ -21,7 +21,7 @@ Two rules fall out of this:
 
 A station-placed device in cargo bay with a machine screen (`main-hud.md` §4).
 
-**First pass: orders arrive on a cargo pad.** In this pass there's no cargo shuttle. An approved order arrives, after a delay, as a crate on a **cargo pad** in the cargo bay. Selling goods back out (§7) needs the shuttle, so exports are a later pass, along with the shuttle round trip (§5, §6) and approval notifications on a PDA (§3).
+**First pass: two pads instead of a shuttle.** In this pass there's no cargo shuttle. An approved order arrives, after a delay, as a crate on a **cargo pad** in the cargo bay. Goods go out the same way: staged on an **export pad** beside it and sent from the console (§7). The shuttle round trip (§6) and approval notifications on a PDA (§3) are a later pass. When the shuttle arrives it carries both directions, and the player's part doesn't change: order at the console, collect crates from the bay, stage exports and send them.
 
 **Catalog, not stock.** Unlike a vending machine's finite stock count, the console lists supply packs as standing orders from an off-station supplier — always available, gated by credits rather than availability. Each entry shows a name, its manifest (what's actually in the crate), and a cost.
 
@@ -47,7 +47,7 @@ A history tab on the console — same "real, inspectable data" instinct round co
 
 ## 5. Crates — physical goods
 
-Every order ships inside a real crate item — its own collision, pulled across the floor by a player who grabs it (`main-hud.md` §7), not teleported into anyone's hands. A hand truck is a later pass.
+Every order ships inside a real crate item — its own collision, dragged across the floor by a player, not teleported into anyone's hands. A hand truck is a later pass.
 
 **The crate's label names the pack and who ordered it**, visible via examine without opening it (`examine.md` §5, §7) — "Medical Supplies, ordered by Hector Duarte." The contents aren't on the label: they can change once the crate is open, and they're on the slip.
 
@@ -63,17 +63,27 @@ Reuses the shuttle framework wholesale (`shuttles.md`) — this doc doesn't touc
 
 **Default behavior:** docked at cargo bay. A **call button at the console** sends it on a round trip to the off-station trade dock and back — a short, real transit time, not an instant swap. This is deliberately smaller than the evac shuttle's call/timer/point-of-no-return shape (`shuttles.md` §9) — a supply run, not an evacuation decision — so it's just autopilot-out, dock, autopilot-back.
 
-**On departure:** any queued, approved orders load as crates automatically. Any crates staged on the export pad (§7) load as outbound cargo.
+**On departure:** any queued, approved orders load as crates automatically. Whatever is staged on the export pad (§7) loads as outbound cargo; the shuttle replaces the first pass's send button.
 
-**On return:** ordered crates unload into cargo bay. Exported crates get appraised at the trade dock before the return leg; their value posts to the ledger the moment the shuttle docks back.
+**On return:** ordered crates unload into cargo bay. Exports get appraised at the trade dock before the return leg; their value posts to the ledger the moment the shuttle docks back.
 
 **It can still be hijacked.** Same helm and manual-control framework as any other shuttle (`shuttles.md` §6) — an antagonist commandeering the cargo shuttle is a real possibility this doc doesn't need to prevent, just inherit the existing consequences for.
 
 ## 7. Exporting & selling
 
-A designated export bay/pad — a physical Area in or near cargo bay — is where outbound crates get staged. Crew loads salvage, excess material, processed ore, or anything else the game currently treats as sellable into an empty or export-flagged crate and places it on the pad before the shuttle's next departure.
+An **export pad** in the cargo bay is where outbound goods get staged. Crew carries or drags salvage, excess material, or anything else on the price table onto the pad, loose or packed in a crate.
 
-Appraisal happens at the trade dock (§6's return leg) and produces one ledger line per crate: "Sold: [manifest] for [amount]." Exact appraisal values come from a price table this doc doesn't author (§10).
+**First pass: the pad sends.** A **Send exports** button at the console sends everything on the pad off-station at once. It's appraised on the spot and paid into the budget: one ledger line per kind of good, "Sold: steel sheets (30) for 90." Anything the price table doesn't list stays on the pad, so nobody loses a toolbox to a misclick. Once the cargo shuttle exists, the pad's contents ride its outbound leg instead and are paid when it docks back (§6).
+
+**The first price table is small**, three kinds of good that the station already produces:
+
+| Good | Where it comes from | Value |
+|---|---|---|
+| Scrap | Wreckage, debris and broken fittings cleared after a fight or a blast | Low, per piece; worth it in bulk |
+| Sheets | Steel, glass and other material stacks left over from building | Per sheet, more for rarer materials |
+| Salvaged parts | Circuit boards, power cells and machine parts pulled from broken or surplus machines | The most per item |
+
+**A good sells for less the more of it goes out at once,** and its price recovers over the next several minutes. Selling is a steady earner for a department that keeps clearing salvage, not a way to strip the station for one big payout. Exact values are a balancing pass (§12).
 
 ## 8. Mining — the natural hook, not designed here
 
@@ -95,7 +105,7 @@ No new permanent chrome.
 | Cargo element | Touches existing / needed system |
 |---|---|
 | Ordering console screen | Machine screen (`main-hud.md` §4) |
-| First-pass delivery | Cargo pad in the cargo bay (§2) |
+| First-pass delivery and exports | Cargo pad and export pad in the cargo bay (§2, §7) |
 | Order approval gate | ID/access check (`id-access.md` §6) |
 | Approval-pending notification | Cargo radio channel (`comms.md` §6); later a PDA chip (`pda.md`) |
 | Budget ledger | Same real-inspectable-transaction discipline as round config's admin log (`round-config.md` §5) and the AI's audit trail (`ai-cyborgs.md` §4) |
@@ -105,7 +115,7 @@ No new permanent chrome.
 | ID-locked crate | ID/access check (`id-access.md` §6), same lock as lockers (`inventory-storage.md` §8) |
 | Cargo shuttle | Shuttle framework (`shuttles.md` §10) — new roster entry, that doc now points back here |
 | Manual shuttle hijack | Existing helm/collision model (`shuttles.md` §6, §9) |
-| Export appraisal / pricing | To-be-authored price table (balancing pass, not designed here) |
+| Export appraisal / pricing | §7's first price table; exact values a balancing pass |
 | Mining ore as sellable/sourced good | Future mining doc; material silo (`crafting.md` §5) as the alternate destination |
 
 ## 11. Worked examples
@@ -132,10 +142,10 @@ No new permanent chrome.
 
 | Step | What happens | Cargo state |
 |---|---|---|
-| 1 | Crew clears scrap and excess plating from a maintenance job | Loads it into an export crate, stages it on the export pad |
-| 2 | Shuttle is called for an unrelated order pickup | Export crate loads automatically alongside the outbound leg |
-| 3 | Trade dock appraises the export crate | Shuttle docks back at the station |
-| 4 | Ledger updates | "Sold: scrap plating (14 units) for 340 credits" — a real, attributable line, not a background tick |
+| 1 | Crew clears scrap and excess plating from a maintenance job | Loads it into a crate and drags it onto the export pad |
+| 2 | Cargo tech presses Send exports at the console | The pad empties; everything on it is appraised at once |
+| 3 | Ledger updates | "Sold: scrap plating (14 units) for 340 credits" — a real, attributable line, not a background tick |
+| 4 | Later, once the cargo shuttle exists | The same staged crate rides the shuttle's outbound leg instead, and its line posts when the shuttle docks back |
 
 ## 12. Out of scope for this pass
 

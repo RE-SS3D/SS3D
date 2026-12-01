@@ -138,7 +138,7 @@ No new permanent chrome — same discipline as every other doc in this project.
 | 1 | No table available, patient conscious | Surgery's restrained-or-unconscious precondition isn't met yet |
 | 2 | Chemist applies a sedative patch to the patient | Suppression value begins rising per the patch's delivery rate |
 | 3 | Suppression crosses the consciousness threshold | Patient goes unconscious — same threshold check health §4 already runs for brain function, different source |
-| 4 | Surgeon proceeds without needing the grab-restraint path | Surgery's deferred precondition (`surgery.md` §6) is now satisfied through chemistry |
+| 4 | Surgeon proceeds without needing to cuff the patient | Surgery's deferred precondition (`surgery.md` §6) is now satisfied through chemistry |
 
 **D — Identifying an unknown:**
 

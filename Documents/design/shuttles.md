@@ -93,7 +93,7 @@ The evac shuttle is a shuttle instance on a scripted route between a station doc
 
 | Step | What happens | Shuttle state |
 |---|---|---|
-| 1 | A crew member calls the shuttle at the call console (`round-end.md` §3) | Arrival countdown runs; the shuttle is still away |
+| 1 | The Captain calls the shuttle at the communications console (`round-end.md` §3) | Arrival countdown runs; the shuttle is still away |
 | 2 | The arrival countdown ends | The shuttle arrives on its route and docks at the station's evac dock |
 | 3 | The departure countdown runs; crew board | Docked, doors open |
 | 4 | Departure — the point of no return | Doors close, the shuttle undocks and leaves along its route; the escape roster is locked |

@@ -62,10 +62,11 @@ Each job record (`lobby.md` §2) resolves to a starting access-level set the mom
 
 | Job | Access-level set |
 |---|---|
-| Captain | Every department level, plus Bridge, Captain's Office, Change ID, EVA |
+| Captain | Every department level, plus Bridge, Captain's Office, Change ID, EVA, Armory |
 | Head of Personnel | Command, plus Change ID, EVA |
 | Head of Security | Security, Command, plus Armory, Evidence Lockup, Bridge |
-| Security Officer | Security, plus Armory, Evidence Lockup |
+| Warden | Security, plus Armory, Evidence Lockup |
+| Security Officer | Security, plus Evidence Lockup |
 | Chief Engineer | Engineering, Command, plus EVA, AI Upload |
 | Engineer | Engineering, plus EVA |
 | Chief Medical Officer | Medical, Command |
@@ -75,6 +76,8 @@ Each job record (`lobby.md` §2) resolves to a starting access-level set the mom
 | Cargo Technician | Cargo |
 | Bartender / Chef | Service |
 | Assistant | Civilian |
+
+**Armory is a command-chain level.** Only the Warden, the Head of Security and the Captain carry it. An officer draws standard gear from the security lockers; the armory's heavier weapons are issued by whoever holds the key, so opening it is a decision someone answers for, and a round with no Warden or Head of Security leaves that decision with the Captain. That's SS13's rule: an officer's card never opens the armory, however small the crew.
 
 Even the Captain's set is enumerated, not a hardcoded bypass flag — a compromised or subverted Captain's ID is a real set of bits, and revoking it at the console (§7) actually removes something rather than fighting a special case that ignores the check entirely.
 

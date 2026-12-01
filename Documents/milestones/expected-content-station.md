@@ -459,7 +459,7 @@ Decisions 5–15 came out of step 2. The owner agreed with the recommendations o
 12. ~~**Cryo.**~~ **Decided: two machines.** The healing cryo pod (/tg/'s cryo cell) arrives at MVP3 with chemistry and uses the in-game `cryotube`. `cryogenics.md`'s leave-the-round machine is called **cryostorage**.
 13. **Main engine (CE2, MVP3).** **Recommended, awaiting the owner: the supermatter.** Every /tg/ station map runs one (Delta, IceBox, Kilo, Meta, Nebula, Tram). SS3D-Art has `supermatercrystal`, `emitter`, `emitterreflectors`, `radiationcollector` and `teslacoil`, and the cooling loop runs on atmos machinery SS3D already has. SS3D-Art also has complete singularity and tesla sets (`singularityseed`, `particleaccelerator`, `fieldgenerator`) and a `thermalelectricgenerator`. The reactor `electricity.md` §2 designs is the only engine with no art. Choosing the supermatter changes `electricity.md` §2, which rules it out.
 14. ~~**Handheld gas analyzer (ATM3).**~~ **Decided: yes, at MVP3.** Gauges stay the main readout; SS3D-Art has `atmosphericanalyzer`.
-15. ~~**Firelocks and extinguishers (ATM6).**~~ **Decided: in scope.** The extinguisher stays after Playtest 1 (U26); firelocks at MVP3, closing on fire alarms and on pressure loss as in /tg/. Check against breach behaviour first. Changes `atmospherics.md` §12.
+15. ~~**Firelocks and extinguishers (ATM6).**~~ **Decided: in scope.** The extinguisher stays after Playtest 1 (U26); firelocks at MVP3, closing on heat, cold or the fire alarm as in /tg/ (`firedoor.dm` `check_atmos`). A breached room closes them because venting to space chills it; there's no pressure trigger. Changes `atmospherics.md` §12.
 
 ## Maintenance
 

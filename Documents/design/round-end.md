@@ -74,13 +74,23 @@ down to its arrival and its departure, and defines the instant nothing more can 
 made it aboard. The flow follows SS13's: the shuttle has to come to the station before it can take
 anyone away.
 
-**Calling the shuttle is a physical interaction, not a menu command.** A call console sited at a
-fixed station location. Any crew member can use it — no credential required, so a station whose
-heads are dead can still leave. **Flagged as a recommendation, not locked.**
+**Calling the shuttle is a physical interaction, not a menu command.** The call is made at the
+**communications console** on the bridge, and the console checks for **Command** access
+(`id-access.md` §4–6) before it takes a call or a recall. Leaving the station is a command
+decision: the Captain makes it, or a head of department while there's no Captain, or whoever has
+taken a Command card off a body. A crew without a head still has a way out, by breaking into the
+bridge or by the automatic call below.
+
+**The automatic call.** When the share of the round's crew still alive falls to a threshold, the
+shuttle is called on its own, with an announcement that it can't be recalled. The threshold is a
+server setting (`round-config.md` §2). If a shuttle is already on its way, it keeps coming, and its
+recall is locked. This is the station's last resort: a massacre always ends in an evacuation, even
+with nobody left who can reach the console.
 
 **1. Arrival countdown.** A call starts a visible countdown — at the console, as an alert-stack
 entry, and as a station announcement (`comms.md` §8). **Recall** is available for its whole length,
-by any crew member at the same console, plus an admin at any time (§2). When it ends, the shuttle
+at the same console behind the same Command access, plus an admin at any time (§2), unless the
+call was automatic. When it ends, the shuttle
 arrives and docks at the station's evac dock.
 
 **2. Departure countdown.** Once docked, a shorter countdown runs while the crew board. It can't be
@@ -163,7 +173,7 @@ returns to the lobby.
 
 | Step | What happens | Round state |
 |---|---|---|
-| 1 | A crew member uses the call console | Arrival countdown starts, announced station-wide |
+| 1 | The Captain calls the shuttle at the communications console | Command access passes; arrival countdown starts, announced station-wide |
 | 2 | The countdown ends | The shuttle docks at the evac dock; the departure countdown starts |
 | 3 | Most of the crew boards; two stragglers don't make it | Departure — point of no return: doors close, the boarded roster locks |
 | 4 | Transit | Scripted; nobody can steer or board |
@@ -181,7 +191,8 @@ returns to the lobby.
 | Death/clone fates in the summary | `death-cloning-respawn.md` §2, §5 |
 | Return to pre-round flow | `lobby.md` §3, §7 |
 | Admin manual end | `admin-tools.md` §6 (invocation point; this doc defines the trigger's effect) |
-| Evac call console | A station console, any crew may use it |
+| Evac call and recall | The communications console, gated on Command access (`id-access.md` §5–6) |
+| Automatic-call threshold | `round-config.md` §2 |
 | Evac shuttle physical behavior | `shuttles.md` §1 (first pass), §9 |
 | Escape objective's resolution moment | `objectives.md` §7 (this doc supplies the instant its check reads) |
 
@@ -195,7 +206,7 @@ returns to the lobby.
   transition.
 - **Antagonist content and objective design.** What antagonists exist is designed in
   `antagonist-content.md`; what they pursue is `objectives.md`'s job. Round end only reports outcomes.
-- **Exact countdown duration and the call console's access policy.** §3's no-access-gate call is a
-  recommendation, not locked — a balancing/confirmation pass, not a design decision.
+- **Exact countdown durations and the default automatic-call threshold** — a balancing pass, not a
+  design decision.
 - **Multiple simultaneous evac vehicles, or a gamemode-specific evac variant** (a hostile boarding
   party contesting the shuttle, say) — a plausible future extension of §3's shape, not designed here.
