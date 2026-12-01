@@ -97,7 +97,7 @@ Hub: [milestones/INDEX.md](milestones/INDEX.md) (current focus + list of gates).
 - Every gate names the [vision](design/vision.md) pillars it advances, or, for an enabler gate (servers, tooling, testing), the gameplay gate it serves. An enabler slice that serves no gameplay gate goes to **Explicitly deferred**.
 - **Playable definition** opens with a **Done when** acceptance scenario someone could run and fail; slices that aren't closing slices say what done means in their Name or Status.
 - Bugs live in GitHub Issues, not milestone docs. A slice may cite an issue that blocks it in its Links column.
-- **Catalog-backed gates.** A gate doc with a `> Catalog: <file>, stage <tier>` header line takes its job slices from a catalog: a catalog row belongs to the slice in its **Slice** column and to the stage its **Tier** names (the station round: `must` rows are MVP2, `expected` rows MVP2b). The roadmap draws one square per row and `--check` fails when a slice's status disagrees with its rows, so when a row's SS3D column changes, update the slice status and regenerate in the same commit.
+- **Catalog-backed gates.** A gate doc with a `> Catalog: <file>, stage <tier>` header line takes its job slices from a catalog: a catalog row belongs to the slice in its **Slice** column and to the stage its **Tier** names (the station round: `must` rows are MVP2, `expected` rows MVP2b). The roadmap draws one square per row and `--check` fails when a slice's status disagrees with its rows, so when a row's SS3D column changes, update the slice status and regenerate in the same commit. The Nuke Ops gate uses `> Catalog: expected-content.md, by gate` instead: the README draws it from that catalog's rows by section and Gate column, while its slices still drive `ROADMAP.md`. In the README every square is one catalog row; the first gameplay goal is labelled Now, the next Next, and a Later line lists the MVP3 and MVP4 jobs from the station roster.
 
 **Header template:**
 
@@ -108,7 +108,7 @@ Hub: [milestones/INDEX.md](milestones/INDEX.md) (current focus + list of gates).
 > Current focus: <slice id or “blocked on X” — also mirrored on milestones INDEX>
 > Roadmap: <Player-facing name> — <one-line summary of what players will be able to do>
 > Pillars: <pillar numbers from design/vision.md §2 it advances> | enabler for <gameplay gate it serves>
-> Catalog: <catalog file>, stage <tier>   (optional; see Catalog-backed gates)
+> Catalog: <catalog file>, stage <tier> | <catalog file>, by gate   (optional; see Catalog-backed gates)
 ```
 
 **Body sections (fixed order):** **Playable definition**, **Dependency tree** (mermaid and/or nested bullets; leaf nodes link to design§ / effort / plan — this is the primary artifact), **Slices** (status table for the same nodes; columns `Id | Name | Status | Links | Player view`, Status third), **Explicitly deferred**, **Maintenance**.

@@ -11,7 +11,13 @@ its `Tier`. Each such row becomes a square, and a slice with rows must have the 
 (all done: shipped; none done or partial: pending; otherwise partial), or `--check` fails. Gates that
 share a catalog are drawn together as one table, one line per slice and one column per gate.
 
-Gates whose Pillars cell in the Gates table reads "enabler" are shown on one line under the others.
+A gate doc may instead carry `> Catalog: <catalog file>, by gate`. The README then draws that gate
+as a small table: one line per catalog section (operatives, crew, everyone) and one column per stage
+of the round, from the rows' Gate column (BY_GATE_COLUMNS). Its slices still drive ROADMAP.md.
+
+In the README, the first gameplay goal is labelled Now and the next one Next; a Later line lists the
+jobs the station catalog's roster holds for MVP3 and MVP4. Gates whose Pillars cell in the Gates
+table reads "enabler" are shown on one line under the others.
 
 Gate order comes from the Gates table in Documents/milestones/INDEX.md. A slice's icon comes
 from the first word of its Status cell: shipped, partial, pending or blocked. A slice whose
@@ -124,6 +130,68 @@ def row_squares(rows):
     return "".join(ROW_ICONS[s] for _, s, _ in sorted(rows, key=lambda r: order.index(r[1])))
 
 
+# Column title and the Gate values (prefixes; "—" exactly, for rows already done) that fill it.
+BY_GATE_COLUMNS = [("Playtest 1", ("PT1", "—")), ("After the playtest", ("After PT1",))]
+BY_GATE_SECTIONS = {
+    "Operatives": "Operatives: spawn geared, take the disk and arm the nuke",
+    "Crew by job": "Crew: five jobs defend the station and the disk",
+    "Universal": "Everyone: move, fight, drag a body and survive space",
+}
+
+
+def load_by_gate(filename):
+    """[(label, [rows per BY_GATE_COLUMNS column])] for a catalog whose rows carry a Gate column."""
+    text = (MILESTONES / filename).read_text(encoding="utf-8")
+    out, current, head = [], None, None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            title = line[3:].strip()
+            current = (BY_GATE_SECTIONS[title], [[] for _ in BY_GATE_COLUMNS]) if title in BY_GATE_SECTIONS else None
+            if current:
+                out.append(current)
+            head = None
+            continue
+        if not current or not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells and cells[0] == "Id":
+            head = cells
+            continue
+        if not head or len(cells) != len(head) or not ROW_ID.match(cells[0]):
+            continue
+        row = dict(zip(head, cells))
+        tier = (re.match(r"\w+", row["Tier"]) or [""])[0].lower()
+        word = re.match(r"\w+", row["SS3D"])
+        status = word.group(0).lower() if word else ""
+        if tier not in ("must", "expected") or status not in ROW_ICONS:
+            continue
+        for i, (_, gates) in enumerate(BY_GATE_COLUMNS):
+            if any(row["Gate"] == g if g == "—" else row["Gate"].startswith(g) for g in gates):
+                current[1][i].append((cells[0], status, row["Interaction"]))
+                break
+    return out
+
+
+def roster_later(filename):
+    """Job names from the station catalog's MVP3 and MVP4 roster tables, without proposed or SS14-only jobs."""
+    text = (MILESTONES / filename).read_text(encoding="utf-8")
+    out, key = {}, None
+    for line in text.splitlines():
+        if line.startswith("### "):
+            m = re.match(r"### (MVP\d)", line)
+            key = m.group(1) if m and m.group(1) != "MVP2" else None
+            continue
+        if line.startswith("## "):
+            key = None
+        if not key or not line.startswith("| ") or line.startswith("| Job"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if "(proposed)" in line or "SS14 only" in cells[1]:
+            continue
+        out.setdefault(key, []).append(re.sub(r"\s*\(.*?\)", "", cells[0]).strip())
+    return out
+
+
 def parse_gate(filename, enabler=False):
     path = f"Documents/milestones/{filename}"
     text = (MILESTONES / filename).read_text(encoding="utf-8")
@@ -139,11 +207,14 @@ def parse_gate(filename, enabler=False):
     except ValueError:
         raise RoadmapError(f"{path}: Slices table needs Id, Status and Player view columns") from None
     cname = head.index("Name") if "Name" in head else None
-    catalog, stage = None, None
+    catalog, stage, by_gate = None, None, None
     m = re.search(r"^>\s*Catalog:\s*([\w.-]+\.md),\s*stage\s+(\w+)\s*$", text, re.MULTILINE)
     if m:
         catalog, stage = m.group(1), m.group(2).lower()
         catalog_rows = load_catalog(catalog)
+    m = re.search(r"^>\s*Catalog:\s*([\w.-]+\.md),\s*by gate\s*$", text, re.MULTILINE)
+    if m:
+        by_gate = load_by_gate(m.group(1))
     slices, finish, rowmap, names, drift = [], None, {}, {}, []
     for cells in rows[2:]:
         sid, view = cells[cid], cells[cview]
@@ -171,6 +242,7 @@ def parse_gate(filename, enabler=False):
         raise RoadmapError(f"{path}: slice status out of step with the catalog: " + "; ".join(drift))
     return {
         "enabler": enabler,
+        "by_gate": by_gate,
         "catalog": catalog,
         "stage": stage,
         "rows": rowmap,
@@ -365,24 +437,37 @@ def render_readme_block(gates):
         README_START,
         "<!-- Generated by Tools/generate_roadmap.py. Do not edit by hand. -->",
         "",
-        "| Goal | Progress |",
-        "|------|----------|",
+        f"Each square is one thing a player can do: {ROW_LEGEND}.",
     ]
-    groups = []
+    labels = iter(["Now", "Next"])
+    later_from = None
     for item in catalog_groups(gates):
+        label = next(labels, "Then")
         if isinstance(item, list):
-            groups.append(item)
+            title, titles = group_titles(item)
+            later_from = item[0]["catalog"]
+            out += ["", f"**{label}: the {title.lower()}, job by job:** " + ", then ".join(s.lower() for s in titles) + ".", ""]
+            out += group_table(item)
+        elif item["by_gate"]:
+            out += ["", f"**{label}: {item['name']}.** {item['summary']}.", "",
+                    "| | " + " | ".join(c for c, _ in BY_GATE_COLUMNS) + " |", "|---|" + "---|" * len(BY_GATE_COLUMNS)]
+            for section, columns in item["by_gate"]:
+                name, _, rest = section.partition(": ")
+                out.append(f"| **{name}**: {rest} | " + " | ".join(row_squares(c) or "—" for c in columns) + " |")
         else:
-            out.append(f"| **{item['name']}**: {item['summary']} | {squares(item)} |")
-    out += ["", f"Each square is one slice of the goal: {LEGEND}."]
-    for group in groups:
-        title, titles = group_titles(group)
-        out += ["", f"**Next: the {title.lower()}, job by job,** " + ", then ".join(s.lower() for s in titles)
-                + f". Each square is one thing that job can do: {ROW_LEGEND}.", ""]
-        out += group_table(group)
+            out += ["", f"**{label}: {item['name']}.** {item['summary']}. {progress(item)} (steps)."]
+    if later_from:
+        later = roster_later(later_from)
+        parts = [f"departments with depth ({', '.join(later['MVP3'])})" if later.get("MVP3") else "",
+                 f"then the full crew ({', '.join(later['MVP4'])})" if later.get("MVP4") else ""]
+        parts = [p for p in parts if p]
+        if parts:
+            out += ["", "**Later:** " + ", ".join(parts) + "."]
     enablers = [g for g in gates if g["enabler"]]
     if enablers:
-        out += ["", "**Infrastructure:** " + " · ".join(f"{g['name']} {squares(g)}" for g in enablers)]
+        done = lambda g: sum(s == "shipped" for _, s, _ in g["slices"])
+        out += ["", "**Infrastructure:** " + " · ".join(
+            f"{g['name']}, {done(g)} of {len(g['slices'])} steps done" for g in enablers)]
     out += [
         "",
         "**[Read the roadmap →](ROADMAP.md)**",

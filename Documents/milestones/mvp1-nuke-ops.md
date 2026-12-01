@@ -4,6 +4,7 @@
 > Current focus: the short list in [Left for Playtest 1](#left-for-playtest-1) — an engineering closet, the stun baton hand test, physical magazines, an M4 armory, the in-round OOC column and the fog-of-war cost check, plus test-server T3
 > Roadmap: Nuclear Operatives round — Play a full Nuke Ops round from spawn to end screen
 > Pillars: 2, 4, 6 (1 thin) — [vision.md](../design/vision.md) §2
+> Catalog: expected-content.md, by gate
 
 # MVP1 — Nuclear Operatives round
 
