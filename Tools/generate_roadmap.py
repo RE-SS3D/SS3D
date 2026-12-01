@@ -283,13 +283,18 @@ def render_group(group):
     out += ["", f"Each square is one thing that job can do: {ROW_LEGEND}. A single square is a shared piece "
             "of the round that has no list of its own yet.", ""]
     out += group_table(group)
+    out += ["", "What each job can do, stage by stage (click to expand):"]
     for sid, first in group_slices(group):
         if not any(sid in g["rows"] for g in group):
             continue
         label, _ = slice_label(next(v for s, _, v in first["slices"] if s == sid))
-        out += ["", f"### {label or first['names'].get(sid, sid)}", "", "| | What you can do | Stage |", "|---|---|---|"]
+        name = label or first["names"].get(sid, sid)
+        marks = " · ".join(f"{stage} {row_squares(g['rows'][sid])}" for g, stage in zip(group, titles) if sid in g["rows"])
+        out += ["", f"<details><summary><b>{name}</b> — {marks}</summary>", "",
+                "| | What you can do | Stage |", "|---|---|---|"]
         for g, stage in zip(group, titles):
             out += [f"| {ROW_ICONS[s]} | {text_} | {stage} |" for _, s, text_ in g["rows"].get(sid, [])]
+        out += ["", "</details>"]
     finishes = [f"{stage}: {g['finish'][1].rstrip('.')}" for g, stage in zip(group, titles) if g["finish"]]
     if finishes:
         out += ["", "**Finish lines.** " + ". ".join(finishes) + "."]

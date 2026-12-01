@@ -69,7 +69,9 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 | **Traitor**: hides among the crew, with objectives and an uplink | ⬜ | ⬜ |
 | **Evac**: the shuttle docks, people board, and the round ends when it leaves | ⬜ | — |
 
-### Captain
+What each job can do, stage by stage (click to expand):
+
+<details><summary><b>Captain</b> — Basics ✅✅⬜ · Full shift ✅🟡🟡⬜⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -82,7 +84,9 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 | ⬜ | Carry a self-defence weapon: flash in the bag, disabler in the locker | Full shift |
 | ⬜ | Acting captain: with no Captain, the next head in the chain of command gets the spare ID safe code; with no heads, anyone can request it at the comms console | Full shift |
 
-### Security Officer
+</details>
+
+<details><summary><b>Security Officer</b> — Basics ✅✅🟡🟡⬜ · Full shift ✅🟡⬜⬜⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -97,7 +101,9 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 | ⬜ | Spare magazine; armory with lethal guns | Full shift |
 | ✅ | Identify a suspect: examine reads the name on their ID | Full shift |
 
-### Station Engineer
+</details>
+
+<details><summary><b>Station Engineer</b> — Basics ✅✅✅🟡⬜ · Full shift ✅⬜⬜⬜⬜⬜⬜⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -115,7 +121,9 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 | ⬜ | See underfloor cable and pipe with a T-ray scanner | Full shift |
 | ⬜ | Live cable and powered machines shock; insulated gloves protect | Full shift |
 
-### Medical Doctor
+</details>
+
+<details><summary><b>Medical Doctor</b> — Basics ✅✅✅✅ · Full shift ✅🟡⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -127,7 +135,9 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 | 🟡 | Lay a patient on a medical bed to work on them | Full shift |
 | ⬜ | Medical HUD: see who is hurt at a glance | Full shift |
 
-### Cargo Technician
+</details>
+
+<details><summary><b>Cargo Technician</b> — Basics ✅✅✅🟡⬜ · Full shift ✅⬜⬜⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -141,7 +151,9 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 | ⬜ | Sell: put goods in a crate on an export pad, credits post to the ledger | Full shift |
 | ⬜ | Appraisal tool: read an item's sale price | Full shift |
 
-### Janitor
+</details>
+
+<details><summary><b>Janitor</b> — Basics 🟡⬜⬜ · Full shift ✅🟡🟡⬜⬜⬜⬜⬜⬜⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -159,7 +171,9 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 | ⬜ | Footprints: walking through blood leaves bloody footprints that also need mopping | Full shift |
 | ⬜ | Light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs | Full shift |
 
-### Assistant
+</details>
+
+<details><summary><b>Assistant</b> — Basics ✅✅ · Full shift ✅✅✅🟡🟡⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -172,7 +186,9 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 | 🟡 | Get extra access at the ID console | Full shift |
 | ✅ | Carry the wounded to medbay, drag crates where they're needed | Full shift |
 
-### Radio
+</details>
+
+<details><summary><b>Radio</b> — Basics 🟡🟡🟡⬜ · Full shift 🟡⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -183,7 +199,9 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 | ⬜ | Hear and talk on every department channel (master-key headset) | Full shift |
 | 🟡 | Supply radio: hear pending orders, take requests from the crew | Full shift |
 
-### Station map
+</details>
+
+<details><summary><b>Station map</b> — Basics 🟡⬜ · Full shift 🟡⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
@@ -192,11 +210,15 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 | 🟡 | Set up and aim a solar array (tracker or by hand) | Full shift |
 | ⬜ | Restock supplies from a medical vendor | Full shift |
 
-### Traitor
+</details>
+
+<details><summary><b>Traitor</b> — Full shift ⬜</summary>
 
 | | What you can do | Stage |
 |---|---|---|
 | ⬜ | Be a target: the Captain's ID, gun and disk are traitor steal objectives | Full shift |
+
+</details>
 
 **Finish lines.** Basics: a short shift where every job does its basics, a traitor plays, and the round ends by evacuation. Full shift: a full shift where every job does what an SS13 player expects of it.
 
