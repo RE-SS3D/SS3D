@@ -43,7 +43,7 @@ The server side is done ([chat-audio-screens](../architecture/systems/chat-audio
 Built on `feature/ooc-column` (2026-12-01):
 
 - **Dead chat is a new channel** (`OocChannel.Dead`): it didn't exist in code. Ghosts and observers read and write it, admins read and write it too, and it keeps no history so a replay can never show the living. Ghosts can't use LOOC. A ghost's compose box offers DEAD and OOC only.
-- **LOOC carries the character** (`OocChatMessage.Character`, protocol 74): the message had no character name.
+- **LOOC carries the character** (`OocChatMessage.Character`, protocol 75): the message had no character name.
 - **Admins can still post OOC while it's muted**, so they can say why. The mute is the one server rule saved to disk (`SavedServerInfo.oocMuted`); no boolean was saved before.
 - **Filters are chips in the column's open panel**, mirrored by four Show/Hide settings rows (Display → Interface). Server notices and an admin's message to you can't be filtered, since comms.md §7 says those can't be missed. The lobby Chat tab stays unfiltered, for longer reading.
 - **Recall shows the last 12 lines** without scrolling.
