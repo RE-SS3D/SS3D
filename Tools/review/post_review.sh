@@ -21,6 +21,20 @@ if grep -nE '(^|[^`[:alnum:]])@[A-Za-z0-9-]+' "$comment"; then
     [[ $force == --force ]] || exit 1
 fi
 
+# Read the gate before posting anything. A 🔴 row means a confirmed blocker and the gate counts them, so the
+# two must agree, or the comment would say "fix before merge" over a green status (decision 31, #1589).
+head='' blockers=''
+if [[ -s $gate ]]; then
+    head=$(sed -n 's/^head: *\([0-9a-f]\{40\}\).*/\1/p' "$gate")
+    blockers=$(sed -n 's/^confirmed-blockers: *\([0-9]\+\).*/\1/p' "$gate")
+    [[ -n $head && -n $blockers ]] || { echo "can't read head and confirmed-blockers from $gate; nothing posted" >&2; exit 1; }
+    red=$(grep -c '🔴' "$comment" || true)
+    if (( blockers == 0 && red > 0 )) || (( blockers > 0 && red == 0 )); then
+        echo "the comment has $red 🔴 row(s) but $gate counts $blockers confirmed blocker(s); fix one or pass --force" >&2
+        [[ $force == --force ]] || exit 1
+    fi
+fi
+
 me=${REVIEW_LOGIN:-$(gh api user --jq .login)}
 # Each review round is a new comment, so the earlier rounds stay readable (decision 15, as changed by
 # decision 30); the earlier ones are collapsed as outdated. REST for the lookups: GraphQL's viewer and
@@ -43,9 +57,6 @@ if [[ ! -s $gate ]]; then
     echo "no $gate (older skill version): comment only, status unchanged" >&2
     exit 0
 fi
-head=$(sed -n 's/^head: *\([0-9a-f]\{40\}\).*/\1/p' "$gate")
-blockers=$(sed -n 's/^confirmed-blockers: *\([0-9]\+\).*/\1/p' "$gate")
-[[ -n $head && -n $blockers ]] || { echo "can't read head and confirmed-blockers from $gate; status unchanged" >&2; exit 1; }
 
 if (( blockers > 0 )); then
     state=failure description="$blockers confirmed blocker(s): see the review comment"
