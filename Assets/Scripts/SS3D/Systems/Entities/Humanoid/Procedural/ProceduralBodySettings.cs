@@ -1,0 +1,384 @@
+using System;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural
+{
+    /// <summary>Tunables for the pelvis, spine, feet, arms and head layers of <see cref="ProceduralHumanoidAnimator"/>.</summary>
+    [Serializable]
+    public sealed class ProceduralBodySettings
+    {
+        [Header("Pelvis")]
+        [Tooltip("How far the hips sink (bent knees) when walking and running, metres.")]
+        public float WalkCrouch = 0.02f;
+        public float RunCrouch = 0.06f;
+        [Tooltip("Hips rise and fall per step, metres, on top of the dip the legs' reach makes at each landing. "
+            + "Walking peaks over the planted foot; running dips there.")]
+        public float WalkBob = 0.018f;
+        public float RunBob = 0.02f;
+        [Tooltip("Hips shift toward the planted foot, metres.")]
+        public float WalkSway = 0.032f;
+        public float RunSway = 0.008f;
+        [Tooltip("Hips turn with the leg that swings forward, degrees per metre the feet are apart along the body.")]
+        public float PelvisYawPerMetre = 22f;
+        public float MaxPelvisYaw = 12f;
+        [Tooltip("The hip on the swinging side drops, degrees at the top of a swing.")]
+        public float PelvisRoll = 6.5f;
+        [Tooltip("The body's weight on the hips: they give a little further at each landing, then come back. "
+            + "Only ever lower than the legs need, never higher.")]
+        public SpringShape HipsWeightSpring = new(3f, 0.4f, 1.2f);
+        [Tooltip("Seconds the hips take to follow the floor under the feet (stairs, ramps).")]
+        public float FloorHeightSmoothing = 0.08f;
+        [Tooltip("0 puts the hips over the feet's average floor height; 1 over the higher foot's (less crouch on stairs).")]
+        [Range(0f, 1f)]
+        public float FloorHighFootBias = 0.5f;
+
+        [Header("Posture")]
+        [Tooltip("While moving, the stance pose's upright, slightly arched back gives way to a walker's: forward pitch "
+            + "added to each spine bone, degrees, walking and running. Most of it comes from the hips and lower back, "
+            + "and the neck tips back so the head stays over the chest.")]
+        public SpinePosture WalkPosture = new(5f, 6f, 1f, -4f);
+        public SpinePosture RunPosture = new(11f, 10f, 3f, -7f);
+        [Tooltip("While moving, the hips and shoulders turn to face the way the body travels, undoing any twist the stance "
+            + "pose stands with (0 keeps the twist, 1 squares them up).")]
+        [Range(0f, 1f)]
+        public float SquareUpWhileMoving = 1f;
+        [Tooltip("While moving, both upper arms swing about this hang, degrees forward of plumb, wherever the stance pose "
+            + "holds them: walking, and running (carried further back, elbows bent).")]
+        public float WalkArmHang = -5f;
+        public float RunArmHang = -20f;
+
+        [Header("Feet")]
+        [Tooltip("Heel-strike toe lift at walk and run, degrees.")]
+        public float WalkHeelStrike = 14f;
+        public float RunHeelStrike = 6f;
+        [Tooltip("Seconds after landing the foot takes to roll flat.")]
+        public float HeelStrikeSettle = 0.12f;
+        [Tooltip("Heel lift per metre a planted foot is behind its hip, past the dead zone, degrees.")]
+        public float HeelLiftPerMetre = 70f;
+        public float HeelLiftDeadZone = 0.12f;
+        public float MaxHeelLift = 50f;
+        [Tooltip("Distance from the ankle back to the heel's floor contact, metres.")]
+        public float HeelBack = 0.05f;
+        [Tooltip("Legs straighten to at most this fraction of their length.")]
+        public float MaxLegExtension = 0.99f;
+        [Tooltip("A planted leg that would be out of reach this far ahead, seconds, with its heel lifted StretchHeelShare of "
+            + "the way up, steps now.")]
+        public float StepAheadSeconds = 0f;
+        [Range(0f, 1f)]
+        public float StretchHeelShare = 0.85f;
+        [Tooltip("How far a swinging knee turns toward the facing the foot lands with, at the top of the swing.")]
+        [Range(0f, 1f)]
+        public float KneeLead = 0.15f;
+
+        [Header("Arms")]
+        [Tooltip("Arm swing per metre the feet are apart along the body, degrees.")]
+        public float WalkArmSwingPerMetre = 42f;
+        public float RunArmSwingPerMetre = 32f;
+        public float WalkMaxArmSwing = 27f;
+        public float RunMaxArmSwing = 28f;
+        [Tooltip("How the swing follows the legs: a little behind, with a small overshoot at each end. Keep it well above "
+            + "the run's stride frequency, or the arms resonate and fall a quarter cycle behind the legs.")]
+        public SpringShape ArmSwingSpring = new(2.8f, 0.55f, 0f);
+        [Tooltip("Elbow bend added to the stance pose's while moving, degrees.")]
+        public float WalkElbowFlex = 0f;
+        public float RunElbowFlex = 65f;
+        [Tooltip("Extra elbow bend per degree the arm swings forward.")]
+        public float ForwardSwingElbowFlex = 0.2f;
+        [Tooltip("The forearm trails the upper arm.")]
+        public SpringShape ElbowSpring = new(3.5f, 0.5f, 0f);
+        [Tooltip("Arms out from the stance pose's, away from the body's sides, degrees, standing, walking and running: "
+            + "the elbows stand off the ribs and the hands clear the hips as they swing past.")]
+        public float IdleArmSpread = 2f;
+        public float WalkArmSpread = 9f;
+        public float RunArmSpread = 16f;
+        [Tooltip("While moving, the upper arm rolls inward about its length, degrees, walking and running: the bent elbow "
+            + "points out and the forearm comes in under it, so the elbows stand off the body without the hands going wide. "
+            + "Keep running's low: with the elbow bent near 90° the roll swings the hand straight into the belly.")]
+        public float WalkElbowFlare = 36f;
+        public float RunElbowFlare = 0f;
+        [Tooltip("Running, the upper arm rolls inward as it swings forward, degrees at the front of the swing: the forearm "
+            + "comes across the body, then back out as the arm swings back.")]
+        public float RunCrossBody = 55f;
+
+        [Header("Hands")]
+        [Tooltip("The hand hangs forward of the stance pose's at the wrist, degrees, standing, walking and running.")]
+        public float IdleWristDroop = 17f;
+        public float WalkWristDroop = 17f;
+        public float RunWristDroop = 25f;
+        [Tooltip("The hand trails the arm's swing through a spring at the wrist: it lags behind, then flicks past at each end.")]
+        public SpringShape WristSpring = new(2.5f, 0.4f, 0f);
+        public float MaxWristLag = 20f;
+        [Tooltip("Fingers curl past the stance pose's at each joint, degrees, standing, walking and running (a loose fist).")]
+        public float IdleFingerCurl = 4f;
+        public float WalkFingerCurl = 11f;
+        public float RunFingerCurl = 55f;
+        [Tooltip("The shoulder girdle turns with the arms, degrees per degree of arm swing.")]
+        public float ShoulderSwingShare = 0.35f;
+
+        [Header("Spine and head")]
+        [Tooltip("Share of the hips' turn the chest turns back (above 1 counter-rotates the shoulders).")]
+        public float ChestCounterYaw = 1.6f;
+        [Tooltip("The upper body's mass following the hips. Response 2 ignores steady travel, so only bobs, sways and changes of speed show.")]
+        public SpringShape TorsoSpring = new(2.6f, 0.45f, 2f);
+        [Tooltip("Forward flex per metre the upper body lags above the hips (it folds a little as the hips drop), degrees.")]
+        public float TorsoFlexPerMetre = 70f;
+        [Tooltip("Tilt per metre the upper body lags behind or ahead of the hips, degrees.")]
+        public float TorsoTiltPerMetre = 60f;
+        [Tooltip("Side bend per metre the upper body lags to the side of the hips, degrees.")]
+        public float TorsoSideBendPerMetre = 140f;
+        public float MaxTorsoFollow = 9f;
+        [Tooltip("0 lets the head ride the chest; 1 holds it level, facing the body's forward.")]
+        public float HeadStabilization = 0.5f;
+        [Tooltip("The head nods with the upper body's vertical lag, degrees per metre.")]
+        public float HeadNodPerMetre = 70f;
+        [Tooltip("Turning, the chest, neck and head look into the turn ahead of the hips, by up to this many degrees in all "
+            + "(the owner, 2026-11-29: smooth turns). On the owner toward where the input means to go, elsewhere where the "
+            + "body will face TurnLeadSeconds ahead. Not in a combat stance, whose aim holds the upper body.")]
+        public float MaxTurnLead = 60f;
+        public float TurnLeadSeconds = 0.2f;
+        [Tooltip("Share of the turn lead the spine, the chest and the head each turn to, from the root's facing, so the turn "
+            + "runs up the body from the hips to the head (the owner, 2026-11-30: the chest and spine did not move ahead "
+            + "enough; it all moved in one go). The neck sits between the chest and the head.")]
+        public float TurnLeadSpine = 0.25f;
+        public float TurnLeadChest = 0.55f;
+        public float TurnLeadHead = 1f;
+        [Range(0f, 1f)]
+        public float TurnLeadNeckShare = 0.4f;
+        [Tooltip("How long each takes to get there, seconds: the head first, then the chest, then the spine.")]
+        public float SpineTurnSeconds = 0.16f;
+        public float ChestTurnSeconds = 0.11f;
+        public float HeadTurnSeconds = 0.05f;
+        [Tooltip("Fastest each turns in the world, degrees per second. The head's must stay well above the body's own turn "
+            + "rates (MovementFeel: up to 480), or it cannot get ahead of the body and looks fixed to the torso (the owner, "
+            + "2026-11-30).")]
+        public float SpineTurnRate = 330f;
+        public float ChestTurnRate = 380f;
+        public float HeadTurnRate = 650f;
+        [Tooltip("The chest turns no further than this from the hips, degrees.")]
+        public float MaxChestTwist = 36f;
+        [Tooltip("The hips turn this share of the way toward where the feet face, so in a turn they trail the body behind the "
+            + "planted feet while the chest leads: the turn twists through the torso instead of turning it as one piece.")]
+        public float PelvisFollowFeet = 0.5f;
+        [Tooltip("Furthest the hips turn after the feet, degrees.")]
+        public float MaxPelvisFollowFeet = 25f;
+        [Tooltip("The hips follow the feet's facing through this much smoothing, seconds, so a foot stepping round does not "
+            + "whip them with it.")]
+        public float PelvisFollowSeconds = 0.15f;
+        [Tooltip("Natural hip rotation: the knee turns out from the way the pelvis faces at most this far, degrees, and in at "
+            + "most HipInternalRotation.")]
+        public float HipExternalRotation = 40f;
+        public float HipInternalRotation = 10f;
+
+        [Header("Stances")]
+        [Tooltip("Key poses for the combat stances. Armed melee, the rifle and the pistol are the Animator-driven Human's "
+            + "own held poses, captured in the procedural viewer with a walking pose per direction of travel; unarmed melee "
+            + "is the SS3D-Art guard. Without a captured pistol pose the pistol hold starts from the standing pose and "
+            + "reaches the arms out to the grip.")]
+        public string MeleePose = "Melee";
+        public string MeleeWeaponPose = "MeleeWeapon";
+        public string RiflePose = "RifleAim";
+        public string PistolPose = "PistolAim";
+        [Tooltip("Seconds a change of stance takes to blend.")]
+        public float StanceBlendSeconds = 0.25f;
+        [Tooltip("Share of the walking arm swing, hang, spread and hand motion an unarmed melee guard keeps (1 = a free arm).")]
+        [Range(0f, 1f)]
+        public float MeleeArmFreedom = 0.3f;
+        [Tooltip("Fingers close round a held weapon's grip by this much past the pose, at each joint, degrees.")]
+        public float GripFingerCurl = 30f;
+        [Tooltip("Unarmed melee, both fists come up to guard at this point from their shoulder joints, metres (out to "
+            + "their side, up, forward).")]
+        public Vector3 MeleeGuardOffset = new(-0.1f, -0.3f, 0.26f);
+
+        [Header("Aim")]
+        [Tooltip("Share of the aim turn the spine takes; the chest takes the rest (as the game's ranged aim correction).")]
+        [Range(0f, 1f)]
+        public float AimSpineShare = 0.4f;
+        [Tooltip("Largest torso turn toward the aim, degrees: past it the body turning (combat facing) has to carry it.")]
+        public float AimMaxYaw = 35f;
+        [Tooltip("Largest torso pitch toward the aim, degrees.")]
+        public float AimMaxPitch = 60f;
+        [Tooltip("Rate the aim point follows its target, per second (exponential); the correction itself is exact every frame.")]
+        public float AimSmoothing = 14f;
+        [Tooltip("Rate the aim fades in and out when combat starts or ends, per second.")]
+        public float AimBlendRate = 8f;
+        [Tooltip("Aim points nearer than this to the muzzle (or chest) are read from this far back, so the aim stays steady, metres.")]
+        public float MinAimDistance = 0.8f;
+        [Tooltip("Share of the head's turn toward the aim point (the game's look-at head weight).")]
+        [Range(0f, 1f)]
+        public float HeadLookWeight = 0.65f;
+        public float MaxHeadLookYaw = 70f;
+        public float MaxHeadLookPitch = 45f;
+        [Tooltip("Melee turns only this share of the aim's pitch into the torso: a guard watches, it does not point.")]
+        [Range(0f, 1f)]
+        public float MeleePitchShare = 0.4f;
+
+        [Header("Pistol hold")]
+        [Tooltip("The grip sits this far out along the aim line from the base of the neck, metres.")]
+        public float PistolReach = 0.5f;
+        [Tooltip("And this far below the aim line, metres (sights just under the eyes).")]
+        public float PistolDrop = 0.12f;
+        [Tooltip("The torso takes this share of the aim's pitch; the arms raise or lower the gun for the rest.")]
+        [Range(0f, 1f)]
+        public float PistolPitchShare = 0.4f;
+        [Tooltip("The support hand cups the gun hand: this far toward its own side, below and ahead of it, metres.")]
+        public Vector3 SupportHandOffset = new(0.045f, -0.035f, 0.01f);
+
+        [Header("Actions")]
+        [Tooltip("During a swing the torso's turn toward the aim steps aside at this rate per second, and comes back after "
+            + "(the game's look-at body weight during a swing); the head keeps looking.")]
+        public float SwingAimStepAsideRate = 6f;
+        [Tooltip("Furthest a swing's striking end is pulled toward its target by the arm, metres. Beyond it the swing plays as captured.")]
+        public float MaxStrikePull = 0.25f;
+        [Tooltip("Seconds of the follow-through over which the strike pull eases off after contact.")]
+        public float StrikePullRecoverySeconds = 0.4f;
+        [Tooltip("During a throw or a standing reach the spine and chest turn toward the target by whatever the body's facing "
+            + "leaves, up to this many degrees (the game's throw twist, HumanoidIkController).")]
+        public float ThrowMaxTwist = 70f;
+        [Tooltip("The spine's share of the throw twist; the chest takes the rest.")]
+        public float ThrowTwistSpineShare = 0.4f;
+        [Tooltip("How fast the throw twist comes in while a throw plays and goes after, per second.")]
+        public float ThrowTwistBlendRate = 8f;
+        [Tooltip("How fast the twist follows its target (exponential rate per second, the game's ranged aim smoothing).")]
+        public float ThrowTwistSmoothing = 14f;
+        [Tooltip("Furthest an interaction's hand is carried toward its target at contact, metres. Beyond it the reach plays as captured.")]
+        public float MaxReach = 0.3f;
+        [Tooltip("Seconds after contact over which the reach's correction eases off.")]
+        public float ReachRecoverySeconds = 0.35f;
+        [Tooltip("Share of the reach's correction the torso takes by leaning from the spine; the arm takes the rest, and the torso "
+            + "leans further where the arm cannot reach.")]
+        public float ReachLeanShare = 0.4f;
+        [Tooltip("Furthest the torso leans to help a reach, degrees.")]
+        public float MaxReachLean = 30f;
+        [Tooltip("Furthest a whole-body reach (a floor bend) sinks its hips for a target below its hand, or carries them toward one "
+            + "the lean cannot reach, metres; the legs bend and the feet stay put.")]
+        public float MaxReachCrouch = 0.25f;
+        [Tooltip("A whole-body one-shot (a floor bend) leaves for the walk as soon as the body moves faster than this, m/s "
+            + "(the controller's exit on Speed).")]
+        public float WholeBodyMoveExitSpeed = 0.1f;
+        [Tooltip("Seconds that early exit takes (the controller's entry crossfade).")]
+        public float WholeBodyMoveExitSeconds = 0.15f;
+
+        [Header("Recoil")]
+        [Tooltip("The shot kick's spring (Response unused): each shot kicks it once, sized so a lone shot peaks at the gun's "
+            + "amounts below. The default peaks 30 ms after the shot and settles as the game's pistol kick does "
+            + "(PistolStanceAnimation.EvaluateShotKick); shots closer together add up.")]
+        public SpringShape ShotKick = new(4.83f, 1.3f, 0f);
+        [Tooltip("A pistol shot pitches the forearms up this far at the kick's peak, degrees (PistolStanceAnimation.ShotKickDegrees); "
+            + "the support hand stays on the gun.")]
+        public float PistolKickDegrees = 9f;
+        [Tooltip("A rifle shot pitches the spine and chest back this far at the kick's peak, degrees: the arms and the rifle ride "
+            + "the chest, so the muzzle climbs as much.")]
+        public float RifleKickDegrees = 2.5f;
+        [Range(0f, 1f)]
+        [Tooltip("Share of the rifle kick's pitch on the spine; the chest takes the rest.")]
+        public float RifleKickSpineShare = 0.4f;
+        [Tooltip("A rifle shot pushes both hands back along the barrel this far at the kick's peak, metres (the arms give with "
+            + "the recoil; the support hand stays on the rifle).")]
+        public float RifleKickHandsBack = 0.015f;
+
+        [Header("Hit reactions")]
+        [Tooltip("The flinch's spring (Response unused): a hit kicks it once, sized so the torso tips the amounts below at its peak, "
+            + "then it rebounds a little and settles.")]
+        public SpringShape FlinchSpring = new(1.25f, 0.45f, 0f);
+        [Tooltip("How far the weakest flinch (strength 0, a pistol round) tips the torso away from the hit at its peak, degrees.")]
+        public float FlinchMinDegrees = 14f;
+        [Tooltip("How far the strongest flinch (strength 3, just short of a stagger) tips the torso at its peak, degrees.")]
+        public float FlinchMaxDegrees = 40f;
+        [Tooltip("How far a stagger tips the torso at its peak, degrees.")]
+        public float StaggerDegrees = 55f;
+        [Range(0f, 1f)]
+        [Tooltip("Share of the torso's tip on the spine; the chest takes the rest.")]
+        public float FlinchSpineShare = 0.4f;
+        [Tooltip("The head and arms follow the torso's jolt through this spring (Response unused): they lag behind it, then "
+            + "swing past and settle.")]
+        public SpringShape FlinchTrailSpring = new(1.2f, 0.45f, 0f);
+        [Tooltip("How much of that lag the head shows (1: it keeps its place in the world as the torso moves under it, at first).")]
+        public float FlinchHeadTrail = 0.9f;
+        [Tooltip("How much of that lag the upper arms show.")]
+        public float FlinchArmTrail = 1.1f;
+        [Tooltip("A stagger's stumble step goes this far along the hit, metres; a strong flinch's a bit over half as far.")]
+        public float StumbleDistance = 0.55f;
+        [Tooltip("The hips' spring (Response unused): a hit shoves them once, to the distances below at its peak.")]
+        public SpringShape ShoveSpring = new(1.5f, 0.55f, 0f);
+        [Tooltip("How far the weakest flinch shoves the hips along the hit, metres.")]
+        public float FlinchMinShove = 0.06f;
+        [Tooltip("How far the strongest flinch shoves the hips, metres.")]
+        public float FlinchMaxShove = 0.16f;
+        [Tooltip("How far a stagger shoves the hips, metres.")]
+        public float StaggerShove = 0.28f;
+        [Tooltip("How far the hips sink for each metre they are shoved: the knees buckle.")]
+        public float HitDip = 0.6f;
+        [Tooltip("Degrees the hips tilt along the hit for each metre they are shoved.")]
+        public float HitHipTilt = 45f;
+        [Tooltip("Degrees the shoulders spin for each degree the torso tips: the struck one goes back.")]
+        public float HitSpinShare = 0.55f;
+        [Tooltip("Degrees the upper arms fly out for each degree the torso tips.")]
+        public float HitArmFling = 0.8f;
+        [Tooltip("A stagger cuts the action playing off over this long, seconds.")]
+        public float StaggerCutSeconds = 0.1f;
+
+        [Header("Injuries")]
+        [Tooltip("The Injured stance captured from the twin (its idle, walking and running poses): it replaces the base stance "
+            + "while the body limps.")]
+        public string InjuredPose = "Injured";
+        [Tooltip("The twin's stumble idle, which the Injured stance's idle turns into as InjuredLeg passes 0.55 to 0.7.")]
+        public string InjuredStumblePose = "Injured Stumble";
+        [Tooltip("Seconds the Injured stance takes to come in or go (the controller's limp transitions).")]
+        public float InjuredBlendSeconds = 0.2f;
+        [Tooltip("InjuredLeg at which the limp starts (the game's limp line) and at which it is full (a disabled leg).")]
+        public float LimpFrom = 0.3f;
+        public float LimpFull = 1f;
+        [Tooltip("How fast the limp follows a change of injury, per second.")]
+        public float LimpBlendRate = 2f;
+        [Tooltip("At a full limp the body walks this share of its healthy speed (health's disabled-leg multiplier): it counts as "
+            + "fully walking at that share of the healthy walking speed.")]
+        public float LimpSlowestShare = 0.35f;
+        [Tooltip("At a full limp the bad foot tips onto its toes while planted, degrees.")]
+        public float LimpHeelLift = 10f;
+        [Tooltip("At a full limp the bad foot rises this far off the floor at the middle of its stance (a smooth bump), metres: it "
+            + "bears no weight. The twin's injured walk holds the bad foot about 11 cm up on average there, 6 cm above the good "
+            + "foot's.")]
+        public float LimpHover = 0.08f;
+        [Tooltip("At a full limp the hips rise up to this far over the bad leg and drop as far over the good one, metres, peaking "
+            + "mid-swing: about 2 cm each way on average, as the twin's.")]
+        public float LimpHipsSeeSaw = 0.035f;
+        [Tooltip("At a full limp the chest rocks over whichever leg bears the body, degrees each way (the twin's chest sits 2.4 cm "
+            + "over the bad side while that leg is down and 0.4 cm while the good one is).")]
+        public float LimpLean = 20f;
+        [Tooltip("How fast the hurting overlay's weight moves, per second (the orchestrator's Additive layer lerp).")]
+        public float HurtingOverlayRate = 8f;
+
+        [Header("Downed")]
+        [Tooltip("The game's crawl speed, m/s: its walk speed times DownedCrawlSpeedMultiplier (5 x 0.3 x 0.25), which the "
+            + "controller's Crawl tree is calibrated to. The crawl loop is captured at it; its clock runs a second per this many metres.")]
+        public float CrawlSpeed = 0.375f;
+        [Tooltip("Turning on the floor counts as crawling the arc at this radius, metres (it advances the crawl's clock and shows the crawl).")]
+        public float CrawlTurnRadius = 0.4f;
+        [Tooltip("Seconds the lying pose takes to go between still and crawling (the controller's Speed ramp).")]
+        public float CrawlBlendSeconds = 0.1f;
+        [Tooltip("How fast a lying body settles onto a change of floor (ramps, steps), per second.")]
+        public float FloorFollowRate = 10f;
+        [Tooltip("How far above the body the floor probes under a lying body start, metres.")]
+        public float FloorProbeHeight = 0.6f;
+        [Tooltip("The most a lying body tilts to follow the floor, degrees (each way, along and across it).")]
+        public float MaxFloorTilt = 30f;
+        [Tooltip("Prone aim: how far the gun arm reaches toward the aim, as a share of its length.")]
+        public float ProneAimReach = 0.92f;
+        [Tooltip("Prone aim: the gun hand stays at least this far above the floor, metres.")]
+        public float ProneAimClearance = 0.1f;
+        [Tooltip("Prone aim: how much of the way the head turns to look at the aim, and the most it turns, degrees.")]
+        [Range(0f, 1f)]
+        public float ProneHeadLookWeight = 0.8f;
+        public float ProneHeadMaxTurn = 70f;
+
+        [Header("Standing")]
+        [Tooltip("Breaths per second; the chest lifts and the shoulders rise a little on each.")]
+        public float BreathRate = 0.22f;
+        public float BreathChestPitch = 1.4f;
+        public float BreathShoulderLift = 1.2f;
+        [Tooltip("Slow side-to-side weight shift while standing: cycles per second, metres, degrees of hip roll.")]
+        public float IdleSwayRate = 0.11f;
+        public float IdleSway = 0.012f;
+        public float IdleSwayRoll = 1.5f;
+    }
+}

@@ -62,6 +62,12 @@ namespace SS3D.Systems.Bootstrap
                 return;
             }
 
+            // Standalone tool scenes run without a session; cold-starting would load Intro over them.
+            if (UnityEngine.Object.FindFirstObjectByType<StandaloneSceneMarker>() != null)
+            {
+                return;
+            }
+
             EnsureProcessWideServices();
         }
 

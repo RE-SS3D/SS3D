@@ -59,6 +59,23 @@ namespace SS3D.Systems.Entities.Humanoid
             Capture(_from);
         }
 
+        /// <summary>
+        /// Moves the root by <paramref name="offset"/> after <see cref="Begin"/> and keeps the bones where they are as the blend's
+        /// start: the target frame moves with the root (a get-up kept out of a wall, <see cref="StandUpClearance"/>).
+        /// </summary>
+        public void ShiftRoot(Transform root, Transform hips, Vector3 offset)
+        {
+            if (offset.sqrMagnitude < 1e-8f)
+            {
+                return;
+            }
+
+            hips.GetPositionAndRotation(out Vector3 hipsPosition, out Quaternion hipsRotation);
+            root.position += offset;
+            hips.SetPositionAndRotation(hipsPosition, hipsRotation);
+            Capture(_from);
+        }
+
         private static void TurnRoot(Transform root, Vector3 currentHipsUp, Vector3 targetHipsUp, ref Vector3 targetHips)
         {
             Vector3 from = Vector3.ProjectOnPlane(targetHipsUp, Vector3.up);

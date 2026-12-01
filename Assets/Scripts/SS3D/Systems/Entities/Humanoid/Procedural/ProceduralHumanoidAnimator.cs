@@ -1,0 +1,576 @@
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural
+{
+    /// <summary>
+    /// Animates the SS3D humanoid with no clips: a stance key pose (cross-faded between the combat stances), a gait
+    /// planned against the real floor, two-bone leg IK, a moving posture, pelvis and spine motion, arm swing, an aim
+    /// layer (torso, pistol grip, head) and a stabilised head, written to the bones in LateUpdate.
+    /// It reads how the root moves, so whatever moves the root (the player controller, network interpolation, the
+    /// viewer's driver) drives it, plus <see cref="BodyState"/> and <see cref="Combat"/>. On its own it disables the
+    /// Animator on its object while enabled; after <see cref="RunOverAnimator"/> the Animator keeps evaluating under it.
+    /// This class holds the settings and the order of the frame (<see cref="Tick"/>); each layer is a class of its own,
+    /// which keeps its own state and is handed what the layers share (<see cref="ProceduralFrame"/>).
+    /// </summary>
+    /// <remarks>
+    /// Add it before the Animator first evaluates: the rig's hinge axes are taken from the model's rest (T) pose.
+    /// Effort: Documents/architecture/2026-11_procedural-humanoid-animation.md.
+    /// </remarks>
+    [DisallowMultipleComponent]
+    // After the Animator and HumanoidIkController (0), before HumanoidReachIk (20), which reaches over the procedural pose.
+    [DefaultExecutionOrder(10)]
+    public sealed partial class ProceduralHumanoidAnimator : MonoBehaviour
+    {
+        private const float ProbeHeight = 0.9f;
+
+        [SerializeField] private HumanoidKeyPoseLibrary _poseLibrary;
+        [SerializeField] private HumanoidActionLibrary _actionLibrary;
+        [SerializeField] private string _stancePose = HumanoidKeyPoseLibrary.IdlePose;
+        [SerializeField] private GaitSettings _gait = new();
+        [SerializeField] private ProceduralBodySettings _body = new();
+        [SerializeField] private LayerMask _groundMask = Physics.DefaultRaycastLayers;
+        [SerializeField] private bool _debugDraw = true;
+
+        private readonly ProceduralFrame _frame = new();
+        private readonly StanceMixer _stances = new();
+        private readonly LimpModel _limp = new();
+        private readonly HurtingOverlay _hurting = new();
+        private readonly LegPoser _legs = new();
+        private readonly PelvisPoser _pelvis = new();
+        private readonly TorsoPoser _torso = new();
+        private readonly ArmPoser _arms = new();
+        private readonly AimLayer _aim = new();
+        private readonly FloorLayer _floor = new();
+        /// <summary>
+        /// The game's turn lean (decision 45): it replaces the body's own lean into acceleration and bank into turns, and its lean
+        /// with speed stays off, since the moving posture leans the walk and the run.
+        /// </summary>
+        private readonly TurnLeanModel _turnLean = new() { PitchPerSpeed = 0f };
+        private Vector3 _turnLeanLastRoot;
+        private readonly AnimatorUnderlay _underlay = new();
+        private float _coverWeight = 1f;
+        private string _previewPose;
+        private string _rigError;
+        private Animator _animator;
+        private bool _disabledAnimator;
+        private GroundProbe _probe;
+        /// <summary>Time since the last full pose.</summary>
+        private float _unposedSeconds;
+        /// <summary>
+        /// Where this body's pose times fall within an interval, 0 to 1: a different one for each body, so bodies posing at
+        /// one rate do so in different frames, however they started.
+        /// </summary>
+        private float _stagger;
+        private static int s_bodies;
+        /// <summary>The interval (<see cref="SlotNow"/>) the last full pose was in.</summary>
+        private long _posedSlot;
+
+        /// <summary>Raised once the body has its pose for the frame (end of LateUpdate): what rides on the bones can follow it.</summary>
+        public event System.Action OnPosed;
+
+        /// <summary>The foot planner; null until the animator has a rig and a stance.</summary>
+        public GaitGenerator Gait => _frame.Gait;
+
+        public ProceduralRig Rig => _frame.Rig;
+
+        /// <summary>Smoothed planar velocity of the root, m/s.</summary>
+        public Vector3 Velocity => _frame.Motion.Velocity;
+
+        /// <summary>How far the body is into a combat stance, 0 to 1.</summary>
+        public float CombatBlend => _stances.CombatBlend;
+
+        public bool DebugDraw
+        {
+            get => _debugDraw;
+            set => _debugDraw = value;
+        }
+
+        public GaitSettings GaitSettings => _gait;
+
+        public ProceduralBodySettings BodySettings => _body;
+
+        public HumanoidActionLibrary ActionLibrary => _actionLibrary;
+
+        /// <summary>What the foot and floor probes stand on. In the game it leaves out the bodies' own colliders.</summary>
+        public LayerMask GroundMask
+        {
+            get => _groundMask;
+            set => _groundMask = value;
+        }
+
+        /// <summary>Why the animator is not running, or null when it is.</summary>
+        public string Problem => Rig == null ? _rigError : _stances.Standing == null ? $"No '{_stancePose}' pose in the library." : null;
+
+        /// <summary>The stance, hands and aim. Set it every frame (the viewer) or whenever the game's snapshot changes.</summary>
+        public ProceduralCombatState Combat
+        {
+            get => _frame.Combat;
+            set => _frame.Combat = value;
+        }
+
+        /// <summary>The limp and the injuries. Set it every frame (the viewer) or whenever the game's snapshot changes.</summary>
+        public ProceduralBodyState BodyState
+        {
+            get => _frame.State;
+            set => _frame.State = value;
+        }
+
+        /// <summary>
+        /// Debug: a key pose name to show as authored, with every layer off (null for the live animation). The root may
+        /// keep moving; the feet re-plant when the preview ends.
+        /// </summary>
+        public string PreviewPose
+        {
+            get => _previewPose;
+            set => _previewPose = value;
+        }
+
+        /// <summary>
+        /// Over the Animator: how much of the body this one draws (1: all of it; 0: the Animator's pose shows). The game's
+        /// bridge lowers it for states the procedural body does not cover yet.
+        /// </summary>
+        public float CoverWeight
+        {
+            get => _coverWeight;
+            set => _coverWeight = Mathf.Clamp01(value);
+        }
+
+        /// <summary>
+        /// Seconds between full poses (<see cref="ProceduralDetail"/>); frames in between hold the last pose, carried by the
+        /// root. 0 poses every frame. A body on the floor, or showing some of the Animator's pose, always poses afresh.
+        /// </summary>
+        public float UpdateInterval { get; set; }
+
+        /// <summary>This frame showed the last pose again instead of posing afresh (<see cref="UpdateInterval"/>).</summary>
+        public bool HeldPoseThisFrame { get; private set; }
+
+        /// <summary>
+        /// Asked before this frame's LateUpdate: whether it will pose afresh, as things stand. What only feeds the pose can
+        /// wait for those frames.
+        /// </summary>
+        public bool PosesNext => !Holds();
+
+        /// <summary>Whether the fingers are posed; far and unseen bodies skip them.</summary>
+        public bool Fingers
+        {
+            get => _frame.Fingers;
+            set => _frame.Fingers = value;
+        }
+
+        private bool CanHoldPose => _frame.Bones.HasFinalPose && _floor.Timeline.Phase == ProceduralFloorPhase.None
+            // A body just knocked down is not on the floor path yet: holding its standing pose would yank its ragdoll upright.
+            && _frame.State.Presentation == ProceduralPresentation.Standing
+            && (!_frame.OverAnimator || _coverWeight >= 0.999f)
+            && string.IsNullOrEmpty(_previewPose);
+
+        /// <summary>
+        /// Takes these tunables (a body built at runtime shares the game's, so edits show on every body). Call before the body
+        /// first poses.
+        /// </summary>
+        public void UseSettings(GaitSettings gait, ProceduralBodySettings body)
+        {
+            _gait = gait;
+            _body = body;
+            _stances.Invalidate();
+        }
+
+        /// <summary>Sets the pose library (for bodies built at runtime) and re-reads the stance.</summary>
+        public void Configure(HumanoidKeyPoseLibrary library)
+        {
+            _poseLibrary = library;
+            _stances.Invalidate();
+            _frame.Motion.Forget();
+        }
+
+        /// <summary>Sets both libraries (for bodies built at runtime) and re-reads the stance.</summary>
+        public void Configure(HumanoidKeyPoseLibrary library, HumanoidActionLibrary actions)
+        {
+            Configure(library);
+            _actionLibrary = actions;
+            RefreshActions();
+        }
+
+        /// <summary>Measures the key poses again (after the library's poses were captured or replaced).</summary>
+        public void RefreshPoses()
+        {
+            Rig?.ForgetPoses();
+            _stances.RefreshPoses();
+        }
+
+        /// <summary>Prepares the key-pose actions again (after the library's actions were captured or replaced).</summary>
+        public void RefreshActions()
+        {
+            _frame.Prepared.Clear();
+            _hurting.Forget();
+        }
+
+        /// <summary>
+        /// The game's procedural body (Phase 5, decision 48): the Animator keeps evaluating underneath as the game's timing
+        /// source, and this body draws over it in LateUpdate, laying the Animator's pose back over what it does not cover
+        /// (<see cref="CoverWeight"/>). Call right after adding the component; the rig was read from the pose the bones held
+        /// then, so put them at rest first (<c>Animator.WriteDefaultValues</c>).
+        /// </summary>
+        public void RunOverAnimator()
+        {
+            _frame.OverAnimator = true;
+            if (_disabledAnimator && _animator != null)
+            {
+                _animator.enabled = true;
+            }
+
+            _disabledAnimator = false;
+        }
+
+        /// <summary>Advances the body by <paramref name="dt"/> seconds and poses it: LateUpdate calls it with the frame's time, tests step it.</summary>
+        public void Tick(float dt)
+        {
+            ReadSettings();
+            // A character's height scales the armature (it can arrive after the body does): the stance's measures follow it.
+            if (Rig != null && Rig.RefreshBodyScale() && _stances.Standing != null)
+            {
+                MeasureStance();
+            }
+
+            if (dt <= 0f || !EnsureStance())
+            {
+                return;
+            }
+
+            if (TryShowPreviewPose())
+            {
+                return;
+            }
+
+            bool underlay = _frame.OverAnimator && _coverWeight < 0.999f;
+            if (underlay)
+            {
+                // The Animator wrote this frame's pose before LateUpdate: keep it for what this body does not cover.
+                _frame.Bones.Ensure(Rig);
+                _underlay.Capture(_frame.Bones.Whole, Rig.Hips);
+            }
+
+            // The order matters: each step reads what the ones before it wrote, to the bones or to the frame.
+            UpdateState(dt);
+            // A ragdoll's bones belong to physics, so in the game this body only reads them. Writing them back, even
+            // unchanged, moves every rigidbody to the written pose each frame: the ragdoll flickers and jams.
+            if (_frame.OverAnimator && _floor.Timeline.Phase == ProceduralFloorPhase.Ragdolled)
+            {
+                _frame.Bones.Record(Rig);
+                OnPosed?.Invoke();
+                return;
+            }
+
+            PoseStance(dt);
+            StepGait(dt);
+            PoseBody(dt);
+            PoseOverBody(dt);
+            if (underlay)
+            {
+                _underlay.Blend(1f - _coverWeight);
+            }
+
+            _frame.Bones.Record(Rig);
+            OnPosed?.Invoke();
+
+            if (_debugDraw)
+            {
+                DrawDebug();
+            }
+        }
+
+        private void Awake()
+        {
+            _probe = ProbeGround;
+            // Steps of the golden ratio spread any number of bodies evenly.
+            _stagger = Mathf.Repeat(s_bodies++ * 0.618034f, 1f);
+            _animator = GetComponent<Animator>();
+            DisableAnimator();
+            _frame.Root = transform;
+            if (!ProceduralRig.TryCreate(transform, out ProceduralRig rig, out _rigError))
+            {
+                UnityEngine.Debug.LogWarning($"[ProceduralHumanoidAnimator] {_rigError}", this);
+            }
+
+            _frame.Rig = rig;
+        }
+
+        private void OnEnable()
+        {
+            DisableAnimator();
+            _frame.Motion.Forget();
+        }
+
+        private void OnDisable()
+        {
+            if (_disabledAnimator && _animator != null)
+            {
+                _animator.enabled = true;
+            }
+
+            _disabledAnimator = false;
+        }
+
+        private void LateUpdate()
+        {
+            using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Pose.Auto();
+            _unposedSeconds += Time.deltaTime;
+            HeldPoseThisFrame = Holds();
+            if (HeldPoseThisFrame)
+            {
+                HoldPose();
+                return;
+            }
+
+            _posedSlot = SlotNow();
+            Tick(_unposedSeconds);
+            _unposedSeconds = 0f;
+        }
+
+        /// <summary>Takes what was posed over this frame's pose (the hold poses) into the pose shown again between full ones.</summary>
+        public void RecordPose() => _frame.Bones.Record(Rig);
+
+        private bool Holds() => UpdateInterval > 0f && SlotNow() == _posedSlot && CanHoldPose;
+
+        /// <summary>
+        /// Time cut into intervals, each body's shifted by its stagger: a body poses in the first frame of each. Counting
+        /// from the clock rather than from the last pose keeps bodies apart and holds the rate at any frame rate.
+        /// </summary>
+        private long SlotNow() => UpdateInterval > 0f ? (long)System.Math.Floor((Time.timeAsDouble / UpdateInterval) + _stagger) : 0L;
+
+        private void DisableAnimator()
+        {
+            if (_frame.OverAnimator)
+            {
+                return;
+            }
+
+            if (_animator != null && _animator.enabled)
+            {
+                _animator.enabled = false;
+                _disabledAnimator = true;
+            }
+        }
+
+        /// <summary>Writes the last full pose again, over whatever the Animator wrote this frame.</summary>
+        private void HoldPose()
+        {
+            _frame.Bones.Hold(transform, Rig);
+            OnPosed?.Invoke();
+        }
+
+        /// <summary>Hands this frame's settings to the layers.</summary>
+        private void ReadSettings()
+        {
+            _frame.Body = _body;
+            _frame.ActionLibrary = _actionLibrary;
+            _frame.GroundMask = _groundMask;
+            _stances.Use(_poseLibrary, _stancePose);
+        }
+
+        private bool EnsureStance()
+        {
+            if (Rig == null)
+            {
+                return false;
+            }
+
+            if (_stances.Standing != null)
+            {
+                return true;
+            }
+
+            if (!_stances.TryReadStanding())
+            {
+                return false;
+            }
+
+            MeasureStance();
+            return true;
+        }
+
+        /// <summary>Reads the standing stance's feet, head and width in root space, then plants the feet.</summary>
+        private void MeasureStance()
+        {
+            _frame.Measure = _stances.Restart(_frame);
+            _frame.Gait = new GaitGenerator(_gait, _frame.Measure.Left.AnkleRoot, _frame.Measure.Right.AnkleRoot);
+            _frame.Gait.Reset(transform.position, transform.eulerAngles.y, _probe);
+            _frame.Blends.PlaceFloor(transform.position.y);
+            _frame.Motion.Forget();
+            ResetSecondaryMotion();
+        }
+
+        private bool TryShowPreviewPose()
+        {
+            if (string.IsNullOrEmpty(_previewPose) || _poseLibrary == null || !_poseLibrary.TryGet(_previewPose, out HumanoidKeyPose pose))
+            {
+                return false;
+            }
+
+            Rig.ApplyPose(pose);
+            // The body was not walked while it held the pose: re-plant the feet under it when the preview ends.
+            _frame.Motion.Forget();
+            return true;
+        }
+
+        /// <summary>What the body is doing this frame: how the root moved, the floor states, the stance and the injuries.</summary>
+        private void UpdateState(float dt)
+        {
+            TrackRoot(dt);
+            if (_floor.Update(_frame, dt))
+            {
+                HandBackToGait();
+            }
+
+            _stances.Update(_frame, dt);
+            _aim.UpdateBlends(_frame, _stances.PistolCaptured, dt);
+            _limp.Update(_frame, _stances, dt);
+        }
+
+        /// <summary>Writes the pose the body starts from: the stance and the hurting overlay.</summary>
+        private void PoseStance(float dt)
+        {
+            _stances.Apply(_frame, _limp.InjuredBlend, dt);
+            _hurting.Apply(_frame, dt);
+        }
+
+        /// <summary>Plans this frame's steps, then reads how far into the walk the body is and the floor it stands on.</summary>
+        private void StepGait(float dt)
+        {
+            _frame.Gait.Tick(new GaitInput
+            {
+                RootPosition = transform.position,
+                RootYaw = transform.eulerAngles.y,
+                Velocity = _frame.Motion.Velocity,
+                YawRate = _frame.Motion.YawRate,
+                VelocityTurnRate = _frame.Motion.VelocityTurnRate,
+                IntendedVelocity = _frame.State.IntendedVelocity,
+                HasIntent = _frame.State.HasIntent,
+                DeltaTime = dt,
+                LimpFoot = _frame.LimpSign,
+                Limp = _limp.Amount,
+                LeftStretched = _legs.LeftStretched,
+                RightStretched = _legs.RightStretched,
+            }, _probe);
+
+            _frame.Blends.Update(_frame, _gait, _limp.Amount, _stances.CombatBlend, _limp.InjuredBlend, dt);
+            _frame.Blends.TrackFloor(_frame, dt);
+        }
+
+        /// <summary>The body over the feet: foot targets, pelvis, spine, legs and arms.</summary>
+        private void PoseBody(float dt)
+        {
+            _legs.PlaceFeet(_frame, _limp);
+            _frame.Blends.AdvanceIdle(dt);
+            float pelvisYaw = _pelvis.Place(_frame, _stances, _limp, _legs, dt);
+            _torso.Track(_frame, dt);
+            _torso.UpdateTurnLead(_frame, _stances.CombatBlend, dt);
+            _torso.BendSpine(_frame, _limp, pelvisYaw);
+            _legs.Solve(_frame);
+            _arms.Pose(_frame, _stances, 0f, dt);
+        }
+
+        /// <summary>Everything laid over the walking body: the aim, the head, the floor pose and the turn lean.</summary>
+        private void PoseOverBody(float dt)
+        {
+            // No actions play yet: the aim and the head are never set aside for one.
+            _aim.Apply(_frame, _stances.PistolCaptured, 0f, 0f, dt);
+            _torso.StabilizeHead(_frame, 0f, _stances.CombatBlend);
+            _aim.LookAtAim(_frame, 0f);
+            _floor.Apply(_frame, dt);
+            ApplyTurnLean(dt);
+        }
+
+        private void TrackRoot(float dt)
+        {
+            Vector3 position = transform.position;
+            float yaw = transform.eulerAngles.y;
+            if (_frame.Motion.Track(position, yaw, dt))
+            {
+                return;
+            }
+
+            // The first frame, or the root was placed here: the body stands here at once.
+            _frame.Blends.PlaceFloor(position.y);
+            _frame.Gait.Reset(position, yaw, _probe);
+            ResetSecondaryMotion();
+        }
+
+        /// <summary>Plants the gait's feet where the floor pose shows them now and settles the springs there.</summary>
+        private void HandBackToGait()
+        {
+            Vector3 left = Rig.LegLeft.End.position;
+            Vector3 right = Rig.LegRight.End.position;
+            float leftYaw = FootYaw(Rig.LegLeft.End, Rig.ToesLeft);
+            float rightYaw = FootYaw(Rig.LegRight.End, Rig.ToesRight);
+            _frame.Gait.PlantAt(left, leftYaw, right, rightYaw, transform.position.y, _probe);
+            _frame.Blends.PlaceFloor(transform.position.y);
+            ResetSecondaryMotion();
+        }
+
+        /// <summary>Settles every spring where the body is now (first frame, teleports).</summary>
+        private void ResetSecondaryMotion()
+        {
+            float yaw = transform.eulerAngles.y;
+            Vector3 hips = Rig.Hips.position;
+            _torso.Reset(yaw, hips);
+            _pelvis.Reset(yaw, hips.y);
+            _arms.Reset();
+        }
+
+        /// <summary>
+        /// Banks into turns and pitches into starts and stops (the game's <c>HumanoidTurnLean</c>, decision 45): the whole skeleton
+        /// rotated about the feet after the pose. On the floor it settles and nothing is applied.
+        /// </summary>
+        private void ApplyTurnLean(float dt)
+        {
+            if ((transform.position - _turnLeanLastRoot).sqrMagnitude > 1f)
+            {
+                // A teleport (a restart, a respawn) is no acceleration.
+                _turnLean.Reset();
+            }
+
+            _turnLeanLastRoot = transform.position;
+            _turnLean.Step(transform.position, transform.forward, dt);
+            if (_floor.Timeline.Phase != ProceduralFloorPhase.None)
+            {
+                _turnLean.Settle();
+                return;
+            }
+
+            Quaternion lean = transform.rotation * Quaternion.Euler(_turnLean.Pitch, 0f, _turnLean.Roll) * Quaternion.Inverse(transform.rotation);
+            Vector3 pivot = transform.position;
+            Rig.Hips.SetPositionAndRotation(pivot + (lean * (Rig.Hips.position - pivot)), lean * Rig.Hips.rotation);
+        }
+
+        private bool ProbeGround(Vector3 point, out Vector3 groundPoint, out Vector3 groundNormal)
+        {
+            Vector3 origin = point + (Vector3.up * ProbeHeight);
+            if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, ProbeHeight * 2f, _groundMask, QueryTriggerInteraction.Ignore))
+            {
+                groundPoint = hit.point;
+                groundNormal = hit.normal;
+                return true;
+            }
+
+            groundPoint = point;
+            groundNormal = Vector3.up;
+            return false;
+        }
+
+        private void DrawDebug()
+        {
+            _legs.DrawDebug(_frame);
+            ProceduralDebugLines.Cross(Rig.Hips.position, 0.06f, Color.cyan);
+            Vector3 root = transform.position + (Vector3.up * 0.01f);
+            ProceduralDebugLines.Add(root, root + (_frame.Motion.Velocity * 0.5f), Color.white);
+            _aim.DrawDebug(_frame);
+        }
+
+        private static float FootYaw(Transform foot, Transform toes)
+        {
+            Vector3 along = toes.position - foot.position;
+            along.y = 0f;
+            return along.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(along).eulerAngles.y : foot.eulerAngles.y;
+        }
+    }
+}

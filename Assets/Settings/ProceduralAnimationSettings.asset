@@ -1,0 +1,273 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b97306ec04788d648a249dce5a849579, type: 3}
+  m_Name: ProceduralAnimationSettings
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.Procedural.ProceduralAnimationSettings
+  _preload: 1
+  _type: 2
+  KeyPoses: {fileID: 11400000, guid: 2875dc6ea1cdf404ca44ca99417ac99a, type: 2}
+  Actions: {fileID: 11400000, guid: fbcb4bfc3389db240a021ba270aa4575, type: 2}
+  HeldItemPoses: {fileID: 11400000, guid: f71bca00be5f23048b27c13f01e20816, type: 2}
+  OnByDefault: 1
+  Gait:
+    MoveThreshold: 0.15
+    WalkSpeed: 1.5
+    RunSpeed: 4
+    SlowStrideFrequency: 0.7
+    WalkStrideFrequency: 1.1
+    RunStrideFrequency: 1.7
+    OffAxisCadence: 1.2
+    WalkDutyFactor: 0.56
+    RunDutyFactor: 0.32
+    WalkHalfWidth: 0.085
+    RunHalfWidth: 0.045
+    MinFootGap: 0.18
+    MaxSideStepPull: 0.15
+    StrafeSideStepPull: 0.8
+    TurningSideStepPull: 0.4
+    CrossOverClearance: 0.25
+    MaxStepReach: 0.62
+    LeadFraction: 0.4
+    RunLeadFraction: 0.45
+    WalkStepHeight: 0.08
+    RunStepHeight: 0.2
+    IdleStepDistance: 0.13
+    IdleStepYaw: 32
+    IdleStepDuration: 0.28
+    IdleStepHeight: 0.06
+    IdleMinPlantedTime: 0.08
+    MaxFootTwist: 50
+    TurningFootTwist: 20
+    StepTurnBudget: 70
+    MaxPlantPivot: 35
+    PivotStepAt: 20
+    StumbleSideStepPull: 0.15
+    MaxTurnStrideFrequency: 2.2
+    CadenceRiseRate: 20
+    CadenceFallRate: 1.2
+    MinSwingDuration: 0.16
+    HurriedLanding: 0.07
+    SwingClearance: 0.2
+    SwingClearanceRate: 1.2
+    SnapTurnDegrees: 45
+    CrossedTolerance: 0.03
+    IntentResponse: 0.15
+    IntentSmoothing: 0.2
+    MaxRetargetSpeed: 6
+    CatchUpDistance: 0.66
+    RunMaxTrail: 0.34
+    StumbleStepDuration: 0.25
+    StumbleMinDuration: 0.15
+    LimpSwingHeight: 0.15
+    LimpStepShare: 0.85
+    StumbleStepHeight: 0.05
+  Body:
+    WalkCrouch: 0.02
+    RunCrouch: 0.06
+    WalkBob: 0.018
+    RunBob: 0.02
+    WalkSway: 0.032
+    RunSway: 0.008
+    PelvisYawPerMetre: 22
+    MaxPelvisYaw: 12
+    PelvisRoll: 6.5
+    HipsWeightSpring:
+      Frequency: 3
+      Damping: 0.4
+      Response: 1.2
+    FloorHeightSmoothing: 0.08
+    FloorHighFootBias: 0.5
+    WalkPosture:
+      Hips: 5
+      Spine: 6
+      Chest: 1
+      Neck: -4
+    RunPosture:
+      Hips: 11
+      Spine: 10
+      Chest: 3
+      Neck: -7
+    SquareUpWhileMoving: 1
+    WalkArmHang: -5
+    RunArmHang: -20
+    WalkHeelStrike: 14
+    RunHeelStrike: 6
+    HeelStrikeSettle: 0.12
+    HeelLiftPerMetre: 70
+    HeelLiftDeadZone: 0.12
+    MaxHeelLift: 50
+    HeelBack: 0.05
+    MaxLegExtension: 0.99
+    StepAheadSeconds: 0
+    StretchHeelShare: 0.85
+    KneeLead: 0.15
+    WalkArmSwingPerMetre: 42
+    RunArmSwingPerMetre: 32
+    WalkMaxArmSwing: 27
+    RunMaxArmSwing: 28
+    ArmSwingSpring:
+      Frequency: 2.8
+      Damping: 0.55
+      Response: 0
+    WalkElbowFlex: 0
+    RunElbowFlex: 65
+    ForwardSwingElbowFlex: 0.2
+    ElbowSpring:
+      Frequency: 3.5
+      Damping: 0.5
+      Response: 0
+    IdleArmSpread: 2
+    WalkArmSpread: 9
+    RunArmSpread: 16
+    WalkElbowFlare: 36
+    RunElbowFlare: 0
+    RunCrossBody: 55
+    IdleWristDroop: 17
+    WalkWristDroop: 17
+    RunWristDroop: 25
+    WristSpring:
+      Frequency: 2.5
+      Damping: 0.4
+      Response: 0
+    MaxWristLag: 20
+    IdleFingerCurl: 4
+    WalkFingerCurl: 11
+    RunFingerCurl: 55
+    ShoulderSwingShare: 0.35
+    ChestCounterYaw: 1.6
+    TorsoSpring:
+      Frequency: 2.6
+      Damping: 0.45
+      Response: 2
+    TorsoFlexPerMetre: 70
+    TorsoTiltPerMetre: 60
+    TorsoSideBendPerMetre: 140
+    MaxTorsoFollow: 9
+    HeadStabilization: 0.5
+    HeadNodPerMetre: 70
+    MaxTurnLead: 60
+    TurnLeadSeconds: 0.2
+    TurnLeadSpine: 0.25
+    TurnLeadChest: 0.55
+    TurnLeadHead: 1
+    TurnLeadNeckShare: 0.4
+    SpineTurnSeconds: 0.16
+    ChestTurnSeconds: 0.11
+    HeadTurnSeconds: 0.05
+    SpineTurnRate: 330
+    ChestTurnRate: 380
+    HeadTurnRate: 650
+    MaxChestTwist: 36
+    PelvisFollowFeet: 0.5
+    MaxPelvisFollowFeet: 25
+    PelvisFollowSeconds: 0.15
+    HipExternalRotation: 40
+    HipInternalRotation: 10
+    MeleePose: Melee
+    MeleeWeaponPose: MeleeWeapon
+    RiflePose: RifleAim
+    PistolPose: PistolAim
+    StanceBlendSeconds: 0.25
+    MeleeArmFreedom: 0.3
+    GripFingerCurl: 30
+    MeleeGuardOffset: {x: -0.1, y: -0.3, z: 0.26}
+    AimSpineShare: 0.4
+    AimMaxYaw: 35
+    AimMaxPitch: 60
+    AimSmoothing: 14
+    AimBlendRate: 8
+    MinAimDistance: 0.8
+    HeadLookWeight: 0.65
+    MaxHeadLookYaw: 70
+    MaxHeadLookPitch: 45
+    MeleePitchShare: 0.4
+    PistolReach: 0.5
+    PistolDrop: 0.12
+    PistolPitchShare: 0.4
+    SupportHandOffset: {x: 0.045, y: -0.035, z: 0.01}
+    SwingAimStepAsideRate: 6
+    MaxStrikePull: 0.25
+    StrikePullRecoverySeconds: 0.4
+    ThrowMaxTwist: 70
+    ThrowTwistSpineShare: 0.4
+    ThrowTwistBlendRate: 8
+    ThrowTwistSmoothing: 14
+    MaxReach: 0.3
+    ReachRecoverySeconds: 0.35
+    ReachLeanShare: 0.4
+    MaxReachLean: 30
+    MaxReachCrouch: 0.25
+    WholeBodyMoveExitSpeed: 0.1
+    WholeBodyMoveExitSeconds: 0.15
+    ShotKick:
+      Frequency: 4.83
+      Damping: 1.3
+      Response: 0
+    PistolKickDegrees: 9
+    RifleKickDegrees: 2.5
+    RifleKickSpineShare: 0.4
+    RifleKickHandsBack: 0.015
+    FlinchSpring:
+      Frequency: 1.25
+      Damping: 0.45
+      Response: 0
+    FlinchMinDegrees: 14
+    FlinchMaxDegrees: 40
+    StaggerDegrees: 55
+    FlinchSpineShare: 0.4
+    FlinchTrailSpring:
+      Frequency: 1.2
+      Damping: 0.45
+      Response: 0
+    FlinchHeadTrail: 0.9
+    FlinchArmTrail: 1.1
+    StumbleDistance: 0.55
+    ShoveSpring:
+      Frequency: 1.5
+      Damping: 0.55
+      Response: 0
+    FlinchMinShove: 0.06
+    FlinchMaxShove: 0.16
+    StaggerShove: 0.28
+    HitDip: 0.6
+    HitHipTilt: 45
+    HitSpinShare: 0.55
+    HitArmFling: 0.8
+    StaggerCutSeconds: 0.1
+    InjuredPose: Injured
+    InjuredStumblePose: Injured Stumble
+    InjuredBlendSeconds: 0.2
+    LimpFrom: 0.3
+    LimpFull: 1
+    LimpBlendRate: 2
+    LimpSlowestShare: 0.35
+    LimpHeelLift: 10
+    LimpHover: 0.08
+    LimpHipsSeeSaw: 0.035
+    LimpLean: 20
+    HurtingOverlayRate: 8
+    CrawlSpeed: 0.375
+    CrawlTurnRadius: 0.4
+    CrawlBlendSeconds: 0.1
+    FloorFollowRate: 10
+    FloorProbeHeight: 0.6
+    MaxFloorTilt: 30
+    ProneAimReach: 0.92
+    ProneAimClearance: 0.1
+    ProneHeadLookWeight: 0.8
+    ProneHeadMaxTurn: 70
+    BreathRate: 0.22
+    BreathChestPitch: 1.4
+    BreathShoulderLift: 1.2
+    IdleSwayRate: 0.11
+    IdleSway: 0.012
+    IdleSwayRoll: 1.5

@@ -35,11 +35,11 @@ namespace SS3D.Systems.Entities.Humanoid
 
         [Header("Movement Settings")]
         [SerializeField] protected float _movementSpeed;
-        /// <summary>Seconds from standstill to full run speed (M1m: about 0.1 s). Walk gets there sooner.</summary>
-        [SerializeField] protected float _accelerationTime = 0.1f;
-        /// <summary>Seconds from full run speed to a stop. Shorter than acceleration so release reads as a plant, not a slide.</summary>
-        [SerializeField] protected float _decelerationTime = 0.08f;
-        /// <summary>Peaceful yaw slerp rate toward the move direction (higher = snappier facing, less sideways slide).</summary>
+        /// <summary>How movement follows the input: its inertia and how fast it turns (<see cref="MovementInertia"/>).</summary>
+        [SerializeField] protected MovementFeel _movementFeel = new();
+        /// <summary>What the movement's inertia carries between frames: reset it with <see cref="TargetMovement"/> to stop dead.</summary>
+        protected MovementInertia.State _movementState;
+        /// <summary>A ghost's yaw slerp rate toward its move direction (a living body faces its heading, <see cref="MovementFeel"/>).</summary>
         [SerializeField] protected float _facingTurnRate = 15f;
         /// <summary>Yaw turn rate while aiming in combat (lower than peaceful for less twitchy facing).</summary>
         [SerializeField] protected float _combatRotationLerpMultiplier = 3.5f;
@@ -64,6 +64,18 @@ namespace SS3D.Systems.Entities.Humanoid
         protected Vector3 AbsoluteMovement;
         protected Vector2 Input;
         public Vector3 TargetMovement;
+
+        /// <summary>Where the input means the body to go this frame, gait units (walk 0.3, run 1.0): what <see cref="TargetMovement"/> eases toward.</summary>
+        public Vector3 IntendedMovement { get; protected set; }
+
+        /// <summary>World metres per second per gait unit of the last move (stance, gait, health, exertion and gear).</summary>
+        public float WorldSpeedPerGait { get; protected set; }
+
+        /// <summary>
+        /// Where the input means the body to go, planar world m/s, cut by how much of its movement the floor let through
+        /// (<see cref="MovedShare"/>), so a body walking into a wall means to stand. Only the owner's is meaningful.
+        /// </summary>
+        public Vector3 IntendedVelocity => IntendedMovement * (WorldSpeedPerGait * MovedShare);
 
         private Actor _camera;
         protected Controls.MovementActions MovementControls;
@@ -148,6 +160,8 @@ namespace SS3D.Systems.Entities.Humanoid
             UnsubscribeFromInput();
 
             TargetMovement = Vector3.zero;
+            IntendedMovement = Vector3.zero;
+            _movementState = default;
         }
 
         private void Setup()
@@ -272,12 +286,13 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Moves the movement target toward the camera-relative input at a constant rate, so full
-        /// speed and a stop both land within <see cref="_accelerationTime"/> /
-        /// <see cref="_decelerationTime"/> regardless of frame rate. <see cref="TargetMovement"/>
-        /// magnitude is in gait units (walk 0.3, run 1.0) and drives both world speed and the blend.
+        /// Moves the movement target toward the camera-relative input with inertia (<see cref="MovementInertia"/>): the
+        /// body gathers speed and carries it into a stop. With <paramref name="turnWithHeading"/> (a body facing where it
+        /// goes) the way it moves turns at a limited rate and slows through a sharp turn, so it turns round in an arc;
+        /// without (strafing, dragging, a ghost) a reversal slows through zero. <see cref="TargetMovement"/> magnitude is in
+        /// gait units (walk 0.3, run 1.0) and drives both world speed and the blend.
         /// </summary>
-        protected void MoveMovementTarget(Vector2 movementInput)
+        protected void MoveMovementTarget(Vector2 movementInput, bool turnWithHeading = false)
         {
             if (_camera == null)
             {
@@ -286,10 +301,10 @@ namespace SS3D.Systems.Entities.Humanoid
 
             Vector3 newTargetMovement = InputToWorld(movementInput);
 
-            bool slowing = newTargetMovement.sqrMagnitude < TargetMovement.sqrMagnitude;
-            float rampTime = Mathf.Max(0.001f, slowing ? _decelerationTime : _accelerationTime);
-            float maxStep = RunAnimatorValue / rampTime * Time.deltaTime;
-            TargetMovement = Vector3.MoveTowards(TargetMovement, newTargetMovement, maxStep);
+            IntendedMovement = newTargetMovement;
+            TargetMovement = turnWithHeading
+                ? MovementInertia.StepTurning(TargetMovement, newTargetMovement, transform.forward, ref _movementState, Time.deltaTime, _movementFeel)
+                : MovementInertia.Step(TargetMovement, newTargetMovement, ref _movementState, Time.deltaTime, _movementFeel);
 
             AbsoluteMovement = TargetMovement + Position;
             _movementTarget.position = AbsoluteMovement;
@@ -343,15 +358,24 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Rotates the player to the target movement
+        /// Turns the body to where it moves. A body that turns with its heading (<see cref="MoveMovementTarget"/>) faces it,
+        /// turning no faster than <see cref="MovementFeel.FacingTurnRate"/>: the heading already turns smoothly, and
+        /// easing behind it would leave the legs walking sideways through a turn. Otherwise (a ghost) the facing eases toward
+        /// the movement at <see cref="_facingTurnRate"/>.
         /// </summary>
-        protected void RotatePlayerToMovement()
+        protected void RotatePlayerToMovement(bool facesHeading = false)
         {
             _heldFacingUntil = float.NegativeInfinity;
+            Vector3 flat = new(TargetMovement.x, 0f, TargetMovement.z);
+            if (flat.sqrMagnitude < 1e-8f)
+            {
+                return;
+            }
 
-            Quaternion lookRotation = Quaternion.LookRotation(TargetMovement);
-
-            transform.rotation = Quaternion.Slerp(Rotation, lookRotation, Time.deltaTime * _facingTurnRate);
+            Quaternion lookRotation = Quaternion.LookRotation(flat);
+            transform.rotation = facesHeading
+                ? Quaternion.RotateTowards(Rotation, lookRotation, _movementFeel.FacingTurnRate * Time.deltaTime)
+                : Quaternion.Slerp(Rotation, lookRotation, Time.deltaTime * _facingTurnRate);
         }
 
         /// <summary>
