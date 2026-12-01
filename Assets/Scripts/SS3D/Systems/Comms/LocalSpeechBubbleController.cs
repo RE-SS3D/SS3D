@@ -5,8 +5,11 @@ using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Events;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Session;
 using SS3D.Systems.Inputs;
 using SS3D.UI.Shell;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -57,10 +60,10 @@ namespace SS3D.Systems.Comms
         private bool _overlayReady;
         private bool _isComposing;
         private SpeechMode _composeMode = SpeechMode.Speak;
-        private int _composeChannelIndex;
         private int _lastTabCycleFrame = -1;
         private bool _tabHeld;
-        private readonly List<CommsChannel> _composeRadioChannels = new();
+        private readonly ComposeTargets _composeTargets = new();
+        private Func<string, CommsChannel> _radioWord;
 
         protected override void OnAwake()
         {
@@ -72,6 +75,7 @@ namespace SS3D.Systems.Comms
 
             _listener = new LocalSpeechListener(_config);
             _ranker = new CrowdCapRanker();
+            _radioWord = ResolveRadioWord;
 
             AddHandle(LocalPlayerObjectChanged.AddListener(HandlePlayerObjectChanged));
         }
@@ -90,6 +94,7 @@ namespace SS3D.Systems.Comms
             if (_inputSubSystem != null)
             {
                 _inputSubSystem.OpenLocalSpeechCompose.performed += HandleOpenCompose;
+                _inputSubSystem.TalkOoc.performed += HandleTalkOoc;
             }
 
             EnsureOverlay();
@@ -107,6 +112,7 @@ namespace SS3D.Systems.Comms
             if (_inputSubSystem != null)
             {
                 _inputSubSystem.OpenLocalSpeechCompose.performed -= HandleOpenCompose;
+                _inputSubSystem.TalkOoc.performed -= HandleTalkOoc;
             }
 
             if (_actionMessages != null)
@@ -142,12 +148,23 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            BeginCompose();
+            BeginCompose(null);
         }
 
-        private void BeginCompose()
+        /// <summary>The "talk OOC" key: the compose box opens already on OOC (comms.md §7).</summary>
+        private void HandleTalkOoc(InputAction.CallbackContext context)
         {
-            if (_localViewer == null || !_localViewer.TryGetComponent(out LocalSpeechEmitter _))
+            if (!context.performed || _isComposing)
+            {
+                return;
+            }
+
+            BeginCompose(OocChannel.Ooc);
+        }
+
+        private void BeginCompose(OocChannel? startOn)
+        {
+            if (_localViewer == null)
             {
                 return;
             }
@@ -157,11 +174,11 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
+            RebuildComposeTargets();
+            _composeTargets.Select(startOn);
             _isComposing = true;
             _composeMode = SpeechMode.Speak;
-            _composeChannelIndex = 0;
             _tabHeld = false;
-            RebuildComposeChannelList();
             _composeEntry.Enter();
             _view.SetRetainDraftFocus(true);
             _view.DraftField.value = string.Empty;
@@ -178,91 +195,52 @@ namespace SS3D.Systems.Comms
             _view.FocusDraft();
         }
 
-        private void RebuildComposeChannelList()
+        private void RebuildComposeTargets()
         {
-            _composeRadioChannels.Clear();
-            CommsSubSystem comms = _commsSubSystem;
-            if (comms == null)
-            {
-                comms = SubSystems.Get<CommsSubSystem>();
-            }
-
-            if (comms == null)
-            {
-                return;
-            }
-
-            _composeRadioChannels.AddRange(comms.GetWritableRadioChannels());
+            CommsSubSystem comms = _commsSubSystem != null ? _commsSubSystem : SubSystems.Get<CommsSubSystem>();
+            bool canSpeak = _localViewer != null && _localViewer.TryGetComponent(out LocalSpeechEmitter _);
+            bool ghost = _localViewer != null && _localViewer.TryGetComponent(out HumanoidGhostController _);
+            _composeTargets.Rebuild(canSpeak, ghost, ClientSessionSubSystem.LocalPlayerIsAdmin(),
+                comms != null ? comms.GetWritableRadioChannels() : null);
         }
 
-        private bool IsComposeOnRadio => _composeChannelIndex > 0
-            && _composeChannelIndex <= _composeRadioChannels.Count;
-
-        private CommsChannel CurrentComposeRadioChannel =>
-            IsComposeOnRadio ? _composeRadioChannels[_composeChannelIndex - 1] : null;
-
-        /// <summary>
-        /// Prefix overrides Tab selection for draft chrome (and commit).
-        /// </summary>
-        private void ResolveComposeDraftChrome(out SpeechMode mode, out string channelHeader, out bool isAnnouncement)
+        private CommsChannel ResolveRadioWord(string token)
         {
-            mode = _composeMode;
-            channelHeader = null;
-            isAnnouncement = false;
-
-            string draftText = _view?.DraftField?.value;
             CommsSubSystem comms = _commsSubSystem != null ? _commsSubSystem : SubSystems.Get<CommsSubSystem>();
-            if (CommsComposePrefix.TrySplit(draftText, out string token, out _)
-                && comms != null
-                && comms.TryResolveComposePrefix(token, out CommsChannel prefixChannel))
-            {
-                if (prefixChannel.Kind == CommsChannelKind.Announcement)
-                {
-                    isAnnouncement = true;
-                    mode = SpeechMode.Announcement;
-                    channelHeader = prefixChannel.ResolveAnnouncementTitle();
-                    return;
-                }
+            return comms != null && comms.TryResolveComposePrefix(token, out CommsChannel channel) ? channel : null;
+        }
 
-                mode = SpeechMode.Speak;
-                channelHeader = prefixChannel.ResolveRadioHeader();
-                return;
-            }
-
-            CommsChannel radio = CurrentComposeRadioChannel;
-            if (radio != null)
-            {
-                mode = SpeechMode.Speak;
-                channelHeader = radio.ResolveRadioHeader();
-            }
+        /// <summary>The draft's frame shows where the line will go: the same route the send takes.</summary>
+        private void ResolveComposeDraftChrome(out SpeechMode mode, out string channelHeader, out bool isAnnouncement,
+            out OocChannel? ooc)
+        {
+            ComposeRoute route = _composeTargets.Route(_view?.DraftField?.value, _radioWord);
+            ooc = route.Ooc;
+            isAnnouncement = route.Radio != null && route.Radio.Kind == CommsChannelKind.Announcement;
+            mode = isAnnouncement ? SpeechMode.Announcement
+                : ooc.HasValue || route.Radio != null ? SpeechMode.Speak
+                : _composeMode;
+            channelHeader = route.Radio == null ? null
+                : isAnnouncement ? route.Radio.ResolveAnnouncementTitle()
+                : route.Radio.ResolveRadioHeader();
         }
 
         private void CycleComposeChannel(int delta)
         {
             // Rebuild in case channel settings recovered after compose opened with an empty list.
-            if (_composeRadioChannels.Count == 0)
+            if (!_composeTargets.HasRadios)
             {
-                RebuildComposeChannelList();
-            }
-
-            int count = 1 + _composeRadioChannels.Count;
-            if (count <= 1)
-            {
-                return;
+                RebuildComposeTargets();
             }
 
             // Debounce: Keyboard poll + UITK NavigationMove can both fire in one frame.
-            if (_lastTabCycleFrame == Time.frameCount)
+            if (_composeTargets.Count <= 1 || _lastTabCycleFrame == Time.frameCount)
             {
                 return;
             }
 
             _lastTabCycleFrame = Time.frameCount;
-            _composeChannelIndex = (_composeChannelIndex + delta) % count;
-            if (_composeChannelIndex < 0)
-            {
-                _composeChannelIndex += count;
-            }
+            _composeTargets.Cycle(delta);
         }
 
         private void CommitCompose()
@@ -281,12 +259,6 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            if (_localViewer == null || !_localViewer.TryGetComponent(out LocalSpeechEmitter emitter))
-            {
-                EndCompose(clearText: true);
-                return;
-            }
-
             CommsSubSystem comms = _commsSubSystem != null ? _commsSubSystem : SubSystems.Get<CommsSubSystem>();
             // /bug is a chat command handled with OOC, never spoken aloud.
             if (comms != null && BugReports.BugCommand.TryParse(text, out _))
@@ -296,39 +268,30 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            if (CommsComposePrefix.TrySplit(text, out string token, out string body)
-                && comms != null
-                && comms.TryResolveComposePrefix(token, out CommsChannel prefixChannel))
+            // The route the draft's frame showed; the server checks who may use which channel.
+            ComposeRoute route = _composeTargets.Route(text, _radioWord);
+            string body = route.Body.Trim();
+            if (route.Ooc.HasValue)
             {
-                body = body.Trim();
-                if (string.IsNullOrEmpty(body))
+                if (comms != null && body.Length > 0)
                 {
-                    EndCompose(clearText: true);
-                    return;
+                    comms.SendOoc(route.Ooc.Value, body);
                 }
-
-                if (prefixChannel.Kind == CommsChannelKind.Announcement)
+            }
+            else if (body.Length > 0 && _localViewer != null && _localViewer.TryGetComponent(out LocalSpeechEmitter emitter))
+            {
+                if (route.Radio == null)
+                {
+                    emitter.CmdSpeak(body, ResolveComposeModeFromModifiers());
+                }
+                else if (route.Radio.Kind == CommsChannelKind.Announcement)
                 {
                     emitter.CmdSendAnnouncement(body);
                 }
                 else
                 {
-                    emitter.CmdSendRadio(prefixChannel.name, body);
+                    emitter.CmdSendRadio(route.Radio.name, body);
                 }
-
-                EndCompose(clearText: true);
-                return;
-            }
-
-            CommsChannel radioChannel = CurrentComposeRadioChannel;
-            if (radioChannel != null)
-            {
-                emitter.CmdSendRadio(radioChannel.name, text);
-            }
-            else
-            {
-                SpeechMode mode = ResolveComposeModeFromModifiers();
-                emitter.CmdSpeak(text, mode);
             }
 
             EndCompose(clearText: true);
@@ -361,7 +324,7 @@ namespace SS3D.Systems.Comms
             _composeEntry.Exit();
             _isComposing = false;
             _composeMode = SpeechMode.Speak;
-            _composeChannelIndex = 0;
+            _composeTargets.Reset();
             _tabHeld = false;
         }
 
@@ -775,14 +738,16 @@ namespace SS3D.Systems.Comms
 
             if (_isComposing && localDraftScreen.HasValue)
             {
-                ResolveComposeDraftChrome(out SpeechMode draftMode, out string channelHeader, out bool isAnnouncement);
+                ResolveComposeDraftChrome(out SpeechMode draftMode, out string channelHeader, out bool isAnnouncement,
+                    out OocChannel? draftOoc);
                 _view.ShowDraft(
                     localDraftScreen.Value.x,
                     localDraftScreen.Value.y,
                     speakerName: null,
                     draftMode,
                     channelHeader,
-                    isAnnouncement);
+                    isAnnouncement,
+                    draftOoc);
             }
             else if (!_isComposing)
             {

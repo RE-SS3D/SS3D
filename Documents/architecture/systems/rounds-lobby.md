@@ -96,7 +96,7 @@ original) and tells admins in Admin chat. Unloading resets the editor's history 
 - `Assets/Scripts/SS3D/UI/Lobby/LobbyAssetCatalog.cs` / `Assets/Scripts/SS3D/Editor/LobbyAssetCatalogBuilder.cs` — the two templates, hair / beard / eyebrow styles and thumbnails, the hair, skin and eye palettes, job icons, the not-connected preview outfit; umbrella catalog rebuild
 - `Assets/Scripts/SS3D/Editor/CharacterStyleThumbnailBaker.cs` / `HairStyleImportSetup.cs` — bake the style tiles; import SS3D-Art hair
 - `Assets/Scripts/SS3D/Systems/Roles/RoleSubSystem.cs` / `JobResolver.cs` — replicated job slots, `JobPreferencesMessage` handling, round-start + latejoin assignment ([roles map](gamemodes-roles-traits.md))
-- `Assets/Scripts/SS3D/UI/Lobby/LobbyServerSettingsView.cs` — admin form and live enabled states (only rules with a consumer: late join, auto start)
+- `Assets/Scripts/SS3D/UI/Lobby/LobbyServerSettingsView.cs` — admin form and live enabled states (only rules with a consumer: late join, auto start, Mute OOC). *Mute OOC* is a server rule like `AutoStart` (any round state, `WithRulesOf` keeps it) and the one rule saved to `ServerMeta/server-info` (`SavedServerInfo.oocMuted`), so a restart doesn't unmute; `ServerSettingsService` hands it to `CommsSubSystem.ServerSetOocMuted` ([chat-audio-screens](chat-audio-screens.md))
 - `Assets/Scripts/SS3D/Systems/Tile/Validation/` — shared map requirements/report and tracked-map content adapter
 - `Assets/Scripts/SS3D/Systems/Rounds/NukeOpsProfile.cs` — the `-nukeops` 24/7 profile and its test flags
 - `Assets/Scripts/SS3D/Systems/Rounds/SandboxProfile.cs`, `RoundAutoStart.cs`, `RoundObservability.cs`, `ServerLifetime.cs` — sandbox profile, auto-start/warnings, reset-health writer, heartbeat/exit-after-N

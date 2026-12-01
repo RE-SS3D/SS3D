@@ -424,3 +424,22 @@
 .comms-draft--announce.comms-draft--channelled .comms-draft__name {
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/OdetoIdleGamingSDF.asset");
 }
+
+/* Out of character (comms.md §7): the chip is framed all round in the channel's colour (set in code,
+   LocalSpeechBubbleView.ApplyDraftOocChrome) on a near-black plate, square-cornered like the OOC column, so
+   "you are typing in OOC" can't be mistaken for speech or radio before sending. */
+.comms-draft--ooc {
+    align-items: flex-start;
+    background-color: rgba(10, 11, 13, 0.9);
+    border-width: 1px;
+    border-left-width: 1px;
+    border-right-width: 3px;
+    border-top-left-radius: 3px;
+    border-bottom-left-radius: 3px;
+    border-top-right-radius: 3px;
+    border-bottom-right-radius: 3px;
+}
+
+.comms-draft--ooc .comms-draft__name {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/SpessmanFontSDF.asset");
+}

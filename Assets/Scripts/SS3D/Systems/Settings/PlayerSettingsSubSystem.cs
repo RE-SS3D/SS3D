@@ -211,6 +211,14 @@ namespace SS3D.Systems.Settings
             Changed?.Invoke();
         }
 
+        /// <summary>The OOC column keeps its recent lines up instead of fading them; OocColumnController reads it each frame.</summary>
+        public void SetOocColumnAlwaysVisible(bool on)
+        {
+            Settings.Display.OocColumnAlwaysVisible = on;
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
         /// <summary>Display-only overlay toggle; LogIndicatorView applies it to the console.</summary>
         public void SetShowLogIndicator(bool on)
         {

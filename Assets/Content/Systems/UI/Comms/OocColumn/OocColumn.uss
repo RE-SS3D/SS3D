@@ -1,0 +1,108 @@
+/*
+ * Out-of-character column (comms.md §7, main-hud.md §4): right edge, middle. Never in-character, so it must not look
+ * like the radio cards, speech chips or action lines: lines hug the right edge with the channel's colour on their
+ * outer (right) side, where every in-world surface puts its accent on the left or none at all.
+ * Channel colours are the lobby Chat tab's (Lobby.uss --chan): OOC white, LOOC info, ADMIN warn, DEAD dead. The HUD
+ * shell loads ss3d-tokens, not ui-tokens, so they're repeated here.
+ */
+
+@import url("../../Tokens/ss3d-tokens.uss");
+@import url("../../Tokens/ss3d-typography.uss");
+
+.ooc-column {
+    position: absolute;
+    right: 16px;
+    top: 0;
+    bottom: 0;
+    width: 380px;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.ooc-column__lines {
+    flex-direction: column;
+    align-items: flex-end;
+    max-height: 60%;
+}
+
+.ooc-line {
+    --chan: rgb(253, 253, 251);
+    flex-direction: row;
+    /* Tag and name stay put; only the message wraps, beside them. */
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    max-width: 380px;
+    margin-top: 4px;
+    padding: 4px 10px 5px 10px;
+    background-color: rgba(10, 11, 13, 0.72);
+    border-right-width: 2px;
+    border-right-color: var(--chan);
+    border-top-left-radius: 3px;
+    border-bottom-left-radius: 3px;
+}
+
+.ooc-line--ooc { --chan: rgb(253, 253, 251); }
+.ooc-line--looc { --chan: rgb(86, 178, 255); }
+.ooc-line--admin { --chan: rgb(255, 188, 64); }
+.ooc-line--dead { --chan: rgb(170, 156, 214); }
+/* Server and system notices sit in neutral grey (comms.md §7). */
+.ooc-line--system { --chan: rgb(154, 150, 144); }
+
+.ooc-line__tag {
+    flex-shrink: 0;
+    margin: 0 8px 0 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/SpessmanFontSDF.asset");
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: var(--chan);
+}
+
+.ooc-line__name {
+    flex-shrink: 0;
+    margin: 0 6px 0 0;
+    padding: 0;
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: rgb(232, 230, 227);
+}
+
+.ooc-line__text {
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 14px;
+    white-space: normal;
+    color: rgb(232, 230, 227);
+}
+
+.ooc-line--system .ooc-line__text {
+    color: rgb(154, 150, 144);
+    -unity-font-style: italic;
+}
+
+/* An admin's message to this player: framed, and it stays until dismissed. */
+.ooc-line--persistent {
+    border-width: 1px;
+    border-right-width: 3px;
+    border-color: var(--chan);
+    background-color: rgba(35, 38, 43, 0.92);
+}
+
+.ooc-line__dismiss {
+    margin: 0 0 0 8px;
+    padding: 0 6px;
+    min-width: 0;
+    height: 18px;
+    font-size: 13px;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-width: 1px;
+    border-color: rgb(61, 65, 73);
+    border-radius: 2px;
+    color: rgb(232, 230, 227);
+}
+
+.ooc-line__dismiss:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+}

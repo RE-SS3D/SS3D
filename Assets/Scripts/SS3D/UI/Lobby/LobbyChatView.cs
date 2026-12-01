@@ -269,8 +269,8 @@ namespace SS3D.UI.Lobby
             row.EnableInClassList("lobby-chat__line--admin", message.Channel == OocChannel.Admin);
             string time = DateTimeOffset.FromUnixTimeSeconds(message.UnixSeconds).ToLocalTime().ToString("HH:mm");
             row.Add(LobbyUi.Mono(time, "lobby-chat__time"));
-            Label channel = LobbyUi.Text(ChannelTag(message.Channel), "lobby-chat__channel");
-            channel.AddToClassList("lobby-chat__channel--" + message.Channel.ToString().ToLowerInvariant());
+            Label channel = LobbyUi.Text(OocChatFormat.Tag(message.Channel), "lobby-chat__channel");
+            channel.AddToClassList("lobby-chat__channel--" + OocChatFormat.ClassSuffix(message.Channel));
             row.Add(channel);
 
             VisualElement body = LobbyUi.Box("lobby-chat__body");
@@ -281,7 +281,7 @@ namespace SS3D.UI.Lobby
             else
             {
                 // Player-supplied text: never interpret rich-text tags.
-                Label name = LobbyUi.Text($"{message.Sender}:", "lobby-chat__name");
+                Label name = LobbyUi.Text($"{OocChatFormat.SenderName(message)}:", "lobby-chat__name");
                 name.EnableInClassList("lobby-chat__name--admin", message.SenderRole >= ServerRoleTypes.Administrator);
                 body.Add(name);
                 body.Add(LobbyUi.Text(message.Text, "lobby-chat__text"));
@@ -290,12 +290,5 @@ namespace SS3D.UI.Lobby
             row.Add(body);
             return row;
         }
-
-        private static string ChannelTag(OocChannel channel) => channel switch
-        {
-            OocChannel.Looc => "LOOC",
-            OocChannel.Admin => "ADMIN",
-            _ => "OOC",
-        };
     }
 }

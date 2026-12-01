@@ -105,6 +105,9 @@ namespace SS3D.UI.SettingsPanel
             Segmented(ui, "showLogIndicator", "Show log indicator", OffOn, () => Display.ShowLogIndicator ? 1 : 0,
                 DisplayDefaults.ShowLogIndicator ? 1 : 0, i => _settings.SetShowLogIndicator(i == 1),
                 () => new RowState("On-screen error and warning count, for bug reports."));
+            Segmented(ui, "oocColumnAlwaysVisible", "Always show OOC chat", OffOn, () => Display.OocColumnAlwaysVisible ? 1 : 0,
+                DisplayDefaults.OocColumnAlwaysVisible ? 1 : 0, i => _settings.SetOocColumnAlwaysVisible(i == 1),
+                () => new RowState("Keep recent out-of-character lines on the right edge instead of letting them fade."));
         }
 
         private RowState UpscalerState()

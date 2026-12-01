@@ -5,14 +5,16 @@ using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Permissions;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.PlayerControl;
 using UnityEngine;
 
 namespace SS3D.Systems.Comms
 {
     /// <summary>
-    /// OOC / LOOC / Admin chat (comms.md §7). Senders are resolved from the connection; the
-    /// server keeps a bounded OOC and Admin history for clients that join later.
+    /// OOC / LOOC / Admin / dead chat (comms.md §7). Senders are resolved from the connection; the
+    /// server keeps a bounded OOC and Admin history for clients that join later. Admins can mute OOC
+    /// mid-round (<see cref="ServerSetOocMuted"/>); the server refuses it, never a client-side hide.
     /// </summary>
     public partial class CommsSubSystem
     {
@@ -32,6 +34,17 @@ namespace SS3D.Systems.Comms
         public int OocLogVersion { get; private set; }
 
         public event Action<OocChatMessage> OocMessageReceived;
+
+        /// <summary>Server: global OOC is muted (round-config.md §2). LOOC, dead chat and admin chat are unaffected.</summary>
+        public bool OocMuted { get; private set; }
+
+        /// <summary>Server: mutes or unmutes OOC (Server Settings); <paramref name="announce"/> tells everyone in the OOC chat.</summary>
+        public void ServerSetOocMuted(bool muted, bool announce = true)
+        {
+            if (!IsServer || OocMuted == muted) return;
+            OocMuted = muted;
+            if (announce) PostOocSystem(OocChannel.Ooc, muted ? "An admin has muted OOC." : "An admin has turned OOC back on.");
+        }
 
         private void RegisterOocBroadcasts()
         {
@@ -102,7 +115,13 @@ namespace SS3D.Systems.Comms
             if (string.IsNullOrEmpty(ckey)) return;
 
             ServerRoleTypes role = GetRole(ckey);
-            if (request.Channel == OocChannel.Admin && role < ServerRoleTypes.Administrator) return;
+            OocRefusal refusal = OocChatRules.CanPost(request.Channel, role, OocMuted, IsDead(conn, players));
+            if (refusal != OocRefusal.None)
+            {
+                string notice = OocChatRules.RefusalNotice(refusal);
+                if (notice != null) SendOocNotice(conn, request.Channel, notice);
+                return;
+            }
 
             if (!_oocRateLimiter.TryConsume(ckey, Time.unscaledTime))
             {
@@ -120,6 +139,12 @@ namespace SS3D.Systems.Comms
             if (request.Channel == OocChannel.Looc)
             {
                 SendLooc(conn, ckey, role, text);
+                return;
+            }
+
+            if (request.Channel == OocChannel.Dead)
+            {
+                SendDead(players, ckey, role, text);
                 return;
             }
 
@@ -162,8 +187,29 @@ namespace SS3D.Systems.Comms
             }
 
             OocChatMessage message = NewOocMessage(OocChannel.Looc, ckey, role, text, false);
+            message.Character = sender.Mind != null ? sender.Mind.CharacterName : string.Empty; // not DisplayName: that falls back to the account
             AppendOocLog(message);
             InstanceFinder.ServerManager.Broadcast(recipients, message);
+        }
+
+        /// <summary>Dead chat reaches ghosts, observers and admins. It keeps no history, so it can't be replayed to the living.</summary>
+        private void SendDead(PlayerSubSystem players, string ckey, ServerRoleTypes role, string text)
+        {
+            HashSet<NetworkConnection> recipients = new();
+            foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
+                if (IsDead(client, players) || GetRole(players.GetCkey(client)) >= ServerRoleTypes.Administrator)
+                    recipients.Add(client);
+
+            OocChatMessage message = NewOocMessage(OocChannel.Dead, ckey, role, text, false);
+            AppendOocLog(message);
+            InstanceFinder.ServerManager.Broadcast(recipients, message);
+        }
+
+        /// <summary>A ghost, or a player observing the round: who may read and write dead chat.</summary>
+        private static bool IsDead(NetworkConnection conn, PlayerSubSystem players)
+        {
+            if (GhostObserverCondition.ConnectionIsGhost(conn)) return true;
+            return SubSystems.TryGet(out EntitySubSystem entities) && entities.IsObserver(players.GetPlayer(conn));
         }
 
         private void DispatchOoc(OocChatMessage message)

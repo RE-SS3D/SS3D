@@ -6,7 +6,10 @@ using SS3D.Permissions;
 
 namespace SS3D.Systems.Comms
 {
-    /// <summary>Non-diegetic chat channels (comms.md §7) shown in the lobby/Escape shell.</summary>
+    /// <summary>
+    /// Non-diegetic chat channels (comms.md §7), shown in the HUD's right-edge column in a round and in the
+    /// lobby/Escape Chat tab.
+    /// </summary>
     public enum OocChannel : byte
     {
         /// <summary>Every connected player.</summary>
@@ -15,6 +18,22 @@ namespace SS3D.Systems.Comms
         Looc = 1,
         /// <summary>Administrators only.</summary>
         Admin = 2,
+        /// <summary>Ghosts and observers, plus administrators (observer.md §4); not kept in history, so the living never get it replayed.</summary>
+        Dead = 3,
+    }
+
+    /// <summary>Why the server refuses a chat line; <see cref="None"/> lets it through.</summary>
+    public enum OocRefusal : byte
+    {
+        None = 0,
+        /// <summary>Admin chat from a non-admin.</summary>
+        NoAccess = 1,
+        /// <summary>OOC while an admin has muted it (round-config.md §2).</summary>
+        Muted = 2,
+        /// <summary>Dead chat from the living.</summary>
+        NotDead = 3,
+        /// <summary>LOOC from a ghost: the living around it would hear the dead.</summary>
+        DeadCannotLooc = 4,
     }
 
     /// <summary>Server → client chat line. <see cref="Id"/> is a per-server-session sequence used to dedupe history.</summary>
@@ -28,6 +47,13 @@ namespace SS3D.Systems.Comms
         public string Text;
         public long UnixSeconds;
         public bool IsSystem;
+        /// <summary>LOOC: the sender's character, shown as "Character (account)". Empty on every other channel.</summary>
+        public string Character;
+        /// <summary>
+        /// Stays in the HUD column until the player dismisses it, with its own sound: a message from an admin to
+        /// this player (comms.md §7). Nothing sends one until admin help exists (admin-tools.md §3).
+        /// </summary>
+        public bool Persistent;
     }
 
     /// <summary>Client → server chat request; the server resolves the sender from the connection.</summary>
@@ -79,7 +105,77 @@ namespace SS3D.Systems.Comms
 
         public static bool IsValidChannel(OocChannel channel) => Enum.IsDefined(typeof(OocChannel), channel);
 
-        public static bool KeepsHistory(OocChannel channel) => channel != OocChannel.Looc;
+        public static bool KeepsHistory(OocChannel channel) => channel is OocChannel.Ooc or OocChannel.Admin;
+
+        public const string MutedNotice = "OOC is muted by an admin. LOOC and dead chat still work.";
+
+        /// <summary>
+        /// Server: may a player with <paramref name="role"/> post on <paramref name="channel"/>? Admins may always
+        /// post, OOC included while it's muted, so they can say why. Dead chat is for ghosts and observers.
+        /// </summary>
+        public static OocRefusal CanPost(OocChannel channel, ServerRoleTypes role, bool oocMuted, bool isDead)
+        {
+            bool admin = role >= ServerRoleTypes.Administrator;
+            return channel switch
+            {
+                OocChannel.Admin when !admin => OocRefusal.NoAccess,
+                OocChannel.Ooc when oocMuted && !admin => OocRefusal.Muted,
+                OocChannel.Dead when !isDead && !admin => OocRefusal.NotDead,
+                OocChannel.Looc when isDead => OocRefusal.DeadCannotLooc,
+                _ => OocRefusal.None,
+            };
+        }
+
+        /// <summary>The notice the sender gets for a refusal; null when nothing is said (an admin channel probe).</summary>
+        public static string RefusalNotice(OocRefusal refusal) => refusal switch
+        {
+            OocRefusal.Muted => MutedNotice,
+            OocRefusal.NotDead => "Dead chat is for ghosts and observers.",
+            OocRefusal.DeadCannotLooc => "Ghosts can't use LOOC; use dead chat.",
+            _ => null,
+        };
+    }
+
+    /// <summary>How a chat line reads, shared by the HUD column, the compose box and the lobby Chat tab (EditMode-tested).</summary>
+    public static class OocChatFormat
+    {
+        public static string Tag(OocChannel channel) => channel switch
+        {
+            OocChannel.Looc => "LOOC",
+            OocChannel.Admin => "ADMIN",
+            OocChannel.Dead => "DEAD",
+            _ => "OOC",
+        };
+
+        /// <summary>The lowercase name used in style classes: <c>ooc</c>, <c>looc</c>, <c>admin</c>, <c>dead</c>.</summary>
+        public static string ClassSuffix(OocChannel channel) => Tag(channel).ToLowerInvariant();
+
+        /// <summary>
+        /// The account name for OOC, admin and dead chat, so OOC can't casually tie a player to who they're playing;
+        /// "Character (account)" for LOOC, since it's about the people around you (comms.md §7). Empty for a system line.
+        /// </summary>
+        public static string SenderName(OocChatMessage message)
+        {
+            if (message.IsSystem) return string.Empty;
+            string account = message.Sender ?? string.Empty;
+            return message.Channel == OocChannel.Looc && !string.IsNullOrWhiteSpace(message.Character)
+                ? $"{message.Character} ({account})"
+                : account;
+        }
+
+        /// <summary>The slash word that sends one message to a channel from the compose box: /ooc, /looc, /dead, /admin.</summary>
+        public static bool TryParseComposeWord(string token, out OocChannel channel)
+        {
+            channel = OocChannel.Ooc;
+            switch ((token ?? string.Empty).Trim().TrimStart('/').ToLowerInvariant())
+            {
+                case "ooc": channel = OocChannel.Ooc; return true;
+                case "looc": channel = OocChannel.Looc; return true;
+                case "dead": case "dsay": channel = OocChannel.Dead; return true;
+                case "admin": case "asay": channel = OocChannel.Admin; return true;
+                default: return false;
+            }
+        }
     }
 
     /// <summary>Per-sender sliding window: at most <see cref="MaxMessages"/> within <see cref="WindowSeconds"/>.</summary>

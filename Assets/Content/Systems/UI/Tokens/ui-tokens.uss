@@ -105,6 +105,8 @@
     --ui-ok: rgb(92, 214, 122);
     /* News, not a fault: a newer version, a changed setting, joining (main menu, settings) */
     --ui-info: rgb(86, 178, 255);
+    /* Dead chat (comms.md §7): a muted violet, apart from Science's brighter purple and the three state colours */
+    --ui-dead: rgb(170, 156, 214);
     /* Soft fills: a state as an area (a ready card, a notice, a working row). UI Toolkit blends in linear space, so a
        few percent here reads as the bible's 10 to 15 % tint over the dark plates. */
     --ui-danger-soft: rgba(242, 88, 74, 0.06);

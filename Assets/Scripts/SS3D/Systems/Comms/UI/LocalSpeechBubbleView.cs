@@ -186,7 +186,8 @@ namespace SS3D.Systems.Comms.UI
 
         /// <summary>
         /// Positions the live draft chip at the same screen anchor a finished line would use.
-        /// Always shows channel chrome: LOCAL, radio header, or ALL-STATION for announcements.
+        /// Always shows channel chrome: LOCAL, radio header, ALL-STATION for announcements, or an
+        /// out-of-character tag (OOC, LOOC, DEAD, ADMIN) with the whole chip in that channel's colour.
         /// </summary>
         public void ShowDraft(
             float left,
@@ -194,7 +195,8 @@ namespace SS3D.Systems.Comms.UI
             string speakerName,
             SpeechMode mode,
             string channelHeader = null,
-            bool isAnnouncement = false)
+            bool isAnnouncement = false,
+            OocChannel? ooc = null)
         {
             if (_draftChip == null)
             {
@@ -208,6 +210,12 @@ namespace SS3D.Systems.Comms.UI
             _draftChip.style.display = DisplayStyle.Flex;
             _draftAnchorLeft = left;
             _draftAnchorBottom = bottom;
+
+            if (ooc.HasValue)
+            {
+                isAnnouncement = false;
+                channelHeader = OocChatFormat.Tag(ooc.Value);
+            }
 
             bool isChannelled = isAnnouncement || !string.IsNullOrEmpty(channelHeader);
             string nameText = isAnnouncement
@@ -226,9 +234,49 @@ namespace SS3D.Systems.Comms.UI
                 ApplyDraftModeClass(effectiveMode);
             }
 
-            ApplyDraftChannelChrome(nameText, isRadio: isChannelled && !isAnnouncement, isAnnouncement);
+            ApplyDraftChannelChrome(nameText, isRadio: isChannelled && !isAnnouncement && !ooc.HasValue, isAnnouncement);
+            ApplyDraftOocChrome(ooc);
             FitDraftChipWidth();
         }
+
+        /// <summary>
+        /// Out of character, the whole chip takes the channel's colour (comms.md §7): typing in the wrong world is the
+        /// mistake worth designing against. The colours are the OOC column's and the lobby Chat tab's.
+        /// </summary>
+        private void ApplyDraftOocChrome(OocChannel? ooc)
+        {
+            foreach (OocChannel each in new[] { OocChannel.Ooc, OocChannel.Looc, OocChannel.Admin, OocChannel.Dead })
+                _draftChip.EnableInClassList("comms-draft--ooc-" + OocChatFormat.ClassSuffix(each), ooc == each);
+            _draftChip.EnableInClassList("comms-draft--ooc", ooc.HasValue);
+            _draftChip.EnableInClassList("comms-draft--channelled", ooc.HasValue || _draftChip.ClassListContains("comms-draft--channelled"));
+            if (!ooc.HasValue)
+            {
+                _draftChip.style.borderLeftColor = StyleKeyword.Null;
+                _draftChip.style.borderRightColor = StyleKeyword.Null;
+                _draftChip.style.borderTopColor = StyleKeyword.Null;
+                _draftChip.style.borderBottomColor = StyleKeyword.Null;
+                return;
+            }
+
+            Color colour = DraftOocColour(ooc.Value);
+            // Forced in code like the channel header (USS loses to .font-body and the field's defaults here).
+            _draftName.style.color = colour;
+            _draftName.style.unityTextAlign = TextAnchor.MiddleLeft;
+            _draftName.EnableInClassList("font-terminal", true);
+            _draftName.EnableInClassList("font-arcade", false);
+            _draftChip.style.borderLeftColor = colour;
+            _draftChip.style.borderRightColor = colour;
+            _draftChip.style.borderTopColor = colour;
+            _draftChip.style.borderBottomColor = colour;
+        }
+
+        private static Color DraftOocColour(OocChannel channel) => channel switch
+        {
+            OocChannel.Looc => new Color(86f / 255f, 178f / 255f, 1f),
+            OocChannel.Admin => new Color(1f, 188f / 255f, 64f / 255f),
+            OocChannel.Dead => new Color(170f / 255f, 156f / 255f, 214f / 255f),
+            _ => new Color(253f / 255f, 253f / 255f, 251f / 255f),
+        };
 
         /// <summary>
         /// Force channel header styles in code — USS alone is easy to lose under .font-body /

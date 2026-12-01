@@ -124,11 +124,11 @@ Not a port: each needs its system or part of it. A screen is built from its card
 
 | Screen | What the game has | Built |
 |--------|-------------------|-------|
-| Out-of-character column | Channels and history; no column | By the [OOC column plan](ooc-column.plan.md) (current milestone) |
+| Out-of-character column | The column, with dead chat and the Mute OOC setting ([OOC column plan](ooc-column.plan.md)) | Built; the card's restyle applies on top |
 | Defibrillator readout | Chest-zone defibrillation | Can start now |
 | Antagonist briefing and notes | Objectives; the briefing is a feed message | Can start now |
 | Area name | Areas | Can start now |
-| Ghost screen | The ghost (lobby Observe) | Free camera and nearby count now; dead chat and follow-lock are later passes |
+| Ghost screen | The ghost (lobby Observe); dead chat in the OOC column | Free camera and nearby count now; follow-lock is a later pass |
 | Admin help, admin tools | Console commands, admin round settings in the lobby | When [admin-tools.md](../design/admin-tools.md) is scheduled |
 | Chem dispenser, grinder, pill press | Substances and reactions | With the chemistry machines |
 | Planned alerts, surgery step | The alert stack, armed cursor and progress ring | With each alert's system; surgery |

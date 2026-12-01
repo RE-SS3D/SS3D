@@ -2061,6 +2061,10 @@
     --chan: var(--ui-warn);
 }
 
+.lobby .lobby-chat__channel--dead {
+    --chan: var(--ui-dead);
+}
+
 .lobby .lobby-chat__channel {
     color: var(--chan);
 }
