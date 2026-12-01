@@ -54,8 +54,9 @@ namespace SS3D.Systems.Construction
                     && ConstructionFloorTiles.IsPryable(placed.NameString),
                 ConstructionTargetKind.DamagedPlenum => placed.GenericType == TileObjectGenericType.Plenum && IsDamaged(placed),
                 ConstructionTargetKind.DamagedStructure => placed.GenericType == TileObjectGenericType.Wall && IsDamaged(placed),
+                // Deconstruction runs from Intact only, and only once the wall's panelling is pried off.
                 ConstructionTargetKind.NamedTile => placed.NameString == rule.TargetName
-                    && (!rule.RequiresIntact || !IsDamaged(placed))
+                    && (!rule.RequiresIntact || (!IsDamaged(placed) && !WallPanels.IsPanelled(placed)))
                     && (!rule.RefusesReinforced || !placed.tileObjectSO.reinforced),
                 _ => false,
             };

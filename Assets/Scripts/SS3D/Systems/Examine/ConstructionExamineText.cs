@@ -36,6 +36,13 @@ namespace SS3D.Systems.Examine
                 return true;
             }
 
+            if (WallPanels.IsPanelled(placed))
+            {
+                key = ExamineConstructionKeys.WallPanelled;
+                fallback = ExamineConstructionKeys.WallPanelledFallback;
+                return true;
+            }
+
             if (placed.NameString == ConstructionNames.Wall)
             {
                 key = ExamineConstructionKeys.WallCutSeams;

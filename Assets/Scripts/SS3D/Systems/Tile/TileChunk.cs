@@ -350,6 +350,17 @@ namespace SS3D.Systems.Tile
                     for (int y = 0; y < ChunkSize; y++)
                     {
                         ITileLocation tileLocation = GetTileLocation(layer, x, y);
+
+                        // A multi-cell object sits in several cells, maybe several chunks: only its anchor's cell
+                        // destroys it, or it would be despawned (and its contents deleted) once per cell.
+                        if (tileLocation is SingleTileLocation { PlacedObject: { } placed }
+                            && placed.tileObjectSO is { IsMultiTile: true }
+                            && !TileFootprint.IsAnchor(placed, GetWorldPosition(x, y)))
+                        {
+                            tileLocation.TryForgetPlacedObject();
+                            continue;
+                        }
+
                         tileLocation.ClearAllPlacedObject();
                     }
                 }
@@ -376,7 +387,10 @@ namespace SS3D.Systems.Tile
                         {
                             continue;
                         }
-                        SavedTiles.Add(tileLocation.Save());       
+                        // Null for the cells of a multi-cell object other than its anchor: it saves once.
+                        ISavedTileLocation saved = tileLocation.Save();
+                        if (saved != null)
+                            SavedTiles.Add(saved);
                     }
                 }
             }

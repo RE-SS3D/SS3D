@@ -420,6 +420,9 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 else
                     FillLineDrag(cursorTile, _dragTileBuffer);
 
+                if (!deleteMode)
+                    KeepFootprintStride(_dragTileBuffer);
+
                 SyncDragHolograms(_dragTileBuffer);
             }
 
@@ -1457,6 +1460,16 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 Vector2 tile = _lineTileBuffer[i];
                 into.Add(new Vector3(tile.x, 0f, tile.y));
             }
+        }
+
+        /// <summary>A multi-cell object drags out side by side copies, not one per cell overlapping each other.</summary>
+        private void KeepFootprintStride(List<Vector3> tiles)
+        {
+            if (_selectedObject is not TileObjectSo { IsMultiTile: true } tile)
+                return;
+
+            tiles.RemoveAll(cell => !MapEditorPlacementRules.IsOnFootprintStride(
+                tile, _lastRegisteredDirection, _dragStartTile, ToTile(cell)));
         }
 
         private void FillSquareDrag(Vector2Int endTile, List<Vector3> into)

@@ -315,7 +315,12 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             }
 
             Direction direction = placed.Direction;
-            if (!ctx.Construction.TryPreviewTile(tile, to, direction, replaceExisting: false).CanBuild)
+
+            // A multi-cell object can be grabbed by any cell: its anchor moves by the same step. Its own cells would
+            // block a short move, so it skips the preview; a failed place still puts it back (displaced records).
+            if (tile.IsMultiTile)
+                to = new Vector3(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y) + (to - from);
+            else if (!ctx.Construction.TryPreviewTile(tile, to, direction, replaceExisting: false).CanBuild)
                 return false;
 
             // The object moves with its setup; a failed place puts it back through the displaced records, which carry it too.

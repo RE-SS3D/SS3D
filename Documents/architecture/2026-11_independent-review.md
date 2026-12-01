@@ -2,7 +2,7 @@
 > Touches systems: docs governance (`.claude/skills/`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`), CI (`.github/workflows/`, Phase 3 only)
 > Status: in-progress
 
-**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23).
+**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29).
 
 # Independent review (Nov 2026)
 
@@ -67,7 +67,8 @@ Settled with the owner in a grilling session, 2026-11-17.
    refuses to run in a session that wrote the PR, or from its head branch, without `--allow-self`.
 9. **Pilot output is a local file.** After the pilot, the briefing becomes one PR comment headed
    "Independent AI review — advisory, not an approval", edited in place on re-runs. It is never a
-   GitHub review state, so branch protection can't turn it into a gate.
+   GitHub review state, so branch protection can't turn it into a gate. *Refined by decision 27:* a
+   confirmed blocker now holds the merge; the review still never approves.
 10. **Pilot protocol.** The owner writes their own assessment of each pilot PR first ("what I'd want
     a reviewer to check"), so the bot's output doesn't anchor it. They then mark every finding valid,
     false positive or accepted debt and list what it missed. Go / no-go is below.
@@ -82,12 +83,14 @@ Settled with the owner in a grilling session, 2026-11-17.
 13. **Size gate.** Diffs over about 3,000 changed lines get a notice ("split the PR or review by hand")
     instead of a review. *Refined while writing the skill:* Unity serialized files (`.unity`, `.prefab`,
     `.asset`, `.meta` and similar) don't count toward the cap. Map PRs would otherwise always trip it,
-    and their YAML isn't readable review material anyway.
+    and their YAML isn't readable review material anyway. *Replaced by decision 26:* big PRs get a
+    risk-area review instead of the notice.
 14. **Feedback.** Each posted finding ends with `valid · false positive · accepted debt` checkboxes
     that maintainers tick. A script tallies them into this doc on demand. Accepted debt reaches
     [TECH_DEBT.md](TECH_DEBT.md) only when a human moves it.
 15. **Re-runs.** Once on open or ready-for-review; after that only on a maintainer dispatch.
-    Running it again edits the same comment (`gh pr comment --edit-last` in a session).
+    Running it again edits the same comment (`gh pr comment --edit-last` in a session). *Changed by
+    decision 30:* each round is a new comment and the earlier ones collapse as outdated.
 16. **A regression set guards the reviewer.** The pilot PRs and their marked-up findings stay as a
     fixed set. Any change to the skill re-runs on them by hand, and the result is recorded below.
 17. **Docs-only PRs** skip in CI, as `Run Tests` does under D12. The skill still runs on them when
@@ -135,6 +138,56 @@ Settled with the owner in a grilling session, 2026-11-17.
 25. **External PRs get the review by default** (owner, 2026-11-30). Phase 3 runs it on every upstream
     PR, first-time contributors included; [CONTRIBUTING.md](../../CONTRIBUTING.md) says what the comment
     is and isn't.
+26. **Big PRs get a risk-area review, not a notice** (owner, 2026-12-01). The 3,000-line notice left the
+    human reviewer with nothing on exactly the PRs they most need help with. Over the cap, the **risk route**
+    reviews a set of about 1,500 counted lines, picked in order: client-reachable server state, wire and
+    save formats, code a map's Pitfalls or the milestone's **Done when** names, hard-rule areas, then the
+    largest runtime changes. Files in the first three classes join past the budget. Everything else is
+    listed by group as unread in the briefing and the comment, and the ratings cover only what was read.
+    The owner waived decision 16's re-run for this change (only #1543 in the set is over the cap, and it
+    ran on a size override).
+27. **A confirmed blocker requests changes** (owner, 2026-12-01). A comment alone left blockers easy to
+    merge past. When the comment is posted, `Tools/review/post_review.sh` submits a *changes requested*
+    review if the briefing has a **confirmed** likely blocker; develop's branch protection then holds the
+    merge until a clean re-run dismisses it or a maintainer does. Suspected blockers stay requests in the
+    comment, since pass 1 can't prove them. The review **never approves**: the one required approval stays
+    human. It posts as the **`ss3d-review` GitHub App** (App ID 6007680, installed on RE-SS3D/SS3D only, with
+    pull requests read and write and contents read), so the hold reads as the review's, not a person's,
+    and applies to the owner's PRs too (GitHub refuses changes requested on your own PR). In a
+    session it still posts only after the owner's preview. This refines decisions 1 and 9. *Changed by
+    decision 29:* the hold is a required status, not a changes-requested review.
+28. **The blocker bar covers confirmed defects; the rest gets fixed, not gated** (owner, 2026-12-01, after
+    #1572–#1576). Several "smaller things" in those reviews were real bugs: a gas leak and an invisible gas
+    wall from a two-tile door's far cell (#1576), an object silently dropped from old saves under the 2×2
+    Cryotube (#1575, #1576), and two tests that pass without the fix (#1575). They stayed notes because the
+    bar only named hard rules, authority and milestone gates. Two more kinds now block, **when confirmed**: a
+    defect players or saves will hit, traced from a trigger to the failure, and a test that can't fail
+    without the change. Concerns stay non-blocking: a fresh read always finds a new six, so a gate on them
+    would never settle, and for human contributors it's friction. Instead the authoring agent fixes or answers
+    every point (autonomous dev loop, stage 5), and a **scoped re-run** reviews only the new commits and marks
+    each earlier finding resolved, still open or answered.
+29. **Merging needs the EditMode and Independent review checks** (owner, 2026-12-01). The owner wanted no PR
+    merged past a review with real concerns, or one never run, without paying for automatic runs. So the
+    review isn't triggered automatically; instead `post_review.sh` sets an **Independent review** commit
+    status on the reviewed head (failure while a confirmed blocker stands, success otherwise), and develop's
+    branch protection requires it and **EditMode**, on admins too. A status always blocks, where an app's
+    changes-requested review might not, and it is per commit, so a push needs a (scoped) re-run. When no review
+    can run (the owner's launcher is the only runner until Phase 3), a maintainer adds the `review-waived`
+    label: `review-waiver.yml` passes the status for that commit and comments who waived it. EditMode reports
+    under one name for every PR: same-repo runs, dispatched fork runs (now also for contributors listed in
+    `.github/trusted-contributors`, [project infrastructure](2026-11_project-infrastructure.md) § Keeping the
+    runner safe), and docs-only PRs, which pass without a run (`editmode-docs-only.yml`). The app gains
+    commit statuses write. *Refined after the review of RE-SS3D/SS3D#1578 (owner):* branch protection pins
+    **Independent review** to the `ss3d-review` app and **EditMode** to GitHub Actions, so no other token
+    satisfies them; the waiver posts through the app (the `SS3D_REVIEW_APP_KEY` secret) and doesn't count when
+    the PR's author adds it; and the EditMode checkout keeps no token in `.git/config` while the PR's code runs.
+30. **Each review round is a new comment** (owner, 2026-12-01, after RE-SS3D/SS3D#1576's second round).
+    Editing the one comment in place erased round 1, so the PR no longer showed what had been raised and
+    fixed. `post_review.sh` now posts every round as a new comment and collapses the earlier ones as
+    outdated; the launcher keeps each round's briefing as `pr-<n>.<head>.md`. The same cycle showed the cost
+    of a full re-review: round 2 took 9 minutes and about 20M tokens (12M in sub-agents) against round 1's
+    11 minutes and 29M, because `develop`'s skill had no scoped re-run yet (decision 28). A scoped re-run of a
+    few fix commits takes the inline route, with no sub-agents.
 
 ## Phases
 
@@ -179,9 +232,11 @@ joins the set as a fifth case before Phase 3 goes live. The pilot doesn't wait f
 
 - [x] Fifth regression case: the first upstream PR by another contributor (#1543, 2026-11-18)
 - [ ] Workflow: GitHub-hosted; `pull_request` (opened, ready_for_review) for same-repo PRs,
-  `workflow_dispatch` with `pr` for fork PRs and re-runs; skip docs-only PRs and the size gate (decisions 11, 13, 15, 17)
+  `workflow_dispatch` with `pr` for fork PRs and re-runs; skip docs-only PRs (decisions 11, 15, 17)
 - [ ] Agent step with read-only file tools only; CI results pre-fetched to files; a separate
   step posts or edits the one comment (decisions 9, 11)
+- [ ] The `ss3d-review` app's key as the `SS3D_REVIEW_APP_KEY` secret: the waiver needs it now; Phase 3's `post_review.sh` step later (decisions 27, 29)
+- [ ] Require **EditMode** (source: GitHub Actions) and **Independent review** (source: the `ss3d-review` app) on develop; create the `review-waived` label (decision 29)
 - [ ] API key secret and per-run spending cap; role row in [project infrastructure](2026-11_project-infrastructure.md) (decision 12)
 - [ ] Tally script for the feedback checkboxes (decision 14). Since decision 23 the checkboxes live in local, git-ignored briefings, so the tally has no data until the owner decides where marked-up findings are kept
 - [ ] Sync [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [CI pipeline](2026-07_ci-develop-release-pipeline.md) doc
@@ -204,6 +259,9 @@ valid blocker is still found, and any new false-positive blockers.
 - **2026-11-30, RE-SS3D/SS3D#1564** (hold positions, an outside contributor). Agent route. 2 blockers:
   the weapon recipes and `combat.md` still encode the old grip contract, and the guns moved off the
   M1c hand-tested stance. This was the first briefing posted as a comment, which led to decision 23.
+- **2026-12-01, risk route** (decision 26): the set not re-run, waived by the owner.
+- **2026-12-01, wider blocker bar and scoped re-runs** (decision 28): not re-run; the next reviews of
+  #1575/#1576-style PRs show whether confirmed defects now land as blockers.
 
 ## Risks
 

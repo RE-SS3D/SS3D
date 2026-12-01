@@ -101,6 +101,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [map-editor-creative-hooks](systems/map-editor-creative-hooks.md) | partial | Map editor extension points for creative mode |
 | [map-editor-systems-views](systems/map-editor-systems-views.md) | shipped | Map Editor Atmos and Power views: network colours, tracing, problem markers shared with Map Check, admin pause and step, Room air |
 | [networking-session](systems/networking-session.md) | partial | Session FSM, protocol gate, headless server, Windows/Linux client stable-release updaters; [Multiplayer testing](systems/networking-session-testing.md) |
+| [paper](systems/paper.md) | partial | Two-sided writable paper on a networked canvas (edits, not pixels), handwriting by role, pens with Palette05 ink, page window; server rate and size limits, client draw budget |
 | [permissions](systems/permissions.md) | partial | Admin permission checks |
 | [persistence](systems/persistence.md) | partial | Station templates, server meta |
 | [player-control](systems/player-control.md) | partial | Connect/authorize/disconnect, reconnect-to-body |
@@ -150,7 +151,6 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-11_tech-debt-paydown](2026-11_tech-debt-paydown.md) | in-progress (Phases 0–3 shipped; Phase 6 under way: P6.1–P6.4 done) |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
-| [disk-pinpointer.plan](../plans/disk-pinpointer.plan.md) | in progress: built, hand test left |
 | [2026-11_independent-review](2026-11_independent-review.md) | in-progress (go 2026-11-18; Phase 3 CI next) |
 | [agent_validation_loop.plan](../plans/agent_validation_loop.plan.md) | shipped (reference) |
 | [eva-gear.plan](../plans/eva-gear.plan.md) | in-progress |

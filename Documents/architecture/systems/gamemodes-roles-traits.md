@@ -23,7 +23,7 @@ Round objectives, job roles/loadouts, and character traits (e.g. ID permissions)
 - `Assets/Scripts/SS3D/Systems/Gamemodes/Modes/NukeGamemode.cs` — one shared team objective for the squad, resolved at the round-end trigger; `OperativeBriefing` is the spawn briefing, sent by `GamemodeSubSystem` to each operative alone through `CommsSubSystem.SendPrivateFeed` ([chat](chat-audio-screens.md))
 - `Assets/Scripts/SS3D/Systems/Gamemodes/NukeOpsRules.cs` — pure §6 win/lose table ([round-end loop](../../archive/architecture/2026-11_round-end-loop.md) P3): crew win when the squad is out, timer/admin end resolved by who holds the disk, container-tree walk; `NukeOpsRulesTests`
 - `Assets/Scripts/SS3D/Systems/Gamemodes/NukeOpsWorld.cs` — server adapter: reads each operative's entity (dead, ghost, gone, SSD), the disk's carrier and whether a device holds the disk into a `NukeOpsSnapshot`; `HolderOf` (internal) is the container-tree step the pinpointer reuses
-- `Assets/Scripts/SS3D/Systems/Gamemodes/PinpointerRules.cs` — pure disk-pinpointer rules (MVP1 M14, [plan](../../plans/disk-pinpointer.plan.md)): planar bearing and distance, SS14's bands (Reached ≤ 1.5 m or carried by the holder, Close ≤ 8 m, Medium ≤ 25 m, Far), nearest disk, the either-hand chip reading, stale-session drop; `PinpointerRulesTests`
+- `Assets/Scripts/SS3D/Systems/Gamemodes/PinpointerRules.cs` — pure disk-pinpointer rules (MVP1 M14, [plan](../../archive/plans/disk-pinpointer.plan.md)): planar bearing and distance, SS14's bands (Reached ≤ 1.5 m or carried by the holder, Close ≤ 8 m, Medium ≤ 25 m, Far), nearest disk, the either-hand chip reading, stale-session drop; `PinpointerRulesTests`
 - `Assets/Scripts/SS3D/Systems/Gamemodes/Pinpointer.cs` — the pinpointer item's server adapter. It spawns off; `ToggleInteraction` (Use / E in hand, or Turn on / Turn off) flips a synced `_on`, and only while on does it, at 4 Hz, poll whether the item sits in a `ContainerType.Hand`, and sends that body's owner (only) a band and world yaw toward the nearest `NukeCard` by `TargetRpc`; a new holder connection starts a new session, the old one gets a stop. No disk position leaves the server. Clients read `ClientReading`; the HUD chip is [inventory](inventory.md)'s `PinpointerHud`. The prefab and loadouts come from `PinpointerPrefabSetup` and `JobKitSetup` (operative and Captain backpacks)
 - `Assets/Scripts/SS3D/Systems/Roles/RoleLoadout.cs` — per-role kit: hands, worn slots (`EquipmentAssets`), pockets, and the contents of a held or worn item's storage (`EquipmentContents` keyed by the holder's slot, `HandLeftContents`/`HandRightContents`). `RoleLoadout.StorageOf` picks the item's storage (first container with a storage panel)
 - `Assets/Scripts/SS3D/Systems/Roles/Editor/JobKitSetup.cs` — puts the job weapons and medical gear into the loadouts
@@ -102,6 +102,6 @@ Uplink design deviations: the design puts the uplink on a PDA tab (§4), but the
 
 ## Related docs
 
-- [disk-pinpointer plan](../../plans/disk-pinpointer.plan.md) (MVP1 M14)
+- [disk-pinpointer plan](../../archive/plans/disk-pinpointer.plan.md) (MVP1 M14)
 - Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: antagonist-content, objectives (crew win, legacy objectives, briefing), round-config (opt-in minimum)
 - [INDEX.md](../INDEX.md)

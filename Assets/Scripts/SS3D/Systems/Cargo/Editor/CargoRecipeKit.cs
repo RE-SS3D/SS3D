@@ -72,7 +72,6 @@ namespace SS3D.Systems.Cargo.Editor
             tile.width = 1;
             tile.height = 1;
             tile.placementYOffset = placementYOffset;
-            tile.structuralDamageEnabled = false;
             EditorUtility.SetDirty(tile);
             return tile;
         }
@@ -145,9 +144,11 @@ namespace SS3D.Systems.Cargo.Editor
             material.SetFloat("_Smoothness", 0.25f);
             if (emission.HasValue)
             {
+                // URP's material validation drops _EMISSION unless a GI flag is set: with None, the lock lights went
+                // dark the next time Unity validated them (an inspector, a reimport). Realtime, as Monitor.mat.
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
                 material.EnableKeyword("_EMISSION");
                 material.SetColor("_EmissionColor", emission.Value);
-                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             }
 
             EditorUtility.SetDirty(material);

@@ -3,7 +3,6 @@ using System.Text;
 using NUnit.Framework;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Inventory.Containers;
-using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
 namespace AssetAudit
@@ -25,16 +24,17 @@ namespace AssetAudit
                 if (components.Length < 2)
                     continue;
 
-                // Grouped by the object whose record holds them: a stored item's components are its own.
-                Dictionary<(Item Owner, string Key), int> seen = new();
+                // Grouped by the object whose record holds them: a stored item's components, or a nested tile object's,
+                // are its own (ISetupRecordRoot).
+                Dictionary<(Object Owner, string Key), int> seen = new();
                 foreach (IPersistentSetup setup in components)
                 {
-                    Item owner = ((Component)setup).GetComponentInParent<Item>(true);
-                    (Item, string) slot = (owner, setup.SetupKey);
+                    Object owner = ((Component)setup).GetComponentInParent<ISetupRecordRoot>(true) as Object;
+                    (Object, string) slot = (owner, setup.SetupKey);
                     seen[slot] = seen.TryGetValue(slot, out int count) ? count + 1 : 1;
                 }
 
-                foreach (KeyValuePair<(Item Owner, string Key), int> pair in seen)
+                foreach (KeyValuePair<(Object Owner, string Key), int> pair in seen)
                 {
                     if (pair.Value > 1)
                         failures.AppendLine($"{prefab.name}: {pair.Value} setup components keyed '{pair.Key.Key}'");

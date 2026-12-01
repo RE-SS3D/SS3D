@@ -15,6 +15,12 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>The crate is on the pad.</summary>
         Delivered = 3,
+
+        /// <summary>Its packing slip came back to the console approved (APPROVED or RECEIVED).</summary>
+        Received = 4,
+
+        /// <summary>Its packing slip came back to the console DENIED: something was wrong with the shipment.</summary>
+        Disputed = 5,
     }
 
     public enum CargoLedgerKind : byte
@@ -24,6 +30,8 @@ namespace SS3D.Systems.Cargo
         Denied = 2,
         Stipend = 3,
         Delivered = 4,
+        Received = 5,
+        Disputed = 6,
     }
 
     public enum CargoRefusal : byte
@@ -256,6 +264,29 @@ namespace SS3D.Systems.Cargo
             Post(roundSeconds, CargoLedgerKind.Delivered, $"Order #{order.Id}: {order.PackName}, delivered to the cargo pad", 0);
         }
 
+        /// <summary>
+        /// The order's packing slip came back to the console, graded (<see cref="PackingSlipAudit"/>): a good stamp
+        /// job earns its reward or refund, a bad one costs its penalty. The order is Received when it was approved,
+        /// Disputed when it was denied. The line names no one: a stamp can be stolen, and the paperwork can't tell.
+        /// Only a delivered order, and only once.
+        /// </summary>
+        public bool PostPaperwork(int orderId, PaperworkVerdict verdict, bool approvedStamp, int roundSeconds)
+        {
+            CargoOrder order = Find(orderId);
+            if (order == null || order.State != CargoOrderState.Delivered || verdict.Outcome == PaperworkOutcome.NotStamped)
+            {
+                return false;
+            }
+
+            order.State = approvedStamp ? CargoOrderState.Received : CargoOrderState.Disputed;
+            // A penalty takes what's left, never more: the budget doesn't go below zero (orders and approvals
+            // already refuse what it can't cover).
+            int delta = System.Math.Max(verdict.Delta, -Balance);
+            Post(roundSeconds, approvedStamp ? CargoLedgerKind.Received : CargoLedgerKind.Disputed,
+                $"Order #{order.Id}: {order.PackName}, paperwork returned. {verdict.Summary}", delta);
+            return true;
+        }
+
         public CargoOrder Find(int orderId)
         {
             foreach (CargoOrder order in _orders)
@@ -305,6 +336,12 @@ namespace SS3D.Systems.Cargo
             });
         }
 
-        private static string Who(string name) => string.IsNullOrWhiteSpace(name) ? "Unknown" : name.Trim();
+        /// <summary>What the ledger writes for someone it has no name for.</summary>
+        public const string UnknownName = "Unknown";
+
+        /// <summary>Whether <paramref name="name"/> names someone, rather than being empty or <see cref="UnknownName"/>.</summary>
+        public static bool IsNamed(string name) => !string.IsNullOrWhiteSpace(name) && name.Trim() != UnknownName;
+
+        private static string Who(string name) => string.IsNullOrWhiteSpace(name) ? UnknownName : name.Trim();
     }
 }

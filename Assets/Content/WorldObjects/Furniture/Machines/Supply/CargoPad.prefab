@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: -6400919321394903666}
   - component: {fileID: 7822853192344291767}
   - component: {fileID: 1536286812622844236}
+  - component: {fileID: 2429472114549983984}
   m_Layer: 0
   m_Name: CargoPad
   m_TagString: Untagged
@@ -126,6 +127,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cargo.CargoPad
   _dropHeight: 0.05
+--- !u!114 &2429472114549983984
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2658310835758749969}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _crackedHiss: {fileID: 0}
+  _hissVolume: 0.35
 --- !u!1 &6146240278044364555
 GameObject:
   m_ObjectHideFlags: 0

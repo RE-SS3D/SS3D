@@ -10,7 +10,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
     /// Renders one Item prefab in the contexts its orientation matters in: the inventory icon (the real
-    /// <see cref="Item.GenerateIcon"/>), held in a hand of <c>Human.prefab</c> in the calibrated reference pose (the
+    /// <see cref="Item.GenerateIcon"/>), held in a hand of <c>Human.prefab</c> in its reference pose (the
     /// real <see cref="ContainerItemDisplay.PlaceAtDisplay"/>), and lying on a floor at its rest pose. Shared by
     /// <see cref="ItemPoseContactSheet"/> and <see cref="ItemPoseEditorWindow"/>.
     /// Documents/architecture/systems/inventory.md.
@@ -44,7 +44,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         {
             public Transform Display;
             public bool Mirrored;
-            public Quaternion Reference;
         }
 
         /// <summary>A Human instance held in the reference pose, valid only inside <see cref="WithPosedHuman"/>.</summary>
@@ -56,16 +55,16 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         }
 
         /// <summary>
-        /// Instantiate <c>Human.prefab</c>, pose it in the calibrated reference pose and run <paramref name="whilePosed"/>.
+        /// Instantiate <c>Human.prefab</c>, pose it in its reference pose and run <paramref name="whilePosed"/>.
         /// Render every held view inside the callback: the pose can revert once it returns. Restores the preview
         /// generator settings it changes. Returns false (and runs nothing) if the rig could not be posed.
         /// </summary>
         public static bool WithPosedHuman(Action<PosedHuman> whilePosed, out string error)
         {
-            GameObject humanPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HandGripSocketCalibration.HumanPrefabPath);
+            GameObject humanPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HumanReferencePose.HumanPrefabPath);
             if (humanPrefab == null)
             {
-                error = $"Missing prefab: {HandGripSocketCalibration.HumanPrefabPath}";
+                error = $"Missing prefab: {HumanReferencePose.HumanPrefabPath}";
                 return false;
             }
 
@@ -90,7 +89,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 }
 
                 PosedHuman posed = new() { Root = human.transform, Right = right, Left = left };
-                return HandGripSocketCalibration.WithReferencePose(
+                return HumanReferencePose.WithReferencePose(
                     human,
                     new List<Transform> { right.Display, left.Display },
                     () => whilePosed(posed),
@@ -136,7 +135,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             try
             {
                 instance.SetVisibility(true);
-                ContainerItemDisplay.PlaceAtDisplay(instance, hand.Display, hand.Mirrored, hand.Reference);
+                ContainerItemDisplay.PlaceAtDisplay(instance, hand.Display, hand.Mirrored);
                 Transform parent = instance.transform.parent;
                 pivot = parent != hand.Display ? parent : null;
 
@@ -204,7 +203,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             }
         }
 
-        /// <summary>The display under each avatar hand bone, with its calibrated reference.</summary>
+        /// <summary>The display under each avatar hand bone.</summary>
         private static bool TryFindHands(GameObject human, out Hand right, out Hand left, out string error)
         {
             right = null;
@@ -233,10 +232,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                         continue;
                     }
 
-                    Quaternion reference = display.TryGetComponent(out GripSocket socket) && socket.IsCalibrated
-                        ? socket.ReferenceRotation
-                        : Quaternion.identity;
-                    Hand hand = new() { Display = display, Mirrored = itemDisplay.Mirrored, Reference = reference };
+                    Hand hand = new() { Display = display, Mirrored = itemDisplay.Mirrored };
                     if (right == null && display.IsChildOf(rightBone))
                     {
                         right = hand;
@@ -251,13 +247,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             if (right == null || left == null)
             {
                 error = "Human.prefab has no ContainerItemDisplay display under one of the hand bones.";
-                return false;
-            }
-
-            if (right.Display.GetComponent<GripSocket>() is not { IsCalibrated: true }
-                || left.Display.GetComponent<GripSocket>() is not { IsCalibrated: true })
-            {
-                error = "A hand display has no calibrated GripSocket. Run SS3D → Inventory → Calibrate Hand Grip Sockets first.";
                 return false;
             }
 

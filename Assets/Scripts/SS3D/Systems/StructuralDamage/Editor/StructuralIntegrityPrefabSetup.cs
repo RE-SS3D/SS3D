@@ -29,27 +29,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
             "Assets/Content/WorldObjects/Structures/Doors/SecurityAirlock.prefab",
         };
 
-        // Tile asset paths under Resources/Furniture. Machine tile folders are named for palette headings
-        // (Power, General), so they no longer mirror the WorldObjects prefab folders; PrefabDefinition maps back.
-        private static readonly string[] MetalFurnitureDefinitions =
-        {
-            "Storage/Lockers/Locker", "Storage/Lockers/SecureLocker", "Storage/Lockers/SecurityLocker",
-            "Machines/Vendors/VendorYouTool", "Machines/Vendors/VendorSecTech",
-            "Machines/Vendors/VendorRobustSoftdrinks", "Machines/Vendors/VendorHotDrinks",
-            "Machines/Power/SMES", "Machines/Power/PacManGenerator",
-            "Machines/Power/PowerCellCharger", "Machines/Medical/ChemicalDispenser",
-            "Machines/Kitchen/Microwave", "Machines/Kitchen/Blender", "Machines/Kitchen/Gibber",
-            "Machines/Kitchen/TableBoozeDispenser", "Machines/General/SlotMachine",
-        };
-
-        private static string PrefabDefinition(string tileDefinition) =>
-            tileDefinition switch
-            {
-                "Storage/Lockers/SecureLocker" => "Storage/Lockers/LockerSecure",
-                _ => tileDefinition
-                    .Replace("Machines/Power/", "Machines/Engineering/")
-                    .Replace("Machines/General/", "Machines/Generic/"),
-            };
+        private const string FurnitureTileFolder = "Assets/Content/Data/TileMap/Resources/Furniture";
 
         /// <summary>BatchMode: <c>-executeMethod SS3D.Systems.StructuralDamage.Editor.StructuralIntegrityPrefabSetup.SetupBatch</c>
         /// Prefer <see cref="StructuralDamageContentPrefabRecipes.RunAllBatch"/> for domain re-runs.</summary>
@@ -95,22 +75,26 @@ namespace SS3D.Systems.StructuralDamage.Editor
                     updated++;
             }
 
-            foreach (string definition in MetalFurnitureDefinitions)
+            // Every furniture object takes damage unless its asset says indestructible (TileObjectDamageAuditTests).
+            foreach (string guid in AssetDatabase.FindAssets("t:TileObjectSo", new string[] { FurnitureTileFolder }))
             {
-                string assetPath = $"Assets/Content/Data/TileMap/Resources/Furniture/{definition}.asset";
-                TileObjectSo so = AssetDatabase.LoadAssetAtPath<TileObjectSo>(assetPath);
-                if (so == null)
-                {
-                    Debug.LogError($"[StructuralIntegrityPrefabSetup] Missing {assetPath}");
+                TileObjectSo so = AssetDatabase.LoadAssetAtPath<TileObjectSo>(AssetDatabase.GUIDToAssetPath(guid));
+                if (so == null || so.layer != TileLayer.FurnitureBase)
                     continue;
-                }
-                if (!so.structuralDamageEnabled)
+                if (so.structuralDamageEnabled == so.indestructible)
                 {
-                    so.structuralDamageEnabled = true;
+                    so.structuralDamageEnabled = !so.indestructible;
                     EditorUtility.SetDirty(so);
                 }
-                string prefabDefinition = PrefabDefinition(definition);
-                if (SetupPrefab($"Assets/Content/WorldObjects/Furniture/{prefabDefinition}.prefab", null))
+                if (so.indestructible || StructuralIntegrityRules.IsSupportedTable(so))
+                    continue;
+                string prefabPath = so.PrefabAsset != null ? AssetDatabase.GUIDToAssetPath(so.PrefabAsset.Id) : null;
+                if (string.IsNullOrEmpty(prefabPath))
+                {
+                    Debug.LogError($"[StructuralIntegrityPrefabSetup] No prefab for {AssetDatabase.GetAssetPath(so)}");
+                    continue;
+                }
+                if (SetupPrefab(prefabPath, null))
                     updated++;
             }
 
@@ -170,6 +154,13 @@ namespace SS3D.Systems.StructuralDamage.Editor
         private static bool EnsureStructuralExaminable(GameObject root)
         {
             if (root.TryGetComponent(out StructuralIntegrityExaminable _))
+                return false;
+
+            // Keep a specialised examinable (a tank's contents) and leave unselectable props (the cargo pad) unselectable:
+            // swapping in ours would add a second Selectable or an empty examine.
+            bool simpleOnRoot = root.TryGetComponent(out SimpleExaminable existing) && existing.GetType() == typeof(SimpleExaminable);
+            if (!simpleOnRoot && (root.GetComponentInChildren<ExaminableBase>(true) != null
+                || !root.TryGetComponent(out SS3D.Systems.Selection.Selectable _)))
                 return false;
 
             ExamineData data = null;

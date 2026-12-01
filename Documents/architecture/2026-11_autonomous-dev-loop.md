@@ -16,7 +16,7 @@ The owner was the bottleneck at every step: deciding what to work on, specifying
 | 2. Plan | `autoplan`: ground the target in the docs and SS14, run a self-grill with a blind questioner sub-agent, write a plan with a tagged decision log | any session | answers taste and low-confidence questions asynchronously; only deviations from a design doc and gate changes block |
 | 3. Build, blind lane | Code, data, docs and EditMode tests, test-first | cloud session or any machine; no Unity needed | — |
 | 4. Build, rig lane | Prefab wiring through recipes, PlayMode, MPPM, scenarios, the targeted smoke line | a machine with the Unity editor | — |
-| 5. Review | `independent-review` from a fresh session, against design, architecture, correctness and proportionality | any session | reads the review comment |
+| 5. Review | `independent-review` from a fresh session, against design, architecture, correctness and proportionality; then the authoring agent fixes each point or answers it in the PR, and a scoped re-run checks the result | any session | reads the review comment; posting it sets the required check |
 | 6. Accept | Hand test where the plan says feel or visuals need one, then a PR to RE-SS3D | owner | hand test, merge |
 
 ## Decisions

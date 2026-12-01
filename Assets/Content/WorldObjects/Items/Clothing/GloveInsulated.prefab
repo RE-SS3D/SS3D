@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1759752206845698186}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.7071068, y: -0.7071068, z: -0.000000030908623, w: 0.000000030908623}
-  m_LocalPosition: {x: -0.15, y: 0, z: 0}
+  m_LocalRotation: {x: 0.7071068, y: -0, z: 0.7071068, w: 0}
+  m_LocalPosition: {x: 0.000000029802322, y: 0.000000063329935, z: 0.09703831}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -255,6 +255,7 @@ MonoBehaviour:
   _name: Insulated Gloves
   _weight: 0.3
   _sizeClass: 1
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -265,6 +266,7 @@ MonoBehaviour:
   AttachmentPoint: {fileID: 4300571028311695952}
   AttachmentPointAlt: {fileID: 4300571028311695952}
   _restRotation: {x: 0, y: 0, z: 0}
+  _restsUpright: 0
   _overrideIconRotation: 0
   _iconRotation: {x: 0, y: 0, z: 0}
   _container: {fileID: 0}
@@ -311,6 +313,7 @@ MonoBehaviour:
     _new: 0
   _wornMaterials: []
   _occludedBodyRenderers: []
+  _bodyMeshOverrides: []
 --- !u!114 &2684969213490069762
 MonoBehaviour:
   m_ObjectHideFlags: 0

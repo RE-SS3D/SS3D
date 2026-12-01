@@ -14,9 +14,27 @@ namespace SS3D.Systems.Cargo
 
         public static string Describe(IReadOnlyList<ObjectAssetReference> contents)
         {
-            if (contents == null || contents.Count == 0)
+            StringBuilder line = new();
+            foreach (KeyValuePair<string, int> entry in Count(contents))
             {
-                return string.Empty;
+                if (line.Length > 0)
+                {
+                    line.Append(", ");
+                }
+
+                line.Append(entry.Value).Append("× ").Append(entry.Key);
+            }
+
+            return line.ToString();
+        }
+
+        /// <summary>The contents counted by readable name, in catalog order: what a packing slip lists.</summary>
+        public static List<KeyValuePair<string, int>> Count(IReadOnlyList<ObjectAssetReference> contents)
+        {
+            List<KeyValuePair<string, int>> lines = new();
+            if (contents == null)
+            {
+                return lines;
             }
 
             List<string> order = new();
@@ -37,18 +55,12 @@ namespace SS3D.Systems.Cargo
                 counts[name] = count + 1;
             }
 
-            StringBuilder line = new();
             foreach (string name in order)
             {
-                if (line.Length > 0)
-                {
-                    line.Append(", ");
-                }
-
-                line.Append(counts[name]).Append("× ").Append(name);
+                lines.Add(new KeyValuePair<string, int>(name, counts[name]));
             }
 
-            return line.ToString();
+            return lines;
         }
 
         /// <summary>An asset name as words: "HealthScanner" → "Health Scanner", "M4Magazine" → "M4 Magazine".</summary>

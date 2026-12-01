@@ -119,6 +119,11 @@ namespace SS3D.Tests.AssetAudit
             { "MachineInterfaceBehaviour.CmdSetNumericControl", AuthorityCheck.Viewer },
             { "MachineInterfaceBehaviour.CmdSetActionControl", AuthorityCheck.Viewer },
             { "MachineInterfaceBehaviour.CmdCloseInterface", AuthorityCheck.Viewer },
+
+            // Paper: the caller needs an edit session opened by a range-checked interaction; the server re-checks the
+            // utensil in hand and the page in reach, rate-limits, and takes ink and font from the session, not the RPC.
+            { "NetworkedCanvas.CmdCommit", AuthorityCheck.Revalidated },
+            { "NetworkedCanvas.CmdCloseEditor", AuthorityCheck.ServerDerived }, // ends only the caller's own session
         };
 
         /// <summary>

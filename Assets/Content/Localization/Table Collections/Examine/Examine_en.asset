@@ -2449,6 +2449,191 @@ MonoBehaviour:
       on its own once the doorway is clear.
     m_Metadata:
       m_Items: []
+  - m_Id: 304972725081051136
+    m_Localized: Black pen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972725169131520
+    m_Localized: A black ballpoint pen. Use it on paper to write or draw.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972729002725376
+    m_Localized: Blue pen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972729002725377
+    m_Localized: A blue ballpoint pen. Use it on paper to write or draw.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972731959709696
+    m_Localized: Red pen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972731959709697
+    m_Localized: A red ballpoint pen. Use it on paper to write or draw.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972735893966848
+    m_Localized: Paper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972735893966849
+    m_Localized: A sheet of paper. Write or draw on it with a pen; turn it over to
+      use the back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008608966578176
+    m_Localized: Rubber stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008609029492736
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008611718041600
+    m_Localized: Approved stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008611718041601
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008614150737920
+    m_Localized: Denied stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008614150737921
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008616600211456
+    m_Localized: Captain's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008616600211457
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008619024519168
+    m_Localized: Chief engineer's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008619024519169
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008621448826880
+    m_Localized: CentCom stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008621448826881
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008623873134592
+    m_Localized: Clown's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008623873134593
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008626318413824
+    m_Localized: Chief medical officer's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008626318413825
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008628734332928
+    m_Localized: Head of personnel's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008628734332929
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008631171223552
+    m_Localized: Head of security's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008631171223553
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008633591336960
+    m_Localized: Mime's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008633591336961
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008636024033280
+    m_Localized: Quartermaster's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008636024033281
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008638444146688
+    m_Localized: Research director's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008638444146689
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008640897814528
+    m_Localized: Syndicate stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008640897814529
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008643309539328
+    m_Localized: Warden's stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008643309539329
+    m_Localized: A rubber stamp. Use it on paper to stamp it; some stamps mark the
+      page as approved or denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008646484627456
+    m_Localized: Paper bundle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008646484627457
+    m_Localized: Sheets of paper held together. Take the top sheet off, or add another
+      on top.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008648925712384
+    m_Localized: Paper bin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008648925712385
+    m_Localized: A tray of blank paper. Take a sheet, or put one back.
+    m_Metadata:
+      m_Items: []
   - m_Id: 304566190530072576
     m_Localized: Supply crate
     m_Metadata:
@@ -2576,6 +2761,254 @@ MonoBehaviour:
     m_Localized: 'A handheld tracking device. Turn it on and hold it to see which
       way the target is and how close. It is tracking: the nuclear authentication
       disk.'
+  - m_Id: 305035596913676288
+    m_Localized: '{0}, ordered by {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305035596989173760
+    m_Localized: '{0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305059265815744512
+    m_Localized: It's panelled. A crowbar would pry the panelling off.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465174507364352
+    m_Localized: Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465174528335872
+    m_Localized: A plain double-width station airlock with no department markings.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465176621293568
+    m_Localized: Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465176621293569
+    m_Localized: A plain double-width station airlock with no department markings.
+      Its windows let you see through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465178043162624
+    m_Localized: Civilian Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465178047356928
+    m_Localized: A public double-width station airlock, open to all crew.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465178848468992
+    m_Localized: Civilian Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465178848468993
+    m_Localized: A public double-width station airlock, open to all crew. Its windows
+      let you see through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465180102565888
+    m_Localized: Maintenance Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465180102565889
+    m_Localized: A double-width station airlock for maintenance access.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465181386022912
+    m_Localized: Maintenance Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465181386022913
+    m_Localized: A double-width station airlock for maintenance access. Its windows
+      let you see through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465182644314112
+    m_Localized: Command Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465182644314113
+    m_Localized: A double-width station airlock for command staff.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465183915188224
+    m_Localized: Command Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465183915188225
+    m_Localized: A double-width station airlock for command staff. Its windows let
+      you see through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465185135730688
+    m_Localized: Security Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465185135730689
+    m_Localized: A double-width station airlock for security staff.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465186402410496
+    m_Localized: Security Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465186402410497
+    m_Localized: A double-width station airlock for security staff. Its windows let
+      you see through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465187719421952
+    m_Localized: Engineering Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465187719421953
+    m_Localized: A double-width station airlock for engineering staff.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465188965130240
+    m_Localized: Engineering Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465188965130241
+    m_Localized: A double-width station airlock for engineering staff. Its windows
+      let you see through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465190210838528
+    m_Localized: Atmospherics Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465190210838529
+    m_Localized: A double-width station airlock for atmospheric technicians.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465191498489856
+    m_Localized: Atmospherics Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465191498489857
+    m_Localized: A double-width station airlock for atmospheric technicians. Its
+      windows let you see through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465192815501312
+    m_Localized: Medical Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465192815501313
+    m_Localized: A double-width station airlock for medical staff.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465194161872896
+    m_Localized: Medical Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465194161872897
+    m_Localized: A double-width station airlock for medical staff. Its windows let
+      you see through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465195499855872
+    m_Localized: Chemistry Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465195499855873
+    m_Localized: A double-width station airlock for chemists.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465196779118592
+    m_Localized: Chemistry Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465196779118593
+    m_Localized: A double-width station airlock for chemists. Its windows let you
+      see through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465198012243968
+    m_Localized: Genetics Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465198012243969
+    m_Localized: A double-width station airlock for geneticists.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465199283118080
+    m_Localized: Genetics Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465199287312384
+    m_Localized: A double-width station airlock for geneticists. Its windows let
+      you see through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465200562380800
+    m_Localized: Virology Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465200562380801
+    m_Localized: A double-width station airlock for virologists.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465201791311872
+    m_Localized: Virology Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465201791311873
+    m_Localized: A double-width station airlock for virologists. Its windows let
+      you see through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465203037020160
+    m_Localized: Surgery Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465203037020161
+    m_Localized: A double-width station airlock for surgeons.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465204320477184
+    m_Localized: Surgery Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465204324671488
+    m_Localized: A double-width station airlock for surgeons. Its windows let you
+      see through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465205587156992
+    m_Localized: Science Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465205587156993
+    m_Localized: A double-width station airlock for science staff.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465206803505152
+    m_Localized: Science Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465206803505153
+    m_Localized: A double-width station airlock for science staff. Its windows let
+      you see through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465208065990656
+    m_Localized: Supply Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465208070184960
+    m_Localized: A double-width station airlock for cargo staff.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465209345253376
+    m_Localized: Supply Glass Double Airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465209345253377
+    m_Localized: A double-width station airlock for cargo staff. Its windows let
+      you see through.
     m_Metadata:
       m_Items: []
   references:

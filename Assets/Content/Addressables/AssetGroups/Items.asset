@@ -25,6 +25,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0425dbb3a4ad29d53a6b2636635c7472
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/CivillianAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0457ff6928c09cf5fb2f211be2dd4360
     m_Address: Gauze
     m_ReadOnly: 0
@@ -55,6 +60,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0b6018dcc4f397b78b6f9408d0a1ff22
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/SurgeryAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0bbee4fa46e630f3f86855573917091d
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/MedicalAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0c0cae8961a5eeb349497cbd45a5c0e2
     m_Address: Assets/Content/WorldObjects/Structures/Doors/AirlockGlass.prefab
     m_ReadOnly: 0
@@ -72,6 +87,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0d6ab6288624c7348bdcbfb81d07088f
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterVertical.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0d81aa4af6cd79046816e8ed260f0ce3
+    m_Address: StampRD
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -95,8 +115,23 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0f9b6f5806713b8bf9060d8288cbc430
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/SurgeryAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 10cab8763a1ac4745a6c1ad180554cc1
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/ChemistryAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 11a2276338ebc64429dfc565b491e437
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/AirAlarm.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 11c891facb726f1c1a6e4b9c6f405901
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/AirlockDoubleGlass.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -147,6 +182,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1ae18785d74e9fa4699b6f6de889c243
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Command/NuclearAuthenticationDisk.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1c186e1683d8b594da82283beb9c75f2
+    m_Address: StampCentcom
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -220,6 +260,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 255de64ffc3237d49b37fe96108f8dac
+    m_Address: PaperBin
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 264ea51d92067c14ebc6633999afac78
     m_Address: Assets/Content/WorldObjects/Items/Functional/Storage/Objects/ToolBoxes/ToolboxBlue.prefab
     m_ReadOnly: 0
@@ -237,6 +282,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 27b21cef08daec17cb2dd1b8ee0f44f1
     m_Address: Assets/Content/WorldObjects/Structures/Doors/ChemistryAirlock.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 28b51865c4d37d44894c55b2f6782ac6
+    m_Address: PaperBundle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2a04dd438bcf92a4ba40932da6b0d5dd
+    m_Address: StampMime
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -265,6 +320,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2d476f22ee8d77e83b0e825c2ffdb56a
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/EngineeringAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2dba6d04d674f53eca17cdf7eaaba294
     m_Address: LaserRifle
     m_ReadOnly: 0
@@ -272,6 +332,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 30794a01d5f4c174a9d20b2c632f2dca
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanEarRight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 326acc6e08196b9078728bd4a9c58b72
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/ScienceAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 32e7bae9077cbed43ad4777d7d9b8f18
+    m_Address: StampQM
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -335,6 +405,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 412ddbfa35b43ea428cb93d2fd1e91a7
+    m_Address: PenRed
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 41a1c8c211dc32c4d8ffca5f0892f9dc
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Engineering/Wirecutters.prefab
     m_ReadOnly: 0
@@ -372,6 +447,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 46c6ba5f143125480a10482f39324592
     m_Address: Assets/Content/WorldObjects/Structures/Doors/CommandAirlock.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 471613a8884c404f88b776533e53110b
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/SecurityAirlockDouble.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -422,6 +502,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4cb99cf2fee96f944abbacc51b0b701c
     m_Address: Assets/Content/WorldObjects/Items/Functional/Materials/SteelSheet.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4cca13fee15034ead82a6085cbcf0832
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/SupplyAirlockDouble.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -490,6 +575,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 54b3efe03ab48ac4c82e6fabc8c46084
+    m_Address: StampWarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 54d48c04501b2b100a0aef424d6b2851
     m_Address: LabCoat
     m_ReadOnly: 0
@@ -510,6 +600,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 570be97dbe1f3d64baa8efc94aadf9ba
+    m_Address: StampClown
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 59ac4c9e46c8e794da547e8c778d4c3b
     m_Address: SupplyCrate
     m_ReadOnly: 0
@@ -517,6 +612,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5a09b3e93f0022b468da150e3c4a78c6
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Kitchen/Blender.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5bc6a623e86c4d0479c4f8652a770712
+    m_Address: StampAccepted
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -537,6 +637,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5e28eb34e0e0fb387955aff4d4c287d9
     m_Address: LightBulb
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5e37843e62a057558bf4762e4b2dfa16
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/AtmosphericsAirlockDouble.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -562,6 +667,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 61694d340b7f90adda425df08c72243a
     m_Address: GloveSyndicate
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6391f4bf0fddfe84ca1c19b941685e14
+    m_Address: StampHOS
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 64963df29d853dae7bf5ad269a6ff64f
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/SecurityAirlockDoubleGlass.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -630,6 +745,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 708471aa7921a34309a36d553f354a84
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/MaintenanceAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 70c6614741c545b139266e90818692d3
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/ChemistryAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7436f4976849b994aaee40df1bca7d89
     m_Address: Assets/Content/WorldObjects/Items/Clothing/JumpsuitEngineer.prefab
     m_ReadOnly: 0
@@ -652,6 +777,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 781dd9024aaa53444bc3deeaa9708fbb
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Generic/FlashlightBlue.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 78e8ed629ae426ee18322b9901745cb9
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/CommandAirlockDouble.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -700,13 +830,28 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 80e62b7cbb2f8577294c47d1b4f4ec24
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/AirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 81faf4debf00a0a478b924176f48d011
     m_Address: Assets/Content/WorldObjects/Items/Clothing/ShoeHiTops.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8253969df7cf4374baa16167d7eac2eb
+    m_Address: PenBlack
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 829e74fee2b909242821055cc2b096e0
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 83a34bc74bb9b0921bb46de8f7334a66
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/ScienceAirlockDoubleGlass.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -785,6 +930,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 929f49ae54d4b4ec9b7f95ee1486d091
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/GeneticsAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 92d3eb280886ba74cb1e19f4e01669a7
     m_Address: Assets/Content/WorldObjects/Structures/Wires/Cables.prefab
     m_ReadOnly: 0
@@ -825,6 +975,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9672ccd71cbbd69499b4c5c9f1c4f572
+    m_Address: Stamp
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 96f34e849ae8c5640a9343b5ef370179
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/CivillianAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 97dce40f8d2611022992adb6518078e8
     m_Address: StunBaton
     m_ReadOnly: 0
@@ -832,6 +992,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 98ce0a84deb394b4bbd18f31f368317c
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Lights/LightBulbFixture.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 98d3645f8c9999c4ea8f9be0d2b0aad0
+    m_Address: StampCaptain
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -900,8 +1065,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a374d5c1f2179e941858d3a238d40b13
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/CommandAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a38ee818c953a404787757d8d20d2851
     m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetSecurity.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a3fa205b25151870a9460e738be4a178
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/SupplyAirlockDoubleGlass.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -930,6 +1105,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a861a9b7f77525f48b3553181189e94b
+    m_Address: Paper
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a8b265034e3f79344a6067b406e1bff6
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanOrgans/HumanLungRight.prefab
     m_ReadOnly: 0
@@ -947,6 +1127,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ad124dd2ec7d83344a20a44fad208ca0
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/Seats/Chairs/Plastic/PlasticChairBlue.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ad1a28ac917d2514b96a50bb19319ff0
+    m_Address: StampSyndicate
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -975,6 +1160,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b119e2cbc42e4779facd88f2d6056de8
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/EngineeringAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b25f51097d8c9b35ba76f8697fefa2ca
     m_Address: Assets/Content/WorldObjects/Items/Weapons/M4.prefab
     m_ReadOnly: 0
@@ -992,6 +1182,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b5be0a52925e2674193d081d2deb68cb
     m_Address: Assets/Content/WorldObjects/Items/Consumable/Chemical/Medications/BrutePatch.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b6822d9273b41297cb345da0e75f1b62
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/AtmosphericsAirlockDoubleGlass.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1040,8 +1235,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bfc3ad2cbb55a257d9d08568cff0e5ba
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/MaintenanceAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c1bc9e998c907032baffafeada44c893
     m_Address: Assets/Content/WorldObjects/Structures/Doors/SupplyAirlockGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c2fecf893d82c3e4a83b174c21c3db51
+    m_Address: PenBlue
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1067,6 +1272,21 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c716ee6f27758511f9179164cea2c207
     m_Address: PortableDefibrillator
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c8a57d419544d3640a885b99e55ea342
+    m_Address: StampCE
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c8fd3011a9e3d0649a60148a7400b982
+    m_Address: StampHOP
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: caefadf157e85cff1999bc036185ae60
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/VirologyAirlockDouble.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1235,6 +1455,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e3c05b5b07421f033bd9baa5e5032c0d
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/GeneticsAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e3fb39f0a84acf541b6ee828550a1708
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/PlasmaTank.prefab
     m_ReadOnly: 0
@@ -1245,6 +1470,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e52eaa88b50e60ffe9ea8ce480f2268a
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/VirologyAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e5e035169e67c766b8bc119007b84634
     m_Address: SyndicateHardsuit
     m_ReadOnly: 0
@@ -1252,6 +1482,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e60ba1e09be8316448e419ecbdfb64a6
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanFootRight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e77c9738d6db709438b9cfdef5ee507d
+    m_Address: StampDenied
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1267,6 +1502,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e9f99df80a74fd242aa46e53c7ec0376
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Medical/HealthScanner.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eae57942f8185a24a93795b9bc38ae48
+    m_Address: StampCMO
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1327,6 +1567,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f71edbe17e151c82aad1ec265ffa9d23
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosInjector.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f7b156a04486ec605830084c7a337837
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/MedicalAirlockDouble.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

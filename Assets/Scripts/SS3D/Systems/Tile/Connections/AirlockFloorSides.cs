@@ -74,9 +74,8 @@ namespace SS3D.Systems.Tile.Connections
         /// </summary>
         public static void RefreshDoorsBeside(TileMap map, PlacedTileObject turf)
         {
-            Vector3 origin = new(turf.WorldOrigin.x, 0f, turf.WorldOrigin.y);
-            foreach (Vector2Int gridOffset in turf.GridOffsetList)
-                RefreshDoorsBeside(map, origin + new Vector3(gridOffset.x, 0f, gridOffset.y));
+            foreach (Vector2Int cell in TileFootprint.WorldCells(turf))
+                RefreshDoorsBeside(map, new Vector3(cell.x, 0f, cell.y));
         }
 
         /// <summary>Re-dress the doors on the four cardinal cells around <paramref name="cell"/>.</summary>

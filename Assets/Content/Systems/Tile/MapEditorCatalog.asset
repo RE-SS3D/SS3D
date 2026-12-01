@@ -37,6 +37,22 @@ MonoBehaviour:
     VariantLabel: Standard
     SearchTags:
     - doors
+  - AssetName: AirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: AirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Airlock
+    VariantLabel: Double Glass
+    SearchTags:
+    - doors
   - AssetName: AirlockGlass
     Mode: 0
     Subcategory: 102
@@ -245,6 +261,22 @@ MonoBehaviour:
     VariantLabel: Standard
     SearchTags:
     - doors
+  - AssetName: AtmosphericsAirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Atmospherics Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: AtmosphericsAirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Atmospherics Airlock
+    VariantLabel: Double Glass
+    SearchTags:
+    - doors
   - AssetName: AtmosphericsAirlockGlass
     Mode: 0
     Subcategory: 102
@@ -372,6 +404,22 @@ MonoBehaviour:
     VariantLabel: Standard
     SearchTags:
     - doors
+  - AssetName: ChemistryAirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Chemistry Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: ChemistryAirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Chemistry Airlock
+    VariantLabel: Double Glass
+    SearchTags:
+    - doors
   - AssetName: ChemistryAirlockGlass
     Mode: 0
     Subcategory: 102
@@ -388,6 +436,22 @@ MonoBehaviour:
     VariantLabel: Standard
     SearchTags:
     - doors
+  - AssetName: CivillianAirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Civilian Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: CivillianAirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Civilian Airlock
+    VariantLabel: Double Glass
+    SearchTags:
+    - doors
   - AssetName: CivillianAirlockGlass
     Mode: 0
     Subcategory: 102
@@ -402,6 +466,22 @@ MonoBehaviour:
     Heading: 
     Family: Command Airlock
     VariantLabel: Standard
+    SearchTags:
+    - doors
+  - AssetName: CommandAirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Command Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: CommandAirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Command Airlock
+    VariantLabel: Double Glass
     SearchTags:
     - doors
   - AssetName: CommandAirlockGlass
@@ -512,6 +592,22 @@ MonoBehaviour:
     Heading: 
     Family: Engineering Airlock
     VariantLabel: Standard
+    SearchTags:
+    - doors
+  - AssetName: EngineeringAirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Engineering Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: EngineeringAirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Engineering Airlock
+    VariantLabel: Double Glass
     SearchTags:
     - doors
   - AssetName: EngineeringAirlockGlass
@@ -658,6 +754,22 @@ MonoBehaviour:
     Heading: 
     Family: Genetics Airlock
     VariantLabel: Standard
+    SearchTags:
+    - doors
+  - AssetName: GeneticsAirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Genetics Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: GeneticsAirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Genetics Airlock
+    VariantLabel: Double Glass
     SearchTags:
     - doors
   - AssetName: GeneticsAirlockGlass
@@ -937,6 +1049,22 @@ MonoBehaviour:
     VariantLabel: Standard
     SearchTags:
     - doors
+  - AssetName: MaintenanceAirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Maintenance Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: MaintenanceAirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Maintenance Airlock
+    VariantLabel: Double Glass
+    SearchTags:
+    - doors
   - AssetName: MaintenanceAirlockGlass
     Mode: 0
     Subcategory: 102
@@ -960,6 +1088,22 @@ MonoBehaviour:
     Heading: 
     Family: Medical Airlock
     VariantLabel: Standard
+    SearchTags:
+    - doors
+  - AssetName: MedicalAirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Medical Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: MedicalAirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Medical Airlock
+    VariantLabel: Double Glass
     SearchTags:
     - doors
   - AssetName: MedicalAirlockGlass
@@ -1107,6 +1251,60 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: Paper
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: PaperBin
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: PaperBundle
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: PenBlack
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: PenBlue
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: PenRed
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: Pinpointer
     Mode: 2
     Subcategory: 300
@@ -1249,6 +1447,22 @@ MonoBehaviour:
     VariantLabel: Standard
     SearchTags:
     - doors
+  - AssetName: ScienceAirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Science Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: ScienceAirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Science Airlock
+    VariantLabel: Double Glass
+    SearchTags:
+    - doors
   - AssetName: ScienceAirlockGlass
     Mode: 0
     Subcategory: 102
@@ -1288,6 +1502,22 @@ MonoBehaviour:
     Heading: 
     Family: Security Airlock
     VariantLabel: Standard
+    SearchTags:
+    - doors
+  - AssetName: SecurityAirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Security Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: SecurityAirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Security Airlock
+    VariantLabel: Double Glass
     SearchTags:
     - doors
   - AssetName: SecurityAirlockGlass
@@ -1454,6 +1684,141 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: Stamp
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampAccepted
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampCE
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampCMO
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampCaptain
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampCentcom
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampClown
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampDenied
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampHOP
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampHOS
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampMime
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampQM
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampRD
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampSyndicate
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: StampWarden
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: Stechkin
     Mode: 2
     Subcategory: 306
@@ -1573,6 +1938,22 @@ MonoBehaviour:
     VariantLabel: Standard
     SearchTags:
     - doors
+  - AssetName: SupplyAirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Supply Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: SupplyAirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Supply Airlock
+    VariantLabel: Double Glass
+    SearchTags:
+    - doors
   - AssetName: SupplyAirlockGlass
     Mode: 0
     Subcategory: 102
@@ -1596,6 +1977,22 @@ MonoBehaviour:
     Heading: 
     Family: Surgery Airlock
     VariantLabel: Standard
+    SearchTags:
+    - doors
+  - AssetName: SurgeryAirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Surgery Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: SurgeryAirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Surgery Airlock
+    VariantLabel: Double Glass
     SearchTags:
     - doors
   - AssetName: SurgeryAirlockGlass
@@ -1878,6 +2275,22 @@ MonoBehaviour:
     Heading: 
     Family: Virology Airlock
     VariantLabel: Standard
+    SearchTags:
+    - doors
+  - AssetName: VirologyAirlockDouble
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Virology Airlock
+    VariantLabel: Double
+    SearchTags:
+    - doors
+  - AssetName: VirologyAirlockDoubleGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Virology Airlock
+    VariantLabel: Double Glass
     SearchTags:
     - doors
   - AssetName: VirologyAirlockGlass

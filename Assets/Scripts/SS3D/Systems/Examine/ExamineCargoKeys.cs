@@ -8,8 +8,10 @@ namespace SS3D.Systems.Examine
     {
         public const string Description = "examine.cargo.crate_description";
         public const string DescriptionFallback = "{0}. Too heavy to pick up.";
-        public const string Manifest = "examine.cargo.crate_manifest";
-        public const string ManifestFallback = "It contains {0}.";
+        public const string PackOrderer = "examine.cargo.crate_pack_orderer";
+        public const string PackOrdererFallback = "{0}, ordered by {1}.";
+        public const string Pack = "examine.cargo.crate_pack";
+        public const string PackFallback = "{0}.";
         public const string Sealed = "examine.cargo.crate_sealed";
         public const string SealedFallback = "<k=warn>Nailed shut</k>: it needs a crowbar.";
         public const string Closed = "examine.cargo.crate_closed";
@@ -26,8 +28,6 @@ namespace SS3D.Systems.Examine
         public const string UnlockedFallback = "<k=good>Unlocked</k>.";
         public const string Open = "examine.cargo.crate_open";
         public const string OpenFallback = "<k=good>Open</k>.";
-        public const string Order = "examine.cargo.crate_order";
-        public const string OrderFallback = "Ordered by {1} (order #{0}).";
 
         /// <summary>Key and English name ("A medical crate") of each crate style, in <c>SupplyCrateStyle</c> order.</summary>
         public static readonly (string Key, string English)[] Styles =
@@ -54,10 +54,10 @@ namespace SS3D.Systems.Examine
         {
             (string, string)[] lines =
             {
-                (Description, DescriptionFallback), (Manifest, ManifestFallback), (Sealed, SealedFallback),
+                (Description, DescriptionFallback), (PackOrderer, PackOrdererFallback), (Pack, PackFallback), (Sealed, SealedFallback),
                 (Closed, ClosedFallback), (Locked, LockedFallback), (LockedOrderer, LockedOrdererFallback),
                 (LockedBoth, LockedBothFallback), (LockedAnyId, LockedAnyIdFallback), (Unlocked, UnlockedFallback),
-                (Open, OpenFallback), (Order, OrderFallback),
+                (Open, OpenFallback),
             };
             (string, string)[] all = new (string, string)[lines.Length + Styles.Length];
             lines.CopyTo(all, 0);

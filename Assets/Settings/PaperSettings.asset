@@ -1,0 +1,212 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a7755a38e056f54ca67d03274a7d012, type: 3}
+  m_Name: PaperSettings
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Paper.PaperSettings
+  _preload: 1
+  _type: 2
+  _fonts:
+  - Id: 0
+    Name: Caveat
+    Font: {fileID: 12800000, guid: e1c934b9c9349b6408942b52a3942148, type: 3}
+    Weight: 20
+  - Id: 1
+    Name: Indie Flower
+    Font: {fileID: 12800000, guid: 077dd3d0e35b61f4788186a46afe6567, type: 3}
+    Weight: 18
+  - Id: 2
+    Name: Reenie Beanie
+    Font: {fileID: 12800000, guid: 2ff2a69d529137144b85a1d63ab81c94, type: 3}
+    Weight: 18
+  - Id: 3
+    Name: Rock Salt
+    Font: {fileID: 12800000, guid: 8c9ea2010917c8147a12060823ecf8da, type: 3}
+    Weight: 10
+  - Id: 4
+    Name: Cedarville Cursive
+    Font: {fileID: 12800000, guid: 31e69723c2a12f148ab8a8a43e7892e4, type: 3}
+    Weight: 12
+  - Id: 5
+    Name: Qwitcher Grypen
+    Font: {fileID: 12800000, guid: 24bb4c5886320ba4a8914472dce52ac2, type: 3}
+    Weight: 4
+  - Id: 6
+    Name: Water Brush
+    Font: {fileID: 12800000, guid: 7978a731c8af413419db4867cc87e48a, type: 3}
+    Weight: 4
+  - Id: 7
+    Name: Cherish
+    Font: {fileID: 12800000, guid: ff4d6bd5cce58b04082a5f3a98f40044, type: 3}
+    Weight: 3
+  - Id: 8
+    Name: Redacted Script
+    Font: {fileID: 12800000, guid: 87e62721abff192408f0010b1d4910b9, type: 3}
+    Weight: 0.5
+  - Id: 9
+    Name: Courier Prime
+    Font: {fileID: 12800000, guid: 276a3108284494c42b7fb3c8ea430b75, type: 3}
+    Weight: 0
+  - Id: 10
+    Name: F-01
+    Font: {fileID: 12800000, guid: d4d6220c6895b664cb44fbaa6ca80e52, type: 3}
+    Weight: 0
+  - Id: 11
+    Name: F-02
+    Font: {fileID: 12800000, guid: 1624850c5fba5044f84d18f1c87c8faa, type: 3}
+    Weight: 0
+  _roleRules:
+  - Role: Engineer
+    Font: 3
+    Multiplier: 4
+    Forced: 0
+  - Role: Doctor
+    Font: 8
+    Multiplier: 180
+    Forced: 0
+  _siliconFont: 9
+  _printFont: 9
+  _stamps:
+  - Id: 1
+    Name: Rubber stamp
+    Label: RECEIVED
+    Image: {fileID: 2800000, guid: 57d37fcd8b341d44193989e4da692f88, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4281740846
+    Flag: received
+    Size: {x: 240, y: 240}
+  - Id: 2
+    Name: Approved stamp
+    Label: APPROVED
+    Image: {fileID: 2800000, guid: 00ba7f9deb0c09444a194461ae8b8386, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4282420270
+    Flag: approved
+    Size: {x: 240, y: 240}
+  - Id: 3
+    Name: Denied stamp
+    Label: DENIED
+    Image: {fileID: 2800000, guid: 0b566874edf8c4d40905eeabab24477d, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4280821936
+    Flag: denied
+    Size: {x: 240, y: 240}
+  - Id: 4
+    Name: Captain's stamp
+    Label: CAPTAIN
+    Image: {fileID: 2800000, guid: 6f7d87a8df70beb4f930e99ea292b830, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4288693798
+    Flag: captain
+    Size: {x: 240, y: 240}
+  - Id: 5
+    Name: Chief engineer's stamp
+    Label: CHIEF ENGINEER
+    Image: {fileID: 2800000, guid: 82936eddbce307343a0287c5b7dcf543, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4279670468
+    Flag: chief_engineer
+    Size: {x: 240, y: 240}
+  - Id: 6
+    Name: CentCom stamp
+    Label: CENTCOM
+    Image: {fileID: 2800000, guid: 76d54ee6b391c11428bf4a2734a8cf77, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4282150430
+    Flag: centcom
+    Size: {x: 240, y: 240}
+  - Id: 7
+    Name: Clown's stamp
+    Label: HONK!
+    Image: {fileID: 2800000, guid: f7cd2477d654ee54f96dbbec205426ef, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4288044258
+    Flag: clown
+    Size: {x: 240, y: 240}
+  - Id: 8
+    Name: Chief medical officer's stamp
+    Label: CHIEF MEDICAL OFFICER
+    Image: {fileID: 2800000, guid: ac5ee817729a8ef43b289a777cb03b62, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4290679866
+    Flag: chief_medical_officer
+    Size: {x: 240, y: 240}
+  - Id: 9
+    Name: Head of personnel's stamp
+    Label: HEAD OF PERSONNEL
+    Image: {fileID: 2800000, guid: 2e06a88e7bbd78945b58bb0d77012c8b, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4289353776
+    Flag: head_of_personnel
+    Size: {x: 240, y: 240}
+  - Id: 10
+    Name: Head of security's stamp
+    Label: HEAD OF SECURITY
+    Image: {fileID: 2800000, guid: 41df775a1c0972d4a87f8412d4783f24, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4280164000
+    Flag: head_of_security
+    Size: {x: 240, y: 240}
+  - Id: 11
+    Name: Mime's stamp
+    Label: ...
+    Image: {fileID: 2800000, guid: 665e9852e5829b44dbfc99355a3e6f5c, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4288059030
+    Flag: mime
+    Size: {x: 240, y: 240}
+  - Id: 12
+    Name: Quartermaster's stamp
+    Label: QUARTERMASTER
+    Image: {fileID: 2800000, guid: 48949463611d86e4e867c0bf96314ac9, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4280833152
+    Flag: quartermaster
+    Size: {x: 240, y: 240}
+  - Id: 13
+    Name: Research director's stamp
+    Label: RESEARCH DIRECTOR
+    Image: {fileID: 2800000, guid: 1832973d9aa386b479891dfb2951cd32, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4288688760
+    Flag: research_director
+    Size: {x: 240, y: 240}
+  - Id: 14
+    Name: Syndicate stamp
+    Label: SYNDICATE
+    Image: {fileID: 2800000, guid: d476cc59ec320074f91028fe51a977ca, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4279506030
+    Flag: syndicate
+    Size: {x: 240, y: 240}
+  - Id: 15
+    Name: Warden's stamp
+    Label: WARDEN
+    Image: {fileID: 2800000, guid: 29d3226bc29c6f84eaefd00684a5046c, type: 3}
+    Ink:
+      serializedVersion: 2
+      rgba: 4280824500
+    Flag: warden
+    Size: {x: 240, y: 240}

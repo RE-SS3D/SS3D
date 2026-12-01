@@ -210,6 +210,27 @@ namespace SS3D.Tests
             yield return WaitFor(() => charge.transform.position.y < stuckHeight - 0.4f, "the charge falls once its wall is gone", 3f);
         }
 
+        // Guards: a charge sticks to an airlock's door, as ops breach doors as well as walls. The airlock's own interaction target (AirLockOpener) must name the airlock, or held tools can't find it (#1580) · Not cheaper because: needs the real attach interaction against the test room's airlock on a live host
+        [UnityTest]
+        public IEnumerator Charge_AttachesToAnAirlock()
+        {
+            ChangesRoom = true;
+            SS3D.Systems.Furniture.AirLockOpener door = Object.FindObjectsByType<SS3D.Systems.Furniture.AirLockOpener>(FindObjectsSortMode.None).SingleOrDefault();
+            Assert.IsNotNull(door, "The test room has one airlock");
+            Vector3 doorPosition = door.transform.position;
+            float towardMainRoom = Mathf.Sign(ScenarioAtmos.MainRoom.center.x - doorPosition.x);
+            Teleport(Body, new Vector3(doorPosition.x + (0.8f * towardMainRoom), Body.transform.position.y, doorPosition.z));
+            yield return Console.Expect("spawn C4 hand", "spawned in hand");
+            yield return Hold(0.2f);
+            TimedCharge charge = Object.FindObjectsByType<TimedCharge>(FindObjectsSortMode.None).Single();
+
+            string refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(
+                door.gameObject, doorPosition + new Vector3(0.4f * towardMainRoom, 1.1f, 0f), "AttachCharge", IntentType.Help); // on the door's face: its slabs are 0.8 m deep
+            Assert.IsNull(refusal, refusal);
+            yield return WaitFor(() => charge.Armed && charge.GetComponent<Item>().Container == null, "the charge is on the door and armed");
+            Assert.Greater(charge.transform.position.y, 0.5f, "The charge sits on the door, above the floor");
+        }
+
         // Guards: the map editor's item delete removes the item clicked, not another of the same kind within a metre (#213: a C4 in a pile "could not be deleted") · Not cheaper because: TileMap item tracking only exists on a loaded map
         [UnityTest]
         public IEnumerator ItemDelete_InAPile_RemovesTheClickedItem()

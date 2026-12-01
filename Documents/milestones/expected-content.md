@@ -38,7 +38,7 @@ Playtest 1 (PT1) is the current gate: eight players play Nuke Ops rounds on the 
 |---|---|---|---|---|---|---|---|
 | N1 | Spawn geared: hardsuit, internals, magboots, gun, tools | must | — | done | in game | `P/Roles/Antags/nukeops.yml` `SyndicateOperativeGearFullNoUplink` | SS3D: survival gear, full toolbelt and a Stechkin sidearm; the C-20r, C4, minibomb and bomb beacon are bought on the uplink (N12, RE-SS3D/SS3D#1550) |
 | N2 | Spare magazines in the kit | must | PT1: weapons | missing | none (magazine models only in reload animations) | `P/Catalog/UplinkCatalog/ammo.yml` | `antagonist-content.md` §6 first pass promises spare magazines; no loadout carries one. Blocked on M1c physical magazines |
-| N3 | Pinpointer toward the disk | must | PT1: pinpointer | partial | SS3D-Art `locator` | `P/Entities/Objects/Devices/pinpointer.yml` `PinpointerSyndicateNuclear` | `antagonist-content.md` §6 **first pass** says every operative carries one; MVP1 calls it "thin". 3D form decided 2026-11-18: a HUD compass shown while the pinpointer is in hand (Decision 2). Lands as MVP1 M14, before Playtest 1 (owner, 2026-11-30): [plan](../plans/disk-pinpointer.plan.md). Built 2026-11-30; awaiting the hand test |
+| N3 | Pinpointer toward the disk | must | PT1: pinpointer | done | SS3D-Art `locator` | `P/Entities/Objects/Devices/pinpointer.yml` `PinpointerSyndicateNuclear` | `antagonist-content.md` §6 **first pass** says every operative carries one; MVP1 calls it "thin". 3D form decided 2026-11-18: a HUD compass shown while the pinpointer is in hand (Decision 2). Lands as MVP1 M14, before Playtest 1 (owner, 2026-11-30): [plan](../archive/plans/disk-pinpointer.plan.md). Built 2026-11-30, owner hand-tested 2026-11-30 |
 | N4 | Team radio channel | expected | Station: radio | missing | — | `P/Roles/Antags/nukeops.yml` `ClothingHeadsetAltSyndicate` | Operatives spawn with no headset. Needs radio gating (U14) to be meaningful |
 | N5 | Briefing and objective on spawn | expected | — | done | — | `L/…/preset-nukeops.ftl` `nukeops-briefing` | M4 squad draw and briefing |
 | N6 | Role split: Commander, Corpsman, Operative | expected | Unscheduled | missing | — | `P/Roles/Antags/nukeops.yml` `NukeopsCommander`, `NukeopsMedic` | Corpsman kit (N7) and the war declarator (N13) hang off it |
@@ -60,7 +60,7 @@ Playtest 1 (PT1) is the current gate: eight players play Nuke Ops rounds on the 
 | Id | Interaction | Tier | Gate | SS3D | Art | SS14 | Note |
 |---|---|---|---|---|---|---|---|
 | C1 | Captain: hold or hide the disk | must | — | done (vault) | in game | `P/Catalog/Fills/Lockers/heads.yml` `LockerFillCaptainNoLaser` | SS14 puts it in the Captain's locker; SS3D design puts it in the vault. Both work |
-| C2 | Captain: own pinpointer to find the disk again | expected | PT1: pinpointer | partial | SS3D-Art `locator` | `heads.yml` `PinpointerNuclear` | Same item as N3; in the Captain's backpack |
+| C2 | Captain: own pinpointer to find the disk again | expected | PT1: pinpointer | done | SS3D-Art `locator` | `heads.yml` `PinpointerNuclear` | Same item as N3; in the Captain's backpack |
 | C3 | Captain: broad access ID | expected | — | done | — | `P/Roles/Jobs/Command/captain.yml` | Command access; not re-verified in code |
 | C4 | Captain: station announcement from a console | expected | Unscheduled | missing | SS3D-Art `consolecmd`, `requestconsole` | `computers.yml` `ComputerComms` | Only server-side station cues exist |
 | C5 | Security: fire and reload | must | — | done | in game | `P/Entities/Objects/Weapons/Guns/Pistols/pistols.yml` | |
@@ -136,8 +136,6 @@ Each was a conflict between SS14 and a recorded SS3D decision. These rulings are
 ## Ready next
 
 Rows that aren't done, whose owner decision (if any) is made, and have art or need none, **drawn from the current gate first** (the `PT1` gates), then the next gate. `unscheduled` rows wait until the owner assigns them a gate. Agents pick from the top:
-
-1. ~~**N3 + C2**~~ pinpointer with a HUD compass while it's in hand (PT1: pinpointer): built on M14, awaiting the owner's hand test
 
 Current gate, in flight elsewhere, don't duplicate: N2/C6 and C10 weapons (magazines, the armory), C8 stun baton (hand test).
 

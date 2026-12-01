@@ -111,12 +111,8 @@ namespace SS3D.Systems.Tile
                 return;
 
             Vector3 origin = new Vector3(placed.WorldOrigin.x, 0, placed.WorldOrigin.y);
-
-            foreach (Vector2Int gridOffset in placed.GridOffsetList)
-            {
-                Vector3 cell = origin + new Vector3(gridOffset.x, 0, gridOffset.y);
-                GetOrCreateTileLocation(placed.Layer, cell).AddPlacedObject(placed, placed.Direction);
-            }
+            foreach (Vector2Int cell in TileFootprint.WorldCells(placed))
+                GetOrCreateTileLocation(placed.Layer, new Vector3(cell.x, 0, cell.y)).AddPlacedObject(placed, placed.Direction);
 
             NotifyTilePlaced(placed, origin);
 
@@ -133,13 +129,12 @@ namespace SS3D.Systems.Tile
                 return;
 
             TileLayer layer = placed.Layer;
-            Vector2Int worldOrigin = placed.WorldOrigin;
-            List<Vector2Int> gridOffsets = placed.GridOffsetList;
-            Vector3 origin = new Vector3(worldOrigin.x, 0, worldOrigin.y);
+            Vector3 origin = new Vector3(placed.WorldOrigin.x, 0, placed.WorldOrigin.y);
+            List<Vector2Int> cells = TileFootprint.WorldCells(placed);
 
-            foreach (Vector2Int gridOffset in gridOffsets)
+            foreach (Vector2Int footprintCell in cells)
             {
-                Vector3 cell = origin + new Vector3(gridOffset.x, 0, gridOffset.y);
+                Vector3 cell = new(footprintCell.x, 0, footprintCell.y);
                 if (!TryGetTileLocation(placed.Layer, cell, out ITileLocation location))
                     continue;
 
@@ -152,11 +147,8 @@ namespace SS3D.Systems.Tile
 
             if (layer == TileLayer.Turf)
             {
-                foreach (Vector2Int gridOffset in gridOffsets)
-                {
-                    Vector3 cell = origin + new Vector3(gridOffset.x, 0, gridOffset.y);
-                    TileUnderfloorVisibility.RefreshUnderfloorAt(this, cell);
-                }
+                foreach (Vector2Int cell in cells)
+                    TileUnderfloorVisibility.RefreshUnderfloorAt(this, new Vector3(cell.x, 0, cell.y));
             }
         }
 
@@ -560,6 +552,8 @@ namespace SS3D.Systems.Tile
         {
             List<Vector2Int> gridPositionList = tileObjectSo.GetGridOffsetList(dir);
             var failures = new List<BuildFailReason>();
+            if (tileObjectSo.IsMultiTile && !TileHelper.IsCardinalDirection(dir))
+                failures.Add(BuildFailReason.MultiTileNeedsCardinalFacing);
 
             foreach (Vector2Int gridOffset in gridPositionList)
             {
@@ -646,6 +640,7 @@ namespace SS3D.Systems.Tile
 
                 placedObjectGo = placedObject.gameObject;
                 NotifyTilePlaced(placedObject, placePosition);
+                TileFootprint.NotifyStateChanged(this, placedObject, onlyMultiTile: true);
 
                 if (tileObjectSo.layer == TileLayer.Turf)
                 {
@@ -677,14 +672,14 @@ namespace SS3D.Systems.Tile
             if (layer is TileLayer.Turf or TileLayer.Plenum && placed != null)
             {
                 underfloorRefreshCells = new List<Vector3>();
-                Vector3 turfOrigin = new Vector3(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y);
-                foreach (Vector2Int gridOffset in placed.GridOffsetList)
-                    underfloorRefreshCells.Add(turfOrigin + new Vector3(gridOffset.x, 0f, gridOffset.y));
+                foreach (Vector2Int cell in TileFootprint.WorldCells(placed))
+                    underfloorRefreshCells.Add(new Vector3(cell.x, 0f, cell.y));
             }
 
             if (placed != null)
             {
                 RecordRemoval(placed);
+                TileFootprint.ForgetOtherCells(this, placed, tileLocation);
                 NotifyTileCleared(placed, placePosition, layer);
                 TileLayer[] portLines = placed.TryGetComponent(out IPipePortDevice device) ? device.PortLines : null;
 
@@ -714,6 +709,9 @@ namespace SS3D.Systems.Tile
                     AirlockFloorSides.RefreshDoorsBeside(this, underfloorRefreshCells[i]);
                 }
             }
+
+            // Cleared through one cell: the others changed too (gas, passability).
+            TileFootprint.NotifyStateChanged(this, placed, onlyMultiTile: true);
         }
 
 
@@ -724,7 +722,10 @@ namespace SS3D.Systems.Tile
                 var allPlaced = clearLocation.GetAllPlacedObject();
 
                 foreach (PlacedTileObject removed in allPlaced)
+                {
                     RecordRemoval(removed);
+                    TileFootprint.ForgetOtherCells(this, removed, clearLocation);
+                }
 
                 // Cascaded removal must reach gas, cable and pipe observers just like a direct clear.
                 foreach (PlacedTileObject removed in allPlaced)
@@ -740,6 +741,9 @@ namespace SS3D.Systems.Tile
                 }
 
                 clearLocation.ClearAllPlacedObject();
+
+                foreach (PlacedTileObject removed in allPlaced)
+                    TileFootprint.NotifyStateChanged(this, removed, onlyMultiTile: true);
             }
         }
 
@@ -1058,6 +1062,13 @@ namespace SS3D.Systems.Tile
                     }
 
                     Vector3 placePosition = chunk.GetWorldPosition(cell.x, cell.y);
+
+                    // Two objects claiming one cell (a footprint grown since the save): keep the first, report the other.
+                    if (TileFootprint.OverlapsOnLoad(this, toBePlaced, placePosition, savedObject.dir))
+                    {
+                        CountSkipped(toBePlaced.NameString + " (overlapping another object)");
+                        continue;
+                    }
 
                     // Skipping build check here to allow loading tile objects in a non-valid order. A migrated
                     // asset is a different object, so the old one's setup doesn't apply to it.
