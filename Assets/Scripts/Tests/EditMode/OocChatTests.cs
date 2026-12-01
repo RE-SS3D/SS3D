@@ -106,7 +106,7 @@ namespace EditorTests
         {
             OocColumnModel column = new();
             List<OocColumnModel.Shown> shown = new();
-            Assert.IsTrue(column.Receive(Line(1), now: 0f, nowUnixSeconds: 1000));
+            Assert.IsTrue(column.Receive(Line(1), now: 0f));
 
             column.Collect(1f, recalled: false, log: null, shown);
             Assert.AreEqual(1, shown.Count);
@@ -124,11 +124,25 @@ namespace EditorTests
         {
             OocColumnModel column = new();
             OocChatMessage old = Line(1);
-            old.UnixSeconds = 1000;
-            Assert.IsFalse(column.Receive(old, 0f, nowUnixSeconds: 1000 + OocColumnModel.LiveWindowSeconds + 1));
+            old.Replay = true;
+            Assert.IsFalse(column.Receive(old, 0f));
             List<OocColumnModel.Shown> shown = new();
             column.Collect(0f, false, null, shown);
             Assert.IsEmpty(shown, "joining mid-round doesn't flash the last 200 lines");
+        }
+
+        // Guards: a player whose PC clock runs ahead of the server's still sees live lines (review of #1585) · Not cheaper because: already pure
+        [Test]
+        public void Column_LiveLineShows_WhateverTheClientClockSays()
+        {
+            OocColumnModel column = new();
+            OocChatMessage live = Line(1);
+            // Stamped by a server whose clock is a minute behind this player's: still live, since only Replay says otherwise.
+            live.UnixSeconds = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60;
+            Assert.IsTrue(column.Receive(live, 0f));
+            List<OocColumnModel.Shown> shown = new();
+            column.Collect(1f, false, null, shown);
+            Assert.AreEqual(1, shown.Count);
         }
 
         [Test]
@@ -140,7 +154,7 @@ namespace EditorTests
             OocChatMessage fromAdmin = Line(21);
             fromAdmin.Persistent = true;
             log.Add(fromAdmin);
-            Assert.IsTrue(column.Receive(fromAdmin, 0f, 1000));
+            Assert.IsTrue(column.Receive(fromAdmin, 0f));
 
             column.Collect(100f, recalled: true, log, shown);
             Assert.AreEqual(1 + OocColumnModel.RecallLines, shown.Count);
@@ -273,11 +287,11 @@ namespace EditorTests
             OocChatMessage notice = new() { Id = 4, Channel = OocChannel.Ooc, IsSystem = true, Text = "OOC is muted.", UnixSeconds = 1000 };
             OocChatMessage toYou = new() { Id = 5, Channel = OocChannel.Admin, Sender = "henk", Text = "stop that", UnixSeconds = 1000, Persistent = true };
 
-            Assert.IsFalse(column.Receive(ooc, 0f, 1000), "filtered OOC doesn't flash up");
-            Assert.IsTrue(column.Receive(looc, 0f, 1000));
-            Assert.IsFalse(column.Receive(adminChat, 0f, 1000), "filtered admin chat doesn't flash up");
-            Assert.IsTrue(column.Receive(notice, 0f, 1000), "server notices can't be filtered");
-            Assert.IsTrue(column.Receive(toYou, 0f, 1000), "an admin's message to you can't be filtered");
+            Assert.IsFalse(column.Receive(ooc, 0f), "filtered OOC doesn't flash up");
+            Assert.IsTrue(column.Receive(looc, 0f));
+            Assert.IsFalse(column.Receive(adminChat, 0f), "filtered admin chat doesn't flash up");
+            Assert.IsTrue(column.Receive(notice, 0f), "server notices can't be filtered");
+            Assert.IsTrue(column.Receive(toYou, 0f), "an admin's message to you can't be filtered");
 
             column.Collect(1f, true, new[] { ooc, looc, adminChat, notice }, shown);
             CollectionAssert.AreEqual(new long[] { 5, 2, 4 }, shown.Select(line => line.Message.Id).ToArray(), "recall skips filtered channels too");
@@ -294,8 +308,8 @@ namespace EditorTests
             List<OocColumnModel.Shown> shown = new();
             OocChatMessage toYou = new() { Id = 7, Channel = OocChannel.Admin, Sender = "henk", Text = "stop that", UnixSeconds = 1000, Persistent = true };
             OocChatMessage ooc = Line(8);
-            column.Receive(toYou, 0f, 1000);
-            column.Receive(ooc, 0f, 1000);
+            column.Receive(toYou, 0f);
+            column.Receive(ooc, 0f);
             OocChatMessage[] log = { toYou, ooc };
 
             column.Collect(1f, true, log, shown);
@@ -309,7 +323,7 @@ namespace EditorTests
             column.Collect(1f, true, log, shown);
             CollectionAssert.AreEqual(new long[] { 7, 8 }, shown.Select(line => line.Message.Id).ToArray(), "but in the expanded history");
             Assert.IsFalse(shown[0].Pinned, "as an ordinary line, not pinned again");
-            Assert.IsFalse(column.Receive(toYou, 2f, 1000), "nor does the same message arriving again");
+            Assert.IsFalse(column.Receive(toYou, 2f), "nor does the same message arriving again");
         }
 
         [Test]
@@ -338,6 +352,32 @@ namespace EditorTests
             route = targets.Route("/ahelp how do I open this", null);
             Assert.AreEqual(OocChannel.Help, route.Ooc);
             Assert.IsNull(route.Target, "/ahelp goes to every admin");
+        }
+
+        // Guards: an admin's /pm typed in the lobby or Escape Chat tab reaches one player, never everyone as OOC (review of #1585) · Not cheaper because: already pure
+        [Test]
+        public void ChatTab_SlashWordsRouteAsInTheRound()
+        {
+            ComposeRoute route = ComposeTargets.RouteChatTab(OocChannel.Ooc, "/pm bob hi");
+            Assert.AreEqual(OocChannel.Help, route.Ooc);
+            Assert.AreEqual("bob", route.Target);
+            Assert.AreEqual("hi", route.Body);
+
+            route = ComposeTargets.RouteChatTab(OocChannel.Ooc, "/ahelp someone bolted us in");
+            Assert.AreEqual(OocChannel.Help, route.Ooc);
+            Assert.IsNull(route.Target);
+            Assert.AreEqual("someone bolted us in", route.Body);
+
+            route = ComposeTargets.RouteChatTab(OocChannel.Ooc, "/looc sorry");
+            Assert.AreEqual(OocChannel.Looc, route.Ooc);
+
+            route = ComposeTargets.RouteChatTab(OocChannel.Admin, "plain line");
+            Assert.AreEqual(OocChannel.Admin, route.Ooc, "no slash word: the tab's own channel");
+            Assert.AreEqual("plain line", route.Body);
+
+            route = ComposeTargets.RouteChatTab(OocChannel.Ooc, "/bug the door is stuck");
+            Assert.AreEqual(OocChannel.Ooc, route.Ooc, "/bug isn't a channel word");
+            Assert.AreEqual("/bug the door is stuck", route.Body, "so it reaches the server's bug command whole");
         }
 
         private static OocChatMessage Line(long id) => new() { Id = id, Channel = OocChannel.Ooc, Sender = "x", Text = $"line {id}", UnixSeconds = 1000 };

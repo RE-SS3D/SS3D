@@ -18,11 +18,6 @@ namespace SS3D.Systems.Comms
         public const int RecallLines = 12;
         /// <summary>Fresh lines shown at once; older ones drop off the top early.</summary>
         public const int MaxFresh = 6;
-        /// <summary>
-        /// A line stamped further in the past than this arrived as a history replay (joining mid-round), not live:
-        /// it goes to the log, never flashes up in the column.
-        /// </summary>
-        public const long LiveWindowSeconds = 30;
 
         public readonly struct Shown
         {
@@ -55,9 +50,11 @@ namespace SS3D.Systems.Comms
 
         /// <summary>
         /// A line arrived. Returns true when it's live and shows (persistent lines always are). <paramref name="now"/>
-        /// is the column's clock in seconds; <paramref name="nowUnixSeconds"/> the wall clock, to tell a replay.
+        /// is the column's clock in seconds. History the server replays (joining mid-round) comes marked
+        /// <see cref="OocChatMessage.Replay"/>: it goes to the log and never flashes up. No clocks are compared, so a
+        /// player whose clock runs ahead of the server's still sees live lines.
         /// </summary>
-        public bool Receive(OocChatMessage message, float now, long nowUnixSeconds)
+        public bool Receive(OocChatMessage message, float now)
         {
             if (message.Persistent)
             {
@@ -66,7 +63,7 @@ namespace SS3D.Systems.Comms
                 return true;
             }
 
-            if (Hides(message) || message.UnixSeconds < nowUnixSeconds - LiveWindowSeconds) return false;
+            if (Hides(message) || message.Replay) return false;
             _fresh.Add((message, now));
             while (_fresh.Count > MaxFresh) _fresh.RemoveAt(0);
             return true;

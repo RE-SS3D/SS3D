@@ -29,13 +29,13 @@ Implements `Documents/design/comms.md` §7 (out-of-character column), `Documents
 
 ## Starting state
 
-The server side is done ([chat-audio-screens](../architecture/systems/chat-audio-screens.md)): `CommsSubSystem.Ooc.cs` posts OOC to everyone, Admin to Administrators, LOOC within 10 m, rate-limited, with bounded history replayed on connect. The lobby/Escape Chat tab is the only UI. Admin help and admin PMs do not exist in code (`admin-tools.md` §3 is its own work).
+The server side is done ([chat-audio-screens](../architecture/systems/chat-audio-screens.md)): `CommsSubSystem.Ooc.cs` posts OOC to everyone, Admin to Administrators, LOOC within 10 m, rate-limited, with bounded history replayed on connect. The lobby/Escape Chat tab is the only UI. Admin help and admin PMs did not exist in code (`admin-tools.md` §3); a first pass came with this work (see Deviations).
 
 ## Decisions
 
 - **New surface, not the feed.** The column is its own UITK view attached through [ui-shell](../architecture/systems/ui-shell.md), not a filter on the bottom-left feed, so the in-character feed and scrollback stay clean.
-- **Idle-empty by default.** A line shows, then fades after a few seconds. A recall key (default-unbound until the input scheme picks one) or hovering the column shows recent history. The "always visible" setting keeps it on.
-- **Persistent line type now, admin PMs later.** Build the styled persistent line with dismiss and sound; admin help wires into it when it exists.
+- **Idle-empty by default.** A line shows, then fades after a few seconds; only the small OOC tab stays (see Deviations). A recall key (default-unbound until the input scheme picks one) or hovering the column shows recent history. The "always visible" setting keeps it on.
+- **Persistent line type, with admin PMs.** The styled persistent line with dismiss and sound; admin help came with the column and uses it (see Deviations).
 - **Mute is server-enforced.** Refuse in `PostOocSystem` while muted, with a system notice to the sender; never a client-side hide.
 
 ## Deviations
@@ -51,6 +51,8 @@ Built on `feature/ooc-column` (2026-12-01):
 - **A minimal admin help came with the column** (owner, 2026-12-01), so a direct message can be answered: `OocChannel.Help`. Players write AHELP to every online admin (Tab, `/ahelp`, the lobby's *Admin help* channel, or "Click to reply" on a PM); admins answer, or write first, with `/pm <ckey>` (or clicking the AHELP line, or the `pm` console command), and the player gets a pinned PM with SS14's `adminhelp.ogg` bwoink (CC0). Admins hear it on AHELPs too. Ticket claiming and kept threads (`admin-tools.md` §3) are not built.
 - **A dismissed PM stays in the expanded history** as an ordinary line, and the tab can be dragged anywhere and double-clicked home (owner, 2026-12-01).
 - **The look was built straight in USS**, not ported from the UI bible's card. The card (`#gameplay/ooc-column`) now draws everything above in the bible's tokens, fonts and icons, and the column's USS was ported from it (2026-12-01); the bible's motion waits for UiMotion.
+- **Replays are marked by the server** (`OocChatMessage.Replay`), not told by timestamp: comparing the server's stamp with the client's clock hid every live line from a player whose clock ran 30 s or more ahead (review, 2026-12-01).
+- **The lobby/Escape Chat tab routes slash words** as compose does (`ComposeTargets.RouteChatTab`): an admin's `/pm` typed there used to go out to everyone as OOC (review, 2026-12-01).
 - **Visual capture** is a PlayMode scenario, `OocColumnScenarios`, which saves `artifacts/ui/ooc-column.png`, rather than a `validate.sh --steps visual` pilot: that step never spawns a body.
 
 ## Tests

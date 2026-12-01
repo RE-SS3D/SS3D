@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
@@ -65,7 +64,7 @@ namespace SS3D.Systems.Comms
 
         private void HandleMessage(OocChatMessage message)
         {
-            bool live = _model.Receive(message, Time.unscaledTime, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            bool live = _model.Receive(message, Time.unscaledTime);
             // An admin's message to you can't be missed: it bwoinks as well as staying put. A player's AHELP bwoinks
             // the admins.
             bool ahelpForMe = message.Channel == OocChannel.Help && string.IsNullOrEmpty(message.Recipient)

@@ -110,6 +110,24 @@ namespace SS3D.Systems.Comms
 
             return new ComposeRoute(CurrentOoc, CurrentOoc.HasValue ? null : CurrentRadio, draft);
         }
+
+        /// <summary>
+        /// The lobby and Escape Chat tab's send: no speech or radios there, so only an admin's /pm and the OOC slash
+        /// words choose; otherwise the tab's <paramref name="selected"/> channel. Without this, "/pm bob ..." typed
+        /// there would go out to everyone as OOC.
+        /// </summary>
+        public static ComposeRoute RouteChatTab(OocChannel selected, string draft)
+        {
+            if (CommsComposePrefix.TrySplit(draft, out string token, out string rest))
+            {
+                if (OocChatFormat.TrySplitPm(token, rest, out string target, out string text))
+                    return new ComposeRoute(OocChannel.Help, null, text, target);
+                if (OocChatFormat.TryParseComposeWord(token, out OocChannel word))
+                    return new ComposeRoute(word, null, rest);
+            }
+
+            return new ComposeRoute(selected, null, draft);
+        }
     }
 
     /// <summary>One line's destination: out of character, a radio (or an announcement), or neither for local speech.</summary>

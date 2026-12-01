@@ -61,6 +61,11 @@ namespace SS3D.Systems.Comms
         public bool Persistent;
         /// <summary>Admin help: the player an admin wrote to (a PM). Empty for a player's AHELP and every other channel.</summary>
         public string Recipient;
+        /// <summary>
+        /// Set by the server on history it replays to a joining player, so the HUD column files it in the log
+        /// instead of flashing it up. Marked here rather than told by timestamp, since the client's clock may be off.
+        /// </summary>
+        public bool Replay;
     }
 
     /// <summary>Client → server chat request; the server resolves the sender from the connection.</summary>

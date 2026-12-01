@@ -194,7 +194,11 @@ namespace SS3D.Systems.Comms
 
             replay.Sort((a, b) => a.Id.CompareTo(b.Id));
             foreach (OocChatMessage message in replay)
-                InstanceFinder.ServerManager.Broadcast(conn, message);
+            {
+                OocChatMessage copy = message; // a struct: the kept line stays unmarked
+                copy.Replay = true;
+                InstanceFinder.ServerManager.Broadcast(conn, copy);
+            }
         }
 
         private void SendLooc(NetworkConnection conn, string ckey, ServerRoleTypes role, string text)
