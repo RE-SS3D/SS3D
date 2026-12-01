@@ -92,6 +92,11 @@ namespace SS3D.Systems.Bootstrap
             EnsureSubSystem<AmbientLoopSubSystem>();
             EnsureSubSystem<PersonalAudioSubSystem>();
             EnsureSubSystem<AutomationSubSystem>();
+            if (MultiplayerPlayModePlayer.IsQuickplay)
+            {
+                EnsureSubSystem<QuickplaySubSystem>();
+            }
+
             EnsureSubSystem<VisionSubSystem>();
             EnsureSubSystem<ServerStatusPublisher>();
             EnsureSubSystem<ClientSessionSubSystem>();

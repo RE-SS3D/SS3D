@@ -130,6 +130,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5ca2adf230658d744a36b0aa9deaa7b0
+    m_Address: FlashlightOff
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5f478263e83487f00b850ad152ba8db5
     m_Address: ExplosiveCountdown
     m_ReadOnly: 0
@@ -267,6 +272,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bfcb361d68ba498eade01a32f2ff5037
     m_Address: EnergyFleshHit2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c50acd8697e7d984fa5aa2ccdbbe0ef2
+    m_Address: FlashlightOn
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

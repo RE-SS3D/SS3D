@@ -5236,6 +5236,110 @@
         return pane;
     }
 
+    // The "Download required SS13 assets" panel, shown wherever a screen of theirs would be while none are built. Their
+    // screens come from /tg/station's source (AGPL code, CC BY-SA art), so they stay out of git: serve.py reports what
+    // the ignored ss13-source/ and ss13-live/ folders beside this page hold, and the button has it download and build
+    // what is missing (ss13_fetch.py).
+    const ss13Get = (() => {
+        const panels = new Set();
+        let info = null; // the last answer from serve.py, or { offline: true } when no such server answered
+        let asking = false;
+        let timer = 0;
+
+        async function ask(download) {
+            asking = true;
+            try {
+                const res = await fetch('/__ss13/' + (download ? 'download' : 'status'),
+                    download ? { method: 'POST', headers: { 'X-Bible': '1' } } : undefined);
+                // A server that answers without these endpoints is one started before the button existed.
+                info = res.ok ? await res.json() : { offline: 'old' };
+            } catch {
+                info = { offline: location.protocol === 'file:' ? 'file' : 'down' };
+            }
+            asking = false;
+            panels.forEach(draw);
+            clearTimeout(timer);
+            if (info.job && info.job.state === 'running') timer = setTimeout(() => ask(false), 1000);
+        }
+
+        function draw(panel) {
+            // A card's panel goes when the card is rebuilt.
+            if (panel.isConnected) panel.dataset.live = '1';
+            else if (panel.dataset.live) return void panels.delete(panel);
+
+            const job = (info && info.job) || { state: 'idle', lines: [] };
+            const pins = info && info.pins
+                ? Object.entries(info.pins).map(([name, pin]) => `${name} ${pin.label}`).join(', ') : '';
+            const kids = [];
+            const say = (text, cls) => kids.push(h('p', cls || '', { text }));
+            const button = (label, onClick) => {
+                const b = h('button', 'chip-btn', { text: label });
+                b.type = 'button';
+                if (onClick) b.addEventListener('click', onClick); else b.disabled = true;
+                kids.push(b);
+            };
+            let title;
+            if (!info) {
+                title = 'Looking for the SS13 screens…';
+            } else if (info.offline) {
+                const start = 'Double-click serve.cmd in this folder (it opens the right page), or run python Documents/plans/assets/ui-bible/serve.py --open.';
+                if (info.offline === 'file') {
+                    title = 'SS13 screens: open this page through its server';
+                    say(`A page opened from disk can’t download anything: the button needs the bible’s small local server. ${start}`);
+                    const link = h('a', '', { text: 'Server already running? Open the served page.' });
+                    link.href = 'http://localhost:8642/Documents/plans/assets/ui-bible/' + location.hash;
+                    const line = h('p');
+                    line.append(link);
+                    kids.push(line);
+                } else if (info.offline === 'old') {
+                    title = 'SS13 screens: this server can’t download';
+                    say(`It was started before the download button existed. Close it, then start it again. ${start}`);
+                } else {
+                    title = 'SS13 screens: the server stopped';
+                    say(`Start it again, then reload this page. ${start}`);
+                }
+            } else if (job.state === 'running') {
+                title = 'SS13 screens: working…';
+                button('Working…');
+            } else if (job.state === 'failed') {
+                title = 'SS13 screens: it didn’t finish';
+                say(job.message, 'gp-ss13-get__error');
+                button('Try again', () => ask(true));
+            } else if (info.built) {
+                title = 'SS13 screens: built';
+                say('They were built after this page loaded.');
+                button('Reload to show them', () => location.reload());
+            } else if (!info.downloaded) {
+                title = 'SS13 screens: not downloaded';
+                say(`They are /tg/station’s own screens, built from its source with made-up data. That source is AGPL code and CC BY-SA art, so it stays out of git: it goes into the ignored ss13-source/ and ss13-live/ folders beside this page. About 55 MB from github.com/tgstation (${pins}). The screens are then built from it by the ss13-render tool: ${info.tool === 'here' ? 'it is in ss13-source/ss13-render' : info.tool === 'copy' ? `the copy at ${info.toolFrom} is copied in` : 'it wasn’t found, so put a copy at ss13-source/ss13-render'}.`);
+                button('Download required SS13 assets', () => ask(true));
+            } else if (!info.tool) {
+                title = 'SS13 screens: downloaded, not built';
+                say(`Downloaded into ss13-source/ (${pins}). Building the screens needs the ss13-render tool, which isn’t in this repo and wasn’t found: put a copy at ss13-source/ss13-render, or keep one in a folder above this repo (or set SS13_RENDER), then check again.`);
+                button('Check again', () => ask(false));
+            } else {
+                title = 'SS13 screens: downloaded, not built';
+                say(`Downloaded into ss13-source/ (${pins}). The ss13-render tool is there.`);
+                button('Build the SS13 screens', () => ask(true));
+            }
+            if (info && (job.state === 'running' || job.state === 'failed') && job.lines.length) {
+                kids.push(h('pre', 'gp-ss13-get__log', { text: job.lines.slice(-8).join('\n') }));
+            }
+            panel.replaceChildren(h('b', '', { text: title }), ...kids);
+        }
+
+        return {
+            panel(card) {
+                const panel = h('div', 'gp-ss13-get' + (card ? ' gp-ss13-get--card' : ''));
+                panel.setAttribute('aria-live', 'polite');
+                panels.add(panel);
+                draw(panel);
+                if (!asking) ask(false);
+                return panel;
+            },
+        };
+    })();
+
     function gpSS13Parts(s, c, liveClass) {
         const out = [];
         const lede = h('div', 'gp-ss13__lede');
@@ -5247,9 +5351,9 @@
                 : 'Put together by hand from their sprites and styles with made-up data: approximate.';
             out.push(gpLive(s, live, liveClass, c.kind), h('p', 'gp-ss13__caption', { text: `${live.caption} ${how}` }));
         } else if (c.kind !== 'none') {
-            out.push(h('div', 'gp-ss13__empty', {
-                text: window.GP_SS13_LIVE ? 'Not built: ss13-render has no picture of this one' : 'Not built on this machine: see the bible’s README, ss13-live',
-            }));
+            out.push(window.GP_SS13_LIVE
+                ? h('div', 'gp-ss13__empty', { text: 'Not built: ss13-render has no picture of this one' })
+                : ss13Get.panel(true));
         }
         if (c.rows && c.rows.length) {
             const table = h('table', 'port gp-changed');
@@ -5483,6 +5587,7 @@
 
     function buildGameplay() {
         if (!$('#gp-tracker')) return;
+        if (!window.GP_SS13_LIVE) $('#gp-ss13-get').append(ss13Get.panel(false));
         buildGameplayTracker();
         buildGameplayTabs();
         buildGameplayTokens();

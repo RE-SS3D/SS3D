@@ -22,6 +22,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             int pinpointer = PinpointerPrefabSetup.SetupAll();
             int sizeWeight = ItemSizeWeightRecipe.SetupAll();
             int restPose = ItemRestPoseRecipe.SetupAll();
+            int lights = HandheldLightPrefabSetup.SetupAll();
 
             EditorUtility.DisplayDialog(
                 "Inventory Content Prefab Recipes",
@@ -30,7 +31,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 $"Locker drag: updated {lockerDrag} prefab(s).\n" +
                 $"Pinpointer: updated {pinpointer} prefab(s).\n" +
                 $"Item size/weight: updated {sizeWeight} prefab(s).\n" +
-                $"Item rest pose: updated {restPose} prefab(s).",
+                $"Item rest pose: updated {restPose} prefab(s).\n" +
+                $"Handheld lights: updated {lights} prefab(s).",
                 "OK");
         }
 
@@ -45,9 +47,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             int pinpointer = PinpointerPrefabSetup.SetupAll();
             int sizeWeight = ItemSizeWeightRecipe.SetupAll();
             int restPose = ItemRestPoseRecipe.SetupAll();
+            int lights = HandheldLightPrefabSetup.SetupAll();
             Debug.Log(
                 $"[InventoryContentPrefabRecipes] Clothing {clothing}; Storage {storage}; LockerDrag {lockerDrag}; Pinpointer {pinpointer}; SizeWeight {sizeWeight}; "
-                + $"RestPose {restPose}.");
+                + $"RestPose {restPose}; HandheldLights {lights}.");
 
             if (UnityEngine.Application.isBatchMode)
             {
