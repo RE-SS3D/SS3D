@@ -16,11 +16,12 @@ GameObject:
   - component: {fileID: 2869317171787391012}
   - component: {fileID: -4327415787478915747}
   - component: {fileID: 3176501786695625830}
-  - component: {fileID: -8087668905176921522}
   - component: {fileID: -3395956423447548270}
   - component: {fileID: 1715395010113731693}
   - component: {fileID: 6221302596290927323}
   - component: {fileID: 6243372185191006807}
+  - component: {fileID: 6354737577357036072}
+  - component: {fileID: 6863469998141117622}
   m_Layer: 0
   m_Name: DisposalOutlet
   m_TagString: Untagged
@@ -204,19 +205,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e00534faac6488c47893490f2bf4c5a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &-8087668905176921522
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2658310835758749969}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 38640bf88ae0c29409092a258bd36878, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  key: {fileID: 11400000, guid: 56d47dd0e5bd1da449ca79a55746d81b, type: 2}
 --- !u!114 &-3395956423447548270
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -303,6 +291,33 @@ MonoBehaviour:
   _syncMapId: 0
   _syncIntegrityRemaining: -1
   _syncIntegrityStage: 0
+--- !u!114 &6354737577357036072
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2658310835758749969}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _crackedHiss: {fileID: 0}
+  _hissVolume: 0.35
+--- !u!114 &6863469998141117622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2658310835758749969}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23a78eb0cc1c4b01ad68f5123895213c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
+  key: {fileID: 11400000, guid: 56d47dd0e5bd1da449ca79a55746d81b, type: 2}
 --- !u!1 &4356345215162223831
 GameObject:
   m_ObjectHideFlags: 0

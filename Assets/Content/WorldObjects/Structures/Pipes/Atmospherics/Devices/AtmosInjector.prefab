@@ -14,10 +14,11 @@ GameObject:
   - component: {fileID: 1728158315991537403}
   - component: {fileID: 4083388761792616372}
   - component: {fileID: 8718760110774842378}
-  - component: {fileID: 1494252233826457193}
   - component: {fileID: 6981694648112704120}
   - component: {fileID: 5079565235960583955}
   - component: {fileID: 2446698302366225992}
+  - component: {fileID: 2694089449850864525}
+  - component: {fileID: 55789119151306876}
   m_Layer: 0
   m_Name: AtmosInjector
   m_TagString: Untagged
@@ -166,19 +167,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e00534faac6488c47893490f2bf4c5a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &1494252233826457193
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5197568405985085863}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 38640bf88ae0c29409092a258bd36878, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  key: {fileID: 11400000, guid: 0b684e60373d9fb21b3036b586479552, type: 2}
 --- !u!114 &6981694648112704120
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -245,3 +233,30 @@ MonoBehaviour:
   _previewAnimatorInEditor: 1
   _onIcon: {fileID: 21300000, guid: c7217613c25c9abe691739bddcc27e79, type: 3}
   _offIcon: {fileID: 21300000, guid: b09f8bcd9bd09721ca3c71e8796cc0a2, type: 3}
+--- !u!114 &2694089449850864525
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5197568405985085863}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _crackedHiss: {fileID: 0}
+  _hissVolume: 0.35
+--- !u!114 &55789119151306876
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5197568405985085863}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23a78eb0cc1c4b01ad68f5123895213c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
+  key: {fileID: 11400000, guid: 0b684e60373d9fb21b3036b586479552, type: 2}

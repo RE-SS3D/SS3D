@@ -27,8 +27,11 @@ namespace SS3D.Systems.Tile
         [Tooltip("Extra height applied when the object is placed on the tile grid. Used for inset floor furniture such as vents.")]
         public float placementYOffset;
 
-        [Tooltip("Opt this FurnitureBase object into metal casing damage. Tables use their material automatically.")]
+        [Tooltip("FurnitureBase objects take structural damage. Set for every non-indestructible furniture asset by SS3D → Structural Damage → Run Content Prefab Recipes; tables use their material automatically.")]
         public bool structuralDamageEnabled;
+
+        [Tooltip("Never takes structural damage, from any source (e.g. the nuke). Every other tile object must be damageable; AssetAudit TileObjectDamageAuditTests checks it.")]
+        public bool indestructible;
 
         [Tooltip("Max structural HP. 0 = use StructuralIntegrityRules defaults.")]
         public float structuralMaxIntegrity;

@@ -157,6 +157,14 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return;
             }
 
+            // The seat was destroyed under us (a broken chair): get up where we are. Unity-null, not unset.
+            if (_snapshot.State == BodyState.Seated && !ReferenceEquals(_seatAnchor, null) && _seatAnchor == null)
+            {
+                _snapshot.IsSeated = false;
+                _seatAnchor = null;
+                SetBodyState(BodyState.Locomotion);
+            }
+
             if (_snapshot.State == BodyState.Staggered)
             {
                 _staggerTimer -= Time.deltaTime;

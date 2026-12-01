@@ -48,16 +48,24 @@ namespace SS3D.Systems.StructuralDamage
 
         public static bool IsSupportedTable(TileObjectSo so) => IsSteelTable(so) || IsWoodTable(so) || IsGlassTable(so);
 
-        public static bool IsMetalFurniture(TileObjectSo so)
+        /// <summary>Opted-in FurnitureBase objects other than supported tables: lockers, machines, chairs, plants.</summary>
+        public static bool IsDamageableFurniture(TileObjectSo so)
         {
             return so != null && so.layer == TileLayer.FurnitureBase && so.structuralDamageEnabled
                 && !IsSupportedTable(so);
         }
 
+        /// <summary>Damageable furniture with a metal casing; it gets the dent/tear overlay and torn-metal text.</summary>
+        public static bool IsMetalFurniture(TileObjectSo so)
+        {
+            return IsDamageableFurniture(so) && StructuralMaterials.Resolve(so) == StructuralMaterial.Metal;
+        }
+
         public static bool IsStructural(TileObjectSo so)
         {
-            return so != null && (IsSupportedTable(so) || IsMetalFurniture(so) || (so.layer == TileLayer.Turf
-                && (so.genericType == TileObjectGenericType.Wall || so.genericType == TileObjectGenericType.Door)));
+            return so != null && !so.indestructible && (IsSupportedTable(so) || IsDamageableFurniture(so)
+                || (so.layer == TileLayer.Turf
+                    && (so.genericType == TileObjectGenericType.Wall || so.genericType == TileObjectGenericType.Door)));
         }
 
         /// <summary>Direct-hit lookup prefers structural turf, then furniture; floors use the deferred blast-floor path.</summary>
@@ -77,7 +85,7 @@ namespace SS3D.Systems.StructuralDamage
             return placed != null;
         }
 
-        public static bool IsBlastFloor(TileObjectSo so) => so != null
+        public static bool IsBlastFloor(TileObjectSo so) => so != null && !so.indestructible
             && (so.layer == TileLayer.Plenum || (so.layer == TileLayer.Turf && so.genericType == TileObjectGenericType.Floor));
 
         public static float ResolveMaxIntegrity(TileObjectSo tileObjectSo)
