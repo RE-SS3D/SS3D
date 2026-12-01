@@ -10,6 +10,16 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kode+Mono:wght@400..700&display=swap">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
+<!-- The gameplay and kit tabs: the shipped layout (converted from the game's USS), then the redraw's look, spacing, icons,
+     drawn parts and motion. -->
+<link rel="stylesheet" href="gameplay/shipped.css">
+<link rel="stylesheet" href="gameplay/skin.css">
+<link rel="stylesheet" href="gameplay/layout.css">
+<link rel="stylesheet" href="gameplay/dress.css">
+<link rel="stylesheet" href="gameplay/widgets.css">
+<link rel="stylesheet" href="gameplay/motion.css">
+<link rel="stylesheet" href="gameplay/new.css">
+<link rel="stylesheet" href="gameplay/ss13.css">
 <link rel="stylesheet" href="bible.css">
 </head>
 <body>
@@ -41,6 +51,9 @@
     <a href="#mainmenu">main menu</a>
     <a href="#lobby">lobby</a>
     <a href="#charwin">character</a>
+    <div class="nav__group">Gameplay</div>
+    <a href="#gameplay">gameplay</a>
+    <a href="#kit">kit</a>
     <div class="nav__group">Porting</div>
     <a href="#port">css → uss</a>
     <a href="#questions">open questions</a>
@@ -50,7 +63,7 @@
 <main>
 
 <div class="banner banner--error" id="boot-error">Part of the page didn't start, so tabs or specimens may be missing. If this keeps happening, clear the bible's saved settings (reference nudges, last tab) and reload. <button type="button" class="chip-btn" data-reset-storage>clear saved settings and reload</button><pre data-errors></pre></div>
-<div class="banner" id="file-banner">Opened from disk: Chromium refuses to load the fonts over <code>file://</code>, so headings fall back to a system font. Run the <code>ui-bible</code> preview in the app, or from the repo root run <code>python Documents/plans/assets/ui-bible/serve.py</code> and open <code>localhost:8642/Documents/plans/assets/ui-bible/</code>.</div>
+<div class="banner" id="file-banner">Opened from disk, so <b>parts of the page are missing</b>: over <code>file://</code> Chromium blocks the fonts, the tinted icons (blank on the gameplay, kit and menu tabs) and the forced hover states. Run the <code>ui-bible</code> preview in the app, or from the repo root run <code>python Documents/plans/assets/ui-bible/serve.py</code>, then open <a href="http://localhost:8642/Documents/plans/assets/ui-bible/index.html">the served page</a>.</div>
 
 <section id="overview">
 <header class="hero">
@@ -108,7 +121,7 @@
     </div>
 
     <div class="spec">
-        <div class="spec__bar"><span class="spec__name">radial</span><span class="spec__src">disc, wedge, hub</span><div class="spec__tools"></div></div>
+        <div class="spec__bar"><span class="spec__name">radial</span><span class="spec__src">disc, wedge</span><div class="spec__tools"></div></div>
         <div class="spec__stage bd-floor"><div class="spec__zoom ui">
             <div class="demo-row"><div class="demo-item" id="el-radial"><div data-build="radial" data-empty></div><div class="cap">.radial-interaction-menu</div></div></div>
         </div></div>
@@ -167,7 +180,7 @@
         <li><b>One box for every slot and cell.</b> Gear slot, hand, frame, small frame, the sheet's frame, storage cell and pile cell are one box: a 2 px white outline at 0.38, 0.24, 0.16 or none, the grey fill on (gear, hands), faint (equipment) or off, at 88 × 64, 64, 45 or 37 px. Corners are two shares of the box: 15 % on gear slots and cells (9.6 at 64, 5.55 at 37), and the frame slot's 6/64 on hands and frames (6 at 64, 4.22 on the sheet). One slot with size, fill and line-strength variants covers them; storage cells and pile cells would become two of its sizes.</li>
         <li><b>One flat plate for the menus.</b> Tab, segmented option, secondary button and style tile share <code>--ui-menu-tab</code> (black 0.46); text field, dropdown and export code share <code>--ui-menu-field</code> (black 0.48); the slider track is black 0.45. Tab, segmented option and primary button all turn <code>--ui-menu-selected</code> white when picked. That's one sharp-cornered plate with idle and selected, and the three blacks could be one.</li>
         <li><b>Loose values.</b> The selected style tile's grey fill and edge (120 at 0.42, 205 at 0.75), the slider handle (42, 38, 40 at 0.96), the scroller (black 0.5) the 3 px corners on tiles, scroller and handle, and the sheet's 8 px and plate's 6 px corners are the values in the table without a token.</li>
-        <li><b>The radial stays its own.</b> Ring, wedge and hub share nothing with the rest: it's the only round HUD element and the only light HUD surface.</li>
+        <li><b>The radial stays its own.</b> Ring and wedge share nothing with the rest: it's the only round HUD element.</li>
     </ol>
 </section>
 
@@ -347,12 +360,12 @@
 
 <section id="radial">
     <h2>radial menu</h2>
-    <p class="sec-lede">The reference's three verbs on a six-direction wheel, 60° apart. Drawn in code, no sprites: the disc is a round element with a thick dark border, the hub a warm grey circle in its hole, and the wedge a 60° band built from two arcs. Move the pointer around the disc.</p>
+    <p class="sec-lede">The reference's three verbs on a six-direction wheel, 60° apart. Drawn in code, no sprites: the disc is a round element with a thick dark border, the hub is its see-through hole with the item in it, and the wedge a 60° band built from two arcs. Move the pointer around the disc.</p>
     <div class="spec" data-cmp="radial">
         <div class="spec__bar"><span class="spec__name">.radial-interaction-menu</span><span class="spec__src">RadialInteractionMenu.uss</span><div class="spec__tools"></div></div>
         <div class="spec__stage bd-floor"><div class="spec__zoom ui"><div data-build="radial"></div></div></div>
         <div class="spec__notes"><ul>
-            <li>The disc and hub are plain USS (border, radius, colour). The wedge is the one part that needs code: an SVG path here, and <code>generateVisualContent</code> with Painter2D in Unity, using the same two arcs.</li>
+            <li>The disc is plain USS (border, radius, colour) and the hub has no backing of its own. The wedge is the one part that needs code: an SVG path here, and <code>generateVisualContent</code> with Painter2D in Unity, using the same two arcs.</li>
             <li><b>Enter</b> has no interaction icon. Heroicons' <code>Outline/Logout</code>, turned around, is the reference's glyph.</li>
             <li>Icons and labels are smaller than the reference's: each icon is sized from its drawn area to look about 24 px, inside the same 32 px slot, and the labels are Kode Mono (on trial) at 11 px. Every verb's icon centre and label sit at the same spot in its block, and the block is centred on the band between hub and rim.</li>
         </ul></div>
@@ -766,6 +779,40 @@
     </ol>
 </section>
 
+<!-- ═══════════════════════════════ GAMEPLAY ═══════════════════════════════ -->
+
+<section id="gameplay">
+    <h2>gameplay</h2>
+    <p class="sec-lede">The in-round UI redrawn in the bible's look: <b>same states, new skin, tighter spacing, icons, category colour and motion</b>. Every screen has a tab below, marked with its port status; <b>overview</b> lists them all. A screen's card shows the shipped surface (<b>old</b>, captured in the Editor at 1920 × 1080) beside the redraw. The redraw is the shipped visual tree, dumped from the running game, over the shipped USS converted to CSS (<code>gameplay/shipped.css</code>), with the look in <code>gameplay/skin.css</code>, the spacing in <code>gameplay/layout.css</code>, and on top the shorter wording, icons and colour (<code>dress.js</code>, <code>dress.css</code>), the parts drawn from scratch (<code>widgets.js</code>, <code>widgets.css</code>) and the motion (<code>motion.css</code>). Those are what the in-game port copies. Gameplay UI draws at 1 : 1 on screen (1 USS px = 1 screen px at 96 dpi), so these cards are not drawn on the menus' 1200 × 675 stage. The <a href="#kit">kit</a> tab shows every shared element on its own. None of these redraws is in the game yet.</p>
+    <p class="sec-lede">Screens marked <b>drawn</b> are ones the design calls for that the game doesn't have: there is nothing old to compare with, and they are built from the same shared parts (<code>gameplay/new.js</code>, <code>new.css</code>). Every card also has <b>next to SS13</b>: how /tg/station does the same job (<code>gameplay/ss13.js</code>), read from its source, with their screen live where it is built (<code>ss13-live/</code>). It sits under the drawing; <b>vs SS13</b> in the compare bar puts it beside the drawing instead.</p>
+
+    <div id="gp-anchor"></div>
+    <nav class="gp-tabs" id="gp-tabs" aria-label="Gameplay screens"></nav>
+
+    <div id="gp-overview" role="tabpanel" aria-label="overview">
+        <h3>tracker</h3>
+        <div class="gp-counts" id="gp-counts"></div>
+        <div class="gp-table-wrap"><table class="port gp-table" id="gp-tracker"></table></div>
+
+        <h3>new tokens</h3>
+        <p class="sec-lede">Added to <code>tokens.css</code> for the gameplay surfaces, because nothing there fit. Each one is a judgement call, listed again under <a href="#questions">open questions</a>.</p>
+        <table class="port" id="gp-tokens"></table>
+    </div>
+    <div id="gp-card" role="tabpanel"></div>
+</section>
+
+<!-- ═══════════════════════════════ GAMEPLAY KIT ═══════════════════════════ -->
+
+<section id="kit">
+    <h2>kit</h2>
+    <p class="sec-lede">Every element the <a href="#gameplay">gameplay</a> surfaces share, one at a time, with its states, then the icons and colours they use. Each is cut from the surface that shows it (the scanner's new parts are drawn from plain values), so a change to the redraw shows in both places. The links beside a name open the surfaces that use it.</p>
+    <div class="kit-tools">
+        <div class="kit-index" id="kit-index"></div>
+        <div class="kit-zoom"><button type="button" class="chip-btn is-on" data-kit-zoom="1">1×</button><button type="button" class="chip-btn" data-kit-zoom="1.5">1.5×</button><button type="button" class="chip-btn" data-kit-zoom="2">2×</button></div>
+    </div>
+    <div id="kit-body"></div>
+</section>
+
 <!-- ═══════════════════════════════ PORTING ═══════════════════════════════ -->
 
 <section id="port">
@@ -799,6 +846,10 @@
         <li><b>Titling font.</b> SquareDeal everywhere (references) or Gurajada for titles (current <code>ss3d-typography.uss</code>, lobby).</li>
         <li><b>Duplicate icons.</b> 15 untracked PNGs under <code>Assets/Art/Graphics/UI/</code> duplicate <code>Assets/Art/Icons/Inventory/</code>. Keep only <code>Card.png</code> (move it to <code>Icons/Inventory/</code>) and drop the rest?</li>
     </ol>
+
+    <h3>gameplay redraw</h3>
+    <p class="sec-lede">The judgement calls made while redrawing the in-round UI (<a href="#gameplay">gameplay</a>), for the owner's review. Each surface's call is also on its card.</p>
+    <ol class="qs" id="gp-questions"></ol>
 </section>
 
 </main>
@@ -815,6 +866,14 @@ window.addEventListener('error', e => {
     b.querySelector('[data-errors]').textContent += `${e.message || 'error'} (${(e.filename || '').split('/').pop()}:${e.lineno})\n`;
 });
 </script>
+<script src="gameplay/trees.js"></script>
+<script src="gameplay/new.js"></script>
+<script src="gameplay/ss13.js"></script>
+<!-- SS13's own screens, built on this machine and ignored by git: absent on a fresh clone. -->
+<script src="ss13-live/manifest.js" onerror="this.remove()"></script>
+<script src="gameplay/widgets.js"></script>
+<script src="gameplay/dress.js"></script>
+<script src="gameplay/render.js"></script>
 <script src="bible.js"></script>
 </body>
 </html>

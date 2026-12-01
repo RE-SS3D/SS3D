@@ -23,6 +23,28 @@
        the lower one's text read through, so these are nearly opaque: the reference's dropdown list. */
     --ui-float: rgba(14, 14, 14, 0.96);
 
+    /* Gameplay containers, near-solid (2026-11-30, owner: "container backgrounds need to be higher opacity"). The
+       alphas above stay for the reference specimens; machine and dialog plates use --ui-float. */
+    --ui-hud-panel: rgba(16, 16, 16, 0.93);     /* containers over the world: storage, equipment, search, speech, radial */
+    --ui-hud-well: rgba(18, 18, 17, 0.86);      /* slots, switches and chips straight over the world */
+    --ui-hud-well-hover: rgba(44, 43, 41, 0.94);
+    --ui-section: rgba(255, 255, 255, 0.095);   /* a container on a plate: panel sections, lists, result blocks */
+
+    /* Gameplay categories: what a thing is, beside the state colours that say how it is doing (2026-11-30, owner:
+       "more color coding"). Departments reuse --ui-dept-*; gases keep the colours the game's data gives them. */
+    --ui-cat-power: rgb(255, 204, 60);
+    --ui-cat-atmos: rgb(96, 204, 236);
+    --ui-cat-access: rgb(142, 160, 255);
+    --ui-cat-medical: rgb(70, 220, 190);
+    --ui-cat-trade: rgb(240, 158, 90);
+    --ui-cat-sweet: rgb(240, 132, 196);
+    --ui-gas-o2: rgb(111, 159, 216);
+    --ui-gas-n2: rgb(185, 188, 194);
+    --ui-gas-co2: rgb(150, 158, 170);
+    --ui-gas-plasma: rgb(196, 111, 214);
+    --ui-gas-toxins: rgb(150, 204, 84);
+    --ui-blood: rgb(188, 34, 52);
+
     /* ── Lines ───────────────────────────────────────────────────────────── */
     /* Measured on the screenshots and corrected for their blur (a 2 px line keeps ~65 % of its alpha at the peak
        there): compare against them with "low res" on, or these read brighter than the soft screenshot. */
@@ -33,6 +55,7 @@
 
     /* ── Text ────────────────────────────────────────────────────────────── */
     --ui-text: #f2f2f0;
+    --ui-text-dim: rgba(255, 255, 255, 0.55); /* secondary text; added for the gameplay redraw, as in ui-tokens.uss */
     --ui-text-faint: rgba(255, 255, 255, 0.3);
     --ui-text-on-light: #0d0d0d;
     --ui-mark: rgba(255, 255, 255, 0.45);   /* idle L / R mark; the active hand's mark is --ui-text */
@@ -46,9 +69,9 @@
     /* ── Radial menu ─────────────────────────────────────────────────────── */
     --ui-radial-disc-alpha: 0.86;  /* disc (black ring) alpha; measured on the screenshot */
     --ui-radial-wedge-alpha: 0.41; /* wedge (white) alpha; measured */
-    --ui-radial-hub: rgba(156, 146, 130, 0.9); /* hub plate: warm grey, measured */
+    --ui-radial-hub: rgba(156, 146, 130, 0.9); /* unused: the hub lost its plate; ui-tokens.uss still declares it */
     --ui-radial-size: 290px;       /* reference disc: 541 screenshot px at 1.87 */
-    --ui-radial-hub-size: 109px;   /* the ring's hole, filled by the hub: 37.7 % of the disc */
+    --ui-radial-hub-size: 109px;   /* the ring's hole, which is the hub: 37.7 % of the disc */
     --ui-radial-ring: 90.5px;      /* hub inset from the disc's edge: (size - hub) / 2 */
     --ui-radial-band: 91.5px;      /* the disc's dark band: 1 px past the hub's edge, so the two anti-aliased edges
                                       don't meet and leave a light seam */

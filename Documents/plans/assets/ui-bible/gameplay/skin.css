@@ -1,0 +1,1453 @@
+/*
+ * SS3D UI bible: the gameplay redraw.
+ *
+ * The new look on the shipped class names, over shipped.css (the layout, converted from the shipped USS). Colours,
+ * edges and type are here; the spacing and alignment changed from the shipped layout are in layout.css. The in-game
+ * port copies both into those USS files. It follows components.css's rules: USS's subset of CSS, tokens
+ * from tokens.css, and `web-only` marks the lines that can't port. Rules that map a colour C# sets onto a class end in
+ * a "C#" note: the port moves that colour out of code.
+ *
+ * One look, as on the map editor and the menus: near-black plates with the panel's darker 2 px edge, light tints for
+ * rows and secondary buttons, near-solid containers, the white plate for a screen's main action, a white line for what's active, and colour
+ * only for state (ok, warn, danger), news (info) and departments. Labels in Disket Mono Bold, text in Kode Mono.
+ */
+
+/* ══ Page glue (web-only): the dumped tree, its pictures and painter shapes ═══════════════════════════════════════ */
+.gp-origin {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.gp-frame {
+    position: absolute;
+    width: 1920px;
+    height: 1080px;
+}
+
+.gp-world {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    background: #14161a center / 100% 100% no-repeat;
+}
+
+.gp-world--world {
+    background-image: url("../renders/gameplay-world.jpg");
+}
+
+.gp-world--blur {
+    background-image: url("../renders/gameplay-world-blur.jpg");
+}
+
+.gp-world--bug {
+    background-image: url("../renders/gameplay-bug-frame.jpg");
+}
+
+.gp .gp-anc {
+    display: contents !important;
+}
+
+/* ══ Type: the shipped font's role picks the new face and a size factor; a class below may override either ═════════
+ * USS has no factor: the port writes the resulting px (shipped size × factor) per class. */
+.gp {
+    color: var(--ui-text);
+    font-family: var(--ui-font-text), monospace; /* web-only. USS: -unity-font-definition */
+}
+
+.gp .u-text {
+    font-size: max(9px, calc(var(--gp-fs, 12px) * var(--gp-fk, 1))); /* web-only: max(). Port: no label under 9 px */
+    line-height: 1.3; /* web-only. USS takes the font asset's line height: set label heights per class */
+}
+
+.gp :where(.u-text[data-font="titling"]) { font-family: var(--ui-font-label), monospace; --gp-fk: 0.64; }
+.gp :where(.u-text[data-font="arcade"]) { font-family: var(--ui-font-label), monospace; --gp-fk: 1; }
+.gp :where(.u-text[data-font="terminal"]) { font-family: var(--ui-font-text), monospace; --gp-fk: 0.84; }
+.gp :where(.u-text[data-font="body"]) { font-family: var(--ui-font-text), monospace; --gp-fk: 0.84; }
+.gp :where(.u-text[data-font="display"]) { font-family: var(--ui-font-label), monospace; --gp-fk: 0.8; }
+
+/* ══ Tones ═══════════════════════════════════════════════════════════════════════════════════════════════════════ */
+/* A tone beats the element's own colour, as in the shipped sheets (two classes, so it outranks one). */
+.gp [class].tone-success { color: var(--ui-ok); }
+.gp [class].tone-warning { color: var(--ui-warn); }
+.gp [class].tone-danger { color: var(--ui-danger); }
+.gp [class].tone-info { color: var(--ui-info); }
+.gp [class].tone-neutral { color: var(--ui-text-dim); }
+
+.gp .tone-bg-success { background-color: var(--ui-ok-soft); border-color: var(--ui-ok); }
+.gp .tone-bg-warning { background-color: var(--ui-warn-soft); border-color: var(--ui-warn); }
+.gp .tone-bg-danger { background-color: var(--ui-danger-soft); border-color: var(--ui-danger); }
+.gp .tone-bg-info { background-color: var(--ui-info-soft); border-color: var(--ui-info); }
+.gp .tone-bg-neutral { background-color: var(--ui-editor-field); border-color: rgba(0, 0, 0, 0); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * Machines: the device shell and its parts
+ * ══════════════════════════════════════════════════════════════════════════ */
+/* The host's scrim over the blurred world. */
+.gp .u-VisualElement.diegetic-backdrop {
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+/* The chassis is the storage panel grown into a device: near-black plate, dark 2 px edge, its corner. */
+.gp .diegetic-device-shell {
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+.gp .diegetic-device-shell__model-label,
+.gp .diegetic-device-shell__power-label {
+    font-family: var(--ui-font-label), monospace; /* web-only */
+    color: var(--ui-text-faint);
+}
+
+.gp .diegetic-device-shell__close {
+    border-width: var(--ui-hairline);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--ui-cell-radius);
+    color: var(--ui-text-dim);
+}
+
+.gp .diegetic-device-shell__close:hover {
+    border-color: var(--ui-danger);
+    color: var(--ui-text);
+}
+
+/* The bezel is the dark frame around the screen; the screen is a shade up from it, so the device still reads. */
+.gp .diegetic-device-shell__bezel {
+    background-color: var(--ui-viewport);
+    border-radius: var(--ui-panel-radius);
+}
+
+.gp .diegetic-device-shell__screen {
+    background-color: var(--ui-float);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gp .unity-scroller--vertical .unity-base-slider__tracker {
+    background-color: var(--ui-menu-field);
+    border-width: 0;
+    border-radius: 3px;
+}
+
+.gp .unity-scroller--vertical .unity-base-slider__dragger {
+    background-color: var(--ui-line-frame);
+    border-width: 0;
+    border-radius: 3px;
+}
+
+/* ── Identity, connection row, footer ── */
+.gp .connection-status-row {
+    border-bottom-color: var(--ui-cell-edge);
+}
+
+.gp .connection-status-row__status,
+.gp .connection-status-row__readout {
+    font-family: var(--ui-font-label), monospace; /* web-only */
+    --gp-fk: 0.7;
+}
+
+.gp .connection-status-row__status { color: var(--ui-text-dim); }
+.gp .connection-status-row__readout { color: var(--ui-text-faint); }
+
+.gp .device-identity-block__title { color: var(--ui-text); --gp-fk: 0.62; }
+
+.gp .u-text.device-identity-block__subtitle {
+    font-family: var(--ui-font-text), monospace; /* web-only */
+    --gp-fk: 0.86;
+    color: var(--ui-text-dim);
+}
+
+.gp .device-identity-block__metadata { color: var(--ui-text-faint); }
+
+.gp .device-footer__label {
+    font-family: var(--ui-font-label), monospace; /* web-only */
+    color: var(--ui-text-faint);
+}
+
+/* ── Sections: a light tint, its title on the tint with a rule under it (no header band) ── */
+.gp .panel-section {
+    background-color: var(--ui-section);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gp .panel-section__header {
+    border-bottom-width: 1px;
+    border-bottom-color: var(--ui-cell-edge);
+}
+
+.gp .panel-section__header,
+.gp .panel-section__header-title {
+    color: var(--ui-text);
+    --gp-fk: 0.68;
+}
+
+.gp .smes-section-title,
+.gp .scrubber-filter-title,
+.gp .filter-gases__title,
+.gp .mixer-ratio__title,
+.gp .air-alarm-gas-section-title,
+.gp .rate-control__title {
+    font-family: var(--ui-font-label), monospace; /* web-only */
+    --gp-fk: 0.68;
+    color: var(--ui-text-dim);
+}
+
+/* ── Buttons: a tint with a Disket label; the primary is the white plate, danger and info are outlines ── */
+.gp .steel-button__control {
+    border-width: var(--ui-hairline);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-editor-button);
+    color: var(--ui-text);
+    font-family: var(--ui-font-label), monospace; /* web-only */
+    --gp-fk: 0.84;
+}
+
+.gp .steel-button__control:hover { background-color: var(--ui-editor-button-hover); }
+.gp .steel-button__control:active { background-color: var(--ui-editor-button-pressed); }
+
+.gp .steel-button__control.u-disabled,
+.gp .u-disabled .steel-button__control {
+    background-color: rgba(255, 255, 255, 0.03);
+    border-color: rgba(0, 0, 0, 0);
+    color: var(--ui-text-faint);
+}
+
+/* Blue in code: the action a screen asks for (swipe the ID card, buy). The white plate. */
+.gp .steel-button--blue .steel-button__control {
+    background-color: var(--ui-menu-selected);
+    border-color: rgba(0, 0, 0, 0);
+    color: var(--ui-text-on-light);
+}
+
+.gp .steel-button--blue .steel-button__control:hover { background-color: #fff; }
+
+.gp .steel-button--blue .steel-button__control.u-disabled,
+.gp .steel-button--blue .u-disabled .steel-button__control {
+    background-color: rgba(255, 255, 255, 0.03);
+    color: var(--ui-text-faint);
+}
+
+.gp .steel-button--danger .steel-button__control {
+    background-color: var(--ui-danger-soft);
+    border-color: var(--ui-danger);
+    color: var(--ui-danger);
+}
+
+/* ── Status dot, badges, status chip and banners ── */
+.gp .status-dot { background-color: var(--ui-info); }
+.gp .status-dot.tone-success { background-color: var(--ui-ok); }
+.gp .status-dot.tone-warning { background-color: var(--ui-warn); }
+.gp .status-dot.tone-danger { background-color: var(--ui-danger); }
+.gp .status-dot.tone-neutral { background-color: var(--ui-text-faint); }
+
+.gp .diegetic-badge,
+.gp .status-badge {
+    border-radius: 3px;
+}
+
+.gp .diegetic-badge__label,
+.gp .status-badge__label {
+    font-family: var(--ui-font-label), monospace; /* web-only */
+}
+
+.gp .status-badge.tone-info { border-color: var(--ui-info); background-color: var(--ui-info-soft); }
+.gp .status-badge.tone-success { border-color: var(--ui-ok); background-color: var(--ui-ok-soft); }
+.gp .status-badge.tone-warning { border-color: var(--ui-warn); background-color: var(--ui-warn-soft); }
+.gp .status-badge.tone-danger { border-color: var(--ui-danger); background-color: var(--ui-danger-soft); }
+.gp .status-badge.tone-neutral { border-color: var(--ui-cell-edge); background-color: var(--ui-editor-field); }
+.gp .status-badge.tone-info .status-badge__label { color: var(--ui-info); }
+.gp .status-badge.tone-success .status-badge__label { color: var(--ui-ok); }
+.gp .status-badge.tone-warning .status-badge__label { color: var(--ui-warn); }
+.gp .status-badge.tone-danger .status-badge__label { color: var(--ui-danger); }
+.gp .status-badge.tone-neutral .status-badge__label { color: var(--ui-text-dim); }
+
+/* State as an area: a soft fill, and the state's colour on the left edge, as the lobby's round section. */
+.gp .glanceable-status-chip,
+.gp .smes-status-banner,
+.gp .status-banner {
+    border-width: 1px 1px 1px 3px;
+    border-radius: var(--ui-cell-radius);
+    border-color: rgba(0, 0, 0, 0);
+}
+
+.gp .glanceable-status-chip.tone-bg-info, .gp .smes-status-banner.tone-bg-info, .gp .status-banner.tone-bg-info { background-color: var(--ui-info-soft); border-left-color: var(--ui-info); }
+.gp .glanceable-status-chip.tone-bg-success, .gp .smes-status-banner.tone-bg-success, .gp .status-banner.tone-bg-success { background-color: var(--ui-ok-soft); border-left-color: var(--ui-ok); }
+.gp .glanceable-status-chip.tone-bg-warning, .gp .smes-status-banner.tone-bg-warning, .gp .status-banner.tone-bg-warning { background-color: var(--ui-warn-soft); border-left-color: var(--ui-warn); }
+.gp .glanceable-status-chip.tone-bg-danger, .gp .smes-status-banner.tone-bg-danger, .gp .status-banner.tone-bg-danger { background-color: var(--ui-danger-soft); border-left-color: var(--ui-danger); }
+.gp .glanceable-status-chip.tone-bg-neutral { background-color: var(--ui-editor-field); border-left-color: var(--ui-text-faint); }
+
+.gp .glanceable-status-chip__headline,
+.gp .smes-status-banner__headline,
+.gp .status-banner__headline {
+    font-family: var(--ui-font-label), monospace; /* web-only */
+    --gp-fk: 0.66;
+    color: var(--ui-text);
+}
+
+.gp .smes-status-banner__headline,
+.gp .status-banner__headline { --gp-fk: 0.84; }
+
+.gp .glanceable-status-chip.tone-bg-info .glanceable-status-chip__headline { color: var(--ui-info); }
+.gp .glanceable-status-chip.tone-bg-success .glanceable-status-chip__headline { color: var(--ui-ok); }
+.gp .glanceable-status-chip.tone-bg-warning .glanceable-status-chip__headline { color: var(--ui-warn); }
+.gp .glanceable-status-chip.tone-bg-danger .glanceable-status-chip__headline { color: var(--ui-danger); }
+.gp .glanceable-status-chip.tone-bg-neutral .glanceable-status-chip__headline { color: var(--ui-text-dim); }
+
+.gp .glanceable-status-chip__right,
+.gp .smes-status-banner__connection-text,
+.gp .status-banner__explanation { color: var(--ui-text-dim); }
+
+.gp .smes-status-banner__connection-dot { border-radius: 4px; }
+.gp .tone-bg-success .smes-status-banner__connection-dot { background-color: var(--ui-ok); }
+.gp .tone-bg-warning .smes-status-banner__connection-dot { background-color: var(--ui-warn); }
+.gp .tone-bg-danger .smes-status-banner__connection-dot { background-color: var(--ui-danger); }
+
+/* ── ID access: the full-screen gate (APC, SMES), the strip once open, the inline reader (atmos) ── */
+.gp .access-gate-panel {
+    border-color: var(--ui-cell-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gp .access-gate-panel.tone-danger { border-color: var(--ui-danger); }
+
+.gp .access-gate-panel__slot {
+    background-color: var(--ui-viewport);
+    border-color: var(--ui-cell-edge);
+    border-radius: 4px;
+}
+
+.gp .access-gate-panel__slot-line { background-color: var(--ui-line-frame); }
+.gp .access-gate-panel__scan-overlay { background-color: var(--ui-info); }
+.gp .access-gate-panel__denied-overlay { background-color: var(--ui-danger); }
+
+.gp .access-gate-panel__headline { color: var(--ui-text); --gp-fk: 0.66; }
+.gp .access-gate-panel__headline.tone-danger { color: var(--ui-danger); }
+.gp .access-gate-panel__sub { color: var(--ui-text-dim); }
+
+/* The gate's and strip's buttons lose the 3D lip: flat, the bottom border kept for the layout and cleared. */
+.gp .access-gate-panel__button .steel-button__control,
+.gp .access-strip .steel-button__control,
+.gp .atmos-id-reader-row__button .steel-button__control {
+    border-color: rgba(0, 0, 0, 0);
+}
+
+.gp .access-gate-panel__button.steel-button--danger .steel-button__control,
+.gp .atmos-id-reader-row__button.steel-button--danger .steel-button__control {
+    border-color: var(--ui-danger);
+}
+
+.gp .access-strip {
+    background-color: var(--ui-ok-soft);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gp .atmos-id-reader-row__lock-shackle { border-color: var(--ui-text-dim); }
+.gp .atmos-id-reader-row__lock-body { background-color: var(--ui-text-dim); border-radius: 2px; }
+.gp .atmos-id-reader-row__lock.tone-success .atmos-id-reader-row__lock-shackle,
+.gp .atmos-id-reader-row__lock.tone-success .atmos-id-reader-row__lock-body { border-color: var(--ui-ok); background-color: var(--ui-ok); }
+.gp .atmos-id-reader-row__lock.tone-danger .atmos-id-reader-row__lock-shackle,
+.gp .atmos-id-reader-row__lock.tone-danger .atmos-id-reader-row__lock-body { border-color: var(--ui-danger); background-color: var(--ui-danger); }
+.gp .atmos-id-reader-row__lock-shackle { background-color: rgba(0, 0, 0, 0); }
+.gp .atmos-id-reader-row__lock.tone-success .atmos-id-reader-row__lock-shackle,
+.gp .atmos-id-reader-row__lock.tone-danger .atmos-id-reader-row__lock-shackle { background-color: rgba(0, 0, 0, 0); }
+
+.gp .atmos-id-reader-row__status { color: var(--ui-text); }
+.gp .atmos-id-reader-row__status.tone-success { color: var(--ui-ok); }
+.gp .atmos-id-reader-row__status.tone-danger { color: var(--ui-danger); }
+.gp .atmos-id-reader-row__sub { color: var(--ui-text-dim); }
+
+/* ── Switches: the map editor's, a track in the slot outline; on is the ok state (a running machine) ── */
+.gp .toggle-switch__label {
+    font-family: var(--ui-font-label), monospace; /* web-only */
+    color: var(--ui-text-dim);
+}
+
+.gp .toggle-switch__track,
+.gp .gas-filter-row__track,
+.gp .compact-filter-toggle__track {
+    background-color: var(--ui-menu-field);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-line-frame);
+    border-radius: 4px;
+}
+
+.gp .toggle-switch__thumb,
+.gp .gas-filter-row__thumb,
+.gp .compact-filter-toggle__thumb {
+    background-color: var(--ui-line-frame-hover);
+    border-radius: 2px;
+}
+
+.gp .toggle-switch__track--on,
+.gp .gas-filter-row--on .gas-filter-row__track,
+.gp .compact-filter-toggle--on .compact-filter-toggle__track {
+    border-color: var(--ui-ok);
+    background-color: var(--ui-ok-soft);
+}
+
+.gp .toggle-switch--on .toggle-switch__thumb,
+.gp .gas-filter-row--on .gas-filter-row__thumb,
+.gp .compact-filter-toggle--on .compact-filter-toggle__thumb {
+    background-color: var(--ui-ok);
+}
+
+.gp .toggle-pill__button {
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-cell-edge);
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-editor-field);
+    color: var(--ui-text-dim);
+    font-family: var(--ui-font-label), monospace; /* web-only */
+}
+
+.gp .toggle-pill__button--on {
+    background-color: var(--ui-ok-soft);
+    border-color: var(--ui-ok);
+    color: var(--ui-text);
+}
+
+/* ── Steppers: storage cells ── */
+.gp .numeric-stepper__button,
+.gp .rate-control__stepper-button,
+.gp .air-alarm-device-detail__close {
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-cell-edge);
+    border-radius: var(--ui-cell-radius);
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--ui-text);
+}
+
+.gp .numeric-stepper__button:hover,
+.gp .rate-control__stepper-button:hover { border-color: var(--ui-line-frame); }
+
+.gp .numeric-stepper__hint,
+.gp .rate-control__stepper-hint { color: var(--ui-text-faint); }
+
+.gp .numeric-stepper__value,
+.gp .rate-control__max,
+.gp .rate-control__current { color: var(--ui-text); }
+
+/* ── Bars: a near-black track, the fill in the state's colour ── */
+.gp .battery-bar__track,
+.gp .rate-control__track,
+.gp .gas-bar-row__track,
+.gp .gas-meter-track,
+.gp .gas-mix-bar,
+.gp .gas-port-card__capacity-track,
+.gp .mixer-ratio-bar {
+    background-color: var(--ui-menu-field);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 3px;
+}
+
+.gp .battery-bar__title,
+.gp .battery-bar__eta,
+.gp .battery-bar__percent { color: var(--ui-text-dim); }
+
+.gp .battery-bar__fill { background-color: var(--ui-ok); }
+.gp .battery-bar__fill--warning { background-color: var(--ui-warn); }
+.gp .battery-bar__fill--danger { background-color: var(--ui-danger); }
+.gp .battery-bar__state--success { color: var(--ui-ok); }
+.gp .battery-bar__state--warning { color: var(--ui-warn); }
+.gp .battery-bar__state--danger { color: var(--ui-danger); }
+
+.gp .rate-control { border-top-color: var(--ui-cell-edge); }
+.gp .rate-control__fill.tone-success { background-color: var(--ui-ok); }
+.gp .rate-control__fill.tone-warning { background-color: var(--ui-warn); }
+.gp .rate-control__fill.tone-danger { background-color: var(--ui-danger); }
+
+/* Gas bars are neutral until a gas is the point (the shipped rust) or out of range. */
+.gp .gas-bar-row__label { color: var(--ui-text-dim); }
+.gp .gas-bar-row__value { color: var(--ui-text); }
+.gp .gas-bar-row__fill { background-color: var(--ui-text-dim); }
+.gp .gas-bar-row__fill--accent { background-color: var(--ui-info); }
+.gp .gas-bar-row__fill.tone-warning { background-color: var(--ui-warn); }
+.gp .gas-bar-row__fill.tone-danger { background-color: var(--ui-danger); }
+
+/* ── Readout tiles, port cards, history, composition and filter rows ── */
+.gp .readout-metric-tile,
+.gp .gas-port-card,
+.gp .gas-meter-pressure,
+.gp .gas-meter-stat,
+.gp .gas-filter-row,
+.gp .action-log,
+.gp .power-flow-row,
+.gp .pressure-flow-readout__node,
+.gp .smes-power-flow-row__node {
+    background-color: var(--ui-menu-field);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gp .readout-metric-tile__label,
+.gp .gas-port-card__label,
+.gp .gas-port-card__capacity-label,
+.gp .gas-meter-pressure__label,
+.gp .gas-meter-stat__label,
+.gp .power-flow-row__label,
+.gp .pressure-flow-readout__node-title,
+.gp .action-log__title,
+.gp .connected-device-row__type,
+.gp .atmos-power-caption,
+.gp .gas-power-caption,
+.gp .air-alarm-device-detail__power-caption,
+.gp .compact-filter-toggle__label,
+.gp .pump-flow-status-label {
+    font-family: var(--ui-font-label), monospace; /* web-only */
+    --gp-fk: 0.82;
+    color: var(--ui-text-faint);
+}
+
+.gp .atmos-power-caption,
+.gp .gas-power-caption,
+.gp .compact-filter-toggle__label { color: var(--ui-text-dim); }
+
+.gp .readout-metric-tile__value,
+.gp .gas-port-card__pressure,
+.gp .gas-meter-stat__value,
+.gp .power-flow-row__value,
+.gp .pressure-flow-readout__node-value { color: var(--ui-text); }
+
+.gp .gas-meter-stat__value.tone-neutral { color: var(--ui-text); }
+
+.gp .gas-port-card--raised,
+.gp .pressure-flow-readout__node--core,
+.gp .smes-power-flow-row__node--core {
+    background-color: var(--ui-editor-button);
+    border-color: var(--ui-cell-edge);
+}
+
+.gp .smes-power-flow-row__node { color: var(--ui-text-dim); font-family: var(--ui-font-label), monospace; --gp-fk: 0.72; }
+.gp .smes-power-flow-row__node--core { color: var(--ui-text); }
+
+.gp .gas-port-card--warn { border-color: var(--ui-warn); }
+.gp .gas-port-card--warn .gas-port-card__pressure,
+.gp .gas-port-card__mix.gas-port-card__mix--warn { color: var(--ui-warn); }
+.gp .gas-port-card__mix,
+.gp .gas-port-card__capacity-text { color: var(--ui-text-dim); }
+.gp .gas-port-card__capacity { border-top-color: var(--ui-cell-edge); }
+.gp .gas-port-card__capacity-fill { background-color: var(--ui-text-dim); }
+.gp .gas-port-card__capacity--full .gas-port-card__capacity-text { color: var(--ui-warn); }
+.gp .gas-port-card__capacity--full .gas-port-card__capacity-fill { background-color: var(--ui-warn); }
+
+.gp .power-flow-row__unit { color: var(--ui-text-dim); }
+.gp .power-flow-row__arrow,
+.gp .smes-power-flow-row__glyph,
+.gp .pressure-flow-readout__glyph,
+.gp .gas-flow-row__glyph { color: var(--ui-text-faint); }
+.gp .smes-power-flow-row__glyph.tone-success { color: var(--ui-ok); }
+.gp .smes-power-flow-row__glyph.tone-warning { color: var(--ui-warn); }
+.gp .smes-power-flow-row__glyph.tone-danger { color: var(--ui-danger); }
+.gp .smes-power-flow-row__glyph.tone-info { color: var(--ui-text-faint); }
+
+.gp .storage-cell-row__cell {
+    background-color: var(--ui-menu-field);
+    border-color: var(--ui-cell-edge);
+    border-radius: 3px;
+}
+
+.gp .storage-cell-row__cell--filled.tone-success { background-color: var(--ui-ok); border-color: var(--ui-ok); }
+.gp .storage-cell-row__cell--filled.tone-warning { background-color: var(--ui-warn); border-color: var(--ui-warn); }
+.gp .storage-cell-row__cell--filled.tone-danger { background-color: var(--ui-danger); border-color: var(--ui-danger); }
+
+.gp .gas-history-bars { border-top-color: var(--ui-cell-edge); }
+.gp .gas-history-bars__bar { background-color: var(--ui-text-faint); }
+.gp .gas-history-bars__bar--newest.tone-success { background-color: var(--ui-ok); }
+.gp .gas-history-bars__bar--newest.tone-warning { background-color: var(--ui-warn); }
+.gp .gas-history-bars__bar--newest.tone-danger { background-color: var(--ui-danger); }
+
+.gp .gas-composition-row { border-bottom-color: var(--ui-cell-edge); }
+.gp .gas-composition-row__symbol,
+.gp .gas-composition-row__percent { color: var(--ui-text); }
+.gp .gas-composition-row__name,
+.gp .gas-composition-row__pressure { color: var(--ui-text-faint); }
+.gp .gas-composition-row--hazard .gas-composition-row__percent { color: var(--ui-warn); }
+
+.gp .gas-filter-row { border-color: var(--ui-cell-edge); }
+.gp .gas-filter-row--on { border-color: var(--ui-ok); }
+.gp .gas-filter-row__symbol { color: var(--ui-text); }
+.gp .gas-filter-row__name,
+.gp .gas-filter-row__percent { color: var(--ui-text-faint); }
+.gp .gas-filter-row--present .gas-filter-row__percent { color: var(--ui-text-dim); }
+.gp .gas-filter-row--present.gas-filter-row--on .gas-filter-row__percent { color: var(--ui-ok); }
+
+/* ── Channels, diagnostics, action log ── */
+.gp .channel-row {
+    border-bottom-color: var(--ui-cell-edge);
+    border-left-color: var(--ui-ok);
+}
+
+.gp .channel-row--off { border-left-color: var(--ui-cell-edge); }
+.gp .channel-row__dot { background-color: var(--ui-ok); border-radius: 5px; }
+.gp .channel-row__dot--off { background-color: var(--ui-text-faint); }
+.gp .channel-row__name { color: var(--ui-text); font-family: var(--ui-font-label), monospace; --gp-fk: 0.76; }
+.gp .channel-row__load { color: var(--ui-text-dim); }
+
+.gp .diagnostics-list__glyph,
+.gp .diagnostics-list__text { font-family: var(--ui-font-text), monospace; color: var(--ui-text-dim); }
+.gp .diagnostics-list__glyph.tone-success, .gp .diagnostics-list__text.tone-success { color: var(--ui-ok); }
+.gp .diagnostics-list__glyph.tone-warning, .gp .diagnostics-list__text.tone-warning { color: var(--ui-warn); }
+.gp .diagnostics-list__glyph.tone-danger, .gp .diagnostics-list__text.tone-danger { color: var(--ui-danger); }
+.gp .diagnostics-list__glyph.tone-info, .gp .diagnostics-list__text.tone-info { color: var(--ui-info); }
+
+.gp .action-log__entry { color: var(--ui-text-dim); }
+
+/* ── Preset modes (air alarm): rows as tints; the running one white, or its tone's colour ── */
+.gp .preset-mode-button__control {
+    background-color: var(--ui-editor-button);
+    border-width: var(--ui-hairline);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gp .preset-mode-button__control:hover { background-color: var(--ui-editor-button-hover); }
+.gp .preset-mode-button__control.u-disabled { opacity: 0.45; }
+.gp .preset-mode-button__title { color: var(--ui-text); --gp-fk: 0.66; }
+.gp .preset-mode-button__description { color: var(--ui-text-dim); }
+
+.gp .preset-mode-button__control--active { background-color: var(--ui-menu-selected); }
+.gp .preset-mode-button__control--active .preset-mode-button__title,
+.gp .preset-mode-button__control--active .preset-mode-button__description { color: var(--ui-text-on-light); }
+
+.gp .preset-mode-button__control--active.preset-mode-button__control--accent-danger { background-color: var(--ui-danger); }
+.gp .preset-mode-button__control--active.preset-mode-button__control--accent-info { background-color: var(--ui-info); }
+.gp .preset-mode-button__control--active.preset-mode-button__control--accent-steel { background-color: var(--ui-text-dim); }
+
+/* ── Connected devices (air alarm) ── */
+.gp .connected-device-row { border-radius: var(--ui-cell-radius); }
+.gp .connected-device-row:hover { background-color: var(--ui-editor-button); }
+.gp .connected-device-row--selected { background-color: var(--ui-menu-field); border-color: var(--ui-line-active); }
+.gp .connected-device-row__name { color: var(--ui-text); }
+.gp .air-alarm-mode-locked-hint { color: var(--ui-text-faint); }
+
+.gp .air-alarm-device-detail {
+    background-color: var(--ui-menu-field);
+    border-color: var(--ui-cell-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gp .air-alarm-device-detail__name { color: var(--ui-text); font-family: var(--ui-font-label), monospace; --gp-fk: 0.76; }
+.gp .air-alarm-device-detail__type,
+.gp .air-alarm-device-detail__vent-hint,
+.gp .air-alarm-device-detail__scrubber-hint { color: var(--ui-text-faint); }
+
+/* ── Small panel texts ── */
+.gp .pump-flow-status-row { border-top-color: var(--ui-cell-edge); }
+.gp .pump-flow-status-value,
+.gp .pump-target-title,
+.gp .vent-target-title,
+.gp .gas-target-title,
+.gp .apc-shed-hint,
+.gp .apc-battery-state-header { color: var(--ui-text-dim); }
+.gp .pump-gated-hint,
+.gp .vent-gated-hint,
+.gp .gas-gated-hint,
+.gp .scrubber-gated-hint,
+.gp .filter-gases__registry,
+.gp .gas-meter-registry,
+.gp .mixer-outlet__target { color: var(--ui-text-faint); }
+.gp .scrubber-filter-section,
+.gp .filter-gases,
+.gp .mixer-ratio { border-top-color: var(--ui-cell-edge); }
+.gp .mixer-outlet__target { border-top-color: var(--ui-cell-edge); }
+.gp .mixer-ratio__text { color: var(--ui-text); }
+
+.gp .apc-access-region,
+.gp .smes-access-region {
+    background-color: var(--ui-section);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gp .apc-access-region .panel-section,
+.gp .smes-access-region .panel-section { background-color: rgba(0, 0, 0, 0); }
+.gp .apc-body-column .power-flow-row { background-color: rgba(0, 0, 0, 0); }
+.gp .apc-body-column .power-flow-row__metric { background-color: var(--ui-menu-field); }
+.gp .apc-body-column .power-flow-row__metric--grid-in { border-radius: var(--ui-cell-radius) 0 0 var(--ui-cell-radius); }
+.gp .apc-body-column .power-flow-row__metric--load-out { border-radius: 0 var(--ui-cell-radius) var(--ui-cell-radius) 0; }
+
+.gp .smes-storage-footer,
+.gp .smes-charge-trend { color: var(--ui-text-dim); }
+
+/* ── Gas meter ── */
+.gp .gas-meter-pressure--over { border-color: var(--ui-danger); }
+.gp .gas-meter-pressure__unit { color: var(--ui-text-dim); }
+.gp .gas-meter-track__safe { background-color: var(--ui-ok-soft); }
+.gp .gas-meter-track__fill { background-color: var(--ui-text-dim); }
+.gp .gas-meter-track__fill.tone-success { background-color: var(--ui-ok); }
+.gp .gas-meter-track__fill.tone-warning { background-color: var(--ui-warn); }
+.gp .gas-meter-track__fill.tone-danger { background-color: var(--ui-danger); }
+.gp .gas-meter-scale__text { color: var(--ui-text-faint); }
+
+/* ── Vending: products as cells, the tray near-black ── */
+.gp .product-card {
+    background-color: var(--ui-menu-field);
+    border-width: var(--ui-hairline);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gp .product-card:hover { border-color: var(--ui-line-frame); }
+.gp .product-card__name { color: var(--ui-text); }
+.gp .product-card__qty { color: var(--ui-text-dim); }
+.gp .product-card__qty--out-of-stock { color: var(--ui-danger); }
+.gp .product-card__lock-badge { background-color: var(--ui-float); border-radius: 9px; }
+.gp .product-card__lock-badge .u-pic--glyph { background-color: var(--ui-text-dim); }
+.gp .product-card__vend-overlay { background-color: rgba(0, 0, 0, 0.6); border-radius: var(--ui-cell-radius); }
+.gp .product-card__vend-dot { background-color: var(--ui-info); border-radius: 4px; }
+
+.gp .dispense-tray { background-color: var(--ui-editor-search); border-radius: var(--ui-cell-radius); }
+.gp .dispense-tray__title { font-family: var(--ui-font-label), monospace; color: var(--ui-text-faint); }
+.gp .dispense-tray__empty { color: var(--ui-text-faint); }
+.gp .dispense-tray__row { background-color: var(--ui-editor-button); border-radius: var(--ui-cell-radius); }
+.gp .dispense-tray__item-name { color: var(--ui-text); }
+
+/* The slot inside machines: a storage cell. */
+.gp .diegetic-device-shell .inventory-slot__well {
+    background-color: var(--ui-well-faint);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-cell-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gp .diegetic-device-shell .inventory-slot--unknown .inventory-slot__well { background-color: var(--ui-editor-button); }
+.gp .diegetic-device-shell .inventory-slot__label { color: var(--ui-text-faint); }
+
+/* ── ID console ── */
+.gp .id-console__prompt { color: var(--ui-text-dim); }
+.gp .id-console__target { color: var(--ui-text); }
+.gp .id-console__level-name { color: var(--ui-text); }
+.gp .id-console__level-row { border-bottom-width: 1px; border-bottom-color: var(--ui-cell-edge); }
+
+/* ── Health scanner ── */
+.gp .health-scan-header__title { color: var(--ui-text); --gp-fk: 0.7; }
+.gp .health-scan-header__sub { color: var(--ui-text-faint); }
+.gp .health-scan-column { border-color: var(--ui-cell-edge); border-radius: var(--ui-cell-radius); }
+.gp .health-scan-label,
+.gp .health-scan-organ-row__label { font-family: var(--ui-font-label), monospace; --gp-fk: 0.8; color: var(--ui-text-faint); }
+.gp .health-scan-organ-row__label { color: var(--ui-text-dim); }
+.gp .health-scan-value,
+.gp .health-scan-small,
+.gp .health-scan-spo2 { color: var(--ui-text-dim); }
+.gp .health-scan-legend__swatch { border-radius: 2px; }
+.gp .health-scan-legend__swatch--round { border-radius: 4px; }
+.gp .health-scan-legend__swatch--brute,
+.gp .health-scan-legend__swatch--failing { background-color: var(--ui-danger); }
+.gp .health-scan-legend__swatch--burn,
+.gp .health-scan-legend__swatch--impaired { background-color: var(--ui-warn); }
+.gp .health-scan-legend__swatch--ok { background-color: var(--ui-ok); }
+.gp .health-scan-legend__text { color: var(--ui-text-dim); }
+.gp .health-scan-hint { color: var(--ui-text-faint); }
+.gp .health-scan-organs { border-top-color: var(--ui-cell-edge); }
+.gp .health-scan-shock__track { border-color: var(--ui-cell-edge); background-color: var(--ui-viewport); }
+.gp .health-scan-shock__fill,
+.gp .health-scan-shock__pending { background-color: var(--ui-ok); }
+.gp .health-scan-shock__marker { background-color: var(--ui-warn); }
+.gp .health-scan-shock__marker--stand { background-color: var(--ui-text-faint); }
+.gp .health-scan-shock__marker--critical { background-color: var(--ui-danger); }
+.gp .health-scan-shock__label--stand { color: var(--ui-text-faint); }
+.gp .health-scan-shock__label--downed { color: var(--ui-warn); }
+.gp .health-scan-shock__label--critical { color: var(--ui-danger); }
+.gp .health-scan-wound { background-color: var(--ui-menu-field); border-radius: var(--ui-cell-radius); }
+.gp .health-scan-wound:hover { background-color: var(--ui-editor-button); }
+.gp .health-scan-wound--pinned { border-color: var(--ui-line-active); }
+.gp .health-scan-wound__zone { color: var(--ui-text); }
+.gp .health-scan-wound__numbers,
+.gp .health-scan-wound__flags { color: var(--ui-text-dim); }
+.gp .health-scan-wounds__empty { background-color: var(--ui-menu-field); color: var(--ui-text-dim); border-radius: var(--ui-cell-radius); }
+.gp .health-scan-doll__card { background-color: var(--ui-float); border-color: var(--ui-line-frame); border-radius: var(--ui-cell-radius); }
+.gp .health-scan-doll__card-title { font-family: var(--ui-font-label), monospace; color: var(--ui-text); }
+.gp .health-scan-doll__card-detail { font-family: var(--ui-font-text), monospace; color: var(--ui-text-dim); }
+.gp .health-scan-doll__card-tag { font-family: var(--ui-font-label), monospace; }
+
+/* ── Operative uplink: the same device in operatives' red, as the lobby codes them; prices in warn ── */
+.gp .diegetic-device-shell.uplink-interface {
+    background-color: var(--ui-float);
+    border-top-width: 3px;
+    border-top-color: var(--ui-danger);
+}
+
+.gp .uplink__colhead,
+.gp .uplink__kicker,
+.gp .uplink__delivery-kicker,
+.gp .uplink__detail-kind { font-family: var(--ui-font-label), monospace; --gp-fk: 0.9; color: var(--ui-text-faint); }
+.gp .uplink__header { border-bottom-color: var(--ui-cell-edge); }
+.gp .uplink__title { color: var(--ui-text); --gp-fk: 0.66; }
+.gp .uplink__owner { color: var(--ui-text-dim); }
+.gp .uplink__banner { border-radius: var(--ui-cell-radius); }
+.gp .uplink__banner--danger { background-color: var(--ui-danger-soft); border-left-color: var(--ui-danger); }
+.gp .uplink__banner--info { background-color: var(--ui-info-soft); border-left-color: var(--ui-info); }
+.gp .uplink__banner-kicker { font-family: var(--ui-font-label), monospace; color: var(--ui-danger); }
+.gp .uplink__banner--info .uplink__banner-kicker { color: var(--ui-info); }
+.gp .uplink__banner-dismiss { border-color: var(--ui-cell-edge); border-radius: var(--ui-cell-radius); color: var(--ui-text-dim); }
+.gp .uplink__tabstrip { border-bottom-color: var(--ui-cell-edge); }
+.gp .uplink__tab { background-color: var(--ui-menu-tab); border-radius: 3px 3px 0 0; }
+.gp .uplink__tab-label { color: var(--ui-text-dim); --gp-fk: 0.62; }
+.gp .uplink__tab-count { background-color: var(--ui-viewport); border-radius: 2px; color: var(--ui-text); }
+.gp .uplink__tab--active { background-color: var(--ui-menu-selected); }
+.gp .uplink__tab--active .uplink__tab-label,
+.gp .uplink__tab--active .uplink__tab-count { color: var(--ui-text-on-light); }
+.gp .uplink__tab--active .uplink__tab-count { background-color: rgba(0, 0, 0, 0.12); }
+.gp .uplink__list-panel,
+.gp .uplink__detail-panel { background-color: var(--ui-section); border-radius: var(--ui-cell-radius); }
+.gp .uplink__panel-header { border-bottom-width: 1px; border-bottom-color: var(--ui-cell-edge); }
+.gp .uplink__panel-title { color: var(--ui-text); --gp-fk: 0.68; }
+.gp .uplink__panel-readout { color: var(--ui-text-dim); }
+.gp .uplink__row { border-bottom-color: var(--ui-cell-edge); }
+.gp .uplink__row:hover { background-color: var(--ui-editor-button); }
+.gp .uplink__row--dim { background-color: var(--ui-menu-field); }
+.gp .uplink__row--selected { background-color: var(--ui-editor-button-hover); border-left-color: var(--ui-line-active); }
+.gp .uplink__row-name { color: var(--ui-text); --gp-fk: 0.78; }
+.gp .uplink__row--out .uplink__row-name { color: var(--ui-text-faint); }
+.gp .uplink__strike { background-color: var(--ui-text-dim); }
+.gp .uplink__row-price,
+.gp .uplink__row-need { color: var(--ui-warn); }
+.gp .uplink__row--dim .uplink__row-price { color: var(--ui-text-faint); }
+.gp .uplink__badge { font-family: var(--ui-font-label), monospace; --gp-fk: 0.9; border-radius: 3px; }
+.gp .uplink__badge--stock { color: var(--ui-text); background-color: var(--ui-editor-button); border-color: var(--ui-cell-edge); }
+.gp .uplink__badge--out { color: var(--ui-danger); background-color: var(--ui-danger-soft); border-color: var(--ui-danger); }
+.gp .uplink__badge--restrict { color: var(--ui-warn); background-color: var(--ui-warn-soft); border-color: var(--ui-warn); }
+.gp .uplink__badge--bundle { color: var(--ui-text-dim); border-color: var(--ui-cell-edge); }
+.gp .uplink__list-empty,
+.gp .uplink__ledger-empty,
+.gp .uplink__detail-hint,
+.gp .uplink__ledger-cell { color: var(--ui-text-dim); }
+.gp .uplink__ledger-row { border-bottom-color: var(--ui-cell-edge); }
+.gp .uplink__ledger-row .uplink__col-item--value,
+.gp .uplink__ledger-row .uplink__col-after--value { color: var(--ui-text); }
+.gp .uplink__ledger-row .uplink__col-lcost--value { color: var(--ui-warn); }
+.gp .uplink__detail-name { color: var(--ui-text); --gp-fk: 0.7; }
+.gp .uplink__detail-desc { color: var(--ui-text-dim); }
+.gp .uplink__facts { background-color: var(--ui-viewport); border-radius: var(--ui-cell-radius); }
+.gp .uplink__fact-key { color: var(--ui-text-dim); }
+.gp .uplink__fact-value { color: var(--ui-text); }
+.gp .uplink__fact-value--warn,
+.gp .uplink__buy-reason--warn { color: var(--ui-danger); }
+.gp .uplink__buy-reason { color: var(--ui-text-faint); }
+.gp .uplink__buy-reason--amber { color: var(--ui-warn); }
+.gp .uplink__balance { background-color: var(--ui-viewport); border-radius: var(--ui-cell-radius); }
+.gp .uplink__spent,
+.gp .uplink__balance-unit,
+.gp .uplink__footer-text,
+.gp .uplink__delivery-empty,
+.gp .uplink__delivery-note { color: var(--ui-text-dim); }
+.gp .uplink__footer-text { color: var(--ui-text-faint); --gp-fk: 0.76; letter-spacing: 0 !important; }
+.gp .uplink__balance-number { color: var(--ui-text); }
+.gp .uplink__balance-number--zero { color: var(--ui-text-faint); }
+.gp .uplink__delta { color: var(--ui-warn); }
+.gp .uplink__delivery { background-color: var(--ui-editor-search); border-radius: var(--ui-cell-radius); }
+.gp .uplink__delivery-name { color: var(--ui-text); }
+.gp .uplink__delivery-where { font-family: var(--ui-font-label), monospace; color: var(--ui-ok); border-color: var(--ui-ok); border-radius: 3px; }
+.gp .uplink__delivery-where--feet { color: var(--ui-warn); border-color: var(--ui-warn); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * HUD: slots, the strip, equipment, intent, alerts, reticle, notice
+ * ══════════════════════════════════════════════════════════════════════════ */
+/* The specimen's slot: the well and a 2 px outline; 15 % corners on gear slots, 6/64 on hands. */
+.gp .main-hud .inventory-slot__well,
+.gp .main-hud .equipment-grid__panel .inventory-slot__well {
+    background-color: var(--ui-hud-well);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-line-frame);
+    border-radius: var(--ui-slot-radius);
+    transition-property: background-color, border-color; /* web-only list syntax is fine in USS */
+    transition-duration: var(--ui-fast);
+}
+
+.gp .main-hud .inventory-slot:hover .inventory-slot__well,
+.gp .main-hud .inventory-slot.is-hover .inventory-slot__well {
+    background-color: var(--ui-hud-well-hover);
+    border-color: var(--ui-line-frame-hover);
+}
+
+.gp .main-hud .hands-gear-strip__hands .inventory-slot__well {
+    border-radius: 9px; /* 6/64 of 96 */
+}
+
+/* Active hand: the line brightens (was rust). */
+.gp .main-hud .inventory-slot--active-hand .inventory-slot__well,
+.gp .main-hud .inventory-slot--active-hand:hover .inventory-slot__well {
+    border-color: var(--ui-line-active);
+}
+
+.gp .main-hud .inventory-slot--pending .inventory-slot__well { border-color: var(--ui-text-dim); }
+.gp .main-hud .inventory-slot--reserved .inventory-slot__well { border-color: var(--ui-cell-edge); }
+.gp .main-hud .inventory-slot__reserved-ring { border-color: var(--ui-text-dim); background-color: rgba(0, 0, 0, 0.35); border-radius: 17px; }
+.gp .main-hud .inventory-slot__reserved-slash { background-color: var(--ui-text-dim); }
+
+.gp .inventory-slot__icon .u-pic--glyph,
+.gp .inventory-slot__icon--placeholder .u-pic--glyph { background-color: var(--ui-text); }
+.gp .inventory-slot__icon--placeholder { opacity: var(--ui-glyph-placeholder); }
+
+.gp .inventory-slot__unknown-glyph { font-family: var(--ui-font-label), monospace; color: var(--ui-text-dim); }
+
+.gp .inventory-slot__stack-count {
+    font-family: var(--ui-font-text), monospace; /* web-only */
+    color: var(--ui-text) !important; /* C# sets it inline */
+    background-color: var(--ui-float) !important; /* C# */
+    border-radius: 3px;
+}
+
+/* The slot's hover name: a floating chip, as the map editor's tool hint. */
+.gp .main-hud .inventory-slot__label,
+.gp .character-paperdoll-grid .inventory-slot__label,
+.gp .gear-chip__label,
+.gp .equipment-grid__toggle-label,
+.gp .alert-chip__label {
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-cell-radius);
+    color: var(--ui-text);
+}
+
+.gp .main-hud .inventory-slot--reserved .inventory-slot__label { color: var(--ui-text-faint); }
+
+/* The corner button that opens storage on a slot's item: a small cell. */
+.gp .inventory-slot__open-button {
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-cell-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gp .inventory-slot__open-button:hover { border-color: var(--ui-line-frame-hover); }
+.gp .inventory-slot__open-button--active { border-color: var(--ui-line-active); }
+.gp .inventory-slot__open-button-icon .u-pic--glyph { background-color: var(--ui-text-dim); }
+.gp .inventory-slot__open-button:hover .u-pic--glyph,
+.gp .inventory-slot__open-button--active .u-pic--glyph { background-color: var(--ui-text); }
+
+.gp .inventory-slot__take-progress { border-color: rgba(0, 0, 0, 0); border-top-color: var(--ui-info); border-right-color: var(--ui-info); border-radius: 50%; }
+.gp .inventory-slot--taking .inventory-slot__well,
+.gp .inventory-slot--drop-target .inventory-slot__well,
+.gp .inventory-slot--valid-drop .inventory-slot__well { border-color: var(--ui-info) !important; background-color: var(--ui-info-soft) !important; }
+.gp .inventory-slot--invalid-drop .inventory-slot__well { border-color: var(--ui-danger) !important; background-color: var(--ui-danger-soft) !important; }
+
+.gp .hands-gear-strip__divider { background-color: var(--ui-cell-edge); }
+
+/* ── EVA switches: wells that read on or off ── */
+.gp .gear-chip__well {
+    background-color: var(--ui-hud-well);
+    border-color: var(--ui-line-frame);
+    border-radius: var(--ui-slot-radius);
+}
+
+.gp .gear-chip:hover .gear-chip__well,
+.gp .gear-chip.is-hover .gear-chip__well { background-color: var(--ui-hud-well-hover); border-color: var(--ui-line-frame-hover); }
+.gp .gear-chip__glyph .u-pic--glyph { background-color: var(--ui-text-dim); }
+.gp .gear-chip--on .gear-chip__well,
+.gp .gear-chip--on:hover .gear-chip__well { border-color: var(--ui-ok); background-color: var(--ui-hud-well); }
+.gp .gear-chip--on .gear-chip__glyph .u-pic--glyph { background-color: var(--ui-ok); }
+.gp .gear-chip--locked:hover .gear-chip__well { border-color: var(--ui-line-frame); }
+.gp .gear-chip__label { font-family: var(--ui-font-label), monospace; --gp-fk: 0.84; }
+
+/* ── Equipment grid: the storage panel's plate, frame slots ── */
+.gp .equipment-grid__panel {
+    background-color: var(--ui-hud-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+.gp .main-hud .equipment-grid__panel .inventory-slot__well { background-color: var(--ui-editor-field); }
+.gp .main-hud .equipment-grid__panel .inventory-slot:hover .inventory-slot__well { background-color: var(--ui-editor-button-hover); }
+
+.gp .equipment-grid__toggle {
+    background-color: var(--ui-hud-well);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-line-frame);
+    border-radius: var(--ui-slot-radius);
+}
+
+.gp .equipment-grid__toggle:hover,
+.gp .equipment-grid__toggle.is-hover { border-color: var(--ui-line-frame-hover); background-color: var(--ui-hud-well-hover); }
+.gp .equipment-grid__toggle--open { border-color: var(--ui-line-active); }
+.gp .equipment-grid__toggle-glyph .u-pic--glyph { background-color: var(--ui-text-dim); }
+.gp .equipment-grid__toggle:hover .u-pic--glyph,
+.gp .equipment-grid__toggle--open .equipment-grid__toggle-glyph .u-pic--glyph { background-color: var(--ui-text); }
+
+/* ── Intent: a menu segmented toggle; the chosen side is its state's plate ── */
+.gp .intent-hint__key {
+    font-family: var(--ui-font-mark), monospace; /* web-only */
+    background-color: var(--ui-hud-well);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 3px;
+    color: var(--ui-text);
+}
+
+.gp .intent-hint__label { color: var(--ui-text); text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8); }
+
+.gp .intent-toggle__segment {
+    background-color: var(--ui-hud-well);
+    color: var(--ui-text-dim);
+    --gp-fk: 0.7;
+}
+
+.gp .intent-toggle__segment--help { border-radius: var(--ui-frame-radius) 0 0 var(--ui-frame-radius); }
+.gp .intent-toggle__segment--harm { border-radius: 0 var(--ui-frame-radius) var(--ui-frame-radius) 0; }
+.gp .intent-toggle__segment--active { color: var(--ui-text-on-light); }
+.gp .intent-toggle__segment--help.intent-toggle__segment--active { background-color: var(--ui-ok); }
+.gp .intent-toggle__segment--harm.intent-toggle__segment--active { background-color: var(--ui-danger); }
+
+/* ── Alerts: near-black chips edged and tinted in their severity; critical also fills ── */
+.gp .alert-chip__box {
+    background-color: var(--ui-float);
+    border-color: var(--ui-warn);
+    border-radius: var(--ui-panel-radius);
+}
+
+.gp .alert-chip__glyph .u-pic--glyph { background-color: var(--ui-warn); }
+/* The critical pulse stays on the border, as shipped (AlertIconStack tweens it: its two colours become tokens). C# */
+.gp .alert-chip--critical .alert-chip__box { border-color: var(--ui-danger); }
+.gp .alert-chip--critical .alert-chip__glyph .u-pic--glyph { background-color: var(--ui-danger); }
+.gp .alert-chip__label { font-family: var(--ui-font-label), monospace; --gp-fk: 0.84; }
+
+/* ── Zone reticle: idle a faint line, valid white, recharging red. Label in the same colour ── */
+.gp .zone-target-reticle__arm,
+.gp .zone-target-reticle__dot { background-color: var(--ui-line-frame-hover); }
+.gp .zone-target-reticle--valid .zone-target-reticle__arm,
+.gp .zone-target-reticle--valid .zone-target-reticle__dot { background-color: var(--ui-line-active); }
+.gp .zone-target-reticle--recharging .zone-target-reticle__arm,
+.gp .zone-target-reticle--recharging .zone-target-reticle__dot { background-color: var(--ui-danger); }
+.gp .zone-target-reticle__cross-arm { background-color: #fff; border-color: var(--ui-viewport); border-radius: 2px; }
+.gp .zone-target-label { font-family: var(--ui-font-label), monospace; --gp-fk: 0.72; color: var(--ui-text-dim); text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85); }
+.gp .zone-target-label--valid { color: var(--ui-text); }
+.gp .zone-target-label--recharging { color: var(--ui-danger); }
+
+/* ── Notice line: a warn-edged plate ── */
+.gp .main-hud-notice {
+    --gp-fk: 0.76;
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-warn);
+    border-radius: var(--ui-cell-radius);
+    color: var(--ui-text);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * Storage panels: the specimen's panel, with the shipped header and weight line
+ * ══════════════════════════════════════════════════════════════════════════ */
+.gp .storage-panel {
+    background-color: var(--ui-hud-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+.gp .storage-panel__header {
+    border-bottom-width: 1px;
+    border-bottom-color: var(--ui-cell-edge);
+}
+
+.gp .storage-panel__title { font-family: var(--ui-font-label), monospace; --gp-fk: 0.8; color: var(--ui-text); }
+.gp .storage-panel__slot-count,
+.gp .storage-panel__breadcrumb,
+.gp .storage-panel__weight-caption { color: var(--ui-text-faint); }
+
+.gp .storage-panel__close {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: var(--ui-hairline);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--ui-cell-radius);
+    color: var(--ui-text-dim);
+}
+
+.gp .storage-panel__close:hover { border-color: var(--ui-line-frame); color: var(--ui-text); }
+.gp .storage-panel__weight-value { color: var(--ui-info); }
+.gp .storage-panel__weight-track { background-color: var(--ui-menu-field); border-radius: 3px; }
+.gp .storage-panel__weight-fill { background-color: var(--ui-info); }
+.gp .storage-panel__weight-fill--warning { background-color: var(--ui-warn); }
+.gp .storage-panel__weight-fill--danger { background-color: var(--ui-danger); }
+
+/* The shipped slot is 72 px: the specimen's cell at that size, outline only, 15 % corner. */
+.gp .storage-slot {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.gp .storage-slot .inventory-slot__well {
+    background-color: var(--ui-editor-field);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-line-frame);
+    border-radius: 10.8px; /* 15 % of 72 */
+}
+
+.gp .storage-slot--empty .inventory-slot__well { border-color: var(--ui-cell-edge); background-color: rgba(0, 0, 0, 0); }
+.gp .storage-slot:hover .inventory-slot__well,
+.gp .storage-slot.is-hover .inventory-slot__well { border-color: var(--ui-line-frame-hover); }
+.gp .storage-slot.inventory-slot--pending .inventory-slot__well { border-color: var(--ui-text-dim); }
+.gp .storage-slot__stack-count { background-color: var(--ui-menu-tab); border-radius: 3px; color: var(--ui-text); }
+.gp .storage-drag-ghost { background-color: var(--ui-float); border-width: var(--ui-hairline); border-color: var(--ui-line-active); border-radius: 7.8px; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * Examine
+ * ══════════════════════════════════════════════════════════════════════════ */
+.gp .examine-hover-name,
+.gp .examine-detail-text,
+.gp .examine-detail-image {
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-cell-radius);
+    color: var(--ui-text);
+}
+
+.gp .examine-detail-text__name { font-family: var(--ui-font-label), monospace; --gp-fk: 0.72; }
+.gp .examine-detail-text__description,
+.gp .examine-detail-image__caption { color: var(--ui-text-dim); }
+
+/* The keyword colours the formatter writes into the text (<k=good|warn|danger>). C# */
+.gp .gp-rich[data-rich="#7fbf6b"], .gp .gp-rich[data-rich="#88b36a"] { color: var(--ui-ok); }
+.gp .gp-rich[data-rich="#e6ad53"], .gp .gp-rich[data-rich="#f0c47d"] { color: var(--ui-warn); }
+.gp .gp-rich[data-rich="#c25b5b"], .gp .gp-rich[data-rich="#d17a7a"], .gp .gp-rich[data-rich="#b94848"] { color: var(--ui-danger); }
+
+.gp .machine-window {
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+.gp .machine-window__header { background-color: rgba(0, 0, 0, 0); border-bottom-color: var(--ui-cell-edge); }
+.gp .machine-window__title { font-family: var(--ui-font-label), monospace; --gp-fk: 0.66; color: var(--ui-text); }
+.gp .machine-window__close { border-width: var(--ui-hairline); border-color: rgba(0, 0, 0, 0); border-radius: var(--ui-cell-radius); color: var(--ui-text-dim); }
+.gp .machine-window__close:hover { border-color: var(--ui-danger); color: var(--ui-text); }
+
+.gp .machine-window.character-examine-window { background-color: var(--ui-hud-panel); }
+.gp .character-examine-window .machine-window__header { background-color: rgba(0, 0, 0, 0); }
+
+/* The search sheet's frames: outline only, as the specimen's. */
+.gp .character-paperdoll-grid .inventory-slot__well {
+    background-color: var(--ui-editor-field);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-sheet-line);
+    border-radius: var(--ui-frame-radius);
+}
+
+.gp .character-paperdoll-grid .inventory-slot:hover .inventory-slot__well { background-color: var(--ui-editor-button-hover); border-color: var(--ui-line-frame); }
+.gp .character-paperdoll-grid .inventory-slot--unknown .inventory-slot__well { background-color: var(--ui-editor-field); }
+.gp .character-examine-window__hint { font-family: var(--ui-font-label), monospace; color: var(--ui-info); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * Overlays: radial, armed, throw, progress ring, speech, comms, respawn, construction
+ * ══════════════════════════════════════════════════════════════════════════ */
+/* The radial menu is the #radial specimen: widgets.js draws it in place of the shipped tree (widgets.css). */
+
+.gp .armed-interaction-reticle__ring { border-color: var(--ui-line-active); border-radius: 13px; }
+.gp .armed-interaction-reticle__tick { background-color: var(--ui-line-active); }
+.gp .armed-interaction-reticle--valid .armed-interaction-reticle__ring { border-color: var(--ui-ok); }
+.gp .armed-interaction-reticle--valid .armed-interaction-reticle__tick { background-color: var(--ui-ok); }
+.gp .armed-interaction-reticle--invalid .armed-interaction-reticle__ring { border-color: var(--ui-danger); }
+.gp .armed-interaction-reticle--invalid .armed-interaction-reticle__tick { background-color: var(--ui-danger); }
+.gp .armed-interaction-chip { background-color: var(--ui-float); border-width: var(--ui-hairline); border-color: var(--ui-panel-edge); border-radius: var(--ui-cell-radius); }
+.gp .armed-interaction-chip__label { font-family: var(--ui-font-text), monospace; color: var(--ui-text); }
+.gp .armed-interaction-chip__hint { color: var(--ui-text-faint); }
+.gp .armed-interaction-cant { background-color: var(--ui-danger); border-radius: 3px; color: var(--ui-text-on-light); font-family: var(--ui-font-label), monospace; }
+
+.gp .gp-throw__arc { fill: none; stroke: var(--ui-ok); stroke-width: 2px; stroke-dasharray: 9 6; stroke-linecap: round; }
+.gp .gp-throw__ring { fill: var(--ui-ok); fill-opacity: 0.18; stroke: var(--ui-ok); stroke-width: 2px; }
+.gp .throw-mode-arc--clamped .gp-throw__arc { stroke: var(--ui-warn); }
+.gp .throw-mode-arc--clamped .gp-throw__ring { stroke: var(--ui-warn); fill: var(--ui-warn); }
+.gp .throw-mode-arc--blocked .gp-throw__arc { stroke: var(--ui-danger); }
+.gp .throw-mode-arc--blocked .gp-throw__ring { stroke: var(--ui-danger); fill: var(--ui-danger); }
+
+/* ProgressRingElement (Painter2D): a near-black disc under the ring, so it reads on bright floors. C# */
+.gp .gp-ring__plate { fill: var(--ui-float); }
+.gp .gp-ring__track { fill: none; stroke: var(--ui-menu-field); }
+.gp .gp-ring__arc { fill: none; stroke: var(--ui-info); stroke-linecap: round; }
+.gp .gp-ring--done .gp-ring__arc { stroke: var(--ui-ok); }
+.gp .gp-ring--cancelled .gp-ring__arc { stroke: var(--ui-danger); }
+
+/* The ring's caption (inline styles in code today). C# */
+.gp [data-name="delayed-progress-ring"] .u-Label {
+    font-family: var(--ui-font-text), monospace; /* web-only */
+    --gp-fk: 0.9;
+    color: var(--ui-text) !important;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+/* ── Speech chips: the HUD's see-through plate; channels coded as in the lobby's chat ── */
+.gp .comms-subtitle { background-color: var(--ui-hud-panel); border-radius: var(--ui-panel-radius); }
+.gp .comms-subtitle__name { font-family: var(--ui-font-label), monospace; --gp-fk: 0.7; color: var(--ui-text-dim); }
+.gp .comms-subtitle__line { font-family: var(--ui-font-text), monospace; --gp-fk: 0.84; color: var(--ui-text); }
+.gp .comms-subtitle--aged { background-color: var(--ui-hud-well); }
+.gp .comms-subtitle--aged .comms-subtitle__line { color: var(--ui-text-dim); }
+.gp .comms-subtitle--muffled .comms-subtitle__name,
+.gp .comms-subtitle--muffled .comms-subtitle__line { color: var(--ui-text-dim); }
+.gp .comms-subtitle--whisper { background-color: var(--ui-hud-well); }
+.gp .comms-subtitle--whisper .comms-subtitle__line { color: var(--ui-text-dim); font-style: italic; }
+.gp .comms-subtitle--shout { background-color: var(--ui-hud-panel); border-width: var(--ui-hairline); border-color: var(--ui-line-frame); }
+.gp .comms-subtitle--shout .comms-subtitle__line { color: var(--ui-text); font-weight: bold; }
+.gp .comms-subtitle--emote .comms-subtitle__line { font-style: italic; color: var(--ui-text-dim); }
+.gp .comms-subtitle--action { background-color: var(--ui-hud-well); border-color: var(--ui-cell-edge); border-radius: var(--ui-cell-radius); }
+.gp .comms-subtitle--action .comms-subtitle__line { color: var(--ui-text-dim); font-style: italic; }
+.gp .comms-subtitle--radio { background-color: var(--ui-hud-panel); border-left-color: var(--ui-info); border-radius: var(--ui-cell-radius); }
+.gp .comms-subtitle--radio .comms-subtitle__name { color: var(--ui-info); }
+.gp .comms-subtitle--announce { background-color: var(--ui-hud-panel); border-top-color: var(--ui-warn); border-radius: var(--ui-cell-radius); }
+.gp .comms-subtitle--announce .comms-subtitle__name { color: var(--ui-warn); }
+
+.gp .comms-overflow-chip { background-color: var(--ui-hud-panel); border-radius: var(--ui-cell-radius); }
+.gp .comms-overflow-chip__label { color: var(--ui-text-dim); }
+
+.gp .comms-draft { background-color: var(--ui-editor-search); border-radius: var(--ui-cell-radius); border-left-width: 3px; border-left-color: var(--ui-line-active); }
+.gp .comms-draft__name { font-family: var(--ui-font-label), monospace; color: var(--ui-text-dim); }
+.gp .comms-draft__field .unity-text-element,
+.gp .comms-draft__measure { font-family: var(--ui-font-text), monospace; color: var(--ui-text); }
+
+/* ── Comms feed: radio cards and the all-station banner. The channel's colour is set in code. C# ── */
+.gp .comms-feed__radio-card {
+    background-color: var(--ui-float);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gp .comms-feed__radio-header { font-family: var(--ui-font-label), monospace; --gp-fk: 0.8; }
+.gp .comms-feed__radio-sender { font-family: var(--ui-font-label), monospace; --gp-fk: 0.8; color: var(--ui-text-faint); }
+.gp .comms-feed__radio-body { font-family: var(--ui-font-text), monospace; --gp-fk: 0.7; color: var(--ui-text); }
+
+.gp .comms-feed__announce {
+    background-color: var(--ui-float);
+    border-top-color: var(--ui-warn);
+    border-radius: 0 0 var(--ui-panel-radius) var(--ui-panel-radius);
+}
+
+.gp .comms-feed__announce-title { font-family: var(--ui-font-label), monospace; --gp-fk: 0.84; color: var(--ui-warn); }
+.gp .comms-feed__announce-body { font-family: var(--ui-font-text), monospace; --gp-fk: 0.5; color: var(--ui-text); }
+
+/* ── Respawn prompt (inline styles in code today). C# ── */
+.gp [data-name="respawn-prompt"] {
+    background-color: var(--ui-float) !important;
+    border-width: var(--ui-hairline) !important;
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gp [data-name="respawn-prompt-label"] { font-family: var(--ui-font-text), monospace; --gp-fk: 0.84; color: var(--ui-text) !important; }
+
+.gp [data-name="respawn-prompt-button"] {
+    font-family: var(--ui-font-label), monospace; /* web-only */
+    --gp-fk: 0.72;
+    background-color: var(--ui-menu-selected);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    color: var(--ui-text-on-light);
+}
+
+.gp [data-name="respawn-prompt-button"].u-disabled { background-color: rgba(255, 255, 255, 0.14); color: var(--ui-text-dim); }
+
+/* ── Construction placement label (inline styles in code today). C# ── */
+.gp [data-name="construction-ghost-label"] {
+    font-family: var(--ui-font-text), monospace; /* web-only */
+    --gp-fk: 0.92;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.gp [data-name="construction-ghost-label"][data-i-color="rgba(191,255,191,1)"] { color: var(--ui-ok) !important; }
+.gp [data-name="construction-ghost-label"][data-i-color="rgba(255,153,140,1)"] { color: var(--ui-danger) !important; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * Round end: as the lobby tab's Last Round
+ * ══════════════════════════════════════════════════════════════════════════ */
+.gp .round-end__panel {
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+.gp .round-end__header { background-color: rgba(0, 0, 0, 0); border-bottom-width: 1px; border-bottom-color: var(--ui-cell-edge); }
+.gp .round-end__arcade { font-family: var(--ui-font-label), monospace; --gp-fk: 0.9; letter-spacing: 0; color: var(--ui-text-dim); }
+.gp .round-end__terminal { font-family: var(--ui-font-text), monospace; --gp-fk: 0.9; color: var(--ui-text-dim); }
+.gp .round-end__titling { font-family: var(--ui-font-text), monospace; --gp-fk: 0.64; color: var(--ui-text); }
+.gp .round-end__paused { background-color: var(--ui-warn); color: var(--ui-text-on-light); border-radius: 3px; }
+.gp .round-end__countdown { color: var(--ui-text); }
+.gp .round-end__countdown--held { color: var(--ui-warn); }
+.gp .round-end__chevron { background-color: var(--ui-editor-button); border-radius: var(--ui-cell-radius); }
+.gp .round-end__chevron:hover { background-color: var(--ui-editor-button-hover); }
+.gp .round-end__chevron .u-VisualElement { border-color: var(--ui-text); }
+.gp .round-end__progress { background-color: var(--ui-menu-field); }
+.gp .round-end__progress-fill { background-color: var(--ui-info); }
+.gp .round-end__progress-fill--held { background-color: var(--ui-warn); }
+.gp .round-end__result { background-color: var(--ui-section); border-left-width: 3px; border-left-color: var(--ui-text-faint); }
+.gp .round-end--crew .round-end__result { border-left-color: var(--ui-info); }
+.gp .round-end--ops .round-end__result { border-left-color: var(--ui-danger); }
+.gp .round-end__title { font-family: var(--ui-font-label), monospace; --gp-fk: 0.78; color: var(--ui-text); }
+/* The winning side's colour, as the lobby's Last Round. */
+.gp .round-end--ops .round-end__title { color: var(--ui-danger); }
+.gp .round-end--crew .round-end__title { color: var(--ui-info); }
+.gp .round-end__destroyed { background-color: var(--ui-danger); color: var(--ui-text-on-light); border-radius: 3px; }
+.gp .u-text.round-end__reason { color: var(--ui-text-dim); }
+.gp .round-end__facts { background-color: rgba(0, 0, 0, 0); border-color: var(--ui-cell-edge); }
+.gp .round-end__fact--divided { border-left-color: var(--ui-cell-edge); }
+.gp .u-text.round-end__mode-configured { color: var(--ui-text-faint); }
+.gp .u-text.round-end__alive { color: var(--ui-ok); }
+.gp .u-text.round-end__dead { color: var(--ui-danger); }
+.gp .u-text.round-end__neutral { color: var(--ui-text-dim); }
+.gp .u-text.round-end__fate-who { color: var(--ui-text-dim); }
+.gp .round-end__section { border-color: var(--ui-cell-edge); }
+.gp .round-end__section-label--antag { color: var(--ui-danger); }
+.gp .round-end__objective { background-color: var(--ui-editor-button); border-radius: var(--ui-cell-radius); }
+.gp .u-text.round-end__objective-result--met { color: var(--ui-ok); border-color: var(--ui-ok); }
+.gp .u-text.round-end__objective-result--failed { color: var(--ui-danger); border-color: var(--ui-danger); }
+.gp .round-end__row { background-color: var(--ui-editor-button); border-radius: var(--ui-cell-radius); border-color: rgba(0, 0, 0, 0); }
+.gp .round-end__ops-grid .round-end__row { border-left-width: 3px; border-left-color: var(--ui-danger); }
+.gp .round-end__row--you { background-color: var(--ui-editor-button-hover); border-color: var(--ui-line-active); }
+.gp .u-text.round-end__row-name--dead { color: var(--ui-text-dim); }
+.gp .u-text.round-end__row-job { color: var(--ui-text-dim); }
+.gp .u-text.round-end__you { background-color: var(--ui-menu-selected); color: var(--ui-text-on-light); border-radius: 3px; }
+.gp .round-end__footer { background-color: rgba(0, 0, 0, 0); border-top-color: var(--ui-cell-edge); }
+.gp .u-text.round-end__key { background-color: var(--ui-menu-tab); color: var(--ui-text); border-radius: 3px; border-color: rgba(0, 0, 0, 0); }
+.gp .u-text.round-end__hint { color: var(--ui-text-dim); }
+.gp .u-text.round-end__empty { color: var(--ui-text-faint); }
+
+.gp .round-end__banner {
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+.gp .round-end__banner-result { background-color: var(--ui-section); border-left-width: 3px; border-left-color: var(--ui-text-faint); }
+.gp .round-end--crew .round-end__banner-result { border-left-color: var(--ui-info); }
+.gp .round-end--ops .round-end__banner-result { border-left-color: var(--ui-danger); }
+.gp .u-text.round-end__banner-text,
+.gp .u-text.round-end__banner-dot { color: var(--ui-text-dim); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * Bug report: a menu dialog
+ * ══════════════════════════════════════════════════════════════════════════ */
+.gp .bug-report { font-family: var(--ui-font-text), monospace; color: var(--ui-text); }
+.gp .bug-report__scrim { background-color: rgba(0, 0, 0, 0.75); }
+.gp .bug-report__window {
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+.gp .bug-report__header { background-color: rgba(0, 0, 0, 0); border-bottom-width: 1px; border-bottom-color: var(--ui-cell-edge); }
+.gp .bug-report__title,
+.gp .bug-report__heading { font-family: var(--ui-font-label), monospace; --gp-fk: 0.7; }
+.gp .bug-report__title { color: var(--ui-text); }
+.gp .bug-report__heading { color: var(--ui-text-dim); }
+.gp .bug-report__close { color: var(--ui-text-dim); border-radius: var(--ui-cell-radius); }
+.gp .bug-report__close:hover { color: var(--ui-text); }
+.gp .bug-report__mono { font-family: var(--ui-font-text), monospace; --gp-fk: 0.88; }
+.gp .u-text.bug-report__secondary { color: var(--ui-text-dim); }
+.gp .u-text.bug-report__muted,
+.gp .u-text.bug-report__optional { color: var(--ui-text-faint); }
+.gp .bug-report .bug-report__badge { background-color: var(--ui-menu-tab); border-color: rgba(0, 0, 0, 0); border-radius: 3px; color: var(--ui-text-dim); }
+.gp .bug-report .bug-report__badge--saved { color: var(--ui-ok); background-color: var(--ui-ok-soft); }
+/* Square inputs: rounded clipping draws them white on Linux (ui-shell Pitfalls). */
+.gp .bug-report__input > .unity-text-field__input { background-color: var(--ui-editor-search); border-color: var(--ui-cell-edge); border-radius: 0; color: var(--ui-text); }
+.gp .bug-report__input > .unity-text-field__input.is-focus { border-color: var(--ui-line-active); }
+.gp .bug-report__input .unity-base-text-field__input--placeholder { color: var(--ui-text-faint); }
+.gp .bug-report__toggle .unity-toggle__checkmark { background-color: var(--ui-menu-field); border-width: var(--ui-hairline); border-color: var(--ui-line-frame); border-radius: 3px; }
+.gp .bug-report__toggle.u-checked .unity-toggle__checkmark { background-color: var(--ui-menu-selected); border-color: var(--ui-menu-selected); }
+.gp .bug-report__toggle.u-checked .unity-toggle__checkmark .u-pic--glyph { background-color: var(--ui-text-on-light); }
+.gp .bug-report__toggle .unity-toggle__text { color: var(--ui-text); }
+.gp .bug-report__button {
+    font-family: var(--ui-font-label), monospace; /* web-only */
+    --gp-fk: 0.7;
+    background-color: var(--ui-editor-button);
+    border-width: var(--ui-hairline);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    color: var(--ui-text);
+}
+
+.gp .bug-report__button:hover { background-color: var(--ui-editor-button-hover); }
+.gp .bug-report__button:active { background-color: var(--ui-editor-button-pressed); }
+.gp .bug-report__button.is-focus { border-color: var(--ui-line-active); }
+/* The accent: the dialog's main action, and a picked severity: the white plate. */
+.gp .bug-report__button--accent,
+.gp .bug-report__button--accent:hover { background-color: var(--ui-menu-selected); color: var(--ui-text-on-light); }
+/* Open GitHub Issue: news, an outline. A picked severity: its colour's plate. */
+.gp .bug-report__button--blue { background-color: var(--ui-info-soft); border-color: var(--ui-info); }
+.gp .bug-report__severity .bug-report__button--blue { background-color: var(--ui-info); color: var(--ui-text-on-light); }
+.gp .bug-report__button--amber { background-color: var(--ui-warn); color: var(--ui-text-on-light); }
+.gp .bug-report__button--danger { background-color: var(--ui-danger); color: var(--ui-text-on-light); }
+.gp .bug-report__button.u-disabled { background-color: rgba(255, 255, 255, 0.03); color: var(--ui-text-faint); }
+.gp .u-text.bug-report__hint { color: var(--ui-text-faint); }
+.gp .bug-report__attachment { background-color: var(--ui-editor-button); border-radius: var(--ui-cell-radius); }
+.gp .bug-report__thumbnail { border-color: var(--ui-cell-edge); border-radius: 3px; }
+.gp .bug-report__metadata { background-color: var(--ui-menu-field); border-radius: var(--ui-cell-radius); }
+.gp .bug-report__metadata-toggle { background-color: rgba(0, 0, 0, 0); color: var(--ui-text-dim); }
+.gp .bug-report__metadata-toggle:hover { background-color: var(--ui-editor-button); }
+.gp .u-text.bug-report__meta-key { color: var(--ui-text-faint); }
+.gp .u-text.bug-report__meta-value { color: var(--ui-text-dim); }
+.gp .bug-report .bug-report__warning { background-color: var(--ui-warn-soft); color: var(--ui-warn); border-radius: var(--ui-cell-radius); }
+.gp .bug-report .bug-report__saved-path { background-color: var(--ui-editor-search); border-radius: 0; }
+.gp .bug-report__saved-footer { border-top-color: var(--ui-cell-edge); }
+.gp .bug-report__toast { background-color: var(--ui-float); border-color: var(--ui-line-frame); border-radius: var(--ui-cell-radius); }
+.gp .bug-report__success-dot { background-color: var(--ui-ok); }
+.gp .bug-report__success-dot--error { background-color: var(--ui-danger); }
+
+/* ── Cargo console: the same device in cargo's colour; prices in warn, states in their tone ── */
+.gp .diegetic-device-shell.cargo-interface { background-color: var(--ui-float); border-top-width: 3px; border-top-color: var(--ui-dept-cargo); }
+.gp .cargo__header { border-bottom-width: 1px; border-bottom-color: var(--ui-cell-edge); }
+.gp .cargo__title { color: var(--ui-text); font-family: var(--ui-font-label), monospace; --gp-fk: 0.72; }
+.gp .cargo__location,
+.gp .cargo__rule { color: var(--ui-text-dim); }
+.gp .cargo__kicker,
+.gp .cargo__colhead { font-family: var(--ui-font-label), monospace; --gp-fk: 0.9; color: var(--ui-text-faint); }
+.gp .cargo__balance-number { color: var(--ui-text); }
+.gp .cargo__balance-number--zero { color: var(--ui-danger); }
+.gp .cargo__power-notice { background-color: var(--ui-danger-soft); border-left-color: var(--ui-danger); color: var(--ui-danger); border-radius: var(--ui-cell-radius); }
+.gp .cargo__banner { border-radius: var(--ui-cell-radius); }
+.gp .cargo__banner--danger { background-color: var(--ui-danger-soft); border-left-color: var(--ui-danger); }
+.gp .cargo__banner--info { background-color: var(--ui-info-soft); border-left-color: var(--ui-info); }
+.gp .cargo__banner-kicker { font-family: var(--ui-font-label), monospace; color: var(--ui-danger); }
+.gp .cargo__banner--info .cargo__banner-kicker { color: var(--ui-info); }
+.gp .cargo__banner-text { color: var(--ui-text); }
+.gp .cargo__banner-dismiss { background-color: transparent; border-color: var(--ui-cell-edge); border-radius: var(--ui-cell-radius); color: var(--ui-text-dim); }
+.gp .cargo__tabstrip { border-bottom-color: var(--ui-cell-edge); }
+.gp .cargo__tab { background-color: var(--ui-menu-tab); border-radius: 3px 3px 0 0; border-color: transparent; }
+.gp .cargo__tab-label { color: var(--ui-text-dim); --gp-fk: 0.62; }
+.gp .cargo__tab-count { background-color: var(--ui-viewport); border-radius: 2px; color: var(--ui-text); }
+.gp .cargo__tab-count--attention { background-color: var(--ui-warn-soft); color: var(--ui-warn); }
+.gp .cargo__tab--active { background-color: var(--ui-menu-selected); }
+.gp .cargo__tab--active .cargo__tab-label,
+.gp .cargo__tab--active .cargo__tab-count { color: var(--ui-text-on-light); }
+.gp .cargo__tab--active .cargo__tab-count { background-color: rgba(0, 0, 0, 0.12); }
+.gp .cargo__panel { background-color: var(--ui-section); border-radius: 0 0 var(--ui-cell-radius) var(--ui-cell-radius); }
+.gp .cargo__category { background-color: var(--ui-editor-field); border-color: var(--ui-cell-edge); border-radius: var(--ui-cell-radius); }
+.gp .cargo__category:hover { background-color: var(--ui-editor-button-hover); }
+.gp .cargo__category-label { color: var(--ui-text); --gp-fk: 0.66; }
+.gp .cargo__category-count { color: var(--ui-text-faint); }
+.gp .cargo__category--active { background-color: var(--ui-menu-selected); border-color: transparent; }
+.gp .cargo__category--active .cargo__category-label,
+.gp .cargo__category--active .cargo__category-count { color: var(--ui-text-on-light); }
+.gp .cargo__card { border-bottom-color: var(--ui-cell-edge); border-left-width: 3px; border-left-color: var(--cat); }
+.gp .cargo__card:hover { background-color: var(--ui-editor-button); }
+.gp .cargo__card--dim { background-color: var(--ui-menu-field); }
+.gp .cargo__card-name { color: var(--ui-text); font-family: var(--ui-font-label), monospace; --gp-fk: 0.76; }
+.gp .cargo__card-manifest { color: var(--ui-text); }
+.gp .cargo__card-desc { color: var(--ui-text-faint); }
+.gp .cargo__card-cost { color: var(--ui-warn); font-family: var(--ui-font-label), monospace; }
+.gp .cargo__card--dim .cargo__card-cost { color: var(--ui-text-faint); }
+.gp .cargo__badge { font-family: var(--ui-font-label), monospace; --gp-fk: 0.9; border-radius: 3px; }
+.gp .cargo__badge--approval { color: var(--ui-warn); background-color: var(--ui-warn-soft); border-color: var(--ui-warn); }
+.gp .cargo__badge--lock { color: var(--ui-text-dim); background-color: var(--ui-editor-field); border-color: var(--ui-cell-edge); }
+.gp .cargo__row { border-bottom-color: var(--ui-cell-edge); }
+.gp .cargo__cell { color: var(--ui-text-dim); }
+.gp .cargo__cell--strong { color: var(--ui-text); }
+.gp .cargo__cell--muted { color: var(--ui-text-faint); }
+.gp .cargo__chip { font-family: var(--ui-font-label), monospace; --gp-fk: 0.9; border-radius: 3px; }
+.gp .cargo__chip--pending { color: var(--ui-warn); background-color: var(--ui-warn-soft); border-color: var(--ui-warn); }
+.gp .cargo__chip--approved { color: var(--ui-info); background-color: var(--ui-info-soft); border-color: var(--ui-info); }
+.gp .cargo__chip--denied { color: var(--ui-danger); background-color: var(--ui-danger-soft); border-color: var(--ui-danger); }
+.gp .cargo__chip--delivered { color: var(--ui-ok); background-color: var(--ui-ok-soft); border-color: var(--ui-ok); }
+.gp .cargo__arrives { color: var(--ui-info); }
+.gp .cargo__delta--plus { color: var(--ui-ok); }
+.gp .cargo__delta--minus { color: var(--ui-danger); }
+.gp .cargo__delta--zero { color: var(--ui-text-faint); }
+.gp .cargo__empty { color: var(--ui-text-dim); }

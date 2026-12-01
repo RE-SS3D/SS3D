@@ -1,0 +1,349 @@
+/*
+ * SS3D UI bible: the gameplay redraw's icons, category colours and merged rows (what dress.js adds). The port copies
+ * these with the new elements; `web-only` marks what USS can't say (a mask is `-unity-background-image-tint-color` on a
+ * background image there; `::before` swatches and `color-mix` become their own elements and tokens).
+ */
+.gp .gp-hide { display: none !important; }
+
+/* ══ Icons ═══════════════════════════════════════════════════════════════════════════════════════════════════════ */
+.gp .gp-icon {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+    background-color: currentColor; /* web-only: the tint */
+    -webkit-mask: center / contain no-repeat;
+    mask: center / contain no-repeat;
+}
+
+.gp .u-text.gp-icontext { flex-direction: row !important; align-items: center !important; column-gap: 4px; }
+.gp .u-text.gp-icontext[data-h="left"] { justify-content: flex-start !important; }
+.gp .u-text.gp-icontext[data-h="center"] { justify-content: center !important; }
+.gp .u-text.gp-icontext[data-h="right"] { justify-content: flex-end !important; }
+.gp .u-text.gp-icontext > .u-text__run { flex: 0 1 auto; min-width: 0; }
+.gp .u-text > .u-text__run[hidden] { display: none; }
+
+.gp [data-cat="power"] { --cat: var(--ui-cat-power); }
+.gp [data-cat="atmos"] { --cat: var(--ui-cat-atmos); }
+.gp [data-cat="access"] { --cat: var(--ui-cat-access); }
+.gp [data-cat="medical"] { --cat: var(--ui-cat-medical); }
+.gp [data-cat="trade"] { --cat: var(--ui-cat-trade); }
+.gp [data-cat="danger"] { --cat: var(--ui-danger); }
+.gp [data-cat="cargo"] { --cat: var(--ui-dept-cargo); }
+
+.gp [data-tone="ok"] { --tone: var(--ui-ok); }
+.gp [data-tone="warn"] { --tone: var(--ui-warn); }
+.gp [data-tone="danger"] { --tone: var(--ui-danger); }
+
+/* ══ Machines ════════════════════════════════════════════════════════════════════════════════════════════════════ */
+/* Narrower devices: the shorter wording needs less room. */
+.gp .diegetic-device-shell--apc { width: 760px !important; }
+.gp .diegetic-device-shell--smes { width: 580px !important; }
+.gp .diegetic-device-shell--air-alarm,
+.gp .diegetic-device-shell--scrubber,
+.gp .diegetic-device-shell--filter,
+.gp .diegetic-device-shell--mixer { width: 520px !important; }
+.gp .diegetic-device-shell--vent,
+.gp .diegetic-device-shell--pump { width: 470px !important; }
+.gp .diegetic-device-shell--meter { width: 700px !important; }
+.gp .diegetic-device-shell--health-scanner { width: 780px !important; }
+.gp .diegetic-device-shell.vending-interface { width: 500px !important; }
+.gp .diegetic-device-shell.uplink-interface { width: 720px !important; }
+.gp .diegetic-device-shell[data-cat] { border-top-width: 3px; border-top-color: var(--cat); }
+
+/* The chassis header: device, then its connection, power and close. */
+.gp .diegetic-device-shell__chassis-header { align-items: center !important; column-gap: 8px; }
+.gp .diegetic-device-shell__model-label { color: var(--ui-text) !important; --gp-fk: 1.1; column-gap: 7px; }
+.gp .gp-icon.gp-device { width: 18px; height: 18px; color: var(--cat); }
+.gp .diegetic-device-shell__power-label { column-gap: 3px; }
+.gp .diegetic-device-shell__power-group .status-dot { display: none !important; }
+.gp .diegetic-device-shell__power-label .gp-icon { width: 13px; height: 13px; }
+.gp .diegetic-device-shell__power-label[data-tone] { color: var(--tone) !important; }
+
+.gp .connection-status-row.gp-link {
+    flex: 0 1 auto !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    column-gap: 10px;
+    margin: 0 !important;
+    padding: 2px 8px !important;
+    border-width: 0;
+    border-radius: 9px;
+    background-color: var(--ui-editor-field);
+}
+
+.gp .connection-status-row.gp-link .connection-status-row__status { margin-left: 4px !important; }
+.gp .status-dot.gp-ping { width: 13px !important; height: 13px !important; background-color: transparent !important; overflow: visible !important; }
+.gp .status-dot.gp-ping .gp-icon { width: 13px; height: 13px; }
+.gp .status-dot.gp-ping.tone-info { color: var(--ui-info); }
+.gp .status-dot.gp-ping.tone-success { color: var(--ui-ok); }
+.gp .status-dot.gp-ping.tone-warning { color: var(--ui-warn); }
+.gp .status-dot.gp-ping.tone-danger { color: var(--ui-danger); }
+
+/* Name and state on one line. */
+.gp .gp-title-row { display: flex; flex-direction: row; align-items: stretch; column-gap: 8px; margin-bottom: 8px; }
+.gp .gp-title-row .device-identity-block { flex: 0 1 auto !important; justify-content: center !important; margin: 0 !important; }
+.gp .gp-title-row .glanceable-status-chip { flex: 1 1 0 !important; margin: 0 !important; }
+.gp .apc-identity-row,
+.gp .gas-meter-title-row { column-gap: 8px; }
+.gp .apc-identity-row .glanceable-status-chip,
+.gp .gas-meter-title-row__status { flex: 1 1 0 !important; }
+.gp .apc-identity-row .device-identity-block,
+.gp .gas-meter-title-row .device-identity-block { flex: 0 0 auto !important; }
+/* The chip answers the name beside it in two lines: the state, and under it what to do. */
+.gp .glanceable-status-chip { flex-direction: column !important; align-items: flex-start !important; justify-content: center !important; row-gap: 1px; }
+.gp .glanceable-status-chip__right { margin: 0 0 0 25px !important; text-align: left; }
+.gp .glanceable-status-chip__right.u-text { justify-content: flex-start !important; text-align: left !important; }
+.gp .glanceable-status-chip__left { flex: 0 0 auto !important; }
+.gp .glanceable-status-chip__headline,
+.gp .smes-status-banner__headline { column-gap: 7px; }
+.gp .gp-icon.gp-chip-icon { width: 18px; height: 18px; }
+/* The dump caught C#'s headline pulse mid-fade; the motion sheet pulses the icon instead. */
+.gp .glanceable-status-chip__headline,
+.gp .smes-status-banner__headline { opacity: 1 !important; }
+
+/* Sections wear their category: the icon in its colour, and a wash of it under the title. */
+.gp .panel-section__header .gp-icon { width: 14px; height: 14px; color: var(--cat, var(--ui-text-dim)); }
+.gp .panel-section[data-cat] > .panel-section__clip > .panel-section__header {
+    background-color: color-mix(in srgb, var(--cat) 11%, transparent); /* web-only */
+    border-bottom-color: color-mix(in srgb, var(--cat) 40%, transparent); /* web-only */
+}
+
+/* The ID reader is one strip. */
+.gp .panel-section.gp-bare .panel-section__header { display: none !important; }
+.gp .panel-section.gp-bare .panel-section__content { padding: 4px 4px 4px 10px !important; }
+.gp .atmos-id-reader-row__lock.gp-lock { width: 18px !important; height: 18px !important; margin: 0 8px 0 0 !important; background-color: transparent !important; }
+.gp .gp-lock .gp-icon { width: 18px; height: 18px; color: var(--ui-text-dim); }
+.gp .gp-lock.tone-success .gp-icon { color: var(--ui-ok); }
+.gp .gp-lock.tone-danger .gp-icon { color: var(--ui-danger); }
+
+.gp .readout-metric-tile__label .gp-icon,
+.gp .gas-meter-stat__label .gp-icon,
+.gp .gas-meter-pressure__label .gp-icon { width: 13px; height: 13px; color: var(--ui-cat-atmos); }
+
+/* ── Gases in their colours ── */
+.gp [data-gas="o2"] { --gas: var(--ui-gas-o2); }
+.gp [data-gas="n2"] { --gas: var(--ui-gas-n2); }
+.gp [data-gas="co2"] { --gas: var(--ui-gas-co2); }
+.gp [data-gas="plasma"] { --gas: var(--ui-gas-plasma); }
+.gp [data-gas="toxins"] { --gas: var(--ui-gas-toxins); }
+.gp .gas-bar-row[data-gas] .gas-bar-row__label::before { /* web-only: a swatch element in game */
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 5px;
+    border-radius: 2px;
+    background: var(--gas);
+}
+
+.gp .gas-bar-row[data-gas] .gas-bar-row__label { flex-direction: row !important; align-items: center !important; color: var(--gas); }
+.gp .gas-bar-row[data-gas] .gas-bar-row__fill:not(.tone-warning):not(.tone-danger) { background-color: var(--gas) !important; }
+.gp .gas-bar-row .gas-bar-row__value:not(.tone-warning):not(.tone-danger) { color: var(--ui-text); }
+.gp [data-gas] .gas-filter-row__symbol,
+.gp [data-gas] .gas-composition-row__symbol,
+.gp [data-gas] .compact-filter-toggle__label { color: var(--gas) !important; }
+.gp .gas-filter-row[data-gas] { border-left-width: 3px; border-left-color: var(--gas) !important; }
+
+/* ── Preset modes, channels, diagnostics, devices ── */
+.gp .preset-mode-button__title { column-gap: 6px; }
+.gp .preset-mode-button__title .gp-icon { width: 15px; height: 15px; color: var(--ui-cat-atmos); }
+.gp .preset-mode-button__control--accent-danger .gp-icon { color: var(--ui-danger); }
+.gp .preset-mode-button__control--accent-info .gp-icon { color: var(--ui-info); }
+.gp .preset-mode-button__control--accent-steel .gp-icon { color: var(--ui-text-dim); }
+.gp .preset-mode-button__control--active .gp-icon { color: var(--ui-text-on-light); }
+.gp .connected-device-row__type { width: 22px !important; min-width: 22px !important; }
+.gp .connected-device-row__type .gp-icon { width: 15px; height: 15px; color: var(--ui-cat-atmos); }
+
+.gp .channel-row__dot.gp-channel-icon {
+    width: 18px !important;
+    height: 18px !important;
+    background-color: transparent !important;
+    color: var(--cat);
+}
+
+.gp .channel-row__dot.gp-channel-icon .gp-icon { width: 18px; height: 18px; }
+.gp .channel-row[data-cat] { border-left-color: var(--cat); }
+.gp .channel-row--off { border-left-color: var(--ui-cell-edge); }
+.gp .channel-row--off .gp-channel-icon { color: var(--ui-text-faint); }
+.gp .channel-row .channel-row__name { --gp-fk: 0.8; }
+
+.gp .diagnostics-list__glyph .gp-icon { width: 14px; height: 14px; }
+.gp .smes-power-flow-row__node { column-gap: 5px; }
+.gp .smes-power-flow-row__node .gp-icon,
+.gp .rate-control__title .gp-icon { color: var(--ui-cat-power); }
+.gp .power-flow-row__label .gp-icon,
+.gp .apc-battery-state-header .gp-icon { color: var(--ui-cat-power); }
+.gp .apc-shed-hint .gp-icon { color: var(--ui-info); }
+.gp .pump-flow-status-value .gp-icon { width: 12px; height: 12px; }
+.gp .gp-icon.gp-down { rotate: 90deg; }
+
+/* ── Flow chevrons ── */
+.gp .gp-flow { display: flex; flex-direction: row; justify-content: center; align-items: center; column-gap: 1px; min-width: 22px; }
+.gp .gp-flow__chevron {
+    display: block;
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    border-top: 2px solid currentColor;
+    border-right: 2px solid currentColor;
+    border-top-color: currentColor !important;
+    border-right-color: currentColor !important;
+    rotate: 45deg;
+}
+
+.gp .gp-flow--back .gp-flow__chevron { rotate: -135deg; }
+.gp .gp-flow--both .gp-flow__chevron:nth-child(1) { rotate: -135deg; }
+.gp .gp-flow--both .gp-flow__chevron:nth-child(2) { opacity: 0; }
+.gp .power-flow-row__arrow .gp-flow { color: var(--ui-cat-power); }
+.gp .gp-flow__stop .gp-icon,
+.gp .gp-icon.gp-flow__stop { width: 16px; height: 16px; color: var(--ui-danger); }
+
+/* ── Access gate ── */
+.gp .access-gate-panel__slot { width: 44px !important; align-items: center !important; justify-content: center !important; }
+.gp .access-gate-panel__slot > .gp-icon { position: absolute; width: 24px; height: 24px; color: var(--ui-text-dim); }
+.gp .access-gate-panel__slot-line { display: none !important; }
+
+/* ── Vending goods ── */
+.gp [data-goods="food"] { --goods: var(--ui-cat-trade); }
+.gp [data-goods="water"] { --goods: var(--ui-cat-atmos); }
+.gp [data-goods="soda"] { --goods: var(--ui-danger); }
+.gp [data-goods="smoke"] { --goods: var(--ui-text-dim); }
+.gp [data-goods="power"] { --goods: var(--ui-cat-power); }
+.gp [data-goods="medical"] { --goods: var(--ui-cat-medical); }
+.gp [data-goods="candy"] { --goods: var(--ui-cat-sweet); }
+.gp [data-goods="coffee"] { --goods: rgb(196, 142, 98); }
+.gp [data-goods] .inventory-slot__unknown-glyph .gp-icon { width: 30px; height: 30px; color: var(--goods); }
+.gp [data-goods] .inventory-slot__well { background-color: color-mix(in srgb, var(--goods) 14%, transparent) !important; border-color: transparent !important; } /* web-only: color-mix */
+.gp .product-card[data-goods] { border-bottom-width: 2px; border-bottom-color: color-mix(in srgb, var(--goods) 70%, transparent); } /* web-only */
+
+/* ── ID console departments ── */
+.gp [data-dept="command"] { --cat: var(--ui-dept-command); }
+.gp [data-dept="security"] { --cat: var(--ui-dept-security); }
+.gp [data-dept="engineering"] { --cat: var(--ui-dept-engineering); }
+.gp [data-dept="medical"] { --cat: var(--ui-dept-medical); }
+.gp [data-dept="science"] { --cat: var(--ui-dept-science); }
+.gp [data-dept="cargo"] { --cat: var(--ui-dept-cargo); }
+.gp [data-dept="service"] { --cat: var(--ui-dept-service); }
+.gp .id-console__level-name { column-gap: 7px; }
+.gp .id-console__level-name .gp-icon { width: 15px; height: 15px; color: var(--cat); }
+.gp .toggle-pill__button { column-gap: 4px; }
+.gp .id-console__prompt .gp-icon { color: var(--ui-ok); }
+
+/* ── Uplink ── */
+.gp .uplink__tab[data-cat="weapons"] { --cat: var(--ui-danger); }
+.gp .uplink__tab[data-cat="explosives"] { --cat: var(--ui-cat-trade); }
+.gp .uplink__tab[data-cat="wearables"] { --cat: var(--ui-cat-access); }
+.gp .uplink__tab[data-cat="medical"] { --cat: var(--ui-cat-medical); }
+.gp .uplink__tab[data-cat="ledger"] { --cat: var(--ui-text-dim); }
+.gp .uplink__tab[data-cat] { border-bottom-width: 2px; border-bottom-color: var(--cat); }
+.gp .uplink__tab-label .gp-icon { width: 13px; height: 13px; color: var(--cat); }
+.gp .uplink__row-price .gp-icon,
+.gp .uplink__col-lcost .gp-icon,
+.gp .uplink__balance-unit .gp-icon { color: var(--ui-cat-atmos); }
+.gp .uplink__balance-unit .gp-icon { width: 18px; height: 18px; }
+.gp .uplink__banner-dismiss .gp-icon { width: 11px; height: 11px; }
+
+/* ── Health scanner rows ── */
+.gp .health-scan-wound__numbers.gp-icontext { column-gap: 8px; }
+.gp .gp-damage { display: flex; flex-direction: row; align-items: center; column-gap: 3px; }
+.gp .gp-damage--brute .gp-icon { color: var(--ui-danger); }
+.gp .gp-damage--burn .gp-icon { color: var(--ui-warn); }
+.gp .gp-damage--none { opacity: 0.35; }
+.gp .gp-bleeding .gp-icon { width: 14px; height: 14px; color: var(--ui-danger); }
+.gp .health-scan-shock .health-scan-label .gp-icon { color: var(--ui-warn); }
+
+/* ══ HUD and overlays ════════════════════════════════════════════════════════════════════════════════════════════ */
+.gp .u-text.intent-toggle__segment.gp-icononly { flex-direction: row !important; align-items: center !important; }
+.gp .intent-toggle__segment .gp-icon { width: 22px; height: 22px; }
+.gp .intent-hint { column-gap: 4px; }
+.gp .intent-hint > .gp-icon { color: var(--ui-text); }
+.gp .intent-module__hints .intent-hint { flex-direction: row !important; align-items: center !important; }
+
+.gp .storage-panel__title .gp-icon { width: 15px; height: 15px; color: var(--ui-cat-trade); }
+.gp .storage-panel__weight-value .gp-icon { color: var(--ui-info); }
+.gp .machine-window__title .gp-icon { width: 14px; height: 14px; color: var(--ui-cat-access); }
+.gp .character-examine-window__hint .gp-icon { width: 13px; height: 13px; }
+.gp .examine-detail-text__name .gp-icon { color: var(--ui-info); }
+
+.gp .gp-key {
+    display: inline-block;
+    padding: 0 4px;
+    border: 1px solid var(--ui-line-frame);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    font-family: var(--ui-font-label), monospace; /* web-only */
+    font-size: 9px;
+    line-height: 13px;
+    color: var(--ui-text);
+}
+
+.gp .armed-interaction-chip__hint.gp-icontext { justify-content: center !important; }
+.gp .armed-interaction-chip__label .gp-icon { width: 13px; height: 13px; color: var(--ui-info); }
+
+.gp [data-speech="shout"] .gp-icon { width: 15px; height: 15px; color: var(--ui-warn); }
+.gp [data-speech="radio"] .gp-icon { color: var(--ui-info); }
+.gp [data-speech="announce"] .gp-icon { color: var(--ui-warn); }
+.gp .comms-subtitle__name.gp-icontext,
+.gp .comms-subtitle__line.gp-icontext { justify-content: center !important; }
+.gp .comms-feed__announce-title { justify-content: center !important; }
+.gp .comms-feed__announce-title .gp-icon { width: 18px; height: 18px; }
+
+.gp [data-name="respawn-prompt-label"] .gp-icon { width: 16px; height: 16px; color: var(--ui-danger); }
+.gp [data-name="respawn-prompt-button"] { column-gap: 5px; }
+.gp [data-name="construction-ghost-label"] .gp-icon { width: 14px; height: 14px; }
+
+/* ══ Round end ═══════════════════════════════════════════════════════════════════════════════════════════════════ */
+.gp .round-end__result > .gp-result-icon { position: absolute; right: 18px; top: 18px; width: 54px; height: 54px; color: var(--ui-text-faint); }
+.gp .round-end--ops .round-end__result > .gp-result-icon { color: var(--ui-danger); }
+.gp .round-end--crew .round-end__result > .gp-result-icon { color: var(--ui-info); }
+.gp .round-end__banner-title { column-gap: 6px; }
+.gp .round-end__banner-title .gp-icon { width: 14px; height: 14px; }
+.gp .round-end__countdown .gp-icon { width: 14px; height: 14px; }
+.gp .round-end__destroyed .gp-icon { width: 13px; height: 13px; }
+.gp .round-end__fate .gp-icon { width: 17px; height: 17px; }
+.gp .round-end__section-label .gp-icon { width: 13px; height: 13px; }
+.gp .round-end__section-head .u-text { white-space: nowrap !important; }
+.gp .u-text.round-end__objective-result.gp-icononly { justify-content: center !important; padding: 1px 4px !important; }
+.gp .round-end__objective-result .gp-icon { width: 13px; height: 13px; }
+.gp .u-text.round-end__row-status.gp-icononly { justify-content: flex-end !important; }
+.gp .round-end__row-status.round-end__alive .gp-icon { color: var(--ui-ok); }
+.gp .round-end__row-status.round-end__dead .gp-icon { color: var(--ui-danger); }
+
+/* ══ Bug report ══════════════════════════════════════════════════════════════════════════════════════════════════ */
+.gp .bug-report__title { column-gap: 6px; }
+.gp .bug-report__title .gp-icon { width: 15px; height: 15px; color: var(--ui-ok); }
+.gp .bug-report__heading .gp-icon { width: 12px; height: 12px; }
+.gp .bug-report__button { column-gap: 6px; }
+.gp .bug-report__button .gp-icon { width: 13px; height: 13px; }
+.gp .bug-report__severity .bug-report__button:not(.bug-report__button--amber):not(.bug-report__button--danger):not(.bug-report__button--blue) .gp-icon[data-glyph="info"] { color: var(--ui-info); }
+.gp .bug-report__severity .bug-report__button:not(.bug-report__button--amber) .gp-icon[data-glyph="warn"] { color: var(--ui-warn); }
+.gp .bug-report__severity .bug-report__button:not(.bug-report__button--danger) .gp-icon[data-glyph="skull"] { color: var(--ui-danger); }
+.gp .bug-report__badge.gp-icontext .gp-icon { width: 10px; height: 10px; }
+.gp .bug-report__warning.gp-icontext .gp-icon { width: 13px; height: 13px; }
+.gp .bug-report__small.gp-icontext .gp-icon { width: 13px; height: 13px; }
+
+/* A power switch says so with the icon its caption used to name. */
+.gp .gp-icon.gp-power { width: 16px; height: 16px; margin-right: 6px; align-self: center; color: var(--ui-text-faint); }
+.gp .gp-icon.gp-power.gp-power--on { color: var(--ui-ok); }
+
+/* ── Uplink, narrower: the detail's slot keeps its size and the side column gives way ── */
+.gp .uplink__detail-head .inventory-slot { flex: 0 0 52px !important; width: 52px !important; }
+.gp .uplink__detail-side { width: 204px !important; }
+.gp .uplink__delivery-kicker { width: auto !important; margin-right: 10px !important; column-gap: 5px; }
+
+.gp .gp-icon[data-glyph="send"] { rotate: 90deg; }
+
+/* ── Cargo console: categories in their department's colour ── */
+.gp .cargo__category .gp-icon { width: 13px; height: 13px; color: var(--cat); }
+.gp .cargo__category--active .gp-icon { color: var(--ui-text-on-light); }
+.gp .cargo__card-manifest .gp-icon { width: 13px; height: 13px; color: var(--cat); }
+.gp .cargo__card-cost .gp-icon { width: 14px; height: 14px; }
+.gp .cargo__balance-unit .gp-icon { width: 20px; height: 20px; color: var(--ui-warn); }
+.gp .cargo__tab-label .gp-icon { width: 13px; height: 13px; }
+.gp .cargo__badge .gp-icon,
+.gp .cargo__chip .gp-icon { width: 11px; height: 11px; }
+.gp .cargo__location .gp-icon,
+.gp .cargo__rule .gp-icon { width: 12px; height: 12px; }
+.gp .cargo__action .gp-icon { width: 13px; height: 13px; }
+.gp .cargo__arrives .gp-icon { width: 15px; height: 15px; }

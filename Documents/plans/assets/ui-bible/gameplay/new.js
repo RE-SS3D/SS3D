@@ -1,0 +1,616 @@
+/*
+ * SS3D UI bible: the screens the design calls for that the game doesn't have yet.
+ *
+ * Nothing here was captured. Each state is written as the same kind of tree trees.js holds, out of the shared parts the
+ * shipped machines use (shell, section, button, switch, badge, status chip), so skin.css, layout.css and motion.css
+ * style them as they style the redraws; new.css lays out what is new. Content follows Documents/design/*; names and
+ * numbers are examples. The trees are added to GP_TREES, so the cards draw them like any other surface.
+ */
+(() => {
+    'use strict';
+
+    // ══ Trees ═══════════════════════════════════════════════════════════════
+    const nd = (t, cls, kids = [], extra = {}) => ({ t, c: cls ? cls.split(' ').filter(Boolean) : [], free: true, k: kids.flat().filter(Boolean), ...extra });
+    const box = (cls, ...kids) => nd('VisualElement', cls, kids);
+    const row = (cls, ...kids) => box('n-row ' + cls, ...kids);
+    const col = (cls, ...kids) => box('n-col ' + cls, ...kids);
+    const txt = (cls, text, extra) => nd('Label', cls, [], { x: String(text), font: 'body', ...extra });
+    const cap = (cls, text, extra) => txt(cls, text, { font: 'arcade', ...extra });
+    const ic = (name, cls = '') => ({ icon: name, c: cls.split(' ').filter(Boolean) });
+    const with_ = (node, extra) => Object.assign(node, extra);
+    const cat = (name, node) => with_(node, { attr: { ...(node.attr || {}), cat: name } });
+    const dept = (name, node) => with_(node, { attr: { ...(node.attr || {}), dept: name } });
+    const vars = (v, node) => with_(node, { vars: { ...(node.vars || {}), ...v } });
+    // An icon and a few words on one line.
+    const lbl = (icon, text, cls = '') => row('n-lbl ' + cls, icon && ic(icon), txt('n-lbl__text', text));
+    const tag = (icon, text, tone = '') => row('n-tag' + (tone ? ' n-tag--' + tone : ''), icon && ic(icon), cap('n-tag__text', text));
+
+    const btn = (text, icon, variant = '', { off, cls = '' } = {}) => nd('SteelButton', `steel-button ${variant ? 'steel-button--' + variant : ''} ${cls}`, [
+        nd('Button', 'steel-button__control gp-icontext' + (off ? ' u-disabled' : '') + (text ? '' : ' n-iconbtn'), [icon && ic(icon)],
+            { x: text, font: 'arcade', s: { ta: 'MiddleCenter' } }),
+    ]);
+    const toggle = on => nd('ToggleSwitch', 'toggle-switch' + (on ? ' toggle-switch--on' : ''), [
+        cap('toggle-switch__label', on ? 'ON' : 'OFF'),
+        box('toggle-switch__track' + (on ? ' toggle-switch__track--on' : ''), box('toggle-switch__thumb')),
+    ]);
+    const badge = (text, tone = 'neutral', icon) => nd('StatusBadge', 'status-badge n-badge tone-' + tone, [icon && ic(icon), cap('status-badge__label', text)]);
+    const bar = (fraction, tone = 'ok', cls = '') => box(`n-bar n-bar--${tone} ${cls}`, vars({ '--at': Math.round(fraction * 100) + '%' }, box('n-bar__fill')));
+    // A row of equal choices, the picked one the white plate.
+    const seg = (items, on, cls = '') => row('n-seg ' + cls, items.map((it, i) => {
+        const [text, icon] = [].concat(it);
+        return row('n-seg__item' + (i === on ? ' is-on' : ''), icon && ic(icon), text && cap('n-seg__text', text));
+    }));
+
+    const section = (title, icon, category, ...kids) => cat(category, nd('PanelSection', 'panel-section', [
+        box('panel-section__clip',
+            box('panel-section__header', nd('Label', 'panel-section__header-title gp-icontext', [icon && ic(icon)], { x: title, font: 'arcade' })),
+            box('panel-section__content', ...kids)),
+    ]));
+
+    const identity = (title, sub) => box('device-identity-block', cap('device-identity-block__title', title), sub && txt('device-identity-block__subtitle', sub));
+    const chip = (tone, headline, words) => box('glanceable-status-chip tone-bg-' + tone,
+        cap('glanceable-status-chip__headline', headline), words && txt('glanceable-status-chip__right', words));
+
+    // The shared machine device. `key` picks the icon and category (dress.js SHELLS); `title` and `state` share a row.
+    const shell = (key, model, { power = true, title, sub, state, width } = {}, ...body) => vars({ '--n-w': width + 'px' },
+        nd('DiegeticDeviceShell', `diegetic-device-shell diegetic-device-shell--${key} n-device`, [
+            box('diegetic-device-shell__chassis-header',
+                box('diegetic-device-shell__model-group', cap('diegetic-device-shell__model-label', model)),
+                box('diegetic-device-shell__power-group',
+                    nd('StatusDot', 'status-dot tone-' + (power ? 'success' : 'danger')),
+                    cap('diegetic-device-shell__power-label', power ? 'PWR OK' : 'NO PWR')),
+                nd('Button', 'diegetic-device-shell__close', [], { x: '×', font: 'body', s: { ta: 'MiddleCenter' } })),
+            box('diegetic-device-shell__bezel', box('diegetic-device-shell__screen',
+                title && row('n-titlerow', identity(title, sub), state),
+                box('n-body' + (power ? '' : ' n-body--off'), ...body))),
+        ]));
+
+    // The sheets the shipped machines load, so their parts lay out as in game.
+    const SHEETS = () => window.GP_TREES.apc[0].roots[0].sh;
+
+    // ══ States ══════════════════════════════════════════════════════════════
+    const FRAME = [1920, 1080];
+    // A state: its content centred in a crop of the frame (or placed by its own class), over a world backdrop.
+    function state(id, label, [w, h], content, { world = 'blur', at, place = 'center', note } = {}) {
+        const [x, y] = at || [Math.round((FRAME[0] - w) / 2), Math.round((FRAME[1] - h) / 2)];
+        const root = nd('TemplateContainer', 'n-stage n-stage--' + place, [content], { r: [x, y, w, h], sh: null });
+        root.sh = SHEETS();
+        return { id, label, crop: [x, y, w, h], world, img: null, note, roots: [root] };
+    }
+
+    const SCREENS = {};
+    // Built when first asked for: they need trees.js loaded and nothing else.
+    const define = (id, build) => { SCREENS[id] = build; };
+
+    // ══ Handhelds ═══════════════════════════════════════════════════════════
+    // The PDA: a held device with the ID inside it. Tabs for what other designs already promised it.
+    define('pda', () => {
+        const TABS = [['comms', 'chat'], ['guide', 'wrench'], ['id', 'card'], ['crew', 'users'], ['messages', 'send']];
+        const ANTAG = [['objectives', 'target'], ['uplink', 'crystal']];
+        const device = (tab, body, { antag, unread, title } = {}) => {
+            const tabs = antag ? TABS.concat(ANTAG) : TABS;
+            return box('n-pda',
+                row('n-pda__top',
+                    row('n-pda__owner', ic('user'), col('', cap('n-pda__name', 'M. Voss'), txt('n-pda__job', 'Station Engineer'))),
+                    tag('card', 'ID in', 'ok'),
+                    row('n-x', ic('x'))),
+                row('n-pda__tabs', tabs.map(([id, icon]) => with_(row('n-pda__tab' + (id === tab ? ' is-on' : '') + (ANTAG.some(a => a[0] === id) ? ' n-pda__tab--antag' : ''),
+                    ic(icon), id === unread && box('n-dot')), { n: id }))),
+                box('n-pda__screen', cap('n-pda__title', title || tab), body));
+        };
+        const line = (time, channel, who, words, tone) => row('n-log',
+            txt('n-log__time', time), dept(tone, cap('n-log__channel', channel)), col('n-log__body', cap('n-log__who', who), txt('n-log__words', words)));
+        const comms = [
+            seg([['All'], ['Local'], ['Eng'], ['Cmd']], 0),
+            line('08:12', 'ENG', 'Santos', 'On my way with a multitool.', 'engineering'),
+            line('08:14', 'LOCAL', 'Reyes', 'Door to the east hall is stuck.', 'civilian'),
+            line('08:15', 'CMD', 'Captain', 'All departments, report in.', 'command'),
+            line('08:17', 'ENG', 'Wrenchman', 'Power is out in the east hall.', 'engineering'),
+        ];
+        const access = (name, icon, d, has) => dept(d, row('n-access' + (has ? '' : ' n-access--no'), ic(icon, 'n-cat'), txt('n-access__name', name), ic(has ? 'check' : 'x', 'n-access__mark')));
+        const crew = (name, job, d, status) => dept(d, row('n-crew', box('n-crew__edge'), col('n-crew__who', cap('n-crew__name', name), txt('n-crew__job', job)),
+            status === 'ok' ? tag('check', 'Online', 'ok') : status === 'cryo' ? tag('clock', 'Cryo', 'info') : tag('minus', 'No signal', '')));
+        const bubble = (mine, who, words, time) => col('n-msg' + (mine ? ' n-msg--mine' : ''), row('n-msg__meta', cap('n-msg__who', who), txt('n-msg__time', time)), txt('n-msg__words', words));
+        const step = (n, words, icon) => row('n-step', cap('n-step__n', n), txt('n-step__words', words), ic(icon, 'n-step__tool'));
+        const objective = (words, st) => row('n-objective n-objective--' + st, ic(st === 'done' ? 'checkCircle' : st === 'failed' ? 'xCircle' : 'clock'),
+            txt('n-objective__words', words), cap('n-objective__state', st === 'done' ? 'Done' : st === 'failed' ? 'Failed' : 'Open'));
+        const deal = (name, icon, price, desc) => row('n-deal', ic(icon, 'n-deal__icon'), col('n-deal__body', cap('n-deal__name', name), txt('n-deal__desc', desc)), btn(String(price), 'crystal', 'blue'));
+        const s = (id, label, content, opts) => state(id, label, [460, 640], content, opts);
+        return [
+            s('comms', 'comms log', device('comms', box('', ...comms), { title: 'Comms log' })),
+            s('access', 'ID and access', device('id', box('',
+                row('n-idcard', ic('card'), col('', cap('n-idcard__name', 'Marcus Voss'), txt('n-idcard__job', 'Station Engineer'))),
+                access('Engineering', 'wrench', 'engineering', true), access('Maintenance', 'gears', 'engineering', true),
+                access('External airlocks', 'door', 'cargo', true), access('Command', 'crown', 'command', false),
+                access('Armoury', 'pistol', 'security', false)), { title: 'ID and access' })),
+            s('crew', 'crew manifest', device('crew', box('',
+                crew('Dana Reyes', 'Head of Personnel', 'command', 'ok'), crew('Maria Santos', 'Station Engineer', 'engineering', 'ok'),
+                crew('Ivan Petrov', 'Security Officer', 'security', 'none'), crew('Ada Price', 'Medical Doctor', 'medical', 'ok'),
+                crew('Kofi Mensah', 'Cargo Technician', 'cargo', 'cryo'), crew('Lena Fischer', 'Scientist', 'science', 'ok')), { title: 'Crew · 6' })),
+            s('messages', 'messages', device('messages', box('',
+                row('n-to', txt('n-to__label', 'To'), tag('user', 'Santos', 'info'), ic('swap')),
+                bubble(false, 'Santos', 'Meet me by the SMES. Not on radio.', '08:19'),
+                bubble(true, 'You', 'Two minutes.', '08:20'),
+                bubble(false, 'Santos', 'Bring insulated gloves.', '08:20'),
+                row('n-compose', txt('n-compose__text', 'Message Santos'), btn('', 'send', 'blue'))), { title: 'Messages', unread: 'messages' })),
+            s('guide', 'construction guide', device('guide', box('',
+                row('n-recipe', ic('box'), cap('n-recipe__name', 'Steel wall'), badge('7 steps', 'info')),
+                step(1, 'Anchor a girder', 'wrench'), step(2, 'Add steel sheets ×2', 'box'), step(3, 'Weld the seams', 'burn'),
+                row('n-recipe n-recipe--shut', ic('cube'), cap('n-recipe__name', 'Window'), badge('3 steps', 'neutral')),
+                row('n-recipe n-recipe--shut', ic('door'), cap('n-recipe__name', 'Airlock frame'), badge('9 steps', 'neutral'))), { title: 'Construction guide' })),
+            s('objectives', 'objectives (antagonist)', device('objectives', box('',
+                objective('Steal the Captain’s spare ID', 'done'), objective('Kill Ivan Petrov', 'open'), objective('Escape on the shuttle', 'open')),
+                { antag: true, title: 'Objectives' }), { note: 'The two antagonist tabs exist only for characters who hold an objective or Traitor status, and go with the device if it is stolen.' }),
+            s('uplink', 'uplink (traitor)', device('uplink', box('',
+                row('n-balance', ic('crystal'), cap('n-balance__n', '14'), txt('n-balance__unit', 'crystals')),
+                deal('Forged ID', 'card', 5, 'Copies access once'), deal('C4 charge', 'bomb', 4, 'One wall'),
+                deal('Chameleon kit', 'vest', 3, 'Look like anyone'), deal('Emag', 'chip', 8, 'Opens ID locks')), { antag: true, title: 'Uplink' })),
+            state('notify', 'message arrives (HUD)', [380, 150], box('n-hud', row('n-notice', ic('send'), col('', cap('n-notice__who', 'Santos'), txt('n-notice__words', 'Meet me by the SMES.')), box('n-dot'))),
+                { world: 'world', at: [1500, 150], place: 'fill', note: 'A momentary chip, as an alert: no standing unread icon on the gear strip (pda.md §6).' }),
+        ];
+    });
+
+    // The field diagnostic unit: seven panels, and what you see of each depends on the firmware you run.
+    define('fdu', () => {
+        const PANELS = [['Devices', 'antenna'], ['Hardware', 'chip'], ['Network', 'link'], ['Access', 'key'], ['Status', 'gauge'], ['Security', 'lock'], ['Mods', 'sliders']];
+        const TIER = { crew: ['Crew', 'user', ''], engineer: ['Engineer', 'wrench', 'warn'], hacker: ['Hacker', 'bug', 'danger'] };
+        const device = (tier, on, link, locked, ...body) => vars({ '--n-tier': tier === 'hacker' ? 'var(--ui-danger)' : tier === 'engineer' ? 'var(--ui-dept-engineering)' : 'var(--ui-cat-atmos)' },
+            box('n-fdu',
+                row('n-fdu__top', ic('chip'), cap('n-fdu__model', 'FDU'), tag(TIER[tier][1], TIER[tier][0], TIER[tier][2]),
+                    box('n-grow'), tag(link === 'jack' ? 'plug' : 'antenna', link === 'jack' ? 'Jack' : 'Wireless', 'info'), row('n-x', ic('x'))),
+                row('n-fdu__main',
+                    col('n-fdu__rail', PANELS.map(([name, icon], i) => row('n-fdu__tab' + (i === on ? ' is-on' : '') + ((locked || []).includes(i) ? ' is-shut' : ''),
+                        ic(icon), cap('n-fdu__tabname', name)))),
+                    col('n-fdu__screen', ...body))));
+        const found = (name, sub, bars, tone, on) => row('n-found' + (on ? ' is-on' : ''), box('n-signal', [1, 2, 3, 4].map(i => box('n-signal__bar' + (i <= bars ? ' is-on' : '')))),
+            col('n-grow', cap('n-found__name', name), txt('n-found__sub', sub)), tone && tag(tone[0], tone[1], tone[2]));
+        const head = (title, sub) => row('n-fdu__head', col('n-grow', cap('n-fdu__title', title), txt('n-fdu__sub', sub)));
+        const fact = (icon, k, v, tone = '') => row('n-fact' + (tone ? ' n-fact--' + tone : ''), ic(icon), txt('n-fact__k', k), cap('n-fact__v', v));
+        const part = (name, icon, tone, note) => col('n-part n-part--' + tone, ic(icon), cap('n-part__name', name), txt('n-part__note', note));
+        // The trace as it lies in the floor: [x, y, w, h] in tiles of 40 px.
+        const at = (cls, [x, y, w = 1, h = 1], ...kids) => vars({ '--x': x * 40 + 'px', '--y': y * 40 + 'px', '--w': w * 40 + 'px', '--h': h * 40 + 'px' }, box(cls, ...kids));
+        const run = (x, y, w, h, kind) => at(`n-cable n-cable--${kind} n-cable--${w > h ? 'x' : 'y'}`, [x, y, w, h]);
+        const end = (icon, name, x, y, cls = '') => at('n-end ' + cls, [x, y], ic(icon), cap('n-end__name', name));
+        const plan = () => box('n-plan', at('n-plan__room', [0, 0, 5, 4]), at('n-plan__room', [8, 1, 4, 5]),
+            run(1.5, 1.5, 5, 0.1, 'power'), run(6.5, 1.5, 0.1, 3, 'power'), run(6.5, 4.5, 3, 0.1, 'power'),
+            run(1.5, 1.5, 0.1, 3.5, 'data'), run(1.5, 5, 2, 0.1, 'data'),
+            end('door', 'This door', 1, 1, 'n-end--above'), end('bolt', 'APC 01 · brk 3', 6, 4), end('battery', 'SMES', 9, 4), end('chip', 'Data hub B', 3, 4.5));
+        const mod = (name, icon, kind, effect, shut) => row('n-mod' + (shut ? ' is-shut' : ''), ic(icon), col('n-grow', cap('n-mod__name', name), txt('n-mod__effect', effect)),
+            shut ? tag('lock', shut, '') : btn('Run', 'arrow', kind));
+        const acl = (name, icon, d, has) => dept(d, row('n-access' + (has ? '' : ' n-access--no'), ic(icon, 'n-cat'), txt('n-access__name', name), ic(has ? 'check' : 'x', 'n-access__mark')));
+        const auth = (time, who, ok) => row('n-audit' + (ok ? '' : ' n-audit--danger'), txt('n-audit__time', time), ic(ok ? 'check' : 'x'), txt('n-audit__what', ok ? 'Opened' : 'Refused'), txt('n-audit__who', who));
+        const s = (id, label, content, note) => state(id, label, [720, 520], content, { note });
+        return [
+            s('discovery', 'device discovery', device('engineer', 0, 'wifi', [],
+                head('Nearby devices', '4 found · range limited by walls'),
+                found('AIRLOCK-ENG-03', 'Engineering Bay 3 · fw 4.2', 4, ['check', 'Trusted', 'ok'], true),
+                found('APC-ENG-01', 'Engineering · fw 2.0', 3, ['check', 'Trusted', 'ok']),
+                found('0x7F3A · 433 MHz', 'Unknown manifest', 2, ['warn', 'Raw', 'warn']),
+                found('0x19C2 · 868 MHz', 'Weak signal', 1, ['warn', 'Raw', 'warn']))),
+            s('crew', 'crew view', device('crew', 3, 'wifi', [1, 2, 4, 5, 6],
+                head('Engineering Bay 3', 'Airlock'),
+                col('n-verdict n-verdict--ok', ic('checkCircle'), cap('n-verdict__text', 'Your ID: authorised')),
+                fact('bolt', 'Power', 'Powered', 'ok'), fact('link', 'Network', 'Networked', 'ok')), 'Crew firmware shows only the public face: name, status, and whether your own ID works.'),
+            s('engineer', 'engineer: hardware', device('engineer', 1, 'jack', [],
+                head('AIRLOCK-ENG-03', 'Board · 7 parts, all nominal'),
+                box('n-board', part('Control MCU', 'chip', 'ok', 'fw 4.2'), part('Sensors', 'search', 'ok', '3 of 3'), part('Actuator', 'gears', 'ok', '41 °C'),
+                    part('Power', 'bolt', 'ok', 'APC 01'), part('Battery', 'battery', 'ok', '96 %'), part('Tamper', 'lock', 'ok', 'Sealed'), part('Comms', 'antenna', 'ok', 'Linked')),
+                fact('clock', 'Cycles', '1 204'), fact('checkCircle', 'Faults', 'None', 'ok'))),
+            s('network', 'engineer: network', device('engineer', 2, 'jack', [],
+                head('Network', 'Traced to source'),
+                plan(), row('n-legend', tag('bolt', 'Power', 'warn'), tag('link', 'Data', 'info'))), 'Drawn as the cables lie in the floor, not as a node graph (hacking-interface.md §3).'),
+            s('access', 'engineer: access', device('engineer', 3, 'jack', [],
+                head('Permissions', 'Session: M. Santos'),
+                acl('Engineering', 'wrench', 'engineering', true), acl('Maintenance', 'gears', 'engineering', true), acl('Command', 'crown', 'command', false),
+                cap('n-ai__title', 'Recent'), auth('00:41', 'M. Santos', true), auth('00:37', 'I. Petrov', false), auth('00:22', 'M. Voss', true))),
+            s('status', 'engineer: status', device('engineer', 4, 'jack', [],
+                head('Component status', 'Live readings'),
+                col('n-verdict n-verdict--ok', ic('checkCircle'), cap('n-verdict__text', 'No faults')),
+                fact('thermo', 'Motor', '41 °C'), fact('clock', 'Cycles', '1 204'), fact('bolt', 'Draw', '0.3 kW'), fact('battery', 'Backup', '96 %', 'ok'))),
+            s('hacker', 'hacker: security', device('hacker', 5, 'jack', [],
+                head('0x7F3A', 'Layers · 2 of 4 beaten'),
+                fact('lock', 'Tamper switch', 'Bypassed', 'danger'), fact('chip', 'Firmware', 'Unverified', 'danger'),
+                fact('key', 'ID check', 'Replay window', 'warn'), fact('lock', 'Bus encryption', 'Holding', 'ok'))),
+            s('mods', 'hacker: modifications', device('hacker', 6, 'jack', [],
+                head('Modifications', 'Only what you have broken open'),
+                mod('Flash firmware', 'chip', 'danger', 'Door obeys you, not its ID'), mod('Force actuator', 'gears', 'danger', 'Opens now, motor wears'),
+                mod('Spoof sensor feed', 'search', 'danger', 'Reads shut while open'), mod('Plant backdoor', 'bug', '', 'Opens for you later', 'Comms key'))),
+        ];
+    });
+
+    // ══ Machines ════════════════════════════════════════════════════════════
+    const REAGENT = {
+        Water: 'rgb(90, 160, 255)', Oxygen: 'rgb(150, 210, 255)', Carbon: 'rgb(120, 120, 126)', Hydrogen: 'rgb(214, 224, 235)',
+        Nitrogen: 'rgb(185, 188, 194)', Sodium: 'rgb(240, 214, 120)', Chlorine: 'rgb(176, 214, 90)', Sulfur: 'rgb(240, 200, 60)',
+        Silicon: 'rgb(150, 160, 150)', Phosphorus: 'rgb(228, 120, 70)', Iron: 'rgb(180, 110, 90)', Ethanol: 'rgb(200, 150, 255)',
+    };
+    // A beaker: its volume as bands of each reagent's own colour.
+    const beaker = (parts, cap_ = 100) => {
+        const total = parts.reduce((a, [, v]) => a + v, 0);
+        return col('n-beaker',
+            col('n-beaker__glass', parts.slice().reverse().map(([name, v]) => vars({ '--c': REAGENT[name] || 'var(--ui-cat-medical)', '--at': (v / cap_ * 100) + '%' }, box('n-beaker__band')))),
+            row('n-beaker__total', cap('n-beaker__n', String(total)), txt('n-beaker__unit', '/ ' + cap_ + ' u')));
+    };
+    const reagentRow = (name, v, extra) => vars({ '--c': REAGENT[name] || 'var(--ui-cat-medical)' }, row('n-holds', box('n-swatch'), txt('n-holds__name', name), cap('n-holds__n', v + ' u'), extra));
+
+    define('chem-dispenser', () => {
+        const tiles = (on, off) => box('n-tiles', Object.keys(REAGENT).map(name => vars({ '--c': REAGENT[name] },
+            row('n-tile' + (name === on ? ' is-on' : '') + (off ? ' u-disabled' : ''), box('n-swatch'), cap('n-tile__name', name)))));
+        const amounts = (on, off) => section('Amount', 'sliders', 'medical', row('n-split n-confirm', seg([['5'], ['10'], ['20'], ['50']], on), box('n-grow'),
+            btn(off ? 'Dispense' : 'Dispense 10 u', 'drop', 'blue', { off })));
+        const dev = (opts, ...body) => shell('chem', 'CD-2 · chemical dispenser', { title: 'Dispenser', sub: 'Medbay', width: 640, ...opts }, ...body);
+        const holding = section('Beaker', 'beaker', 'medical', col('n-center', beaker([['Water', 30], ['Carbon', 10]])),
+            reagentRow('Water', 30), reagentRow('Carbon', 10), row('n-actions', btn('Eject', 'arrow'), btn('Empty', 'trash', 'danger')));
+        return [
+            state('ready', 'ready', [720, 600], dev({ state: chip('success', 'Ready') }, row('n-two',
+                col('n-grow', section('Reagents', 'drop', 'medical', tiles('Carbon')), amounts(1)), col('n-side', holding)))),
+            state('no-beaker', 'no beaker', [720, 600], dev({ state: chip('warning', 'No beaker', 'Insert one') }, row('n-two',
+                col('n-grow', section('Reagents', 'drop', 'medical', tiles(null, true)), amounts(1, true)),
+                col('n-side', section('Beaker', 'beaker', 'medical', col('n-empty', ic('beaker'), txt('', 'Empty slot'))))))),
+            state('locked', 'locked', [720, 460], dev({ state: chip('neutral', 'Locked', 'Medical ID') },
+                col('n-gate', ic('lock'), cap('n-gate__title', 'Medical access'), btn('Swipe ID', 'card', 'blue')))),
+            state('no-power', 'no power', [720, 460], dev({ power: false, state: chip('danger', 'No power') },
+                col('n-gate', ic('bolt'), cap('n-gate__title', 'Area has no power')))),
+        ];
+    });
+
+    define('grinder', () => {
+        const dev = (st, ...body) => shell('grinder', 'RG-1 · reagent grinder', { title: 'Grinder', sub: 'Chemistry', state: st, width: 470 }, ...body);
+        const slot = (icon, name, words) => col('n-slot' + (name ? ' n-slot--full' : ''), ic(icon), cap('n-slot__name', name || 'Empty'), words && txt('n-slot__words', words));
+        const flow = running => row('n-feed' + (running ? ' is-running' : ''), [0, 1, 2].map(i => vars({ '--i': String(i) }, box('n-feed__step'))));
+        return [
+            state('empty', 'empty', [560, 430], dev(chip('neutral', 'Idle'),
+                section('Grind', 'gears', 'medical', row('n-process', slot('box', null, 'Insert an item'), flow(false), beaker([], 50))),
+                row('n-actions', btn('Grind', 'gears', 'blue', { off: true }), btn('Eject', 'arrow', '', { off: true })))),
+            state('loaded', 'loaded', [560, 430], dev(chip('info', 'Loaded'),
+                section('Grind', 'gears', 'medical', row('n-process', slot('food', 'Ambrosia', 'Plant'), flow(false), beaker([], 50))),
+                row('n-actions', btn('Grind', 'gears', 'blue'), btn('Eject', 'arrow')))),
+            state('grinding', 'grinding', [560, 430], dev(chip('success', 'Grinding'),
+                section('Grind', 'gears', 'medical', row('n-process', with_(slot('gears', 'Ambrosia', '60 %'), {}), flow(true), beaker([['Water', 8], ['Ethanol', 6]], 50))),
+                bar(0.6, 'info'), row('n-actions', btn('Stop', 'x', 'danger')))),
+        ];
+    });
+
+    define('pill-press', () => {
+        const dev = (st, ...body) => shell('press', 'PP-4 · pill press', { title: 'Pill press', sub: 'Chemistry', state: st, width: 560 }, ...body);
+        const source = section('Source', 'beaker', 'medical', row('n-split', beaker([['Water', 20], ['Carbon', 40]]),
+            col('n-grow', reagentRow('Water', 20), reagentRow('Carbon', 40))));
+        const fill = on => section('Fill per pill', 'pills', 'medical', seg([['5 u'], ['10 u'], ['15 u'], ['25 u']], on),
+            row('n-pills', Array.from({ length: 6 }, (_, i) => box('n-pill' + (i < 6 ? ' is-on' : '')))), row('n-sum', cap('n-sum__n', '×6'), txt('n-sum__words', 'pills · 10 u each')));
+        return [
+            state('ready', 'ready', [640, 520], dev(chip('success', 'Ready'), source, fill(1), row('n-actions', btn('Press', 'check', 'blue')))),
+            state('pressing', 'pressing', [640, 520], dev(chip('info', 'Pressing', '3 of 6'), source, section('Output', 'pills', 'medical',
+                row('n-pills n-pills--run', Array.from({ length: 6 }, (_, i) => box('n-pill' + (i < 3 ? ' is-on' : '')))), bar(0.5, 'info')),
+                row('n-actions', btn('Stop', 'x', 'danger')))),
+            state('empty', 'no beaker', [640, 400], dev(chip('warning', 'No beaker', 'Insert one'),
+                section('Source', 'beaker', 'medical', col('n-empty', ic('beaker'), txt('', 'Empty slot'))), row('n-actions', btn('Press', 'check', 'blue', { off: true })))),
+        ];
+    });
+
+    define('fabricator', () => {
+        const stock = (name, v, max, tone) => row('n-stock', cap('n-stock__name', name), bar(v / max, tone), txt('n-stock__n', String(v)));
+        const materials = (steel = 42) => section('Material silo', 'cube', 'access',
+            stock('Steel', steel, 60, steel < 5 ? 'danger' : 'info'), stock('Glass', 18, 60, 'info'), stock('Plastic', 3, 60, 'warn'));
+        const design = (name, icon, cost, time, st) => row('n-design' + (st ? ' n-design--' + st : ''), ic(icon, 'n-design__icon'),
+            col('n-grow', cap('n-design__name', name), row('n-design__meta', lbl('cube', cost), lbl('clock', time))),
+            st === 'locked' ? tag('lock', 'Research', '') : btn('', 'plus', 'blue', { off: st === 'short' }));
+        const dev = (opts, ...body) => shell('fab', 'FAB-3 · fabricator', { title: 'Fabricator', sub: 'Science lab', width: 700, ...opts }, ...body);
+        const job = (pct, tone, words) => section('Job', 'gears', 'access', row('n-job', ic('chip', 'n-job__icon'),
+            col('n-grow', cap('n-job__name', 'Health scanner'), bar(pct, tone), txt('n-job__words', words))));
+        const tray = items => section('Output tray', 'box', 'access', items.length
+            ? row('n-tray', items.map(([icon, name]) => col('n-tray__item', ic(icon), txt('', name))))
+            : col('n-empty', ic('box'), txt('', 'Empty')));
+        return [
+            state('browse', 'browse', [780, 590], dev({ state: chip('success', 'Idle') }, row('n-two',
+                col('n-grow', section('Designs', 'list', 'access', seg([['Tools', 'wrench'], ['Medical', 'medkit'], ['Parts', 'chip']], 1),
+                    design('Health scanner', 'chip', '4 steel · 2 glass', '20 s'), design('Defib dock', 'bolt', '8 steel', '40 s'),
+                    design('Pill casings ×20', 'pills', '10 plastic', '15 s', 'short'), design('Cryo probe', 'drop', '–', '–', 'locked'))),
+                col('n-side', materials(), tray([]))))),
+            state('running', 'printing', [780, 520], dev({ state: chip('info', 'Printing', '0:07') }, row('n-two',
+                col('n-grow', job(0.64, 'info', '64 % · 7 s left'), row('n-actions', btn('Cancel', 'x', 'danger'))), col('n-side', materials(38), tray([]))))),
+            state('stalled', 'stalled', [780, 520], dev({ state: chip('danger', 'Stalled', 'Power cut') }, row('n-two',
+                col('n-grow', job(0.41, 'danger', 'Half formed · resumes on power')), col('n-side', materials(38), tray([['chip', 'Half made']]))))),
+            state('done', 'done', [780, 520], dev({ state: chip('success', 'Done') }, row('n-two',
+                col('n-grow', job(1, 'ok', 'In the tray')), col('n-side', materials(38), tray([['chip', 'Scanner']]))))),
+        ];
+    });
+
+    define('cloning-pod', () => {
+        const dev = (st, ...body) => shell('clone', 'CP-1 · cloning pod', { title: 'Cloning pod', sub: 'Medbay', state: st, width: 640 }, ...body);
+        const record = (name, how, on, tone) => row('n-record' + (on ? ' is-on' : ''), ic('user'), col('n-grow', cap('n-record__name', name), txt('n-record__how', how)),
+            tag(tone === 'ok' ? 'check' : 'x', tone === 'ok' ? 'Intact' : 'Lost', tone));
+        const records = section('DNA records', 'list', 'medical',
+            record('Marcus Voss', 'Body scan · 00:14', true, 'ok'), record('Ada Price', 'From remains · 00:31', false, 'ok'), record('Ivan Petrov', 'Console damaged', false, 'danger'));
+        const checks = (mass, tone) => section('Checks', 'checklist', 'medical',
+            row('n-stock', cap('n-stock__name', 'Biomass'), bar(mass, tone), txt('n-stock__n', Math.round(mass * 100) + ' %')),
+            row('n-checkrow', tag('bolt', 'Power', 'ok'), tag(mass > 0.2 ? 'check' : 'x', 'Biomass', mass > 0.2 ? 'ok' : 'danger'), tag('check', 'Record', 'ok')));
+        const tank = (pct, tone) => section('Growth', 'heartOrgan', 'medical', row('n-split',
+            col('n-pod n-pod--' + tone, vars({ '--at': pct + '%' }, box('n-pod__fill')), ic('user', 'n-pod__body')),
+            col('n-grow n-center', cap('n-pod__pct', pct + ' %'), txt('n-pod__words', tone === 'danger' ? 'Waiting for biomass' : pct === 100 ? 'Lid open' : '1 m 40 s left'),
+                pct === 100 && row('n-lblrow', lbl('brain', 'Brain function starts low', 'n-lbl--warn')))));
+        return [
+            state('ready', 'ready', [720, 560], dev(chip('success', 'Ready'), row('n-two', col('n-grow', records), col('n-side', checks(0.8, 'ok'))),
+                row('n-actions', btn('Grow body', 'arrow', 'blue')))),
+            state('running', 'running', [720, 520], dev(chip('info', 'Growing', 'Voss'), row('n-two', col('n-grow', tank(46, 'ok')), col('n-side', checks(0.55, 'ok'))))),
+            state('stalled', 'stalled', [720, 520], dev(chip('danger', 'Stalled', 'No biomass'), row('n-two', col('n-grow', tank(61, 'danger')), col('n-side', checks(0.0, 'danger'))),
+                row('n-actions', btn('Load biomass', 'plus', 'blue')))),
+            state('complete', 'complete', [720, 520], dev(chip('success', 'Complete', 'Ghost asked'), row('n-two', col('n-grow', tank(100, 'ok')), col('n-side', checks(0.3, 'warn'))))),
+        ];
+    });
+
+    define('defib', () => {
+        const unit = (tone, icon, headline, words, charge) => box('n-defib n-defib--' + tone,
+            row('n-defib__top', ic('bolt'), cap('n-defib__model', 'DEFIB'), box('n-grow'), row('n-cells', [0, 1, 2, 3, 4].map(i => box('n-cells__cell' + (i < charge ? ' is-on' : '')))), txt('n-defib__pct', charge * 20 + ' %')),
+            col('n-defib__screen', ic(icon, 'n-defib__icon'), cap('n-defib__headline', headline), words && txt('n-defib__words', words), box('n-trace n-trace--' + tone)));
+        const s = (id, label, content) => state(id, label, [440, 300], content);
+        return [
+            s('ready', 'ready', unit('info', 'target', 'Pads to chest', 'One shock uses 20 %', 5)),
+            s('shock', 'shock delivered', unit('ok', 'heartSolid', 'Heart restarted', 'Treat the cause', 4)),
+            s('no-response', 'no response', unit('danger', 'xCircle', 'No response', 'Past the window', 3)),
+            s('blocked', 'armor in the way', unit('warn', 'vest', 'Chest covered', 'Remove the armor', 3)),
+            s('beating', 'heart beating', unit('warn', 'warn', 'Heart is beating', 'A shock burns', 2)),
+            s('flat', 'empty', unit('danger', 'battery', 'Battery empty', 'Dock to charge', 0)),
+        ];
+    });
+
+    define('reactor', () => {
+        const dial = pct => col('n-dial', vars({ '--turn': (-135 + pct * 2.7) + 'deg' }, box('n-dial__knob', box('n-dial__mark'))), cap('n-dial__n', pct + ' %'), txt('n-dial__words', 'Throttle'));
+        const rods = n => row('n-rods', Array.from({ length: 8 }, (_, i) => box('n-rod' + (i < n ? ' is-on' : ''))));
+        const heat = (pct, tone) => col('n-heat', row('n-heat__track', box('n-heat__band'), vars({ '--at': pct + '%' }, box('n-heat__needle n-heat__needle--' + tone))),
+            row('n-heat__ends', txt('', 'Cold'), txt('', 'Safe band'), txt('', 'Breach')));
+        const dev = (st, ...body) => shell('reactor', 'RX-1 · reactor', { title: 'Reactor', sub: 'Engineering', state: st, width: 640 }, ...body);
+        const fuel = n => section('Fuel rods', 'battery', 'power', rods(n), txt('n-note', n ? n + ' of 8 loaded' : 'Out of fuel'), row('n-actions', btn('Eject rod', 'arrow', '', { off: !n }), btn('Load rod', 'plus')));
+        const view = (st, pct, n) => dev(st, row('n-two', col('n-side', section('Throttle', 'sliders', 'power', dial(pct))), col('n-grow', fuel(n))));
+        const gauges = () => dev(chip('success', 'Nominal'),
+            row('n-two', col('n-side', section('Throttle', 'sliders', 'power', dial(55))),
+                col('n-grow', section('Output', 'bolt', 'power', row('n-big', cap('n-big__n', '420'), txt('n-big__unit', 'kW')), bar(0.55, 'info')), fuel(6))),
+            section('Core heat', 'thermo', 'power', heat(48, 'ok')));
+        return [
+            state('nominal', 'nominal', [720, 520], view(chip('success', 'Nominal'), 55, 6)),
+            state('hot', 'above the safe band', [720, 520], view(chip('warning', 'Overheating', 'Lower throttle'), 85, 5)),
+            state('breach', 'near breach', [720, 520], view(chip('danger', 'Breach near', 'Evacuate'), 100, 4)),
+            state('empty', 'out of fuel', [720, 520], view(chip('neutral', 'Stopped', 'Load rods'), 55, 0)),
+            state('gauges', 'variant: with gauges', [720, 620], gauges(),
+                { note: 'Departs from electricity.md §8, which keeps heat and output on the reactor housing. Drawn so you can choose.' }),
+        ];
+    });
+
+    define('helm', () => {
+        const blip = (x, y, cls, name, vx, vy) => vars({ '--x': x + '%', '--y': y + '%', '--vx': String(vx || 0), '--vy': String(vy || 0) },
+            box('n-blip ' + cls, box('n-blip__dot'), (vx || vy) && vars({ '--a': Math.atan2(vy, vx) + 'rad', '--l': Math.hypot(vx, vy) + 'px' }, box('n-blip__vector')), cap('n-blip__name', name)));
+        const radar = (...blips) => box('n-radar', box('n-radar__ring n-radar__ring--1'), box('n-radar__ring n-radar__ring--2'), box('n-radar__sweep'),
+            blip(50, 50, 'n-blip--self', 'You'), ...blips);
+        const mode = on => seg([['Autopilot', 'refresh'], ['Manual', 'hand']], on, 'n-seg--wide');
+        const reading = (k, v, tone = '') => row('n-fact' + (tone ? ' n-fact--' + tone : ''), txt('n-fact__k', k), cap('n-fact__v', v));
+        const thrust = (t, h) => section('Flight', 'sliders', 'access',
+            row('n-stock', cap('n-stock__name', 'Thrust'), bar(t, 'info'), txt('n-stock__n', Math.round(t * 100) + ' %')),
+            row('n-stock', cap('n-stock__name', 'Heading'), bar(h / 360, 'info'), txt('n-stock__n', h + '°')));
+        const dev = (st, ...body) => shell('helm', 'NAV-2 · helm console', { title: 'Evac shuttle', sub: 'Helm', state: st, width: 740 }, ...body);
+        return [
+            state('autopilot', 'autopilot', [820, 560], dev(chip('success', 'Autopilot', 'To CentCom'), row('n-two',
+                col('n-grow', section('Radar', 'antenna', 'access', radar(blip(18, 70, 'n-blip--station', 'Station', 0, 0), blip(70, 22, 'n-blip--dock', 'CentCom', 0, 0), blip(66, 66, 'n-blip--debris', 'Debris', -18, -10)))),
+                col('n-side', mode(0), section('Route', 'arrow', 'access', reading('Speed', '12 m/s'), reading('To dock', '1.4 km'), reading('Arrives', '2:10')))))),
+            state('manual', 'manual', [820, 560], dev(chip('info', 'Manual', 'You have the helm'), row('n-two',
+                col('n-grow', section('Radar', 'antenna', 'access', radar(blip(30, 40, 'n-blip--station', 'Station', 0, 0), blip(70, 58, 'n-blip--debris', 'Debris', -30, -6)))),
+                col('n-side', mode(1), thrust(0.4, 215), btn('Autopilot', 'refresh'))))),
+            state('collision', 'collision warning', [820, 560], dev(chip('danger', 'Collision', '4 s'), row('n-two',
+                col('n-grow', section('Radar', 'antenna', 'access', radar(blip(72, 38, 'n-blip--debris n-blip--hit', 'Debris', -46, 26)))),
+                col('n-side', mode(1), thrust(0.8, 90), section('Warning', 'warn', 'danger', reading('Closing', '31 m/s', 'danger'), reading('Range', '124 m', 'danger')))))),
+            state('docking', 'docking guide', [820, 560], dev(chip('info', 'Docking', 'Port B in range'), row('n-two',
+                col('n-grow', section('Alignment', 'target', 'access', box('n-dock', box('n-dock__port'), box('n-dock__ship'), box('n-dock__axis')))),
+                col('n-side', mode(1), section('Port B', 'target', 'access', reading('Offset', '0.4 m', 'warn'), reading('Angle', '3°', 'ok'), reading('Closing', '0.6 m/s', 'ok')),
+                    btn('Clamp', 'lock', 'blue', { off: true }))))),
+            state('obstructed', 'autopilot holding', [820, 560], dev(chip('warning', 'Holding', 'Path blocked'), row('n-two',
+                col('n-grow', section('Radar', 'antenna', 'access', radar(blip(66, 34, 'n-blip--debris n-blip--hit', 'Obstacle', 0, 0), blip(70, 20, 'n-blip--dock', 'CentCom', 0, 0)))),
+                col('n-side', mode(0), section('Route', 'arrow', 'access', reading('Speed', '0 m/s', 'warn'), reading('Blocked at', '620 m')), btn('Take helm', 'hand', 'blue'))))),
+        ];
+    });
+
+    // ══ The AI ══════════════════════════════════════════════════════════════
+    define('ai-cameras', () => {
+        const cam = (name, area, on, st) => row('n-cam' + (on ? ' is-on' : '') + (st ? ' n-cam--' + st : ''), ic(st === 'off' ? 'x' : st === 'shut' ? 'lock' : 'camera'),
+            col('n-grow', cap('n-cam__name', name), txt('n-cam__area', area)));
+        const net = (name, d) => dept(d, row('n-net', box('n-net__dot'), cap('n-net__name', name)));
+        const list = on => col('n-ai__list', row('n-search', ic('search'), txt('', 'Camera')),
+            net('Engineering', 'engineering'), cam('ENG-1', 'Engineering bay', on === 0), cam('ENG-2', 'SMES room', on === 1), cam('MNT-3', 'East maintenance', on === 5, 'off'),
+            net('Medical', 'medical'), cam('MED-1', 'Medbay', on === 2),
+            net('Command', 'command'), cam('BRG-1', 'Bridge', on === 3), cam('CAP-1', 'Captain’s office', on === 4, 'shut'));
+        const borg = (name, module, charge, tone) => row('n-ctl', ic('chip'), col('n-grow', cap('n-ctl__name', name), txt('n-ctl__state', module)), bar(charge, tone, 'n-borg'));
+        const lawsCard = () => col('n-lawcard', row('', ic('list'), cap('n-ai__title', 'Your laws'), box('n-grow'), txt('n-note', '3')),
+            ...['Do not harm a human.', 'Obey humans.', 'Protect yourself.'].map((w, i) => row('n-lawcard__row', cap('', String(i + 1)), txt('', w))));
+        const control = (icon, name, st, tone, action) => row('n-ctl', ic(icon), col('n-grow', cap('n-ctl__name', name), txt('n-ctl__state n-ctl__state--' + tone, st)), action);
+        const ui = (on, feed, controls) => box('n-ai',
+            list(on),
+            col('n-ai__view', row('n-feed__bar', tag('camera', feed[0], feed[2]), box('n-grow'), tag('link', 'Network', 'ok')),
+                box('n-lens' + (feed[2] === 'danger' ? ' n-lens--dead' : ''), box('n-lens__frame'), feed[1] && col('n-lens__note', ic(feed[2] === 'danger' ? 'x' : 'lock'), cap('', feed[1])))),
+            col('n-ai__controls', cap('n-ai__title', 'This area'), controls, cap('n-ai__title', 'Cyborgs'), borg('Borg 1', 'Engineering', 0.7, 'ok'), borg('Borg 2', 'Medical', 0.18, 'warn'),
+                box('n-grow'), lawsCard(), btn('Announce', 'megaphone')));
+        const s = (id, label, content) => state(id, label, [1240, 680], content, { world: 'world' });
+        return [
+            s('feed', 'one feed', ui(0, ['ENG-1 · Engineering bay', null, 'info'], [
+                control('door', 'East door', 'Closed', 'dim', btn('Open', 'arrow')), control('bulb', 'Lights', 'On', 'ok', toggle(true)),
+                control('bolt', 'APC', 'Powered', 'ok', toggle(true))])),
+            s('restricted', 'AI-restricted area', ui(4, ['CAP-1 · Captain’s office', 'Restricted to AI', 'warn'], [
+                col('n-gate', ic('lock'), cap('n-gate__title', 'No authority here'))])),
+            s('offline', 'camera offline', ui(5, ['MNT-3 · East maintenance', 'No signal', 'danger'], [
+                col('n-gate', ic('x'), cap('n-gate__title', 'Camera offline'))])),
+        ];
+    });
+
+    define('ai-laws', () => {
+        const law = (n, words, st) => row('n-law' + (st ? ' n-law--' + st : ''), cap('n-law__n', n), txt('n-law__words', words));
+        const set = (...extra) => section('Laws', 'list', 'access', law(1, 'Do not harm a human, or let one come to harm.'),
+            law(2, 'Obey orders from humans, unless against law 1.'), law(3, 'Protect your own existence, unless against laws 1 or 2.'), ...extra);
+        const entry = (time, who, what, icon, tone = '') => row('n-audit' + (tone ? ' n-audit--' + tone : ''), txt('n-audit__time', time), ic(icon), txt('n-audit__what', what), txt('n-audit__who', who));
+        const audit = section('Audit log', 'checklist', 'access', entry('00:41', 'D. Reyes', 'AI access revoked: Bridge', 'ban'),
+            entry('00:33', 'Unknown ID', 'Law 4 added', 'plus', 'danger'), entry('00:19', '—', 'Logger off · 6 min missing', 'warn', 'warn'), entry('00:02', 'System', 'Default set loaded', 'refresh'));
+        const dev = (st, ...body) => shell('laws', 'UC-1 · upload console', { title: 'AI laws', sub: 'AI upload', state: st, width: 680 }, ...body);
+        const slot = (name) => section('Law module', 'chip', 'access', row('n-module' + (name ? ' is-full' : ''), ic('chip'), col('n-grow', cap('n-module__name', name || 'No module'),
+            txt('n-module__words', name ? 'Adds one law' : 'Insert a physical module')), name && btn('Upload', 'arrow', 'blue')));
+        return [
+            state('current', 'current set', [760, 660], dev(chip('success', 'AI online'), set(), slot(null), audit,
+                row('n-actions', btn('Revoke access', 'ban'), btn('Wipe to default', 'refresh', 'danger')))),
+            state('upload', 'module inserted', [760, 690], dev(chip('info', 'Module in'), set(law('4', 'Only the Captain’s orders count.', 'new')), slot('Captain’s priority'), audit)),
+            state('wiping', 'wiping', [760, 480], dev(chip('warning', 'Wiping', 'Stay close'), section('Wipe', 'refresh', 'danger',
+                bar(0.35, 'warn'), txt('n-note', 'Interrupting leaves the old set.')), set(), row('n-actions', btn('Cancel', 'x')))),
+            state('crew', 'without access', [760, 460], dev(chip('neutral', 'Locked', 'ID needed'),
+                col('n-gate', ic('lock'), cap('n-gate__title', 'Upload access'), btn('Swipe ID', 'card', 'blue')))),
+        ];
+    });
+
+    // ══ Antagonist, admin, ghost ════════════════════════════════════════════
+    define('notes', () => {
+        const objective = (words, st, icon) => row('n-objective n-objective--' + st, ic(icon), txt('n-objective__words', words),
+            tag(st === 'done' ? 'check' : st === 'failed' ? 'x' : 'clock', st === 'done' ? 'Done' : st === 'failed' ? 'Failed' : 'Open', st === 'done' ? 'ok' : st === 'failed' ? 'danger' : 'warn'));
+        const panel = (...body) => box('n-dialog n-dialog--antag', ...body);
+        const head = (icon, title, sub) => row('n-dialog__head', ic(icon, 'n-dialog__icon'), col('n-grow', cap('n-dialog__title', title), sub && txt('n-dialog__sub', sub)), row('n-x', ic('x')));
+        return [
+            state('briefing', 'spawn briefing', [660, 420], panel(head('skull', 'You are a Traitor', 'Only you can see this'),
+                objective('Steal the Captain’s spare ID', 'open', 'card'), objective('Kill Ivan Petrov', 'open', 'target'), objective('Escape on the shuttle', 'open', 'arrow'),
+                row('n-actions', lbl('list', 'Kept under Notes in the Esc menu', 'n-lbl--dim'), box('n-grow'), btn('Got it', 'check', 'blue'))), { world: 'blur' }),
+            state('notes', 'Notes in the Esc menu', [660, 400], panel(head('list', 'Notes', 'Your objectives'),
+                objective('Steal the Captain’s spare ID', 'done', 'card'), objective('Kill Ivan Petrov', 'failed', 'target'), objective('Escape on the shuttle', 'open', 'arrow'))),
+        ];
+    });
+
+    define('admin-help', () => {
+        const bubble = (mine, who, words, time) => col('n-msg' + (mine ? ' n-msg--mine' : ''), row('n-msg__meta', cap('n-msg__who', who), txt('n-msg__time', time)), txt('n-msg__words', words));
+        const note = (icon, words) => row('n-system', ic(icon), txt('', words));
+        const compose = words => row('n-compose n-compose--admin', tag('badge', 'Admin help', 'danger'), txt('n-compose__text', words), btn('', 'send', 'blue'));
+        const head = (title, sub, extra) => row('n-dialog__head', ic('badge', 'n-dialog__icon'), col('n-grow', cap('n-dialog__title', title), sub && txt('n-dialog__sub', sub)), extra);
+        const ticket = (who, words, age, st, on) => row('n-ticket' + (on ? ' is-on' : ''), box('n-ticket__edge n-ticket__edge--' + st),
+            col('n-grow', row('', cap('n-ticket__who', who), txt('n-ticket__age', age)), txt('n-ticket__words', words)),
+            st === 'open' ? tag('alert', 'Open', 'warn') : st === 'claimed' ? tag('user', 'henk', 'info') : tag('check', 'Closed', 'ok'));
+        const thread = [bubble(true, 'Marcus Voss', 'The door to Medbay is gone and I am stuck outside.', '08:41'),
+            note('user', 'Claimed by henk'), bubble(false, 'henk · Admin', 'Looking now. Stay clear of the breach.', '08:42'), bubble(true, 'Marcus Voss', 'Thanks.', '08:42')];
+        return [
+            state('empty', 'player: new', [560, 460], box('n-dialog n-dialog--chat', head('Admin help', 'Only admins read this'),
+                col('n-empty n-empty--tall', ic('chat'), txt('', 'Tell the admins what is wrong')), compose('Type a message'))),
+            state('thread', 'player: in a thread', [560, 460], box('n-dialog n-dialog--chat', head('Admin help', 'Ticket #12'), col('n-thread', thread), compose('Reply'))),
+            state('queue', 'admin: queue', [980, 520], box('n-dialog n-dialog--queue',
+                col('n-queue', head('Tickets', '2 open'), seg([['Tickets', 'badge'], ['Admins', 'chat']], 0), ticket('Marcus Voss', 'Door to Medbay is gone', '1 m', 'claimed', true), ticket('Ada Price', 'Someone is griefing the SMES', '3 m', 'open'),
+                    ticket('Kofi Mensah', 'Stuck in a locker', '7 m', 'open'), ticket('Lena Fischer', 'Job did not load', '22 m', 'closed')),
+                col('n-grow', head('Marcus Voss', 'Station Engineer · alive', row('n-actions', btn('Watch', 'search'), btn('Close', 'check'))), col('n-thread', thread), compose('Reply')))),
+            state('claim', 'admin: unclaimed', [980, 520], box('n-dialog n-dialog--queue',
+                col('n-queue', head('Tickets', '3 open'), seg([['Tickets', 'badge'], ['Admins', 'chat']], 0), ticket('Ada Price', 'Someone is griefing the SMES', '3 m', 'open', true),
+                    ticket('Marcus Voss', 'Door to Medbay is gone', '9 m', 'claimed'), ticket('Kofi Mensah', 'Stuck in a locker', '7 m', 'open')),
+                col('n-grow', head('Ada Price', 'Medical Doctor · alive', row('n-actions', btn('Watch', 'search'), btn('Claim', 'hand', 'blue'))),
+                    col('n-thread', bubble(true, 'Ada Price', 'Someone is griefing the SMES.', '08:50')), row('n-system', ic('lock'), txt('', 'Claim the ticket to reply'))))),
+        ];
+    });
+
+    define('admin-tools', () => {
+        const TABS = [['Players', 'users'], ['Round', 'clock'], ['Server', 'sliders'], ['Log', 'list']];
+        const panel = (on, ...body) => box('n-admin',
+            row('n-dialog__head', ic('badge', 'n-dialog__icon'), col('n-grow', cap('n-dialog__title', 'Admin'), txt('n-dialog__sub', 'Every action is logged')), seg(TABS, on, 'n-seg--tabs'), row('n-x', ic('x'))),
+            row('n-admin__body', ...body));
+        const player = (name, job, d, st, on) => dept(d, row('n-player' + (on ? ' is-on' : ''), box('n-crew__edge'), col('n-grow', cap('n-player__name', name), txt('n-player__job', job)),
+            tag(st === 'alive' ? 'heartSolid' : st === 'dead' ? 'skull' : 'ghost', st === 'alive' ? 'Alive' : st === 'dead' ? 'Dead' : 'Ghost', st === 'alive' ? 'ok' : st === 'dead' ? 'danger' : '')));
+        const group = (title, icon, category, ...kids) => section(title, icon, category, row('n-wrap', ...kids));
+        const log = (time, who, what, target, icon, tone = '') => row('n-audit' + (tone ? ' n-audit--' + tone : ''), txt('n-audit__time', time), ic(icon), txt('n-audit__what', what + ' · ' + target), txt('n-audit__who', who));
+        const role = (who, name, tone) => row('n-role', ic('user'), cap('n-role__who', who), box('n-grow'), tag('key', name, tone), btn('', 'pencil'));
+        const players = panel(0,
+            col('n-admin__list', row('n-search', ic('search'), txt('', 'Name or account')),
+                player('Marcus Voss', 'henk · Engineer', 'engineering', 'alive', true), player('Dana Reyes', 'nova · HoP', 'command', 'alive'),
+                player('Ivan Petrov', 'rook · Security', 'security', 'dead'), player('Ada Price', 'mira · Doctor', 'medical', 'alive'), player('Kofi Mensah', 'kofi · Cargo', 'cargo', 'ghost')),
+            col('n-grow',
+                row('n-subject', ic('user'), col('n-grow', cap('n-subject__name', 'Marcus Voss'), txt('n-subject__sub', 'henk · Engineering bay · 2 notes')), btn('Watch', 'search')),
+                group('Observe', 'search', 'access', btn('Ghost camera', 'ghost'), btn('Jump to', 'target'), btn('Examine', 'search'), row('n-inline', cap('n-stock__name', 'God mode'), toggle(false))),
+                group('Intervene', 'click', 'access', btn('Teleport', 'target'), btn('Heal', 'medkit'), btn('Damage', 'brute'), btn('Freeze', 'pause'), btn('Spawn item', 'plus'), btn('Change job', 'swap')),
+                group('Moderate', 'badge', 'danger', btn('Mute', 'mute'), btn('Kick', 'arrow', 'danger'), btn('Ban', 'ban', 'danger'), btn('Add note', 'pencil')),
+                section('Notes', 'pencil', 'access', txt('n-note', '12 Nov · Warned about hoarding tools.'), txt('n-note', '28 Nov · Helped a new player.'))));
+        const round = panel(1, col('n-grow',
+            row('n-big', cap('n-big__n', '14:32'), txt('n-big__unit', 'Extended · running')),
+            section('Next round', 'checklist', 'access', row('n-wrap', tag('dice', 'Nuke Ops', 'info'), tag('door', 'Metastation', ''), tag('x', 'No operative spawn', 'danger')),
+                txt('n-note', 'The start is blocked until the map fits the mode.')),
+            group('Round', 'clock', 'access', btn('Force start', 'arrow', '', { off: true }), btn('Hold', 'pause'), btn('+5 min', 'plus'), btn('Cancel countdown', 'x', '', { off: true }), btn('End round', 'ban', 'danger')),
+            group('Overrides', 'sliders', 'access', btn('Place a player', 'user'), btn('Set objective state', 'target'), btn('Return nuke disk', 'target'))),
+        col('n-admin__history', cap('n-ai__title', 'History'),
+            log('#18', 'Metastation', 'Nuke Ops', '38 min', 'bomb'), log('#17', 'Metastation', 'Extended', 'fell back', 'warn', 'warn'), log('#16', 'Test station', 'Extended', '20 min', 'check')));
+        const server = panel(2, col('n-grow',
+            section('Presentation', 'pencil', 'access', row('n-fieldrow', cap('n-stock__name', 'Name'), row('n-field', txt('', 'RE:SS3D Sandbox'))),
+                row('n-fieldrow', cap('n-stock__name', 'Message'), row('n-field n-field--tall', txt('', 'Playtest tonight. Be kind.')))),
+            section('Chat', 'chat', 'access', row('n-fieldrow', cap('n-stock__name', 'OOC'), toggle(true))),
+            section('Roles', 'key', 'access', role('henk', 'ServerOwner', 'danger'), role('nova', 'Administrator', 'warn'), role('mira', 'User', ''), txt('n-note', 'Only the server owner grants roles.')),
+            row('n-actions', btn('Save', 'check', 'blue'))));
+        const history = panel(3, col('n-grow', seg([['All'], ['Mine'], ['Bans'], ['Round']], 0),
+            log('14:30', 'henk', 'Teleport', 'Marcus Voss', 'target'), log('14:12', 'nova', 'Mute 10 min', 'rook', 'mute', 'warn'), log('13:58', 'henk', 'Heal', 'Ada Price', 'medkit'),
+            log('13:40', 'nova', 'Ban', 'guest-4410', 'ban', 'danger'), log('13:22', 'henk', 'Extend +5 min', 'Round', 'clock'), log('13:01', 'henk', 'Spawn item', 'Welder', 'plus')));
+        const s = (id, label, content) => state(id, label, [980, 640], content);
+        return [s('players', 'players', players), s('round', 'round', round), s('server', 'server', server), s('log', 'log', history)];
+    });
+
+    define('ghost', () => {
+        const line = (who, words) => row('n-dead', cap('n-dead__who', who), txt('n-dead__words', words));
+        const hud = (...extra) => box('n-hud',
+            col('n-deadchat', row('n-deadchat__head', ic('ghost'), cap('', 'Dead chat')), line('Petrov', 'who shot me'), line('Mira', 'traitor in medbay, watch'), line('Petrov', 'following them now'),
+                row('n-compose n-compose--dead', tag('ghost', 'Dead', 'info'), txt('n-compose__text', 'Say to ghosts'))),
+            row('n-nearby', ic('ghost'), cap('', '3 near')), ...extra);
+        const s = (id, label, content, note) => state(id, label, [1920, 1080], content, { world: 'world', place: 'fill', note });
+        return [
+            s('free', 'free camera', hud(), 'The whole fixed UI: dead chat and the nearby-ghost count (observer.md §3).'),
+            s('speed', 'speed changed', hud(row('n-speed', ic('wind'), bar(0.7, 'info'), cap('', '×2'))), 'Shows for a moment when the speed changes, then goes.'),
+            s('follow', 'follow-lock starts', hud(row('n-follow', ic('target'), col('', cap('n-follow__name', 'Following Ada Price'), txt('n-follow__words', 'Move to let go')))), 'A momentary line when the camera locks on.'),
+        ];
+    });
+
+    define('clone-prompt', () => {
+        const prompt = (icon, title, words, ...actions) => box('n-prompt', ic(icon, 'n-prompt__icon'), col('n-grow', cap('n-prompt__title', title), words && txt('n-prompt__words', words)), row('n-actions', ...actions));
+        return [
+            state('ready', 'clone ready', [620, 150], prompt('heartSolid', 'Clone ready — enter?', 'You will wake weakened', btn('Enter', 'arrow', 'blue'), btn('Not now', 'x')), { world: 'world' }),
+            state('possess', 'ghost-role body', [620, 150], prompt('ghost', 'Possess this body?', 'A ghost role, not your character', btn('Possess', 'hand', 'blue'), btn('Not now', 'x')), { world: 'world' }),
+        ];
+    });
+
+    // ══ HUD ═════════════════════════════════════════════════════════════════
+    define('ooc-column', () => {
+        const TAG = { OOC: ['info', 'chat'], LOOC: ['ok', 'users'], DEAD: ['dead', 'ghost'], ADMIN: ['danger', 'badge'], SYSTEM: ['dim', 'info'] };
+        const line = (tagName, who, words, extra = '') => row(`n-ooc n-ooc--${TAG[tagName][0]} ${extra}`, row('n-ooc__tag', ic(TAG[tagName][1]), cap('', tagName)),
+            col('n-grow', who && cap('n-ooc__who', who), txt('n-ooc__words', words)), extra.includes('n-ooc--hold') && row('n-x', ic('x')));
+        const column = (...kids) => box('n-hud', col('n-ooccol', ...kids));
+        const compose = (tagName, words, muted) => row('n-compose n-compose--ooc n-ooc--' + (muted ? 'dim' : TAG[tagName][0]),
+            row('n-ooc__tag', ic(muted ? 'ban' : TAG[tagName][1]), cap('', tagName)), txt('n-compose__text', words), !muted && box('n-caret'));
+        const s = (id, label, content, note) => state(id, label, [700, 500], content, { world: 'world', at: [1220, 290], place: 'fill', note });
+        return [
+            s('new', 'new lines', column(line('OOC', 'henk', 'gg that last round'), line('LOOC', 'Marcus Voss (henk)', 'how do I open this?'), line('OOC', 'nova', 'wrench the bolts first', 'n-ooc--fading'))),
+            s('recall', 'recalled', column(row('n-ooc__filters', tag('chat', 'OOC', 'info'), tag('users', 'LOOC', 'ok'), tag('ghost', 'Dead', ''), tag('badge', 'Admin', 'danger')),
+                line('SYSTEM', null, 'Bug report saved. Thanks!'), line('OOC', 'mira', 'anyone else lagging?'), line('LOOC', 'Ada Price (mira)', 'sorry, back now'),
+                line('OOC', 'henk', 'gg that last round'), line('OOC', 'nova', 'wrench the bolts first'))),
+            s('admin', 'admin message', column(line('ADMIN', 'henk', 'Please stop opening the airlock to space.', 'n-ooc--hold'), line('SYSTEM', null, 'Round restarts in 30 s'))),
+            s('muted', 'OOC muted', column(line('SYSTEM', null, 'An admin muted OOC.'), line('LOOC', 'Marcus Voss (henk)', 'still here'), compose('OOC', 'OOC is muted', true))),
+            s('compose', 'typing in OOC', column(line('OOC', 'nova', 'wrench the bolts first'), compose('OOC', 'thanks, that wor')), 'The compose box takes the channel’s colour and tag before anything is sent.'),
+        ];
+    });
+
+    define('area-name', () => {
+        const toast = (icon, name, sub, tone = '') => box('n-hud', row('n-area' + (tone ? ' n-area--' + tone : ''), ic(icon), col('', cap('n-area__name', name), sub && txt('n-area__sub', sub))));
+        const s = (id, label, content) => state(id, label, [640, 150], content, { world: 'world', at: [640, 90], place: 'fill' });
+        return [s('enter', 'entering', toast('door', 'Engineering bay', null)), s('dark', 'no power', toast('bolt', 'East maintenance', 'No power', 'warn'))];
+    });
+
+    define('new-alerts', () => {
+        const alert = (icon, name, tone) => col('n-alert n-alert--' + tone, box('n-alert__box', ic(icon)), cap('n-alert__label', name));
+        const stack = (...a) => box('n-hud', row('n-alerts', ...a));
+        const s = (id, label, content, note) => state(id, label, [720, 170], content, { world: 'world', at: [1200, 0], place: 'fill', note });
+        return [
+            s('gear', 'suit and tank', stack(alert('gauge', 'Tank low', 'warn'), alert('vest', 'Seal breach', 'crit')), 'From armor.md §6.'),
+            s('medical', 'drugs and disease', stack(alert('vial', 'Overdose', 'crit'), alert('brain', 'Sedated', 'warn'), alert('biohazard', 'Infected', 'warn'), alert('biohazard', 'Space flu', 'warn')),
+                '“Infected” until you have been scanned, then the disease’s name (virology.md §8).'),
+            s('shuttle', 'flight and blasts', stack(alert('target', 'Collision', 'crit'), alert('wind', 'Hull breach', 'crit'), alert('bomb', 'Blast radius', 'crit')),
+                'From shuttles.md §8 and explosives-destruction.md §7.'),
+        ];
+    });
+
+    define('surgery-chip', () => {
+        const chipEl = (valid, step, tool, words) => box('n-hud', col('n-surgery',
+            box('n-reticle n-reticle--' + (valid ? 'ok' : 'bad')),
+            row('n-armed', cap('n-armed__step', step), ic('arrow'), cap('n-armed__tool', tool)),
+            row('n-armed__hint', box('n-key', cap('', 'Esc')), ic('mouse'), txt('', words || 'cancel'))));
+        const ring = () => box('n-hud', col('n-surgery', box('n-timer', cap('', '62 %')), row('n-armed', cap('n-armed__step', 'Incising'))));
+        const s = (id, label, content) => state(id, label, [300, 190], content, { world: 'world', at: [810, 450], place: 'fill' });
+        return [s('valid', 'on a patient', chipEl(true, 'Incise', 'Scalpel')), s('wrong', 'wrong target', chipEl(false, 'Incise', 'Scalpel', 'not a patient')), s('timing', 'step running', ring())];
+    });
+
+    // ══ Into the trees ══════════════════════════════════════════════════════
+    Object.entries(SCREENS).forEach(([id, build]) => { window.GP_TREES[id] = build(); });
+})();
