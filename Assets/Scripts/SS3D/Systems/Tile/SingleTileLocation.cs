@@ -34,12 +34,16 @@ namespace SS3D.Systems.Tile
                 PlacedObject = null;
                 return true;
             }
+
+            // Destroyed through another cell of a multi-cell object: drop the stale reference too.
+            PlacedObject = null;
             return false;
         }
 
         public bool TryForgetPlacedObject(Direction direction = Direction.North)
         {
-            if (PlacedObject == null)
+            // ReferenceEquals, not Unity's == null: a reference to an object destroyed elsewhere must go too.
+            if (ReferenceEquals(PlacedObject, null))
             {
                 return false;
             }

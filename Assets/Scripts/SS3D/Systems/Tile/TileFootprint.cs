@@ -19,6 +19,10 @@ namespace SS3D.Systems.Tile
             return cells;
         }
 
+        /// <summary>Whether <paramref name="cell"/> is where <paramref name="placed"/> is anchored (and saved).</summary>
+        public static bool IsAnchor(PlacedTileObject placed, Vector3 cell) =>
+            placed.WorldOrigin == new Vector2Int(Mathf.RoundToInt(cell.x), Mathf.RoundToInt(cell.z));
+
         /// <summary>
         /// Whether <paramref name="self"/> stands <paramref name="offset"/> away from any cell of
         /// <paramref name="other"/>: beside the far tile of a wide door counts as beside the door.
@@ -75,10 +79,9 @@ namespace SS3D.Systems.Tile
             if (map == null || placed == null || placed.tileObjectSO == null || !placed.tileObjectSO.IsMultiTile)
                 return;
 
-            Vector3 origin = new(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y);
-            foreach (Vector2Int gridOffset in placed.GridOffsetList)
+            foreach (Vector2Int footprintCell in WorldCells(placed))
             {
-                Vector3 cell = origin + new Vector3(gridOffset.x, 0f, gridOffset.y);
+                Vector3 cell = new(footprintCell.x, 0f, footprintCell.y);
                 if (!map.TryGetTileLocation(placed.Layer, cell, out ITileLocation location) || location == clearedLocation)
                     continue;
 

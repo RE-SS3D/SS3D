@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
 using UnityEngine;
@@ -153,6 +155,88 @@ namespace EditorTests
         }
 
         [Test]
+        public void Diagonal_IsRefused()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            TileMapTestUtilities.PlacePlenum(context, Vector3.zero);
+
+            CollectionAssert.Contains(context.Map.EvaluateBuild(Furniture(2, 2), Vector3.zero, Direction.NorthEast, false),
+                BuildFailReason.MultiTileNeedsCardinalFacing);
+            CollectionAssert.DoesNotContain(context.Map.EvaluateBuild(Furniture(1, 1), Vector3.zero, Direction.NorthEast, false),
+                BuildFailReason.MultiTileNeedsCardinalFacing);
+        }
+
+        [Test]
+        public void SaveThenLoad_FillsEveryCellWithOneObject()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            TileObjectSo cryotube = Furniture(2, 2);
+            Assert.True(context.Map.PlaceTileObject(cryotube, new Vector3(16, 0, 16), Direction.West, true, false, false, out _));
+            SavedTileMap saved = context.Map.Save();
+
+            TileSubSystem tiles = RegisterTileSystem(cryotube);
+            try
+            {
+                TileMap loaded = TileMap.Create("MultiTileLoadMap");
+                _objects.Add(loaded.gameObject);
+                loaded.Load(saved, invokeMapLoadedEvent: false);
+
+                PlacedTileObject anchor = null;
+                foreach (Vector2Int offset in cryotube.GetGridOffsetList(Direction.West))
+                {
+                    Vector3 cell = new(16 + offset.x, 0, 16 + offset.y);
+                    Assert.True(loaded.TryGetTileLocation(TileLayer.FurnitureBase, cell, out ITileLocation location), cell.ToString());
+                    Assert.True(location.TryGetPlacedObject(out PlacedTileObject there), cell.ToString());
+                    if (anchor == null)
+                        anchor = there;
+                    Assert.AreSame(anchor, there, cell + ": one object in every cell");
+                }
+
+                Assert.AreEqual(Direction.West, anchor.Direction);
+                Assert.AreEqual(new Vector2Int(16, 16), anchor.WorldOrigin);
+            }
+            finally
+            {
+                SubSystems.Unregister(tiles);
+            }
+        }
+
+        [Test]
+        public void ClearMap_DestroysAMultiCellObjectOnce()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            Assert.True(context.Map.PlaceTileObject(Furniture(2, 2), new Vector3(16, 0, 16), Direction.North, true, false, false, out _));
+            List<ITileLocation> cells = new();
+            foreach (Vector3 cell in new[] { new Vector3(16, 0, 16), new Vector3(15, 0, 16), new Vector3(16, 0, 15), new Vector3(15, 0, 15) })
+            {
+                context.Map.TryGetTileLocation(TileLayer.FurnitureBase, cell, out ITileLocation location);
+                cells.Add(location);
+            }
+
+            context.Map.Clear();
+
+            // The anchor's cell destroys it; the other cells (here in three other chunks) only let go of it.
+            foreach (ITileLocation location in cells)
+                Assert.True(ReferenceEquals(((SingleTileLocation)location).PlacedObject, null));
+        }
+
+        private TileSubSystem RegisterTileSystem(TileObjectSo asset)
+        {
+            GameObject go = new("MultiTileLoadSubsystem");
+            _objects.Add(go);
+            TileSubSystem tiles = go.AddComponent<TileSubSystem>();
+            TileResourceLoader loader = go.AddComponent<TileResourceLoader>();
+            typeof(TileResourceLoader).GetProperty(nameof(TileResourceLoader.Assets))!.SetValue(loader, new List<GenericObjectSo> { asset });
+            var byId = (Dictionary<string, GenericObjectSo>)typeof(TileResourceLoader)
+                .GetField("_assetsById", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(loader);
+            byId[asset.PrefabAsset.Id] = asset;
+            loader.Catalog.Build(new GenericObjectSo[] { asset });
+            typeof(TileSubSystem).GetProperty("Loader")!.GetSetMethod(true).Invoke(tiles, new object[] { loader });
+            SubSystems.Register(tiles);
+            return tiles;
+        }
+
+        [Test]
         public void DragStride_KeepsCopiesOneFootprintApart()
         {
             TileObjectSo cryotube = Furniture(2, 2);
@@ -175,7 +259,9 @@ namespace EditorTests
             foreach (Vector3 cell in new[] { new Vector3(0, 0, 0), new Vector3(-1, 0, 0), new Vector3(0, 0, -1), new Vector3(-1, 0, -1) })
             {
                 map.TryGetTileLocation(TileLayer.FurnitureBase, cell, out ITileLocation location);
-                Assert.True(location.IsEmpty(), $"{cell} still holds the object");
+                // Not IsEmpty(): Unity's == null already reads a destroyed object as gone in EditMode, while a
+                // live server despawns at the end of the frame and the stale reference would still block the cell.
+                Assert.True(ReferenceEquals(((SingleTileLocation)location).PlacedObject, null), $"{cell} still holds the object");
             }
         }
     }
