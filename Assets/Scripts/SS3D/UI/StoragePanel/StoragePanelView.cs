@@ -334,6 +334,15 @@ namespace SS3D.UI.StoragePanel
             }
         }
 
+        /// <summary>Dims the slots whose item waits for the hand to move it.</summary>
+        public void RefreshPending(PendingTransfers pending)
+        {
+            foreach (StorageSlot slot in _slots)
+            {
+                slot.Pending = slot.BoundItem != null && pending != null && pending.IsPending(slot.BoundItem);
+            }
+        }
+
         /// <summary>Stack counts change without a contents event (merge, spend); see <see cref="StorageSlot.RefreshStackCount"/>.</summary>
         public void RefreshStackCounts()
         {

@@ -24,7 +24,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Starts capturing the three falls (with their travel), the lying and crawl loops and both get-ups from the twin.</summary>
         public void CaptureDownedFromTwin()
         {
-            if (_downedCapture != null || _viewer.InjuryCapture.IsCapturing || _viewer.ActionLibrary == null || _viewer.Twin.Body == null
+            if (_downedCapture != null || _viewer.ActionCapture.IsCapturing || _viewer.InjuryCapture.IsCapturing || _viewer.ActionLibrary == null || _viewer.Twin.Body == null
                 || _viewer.ProceduralAnimator == null || _viewer.ProceduralAnimator.Rig == null)
             {
                 return;
@@ -48,6 +48,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             List<string> captured = new();
             try
             {
+                _viewer.Throws.DropUnreleasedThrow();
                 _viewer.Program = ViewerProgram.Manual;
                 _viewer.AimMode = ViewerAimMode.Off;
                 _viewer.Stance = ViewerStance.Peaceful;
@@ -125,7 +126,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void PrepareTwinForFloorCapture(bool fullBodyOverride, float speed)
         {
             _viewer.Twin.Animator.SetLayerWeight(ViewerTwin.UpperBodyLayer, 0f);
-            _viewer.Twin.Animator.SetLayerWeight(ViewerTwin.AdditiveLayer, 0f);
+            _viewer.Twin.Animator.SetLayerWeight(ViewerHits.AdditiveLayer, 0f);
             _viewer.Twin.Animator.SetLayerWeight(ViewerTwinFloor.FullBodyOverrideLayer, fullBodyOverride ? 1f : 0f);
             _viewer.Twin.Animator.SetBool(Animations.Humanoid.IsCrawling, fullBodyOverride);
             _viewer.Twin.Animator.SetFloat(Animations.Humanoid.MovementSpeed, speed);
@@ -166,7 +167,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal void DrawSection()
         {
-            GUI.enabled = !_viewer.InjuryCapture.IsCapturing && !IsCapturing && _viewer.ActionLibrary != null;
+            GUI.enabled = !_viewer.ActionCapture.IsCapturing && !_viewer.InjuryCapture.IsCapturing && !IsCapturing && !_viewer.TimingCheck.IsRunning && _viewer.ActionLibrary != null;
             if (GUILayout.Button(IsCapturing ? "Capturing..." : "Capture the falls, lying, crawl and get-ups from the twin"))
             {
                 CaptureDownedFromTwin();

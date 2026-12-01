@@ -1,7 +1,6 @@
 ﻿using UnityEngine;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Items;
-using System.Linq;
 using SS3D.Interactions.Interfaces;
 using SS3D.Interactions;
 using FishNet.Object;
@@ -77,7 +76,19 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// The item held in this hand, if it exists
         /// </summary>
-        public Item ItemInHand => Container.Items.FirstOrDefault();
+        public Item ItemInHand
+        {
+            get
+            {
+                // A foreach over the view's struct enumerator: LINQ boxes it, and every body reads this each frame.
+                foreach (Item item in Container.Items)
+                {
+                    return item;
+                }
+
+                return null;
+            }
+        }
 
         public Vector3 InteractionOrigin => _interactionOrigin.position;
 
@@ -209,29 +220,93 @@ namespace SS3D.Systems.Inventory.Containers
             Container.AddItem(item);
         }
 
+        /// <summary>
+        /// Whether this hand can let its item go: a working hand on a body that can act. Knocked down, getting up or
+        /// staggered, the item stays, as it does for a put-down and a throw (combat §2).
+        /// </summary>
+        public bool CanDropHeldItem() => !IsEmpty() && CanActNow();
+
+        /// <summary>
+        /// The server will let this hand do something: it is usable and the body can act (not knocked down or stunned).
+        /// Check it before predicting anything.
+        /// </summary>
+        public bool CanActNow()
+        {
+            HumanoidBodyStateMachine body = GetComponentInParent<HumanoidBodyStateMachine>();
+            return CanUseHand && (body == null || body.CanPerformAction());
+        }
+
+        /// <summary>
+        /// The drop hotkey: the item leaves the hand where it is, tossed out to the hand's side (no put-down reach).
+        /// </summary>
         [ServerRpc]
         public void CmdDropHeldItem()
         {
-            if (IsEmpty())
+            if (!CanDropHeldItem())
             {
                 return;
             }
 
-            InteractionController interactions = GetComponentInParent<InteractionController>();
-            if (interactions == null)
-            {
-                DumpHeldItem();
-                return;
-            }
-
-            // The item leaves the hand when the put-down reaches the floor (animation pass Phase 4).
             Item item = ItemInHand;
-            interactions.ServerRunHandAction(
-                InteractionAnimation.FloorPutDown,
-                InteractionAnimation.DropPointAhead(interactions.transform),
-                () => ItemInHand == item,
-                DumpHeldItem);
+            DumpHeldItem();
+            TossDropped(item);
 		}
+
+        /// <summary>
+        /// An aimed drop (<see cref="DropRules"/>): the item leaves the hand held as it is, from <paramref name="from"/> where
+        /// the owner sees it, and lobs gently toward <paramref name="aim"/>, onto the floor or the surface there, up in an arc
+        /// when the aim is above the hand. Floating in space it is only let go.
+        /// </summary>
+        [Server]
+        public void DropToward(Vector3 aim, Vector3 from)
+        {
+            Item item = ItemInHand;
+            if (item == null)
+            {
+                return;
+            }
+
+            Transform body = HandsController != null ? HandsController.transform : transform.root;
+            Vector3 feet = body.position;
+            Vector3 aimed = DropRules.Target(feet, aim, body.forward);
+            Vector3 target = DropRules.OnSurface(feet, aimed, body);
+            DumpHeldItem();
+            if (!item.TryGetComponent(out Rigidbody physical) || physical.isKinematic || !physical.useGravity)
+            {
+                return;
+            }
+
+            Vector3 origin = RpcInput.IsFinite(from) && DropRules.IsWithinReach(feet, from) ? from : item.transform.position;
+            origin = DropRules.ClearOfWalls(feet, origin, body);
+            item.transform.position = origin;
+            physical.position = origin;
+            physical.linearVelocity = DropRules.LaunchVelocity(origin, target, aimed.y, Physics.gravity);
+            physical.angularVelocity = UnityEngine.Random.insideUnitSphere * 4f;
+        }
+
+        /// <summary>
+        /// Lets a dropped item fall just out from the hand's side, a little differently each time so it does not always land in
+        /// the same spot (the owner, 2026-11-29, then nearly straight down, a fifth of the first toss's angle, 2026-11-30):
+        /// 40–100° out from the way the body faces, 0.14–0.28 m/s and barely up, tumbling. Leaving the hand made it physical
+        /// already. Where it does not fall (floating in space) it is only let go, or it would drift away.
+        /// </summary>
+        [Server]
+        private void TossDropped(Item item)
+        {
+            Rigidbody body = item != null ? item.GetComponent<Rigidbody>() : null;
+            if (body == null || body.isKinematic || !body.useGravity)
+            {
+                return;
+            }
+
+            Transform root = HandsController != null ? HandsController.transform : transform.root;
+            float side = _side == HandSide.Left ? -1f : 1f;
+            float yaw = root.eulerAngles.y + (side * UnityEngine.Random.Range(40f, 100f));
+            Vector3 toss = (Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * UnityEngine.Random.Range(0.14f, 0.28f))
+                + (Vector3.up * UnityEngine.Random.Range(0.06f, 0.16f));
+            body.AddForce(toss, ForceMode.VelocityChange);
+            body.AddTorque(UnityEngine.Random.insideUnitSphere * 4f, ForceMode.VelocityChange);
+        }
 
         [Server]
         private void DumpHeldItem()

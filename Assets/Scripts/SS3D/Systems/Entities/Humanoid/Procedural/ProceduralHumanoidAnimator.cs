@@ -35,11 +35,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly StanceMixer _stances = new();
         private readonly LimpModel _limp = new();
         private readonly HurtingOverlay _hurting = new();
+        private readonly ActionPlayer _actions = new();
         private readonly LegPoser _legs = new();
         private readonly PelvisPoser _pelvis = new();
         private readonly TorsoPoser _torso = new();
         private readonly ArmPoser _arms = new();
         private readonly AimLayer _aim = new();
+        private readonly ThrowTwistLayer _throwTwist = new();
+        private readonly Recoil _recoil = new();
+        private readonly HitReactions _reactions = new();
         private readonly FloorLayer _floor = new();
         /// <summary>
         /// The game's turn lean (decision 45): it replaces the body's own lean into acceleration and bank into turns, and its lean
@@ -79,6 +83,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How far the body is into a combat stance, 0 to 1.</summary>
         public float CombatBlend => _stances.CombatBlend;
 
+        /// <summary>How far an action, a readied throw or a held loop has the arms, 0 to 1.</summary>
+        public float ArmsTaken => Mathf.Max(_actions.Ownership, _actions.Loop.Weight);
+
         public bool DebugDraw
         {
             get => _debugDraw;
@@ -108,7 +115,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             set => _frame.Combat = value;
         }
 
-        /// <summary>The limp and the injuries. Set it every frame (the viewer) or whenever the game's snapshot changes.</summary>
+        /// <summary>The limp, the injuries and the wave. Set it every frame (the viewer) or whenever the game's snapshot changes.</summary>
         public ProceduralBodyState BodyState
         {
             get => _frame.State;
@@ -197,10 +204,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _stances.RefreshPoses();
         }
 
-        /// <summary>Prepares the key-pose actions again (after the library's actions were captured or replaced).</summary>
+        /// <summary>Prepares the actions again (after the library's actions were captured or replaced); stops the playing one.</summary>
         public void RefreshActions()
         {
             _frame.Prepared.Clear();
+            _actions.Stop();
             _hurting.Forget();
         }
 
@@ -412,7 +420,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return true;
         }
 
-        /// <summary>What the body is doing this frame: how the root moved, the floor states, the stance and the injuries.</summary>
+        /// <summary>
+        /// What the body is doing this frame: how the root moved, the floor states, the stance and the injuries, and the hits,
+        /// actions and loops that start, run or stop.
+        /// </summary>
         private void UpdateState(float dt)
         {
             TrackRoot(dt);
@@ -424,12 +435,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _stances.Update(_frame, dt);
             _aim.UpdateBlends(_frame, _stances.PistolCaptured, dt);
             _limp.Update(_frame, _stances, dt);
+            if (_reactions.Update(_frame, _probe, dt))
+            {
+                _actions.CutOff();
+            }
+
+            bool onFloor = _floor.Timeline.Phase != ProceduralFloorPhase.None;
+            _limp.UpdateWave(_frame, _actions, onFloor);
+            _actions.Update(_frame, onFloor, dt);
         }
 
-        /// <summary>Writes the pose the body starts from: the stance and the hurting overlay.</summary>
+        /// <summary>Writes the pose the body starts from: the stance, the upper-body action and the hurting overlay.</summary>
         private void PoseStance(float dt)
         {
             _stances.Apply(_frame, _limp.InjuredBlend, dt);
+            _actions.ApplyPose(_frame);
             _hurting.Apply(_frame, dt);
         }
 
@@ -462,20 +482,35 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _legs.PlaceFeet(_frame, _limp);
             _frame.Blends.AdvanceIdle(dt);
             float pelvisYaw = _pelvis.Place(_frame, _stances, _limp, _legs, dt);
+            _actions.Throw.ShiftPelvis(_frame);
+            _reactions.ShiftPelvis(_frame);
             _torso.Track(_frame, dt);
-            _torso.UpdateTurnLead(_frame, _stances.CombatBlend, dt);
+            // A throw, or its ready, aims the torso itself: no turn toward the walk then.
+            _torso.UpdateTurnLead(_frame, Mathf.Max(_stances.CombatBlend, _actions.Throw.Weight), dt);
             _torso.BendSpine(_frame, _limp, pelvisYaw);
+            Vector3 step = _actions.Throw.StepOffset(_frame, out bool leftSteps);
+            _legs.Nudge(leftSteps, step);
             _legs.Solve(_frame);
-            _arms.Pose(_frame, _stances, 0f, dt);
+            _arms.Pose(_frame, _stances, _actions.Ownership, dt);
         }
 
-        /// <summary>Everything laid over the walking body: the aim, the head, the floor pose and the turn lean.</summary>
+        /// <summary>
+        /// Everything laid over the walking body: the aim, the actions, the head, the kicks and hits, the floor pose and the
+        /// turn lean.
+        /// </summary>
         private void PoseOverBody(float dt)
         {
-            // No actions play yet: the aim and the head are never set aside for one.
-            _aim.Apply(_frame, _stances.PistolCaptured, 0f, 0f, dt);
-            _torso.StabilizeHead(_frame, 0f, _stances.CombatBlend);
-            _aim.LookAtAim(_frame, 0f);
+            _aim.Apply(_frame, _stances.PistolCaptured, _actions.Ownership, Mathf.Max(_actions.SwingAimAside, _actions.Throw.Weight), dt);
+            _throwTwist.Apply(_frame, _actions, dt);
+            _actions.Throw.Apply(_frame);
+            _actions.Strike.Apply(_frame, _actions);
+            _actions.ApplyWholeBody(_frame);
+            _actions.Reach.Apply(_frame, _actions);
+            _torso.StabilizeHead(_frame, _actions.WholeBodyWeight, _stances.CombatBlend);
+            _aim.LookAtAim(_frame, _actions.WholeBodyWeight);
+            _actions.Throw.LookAtTarget(_frame);
+            _recoil.Apply(_frame, dt);
+            _reactions.Apply(_frame, dt);
             _floor.Apply(_frame, dt);
             ApplyTurnLean(dt);
         }
@@ -564,6 +599,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 root = transform.position + (Vector3.up * 0.01f);
             ProceduralDebugLines.Add(root, root + (_frame.Motion.Velocity * 0.5f), Color.white);
             _aim.DrawDebug(_frame);
+            _actions.Reach.DrawDebug(_frame, _actions);
+            _actions.Strike.DrawDebug(_frame, _actions);
         }
 
         private static float FootYaw(Transform foot, Transform toes)

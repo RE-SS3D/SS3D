@@ -53,6 +53,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         [SyncVar(OnChange = nameof(SyncInjuredLeg))]
         private float _injuredLeg;
 
+        /// <summary>Where the last flinch or stagger came from (<see cref="HitDirectionCode"/>). Ahead of the sequence it rides with.</summary>
+        [SyncVar]
+        private byte _hitDirection;
+
         [SyncVar(OnChange = nameof(SyncTriggerSequence))]
         private byte _triggerSequence;
 
@@ -97,6 +101,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public BodyCapabilities Capabilities => BodyCapabilities.ForState(_snapshot.State);
         public HumanoidCombatMode CombatMode => _snapshot.CombatMode;
         public byte TriggerSequence => _triggerSequence;
+
+        /// <summary>Where the last flinch or stagger came from, relative to the body (<see cref="HitDirectionCode"/>; 0: unknown).</summary>
+        public byte HitDirection => _hitDirection;
 
         /// <summary>The procedural body draws this humanoid (see <see cref="ServerSetProceduralBody"/>).</summary>
         public bool ProceduralBody => _proceduralBody;
@@ -647,9 +654,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         }
 
         [Server]
-        public void ApplyStagger(float duration = -1f)
+        public void ApplyStagger(float duration = -1f, Vector3? hitFrom = null)
         {
             _staggerTimer = duration > 0f ? duration : _staggerDuration;
+            NoteHitFrom(hitFrom);
             // Pack Flinch (+ Staggered) before sequence bump — SyncTriggerSequence OnChange
             // rebuilds from packed snapshot and would wipe ActiveTrigger if sequence came first.
             _snapshot.ActiveTrigger = AnimationTriggerId.Flinch;
@@ -675,14 +683,19 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// (combat.md §5). <paramref name="strength"/> 0–3 scales the jolt.
         /// </summary>
         [Server]
-        public void ApplyFlinch(byte strength)
+        public void ApplyFlinch(byte strength, Vector3? hitFrom = null)
         {
+            NoteHitFrom(hitFrom);
             // Pack the trigger before the sequence bump, as in ApplyStagger.
             _snapshot.ActiveTrigger = AnimationTriggerId.Flinch;
             _snapshot.AttackVariant = (byte)(strength & 0x3);
             ApplyLocalSnapshot();
             _triggerSequence++;
         }
+
+        private void NoteHitFrom(Vector3? hitFrom) => _hitDirection = hitFrom.HasValue
+            ? HitDirectionCode.Encode(transform.position, transform.rotation, hitFrom.Value)
+            : HitDirectionCode.Unknown;
 
         public bool CanPerformAction()
         {

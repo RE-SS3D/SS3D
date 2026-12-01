@@ -69,6 +69,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     _aimLane = FixedAimPoint;
                     _hasAim = true;
                     break;
+                case ViewerAimMode.Dummy:
+                    _hasAim = _viewer.Dummies.TryGetAim(out _aimLane);
+                    break;
             }
         }
 

@@ -466,6 +466,9 @@ namespace SS3D.UI.Lobby
             // Before spawn the shell is the whole screen; Escape there belongs to other owners.
             if (!_spawned || _shellView == null) return;
             if (SubSystems.TryGet(out ArmedInteractionSubSystem armed) && armed.IsArmed) return;
+            // A drop under way takes Escape to call itself off, and throw mode to leave it.
+            if (SS3D.Systems.Inventory.Containers.DropAim.ClaimsEscape) return;
+            if (SS3D.Systems.Combat.CombatInteractionNetwork.ThrowModeClaimsEscape) return;
             if (SubSystems.TryGet(out MapEditorSubSystem mapEditor) && mapEditor.IsActive) return;
             _menuOpen = !_menuOpen;
             _nextSessionRefresh = 0f;
