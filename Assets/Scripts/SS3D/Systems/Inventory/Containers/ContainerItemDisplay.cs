@@ -18,6 +18,14 @@ namespace SS3D.Systems.Inventory.Containers
         public bool Mirrored;
 
         /// <summary>
+        /// For a display that isn't a hand (the ID slot): the name of the child each item hangs by here, in place of
+        /// its hand grip, so the slot can show an item differently from how a hand holds it. An item without that
+        /// child hangs by its hand grip.
+        /// </summary>
+        [Tooltip("Not a hand: items hang by their child of this name (e.g. WornPoint) instead of their hand grip. Empty for hands.")]
+        public string ItemPoint;
+
+        /// <summary>
         /// The list of items displayed in the container;
         /// </summary>
         private Item[] _displayedItems;
@@ -56,7 +64,16 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             Transform display = attachedContainer.Displays[index].transform;
-            PlaceAtDisplay(item, display, Mirrored);
+            Transform point = string.IsNullOrEmpty(ItemPoint) ? null : item.transform.Find(ItemPoint);
+            if (point != null)
+            {
+                PlaceAtPoint(item, display, point, false);
+            }
+            else
+            {
+                PlaceAtDisplay(item, display, Mirrored);
+            }
+
             _displayedItems[index] = item;
         }
 
@@ -71,14 +88,23 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         public static void PlaceAtDisplay(Item item, Transform display, bool mirrored)
         {
-            Transform itemTransform = item.transform;
             Transform attachmentPoint = item.AttachmentPoint;
             if (mirrored && item.AttachmentPointAlt != null)
             {
                 attachmentPoint = item.AttachmentPointAlt;
             }
 
-            if (attachmentPoint == null)
+            PlaceAtPoint(item, display, attachmentPoint, mirrored && attachmentPoint == item.AttachmentPoint);
+        }
+
+        /// <summary>
+        /// Parent <paramref name="item"/> to <paramref name="display"/> so <paramref name="point"/> (a transform in
+        /// the item) lands exactly on it, mirrored across the item's X when <paramref name="mirror"/>.
+        /// </summary>
+        public static void PlaceAtPoint(Item item, Transform display, Transform point, bool mirror)
+        {
+            Transform itemTransform = item.transform;
+            if (point == null)
             {
                 itemTransform.SetParent(display, false);
                 itemTransform.localPosition = Vector3.zero;
@@ -87,9 +113,9 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             // The grip point's pose in the item (it may sit deeper than a direct child), measured before parenting.
-            Quaternion gripRotation = Quaternion.Inverse(itemTransform.rotation) * attachmentPoint.rotation;
-            Vector3 gripPosition = itemTransform.InverseTransformPoint(attachmentPoint.position);
-            if (mirrored && attachmentPoint == item.AttachmentPoint)
+            Quaternion gripRotation = Quaternion.Inverse(itemTransform.rotation) * point.rotation;
+            Vector3 gripPosition = itemTransform.InverseTransformPoint(point.position);
+            if (mirror)
             {
                 // No left grip of its own: the right one mirrored across the item's X, so the left hand holds it as
                 // the right hand's mirror image (the hands' sockets mirror across X too).

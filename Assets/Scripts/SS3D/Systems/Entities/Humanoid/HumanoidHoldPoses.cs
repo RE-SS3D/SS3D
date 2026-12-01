@@ -34,6 +34,8 @@ namespace SS3D.Systems.Entities.Humanoid
             public Vector3 RestPosition;
             public Quaternion RestRotation;
             public HoldStyle Playing = HoldStyle.None;
+            public Item Held;
+            public HoldStyle HeldStyle = HoldStyle.None;
             public float Weight;
             public float Shown;
         }
@@ -101,7 +103,15 @@ namespace SS3D.Systems.Entities.Humanoid
             foreach (Arm arm in _arms)
             {
                 // A new hold waits for the old one to ease out, then eases in (as Deluxe does).
-                HoldStyle want = Posed(HoldStyles.Resolve(HeldBy(arm.Side)));
+                // Resolve only when the hand takes something new: it reads the item's name, which allocates.
+                Item held = HeldBy(arm.Side);
+                if (held != arm.Held)
+                {
+                    arm.Held = held;
+                    arm.HeldStyle = Posed(HoldStyles.Resolve(held));
+                }
+
+                HoldStyle want = arm.HeldStyle;
                 if (want != arm.Playing && arm.Playing != HoldStyle.None && arm.Weight > 0f)
                 {
                     arm.Weight = Mathf.MoveTowards(arm.Weight, 0f, rate);

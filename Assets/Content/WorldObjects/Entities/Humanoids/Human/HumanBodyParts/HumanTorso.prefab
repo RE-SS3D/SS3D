@@ -855,6 +855,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   attachedContainer: {fileID: 1736228399463719913}
   Mirrored: 0
+  ItemPoint: WornPoint
 --- !u!1 &8054757606099285471
 GameObject:
   m_ObjectHideFlags: 0

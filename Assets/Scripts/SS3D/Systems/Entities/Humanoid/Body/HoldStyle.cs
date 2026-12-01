@@ -9,23 +9,23 @@ namespace SS3D.Systems.Entities.Humanoid.Body
     {
         Auto = 0,
         None = 1,
-        /// <summary>Hangs at the side from its handle (toolboxes, medkits, bags).</summary>
+        /// <summary>Hangs at the side from a top grab point (toolboxes, medkits, gas tanks, sheets, tiles, backpacks, vests, and anything small with no business end).</summary>
         Briefcase = 2,
-        /// <summary>A briefcase hold whose weight sits forward of the handle (an extinguisher).</summary>
+        /// <summary>A briefcase hold whose weight sits forward of the handle. No item uses it yet.</summary>
         BriefcaseFrontHeavy = 3,
-        /// <summary>A briefcase hold whose weight sits behind the handle (a gas tank).</summary>
+        /// <summary>A briefcase hold whose weight sits behind the handle. No item uses it yet.</summary>
         BriefcaseBackHeavy = 4,
-        /// <summary>Upright in the fist, forearm raised (cans, cups, small things).</summary>
+        /// <summary>Upright in the fist, forearm raised: things with a business end (pistols, tools, knives, batons) or holding a fluid (cans, mugs, the emergency oxygen tank).</summary>
         Soda = 5,
-        /// <summary>Flat on the palm (trays, pizza boxes).</summary>
+        /// <summary>Flat on the palm (trays, pizza boxes). No item uses it yet.</summary>
         Platter = 6,
-        /// <summary>On edge against the hip (papers, books, boxes).</summary>
+        /// <summary>On edge against the hip: bulky items not in the table. None today; backpacks and vests hang at the side instead.</summary>
         Underarm = 7,
-        /// <summary>Under the arm, held wide (sheets, tiles, signs).</summary>
+        /// <summary>Under the arm, held wide: huge items.</summary>
         HugeUnderarm = 8,
-        /// <summary>Over the shoulder, sloping back (axes, rods, long tools).</summary>
+        /// <summary>Over the shoulder, sloping back (rods, planks, logs, light tubes, rifles).</summary>
         ShoulderCarry = 9,
-        /// <summary>Upright in front with both hands (mops, brooms, candles).</summary>
+        /// <summary>Upright in front (mops, brooms, candles). No item uses it yet, and the guide poses only the holding arm.</summary>
         Candle = 10,
     }
 
@@ -49,9 +49,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             HoldStyle.Candle => "Candle",
             _ => null,
         };
-
-        /// <summary>Holds that take both hands: the other hand grips the item too.</summary>
-        public static bool IsTwoHanded(HoldStyle style) => style == HoldStyle.Candle;
 
         /// <summary>Every hold with a pose.</summary>
         public static readonly HoldStyle[] Posed =

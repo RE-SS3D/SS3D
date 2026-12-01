@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using UnityEditor;
@@ -45,14 +46,15 @@ namespace SS3D.Tests.EditMode
             }
         }
 
-        [Test]
-        public void EveryItem_ResolvesToAHold()
+        [TestCase(HoldStyle.Candle, "M4", SizeClass.Small, HoldStyle.Candle, TestName = "The item's own hold beats the table")]
+        [TestCase(HoldStyle.Auto, "M4", SizeClass.Huge, HoldStyle.ShoulderCarry, TestName = "The table beats size")]
+        [TestCase(HoldStyle.Auto, "Unlisted", SizeClass.Huge, HoldStyle.HugeUnderarm, TestName = "Huge and unlisted goes under the arm wide")]
+        [TestCase(HoldStyle.Auto, "Unlisted", SizeClass.Bulky, HoldStyle.Underarm, TestName = "Bulky and unlisted goes under the arm")]
+        [TestCase(HoldStyle.Auto, "Unlisted", SizeClass.Normal, HoldStyle.Briefcase, TestName = "Anything smaller and unlisted hangs at the side")]
+        [TestCase(HoldStyle.None, "M4", SizeClass.Normal, HoldStyle.None, TestName = "An item's None leaves the arm to its animation")]
+        public void Resolve_OwnHold_ThenTable_ThenSize(HoldStyle own, string name, SizeClass size, HoldStyle expected)
         {
-            foreach (GameObject prefab in ItemPrefabs())
-            {
-                HoldStyle style = HoldStyles.Resolve(prefab.GetComponent<Item>());
-                Assert.AreNotEqual(HoldStyle.Auto, style, prefab.name + " resolves to a hold, not Auto");
-            }
+            Assert.AreEqual(expected, HoldStyles.Resolve(own, name, size));
         }
 
         [TestCase("ToolboxBlue", HoldStyle.Briefcase)]
@@ -69,11 +71,28 @@ namespace SS3D.Tests.EditMode
         [TestCase("JumpsuitGrey", HoldStyle.Briefcase)]
         [TestCase("SteelSheet", HoldStyle.Briefcase)]
         [TestCase("SteelRod", HoldStyle.ShoulderCarry)]
+        [TestCase("Backpack", HoldStyle.Briefcase)]
+        [TestCase("BackpackMedical", HoldStyle.Briefcase)]
+        [TestCase("ArmorVestSecurity", HoldStyle.Briefcase)]
+        [TestCase("SyndicateHardsuit", HoldStyle.Briefcase)]
+        [TestCase("Toolbelt", HoldStyle.Briefcase)]
+        [TestCase("LightTube", HoldStyle.ShoulderCarry)]
+        [TestCase("LightTubeBroken", HoldStyle.Briefcase)]
         public void FamiliarItems_GetTheirHold(string prefabName, HoldStyle expected)
         {
             GameObject prefab = ItemPrefabs().FirstOrDefault(p => p.name == prefabName);
             Assert.IsNotNull(prefab, prefabName + " is an item prefab");
             Assert.AreEqual(expected, HoldStyles.Resolve(prefab.GetComponent<Item>()));
+        }
+
+        [Test]
+        public void Human_HasItsHoldGuide()
+        {
+            GameObject human = AssetDatabase.LoadAssetAtPath<GameObject>(HumanPath);
+            HumanoidHoldPoses poses = human.GetComponentInChildren<HumanoidHoldPoses>(true);
+            Assert.IsNotNull(poses, "Human.prefab plays hold poses");
+            Object guide = new SerializedObject(poses).FindProperty("_guide").objectReferenceValue;
+            Assert.AreEqual(GuidePath, AssetDatabase.GetAssetPath(guide), "Human.prefab's hold poses read the hold guide (without it no hand ever holds)");
         }
 
         [Test]
