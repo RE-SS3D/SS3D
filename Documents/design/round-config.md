@@ -85,7 +85,7 @@ An event that has hit its cap, or needs more crew than are on, sits out the draw
 |---|---|---|---|
 | **Grid check** | Every APC on the station switches off for a few minutes (`electricity.md` §4): lights die and machines stop, and each comes back when the check ends or sooner if someone turns its APC back on by hand | Engineering, and everyone working in the dark | Yes — a station announcement as it starts (`comms.md` §8) |
 | **Space dust** | A piece of space debris strikes the hull and leaves a small breach (`explosives-destruction.md` §4); the room vents until it's patched | Engineering, and whoever is caught in that room | No — the breach and the room's air alarm are the tell (`atmospherics.md` §4) |
-| **Scrubber overflow** | The scrubbers in a few rooms back up and spill a tide of harmless froth across the floor (`cleaning.md` §2) | The Janitor | Yes — a short announcement about a backpressure surge in the scrubber network |
+| **Scrubber overflow** | The scrubbers in a few rooms back up and spill a tide of harmless froth across the floor: slippery puddles until they're mopped (`cleaning.md` §2–§3) | The Janitor, and anyone who runs through | Yes — a short announcement about a backpressure surge in the scrubber network |
 
 **Announcing follows SS13.** Each event decides for itself whether it's announced: something Central Command runs or would see coming, like a grid check, gets a warning; something small that just happens, like a speck of space dust, is found by the crew. An announcement never names more than the crew could act on.
 

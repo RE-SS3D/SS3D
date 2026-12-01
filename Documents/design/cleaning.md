@@ -18,7 +18,7 @@ Two kinds of mess, cleaned two ways:
 
 - **Stains** lie on a tile's floor: **blood** and **puddles**. They're mopped (§3).
   - **Blood** lands where a bleeding body is hit, lies or walks (`health.md` §5): splatter on a hit, drips along a trail, a pool where someone lay. More blood on a bloody tile makes it bloodier rather than adding another stain, so a long fight leaves a red room, not a pile of overlapping decals.
-  - **Puddles** come from liquid that lands on the floor: a container poured out onto it, or a full glass or beaker broken. A puddle holds what was spilled, so examine reads its colour and roughly what it is (`examine.md` §5), the same as a container's contents before analysis (`chemistry.md` §7).
+  - **Puddles** come from liquid that lands on the floor: a container poured out onto it, a full glass or beaker broken, or **froth** spilled from backed-up scrubbers (`round-config.md` §8). A puddle holds what was spilled, so examine reads its colour and roughly what it is (`examine.md` §5), the same as a container's contents before analysis (`chemistry.md` §7).
 - **Debris** is small loose items lying on a tile: **glass shards** from a broken window, bulb or glass, plus anything else dropped and left behind. Debris is ordinary items (`inventory-storage.md` §9): picked up by hand or swept into a trash bag (§5).
 
 **Mess is shared and stays.** Every stain and every piece of debris is the same for every player, including one who joins after it was made, and it lasts until someone cleans it or the round ends. It never fades out on its own, except that water dries (§3).
@@ -29,7 +29,7 @@ Two kinds of mess, cleaned two ways:
 
 **The mop.** Dip a mop in a **bucket** of water to wet it, then use it on a dirty tile. After a moment's work, the tile's stains are gone. A wet mop cleans a handful of tiles before it needs dipping again, and the bucket's water runs out with use; refill it at a sink. Mopping takes stains only; debris stays for the bag.
 
-**A wet tile slips.** A tile becomes wet when it's mopped, when water is spilled on it, or when it's sprayed with an extinguisher (`atmospherics.md` §5). It looks wet, with a visible sheen, and examine says so. It dries on its own after a short while, tens of seconds, longer the more water landed on it. A puddle is the same: water and other thin liquids are slippery for as long as they lie there, and mopping one leaves the tile only briefly wet. Blood, however much there is, doesn't slip.
+**A wet tile slips.** A tile becomes wet when it's mopped, when water is spilled on it, or when it's sprayed with an extinguisher (`atmospherics.md` §5). It looks wet, with a visible sheen, and examine says so. The sheen is lit like any other surface, so in a dark room it's as hard to see as the floor under it; a player who can't see the floor walks. It dries on its own after a short while, tens of seconds, longer the more water landed on it. A puddle is the same: water, froth and other thin liquids are slippery for as long as they lie there, and mopping one leaves the tile only briefly wet. Blood, however much there is, doesn't slip.
 
 **The slip rule.** Moving onto a wet tile **faster than a walk** slips you:
 
@@ -85,6 +85,7 @@ A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a m
 | Dragging the cart | `main-hud.md` §7 |
 | Emptying a bag into a chute | `disposal.md` §2 |
 | Reading a stain or a wet tile | `examine.md` §5 |
+| Froth from a scrubber overflow | `round-config.md` §8 |
 
 ## 8. Out of scope for this pass
 

@@ -85,4 +85,4 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
 
 - Design (read-only): [cargo.md](../../design/cargo.md)
 - Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md)
-- Milestone: [mvp2-station-round.md](../../milestones/mvp2-station-round.md) S7
+- Milestone: [mvp2-station-round.md](../../milestones/mvp2-station-round.md) CGO (Cargo Technician) slice

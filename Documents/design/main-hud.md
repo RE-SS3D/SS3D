@@ -94,7 +94,8 @@ Ctrl was picked deliberately: SS13 already trains players to ctrl-click objects 
 - **Moving someone is a drag** — the same drag that moves a crate or a locker, offered on any body (`health.md` §4). A conscious, standing person breaks free just by moving away; a cuffed one can't.
 - **Restraining someone is handcuffs.** Handcuffs (or cable restraints, the improvised version) are an item used on a person. Cuffing takes a few seconds of standing next to them, so a suspect on their feet can step away and cancel it; a stunned, knocked-down or Downed one can't (`combat.md` §5). Once cuffed:
   - **No hands.** They can't hold, use, pick up or fire anything, and what they held when cuffed drops. They can still walk, talk and use the radio.
-  - **Others take from them easily** (`inventory-storage.md` §9), and their examine reads "is handcuffed" (`examine.md` §5).
+  - **Everyone can see it.** The cuffs are drawn on their wrists, holding the hands together behind the back, so a prisoner reads as one from across the room. Their examine reads "is handcuffed" (`examine.md` §5).
+  - **Others take from them easily** (`inventory-storage.md` §9).
   - **They can break free over time.** Struggling against the cuffs means standing still for a long stretch, about a minute for handcuffs and half that for cable restraints, and moving cancels it. Everyone nearby sees them working at it, so a guard has time to notice. Breaking free removes the cuffs; cable restraints snap and are gone.
   - **Anyone can uncuff them** with a few seconds' work, the same as taking any other worn item.
   - The **Restrained** alert (§9) shows for as long as they're cuffed.

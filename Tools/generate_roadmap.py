@@ -30,10 +30,10 @@ Usage:
 
 import re
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-MILESTONES = ROOT / "Documents" / "milestones"
+import catalog_tables as ct
+from catalog_tables import CatalogError, ROOT, section, table_rows
+
 ROADMAP = ROOT / "ROADMAP.md"
 README = ROOT / "README.md"
 README_START = "<!-- roadmap:start -->"
@@ -49,26 +49,8 @@ class RoadmapError(Exception):
     pass
 
 
-def table_rows(lines):
-    """Yield each markdown table row in `lines` as a list of stripped cells."""
-    for line in lines:
-        if line.startswith("|"):
-            yield [c.strip() for c in line.strip().strip("|").split("|")]
-
-
-def section(text, heading):
-    lines, inside = [], False
-    for line in text.splitlines():
-        if line.startswith("## "):
-            inside = line.strip() == heading
-            continue
-        if inside:
-            lines.append(line)
-    return lines
-
-
 def gate_files():
-    text = (MILESTONES / "INDEX.md").read_text(encoding="utf-8")
+    text = (ct.MILESTONES / "INDEX.md").read_text(encoding="utf-8")
     files = []
     rows = list(table_rows(section(text, "## Gates")))
     pillars = rows[0].index("Pillars") if rows and "Pillars" in rows[0] else None
@@ -89,30 +71,17 @@ def header(text, key, path):
     return m.group(1).strip()
 
 
-ROW_ID = re.compile(r"^[A-Z]+\d+$")
 ROW_ICONS = {"done": "✅", "partial": "🟡", "missing": "⬜"}
 
 
 def load_catalog(filename):
     """Map slice id -> stage -> [(row id, status, interaction)] for a catalog's live rows."""
-    text = (MILESTONES / filename).read_text(encoding="utf-8")
-    rows, head = {}, None
-    for cells in table_rows(text.splitlines()):
-        if cells and cells[0] == "Id":
-            head = cells if {"Tier", "Slice", "SS3D", "Interaction"} <= set(cells) else None
+    rows = {}
+    for row in ct.read_catalog(filename):
+        if row["_proposed"] or "Slice" not in row:
             continue
-        if not head or len(cells) != len(head) or not ROW_ID.match(cells[0]):
-            continue
-        row = dict(zip(head, cells))
-        if "(proposed)" in row.get("Note", ""):
-            continue
-        tier = re.match(r"\w+", row["Tier"])
-        word = re.match(r"\w+", row["SS3D"])
-        status = word.group(0).lower() if word else ""
-        if not tier or status not in ROW_ICONS:
-            continue
-        text_ = re.sub(r"\*\*|⚑\s*", "", row["Interaction"]).strip()
-        rows.setdefault(row["Slice"], {}).setdefault(tier.group(0).lower(), []).append((cells[0], status, text_))
+        rows.setdefault(row["Slice"], {}).setdefault(row["_tier"], []).append(
+            (row["Id"], row["_status"], ct.clean(row["Interaction"])))
     return rows
 
 
@@ -141,40 +110,23 @@ BY_GATE_SECTIONS = {
 
 def load_by_gate(filename):
     """[(label, [rows per BY_GATE_COLUMNS column])] for a catalog whose rows carry a Gate column."""
-    text = (MILESTONES / filename).read_text(encoding="utf-8")
-    out, current, head = [], None, None
-    for line in text.splitlines():
-        if line.startswith("## "):
-            title = line[3:].strip()
-            current = (BY_GATE_SECTIONS[title], [[] for _ in BY_GATE_COLUMNS]) if title in BY_GATE_SECTIONS else None
-            if current:
-                out.append(current)
-            head = None
+    out = {}
+    for row in ct.read_catalog(filename):
+        if row["_section"] not in BY_GATE_SECTIONS or "Gate" not in row:
             continue
-        if not current or not line.startswith("|"):
-            continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if cells and cells[0] == "Id":
-            head = cells
-            continue
-        if not head or len(cells) != len(head) or not ROW_ID.match(cells[0]):
-            continue
-        row = dict(zip(head, cells))
-        tier = (re.match(r"\w+", row["Tier"]) or [""])[0].lower()
-        word = re.match(r"\w+", row["SS3D"])
-        status = word.group(0).lower() if word else ""
-        if tier not in ("must", "expected") or status not in ROW_ICONS:
+        columns = out.setdefault(row["_section"], [[] for _ in BY_GATE_COLUMNS])
+        if row["_proposed"] or row["_tier"] not in ("must", "expected"):
             continue
         for i, (_, gates) in enumerate(BY_GATE_COLUMNS):
             if any(row["Gate"] == g if g == "—" else row["Gate"].startswith(g) for g in gates):
-                current[1][i].append((cells[0], status, row["Interaction"]))
+                columns[i].append((row["Id"], row["_status"], row["Interaction"]))
                 break
-    return out
+    return [(BY_GATE_SECTIONS[title], columns) for title, columns in out.items()]
 
 
 def roster_later(filename):
     """Job names from the station catalog's MVP3 and MVP4 roster tables, without proposed or SS14-only jobs."""
-    text = (MILESTONES / filename).read_text(encoding="utf-8")
+    text = (ct.MILESTONES / filename).read_text(encoding="utf-8")
     out, key = {}, None
     for line in text.splitlines():
         if line.startswith("### "):
@@ -194,7 +146,7 @@ def roster_later(filename):
 
 def parse_gate(filename, enabler=False):
     path = f"Documents/milestones/{filename}"
-    text = (MILESTONES / filename).read_text(encoding="utf-8")
+    text = (ct.MILESTONES / filename).read_text(encoding="utf-8")
     name, _, summary = header(text, "Roadmap", path).partition(" — ")
     if not summary:
         raise RoadmapError(f"{path}: `> Roadmap:` must read `<Name> — <summary>`")
@@ -208,13 +160,12 @@ def parse_gate(filename, enabler=False):
         raise RoadmapError(f"{path}: Slices table needs Id, Status and Player view columns") from None
     cname = head.index("Name") if "Name" in head else None
     catalog, stage, by_gate = None, None, None
-    m = re.search(r"^>\s*Catalog:\s*([\w.-]+\.md),\s*stage\s+(\w+)\s*$", text, re.MULTILINE)
-    if m:
-        catalog, stage = m.group(1), m.group(2).lower()
+    header_ = ct.catalog_header(text, path)
+    if header_ and header_[2]:
+        by_gate = load_by_gate(header_[0])
+    elif header_:
+        catalog, stage = header_[0], header_[1]
         catalog_rows = load_catalog(catalog)
-    m = re.search(r"^>\s*Catalog:\s*([\w.-]+\.md),\s*by gate\s*$", text, re.MULTILINE)
-    if m:
-        by_gate = load_by_gate(m.group(1))
     slices, finish, rowmap, names, drift = [], None, {}, {}, []
     for cells in rows[2:]:
         sid, view = cells[cid], cells[cview]
@@ -439,13 +390,12 @@ def bar(rows, width=10):
         return "—"
     done = sum(s == "done" for _, s, _ in rows)
     part = sum(s == "partial" for _, s, _ in rows)
-    d = round(width * done / n)
-    if done < n:
-        d = min(d, width - 1)
-    p = min(round(width * (done + part) / n) - d, width - d)
-    if part and not p and d + p < width:
-        p = 1
-    return "✅" * d + "🟡" * p + "⬜" * (width - d - p)
+    # Never round a missing row away: while anything is missing the bar keeps a ⬜, while anything is
+    # partial it keeps a 🟡, and it is all ✅ only when every row is done.
+    cap = width - 1 if done + part < n else width
+    reached = min(max(round(width * (done + part) / n), 1 if done + part else 0), cap)
+    d = min(round(width * done / n), reached - 1 if part else reached)
+    return "✅" * d + "🟡" * (reached - d) + "⬜" * (width - reached)
 
 
 def gate_rows(gate):
@@ -510,7 +460,7 @@ def main(argv):
         roadmap = render_roadmap(gates)
         readme_old = README.read_text(encoding="utf-8")
         readme = splice_readme(readme_old, render_readme_block(gates))
-    except RoadmapError as e:
+    except (RoadmapError, CatalogError) as e:
         print(f"generate_roadmap: {e}", file=sys.stderr)
         return 1
     roadmap_old = ROADMAP.read_text(encoding="utf-8") if ROADMAP.exists() else ""

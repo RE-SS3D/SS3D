@@ -7,7 +7,8 @@ The catalogs (Documents/milestones/expected-content*.md) are the source of truth
     name it, so rows that need the same thing share one entry.
   - `SS3D-Art \`stem\`` and `Drive \`file\`` name models that exist (in the SS3D-Art repo, or only in
     the project's old Google Drive) but aren't in the game yet: they go on the import list.
-Rows that are done, dropped or still only proposed are left out.
+Rows that are done, dropped or still only proposed are left out. Tools/catalog_tables.py reads the
+catalogs and fails on a malformed row, an unknown status, Tier, Gate or Slice.
 
 Entries are ordered by when the game needs them: the stage of the earliest row that needs the item
 (Playtest 1, then the rest of Nuke Ops, the station round's basics, its full shift, MVP3,
@@ -20,13 +21,12 @@ Usage:
 
 import re
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-MILESTONES = ROOT / "Documents" / "milestones"
+import catalog_tables as ct
+from catalog_tables import CatalogError, ROOT, clean
+
 OUT = ROOT / "Documents" / "art-wishlist.md"
 CATALOGS = ["expected-content.md", "expected-content-station.md"]
-ROW_ID = re.compile(r"^[A-Z]+\d+$")
 
 STAGES = [
     "Playtest 1",
@@ -49,38 +49,9 @@ STAGE_INTRO = {
 TIERS = ["must", "expected", "later"]
 
 
-def table_rows(text):
-    head = None
-    for line in text.splitlines():
-        if not line.startswith("|"):
-            head = None
-            continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if cells and cells[0] == "Id":
-            head = cells
-            continue
-        if head and len(cells) == len(head) and ROW_ID.match(cells[0]):
-            yield dict(zip(head, cells))
-
-
-def headings(text):
-    """Map each row id to the nearest ### heading above it (the job, in the station catalog)."""
-    job, out = None, {}
-    for line in text.splitlines():
-        if line.startswith("## "):
-            job = None
-        elif line.startswith("### "):
-            job = line[4:].strip()
-        elif line.startswith("| ") and job:
-            rid = line.strip().strip("|").split("|")[0].strip()
-            if ROW_ID.match(rid):
-                out[rid] = job
-    return out
-
-
 def stage_of(row):
-    tier = (re.match(r"\w+", row["Tier"]) or [""])[0].lower()
-    if tier in ("dropped",):
+    tier = row["_tier"]
+    if tier == "dropped":
         return None
     if "Slice" in row:  # station catalog: the tier is the stage, unless the row is held back
         where = row["Slice"]
@@ -105,10 +76,6 @@ def stage_of(row):
     return None
 
 
-def clean(text):
-    return re.sub(r"\*\*|⚑\s*", "", text).strip()
-
-
 def add(table, item, use):
     key = item.split(" (")[0].strip().lower()
     entry = table.setdefault(key, {"item": item, "uses": []})
@@ -120,17 +87,14 @@ def add(table, item, use):
 def collect():
     wanted, recolours, imports = {}, {}, {}
     for name in CATALOGS:
-        text = (MILESTONES / name).read_text(encoding="utf-8")
-        jobs = headings(text)
-        for row in table_rows(text):
-            if "(proposed)" in row.get("Note", "") or row.get("SS3D", "").startswith("done"):
+        for row in ct.read_catalog(name):
+            if row["_proposed"] or row["_status"] == "done":
                 continue
             stage = stage_of(row)
             if not stage:
                 continue
-            tier = (re.match(r"\w+", row["Tier"]) or [""])[0].lower()
-            use = {"id": row["Id"], "what": clean(row["Interaction"]), "job": jobs.get(row["Id"]),
-                   "stage": stage, "tier": tier, "catalog": name}
+            use = {"id": row["Id"], "what": clean(row["Interaction"]), "job": row["_heading"],
+                   "stage": stage, "tier": row["_tier"], "catalog": name}
             art = row.get("Art", "")
             m = re.search(r"\bnone:\s*([^;]+)", art)
             if m:
@@ -226,7 +190,11 @@ def render(wanted, recolours, imports):
 
 
 def main(argv):
-    new = render(*collect())
+    try:
+        new = render(*collect())
+    except CatalogError as e:
+        print(f"generate_art_wishlist: {e}", file=sys.stderr)
+        return 1
     old = OUT.read_text(encoding="utf-8") if OUT.exists() else ""
     if "--check" in argv:
         if new != old:

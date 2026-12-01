@@ -1,4 +1,4 @@
-> Implements: [cargo.md](../design/cargo.md) §2–§5 first pass (ordering console, approval gating, ledger, crates, cargo pad); MVP2 S7 (cargo minimum)
+> Implements: [cargo.md](../design/cargo.md) §2–§5 first pass (ordering console, approval gating, ledger, crates, cargo pad); MVP2 CGO slice (cargo minimum)
 > Touches systems: cargo (new), machine-interface, comms, id-access, inventory, examine, construction (crowbar check)
 > Status: in-progress
 

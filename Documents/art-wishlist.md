@@ -17,22 +17,14 @@ column names the /tg/station object to use as a visual reference. Small texture 
 the game already has are listed separately under [Recolours](#recolours), and models that exist
 but aren't in the game yet under [Already modelled](#already-modelled-waiting-for-import).
 
-## Nuke Ops, after Playtest 1
-
-Part of the Nuke Ops round, needed soon after the playtest.
-
-| # | Art to make | What it's for |
-|---|---|---|
-| 1 | Doorjack (an override card) | get through a locked airlock with an override card (doorjack/emag) (N19) |
-
 ## Station round: full shift
 
 Every station job doing what an SS13 player expects of it.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 2 | Appraisal tool (handheld price scanner) | Cargo Technician: appraisal tool: read an item's sale price (CGO11) |
-| 3 | Light replacer | Janitor: light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs (JAN17) |
+| 1 | Appraisal tool (handheld price scanner) | Cargo Technician: appraisal tool: read an item's sale price (CGO11) |
+| 2 | Light replacer | Janitor: light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs (JAN17) |
 
 ## MVP3: departments
 
@@ -40,11 +32,11 @@ Heads of staff and the second job in each department.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 4 | Handheld crew monitor | Chief Medical Officer: track the crew's condition from a handheld crew monitor (CMO2)<br>Paramedic: locate the injured (handheld crew monitor) (PAR1) |
-| 5 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Command headset (HOP4) |
-| 6 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
-| 7 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
-| 8 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
+| 3 | Handheld crew monitor | Chief Medical Officer: track the crew's condition from a handheld crew monitor (CMO2)<br>Paramedic: locate the injured (handheld crew monitor) (PAR1) |
+| 4 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Command headset (HOP4) |
+| 5 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
+| 6 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
+| 7 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
 
 ## Later
 
@@ -52,8 +44,8 @@ Nice to have.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 9 | Jetpack (only a game-icons SVG exists) | jetpack through vacuum (N16) |
-| 10 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
+| 8 | Jetpack (only a game-icons SVG exists) | jetpack through vacuum (N16) |
+| 9 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
 
 ## Recolours
 

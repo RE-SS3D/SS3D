@@ -31,7 +31,7 @@ What a round needs:
 - **Breaches that matter**: blasts break floors through to space and wreck furniture ([explosives-destruction.md](../design/explosives-destruction.md) §3); vacuum kills; suits and internals protect; an engineer lays plating to seal the hull and the room refills; walls and windows can be repaired, rebuilt, barricaded and taken down ([construction.md](../design/construction.md)); APC-driven lights make power loss felt.
 - **Objectives and win/lose** resolve, and the round ends with an **end screen** ghosts can see, then **restarts**.
 
-Crew wins by killing every operative in Playtest 1; restraints come with the station round ([combat.md](../design/combat.md) §11).
+Crew wins by killing every operative in Playtest 1; handcuffs come with the station round ([main-hud.md](../design/main-hud.md) §7).
 
 ## Left for Playtest 1
 
@@ -40,7 +40,7 @@ What still stands between today and Playtest 1, in plain words. The code in brac
 1. **Engineering closet** on the test station with sheets, glass and floor tiles, so engineers can rebuild more than one wall (M0 test station)
 2. **Stun baton hand test**: it's in the Security kit and knocks down through armor, but the owner hasn't checked it in game (M1c weapons)
 3. **Physical magazines**: spare magazines you carry, swap and that keep their leftover rounds (M1c weapons)
-4. **An armory with the M4** for Security (M1c weapons)
+4. **An armory with the M4** for Security; officers' cards open it until Playtest 1 is done ([id-access.md](../design/id-access.md) §5) (M1c weapons)
 5. **OOC chat during a round** without opening the Escape screen; planned, server side done (M12 playtest readiness)
 6. **Fog of war cost on a big map**: confirm the cast stays under 0.5 ms on the Metastation (M13 fog of war)
 7. **Multiplayer smoke test green** and 8 clients through a breach (test-server T3, a separate gate)

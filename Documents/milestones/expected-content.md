@@ -25,9 +25,9 @@ This is the backlog the milestones draw from: the gap between what SS3D does tod
 | **PT1: pinpointer** | Needed for Playtest 1: operatives and the Captain hold a pinpointer that points at the disk | MVP1 M14 |
 | **PT1: drag + zero-g** | Needed for Playtest 1: drag a body or crate; push yourself back to the floor in zero-g | MVP1 M15 |
 | **After PT1** | Part of the Nuke Ops round, but Playtest 1 doesn't wait for it | MVP1, after Playtest 1 |
-| **Station: radio** | The station round: headsets gate radio, and each team gets its channel | [MVP2](mvp2-station-round.md) S4 |
-| **Station: traitor + arrest** | The station round: a traitor, objectives, and handcuffs to arrest them | MVP2 S5 |
-| **Station: cargo** | The station round: engineering and cargo basics, including dragging crates | MVP2 S7 |
+| **Station: radio** | The station round: headsets gate radio, and each team gets its channel | [MVP2](mvp2-station-round.md) RAD |
+| **Station: traitor + arrest** | The station round: a traitor, objectives, and handcuffs to arrest them | MVP2 TRT and SEC |
+| **Station: cargo** | The station round: engineering and cargo basics, including dragging crates | MVP2 CGO and ENG |
 | **Unscheduled** | Players expect it, but nobody has decided when it's needed | — |
 
 Playtest 1 (PT1) is the current gate: eight players play Nuke Ops rounds on the always-on server.
@@ -109,7 +109,7 @@ Playtest 1 (PT1) is the current gate: eight players play Nuke Ops rounds on the 
 | U22 | Lie down or rest by choice | expected | Unscheduled | missing | — | `code/modules/mob/living/living.dm` `/mob/living/proc/toggle_resting` | /tg/: the Rest button on the HUD. Owner decided 2026-11-18: `expected`, reusing the Downed crawl pose (Decision 7). Playing dead is classic SS13 |
 | U23 | Buckle to a chair or bed | expected | Unscheduled | partial | in game: chairs, beds; SS3D-Art `shuttleseat`, `stools` | `code/game/objects/buckling.dm` `/atom/movable/proc/buckle_mob`; `code/game/objects/structures/beds_chairs/chair.dm` `/obj/structure/chair` | `SitInteraction` exists, but no prefab has a `SeatAnchor` |
 | U24 | Bleed, go critical, die | expected | — | done | — | `code/modules/mob/living/blood.dm` `/mob/living/proc/bleed`; `code/__DEFINES/combat.dm` `HEALTH_THRESHOLD_CRIT` | |
-| U25 | Catch fire; stop, drop and roll | expected | Unscheduled | unverified | — | `code/modules/mob/living/living.dm` `/mob/living/proc/ignite_mob`, `/mob/living/proc/resist_fire` | /tg/: Resist while burning rolls you on the floor (U35). The flamethrower and napalm exist; burning bodies not checked |
+| U25 | Catch fire; stop, drop and roll | expected | Unscheduled | unverified | — | `code/modules/mob/living/living.dm` `/mob/living/proc/ignite_mob`, `/mob/living/proc/resist_fire` | /tg/: Resist while burning rolls you on the floor (U35). The flamethrower and napalm exist; burning bodies not checked. `atmospherics.md` keeps people catching fire out of scope (burning is heat from the tile you stand in), so this row needs a design addition before it's built |
 | U26 | Fire extinguisher | expected | After PT1 | missing | in game `fire-extinguisher`; SS3D-Art cabinets | `code/game/objects/items/tools/extinguisher.dm` `/obj/item/extinguisher` | /tg/ puts extinguisher cabinets in every hallway; with a flamethrower in the arsenal `expected` fits. In the MVP1 feel pass |
 | U27 | Station alert level on nuke arm | expected | Unscheduled | partial | — | `code/controllers/subsystem/security_level.dm` `/datum/controller/subsystem/security_level/proc/set_level` (`SEC_LEVEL_DELTA` from `arm_nuke`) | /tg/: Delta alert with its own announcement and siren, which drops back when the nuke is disarmed. SS3D: announcement only; no alert state or lighting change |
 | U28 | Observe as a ghost after death | expected | — | done | — | `code/modules/mob/dead/observer/observer.dm` `/mob/dead/observer`, `ManualFollow` | /tg/ ghosts orbit (follow) any mob or object; SS3D has no follow-lock |
@@ -148,7 +148,7 @@ Every row was re-checked against /tg/station when the owner made it the gameplay
 | N20 | Operatives' bodies blow up on death (explosive implant) | later | Unscheduled | missing | — | `code/game/objects/items/implants/implant_explosive.dm` `/obj/item/implant/explosive` (`on_death`) | /tg/: every op is implanted, and a dead op detonates, which denies the crew their gear. Replaces SS14's death acidifier in Later |
 | C22 | Engineer: weld an airlock shut | expected | Unscheduled | missing | SS3D-Art `welderflame` (effect only) | `code/game/machinery/doors/airlock.dm` `/obj/machinery/door/airlock/welder_act` | /tg/ crew's standard way to slow ops down; it also needs a welder |
 | U33 | Shove: right-click in combat mode to push, knock down against a wall, make someone drop a held item | expected | Unscheduled | missing | — | `code/modules/mob/living/living_defense.dm` `/mob/living/proc/disarm` | /tg/'s non-lethal counter in every fight, including disarming a gun |
-| U34 | Grab: upgrade a pull to an aggressive grab, then a neck grab | later | Unscheduled | missing | — | `code/modules/mob/living/living_defense.dm` `/mob/living/proc/grippedby` | /tg/: holds a victim in place and stops them using items; builds on U7 Owner 2026-12-01: a combat move, later; restraint stays with handcuffs (station Decision 6). |
+| U34 | Grab: upgrade a pull to an aggressive grab, then a neck grab | later | Unscheduled | missing | — | `code/modules/mob/living/living_defense.dm` `/mob/living/proc/grippedby` | /tg/: holds a victim in place and stops them using items; builds on U7. Owner 2026-12-01: a combat move, later; restraint stays with handcuffs (station Decision 6). `main-hud.md` §7 now has no grab verb, so this row needs a design addition before it's built |
 | U35 | Resist: break a pull or grab, unbuckle, slip out of cuffs, stop-drop-roll | expected | Unscheduled | partial | — | `code/modules/mob/living/living.dm` `/mob/living/proc/resist` | /tg/: one Resist key covers all of these. SS3D: a standing player breaks a pull by moving (U7); cuffs and fire still need it (C7, U25) |
 
 ## Decisions for the owner
@@ -175,4 +175,4 @@ Unscheduled, waiting for a gate: U15 emotes, U22 rest by choice, U23 seats, C9 f
 
 ## Maintenance
 
-Update a row's **SS3D** column when its work ships, as part of `update-system-docs`. Re-derive the tiers only when the owner changes the target round. Add a row only with a /tg/ source or an owner decision.
+Update a row's **SS3D** column when its work ships, as part of `update-system-docs`, and run `python3 Tools/generate_roadmap.py` and `python3 Tools/generate_art_wishlist.py` in the same commit; docs-check CI fails otherwise. Re-derive the tiers only when the owner changes the target round. Add a row only with a /tg/ source or an owner decision.

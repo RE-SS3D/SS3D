@@ -118,7 +118,7 @@ What each job can do (click to expand):
 | ✅ | Replace broken light bulbs | Full shift |
 | ⬜ | Re-lay a cut gas pipe | Full shift |
 | ⬜ | Magboots and an EVA suit for outside hull work | Full shift |
-| ⬜ | Station events that make work during a quiet shift (meteor swarm, breaker flip, gas leak, grid check) | Full shift |
+| ⬜ | Station events that make work during a quiet shift (grid check, space dust, scrubber overflow) | Full shift |
 | ⬜ | See underfloor cable and pipe with a T-ray scanner | Full shift |
 | ⬜ | Live cable and powered machines shock; insulated gloves protect | Full shift |
 

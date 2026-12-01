@@ -79,6 +79,8 @@ Each job record (`lobby.md` §2) resolves to a starting access-level set the mom
 
 **Armory is a command-chain level.** Only the Warden, the Head of Security and the Captain carry it. An officer draws standard gear from the security lockers; the armory's heavier weapons are issued by whoever holds the key, so opening it is a decision someone answers for, and a round with no Warden or Head of Security leaves that decision with the Captain. That's SS13's rule: an officer's card never opens the armory, however small the crew.
 
+**Until Playtest 1 is done, officers keep Armory.** The Nuke Ops playtest has an M4 in the armory for Security to defend the station with, and an 8-player round may have no Captain to open it. The rule above takes over after Playtest 1, with the station round (`expected-content-station.md` Decision 7).
+
 Even the Captain's set is enumerated, not a hardcoded bypass flag — a compromised or subverted Captain's ID is a real set of bits, and revoking it at the console (§7) actually removes something rather than fighting a special case that ignores the check entirely.
 
 **Gamemode-specific deltas** (a Head Revolutionary needing nothing extra, a traitor being ordinary crew with a hidden objective) are explicitly not this doc's business — the same disclaimer `round-config.md` §6 already gives its own per-gamemode antag logic. Traitor's "nothing extra" is now confirmed explicitly in `antagonist-content.md` §3; Revolution itself remains undesigned (`antagonist-content.md` §6).
