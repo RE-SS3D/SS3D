@@ -41,8 +41,10 @@ namespace SS3D.Systems.Construction
     /// </para>
     /// <para>Synced as one SyncVar (a byte per side), saved as the wall's setup. A panelled wall must be stripped
     /// before it can be taken apart.</para>
+    /// <para>Being on the wall's root makes this the wall's interaction target, so it must name the wall
+    /// (<see cref="IGameObjectProvider"/>): tools in hand (C4, welders, wrenches) find the wall through it.</para>
     /// </summary>
-    public sealed class WallPanels : NetworkActor, IInteractionTarget, IPersistentSetup, IAdjacencyViewListener
+    public sealed class WallPanels : NetworkActor, IInteractionTarget, IGameObjectProvider, IPersistentSetup, IAdjacencyViewListener
     {
         /// <summary>Panels are modelled for the classic wall; RE:SS3D's are this much taller.</summary>
         public const float TallStretch = 1f / ClassicWallHeight.Squash;
