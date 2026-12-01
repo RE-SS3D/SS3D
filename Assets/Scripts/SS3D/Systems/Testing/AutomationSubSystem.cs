@@ -126,7 +126,7 @@ namespace SS3D.Systems.Testing
         /// </summary>
         private IEnumerator RunScriptAfterSession(string scriptPath)
         {
-            if (!IsServerRole())
+            if (!IsServerRole() || !(UnityEngine.Application.isEditor || NetworkSessionSubSystem.StartsAtBoot))
             {
                 if (UnityEngine.Application.isEditor && MultiplayerPlayModePlayer.IsVirtualPlayer)
                 {
@@ -588,6 +588,13 @@ namespace SS3D.Systems.Testing
                 // Server: records atmos tick cost and patch traffic for this many seconds.
                 case "atmos_budget":
                     yield return SampleAtmosBudget(float.Parse(instruction.Args[0], System.Globalization.CultureInfo.InvariantCulture));
+                    break;
+
+                // Server: the procedural body's performance run (Testing/performance/).
+                case "perf_output":
+                case "perf_bodies":
+                case "perf_churn":
+                    yield return ProceduralPerfAutomation.Run(this, instruction);
                     break;
 
                 // Client: records the bytes this process really received from the server for this many seconds.

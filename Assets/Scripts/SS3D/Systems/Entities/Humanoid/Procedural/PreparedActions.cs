@@ -1,0 +1,91 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural
+{
+    /// <summary>
+    /// The actions one body has made ready to play (actions, held loops and floor poses alike): each made once and kept.
+    /// </summary>
+    internal sealed class PreparedActions
+    {
+        private readonly Dictionary<(HumanoidAction, bool), PreparedAction> _preparedActions = new();
+
+        /// <summary>Forgets them all (after the library's actions were captured or replaced).</summary>
+        public void Clear() => _preparedActions.Clear();
+
+        /// <summary>An action's curve (mirrored for the left hand) and where each of its bones is on the body, made once and kept.</summary>
+        public PreparedAction Prepare(ProceduralFrame frame, HumanoidAction source, bool mirrored)
+        {
+            if (_preparedActions.TryGetValue((source, mirrored), out PreparedAction prepared))
+            {
+                return prepared;
+            }
+
+            frame.Bones.Ensure(frame.Rig);
+            IReadOnlyList<HumanoidKeyPose> poses = source.KeyPoses;
+            if (mirrored)
+            {
+                // Writes the rig; this frame's pose is applied afterwards.
+                HumanoidKeyPose[] flipped = new HumanoidKeyPose[poses.Count];
+                for (int i = 0; i < flipped.Length; i++)
+                {
+                    flipped[i] = frame.Rig.Mirror(poses[i], poses[i].Name + " (left hand)");
+                }
+
+                poses = flipped;
+            }
+
+            ActionCurve curve = new(source.KeyTimes(), poses, source.Part == ActionBodyPart.Loop);
+            Dictionary<string, int> channelOf = new();
+            for (int c = 0; c < curve.BoneCount; c++)
+            {
+                channelOf.TryAdd(curve.BoneNames[c], c);
+            }
+
+            // The action's timing mark: a swing's strike, a throw's release, an interaction's contact.
+            bool hasMark = source.TryGetMark(HumanoidAction.StrikeMark, out float mark)
+                || source.TryGetMark(HumanoidAction.ReleaseMark, out mark)
+                || source.TryGetMark(HumanoidAction.ContactMark, out mark);
+            prepared = new PreparedAction
+            {
+                Source = source,
+                Curve = curve,
+                Channels = Channels(frame.Bones.Upper, channelOf),
+                WholeChannels = Channels(frame.Bones.Whole, channelOf),
+                RigMap = frame.Rig.BoneMap(curve.BoneNames),
+                WholeBody = source.Part != ActionBodyPart.UpperBody,
+                Scratch = new Quaternion[curve.BoneCount],
+                Mirrored = mirrored,
+                HasMark = hasMark,
+                Mark = hasMark ? mark : 0f,
+            };
+            _preparedActions[(source, mirrored)] = prepared;
+            return prepared;
+        }
+
+        /// <summary>The action library's action of this name, prepared unmirrored; false when it has none with keys.</summary>
+        public bool TryPrepare(ProceduralFrame frame, string actionName, out PreparedAction prepared)
+        {
+            prepared = null;
+            if (frame.ActionLibrary == null || !frame.ActionLibrary.TryGet(actionName, out HumanoidAction source) || source.Keys.Count == 0)
+            {
+                return false;
+            }
+
+            prepared = Prepare(frame, source, false);
+            return true;
+        }
+
+        /// <summary>Each bone's channel in an action's curve (-1: the action does not hold it).</summary>
+        private static int[] Channels(Transform[] bones, Dictionary<string, int> channelOf)
+        {
+            int[] channels = new int[bones.Length];
+            for (int b = 0; b < channels.Length; b++)
+            {
+                channels[b] = channelOf.TryGetValue(bones[b].name, out int channel) ? channel : -1;
+            }
+
+            return channels;
+        }
+    }
+}

@@ -1,0 +1,440 @@
+using System.Collections.Generic;
+using SS3D.Systems.Entities.Humanoid.Body;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural
+{
+    /// <summary>
+    /// The stance: the key pose cross-fades with <see cref="ProceduralCombatState.Mode"/> (armed melee and the rifle are the
+    /// Animator-driven Human's own held poses, with their hips moving to the stance's walking hips as the body moves), the
+    /// Injured stance mixes in under it while the body limps, and each pose's feet, hips, head and arm hang are measured
+    /// once. It also says what the stance holds: how far into a combat stance the body is, which arms still swing and how far
+    /// each hand closes. Phase 2 of Documents/architecture/2026-11_procedural-humanoid-animation.md.
+    /// </summary>
+    internal sealed class StanceMixer
+    {
+        /// <summary>How fast the walking poses follow a change in the direction of travel, degrees per second.</summary>
+        private const float MoveAngleRate = 720f;
+
+        private readonly Dictionary<HumanoidKeyPose, StanceMeasure> _measures = new();
+        private readonly Dictionary<HumanoidKeyPose, HumanoidKeyPose[]> _movingPoses = new();
+        private readonly Dictionary<HumanoidKeyPose, HumanoidKeyPose> _mirrored = new();
+        private readonly Dictionary<HumanoidKeyPose, HumanoidKeyPose> _mirrorSources = new();
+        private readonly List<HumanoidKeyPose> _mixPoses = new();
+        private readonly List<float> _mixWeights = new();
+        private readonly float[] _directionWeights = new float[HumanoidKeyPoseLibrary.MovingSuffixes.Length];
+        private HumanoidKeyPoseLibrary _library;
+        private string _standingName;
+        private HumanoidKeyPose _standing;
+        private Vector3 _poseHipsPosition;
+        private Quaternion _poseHipsRotation = Quaternion.identity;
+        private float _moveAngle;
+        private bool _pistolCaptured;
+        private float _offArmIdleBlend;
+        private HumanoidKeyPose _stanceFrom;
+        private HumanoidKeyPose _stanceTo;
+        private float _stanceBlend = 1f;
+        private float _combatBlend;
+        private float _armFreeLeft = 1f;
+        private float _armFreeRight = 1f;
+        private float _gripCurlLeft;
+        private float _gripCurlRight;
+        private Quaternion[] _upperBodyKeep;
+        private float _injuredHipsShift;
+
+        /// <summary>The standing stance's key pose; null until it is read from the library.</summary>
+        public HumanoidKeyPose Standing => _standing;
+
+        /// <summary>The key pose the stance is in or blending toward.</summary>
+        public HumanoidKeyPose Target => _stanceTo;
+
+        /// <summary>The mixed stance pose's hips this frame, in root space.</summary>
+        public Vector3 PoseHipsPosition => _poseHipsPosition;
+
+        public Quaternion PoseHipsRotation => _poseHipsRotation;
+
+        /// <summary>How far the hips come forward for the Injured stance's walking poses, metres.</summary>
+        public float InjuredHipsShift => _injuredHipsShift;
+
+        /// <summary>How far into a combat stance the body is, 0 to 1.</summary>
+        public float CombatBlend => _combatBlend;
+
+        /// <summary>How much the left arm joins the walking swing, 0 (the stance holds it) to 1.</summary>
+        public float ArmFreeLeft => _armFreeLeft;
+
+        public float ArmFreeRight => _armFreeRight;
+
+        /// <summary>How far the left hand closes round a grip, degrees at each joint.</summary>
+        public float GripCurlLeft => _gripCurlLeft;
+
+        public float GripCurlRight => _gripCurlRight;
+
+        /// <summary>The pistol is held in a captured stance pose, aimed with the torso, rather than reached out by IK.</summary>
+        public bool PistolCaptured => _pistolCaptured;
+
+        private float StanceWeight => ProceduralMath.SmoothStep(0f, 1f, _stanceBlend);
+
+        /// <summary>The library the stances come from and the name of the standing one in it.</summary>
+        public void Use(HumanoidKeyPoseLibrary library, string standingName)
+        {
+            _library = library;
+            _standingName = standingName;
+        }
+
+        /// <summary>The standing stance is to be read from the library again.</summary>
+        public void Invalidate() => _standing = null;
+
+        /// <summary>Reads the standing stance from the library; false when it has none.</summary>
+        public bool TryReadStanding()
+        {
+            return _library != null && _library.TryGet(_standingName, out _standing);
+        }
+
+        /// <summary>Puts the body straight into the standing stance, every pose measured afresh; returns its measures.</summary>
+        public StanceMeasure Restart(ProceduralFrame frame)
+        {
+            RefreshPoses();
+            _stanceFrom = _standing;
+            _stanceTo = _standing;
+            _stanceBlend = 1f;
+            return Measure(frame, _standing);
+        }
+
+        /// <summary>Measures the key poses again (after the library's poses were captured or replaced).</summary>
+        public void RefreshPoses()
+        {
+            _measures.Clear();
+            _movingPoses.Clear();
+            _mirrored.Clear();
+            _mirrorSources.Clear();
+        }
+
+        /// <summary>Picks the key pose for the combat state, cross-fades toward it, and eases the arms in or out of the swing.</summary>
+        public void Update(ProceduralFrame frame, float dt)
+        {
+            ProceduralCombatState state = frame.Combat;
+            ProceduralBodySettings body = frame.Body;
+            HumanoidKeyPose target = PoseFor(frame);
+            if (target != _stanceTo)
+            {
+                _stanceFrom = _stanceTo;
+                _stanceTo = target;
+                _stanceBlend = 0f;
+            }
+
+            float rate = dt / Mathf.Max(0.01f, body.StanceBlendSeconds);
+            _stanceBlend = Mathf.MoveTowards(_stanceBlend, 1f, rate);
+            // Settled in a stance (almost every frame of almost every body), there is nothing to blend.
+            float blend = StanceWeight;
+            frame.Measure = blend >= 1f
+                ? Measure(frame, _stanceTo)
+                : StanceMeasure.Lerp(Measure(frame, _stanceFrom), Measure(frame, _stanceTo), blend);
+            frame.Gait.SetIdleStance(frame.Measure.Left.AnkleRoot, frame.Measure.Right.AnkleRoot);
+
+            bool combat = state.Mode.IsCombat();
+            bool pistol = state.Mode == HumanoidCombatMode.Ranged && state.PistolHold;
+            bool weaponLeft = state.WeaponInLeftHand;
+            // A captured pistol stance holds the gun in its pose and aims it with the torso, as the rifle does; without
+            // one the arms reach out to a grip on the aim line from the standing pose.
+            _pistolCaptured = pistol && _stanceTo != _standing;
+            bool meleeWeapon = state.Mode == HumanoidCombatMode.Melee && state.ArmHold == ArmHoldPose.Weapon;
+            // An armed stance holds both arms in its pose, as the Animator's upper-body layer does; fists keep some swing.
+            float freeWeapon = state.Mode switch
+            {
+                HumanoidCombatMode.Melee => meleeWeapon ? 0f : body.MeleeArmFreedom,
+                HumanoidCombatMode.Ranged => 0f,
+                _ => 1f,
+            };
+            float freeOther = state.Mode switch
+            {
+                HumanoidCombatMode.Melee => meleeWeapon ? 0f : body.MeleeArmFreedom,
+                HumanoidCombatMode.Ranged => pistol && state.OffHandBusy ? 1f : 0f,
+                _ => 1f,
+            };
+            bool offArmIdle = _pistolCaptured && state.OffHandBusy;
+
+            // A pistol and a melee weapon close the hand round the grip; the rifle pose already holds its rifle.
+            float gripWeapon = state.Mode == HumanoidCombatMode.Melee || pistol ? body.GripFingerCurl : 0f;
+            float gripOther = pistol && !state.OffHandBusy ? body.GripFingerCurl * 0.7f : 0f;
+
+            _combatBlend = Mathf.MoveTowards(_combatBlend, combat ? 1f : 0f, rate);
+            _armFreeLeft = Mathf.MoveTowards(_armFreeLeft, weaponLeft ? freeWeapon : freeOther, rate);
+            _armFreeRight = Mathf.MoveTowards(_armFreeRight, weaponLeft ? freeOther : freeWeapon, rate);
+            _gripCurlLeft = Mathf.MoveTowards(_gripCurlLeft, weaponLeft ? gripWeapon : gripOther, rate * body.GripFingerCurl);
+            _gripCurlRight = Mathf.MoveTowards(_gripCurlRight, weaponLeft ? gripOther : gripWeapon, rate * body.GripFingerCurl);
+            _offArmIdleBlend = Mathf.MoveTowards(_offArmIdleBlend, offArmIdle ? 1f : 0f, rate);
+            if (_offArmIdleBlend > 0.001f)
+            {
+                // That arm hangs (and swings) from the standing pose's hang.
+                StanceMeasure standing = Measure(frame, _standing);
+                if (weaponLeft)
+                {
+                    frame.Measure.ArmHangRight = Mathf.LerpAngle(frame.Measure.ArmHangRight, standing.ArmHangRight, _offArmIdleBlend);
+                }
+                else
+                {
+                    frame.Measure.ArmHangLeft = Mathf.LerpAngle(frame.Measure.ArmHangLeft, standing.ArmHangLeft, _offArmIdleBlend);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Writes the stance's key pose: the cross-fade between the two stances, each carried toward its walking poses
+        /// as the body moves (the Animator's held upper body shifts over its walk and strafe clips), mixed by the
+        /// direction of travel. A stance without walking poses keeps its own; a missing direction uses the forward one.
+        /// The Injured stance takes <paramref name="injuredBlend"/> of the mix.
+        /// </summary>
+        public void Apply(ProceduralFrame frame, float injuredBlend, float dt)
+        {
+            Vector3 local = Quaternion.Inverse(frame.Root.rotation) * frame.Motion.Velocity;
+            if (new Vector2(local.x, local.z).sqrMagnitude > 0.01f)
+            {
+                // Smoothed, so reversing a strafe passes through the poses between instead of snapping across.
+                _moveAngle = Mathf.MoveTowardsAngle(_moveAngle, Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, MoveAngleRate * dt);
+            }
+
+            // Between the two neighbouring directions (45° apart), as the Animator's strafe blend tree has a clip for each.
+            int count = _directionWeights.Length;
+            float sector = Mathf.Repeat(_moveAngle, 360f) / (360f / count);
+            int below = Mathf.FloorToInt(sector) % count;
+            float toward = sector - Mathf.Floor(sector);
+            System.Array.Clear(_directionWeights, 0, count);
+            _directionWeights[below] = 1f - toward;
+            _directionWeights[(below + 1) % count] += toward;
+
+            _mixPoses.Clear();
+            _mixWeights.Clear();
+            float stance = StanceWeight;
+            AddToMix(frame, _stanceFrom, 1f - stance);
+            AddToMix(frame, _stanceTo, stance);
+            frame.Rig.ApplyPoseMix(_mixPoses, _mixWeights, out _poseHipsPosition, out _poseHipsRotation);
+            MixInjured(frame, injuredBlend);
+
+            // A pistol with the off hand busy: that arm leaves the two-handed pose for the standing one (the game's
+            // Off Hand layer holds it there).
+            if (_offArmIdleBlend > 0.001f)
+            {
+                frame.Rig.BlendArmToward(_standing, !frame.Combat.WeaponInLeftHand, _offArmIdleBlend);
+            }
+        }
+
+        /// <summary>An Injured stance pose, mirrored for a left limp (the twin's clips limp on the right leg); null when not captured.</summary>
+        public HumanoidKeyPose InjuredPose(ProceduralFrame frame, string poseName)
+        {
+            if (string.IsNullOrEmpty(poseName) || _library == null || !_library.TryGet(poseName, out HumanoidKeyPose pose))
+            {
+                return null;
+            }
+
+            return frame.State.LimpSide == LimpSide.Left ? Mirrored(frame.Rig, pose) : pose;
+        }
+
+        /// <summary>The stance pose's feet, hips, head and arm hang in root space (measured once per pose, then cached).</summary>
+        public StanceMeasure Measure(ProceduralFrame frame, HumanoidKeyPose pose)
+        {
+            if (pose == null)
+            {
+                pose = _standing;
+            }
+
+            if (_measures.TryGetValue(pose, out StanceMeasure measure))
+            {
+                return measure;
+            }
+
+            ProceduralRig rig = frame.Rig;
+            // Walking poses by direction, then running poses by direction. A mirrored stance takes its source's, mirrored,
+            // from the opposite side (walking right left-handed is walking left right-handed, mirrored).
+            int directions = HumanoidKeyPoseLibrary.MovingSuffixes.Length;
+            HumanoidKeyPose[] moving = new HumanoidKeyPose[directions * 2];
+            bool mirrored = _mirrorSources.TryGetValue(pose, out HumanoidKeyPose source);
+            bool hasMoving = false;
+            for (int i = 0; i < moving.Length; i++)
+            {
+                int direction = i % directions;
+                bool running = i >= directions;
+                if (mirrored)
+                {
+                    int opposite = (directions - direction) % directions;
+                    if (_library.TryGetMoving(source, (MoveDirection)opposite, running, out HumanoidKeyPose sourceMoving))
+                    {
+                        moving[i] = Mirrored(rig, sourceMoving);
+                    }
+                }
+                else if (_library != null)
+                {
+                    _library.TryGetMoving(pose, (MoveDirection)direction, running, out moving[i]);
+                }
+
+                hasMoving |= moving[i] != null;
+            }
+
+            _movingPoses[pose] = hasMoving ? moving : null;
+
+            // Writing the pose here is harmless: the caller applies this frame's pose afterwards. After the walking poses:
+            // mirroring them writes the rig too.
+            rig.ApplyPose(pose);
+            measure = new StanceMeasure
+            {
+                Left = FootGeometry.Measure(rig, rig.LegLeft.End, rig.ToesLeft, frame.Body.HeelBack),
+                Right = FootGeometry.Measure(rig, rig.LegRight.End, rig.ToesRight, frame.Body.HeelBack),
+                HipsPosition = pose.HipsPosition * rig.BodyScale,
+                HipsRotation = pose.HipsRotation,
+                HeadRootRotation = rig.ToRootSpace(rig.Head.rotation),
+                PelvisYaw = rig.AcrossYaw(rig.LegLeft.Upper, rig.LegRight.Upper),
+                ShoulderYaw = rig.AcrossYaw(rig.ArmLeft.Upper, rig.ArmRight.Upper),
+                ArmHangLeft = HangAngle(rig, rig.ArmLeft),
+                ArmHangRight = HangAngle(rig, rig.ArmRight),
+            };
+            _measures[pose] = measure;
+            return measure;
+        }
+
+        /// <summary>How far an upper arm hangs forward of plumb in the root's frame, degrees.</summary>
+        private static float HangAngle(ProceduralRig rig, TwoBoneChain arm)
+        {
+            Vector3 down = rig.ToRootSpace(arm.Lower.position) - rig.ToRootSpace(arm.Upper.position);
+            return Mathf.Atan2(down.z, -down.y) * Mathf.Rad2Deg;
+        }
+
+        /// <summary>A captured (right-handed) stance mirrored for a weapon in the left hand, made once and kept.</summary>
+        private HumanoidKeyPose Mirrored(ProceduralRig rig, HumanoidKeyPose pose)
+        {
+            if (!_mirrored.TryGetValue(pose, out HumanoidKeyPose mirrored))
+            {
+                mirrored = rig.Mirror(pose, pose.Name + " (left hand)");
+                _mirrored[pose] = mirrored;
+                _mirrorSources[mirrored] = pose;
+            }
+
+            return mirrored;
+        }
+
+        private HumanoidKeyPose PoseFor(ProceduralFrame frame)
+        {
+            ProceduralCombatState state = frame.Combat;
+            // The armed stances are captured right-handed; a weapon in the left hand holds them mirrored.
+            string armedName = state.Mode switch
+            {
+                HumanoidCombatMode.Melee when state.ArmHold == ArmHoldPose.Weapon => frame.Body.MeleeWeaponPose,
+                HumanoidCombatMode.Ranged => state.PistolHold ? frame.Body.PistolPose : frame.Body.RiflePose,
+                _ => null,
+            };
+            if (armedName != null && _library.TryGet(armedName, out HumanoidKeyPose armed))
+            {
+                return state.WeaponInLeftHand ? Mirrored(frame.Rig, armed) : armed;
+            }
+
+            string poseName = state.Mode == HumanoidCombatMode.Melee ? frame.Body.MeleePose : _standingName;
+            return _library.TryGet(poseName, out HumanoidKeyPose pose) ? pose : _standing;
+        }
+
+        private void AddToMix(ProceduralFrame frame, HumanoidKeyPose stance, float weight)
+        {
+            if (stance == null || weight <= 0f)
+            {
+                return;
+            }
+
+            float moveBlend = frame.Blends.MoveBlend;
+            _movingPoses.TryGetValue(stance, out HumanoidKeyPose[] moving);
+            _mixPoses.Add(stance);
+            _mixWeights.Add(weight * (1f - moveBlend));
+            if (moveBlend <= 0f)
+            {
+                return;
+            }
+
+            // Walking and running by the gait's run blend; a missing pose falls back to walking, then forward, then
+            // the stance itself.
+            int count = _directionWeights.Length;
+            float run = frame.Gait.RunBlend;
+            HumanoidKeyPose forward = moving?[(int)MoveDirection.Forward] ?? stance;
+            for (int d = 0; d < count; d++)
+            {
+                float share = weight * moveBlend * _directionWeights[d];
+                if (share <= 0f)
+                {
+                    continue;
+                }
+
+                HumanoidKeyPose walking = moving?[d] ?? forward;
+                HumanoidKeyPose running = moving?[count + d] ?? walking;
+                _mixPoses.Add(walking);
+                _mixWeights.Add(share * (1f - run));
+                _mixPoses.Add(running);
+                _mixWeights.Add(share * run);
+            }
+        }
+
+        /// <summary>
+        /// Within the stance pose: carries the mix toward the Injured stance (its idle by severity, its walking and running
+        /// poses by direction), then gives a combat stance back its upper body.
+        /// </summary>
+        private void MixInjured(ProceduralFrame frame, float injuredBlend)
+        {
+            HumanoidKeyPose injured = injuredBlend > 0.001f ? InjuredPose(frame, frame.Body.InjuredPose) : null;
+            if (injured == null)
+            {
+                _injuredHipsShift = 0f;
+                return;
+            }
+
+            float keepUpper = _combatBlend;
+            if (keepUpper > 0.001f)
+            {
+                frame.Bones.Ensure(frame.Rig);
+                Transform[] upper = frame.Bones.Upper;
+                if (_upperBodyKeep == null || _upperBodyKeep.Length != upper.Length)
+                {
+                    _upperBodyKeep = new Quaternion[upper.Length];
+                }
+
+                for (int b = 0; b < upper.Length; b++)
+                {
+                    _upperBodyKeep[b] = upper[b].localRotation;
+                }
+            }
+
+            for (int i = 0; i < _mixWeights.Count; i++)
+            {
+                _mixWeights[i] *= 1f - injuredBlend;
+            }
+
+            int first = _mixPoses.Count;
+            AddToMix(frame, injured, injuredBlend);
+            int afterWalking = _mixPoses.Count;
+
+            // The twin's injured walking clips carry their feet about 10 cm behind the root, where the gait centres its steps on
+            // it: the hips come forward by that much, so they keep the clip's place over the feet (otherwise the leading foot is
+            // out of reach and the hips sink to reach it).
+            _injuredHipsShift = 0f;
+            for (int i = first + 1; i < afterWalking; i++)
+            {
+                StanceMeasure walking = Measure(frame, _mixPoses[i]);
+                _injuredHipsShift -= _mixWeights[i] * (walking.Left.AnkleRoot.z + walking.Right.AnkleRoot.z) * 0.5f;
+            }
+
+            HumanoidKeyPose stumble = InjuredPose(frame, frame.Body.InjuredStumblePose);
+            float stumbleShare = LimpModel.StumbleShare(frame.State.InjuredLeg);
+            if (stumble != null && stumbleShare > 0f && afterWalking > first && _mixPoses[first] == injured)
+            {
+                // The standing share goes to the stumble idle by severity; the walking poses stay the Injured stance's.
+                float standing = _mixWeights[first];
+                _mixWeights[first] = standing * (1f - stumbleShare);
+                _mixPoses.Add(stumble);
+                _mixWeights.Add(standing * stumbleShare);
+            }
+
+            frame.Rig.ApplyPoseMix(_mixPoses, _mixWeights, out _poseHipsPosition, out _poseHipsRotation);
+            if (keepUpper > 0.001f)
+            {
+                Transform[] upper = frame.Bones.Upper;
+                for (int b = 0; b < upper.Length; b++)
+                {
+                    upper[b].localRotation = Quaternion.Slerp(upper[b].localRotation, _upperBodyKeep[b], keepUpper);
+                }
+            }
+        }
+    }
+}
