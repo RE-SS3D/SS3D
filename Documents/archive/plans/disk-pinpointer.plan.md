@@ -118,8 +118,9 @@ Built 2026-11-30 on `feature/m14-disk-pinpointer`, stacked on #1568. Where the b
 - **Arrow glyph.** The arrow is drawn with `Painter2D`, so there's no icon asset and no catalog change. The chip turns amber for Close and green for Reached.
 - **Prefab.** It's copied from the health scanner and lies on its back at rest (270°, like the scanner). The recipe has to rebuild FishNet's behaviour list (inventory Pitfalls). The examine text is a static description that ends with SS14's "It is tracking:" line.
 - **Disk observers (`rig-proof`).** The disk prefab has no NetworkObserver of its own. In `mppm:pinpointer` the remote client saw the disk and read a bearing that matched it (344°, Close), so observers don't hide it at that range.
-- **Still open in `rig-proof`.** The visual check (the chip shows and hides, and turns with the camera) and the owner's hand test of the bands. EditMode, the NukeOps scenarios (7 of 7) and `mppm:pinpointer` all pass.
+- **`rig-proof` done.** EditMode, the NukeOps scenarios (7 of 7) and `mppm:pinpointer` pass; the owner hand-tested the chip and the bands on 2026-11-30.
 - **After the owner's first look (2026-11-30).** Three changes:
   - **A toggle (reverses Decision 22's "no toggle").** The pinpointer spawns off and E in hand turns it on or off, as in SS14. While it's off and held, the chip shows a dimmed "Off".
   - **The chip moved.** It now sits centred above the two hand wells instead of the whole strip.
   - **The held pose is the owner's.** They set it in the Item Pose Editor: grip (0, 90, 0) plus a split left-hand grip. The recipe now keeps poses set in the editor when it rebuilds.
+- **Re-gripped for develop's hold guide (2026-12-01).** Develop's hold rework (`ad6ee0290`) makes the grip gizmo the hand, and the owner's (0, 90, 0) grip then held the device edge-on, sticking out sideways. It now takes the health scanner's grip at its short edge (x ∓0.19), hanging at the side with the screen out and the antenna up.
