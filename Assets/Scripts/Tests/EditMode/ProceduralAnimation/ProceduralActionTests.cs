@@ -501,7 +501,8 @@ namespace EditorTests
                 peak = Mathf.Max(peak, last);
             }
 
-            Assert.That(peak, Is.EqualTo(degrees).Within(0.05f));
+            // Sampled at 60 Hz, so the crest can fall between two samples.
+            Assert.That(peak, Is.EqualTo(degrees).Within(0.003f * degrees));
             Assert.That(Mathf.Abs(last), Is.LessThan(0.5f), "A flinch is over within a second and a half.");
         }
 

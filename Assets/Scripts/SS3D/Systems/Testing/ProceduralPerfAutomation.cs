@@ -60,13 +60,38 @@ namespace SS3D.Systems.Testing
             Dead,
         }
 
-        public static void SetOutput(string path) => _outputPath = path;
+        /// <summary>Runs one of the test script's performance opcodes, and signals a measurement done.</summary>
+        public static IEnumerator Run(object sender, AutomationInstruction instruction)
+        {
+            string[] args = instruction.Args;
+            switch (instruction.Opcode)
+            {
+                // Where the other two write their JSON.
+                case "perf_output":
+                    _outputPath = instruction.ArgsJoined;
+                    break;
+
+                // <warmup s> <sample s> <repeats> <bodies>...: frame cost of crowds, procedural body on and off.
+                case "perf_bodies":
+                    yield return Bodies(Number(args[0]), Number(args[1]), int.Parse(args[2]), Array.ConvertAll(args[3..], int.Parse));
+                    TestSignal.Emit(sender, "PerfBodiesDone");
+                    break;
+
+                // <cycles> <bodies>: spawns, changes and removes crowds, recording what stays behind.
+                case "perf_churn":
+                    yield return Churn(int.Parse(args[0]), int.Parse(args[1]));
+                    TestSignal.Emit(sender, "PerfChurnDone");
+                    break;
+            }
+        }
+
+        private static float Number(string text) => float.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>
         /// For each count of bodies: a crowd of that many humanoids (players included), then <paramref name="repeats"/>
         /// rounds of measuring it with the procedural body on and off, the order swapping each round.
         /// </summary>
-        public static IEnumerator Bodies(float warmupSeconds, float seconds, int repeats, int[] counts)
+        private static IEnumerator Bodies(float warmupSeconds, float seconds, int repeats, int[] counts)
         {
             Prepare();
             yield return FindCentre();
@@ -101,7 +126,7 @@ namespace SS3D.Systems.Testing
         /// are procedural bodies, which also swap to the Animator and back; the even cycles' are the Animator alone, so
         /// growth can be told apart.
         /// </summary>
-        public static IEnumerator Churn(int cycles, int count)
+        private static IEnumerator Churn(int cycles, int count)
         {
             Prepare();
             yield return FindCentre();

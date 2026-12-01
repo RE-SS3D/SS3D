@@ -60,7 +60,8 @@ namespace EditorTests
             foreach (Script script in ProceduralBodyProbe.TurningWalks())
             {
                 Recording r = _probe.Run(script);
-                if (r.PeakHeadYawRate() > 450f)
+                // The head may turn at HeadTurnRate (650, so it leads into turns), plus a little from the layers over it.
+                if (r.PeakHeadYawRate() > 670f)
                 {
                     failures.Append($"{script.Name}: the head turned at {r.PeakHeadYawRate():F0}°/s. ");
                 }
