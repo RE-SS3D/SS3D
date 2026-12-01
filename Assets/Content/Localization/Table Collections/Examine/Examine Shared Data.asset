@@ -2671,6 +2671,230 @@ MonoBehaviour:
     m_Key: examine.construction.wall_panelled
     m_Metadata:
       m_Items: []
+  - m_Id: 305465174507364352
+    m_Key: structures.doors.airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465174528335872
+    m_Key: structures.doors.airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465176621293568
+    m_Key: structures.doors.airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465176621293569
+    m_Key: structures.doors.airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465178043162624
+    m_Key: structures.doors.civillian_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465178047356928
+    m_Key: structures.doors.civillian_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465178848468992
+    m_Key: structures.doors.civillian_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465178848468993
+    m_Key: structures.doors.civillian_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465180102565888
+    m_Key: structures.doors.maintenance_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465180102565889
+    m_Key: structures.doors.maintenance_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465181386022912
+    m_Key: structures.doors.maintenance_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465181386022913
+    m_Key: structures.doors.maintenance_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465182644314112
+    m_Key: structures.doors.command_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465182644314113
+    m_Key: structures.doors.command_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465183915188224
+    m_Key: structures.doors.command_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465183915188225
+    m_Key: structures.doors.command_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465185135730688
+    m_Key: structures.doors.security_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465185135730689
+    m_Key: structures.doors.security_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465186402410496
+    m_Key: structures.doors.security_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465186402410497
+    m_Key: structures.doors.security_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465187719421952
+    m_Key: structures.doors.engineering_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465187719421953
+    m_Key: structures.doors.engineering_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465188965130240
+    m_Key: structures.doors.engineering_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465188965130241
+    m_Key: structures.doors.engineering_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465190210838528
+    m_Key: structures.doors.atmospherics_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465190210838529
+    m_Key: structures.doors.atmospherics_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465191498489856
+    m_Key: structures.doors.atmospherics_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465191498489857
+    m_Key: structures.doors.atmospherics_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465192815501312
+    m_Key: structures.doors.medical_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465192815501313
+    m_Key: structures.doors.medical_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465194161872896
+    m_Key: structures.doors.medical_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465194161872897
+    m_Key: structures.doors.medical_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465195499855872
+    m_Key: structures.doors.chemistry_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465195499855873
+    m_Key: structures.doors.chemistry_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465196779118592
+    m_Key: structures.doors.chemistry_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465196779118593
+    m_Key: structures.doors.chemistry_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465198012243968
+    m_Key: structures.doors.genetics_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465198012243969
+    m_Key: structures.doors.genetics_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465199283118080
+    m_Key: structures.doors.genetics_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465199287312384
+    m_Key: structures.doors.genetics_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465200562380800
+    m_Key: structures.doors.virology_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465200562380801
+    m_Key: structures.doors.virology_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465201791311872
+    m_Key: structures.doors.virology_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465201791311873
+    m_Key: structures.doors.virology_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465203037020160
+    m_Key: structures.doors.surgery_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465203037020161
+    m_Key: structures.doors.surgery_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465204320477184
+    m_Key: structures.doors.surgery_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465204324671488
+    m_Key: structures.doors.surgery_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465205587156992
+    m_Key: structures.doors.science_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465205587156993
+    m_Key: structures.doors.science_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465206803505152
+    m_Key: structures.doors.science_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465206803505153
+    m_Key: structures.doors.science_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465208065990656
+    m_Key: structures.doors.supply_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465208070184960
+    m_Key: structures.doors.supply_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465209345253376
+    m_Key: structures.doors.supply_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465209345253377
+    m_Key: structures.doors.supply_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

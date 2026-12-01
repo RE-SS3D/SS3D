@@ -13,7 +13,7 @@ namespace EditorTests
     /// <summary>
     /// The department airlock skins from <c>SS13Airlocks.fbx</c> (built by <c>AirlockSkinSetup</c>): each must work like
     /// the Civilian door, light its own door-light slot, and glass skins must show their glass and let sight through.
-    /// Each skin is one palette family of a solid and a glass door.
+    /// Each skin is one palette family of a solid and a glass door, each also as a two-tile double door.
     /// </summary>
     public sealed class AirlockSkinTests
     {
@@ -43,11 +43,13 @@ namespace EditorTests
             TileObjectSo[] tiles = FamilyTiles();
             TileObjectSo civilian = tiles.Single(tile => tile.NameString == "CivillianAirlock");
 
-            Assert.That(tiles.Length, Is.EqualTo(28), "14 skins, solid and glass");
+            Assert.That(tiles.Length, Is.EqualTo(56), "14 skins, solid and glass, single and double");
             foreach (TileObjectSo tile in tiles)
             {
                 string name = tile.NameString;
                 bool glass = name.Contains("Glass");
+                bool wide = name.Contains("Double");
+                Assert.That((tile.width, tile.height), Is.EqualTo(wide ? (2, 1) : (1, 1)), name + ": doubles cover two tiles");
                 Assert.That(tile.layer, Is.EqualTo(civilian.layer), name);
                 Assert.That(tile.genericType, Is.EqualTo(TileObjectGenericType.Door), name);
                 Assert.That(tile.airtight, Is.True, name);
@@ -57,7 +59,7 @@ namespace EditorTests
                 Assert.That(prefab.GetComponent<AirLockOpener>(), Is.Not.Null, name);
                 Assert.That(prefab.GetComponent<PlacedTileObject>(), Is.Not.Null, name);
 
-                string skin = glass ? name.Substring(0, name.Length - "Glass".Length) : name;
+                string skin = name.Replace("Glass", "").Replace("Double", "");
                 Assert.That(AccessBySkin.ContainsKey(skin), Is.True, name + " has no expected access");
                 SerializedObject gate = new(prefab.GetComponent<AirLockAccessGate>());
                 Assert.That(gate.FindProperty("_fallbackRequiredAccessBits").ulongValue, Is.EqualTo((ulong)AccessBySkin[skin]), name);
@@ -97,7 +99,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void EverySkin_IsOneFamilyOfASolidAndAGlassDoor()
+        public void EverySkin_IsOneFamilyOfSolidAndGlassSingleAndDoubleDoors()
         {
             foreach (IGrouping<string, string> family in FamilyTiles()
                          .Select(tile => AssetDatabase.GetAssetPath(tile))
@@ -105,8 +107,10 @@ namespace EditorTests
             {
                 string[] tiles = family.Select(path => AssetDatabase.LoadAssetAtPath<TileObjectSo>(path).NameString).OrderBy(name => name).ToArray();
                 Assert.That(family.Key, Does.EndWith("AirlockVariants"), string.Join(", ", tiles));
-                Assert.That(tiles.Length, Is.EqualTo(2), family.Key);
-                Assert.That(tiles[1], Is.EqualTo(tiles[0] + "Glass"), family.Key + ": the palette labels them Standard and Glass");
+                string standard = tiles[0];
+                CollectionAssert.AreEqual(
+                    new[] { standard, standard + "Double", standard + "DoubleGlass", standard + "Glass" }, tiles,
+                    family.Key + ": the palette labels them Standard, Double, Double Glass and Glass");
             }
         }
 

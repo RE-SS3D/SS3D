@@ -58,13 +58,13 @@ namespace SS3D.Systems.Tile
         /// <returns></returns>
         public ISavedTileLocation Save()
         {
-            var placedSaveObject = PlacedObject.Save();
-
-            // If we have a multi tile object, save only the instance where the origin is
-            if (PlacedObject.GridOffsetList.Count > 1 && placedSaveObject.origin != new Vector2Int(_x, _y))
+            // A multi-cell object saves once, from its anchor's cell (Origin is chunk-local, like _x/_y).
+            if (PlacedObject.tileObjectSO != null && PlacedObject.tileObjectSO.IsMultiTile && PlacedObject.Origin != new Vector2Int(_x, _y))
             {
                 return null;
             }
+
+            var placedSaveObject = PlacedObject.Save();
 
             return new SavedTileSingleLocation(placedSaveObject, new Vector2Int(_x, _y), _layer);
         }
