@@ -5,7 +5,7 @@
 **Changed by the 2026-10 review.** This doc is deferred and its body predates the review. These points no longer hold or have moved; read them before building on anything below:
 
 - A disconnected player's body stays where it is, asleep, for the whole round, and they can reclaim it any time (`networking.md` §3). There is no automatic move to cryostorage after a grace period (§4 here).
-- The reactor is deferred (`electricity.md` §2); don't lean on its gauge.
+- The supermatter engine is deferred (`electricity.md` §2); don't lean on its gauges.
 - The crew manifest needs the PDA, which is also deferred.
 - **The machine is named cryostorage** (decided 2026-12-01), to keep it apart from the healing cryo pod, a medical machine (§6).
 - **Believable first pass:** a voluntary pod. Entering it removes the character and their inventory, frees their job slot, and lets them resume later in the round.
@@ -26,7 +26,7 @@ Resolves a gap flagged three times without ever being designed: `combat.md` once
 
 **Cryostorage** is a station-placed pod, sited in a cryostorage room, drawing power from its Area's APC exactly like every other powered device (`area.md` §5) — no separate power model invented for it.
 
-**A real gauge, not a hidden state.** The pod's own internal temperature is a real, trackable value, delivered on exactly the physical primitive `chemistry.md` §5 flagged this doc would need — the same "world-carries-the-information" gauge convention the reactor's heat readout already established (`electricity.md` §2), not a UI-only status.
+**A real gauge, not a hidden state.** The pod's own internal temperature is a real, trackable value, delivered on exactly the physical primitive `chemistry.md` §5 flagged this doc would need — the same "world-carries-the-information" gauge convention the supermatter's integrity readout already established (`electricity.md` §2), not a UI-only status.
 
 **Occupancy is real, examinable data.** A pod currently in use shows whose it is and how long they've been in it, readable via examine (`examine.md` §7) the same way any other labeled device already is — no separate crew-manifest-style lookup needed just to tell a pod is occupied.
 

@@ -25,15 +25,15 @@ A station-placed device in cargo bay with a machine screen (`main-hud.md` §4).
 
 **Catalog, not stock.** Unlike a vending machine's finite stock count, the console lists supply packs as standing orders from an off-station supplier — always available, gated by credits rather than availability. Each entry shows a name, its manifest (what's actually in the crate), and a cost.
 
-**The cost is deducted when the order is approved** (§3) — or at once, for an order under the approval threshold — from the shared station budget, visible on screen before confirming. A denied order costs nothing. The approved order then arrives on the cargo pad (first pass) or rides the next shuttle run (§5, later).
+**The cost is deducted when the order is approved** (§3) from the shared station budget, visible on screen before confirming. An order placed at the console by Cargo is approved as it's placed; a crew request waits for Cargo. A denied order costs nothing. The approved order then arrives on the cargo pad (first pass) or rides the next shuttle run (§5, later).
 
 ## 3. Approval gating
 
-Below a configurable credit threshold, an order ships automatically once queued. Above it, the order sits pending until approved by someone with cargo-budget authority (Quartermaster, or a Head of Staff role) — a real access check against the existing ID/access system, not a new permission model.
+**Cargo spends the budget; the crew asks.** Ordering on the station's budget happens at the cargo ordering console, which takes Cargo access. Anyone else files a **request** at the console or at a request console: what they want and why. A request costs nothing until someone at the ordering console approves it, which pays for it from the budget and sends it on its way, or denies it. There's no credit threshold and no Command sign-off. The budget is Cargo's to manage, and an unhappy department takes it up with Cargo (or, once there is one, the Quartermaster) over the radio. This is SS13's arrangement: it makes Cargo the department everyone has to talk to.
 
 **Approval requires the console.** Consistent with this project's pattern of keeping authority actions physically located (the AI's upload console, round config's admin screen), granting or denying approval happens at the ordering console itself, not remotely.
 
-**Telling the approver.** In the first pass the console announces a pending order on the cargo radio channel (`comms.md` §6). Once the PDA exists (`pda.md`, deferred), it can also show a notification chip. Either way the approve/deny action only exists at the console.
+**Telling Cargo.** In the first pass the console announces a new request on the cargo radio channel (`comms.md` §6). Once the PDA exists (`pda.md`, deferred), it can also show a notification chip. Either way the approve/deny action only exists at the console.
 
 ## 4. The budget ledger
 
@@ -120,22 +120,22 @@ No new permanent chrome.
 
 ## 11. Worked examples
 
-**A — Routine order, under threshold:**
+**A — Routine order:**
 
 | Step | What happens | Cargo state |
 |---|---|---|
 | 1 | Cargo tech browses the catalog, picks a medical resupply pack | Console shows manifest and cost before confirming |
-| 2 | Order confirmed, cost is well under the approval threshold | Budget deducts immediately; ledger logs the order; crate queues for next departure |
+| 2 | Order confirmed at the console | Budget deducts immediately; ledger logs the order; crate queues for next departure |
 | 3 | Tech calls the shuttle | Shuttle undocks, autopilots to the trade dock, docks, autopilots back |
 | 4 | Shuttle returns | Crate unloads into cargo bay with its packing slip taped on; the label reads via examine |
 
-**B — Large order requiring approval:**
+**B — A crew request:**
 
 | Step | What happens | Cargo state |
 |---|---|---|
-| 1 | Tech orders a bulk armor-plate shipment, well above the threshold | Budget isn't touched yet; order sits pending |
-| 2 | Quartermaster gets a momentary PDA chip | Opens PDA out of habit, sees the notification, heads to cargo bay |
-| 3 | QM reviews and approves at the console | Budget deducts now, not at order time; ledger logs both the order and the approval, with QM's name attached |
+| 1 | An engineer files a request for a bulk armor-plate shipment at a request console, with a reason | Budget isn't touched yet; the request sits pending and the cargo channel hears about it |
+| 2 | The cargo tech weighs it against what's left in the budget, and asks the engineer over the radio whether half will do | Nothing changes until someone at the ordering console decides |
+| 3 | The tech approves it at the console | Budget deducts now; ledger logs both the request and the approval, with both names attached |
 | 4 | Shuttle runs as in example A | Crate arrives on the next trip |
 
 **C — Selling salvage:**
@@ -150,7 +150,7 @@ No new permanent chrome.
 ## 12. Out of scope for this pass
 
 - The mining/ore-extraction system itself (§8) — a separate, larger pass
-- Exact catalog contents, prices, and the approval threshold value (a balancing pass, not a design decision)
+- Exact catalog contents and prices (a balancing pass, not a design decision)
 - The export price table (same — balancing, not designed here)
 - Department-specific sub-budgets, as opposed to one shared station budget — a plausible server-configurable variant, not load-bearing for this design, same category as lobby's optional ready-toggle
 - Black-market or antag-specific ordering variants (a gamemode-specific extension, not a base mechanic)

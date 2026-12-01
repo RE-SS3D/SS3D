@@ -79,15 +79,15 @@ A quiet round still needs things to go wrong. With no antagonist, or one lying l
 
 An event that has hit its cap, or needs more crew than are on, sits out the draw.
 
-**The first set** reuses systems the station already has; nothing here is a new mechanic:
+**The first set** follows SS13's minor events and reuses systems the station already has; nothing here is a new mechanic:
 
 | Event | What happens | Who it's for | Announced? |
 |---|---|---|---|
-| **APC breaker trip** | One area's APC breaker flips (`electricity.md` §4): the room goes dark and its machines stop until someone resets it | Engineering | No — the dark room is the tell |
-| **Gas leak** | A pipe in one room ruptures (`atmospherics.md` §8) and vents its line's gas into the room until the segment is replaced | Engineering, Atmospherics | No — the room's air alarm is the tell (`atmospherics.md` §4) |
-| **Small meteor** | One meteor strikes the hull and leaves a small breach (`explosives-destruction.md` §4); the room vents until it's patched | Engineering, and whoever is caught in that room | Yes — a station announcement shortly before impact, without the spot (`comms.md` §8) |
+| **Grid check** | Every APC on the station switches off for a few minutes (`electricity.md` §4): lights die and machines stop, and each comes back when the check ends or sooner if someone turns its APC back on by hand | Engineering, and everyone working in the dark | Yes — a station announcement as it starts (`comms.md` §8) |
+| **Space dust** | A piece of space debris strikes the hull and leaves a small breach (`explosives-destruction.md` §4); the room vents until it's patched | Engineering, and whoever is caught in that room | No — the breach and the room's air alarm are the tell (`atmospherics.md` §4) |
+| **Scrubber overflow** | The scrubbers in a few rooms back up and spill a tide of harmless froth across the floor (`cleaning.md` §2) | The Janitor | Yes — a short announcement about a backpressure surge in the scrubber network |
 
-**Announcing follows SS13.** Each event decides for itself whether it's announced: something Central Command would see coming, like a meteor, gets a warning; something that just happens inside the station, like a tripped breaker, is found by the crew. An announcement never names more than the crew could act on.
+**Announcing follows SS13.** Each event decides for itself whether it's announced: something Central Command runs or would see coming, like a grid check, gets a warning; something small that just happens, like a speck of space dust, is found by the crew. An announcement never names more than the crew could act on.
 
 **Admin control.** Random events are a §2 setting: on or off, the minimum and maximum gap, and each event switched on or off. An admin can also fire any event by hand mid-round (`admin-tools.md` §5). Events fire under any gamemode, Extended included; Extended is where they matter most.
 
