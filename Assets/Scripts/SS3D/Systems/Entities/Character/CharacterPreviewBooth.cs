@@ -177,6 +177,7 @@ namespace SS3D.Systems.Entities.Character
         /// <summary>
         /// Dresses the dummy in <paramref name="worn"/> (lobby effort Decision 14): each clothed body part takes the mesh
         /// of the first item that has one for it, and every other part is hidden, so an empty list strips the dummy.
+        /// An earpiece shows on the left ear only, as in game (<see cref="PairedClothing.ShowsOnIntactBody"/>).
         /// Applies meshes to the existing rig; never spawns networked clothing Items.
         /// </summary>
         public void ApplyOutfit(IReadOnlyList<Cloth> worn)
@@ -194,7 +195,7 @@ namespace SS3D.Systems.Entities.Character
                 {
                     foreach (Cloth cloth in worn)
                     {
-                        if (cloth != null && cloth.TryGetClothMesh(part.Type, out mesh))
+                        if (cloth != null && PairedClothing.ShowsOnIntactBody(cloth, part.Type, out mesh))
                         {
                             source = cloth;
                             break;
