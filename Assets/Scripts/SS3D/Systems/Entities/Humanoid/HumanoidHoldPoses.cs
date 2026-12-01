@@ -35,6 +35,8 @@ namespace SS3D.Systems.Entities.Humanoid
             public Quaternion RestRotation;
             public HoldStyle Playing = HoldStyle.None;
             public Item Held;
+            public ItemHoldStyle HeldOwn;
+            public HoldStyle HeldOwnStyle;
             public HoldStyle HeldStyle = HoldStyle.None;
             public float Weight;
             public float Shown;
@@ -103,11 +105,14 @@ namespace SS3D.Systems.Entities.Humanoid
             foreach (Arm arm in _arms)
             {
                 // A new hold waits for the old one to ease out, then eases in (as Deluxe does).
-                // Resolve only when the hand takes something new: it reads the item's name, which allocates.
+                // Resolve only when the hand takes something new, or the item changes its own hold (a sheet crumpled
+                // in the hand): resolving reads the item's name, which allocates.
                 Item held = HeldBy(arm.Side);
-                if (held != arm.Held)
+                if (held != arm.Held || (arm.HeldOwn != null && arm.HeldOwn.Style != arm.HeldOwnStyle))
                 {
                     arm.Held = held;
+                    arm.HeldOwn = held != null && held.TryGetComponent(out ItemHoldStyle own) ? own : null;
+                    arm.HeldOwnStyle = arm.HeldOwn != null ? arm.HeldOwn.Style : HoldStyle.Auto;
                     arm.HeldStyle = Posed(HoldStyles.Resolve(held));
                 }
 
@@ -156,20 +161,27 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Moves the hand's grip socket <see cref="Arm.Shown"/> of the way from rest to the hold's grip point. Its turn
-        /// in the hand never changes (knuckles along -X, the left's +X; thumb along +Z), so the hold gizmo, drawn as
-        /// that hand, shows how every hold takes the item. The held item's grip point sits on the socket.
+        /// in the hand stays the same (knuckles along -X, the left's +X; thumb along +Z), so the hold gizmo, drawn as
+        /// that hand, shows how every hold takes the item; only a hold that turns its hold bone (the Pinch, where the
+        /// bone sits between the thumb and index tips, squared to them) turns the socket with it. The held item's grip point sits on
+        /// the socket.
         /// </summary>
         private static void MoveSocket(Arm arm, HoldGuide.Pose pose)
         {
             Vector3 position = arm.RestPosition;
+            Quaternion rotation = arm.RestRotation;
             if (pose != null)
             {
                 position = Vector3.Lerp(position, arm.Left ? HoldGuide.MirrorPosition(pose.GripPosition) : pose.GripPosition, arm.Shown);
+                if (pose.TurnsGrip)
+                {
+                    rotation = Quaternion.Slerp(rotation, arm.Left ? HoldGuide.MirrorRotation(pose.GripRotation) : pose.GripRotation, arm.Shown);
+                }
             }
 
-            if ((arm.Socket.localPosition - position).sqrMagnitude > 1e-10f || Quaternion.Angle(arm.Socket.localRotation, arm.RestRotation) > 0.01f)
+            if ((arm.Socket.localPosition - position).sqrMagnitude > 1e-10f || Quaternion.Angle(arm.Socket.localRotation, rotation) > 0.01f)
             {
-                arm.Socket.SetLocalPositionAndRotation(position, arm.RestRotation);
+                arm.Socket.SetLocalPositionAndRotation(position, rotation);
             }
         }
     }

@@ -13,6 +13,8 @@ using SS3D.Systems.Examine;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Paper;
+using SS3D.Systems.Rounds;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -48,6 +50,14 @@ namespace SS3D.Systems.Cargo
         [SerializeField]
         [Tooltip("The crate's storage. Found among the children when empty.")]
         private AttachedContainer _storage;
+
+        [SerializeField]
+        [Tooltip("The sheet the packing slip is printed on (the Paper item).")]
+        private ObjectAssetReference _packingSlip;
+
+        [SerializeField]
+        [Tooltip("Where the packing slip is taped, outside the crate (a child of Body, kept on the body's front face).")]
+        private PaperMount _slipMount;
 
         [SerializeField]
         [Tooltip("Draws the crate body, on a child pivoted at its base so it can squash and stretch. The lid and the "
@@ -199,7 +209,7 @@ namespace SS3D.Systems.Cargo
         /// opens for <paramref name="orderer"/>'s ID as well as one with the pack's lock access.
         /// </summary>
         [Server]
-        public void ServerPack(SupplyPack pack, int orderId, string orderedBy = null, CrewRecordId orderer = default)
+        public void ServerPack(SupplyPack pack, int orderId, string orderedBy = null, CrewRecordId orderer = default, string approvedBy = null)
         {
             if (pack == null)
             {
@@ -223,10 +233,15 @@ namespace SS3D.Systems.Cargo
                 return;
             }
 
+            // Now and then the paperwork is wrong (PackingSlipAudit): an item never packed, or the wrong pack or name.
+            ManifestError error = RollManifestError(pack);
+            int skipped = error == ManifestError.MissingItem ? UnityEngine.Random.Range(0, pack.Contents.Count) : -1;
+            int index = -1;
             int overflow = 0;
             foreach (ObjectAssetReference reference in pack.Contents)
             {
-                if (reference == null || string.IsNullOrEmpty(reference.Id))
+                index++;
+                if (reference == null || string.IsNullOrEmpty(reference.Id) || index == skipped)
                 {
                     continue;
                 }
@@ -246,6 +261,86 @@ namespace SS3D.Systems.Cargo
             {
                 Debug.LogWarning($"Supply crate for order #{orderId} ({pack.Name}): {overflow} item(s) did not fit and were set down beside it", this);
             }
+
+            PackSlip(items, pack, orderId, approvedBy, error);
+        }
+
+        /// <summary>Server: whether this crate's slip is wrong, and how. A mistake only it can make: a missing item needs contents, a wrong name needs an orderer.</summary>
+        private ManifestError RollManifestError(SupplyPack pack)
+        {
+            if (UnityEngine.Random.value >= PackingSlipAudit.ErrorChance)
+            {
+                return ManifestError.None;
+            }
+
+            List<ManifestError> possible = new() { ManifestError.WrongPack };
+            if (pack.Contents.Count > 0)
+            {
+                possible.Add(ManifestError.MissingItem);
+            }
+
+            if (!string.IsNullOrEmpty(_orderedBy))
+            {
+                possible.Add(ManifestError.WrongOrderer);
+            }
+
+            return possible[UnityEngine.Random.Range(0, possible.Count)];
+        }
+
+        private static string Decoy(string[] decoys, string real)
+        {
+            string decoy = decoys[UnityEngine.Random.Range(0, decoys.Length)];
+            return decoy == real ? decoys[(System.Array.IndexOf(decoys, decoy) + 1) % decoys.Length] : decoy;
+        }
+
+        /// <summary>
+        /// Server: a packing slip taped to the outside of the crate, printed with the order, the crate and what's in it (or, now
+        /// and then, with a mistake). Stamped and handed back at the cargo console, it's graded (<see cref="PackingSlipReceipts"/>).
+        /// </summary>
+        [Server]
+        private void PackSlip(ItemSubSystem items, SupplyPack pack, int orderId, string approvedBy, ManifestError error)
+        {
+            if (_packingSlip == null || string.IsNullOrEmpty(_packingSlip.Id))
+            {
+                return;
+            }
+
+            // Taped outside, so the slip can be torn off a crate that's closed or locked (PaperMounts).
+            AttachedContainer holder = _slipMount != null ? _slipMount.Container : _storage;
+            Item slip = holder != null ? items.SpawnItemInContainer(_packingSlip.Id, holder) : null;
+            if (slip == null)
+            {
+                Vector3 beside = transform.position - (transform.right * OverflowDistance) + (Vector3.up * 0.1f);
+                slip = items.SpawnItemAtRest(_packingSlip.Id, beside, transform.eulerAngles.y);
+            }
+
+            if (slip == null || !slip.TryGetComponent(out NetworkedCanvas canvas))
+            {
+                return;
+            }
+
+            PackingSlipData data = new()
+            {
+                OrderId = orderId,
+                PackName = error == ManifestError.WrongPack ? Decoy(PackingSlipAudit.DecoyPacks, pack.Name) : pack.Name,
+                Cost = pack.Cost,
+                OrderedBy = error == ManifestError.WrongOrderer ? Decoy(PackingSlipAudit.DecoyNames, _orderedBy) : _orderedBy,
+                ApprovedBy = approvedBy,
+                Crate = SupplyManifest.Readable(pack.CrateStyle.ToString()),
+                Secure = pack.IsSecure,
+                ShippedAtSeconds = SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.CurrentTimerSeconds : 0,
+                Lines = SupplyManifest.Count(pack.Contents),
+            };
+            canvas.ServerPrint(0, PackingSlip.Build(data, PaperSettings.Get().PrintFont));
+            // A quick stamp (a click with a stamp) lands in the slip's box.
+            canvas.ServerSetStampArea(PackingSlip.StampBox);
+            PackingSlipReceipts.Register(canvas, new PackingSlipRecord
+            {
+                OrderId = orderId,
+                Cost = pack.Cost,
+                OrderedBy = _orderedBy,
+                Error = error,
+            });
         }
 
         /// <summary>Server: takes the lid off. False when it is already open or a lock holds it.</summary>
@@ -329,9 +424,12 @@ namespace SS3D.Systems.Cargo
         /// <summary>What it contains, how it opens, and who ordered it.</summary>
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
-            if (!string.IsNullOrEmpty(_manifest))
+            // The label: what was ordered and by whom. The contents are on the packing slip inside, and can change.
+            if (!string.IsNullOrEmpty(_packName))
             {
-                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Manifest, ExamineCargoKeys.ManifestFallback, _manifest)));
+                sections.Add(new ExamineSection(string.IsNullOrEmpty(_orderedBy)
+                    ? ExamineText.Get(ExamineCargoKeys.Pack, ExamineCargoKeys.PackFallback, _packName)
+                    : ExamineText.Get(ExamineCargoKeys.PackOrderer, ExamineCargoKeys.PackOrdererFallback, _packName, _orderedBy)));
             }
 
             if (_open)
@@ -355,11 +453,6 @@ namespace SS3D.Systems.Cargo
                 sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Closed, ExamineCargoKeys.ClosedFallback)));
             }
 
-            if (_orderId > 0)
-            {
-                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Order, ExamineCargoKeys.OrderFallback, _orderId,
-                    string.IsNullOrEmpty(_orderedBy) ? "Unknown" : _orderedBy)));
-            }
         }
 
         private ExamineSection LockedSection()
@@ -457,6 +550,13 @@ namespace SS3D.Systems.Cargo
             if (_body != null && look.Body != null)
             {
                 _body.sharedMesh = look.Body;
+                if (_slipMount != null)
+                {
+                    // Taped to the middle of the front face, whatever the style's size.
+                    Bounds front = look.Body.bounds;
+                    _slipMount.transform.localPosition = new Vector3(front.center.x, front.center.y, front.max.z + 0.002f);
+                    _slipMount.transform.localRotation = Quaternion.identity;
+                }
             }
 
             bool secureLid = _secure && look.SecureLid != null;
@@ -592,7 +692,7 @@ namespace SS3D.Systems.Cargo
             if (_packing != null)
             {
                 // An empty crate has nothing packed in it.
-                _packing.gameObject.SetActive(_open && _storage != null && _storage.ItemCount > 0);
+                _packing.gameObject.SetActive(_open && _storage != null && SupplyCrateContentsPreview.GoodsCount(_storage) > 0);
             }
 
             if (!_open || _storage == null)

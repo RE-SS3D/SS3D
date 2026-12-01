@@ -3,6 +3,10 @@ using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Data.AssetDatabases;
+using SS3D.Data.Generated;
+using SS3D.Interactions;
+using SS3D.Interactions.Extensions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Cargo;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Electricity;
@@ -10,6 +14,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Paper;
 using SS3D.Systems.Rounds;
 using UnityEngine;
 
@@ -21,7 +26,9 @@ namespace SS3D.UI.MachineInterface
     /// ones for an ID with the approval access, and shows the ledger. Approved orders arrive after the
     /// catalog's delivery delay as a crate on the nearest <see cref="CargoPad"/>. A pending order is announced
     /// on the Supply radio channel. The server drives stipends and deliveries from this console's Update, so the
-    /// first pass needs no new subsystem.
+    /// first pass needs no new subsystem. A stamped packing slip is handed back by clicking the console with it: it's
+    /// graded on the spot (<see cref="PackingSlipAudit"/>), the result goes on the ledger, and the player hears and
+    /// reads the verdict.
     /// </summary>
     public sealed class CargoConsoleController : MachineInterfaceBehaviour
     {
@@ -29,6 +36,10 @@ namespace SS3D.UI.MachineInterface
 
         [SerializeField]
         private string _deviceKind = "Supply Ordering Console";
+
+        /// <summary>Sounds for the paperwork verdict (Sounds database ids): a beep for a good job, the deny buzz for a bad one.</summary>
+        private const string GoodPaperworkSound = "9c25cbf72a814b7daecb30325916da0a";
+        private const string BadPaperworkSound = "a7f3e91c2b4d4856a1c0e8f92d35b647";
 
         [SerializeField]
         private string _modelLabel = "NT-SUP · supply requisitions";
@@ -104,6 +115,76 @@ namespace SS3D.UI.MachineInterface
                 _lastLedgerCount = ledger.Entries.Count;
                 _lastRoundId = roundId;
                 RefreshAllViewers();
+            }
+        }
+
+        public override SS3D.Interactions.Interfaces.IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
+        {
+            SS3D.Interactions.Interfaces.IInteraction[] opening = base.CreateTargetInteractions(interactionEvent);
+            SS3D.Interactions.Interfaces.IInteraction[] all = new SS3D.Interactions.Interfaces.IInteraction[opening.Length + 1];
+            opening.CopyTo(all, 0);
+            all[opening.Length] = new ReturnPaperworkInteraction(this);
+            return all;
+        }
+
+        /// <summary>
+        /// Server: a packing slip handed back. Graded on its approval and denial stamps against the mistake it was
+        /// printed with, plus a bonus when its recipient signed it; the result is a ledger line, and the slip is
+        /// taken. An unstamped slip is handed back with a reminder.
+        /// </summary>
+        [Server]
+        public bool ServerReturnPaperwork(Hand hand, Item slip)
+        {
+            NetworkConnection conn = hand != null && hand.HandsController != null ? hand.HandsController.Owner : null;
+            if (!IsPowered)
+            {
+                Verdict(conn, "The console has no power.", false);
+                return false;
+            }
+
+            if (slip == null || !slip.TryGetComponent(out NetworkedCanvas canvas) || !PackingSlipReceipts.TryGet(canvas, out PackingSlipRecord record))
+            {
+                Verdict(conn, "That isn't a packing slip for one of our orders.", false);
+                return false;
+            }
+
+            PaperworkVerdict verdict = PackingSlipReceipts.Grade(canvas, record);
+            if (verdict.Outcome == PaperworkOutcome.NotStamped)
+            {
+                Verdict(conn, verdict.Summary, false);
+                return false;
+            }
+
+            CurrentRound(out int seconds);
+            CargoLedger ledger = Ledger;
+            ledger.Tick(seconds);
+            bool approvedStamp = !canvas.HasFlag(PackingSlipReceipts.DeniedFlag);
+            if (!ledger.PostPaperwork(record.OrderId, verdict, approvedStamp, seconds))
+            {
+                PackingSlipReceipts.Forget(canvas);
+                Verdict(conn, $"Order #{record.OrderId}'s paperwork is already settled.", false);
+                return false;
+            }
+
+            PackingSlipReceipts.Forget(canvas);
+            if (slip.Container != null)
+            {
+                slip.Container.RemoveItem(slip);
+            }
+
+            ServerManager.Despawn(slip.gameObject);
+            Verdict(conn, $"Order #{record.OrderId}: {verdict.Summary} {PackingSlipAudit.Credits(verdict.Delta)}", verdict.Outcome == PaperworkOutcome.Good);
+            RefreshAllViewers();
+            return true;
+        }
+
+        /// <summary>The verdict, on the console's screen and in the player's feed with a beep or a buzz.</summary>
+        private void Verdict(NetworkConnection conn, string text, bool good)
+        {
+            Notice(text);
+            if (conn != null && SubSystems.TryGet(out CommsSubSystem comms))
+            {
+                comms.SendPrivateFeed(conn, _deviceKind, text, good ? GoodPaperworkSound : BadPaperworkSound);
             }
         }
 
@@ -216,7 +297,9 @@ namespace SS3D.UI.MachineInterface
             SupplyCrate supply = crate.GetComponent<SupplyCrate>();
             if (supply != null)
             {
-                supply.ServerPack(pack, order.Id, order.OrderedBy, new CrewRecordId(order.OrderedByRecord));
+                // The label and slip name the orderer only when the ledger has a name for them, never its "Unknown".
+                string orderedBy = CargoLedger.IsNamed(order.OrderedBy) ? order.OrderedBy : null;
+                supply.ServerPack(pack, order.Id, orderedBy, new CrewRecordId(order.OrderedByRecord), order.DecidedBy);
             }
 
             return true;
@@ -386,6 +469,40 @@ namespace SS3D.UI.MachineInterface
 
             roundSeconds = 0;
             return 0;
+        }
+
+        /// <summary>Clicking the console with a sheet of paper in hand: hands it in as a packing slip.</summary>
+        private sealed class ReturnPaperworkInteraction : SS3D.Interactions.Interfaces.IInteraction, IHeldItemInteraction
+        {
+            private readonly CargoConsoleController _console;
+
+            public ReturnPaperworkInteraction(CargoConsoleController console) => _console = console;
+
+            /// <summary>Above opening the console (60): with paper in hand, the click hands it in.</summary>
+            public int Priority => 61;
+
+            public string GetGenericName() => "CargoReturnPaperwork";
+
+            public string GetName(InteractionEvent interactionEvent) => "Hand in paperwork";
+
+            public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.Give);
+
+            public bool CanInteract(InteractionEvent interactionEvent) =>
+                _console != null
+                && interactionEvent.Source is Item held
+                && held.TryGetComponent(out SS3D.Systems.Paper.Paper paper) && paper.IsFlat
+                && interactionEvent.Source.GetRootSource() is Hand
+                && InteractionExtensions.RangeCheck(interactionEvent);
+
+            public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+                if (CanInteract(interactionEvent) && _console.IsServer)
+                {
+                    _console.ServerReturnPaperwork(interactionEvent.Source.GetRootSource() as Hand, interactionEvent.Source as Item);
+                }
+
+                return false;
+            }
         }
     }
 }

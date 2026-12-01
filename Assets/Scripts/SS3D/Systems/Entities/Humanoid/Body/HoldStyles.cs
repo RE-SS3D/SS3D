@@ -61,6 +61,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "Wirecutters", HoldStyle.Soda },
             { "Welder", HoldStyle.Soda },
             { "Multitool", HoldStyle.Soda },
+            { "Pen", HoldStyle.Soda },
+            { "Stamp", HoldStyle.Soda },
         };
 
         /// <summary>

@@ -12,7 +12,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
     /// moves to the hold bone's place (<see cref="Pose.GripPosition"/>), and the item's grip point, snapped onto the
     /// socket, follows it. The socket keeps its turn in the hand: the guide turns its hold bone a different way in
     /// most holds (about 95° in Soda and Briefcase), which would have the hold gizmo, drawn as the hand, show the
-    /// item turned from where the hand really takes it. Briefcase is changed from the blend: the hand is turned 30° about
+    /// item turned from where the hand really takes it. The Pinch is the exception (SS3D's own, not the blend's: the
+    /// Soda arm with the thumb and index brought together, its hold bone between their tips, X from index tip to thumb tip),
+    /// so its socket turns too. Briefcase is changed from the blend: the hand is turned 30° about
     /// the forearm so the thumb points straight ahead (things carried at the side point forward), and the grip is in
     /// the fingers' hook, up the arm and toward the body from the blend's hold bone (which sat under the fist).
     /// </summary>
@@ -28,6 +30,12 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
             /// <summary>The right hold bone's place in the hold (where the grip socket goes), local to <c>hand_r</c>.</summary>
             public Vector3 GripPosition;
+
+            /// <summary>Whether the socket takes the hold bone's turn (<see cref="GripRotation"/>); only the Pinch does.</summary>
+            public bool TurnsGrip;
+
+            /// <summary>The right hold bone's turn, local to <c>hand_r</c>; used only when <see cref="TurnsGrip"/>.</summary>
+            public Quaternion GripRotation = Quaternion.identity;
         }
 
         [System.Serializable]
@@ -40,8 +48,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         [System.Serializable]
         private class Grip
         {
-            // The guide also has the hold bone's turn (x, y, z, w); the socket keeps its own (see the class summary).
+            // The guide also has the hold bone's turn (x, y, z, w). The socket keeps its own (see the class summary)
+            // unless the pose sets turn, as the Pinch does: its bone sits between the thumb and index tips, squared to them.
             public float px, py, pz;
+            public float x, y, z, w;
+            public bool turn;
         }
 
         [System.Serializable]
@@ -85,6 +96,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                         Bones = new string[entry.bones.Length],
                         Rotations = new Quaternion[entry.bones.Length],
                         GripPosition = new Vector3(entry.holdR.px, entry.holdR.py, entry.holdR.pz),
+                        TurnsGrip = entry.holdR.turn,
+                        GripRotation = entry.holdR.turn
+                            ? new Quaternion(entry.holdR.x, entry.holdR.y, entry.holdR.z, entry.holdR.w).normalized
+                            : Quaternion.identity,
                     };
                     for (int i = 0; i < entry.bones.Length; i++)
                     {

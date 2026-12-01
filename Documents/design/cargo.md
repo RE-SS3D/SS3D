@@ -43,11 +43,17 @@ A history tab on the console — same "real, inspectable data" instinct round co
 
 **The larger, player-driven source is selling exports** (§6) — which is what actually makes cargo a department people staff, rather than a number that goes up on its own regardless.
 
+**Paperwork posts too.** A packing slip handed back at the console (§5) is graded and posts its own line: a reward for a correct slip stamped APPROVED (10% of the order's cost, at least 25), a refund for a wrong slip caught and stamped DENIED (half the cost), a small bonus on top if the recipient signed for it (5%, at least 15), and a penalty for a bad stamp job (10%, at least 25). The line names no one: a stamp can be stolen, and the paperwork can't tell. **The budget never goes below zero:** orders and approvals refuse what it can't cover, and a penalty takes what's left, never more.
+
 ## 5. Crates — physical goods
 
 Every order ships inside a real crate item — its own collision, pulled across the floor by a player who grabs it (`main-hud.md` §7), not teleported into anyone's hands. A hand truck is a later pass.
 
-**The manifest is printed on the crate**, visible via examine without opening it (`examine.md` §5, §7) — "Contents: 5× Advanced Medkit." World-carries-the-information, same rule armor wear and wound state already follow; no separate UI popup needed to know roughly what's inside.
+**The crate's label names the pack and who ordered it**, visible via examine without opening it (`examine.md` §5, §7) — "Medical Supplies, ordered by Hector Duarte." The contents aren't on the label: they can change once the crate is open, and they're on the slip.
+
+**The manifest is a packing slip taped to the crate** (the /tg/ manifest loop). Every crate ships with a printed sheet of paper (`paper.md`): order, pack, cost, orderer, approver, a checklist of the contents, and a box to stamp. Opening the crate tears it off. The receiving tech checks the contents against it, stamps it APPROVED if they match or DENIED if they don't, and hands it back at the console (§4).
+
+**One slip in twenty is wrong**, as on /tg/: an item it lists was never packed (and really is missing from the crate), or it names a different pack or orderer than the crate's label. Catching a wrong slip earns a refund; approving one, or denying a correct one, costs (§4). Anyone can hand a slip in.
 
 **Opening is a real action** — crowbar pry for a standard crate, matching the tool-possession-as-gate convention already used everywhere (`surgery.md` §7). Some crates (weapons, restricted chemistry) are ID-locked instead: present an ID with the right access to open one (`id-access.md` §3, §6), the same lock as any locker (`inventory-storage.md` §8).
 
@@ -94,7 +100,8 @@ No new permanent chrome.
 | Approval-pending notification | Cargo radio channel (`comms.md` §6); later a PDA chip (`pda.md`) |
 | Budget ledger | Same real-inspectable-transaction discipline as round config's admin log (`round-config.md` §5) and the AI's audit trail (`ai-cyborgs.md` §4) |
 | Crate as physical object | Existing heavy-object move convention; tool-possession-as-gate for prying (`surgery.md` §7) |
-| Crate manifest | Examine system (`examine.md` §5, §7) |
+| Crate label | Examine system (`examine.md` §5, §7): pack and orderer |
+| Packing slip | Paper (`paper.md`): printed, stamped, signed, handed back at the console |
 | ID-locked crate | ID/access check (`id-access.md` §6), same lock as lockers (`inventory-storage.md` §8) |
 | Cargo shuttle | Shuttle framework (`shuttles.md` §10) — new roster entry, that doc now points back here |
 | Manual shuttle hijack | Existing helm/collision model (`shuttles.md` §6, §9) |
@@ -110,7 +117,7 @@ No new permanent chrome.
 | 1 | Cargo tech browses the catalog, picks a medical resupply pack | Console shows manifest and cost before confirming |
 | 2 | Order confirmed, cost is well under the approval threshold | Budget deducts immediately; ledger logs the order; crate queues for next departure |
 | 3 | Tech calls the shuttle | Shuttle undocks, autopilots to the trade dock, docks, autopilots back |
-| 4 | Shuttle returns | Crate unloads into cargo bay, manifest readable via examine |
+| 4 | Shuttle returns | Crate unloads into cargo bay with its packing slip taped on; the label reads via examine |
 
 **B — Large order requiring approval:**
 

@@ -13,5 +13,11 @@ namespace SS3D.Systems.Inventory.Items
         [SerializeField] private HoldStyle _style = HoldStyle.Auto;
 
         public HoldStyle Style => _style;
+
+        /// <summary>
+        /// Changes the hold at runtime, on every peer: a sheet of paper takes the Pinch while flat and lets its size
+        /// pick once crumpled or folded. Presentation only; the hand notices the change.
+        /// </summary>
+        public void SetStyle(HoldStyle style) => _style = style;
     }
 }

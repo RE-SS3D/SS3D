@@ -78,11 +78,25 @@ namespace SS3D.Tests.EditMode
         [TestCase("Toolbelt", HoldStyle.Briefcase)]
         [TestCase("LightTube", HoldStyle.ShoulderCarry)]
         [TestCase("LightTubeBroken", HoldStyle.Briefcase)]
+        [TestCase("Paper", HoldStyle.Pinch)]
+        [TestCase("PaperBundle", HoldStyle.Pinch)]
         public void FamiliarItems_GetTheirHold(string prefabName, HoldStyle expected)
         {
             GameObject prefab = ItemPrefabs().FirstOrDefault(p => p.name == prefabName);
             Assert.IsNotNull(prefab, prefabName + " is an item prefab");
             Assert.AreEqual(expected, HoldStyles.Resolve(prefab.GetComponent<Item>()));
+        }
+
+        [Test]
+        public void OnlyThePinch_TurnsItsHoldBone()
+        {
+            foreach (KeyValuePair<HoldStyle, HoldGuide.Pose> entry in Guide())
+            {
+                Assert.AreEqual(entry.Key == HoldStyle.Pinch, entry.Value.TurnsGrip,
+                    entry.Key + (entry.Key == HoldStyle.Pinch ? " turns its hold bone square to the fingertips" : " keeps the socket's turn"));
+            }
+
+            Assert.Greater(Quaternion.Angle(Guide()[HoldStyle.Pinch].GripRotation, Quaternion.identity), 1f, "The Pinch has a turn to take");
         }
 
         [Test]

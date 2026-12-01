@@ -27,6 +27,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         ShoulderCarry = 9,
         /// <summary>Upright in front (mops, brooms, candles). No item uses it yet, and the guide poses only the holding arm.</summary>
         Candle = 10,
+        /// <summary>
+        /// The Soda arm with the thumb and index brought together in a pinch, the hold bone between their tips (X from the
+        /// index tip to the thumb tip), for paper held by its bottom edge. SS3D's own, not from the blend.
+        /// </summary>
+        Pinch = 11,
     }
 
     /// <summary>The hold guide's poses for <see cref="HoldStyle"/>, by name.</summary>
@@ -47,6 +52,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             HoldStyle.HugeUnderarm => "Huge Underarm",
             HoldStyle.ShoulderCarry => "Shoulder Carry",
             HoldStyle.Candle => "Candle",
+            HoldStyle.Pinch => "Pinch",
             _ => null,
         };
 
@@ -55,6 +61,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         {
             HoldStyle.Briefcase, HoldStyle.BriefcaseFrontHeavy, HoldStyle.BriefcaseBackHeavy, HoldStyle.Soda,
             HoldStyle.Platter, HoldStyle.Underarm, HoldStyle.HugeUnderarm, HoldStyle.ShoulderCarry, HoldStyle.Candle,
+            HoldStyle.Pinch,
         };
     }
 }
