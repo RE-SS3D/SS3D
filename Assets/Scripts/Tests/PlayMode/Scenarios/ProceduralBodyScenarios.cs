@@ -33,6 +33,8 @@ namespace SS3D.Tests
             public float RightFoot;
         }
 
+        // Read after `yield return null`, before the Animator runs: the bones still hold the pose the last frame drew.
+        // Batch mode never reaches WaitForEndOfFrame, so a scenario that waits for it hangs there.
         private static Heights Measure(Animator animator)
         {
             float root = animator.transform.position.y;
@@ -69,7 +71,7 @@ namespace SS3D.Tests
             HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
             yield return TurnOff(state);
             yield return Hold(0.5f);
-            yield return new WaitForEndOfFrame();
+            yield return null;
             Heights byAnimator = Measure(animator);
 
             ProceduralGameBody body = null;
@@ -77,7 +79,7 @@ namespace SS3D.Tests
             Assert.IsTrue(animator.enabled, "The Animator keeps evaluating underneath (decision 48)");
             Assert.IsTrue(state.ProceduralBody, "The toggle is on");
             yield return Hold(0.5f);
-            yield return new WaitForEndOfFrame();
+            yield return null;
             Heights byProcedural = Measure(animator);
             Debug.Log($"[ProceduralBodyScenarios] standing, Animator/procedural, m over the root: hips {byAnimator.Hips:F3}/{byProcedural.Hips:F3}, "
                 + $"head {byAnimator.Head:F3}/{byProcedural.Head:F3}, left foot {byAnimator.LeftFoot:F3}/{byProcedural.LeftFoot:F3}, "
@@ -129,7 +131,7 @@ namespace SS3D.Tests
                 while (elapsed < 3.2f)
                 {
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState(elapsed < 1.6f ? Key.W : Key.S));
-                    yield return new WaitForEndOfFrame();
+                    yield return null;
                     elapsed += Time.deltaTime;
                     travelled += Vector3.Distance(Body.transform.position, last);
                     last = Body.transform.position;
@@ -217,7 +219,7 @@ namespace SS3D.Tests
             ProceduralGameBody body = null;
             yield return TurnOn(state, found => body = found);
             yield return Hold(1.3f);
-            yield return new WaitForEndOfFrame();
+            yield return null;
 
             Animator animator = Body.GetComponent<Animator>();
             HumanoidIkController ik = Body.GetComponent<HumanoidIkController>();
@@ -256,7 +258,7 @@ namespace SS3D.Tests
             ProceduralGameBody body = null;
             yield return WaitFor(() => (body = dummy.GetComponent<ProceduralGameBody>()) != null && body.Procedural != null && body.Procedural.CoverWeight >= 0.999f,
                 "the dummy is drawn by the procedural body", 2f);
-            yield return new WaitForEndOfFrame();
+            yield return null;
             Heights heights = Measure(dummy.GetComponent<Animator>());
             Assert.That(Mathf.Min(heights.LeftFoot, heights.RightFoot), Is.LessThan(0.12f), "The dummy stands on the floor");
             yield return Console.Expect("procedural nearest off", "drawn by the Animator");
