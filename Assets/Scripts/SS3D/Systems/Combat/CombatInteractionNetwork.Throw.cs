@@ -137,8 +137,9 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>
-        /// Primary click in throw mode. Returns true when the click was used (thrown, or throw mode
-        /// switched off by an empty hand), so the normal interaction does not run as well.
+        /// Primary click in throw mode. Returns true when the click was used (thrown, or throw mode switched off with
+        /// nothing it can throw: an empty hand, too heavy an item, a two-handed one with the other hand full), so the
+        /// normal interaction does not run as well. A body that only can't act just now keeps the mode.
         /// </summary>
         [Client]
         public bool TryRunThrowPrimary()
@@ -150,7 +151,8 @@ namespace SS3D.Systems.Combat
 
             Hand hand = GetActiveHand();
             Item item = hand != null ? hand.ItemInHand : null;
-            if (item == null)
+            bool canAct = !TryGetComponent(out HumanoidBodyStateMachine body) || body.CanPerformAction();
+            if (item == null || (canAct && !CanThrow(hand, item, out _)))
             {
                 SetThrowMode(false);
                 return true;
@@ -293,8 +295,17 @@ namespace SS3D.Systems.Combat
             }
         }
 
+        /// <summary>
+        /// Readied only for a throw the server would allow: it poses the server's body too, so a client cannot hold a
+        /// wind-up with nothing to throw.
+        /// </summary>
         [ServerRpc]
-        private void CmdSetThrowReady(ThrowReadyState ready) => _syncedThrowReady = ready;
+        private void CmdSetThrowReady(ThrowReadyState ready)
+        {
+            Hand hand = GetActiveHand();
+            bool allowed = ready.Active && hand != null && CanThrow(hand, hand.ItemInHand, out _);
+            _syncedThrowReady = allowed ? ready : default;
+        }
 
         public override void OnOwnershipServer(NetworkConnection prevOwner)
         {

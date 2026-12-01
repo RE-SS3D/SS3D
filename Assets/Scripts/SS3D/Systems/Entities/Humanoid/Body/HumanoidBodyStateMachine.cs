@@ -75,6 +75,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         private ushort _shownIntent = MovementIntentCode.None;
         private float _showIntentAt;
         private ushort _sentOwnerIntent = MovementIntentCode.None;
+        private uint _intentSentTick;
         /// <summary>How far behind the replicated state a peer shows the transform: its interpolation, one tick.</summary>
         private const float InterpolationSeconds = 1f / 30f;
 
@@ -121,7 +122,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             return MovementIntentCode.TryDecode(_shownIntent, out velocity);
         }
 
-        /// <summary>The owner: sends its input to the other peers when it changes (<paramref name="driven"/> false: none).</summary>
+        /// <summary>
+        /// The owner: sends its input to the other peers when it changes (<paramref name="driven"/> false: none). A client
+        /// sends at most once a network tick; a later frame sends what the input says by then.
+        /// </summary>
         public void SubmitMovementIntent(bool driven, Vector3 velocity)
         {
             if (!IsOwner)
@@ -130,12 +134,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
 
             ushort code = driven ? MovementIntentCode.Encode(velocity) : MovementIntentCode.None;
-            if (code == _sentOwnerIntent)
+            if (code == _sentOwnerIntent || (!IsServer && TimeManager.LocalTick == _intentSentTick))
             {
                 return;
             }
 
             _sentOwnerIntent = code;
+            _intentSentTick = TimeManager.LocalTick;
             if (IsServer)
             {
                 _movementIntent = code;
@@ -146,8 +151,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
         }
 
+        /// <summary>No faster than this body runs, whatever the client says: the intent poses the server's body too.</summary>
         [ServerRpc]
-        private void CmdSetMovementIntent(ushort code) => _movementIntent = code;
+        private void CmdSetMovementIntent(ushort code) => _movementIntent =
+            TryGetComponent(out HumanoidLivingController living) ? MovementIntentCode.Limit(code, living.RunSpeed) : code;
 
         private void SyncMovementIntent(ushort previous, ushort next, bool asServer) => _showIntentAt = Time.time + InterpolationSeconds;
 

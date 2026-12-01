@@ -28,6 +28,18 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             return (ushort)((speedSteps << 8) | direction);
         }
 
+        /// <summary><paramref name="code"/> with its speed kept to <paramref name="maxSpeed"/>, m/s: the server's word on a client's.</summary>
+        public static ushort Limit(ushort code, float maxSpeed)
+        {
+            if (code == None)
+            {
+                return None;
+            }
+
+            int speedSteps = Mathf.Min(code >> 8, Mathf.Clamp(Mathf.RoundToInt(maxSpeed / SpeedStep), 0, MaxSpeedSteps));
+            return (ushort)((speedSteps << 8) | (code & 0xFF));
+        }
+
         /// <summary>False for <see cref="None"/>; otherwise the intended planar world velocity, m/s.</summary>
         public static bool TryDecode(ushort code, out Vector3 velocity)
         {
