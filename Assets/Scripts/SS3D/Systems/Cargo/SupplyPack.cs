@@ -40,8 +40,8 @@ namespace SS3D.Systems.Cargo
         private List<ObjectAssetReference> _contents = new();
 
         [SerializeField]
-        [Tooltip("None: no department opens it. Otherwise an ID with this access opens the crate's lock, as well as the orderer's.")]
-        private AccessLevel _lockAccess = AccessLevel.None;
+        [Tooltip("Access bits. 0: no department opens it. Otherwise an ID with this access opens the crate's lock, as well as the orderer's.")]
+        private ulong _lockAccessBits; // a ulong: Unity can't save a ulong-backed enum
 
         [SerializeField]
         [Tooltip("The crate model (tgstation's crate_type). Wooden crates are pried open with a crowbar.")]
@@ -64,13 +64,13 @@ namespace SS3D.Systems.Cargo
 
         public IReadOnlyList<ObjectAssetReference> Contents => _contents;
 
-        public AccessLevel LockAccess => _lockAccess;
+        public AccessLevel LockAccess => (AccessLevel)_lockAccessBits;
 
         public SupplyCrateStyle CrateStyle => _crateStyle;
 
         /// <summary>Ships ID-locked: asked for, locked to a department, or a style whose lid always carries the lock. Never a wooden crate.</summary>
         public bool IsSecure => SupplyCrateStyles.CanBeSecure(_crateStyle)
-            && (_secure || _lockAccess != AccessLevel.None || SupplyCrateStyles.AlwaysSecure(_crateStyle));
+            && (_secure || _lockAccessBits != 0 || SupplyCrateStyles.AlwaysSecure(_crateStyle));
 
         public static SupplyPack Create(string id, string category, string name, int cost,
             IEnumerable<ObjectAssetReference> contents, AccessLevel lockAccess = AccessLevel.None, string description = null,
@@ -84,7 +84,7 @@ namespace SS3D.Systems.Cargo
                 _cost = cost,
                 _description = description,
                 _contents = contents != null ? new List<ObjectAssetReference>(contents) : new List<ObjectAssetReference>(),
-                _lockAccess = lockAccess,
+                _lockAccessBits = (ulong)lockAccess,
                 _crateStyle = crateStyle,
                 _secure = secure,
             };
