@@ -254,12 +254,15 @@ namespace SS3D.Systems.Entities.Humanoid
             _leaving.Add((side, item));
         }
 
-        /// <summary>Into another container (equipped, stored, passed to the other hand) or used up is no toss.</summary>
+        /// <summary>
+        /// Into another container (equipped, stored, passed to the other hand) or used up is no toss. A deleted item leaves
+        /// the hand before it despawns, so this runs in LateUpdate, by when it is despawning or gone.
+        /// </summary>
         private void PlayDepartures()
         {
             foreach ((HandSide side, Item item) in _leaving)
             {
-                bool putAway = Time.time < _storingUntil[(int)side] || item == null || item.LocalHolder != null;
+                bool putAway = Time.time < _storingUntil[(int)side] || item == null || item.IsDeinitializing || item.LocalHolder != null;
                 Play(side, putAway);
             }
 

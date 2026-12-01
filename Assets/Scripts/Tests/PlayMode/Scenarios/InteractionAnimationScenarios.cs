@@ -108,12 +108,15 @@ namespace SS3D.Tests
             }
 
             Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            Animator animator = Body.GetComponent<Animator>();
+            yield return Hold(1f);
+            // What the hand goes back to after letting go: its pose with nothing in it, which differs between the bodies.
+            float empty = HowClosed(animator, hand.Side);
             Item wrench = SubSystems.Get<ItemSubSystem>().SpawnItem(Wrench, Body.transform.position, Quaternion.identity);
             Assert.IsTrue(hand.Container.AddItem(wrench), "The wrench goes in the active hand");
             yield return Hold(0.5f);
             Assert.IsNotNull(Body.GetComponent<HumanoidHandRelease>(), "Every client's body opens its hands as they let go");
 
-            Animator animator = Body.GetComponent<Animator>();
             float held = HowClosed(animator, hand.Side);
             hand.CmdDropHeldItem();
             // A network tick, not the put-down's reach to its contact frame (0.45 s).
@@ -129,9 +132,9 @@ namespace SS3D.Tests
 
             yield return Hold(0.3f);
             float after = HowClosed(animator, hand.Side);
-            Debug.Log($"[InteractionAnimationScenarios] {(procedural ? "procedural" : "Animator")} body: fingers {held:F0}° from the open hand holding, {mostOpen:F0}° at the most open, {after:F0}° after");
+            Debug.Log($"[InteractionAnimationScenarios] {(procedural ? "procedural" : "Animator")} body: fingers {held:F0}° from the open hand holding, {mostOpen:F0}° at the most open, {after:F0}° after, {empty:F0}° empty");
             Assert.Less(mostOpen, held * 0.5f, "The fingers open as the hand lets go");
-            Assert.Greater(after, held * 0.6f, "Then they go back to the animation's pose");
+            Assert.That(after, Is.EqualTo(empty).Within(20f), "Then they go back to the empty hand's pose");
             wrench.Delete();
         }
 
