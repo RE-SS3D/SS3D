@@ -200,8 +200,9 @@ namespace AssetAudit
         /// <summary>
         /// A wall's interaction targets must name the wall (<see cref="IGameObjectProvider"/>). Tools in hand find
         /// what they act on through the target, so a target that doesn't name its object hides the wall from them:
-        /// wall panelling (#1567) put one on every steel wall, and C4 stopped attaching and welders stopped
-        /// taking walls apart until 2026-12.
+        /// wall panelling (#1567) put one on every steel wall, and C4 stopped attaching until 2026-12. Airlocks
+        /// aren't checked: AirLockOpener doesn't name the airlock, and tools find it through PaperMounts instead
+        /// (ExplosivesScenarios.Charge_AttachesToAnAirlock guards that).
         /// </summary>
         [Test]
         public void WallInteractionTargetsNameTheWall()
