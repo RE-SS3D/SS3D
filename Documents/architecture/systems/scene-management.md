@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/SceneManagement/
 > Entry points: SceneSubSystem
 > Status: partial
-> Verified: e2f86cf20 — 2026-11-05
+> Verified: 1e18e5ae4 — 2026-12-01
 
 # Scene management
 

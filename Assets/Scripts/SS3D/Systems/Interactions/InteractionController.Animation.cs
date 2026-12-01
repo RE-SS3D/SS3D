@@ -39,7 +39,7 @@ namespace SS3D.Systems.Interactions
         /// <summary>The clip for <paramref name="interaction"/>, read before it runs (a locker door is as it was).</summary>
         private int ChooseInteractionClip(IInteraction interaction, InteractionEvent interactionEvent, out Vector3 targetPoint)
         {
-            targetPoint = ResolveTargetPoint(interaction, interactionEvent);
+            targetPoint = InteractionFacing.ResolveTargetPoint(interaction, interactionEvent);
             bool closesLocker = interaction is LockerDoorInteraction locker && !locker.OpensDoor;
             string name = interaction.GetGenericName();
             if (name == "Toggle" && interactionEvent.Target is LightSwitchController)
@@ -59,12 +59,7 @@ namespace SS3D.Systems.Interactions
         private bool BeginOwnerInteraction(IInteraction interaction, InteractionEvent interactionEvent)
         {
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
-            if (clip == InteractionAnimation.None && InteractionFacing.ActsOnHeldItem(interactionEvent))
-            {
-                targetPoint = transform.position;
-            }
-
-            return BeginOwnerHandAction(clip, targetPoint);
+            return BeginOwnerHandAction(clip, InteractionFacing.FacingPoint(transform.position, interactionEvent, clip, targetPoint));
         }
 
         /// <summary>Owner: <see cref="BeginOwnerInteraction"/> for a clip chosen by the caller (drop hotkey, inventory drag).</summary>
@@ -285,25 +280,6 @@ namespace SS3D.Systems.Interactions
             {
                 reach.ReachFor(clip, point, GetSelectedHand() is not { Side: HandSide.Left });
             }
-        }
-
-        /// <summary>Where the hand goes: the drop point for a drop, else the target object, else the clicked point.</summary>
-        private static Vector3 ResolveTargetPoint(IInteraction interaction, InteractionEvent interactionEvent)
-        {
-            if (interaction.GetGenericName() != "Drop" && interactionEvent.Target is IGameObjectProvider provider
-                && provider.GameObject != null)
-            {
-                return provider.GameObject.transform.position;
-            }
-
-            if (interactionEvent.HasPoint)
-            {
-                return interactionEvent.Point;
-            }
-
-            return interactionEvent.Source?.GameObject != null
-                ? interactionEvent.Source.GameObject.transform.position
-                : Vector3.zero;
         }
     }
 }

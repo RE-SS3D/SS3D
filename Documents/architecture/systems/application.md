@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Application/, Assets/Scripts/SS3D/Systems/Bootstrap/
 > Entry points: ApplicationInitializerSubSystem, SystemsBootstrap, ApplicationSettings
 > Status: partial
-> Verified: e2f86cf20 — 2026-11-05
+> Verified: 1e18e5ae4 — 2026-12-01
 
 # Application
 

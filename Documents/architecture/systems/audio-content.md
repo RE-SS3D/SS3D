@@ -1,7 +1,7 @@
 > Parent map: [audio.md](audio.md)
 > Code paths: Assets/Content/Data/Databases/Sounds.asset, Assets/Content/Data/ObjectAssetReferences/, `*AudioTrackIds.cs` per domain
 > Status: partial
-> Verified: 77ce6acb3 — 2026-11-13
+> Verified: 1e18e5ae4 — 2026-12-01
 
 # Audio content (clips and track ids)
 
