@@ -238,16 +238,61 @@ def group_slices(group):
     return order
 
 
+def group_titles(group):
+    """The group's shared name and each gate's stage name: "Station round" and ["Basics", "Full shift"]."""
+    names = [g["name"] for g in group]
+    title = names[0].partition(": ")[0]
+    if all(n.startswith(title + ": ") for n in names):
+        return title, [n[len(title) + 2:].capitalize() for n in names]
+    return title, names
+
+
+def slice_label(view):
+    label, sep, rest = view.partition(": ")
+    return (label, rest) if sep and len(label) < 30 else (None, view)
+
+
 def group_table(group):
-    lead = group[0]["name"] + ": "
-    titles = [g["name"][len(lead):].capitalize() if g["name"].startswith(lead) else g["name"] for g in group]
-    head = "| | " + " | ".join(titles) + " |"
-    out = [head, "|---|" + "---|" * len(group)]
+    _, titles = group_titles(group)
+    out = ["| | " + " | ".join(titles) + " |", "|---|" + "---|" * len(group)]
     for sid, first in group_slices(group):
-        view = next(v for s, _, v in first["slices"] if s == sid)
-        label, sep, rest = view.partition(": ")
-        view = f"**{label}**: {rest}" if sep and len(label) < 30 else view
+        label, rest = slice_label(next(v for s, _, v in first["slices"] if s == sid))
+        view = f"**{label}**: {rest}" if label else rest
         out.append(f"| {view} | " + " | ".join(slice_cell(g, sid) for g in group) + " |")
+    return out
+
+
+def group_progress(group):
+    _, titles = group_titles(group)
+    parts = []
+    for g, stage in zip(group, titles):
+        rows = [r for rs in g["rows"].values() for r in rs]
+        done = sum(s == "done" for _, s, _ in rows)
+        parts.append(f"{stage}: {done} of {len(rows)} things done")
+    return " · ".join(parts)
+
+
+ROW_LEGEND = "✅ works · 🟡 partly · ⬜ not yet"
+
+
+def render_group(group):
+    title, titles = group_titles(group)
+    out = ["", f"## {title}", ""]
+    out += [f"- **{stage}:** {g['goal'].rstrip('.')}. [Details](Documents/milestones/{g['file']})"
+            for g, stage in zip(group, titles)]
+    out += ["", f"Each square is one thing that job can do: {ROW_LEGEND}. A single square is a shared piece "
+            "of the round that has no list of its own yet.", ""]
+    out += group_table(group)
+    for sid, first in group_slices(group):
+        if not any(sid in g["rows"] for g in group):
+            continue
+        label, _ = slice_label(next(v for s, _, v in first["slices"] if s == sid))
+        out += ["", f"### {label or first['names'].get(sid, sid)}", "", "| | What you can do | Stage |", "|---|---|---|"]
+        for g, stage in zip(group, titles):
+            out += [f"| {ROW_ICONS[s]} | {text_} | {stage} |" for _, s, text_ in g["rows"].get(sid, [])]
+    finishes = [f"{stage}: {g['finish'][1].rstrip('.')}" for g, stage in zip(group, titles) if g["finish"]]
+    if finishes:
+        out += ["", "**Finish lines.** " + ". ".join(finishes) + "."]
     return out
 
 
@@ -271,14 +316,24 @@ def render_roadmap(gates):
         "| Goal | What you'll be able to do | Progress |",
         "|------|---------------------------|----------|",
     ]
-    for g in gates:
-        out.append(f"| [{g['name']}](#{anchor(g['name'])}) | {g['summary']} | {progress(g)} |")
+    items = catalog_groups(gates) + [g for g in gates if g["enabler"]]
+    for item in items:
+        if isinstance(item, list):
+            title, titles = group_titles(item)
+            summary = "Job by job: " + ", then ".join(s.lower() for s in titles)
+            out.append(f"| [{title}](#{anchor(title)}) | {summary} | {group_progress(item)} |")
+        else:
+            out.append(f"| [{item['name']}](#{anchor(item['name'])}) | {item['summary']} | {progress(item)} |")
     out += [
         "",
         "What already works, system by system, is in the",
         "[coverage table](Documents/architecture/INDEX.md#coverage-table).",
     ]
-    for g in gates:
+    for item in items:
+        if isinstance(item, list):
+            out += render_group(item)
+            continue
+        g = item
         out += [
             "",
             f"## {g['name']}",
@@ -289,14 +344,6 @@ def render_roadmap(gates):
             "|---|---|---|",
         ]
         out += [f"| {ICONS[s]} | {sid} | {view} |" for sid, s, view in g["slices"]]
-        for sid, _, _ in g["slices"]:
-            rows = g["rows"].get(sid)
-            if not rows:
-                continue
-            label = g["names"].get(sid, sid)
-            out += ["", f"<details><summary>{label}: {row_squares(rows)}</summary>", ""]
-            out += [f"- {ROW_ICONS[s]} {text_}" for _, s, text_ in rows]
-            out += ["", "</details>"]
         if g["finish"]:
             sid, view = g["finish"]
             out += ["", f"**Finish line ({sid}):** {view.rstrip('.')}."]
@@ -326,16 +373,10 @@ def render_readme_block(gates):
             out.append(f"| **{item['name']}**: {item['summary']} | {squares(item)} |")
     out += ["", f"Each square is one slice of the goal: {LEGEND}."]
     for group in groups:
-        first = group[0]
-        out += [
-            "",
-            f"**{first['name']}, job by job.** {first['summary']}; then " + ", then ".join(
-                g["summary"][0].lower() + g["summary"][1:] for g in group[1:]) + "."
-            if len(group) > 1 else f"**{first['name']}, job by job.** {first['summary']}.",
-            "",
-        ]
+        title, titles = group_titles(group)
+        out += ["", f"**Next: the {title.lower()}, job by job,** " + ", then ".join(s.lower() for s in titles)
+                + f". Each square is one thing that job can do: {ROW_LEGEND}.", ""]
         out += group_table(group)
-        out += ["", "Here each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not yet."]
     enablers = [g for g in gates if g["enabler"]]
     if enablers:
         out += ["", "**Infrastructure:** " + " · ".join(f"{g['name']} {squares(g)}" for g in enablers)]

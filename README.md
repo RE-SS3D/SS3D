@@ -20,23 +20,21 @@
 
 Each square is one slice of the goal: ✅ done · 🟡 partly there · ⬜ not started · ⛔ blocked.
 
-**Station round, job by job.** Play a short SS13 shift where every job can do its basics; then every job does what an SS13 player expects, not only its basics.
+**Next: the station round, job by job,** basics, then full shift. Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not yet.
 
-| | Station round | Full shift |
+| | Basics | Full shift |
 |---|---|---|
-| **Captain**: guard the disk and call the evacuation shuttle | ✅✅⬜ | ✅✅🟡🟡⬜⬜ |
+| **Captain**: guard the disk and call the evacuation shuttle | ✅✅⬜ | ✅🟡🟡⬜⬜ |
 | **Security Officer**: stun, cuff, search and lead away a suspect | ✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
 | **Station Engineer**: get the power running, lay cable, seal breaches and rebuild | ✅✅✅🟡⬜ | ✅⬜⬜⬜⬜⬜⬜⬜ |
 | **Medical Doctor**: scan, treat and revive the wounded | ✅✅✅✅ | ✅🟡⬜ |
-| **Cargo Technician**: order supplies and deliver the crates | ✅✅✅✅⬜ | ✅⬜⬜⬜ |
+| **Cargo Technician**: order supplies and deliver the crates | ✅✅✅🟡⬜ | ✅⬜⬜⬜ |
 | **Janitor**: mop up the blood a fight leaves behind | 🟡⬜⬜ | ✅🟡🟡⬜⬜⬜⬜⬜⬜⬜ |
-| **Assistant**: join any time and roam maintenance | ✅✅ | ✅✅✅✅🟡⬜ |
+| **Assistant**: join any time and roam maintenance | ✅✅ | ✅✅✅🟡🟡⬜ |
 | **Radio**: your headset decides which department channels you hear, and everyone shares a common channel | 🟡🟡🟡⬜ | 🟡⬜ |
 | **Station map**: a brig and a cargo bay | 🟡⬜ | 🟡⬜ |
 | **Traitor**: hides among the crew, with objectives and an uplink | ⬜ | ⬜ |
 | **Evac**: the shuttle docks, people board, and the round ends when it leaves | ⬜ | — |
-
-Here each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not yet.
 
 **Infrastructure:** Test server ✅✅✅✅✅✅✅🟡 · Map authoring ✅✅✅✅✅✅✅✅✅✅✅🟡🟡🟡
 
