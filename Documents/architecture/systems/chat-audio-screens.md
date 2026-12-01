@@ -97,6 +97,7 @@ HUD feed yet.
 - **`CameraFollow` ignores `enabled = false`:** Coimbra `LateUpdateEvent` needs `isActiveAndEnabled` early-out.
 - **Scroll zooms through UI panels:** zoom is the only action on the scroll wheel and fired under the console's scroll view. `CameraFollow.HandleZoom` returns while `InputInterface.IsPointerOverInterface()` is true (which also covers focused text fields).
 - **Follow the body in LateUpdate:** Coimbra does not order `UpdateEvent` listeners, and `CameraFollow` registers before the player spawns, so in Update it read the previous frame's body position and the owner's body jittered on screen with uneven frame times (noticed while hosting). Keep `CameraFollow` on `LateUpdateEvent`, after all movement.
+- **The follow height is fixed to the deck:** a collision can lift the body's root, and following it bobbed the view. `CameraFollow` takes only the target's floor position (`DeckPosition`, at `StationBounds.DeckHeight`); don't read the target's own height there.
 - Radio/Announcement **head-chip** CSS is draft/preview only; live path is `CommsFeedView`.
 
 - **OOC sender identity:** never trust a client-supplied name. The server resolves the ckey from the connection. Chat labels set `enableRichText = false`.
