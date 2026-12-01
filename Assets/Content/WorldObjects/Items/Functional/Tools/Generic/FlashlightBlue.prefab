@@ -187,12 +187,18 @@ MonoBehaviour:
   _name: Flashlight blue
   _weight: 0.4
   _sizeClass: 1
+  _tooHeavyToLift: 0
   _maxStackSize: 1
+  _initialStackCount: 1
   _stackCount: 1
   _startingTraits: []
   _rigidbody: {fileID: 8306720623195580296}
   AttachmentPoint: {fileID: 2072336978259344535}
   AttachmentPointAlt: {fileID: 2072336978259344535}
+  _restRotation: {x: 0, y: 0, z: 0}
+  _restsUpright: 0
+  _overrideIconRotation: 0
+  _iconRotation: {x: 0, y: 0, z: 0}
   _container: {fileID: 0}
 --- !u!114 &3376887510551786535
 MonoBehaviour:
@@ -444,8 +450,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6988052008706456653}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.126, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: 0.7071068, w: 0.7071068}
+  m_LocalPosition: {x: 0, y: 0.143, z: 0.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

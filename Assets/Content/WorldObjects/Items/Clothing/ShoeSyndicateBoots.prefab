@@ -224,6 +224,7 @@ MonoBehaviour:
   _name: Combat Boots
   _weight: 1.2
   _sizeClass: 2
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -282,6 +283,7 @@ MonoBehaviour:
   _wornMaterials:
   - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
   _occludedBodyRenderers: []
+  _bodyMeshOverrides: []
 --- !u!114 &6346135518713412714
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -331,8 +333,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6774639687541203304}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: -0.7071068}
-  m_LocalPosition: {x: 0, y: 0.1, z: -0.05}
+  m_LocalRotation: {x: -0, y: -0, z: 0.7071068, w: 0.7071068}
+  m_LocalPosition: {x: -1.7763568e-15, y: 0.10306788, z: 0.000000022351742}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

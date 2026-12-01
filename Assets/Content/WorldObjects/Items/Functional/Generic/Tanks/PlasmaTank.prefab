@@ -250,6 +250,7 @@ MonoBehaviour:
   _name: Plasma Tank
   _weight: 5
   _sizeClass: 4
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -381,7 +382,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8648817992091836969}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0.000039166687, y: -0.0007365138, z: -0.74118984, w: -0.6712951}
   m_LocalPosition: {x: 0, y: 0.359, z: 0.034}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0

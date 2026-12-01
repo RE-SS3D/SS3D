@@ -52,6 +52,7 @@ namespace SS3D.Systems.Combat.Editor
             Mesh magazineMesh = ImportedItemPrefab.BakeMesh(model, name + "Magazine",
                 Art + category + name + "MagazineMesh.asset", true, out Vector3 magazineOffset, out Material[] magazineMaterials);
             string path = Weapons + name + ".prefab";
+            bool isNew = DB.LoadAssetAtPath<GameObject>(path) == null;
             ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(Weapons + "M4.prefab", path, name);
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
@@ -63,16 +64,12 @@ namespace SS3D.Systems.Combat.Editor
                     ImportedItemPrefab.PaletteMaterials(magazineMaterials), magazineOffset);
                 Bounds bounds = mesh.bounds;
                 Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
-                grip.localPosition = new Vector3(0f, bounds.min.y + bounds.size.y * 0.25f, bounds.min.z + bounds.size.z * 0.30f);
                 Transform muzzle = ImportedItemPrefab.EnsureChild(root, "Muzzle");
                 // The source barrel points down Blender -Y, which the FBX export turns into +Z.
                 muzzle.localPosition = new Vector3(0f, bounds.max.y - bounds.size.y * 0.2f, bounds.max.z);
                 muzzle.localRotation = Quaternion.identity;
-                // ContainerItemDisplay applies the authored grip directly; match the M4's barrel basis in the hand.
-                GameObject m4 = DB.LoadAssetAtPath<GameObject>(Weapons + "M4.prefab");
-                Transform m4Grip = m4.GetComponent<Item>().AttachmentPoint;
-                Transform m4Muzzle = m4.GetComponent<RangedWeaponItemExtension>().Muzzle;
-                grip.localRotation = m4Grip.localRotation * m4Muzzle.localRotation * Quaternion.Inverse(muzzle.localRotation);
+                RangedPrefabSetup.PlaceGrip(isNew, grip,
+                    new Vector3(0f, bounds.min.y + bounds.size.y * 0.25f, bounds.min.z + bounds.size.z * 0.30f), muzzle);
                 // Lying on its side: the thin X axis ends up vertical. The icon shows the side profile.
                 ImportedItemPrefab.SetItem(root, reference, displayName, weight, grip, new Vector3(0f, 0f, 90f), false, Vector3.zero);
                 SerializedObject extension = new(root.GetComponent<RangedWeaponItemExtension>());

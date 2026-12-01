@@ -60,6 +60,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The point being reached for.</summary>
         public Vector3 Target => _point;
 
+        /// <summary>True when the reach is with the right hand.</summary>
+        public bool ReachesWithRightHand => _rightHand;
+
         private void Awake()
         {
             _animator = GetComponent<Animator>();
