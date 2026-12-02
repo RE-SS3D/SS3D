@@ -74,7 +74,10 @@ Testing/ui/validate.sh --steps compile,interaction-overlay # scaled CPR overlay 
 editor (Window > Multiplayer Play Mode), with this project the only open SS3D editor. The step
 starts from stopped clones and launches Player 2 itself (~30–60 s warm), then runs the scenario in
 Play Mode and parks all players again. The clone's `PlayerState` can read `Launching` long after it
-is up; the driver uses the clone process and its `Editor.log` instead. `/tmp` style details and the
+is up; the driver uses the clone process and its `Editor.log` instead, and keeps a copy of each
+player's log in the run folder (`mppm-<scenario>-<player>-Editor.log`), since the next run overwrites
+the clone's. A scripted player with no saved character wears `AutomationCharacter.Styled` (hair, beard,
+eyebrows), so bodies carry style meshes as real players' do. `/tmp` style details and the
 scene-order pitfall are in
 [networking-session-testing](../../Documents/architecture/systems/networking-session-testing.md#pitfalls).
 
