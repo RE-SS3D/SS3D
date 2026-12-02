@@ -31,7 +31,7 @@ Proposed by the agent; the owner confirms or overrides them in the [open questio
 4. **Split assemblies by edge, not by domain.** The core simulation domains form one dependency cycle. Pulling the outer layers off (automation, Map Editor, console, bug reports, UI views) is cheap and removes ~25k lines from the recompile set. A domain split of the core is out of scope ([TECH_DEBT §1.24](TECH_DEBT.md#124-ss3dsystems-is-one-tangled-assembly)).
 5. **Human.prefab changes go through recipes.** New components added to Human (hand-action scheduler, throw controller) are wired by a tier-B recipe on `HumanPrefabRecipes`, never by hand ([agent-first composition](2026-07_agent-first-composition.md)). A partial file added only to avoid a prefab edit is now a review blocker.
 6. **One PR per item, behaviour-preserving unless the item says otherwise.** Each refactor starts with a characterization test at the cheapest tier that can see the behaviour, per the [testing philosophy](2026-11_testing-philosophy.md) rules 1–4.
-7. **Bump `ProtocolVersion.Current` in any PR that changes an RPC signature or a SyncVar layout.** Bump `PersistenceEnvelope.CurrentSchemaVersion` only if a saved payload changes; none in this plan should ([game versioning](2026-10_game-versioning.md)). No item here ends with `Version-Bump: minor`; this work is not a player-visible feature.
+7. **Add a `Protocol-Bump: yes` trailer in any PR that changes an RPC signature or a SyncVar layout.** Bump `PersistenceEnvelope.CurrentSchemaVersion` only if a saved payload changes; none in this plan should ([game versioning](2026-10_game-versioning.md)). No item here ends with `Version-Bump: minor`; this work is not a player-visible feature.
 8. **Guardrails ratchet.** The Phase 0 checks keep allowlists that may only shrink, the way `AssetAuditUtilities` grandfather lists do. A new violation fails the build. It does not get an allowlist entry (testing rule 7).
 
 Settled with the owner on 2026-11-09:
@@ -88,7 +88,7 @@ Cheap checks that stop the debt regrowing while it is paid down, plus fixes for 
 
 ### Phase 1 — Authority hardening
 
-Public servers are the Playtest 1 enabler, so trust holes are gameplay bugs there, not theory. All items are small. Bump `ProtocolVersion.Current` once for the phase, or once per PR that changes an RPC signature.
+Public servers are the Playtest 1 enabler, so trust holes are gameplay bugs there, not theory. All items are small. One `Protocol-Bump: yes` trailer for the phase, or one per PR that changes an RPC signature.
 
 - **P1.1 — Ranged shot origin from the server.** `CombatInteractionNetwork.CmdSyncMeleeAim` (`:848`) stores a client ray origin that `RangedHitscanResolver` fires and checks line of sight from (`:52`, `:64`).
   - The server takes the origin from the body's `ViewPoint` (combat §3: line of sight from the eye) and only the aim point or direction from the client.
@@ -219,7 +219,7 @@ The biggest correctness win and the riskiest phase: it touches Human's compositi
   - `AttachedContainer` (`:338-432`), `ContainerItemDisplay`, `DisposalSubSystem` and `DisposalOutlet` stop writing parenting or visibility themselves.
   - `Item.LocalHolder` (the henkhooft/SS3D#208 guard) goes away, because out-of-order arrival can't disagree with one replicated value.
   - One `ServerReleaseToWorld(item, position, velocity, reason)` replaces `Hand.PlaceHeldItemOutOfHand`, `HumanInventory.ServerPlaceItemInWorld` and `Hand.Dump`, including TileMap tracking, which `Dump` skips today.
-  - Bump `ProtocolVersion.Current`.
+  - `Protocol-Bump: yes` trailer.
   - Test: EditMode on the applier given out-of-order add/remove sequences (the henkhooft/SS3D#208 cases); `mppm:late-join` (holder state for late joiners).
 - **P4.5 — Components instead of partials.**
   - `ThrowController` out of `CombatInteractionNetwork.Throw.cs` (input, overlay feed, server release through P4.1).
