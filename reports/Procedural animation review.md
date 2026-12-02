@@ -342,7 +342,7 @@ The offline numbers come from `ProceduralLocomotionMetricsTests` on the final co
 | 5 | Feel and aim | Done, needs your eye | Stop settles in 0.31–0.88 s (was up to 1.45). Aim 0.0–0.2° for either hand, floor spots included (fixes the left-hand taser). Yaw slack on the skeleton (F3) was not added: the head lead and pelvis lag cover it. |
 | 6 | Remote intent and server | Done, differently | Observers no longer cross their shins in spins (0% against 14.6%). The "plants within 10 cm" target cannot be met: gait phase is chaotic, so peers never step alike. A shared movement step (A6) and SyncVar packing (A7) were not done. |
 | 7 | Split the classes | Done | The ratchet passes with no new exemption. The animator split posed 9192 recorded frames identically; the viewer's timing check passes before and after its split. |
-| P | Pocket take-out and put-away (your second task) | Done, needs your eye | Scenarios on both bodies at 0.88 and 1.12 height; every spot within 5 cm of the hand (12 cm for the other hand); pictures of each spot checked. Its plan comes with the actions change.. |
+| P | Pocket take-out and put-away (your second task) | Done, needs your eye | Scenarios on both bodies at 0.88 and 1.12 height; every spot within 5 cm of the hand (12 cm for the other hand); pictures of each spot checked. [Plan](../Documents/archive/plans/pocket-reach.plan.md). |
 | 8 | Remove the Animator | **Not done, on purpose** | See below. |
 
 ### Decisions taken for you

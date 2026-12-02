@@ -175,6 +175,11 @@
     padding: 0;
 }
 
+.storage-slot.inventory-slot--pending .inventory-slot__well {
+    opacity: 0.5;
+    border-color: var(--ss3d-text-secondary);
+}
+
 .storage-slot--empty .inventory-slot__well {
     border-color: var(--ss3d-border-subtle);
 }

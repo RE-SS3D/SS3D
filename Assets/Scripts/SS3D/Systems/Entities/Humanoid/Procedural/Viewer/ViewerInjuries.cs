@@ -31,6 +31,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private float _armLeft;
         private float _armRight;
         private float _shock;
+        private int _waveSequence;
 
         public float LegLeft { get => _legLeft; set => _legLeft = Mathf.Clamp01(value); }
         public float LegRight { get => _legRight; set => _legRight = Mathf.Clamp01(value); }
@@ -52,11 +53,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public float InjurySpeedMultiplier => Mathf.Min(LegSpeed(_legLeft), LegSpeed(_legRight))
             * (_shock >= HealthConstants.ShockWarningThreshold ? HealthConstants.ShockStumbleSpeedMultiplier : 1f);
 
+        internal int WaveSequence => _waveSequence;
+
         /// <summary>Every injury and the shock at once, unclamped: a capture borrows them and puts them back.</summary>
         internal (float LegLeft, float LegRight, float ArmLeft, float ArmRight, float Shock) Levels
         {
             get => (_legLeft, _legRight, _armLeft, _armRight, _shock);
             set => (_legLeft, _legRight, _armLeft, _armRight, _shock) = value;
+        }
+
+        /// <summary>The injured wave on both bodies (the game's Emote trigger: it plays only while limping).</summary>
+        public void Wave()
+        {
+            if (Limp == LimpSide.None || _viewer.ActionCapture.IsCapturing || _viewer.InjuryCapture.IsCapturing)
+            {
+                return;
+            }
+
+            _waveSequence++;
+            if (_viewer.Twin.Animator != null && _viewer.Twin.Body.activeSelf)
+            {
+                _viewer.Twin.Animator.ResetTrigger(Animations.Humanoid.Emote);
+                _viewer.Twin.Animator.SetTrigger(Animations.Humanoid.Emote);
+            }
         }
 
         private static float LegSpeed(float damage)
@@ -96,6 +115,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _legLeft = _legRight = _armLeft = _armRight = _shock = 0f;
             }
 
+            GUI.enabled = Limp != LimpSide.None && !_viewer.ActionCapture.IsCapturing && !_viewer.InjuryCapture.IsCapturing;
+            if (GUILayout.Button("Wave"))
+            {
+                Wave();
+            }
+
+            GUI.enabled = true;
             GUILayout.EndHorizontal();
             string limp = _viewer.ProceduralAnimator != null ? $"{_viewer.ProceduralAnimator.Limp:F2}" : "-";
             string overlay = _viewer.ProceduralAnimator != null ? $"{_viewer.ProceduralAnimator.HurtingOverlayWeight:F2}" : "-";

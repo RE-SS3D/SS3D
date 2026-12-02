@@ -8,7 +8,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
     /// What both bodies hold: the item for the stance (and the off hand's), copied into each body's hand, with the gun's
-    /// muzzle and the melee weapon's striking end.
+    /// muzzle and magazine and the melee weapon's striking end.
     /// </summary>
     public sealed class ViewerLoadout
     {
@@ -35,6 +35,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal GameObject TwinWeaponCopy { get; private set; }
         internal Transform ProceduralMuzzle { get; private set; }
         internal Transform TwinMuzzle { get; private set; }
+        internal ViewerHeldMagazine ProceduralMagazine { get; private set; }
+        internal ViewerHeldMagazine TwinMagazine { get; private set; }
 
         /// <summary>The held melee weapon's far end on the procedural body, null for fists or no weapon.</summary>
         public Transform ProceduralStrikePoint { get; private set; }
@@ -84,6 +86,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             TwinWeaponCopy = null;
             ProceduralMuzzle = null;
             TwinMuzzle = null;
+            ProceduralMagazine = default;
+            TwinMagazine = default;
             ProceduralStrikePoint = null;
             TwinStrikePoint = null;
             _viewer.ItemPositioning.Clear();
@@ -125,6 +129,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 {
                     ProceduralMuzzle = muzzle;
                     ProceduralWeaponCopy = copy;
+                    ProceduralMagazine = new ViewerHeldMagazine(prefab, itemRoot);
                 }
             }
 
@@ -138,7 +143,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     _viewer.ItemPositioning.TwinItemRoot = twinItemRoot;
                     TwinWeaponCopy = copy;
                     TwinMuzzle = twinMuzzle;
+                    TwinMagazine = new ViewerHeldMagazine(prefab, twinItemRoot);
                 }
+            }
+        }
+
+        /// <summary>A held weapon copy that leaves the hand (a throw): the body lets go of it, and of its grips.</summary>
+        internal void Release(GameObject copy, bool procedural)
+        {
+            // The held copy is the weapon itself: it leaves the hand and the body's grips on it go.
+            _heldCopies.Remove(copy);
+            if (procedural)
+            {
+                ProceduralMuzzle = null;
+                ProceduralStrikePoint = null;
+                ProceduralWeaponCopy = null;
+                _viewer.ItemPositioning.Clear();
+            }
+            else
+            {
+                TwinStrikePoint = null;
+                TwinWeaponCopy = null;
             }
         }
 

@@ -120,6 +120,7 @@ namespace SS3D.UI.StoragePanel
             foreach (StoragePanelView panel in _openPanels.Values)
             {
                 panel.RefreshStackCounts();
+                panel.RefreshPending(_localInventory != null ? _localInventory.Pending : null);
             }
         }
 
@@ -826,7 +827,7 @@ namespace SS3D.UI.StoragePanel
             }
 
             Hand selectedHand = _localInventory.Hands != null ? _localInventory.Hands.SelectedHand : null;
-            Item held = selectedHand != null ? selectedHand.ItemInHand : null;
+            Item held = _localInventory.HeldAfterPending(selectedHand);
             if (ItemStorage.TryFindStoreTarget(_localInventory, held, slot.BoundItem, out AttachedContainer storage, out Vector2Int position))
             {
                 _localInventory.ClientTransferItem(held, position, storage);

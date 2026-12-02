@@ -36,10 +36,18 @@ namespace EditorTests
         }
 
         [Test]
-        public void HumanActions_HoldTheHurtingOverlay()
+        public void HumanActions_HoldTheInjuredWave_AndTheHurtingOverlay()
         {
             HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionsPath);
             Assert.IsNotNull(library);
+
+            Assert.IsTrue(library.TryGet(LimpModel.WaveActionName, out HumanoidAction wave),
+                "No injured wave captured (viewer: Capture the Injured stance, wave and hurting overlay from the twin).");
+            Assert.AreEqual(ActionBodyPart.WholeBody, wave.Part);
+            // The controller's wave: in over 0.05 s, out from 85% over 0.1 s.
+            Assert.That(wave.BlendInSeconds, Is.EqualTo(0.05f).Within(1e-4f));
+            Assert.That(wave.BlendOutStart, Is.EqualTo(0.85f * wave.Length).Within(1e-3f));
+            Assert.That(wave.BlendOutSeconds, Is.EqualTo(0.1f).Within(1e-4f));
 
             Assert.IsTrue(library.TryGet(HurtingOverlay.ActionName, out HumanoidAction overlay), "No hurting overlay captured.");
             Assert.AreEqual(ActionBodyPart.Loop, overlay.Part);
