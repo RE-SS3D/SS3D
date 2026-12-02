@@ -37,7 +37,7 @@ todos:
     status: done
   - id: docs-sync
     content: "[blind] update-system-docs: health, health-anatomy-map, stamina, combat, ingame-console maps; plan status in architecture INDEX"
-    status: pending
+    status: done
   - id: rig-prefabs
     content: "[rig] Re-run MeleePrefabSetup and RangedPrefabSetup so prefabs serialize BruteType; asset audit green"
     status: done

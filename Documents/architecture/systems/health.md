@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Health/
 > Entry points: HumanHealthController, HealthSimulation, OrganSimulation, ShockSimulation
 > Status: partial
-> Verified: 77ce6acb3 — 2026-11-13
+> Verified: d870bf98c — 2026-12-02
 
 # Health
 
@@ -12,6 +12,8 @@ Greenfield rewrite per [health_implementation_plan.md](../../plans/health_implem
 Local-owner [screen-effects](screen-effects.md) are driven from `HealthSnapshot` via `HealthScreenEffectMapper` (dying/critical, blood-loss tunnel vision, oxy debt, concussion, unconscious) plus hit flash on `ApplyDamage`, and turf temp/fire via `AtmosScreenEffectMapper` from `HealthSnapshot.Environment`. Main HUD alert icons merge `HealthAlertStackMapper` + `AtmosAlertStackMapper` (Hot/Cold/pressure/Fire + LowOxygen from debt or turf). Personal [audio](audio.md): heartbeat + labored breathing (`HealthPersonalAudioMapper`, max-merged with stamina); alert ding; positional flesh/blood/gasp/scream on damage and critical/vacuum edges. Server `TickHealthFromEnvironment` samples the occupant tile each 1 Hz tick: O₂ partial-pressure breathability, O₂→CO₂ breath exchange, plasma toxin intake, hot/cold/fire burn on **all zones**, and low/high/vacuum pressure → **lung** barotrauma (not chest burn). `atmosdamage off` / Health Debug checkbox skips turf coupling (`HealthEnvironmentSettings.AtmosphericDamageDisabled`). Examine Tier 0/1 health lines shipped via `CharacterExamineHealthBuilder` (see [examine](examine.md)); vitals cluster UITK remains Phase 6 remainder. The handheld health scanner reads exact per-zone, organ and pool values for another character through a machine-interface panel ([machine-interface](machine-interface.md), `HealthScannerInterfaceController`); blood-sample mode and disease lines wait for virology.
 
 **Shock and Downed ([shock-and-downed plan](../../plans/shock-and-downed.plan.md)):** each hit adds incoming pain (zone- and type-weighted, a share of armor-absorbed damage, plus a spike per wound tier crossed); the 1 Hz tick turns it into `Shock` over 3 ticks, then drains it towards a floor from open wounds and lost blood. Shock ≥ 60 (or no usable leg) → `HealthState.Downed`, standing again below 40; ≥ 100 → Critical with `HealthCriticalFlags.HighShock`. Downed maps to `BodyPresentationState.Downed`: on the floor under the animator (not a ragdoll), crawling at a quarter speed, hands kept, two-handed guns refused (`DownedFireRules`). `HelpUpInteraction` (on `HandCprExtension`) stands a Downed body early and leaves it unsteady. Shock lowers the stamina cap, drives the Shock alert, the Shock/ShockBuildUp screen effects, a hearing muffle, the onlooker stumble and the examine lines. Hit reactions (`HitReaction`) read damage before armor: flinch on every hit, stagger and `ServerDamaged` only from 30, sprint trip on a wounded leg.
+
+**GitBook parity ([plan](../../plans/health-gitbook-parity.plan.md)):** brute hits carry a `BruteType` (Blunt, Slash, Piercing). Zones store `SlashShare` / `BluntShare`, and their derived `BleedBias` scales bleeding (slash ×1.5, blunt ×0.5). Blunt counts ×1.15 toward limb severity, and only slash severs. Blood capacity is derived from the severed zones (`HealthSimulation.BloodCapacity`: arm 5 %, leg 16 %), so an amputee drains and fills faster. Below 0.6 blood the body can't sprint and is capped at ×0.85 speed, with "faint and cold" (self) and "looks pale" (onlookers). A brute hit that takes an arm into Severe drops that hand's item unless the body is Downed (`HealthSimulation.ArmDropMask`). Lungs: see the Pitfalls below.
 
 **Stamina Phase 7a core shipped:** see [stamina](stamina.md) — push-past-empty calls `ApplyOxyDebt`; obsolete `StaminaBar` purged from PlayerCanvas. Melee swings and ranged fire drain stamina ([combat](combat.md)); block drain is deferred.
 
@@ -35,7 +37,8 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - `Assets/Scripts/SS3D/Systems/Health/HumanAnatomyController.cs` — limb severance visuals, world drops, head mind-swap (Phase 5b)
 - `Assets/Scripts/SS3D/Systems/Health/HealthSimulation.cs` — pool math, severity/bleeding, critical/death evaluation
 - `Assets/Scripts/SS3D/Systems/Health/ShockSimulation.cs` — pure shock math (`ShockState`: shock, incoming pain, build rate); `HitPain`, `Tick`, `Floor`, Downed hysteresis, help-up rule, feel/stumble intensities, stamina cap. Tuning constants in `HealthConstants` under "Shock" and "Downed"
-- `Assets/Scripts/SS3D/Systems/Health/HealthBodyPresentation.cs` — server: snapshot → `Ragdoll` presentation (Collapsed / Downed / Locomotion, waits out timed knockdowns) and dropping held items when arms stop working
+- `Assets/Scripts/SS3D/Systems/Health/HealthBodyPresentation.cs` — server: snapshot → `Ragdoll` presentation (Collapsed / Downed / Locomotion, waits out timed knockdowns) and dropping held items when arms stop working or an arm is hit into Severe
+- `Assets/Scripts/SS3D/Systems/Health/BruteType.cs` / `HitSide.cs` — brute subtype and victim-side tags on `MeleeDamagePacket`
 - `Assets/Scripts/SS3D/Systems/Health/HealthVocalAudio.cs` — positional flesh hits, pain scream, gasp/choke edges, Downed groans and Critical gasps
 - `Assets/Scripts/SS3D/Systems/Health/HitReaction.cs` — flinch strength, stagger line, view kick, sprint trip (combat.md §5)
 - `Assets/Scripts/SS3D/Systems/Health/Interactions/HelpUpInteraction.cs` — Help up a Downed body (offered by `HandCprExtension`)
@@ -69,7 +72,7 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 
 - `IHealthEffectModifier` — virology/chemistry/stamina deltas (Phase 7+)
 - `ApplyDamage(BodyZone, MeleeDamagePacket)` — melee combat input (`MeleeDamagePacket` lives in Health)
-- `ApplyDamage(BodyZone, brute, burn)` — direct damage (console `hurt`, future sources)
+- `ApplyDamage(BodyZone, brute, burn, side, bruteType)` — direct damage (console `hurt`, blast, napalm). It defaults to `HitSide.Center` and `BruteType.Blunt`; pass the real subtype or bleeding and severing are wrong
 - `ApplyTreatment(...)` — zone treatments including splint flag (Phase 5)
 - `ApplyBloodTransfusion` / `ApplyOxyRelief` / `ApplyAntitoxin` / `ApplyCpr` — systemic field treatments (Phase 5)
 - `ZoneTargetResolver.TryResolveCombatZone` — zone raycast + groin banding for Harm hits (`ZoneTargetCollider` is the contract; bones may be on Characters)
@@ -110,6 +113,10 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - **LowOxygen flicker in station air:** turf hypoxia uses O₂ **partial pressure** (mole% × kPa), not raw mole fraction or `OxyDebt > 0`. Comfortable ≥18 kPa PO₂ (station ~20); alert soft-start for systemic debt is `LowOxygenAlertSoftStart`.
 - **Lung damage only ever adds oxy debt:** `HealthSimulation.OxyDelta` keeps the healthy-lung, full-air delta and adds `2·Base·(1 − air × lungs)` on top, capped at `+Base`. Before slice 4a, lung intake was *added* to the delta, so a hurt lung or thin air sped recovery up. One lung, or 12 kPa O₂, holds a resting body level. Lungs here are the **stored** average (`HealthSnapshot.LungFunction01`), not blood-perfused function.
 - **Hit side is the victim's side:** `ZoneTargetResolver.LateralSide` measures along the body root's `right` (Human.prefab faces +Z; left arm at −x) from the chest collider centre, ±0.05 m dead band. Chest/groin hits put 1.5× lung damage on that side and 0.5× on the other. Sources with no impact point (blast, `hurt`, environment, napalm) pass `HitSide.Center`.
+- **A missing `BruteType` field reads the component's initializer:** prefabs saved before slice 2 have no `BruteType`, so Unity fills it from the field initializer. Only KitchenKnife and Hatchet needed it serialized (otherwise they stopped severing). `WeaponBruteTypeAuditTests` catches a wrong prefab. Don't re-run the full Melee/RangedPrefabSetup recipes for a field change: they rebuild hand-posed colliders and attach points and break the hand prefabs' references ([combat](combat.md)).
+- **Bleeding is re-derived in one place:** call `HealthSimulation.RefreshBleeding` after changing a zone's brute or burn. It applies `BleedBias` only when brute decides the tier. Re-deriving from `BleedingRateForSeverity` directly drops the subtype.
+- **Blood capacity is derived, not stored:** `BloodCapacity` comes from the severed zones, so nothing has to update a field on sever, and a zero-initialised `SystemicPools` can't divide by zero. Severing leaves the blood ratio unchanged; bleed drain and transfusion are fixed amounts ÷ capacity.
+- **The arm drop reads Downed from the new snapshot:** `PublishSnapshot` takes the hit and checks `IsDowned` after building, so a hit that downs the body keeps its item (health.md §4). A burn-led crossing into Severe never drops.
 - **Pressure ≠ burn:** low/high/vacuum pressure damages **lungs** (`PressureLungDamage` → `OrganSimulation.ApplyLungDamage`). Hot/cold/fire burn **all zones** at per-zone rates. Do not dump pressure into chest burn or cascade ambient dermal burn into organ damage.
 - **`AudioType` ambiguous in Health:** `HumanHealthController` imports `UnityEngine` and `SS3D.Systems.Audio` — use `using AudioType = SS3D.Systems.Audio.AudioType;` (same as `InteractionController`) before `PlayAudioSource`.
 - **Melee self-hit / missed limbs:** connect and reticle must pass `excludeHealth` (attacker) into `TryResolveHoverZone`; include detachable `AnatomyNode` mesh colliders and check reach with `IsMeleeZoneReachInRange` (closest point), not the ray impact alone — see [combat](combat.md).
@@ -119,7 +126,7 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - `Testing/ui/validate.sh --steps compile,editmode`: the health simulation, treatment and environment exposure EditMode tests. `ShockSimulationTests` pins the M4 outcomes (center mass Downed at 6–9 hits, Critical at 10–14; arms not Downed before 12; hardsuit ≥ 1.5× the hits) through the same zone/armor/shock steps the controller runs.
 - `Testing/ui/validate.sh --steps compile,scenarios:Medical` (`MedicalScenarios`): bandaging a bleeding wound on yourself.
 - `Testing/ui/validate.sh --steps compile,scenarios:Combat` (`ShockScenarios`): an M4 burst downs a dummy, bandages stand it up, a second burst makes it Critical; Help up; a hardsuit takes more rounds. `scenarios:NukeOps` checks a Downed or Critical operative keeps the round going. `mppm:downed`: the remote owner sees its own body Downed and stands again after a heal.
-- EditMode: `LungTests` (oxy formula A × L table, one-lung compensation, lateral lung damage), `ShockSimulationTests` (M4 targets), `DownedBodyTests`, `ShockFeedbackTests`, `HitReactionTests`.
+- EditMode: `LungTests` (oxy formula A × L table, one-lung compensation, lateral lung damage), `DamageSubtypeTests`, `WeaponBruteTypeAuditTests` (prefab subtypes), `BloodCapacityTests`, `BloodBandTests`, `ArmDropTests`, `ShockSimulationTests` (M4 targets), `DownedBodyTests`, `ShockFeedbackTests`, `HitReactionTests`.
 - `Testing/ui/validate.sh --steps compile,scenarios:Environment` (`EnvironmentScenarios`): plasma in the room drives a body critical through the real atmos → health tick (~17 s: toxin intake is capped at 0.08/tick against 0.03/tick liver clearance, so more gas doesn't speed it up).
 
 ## Depends on / Used by
@@ -133,7 +140,7 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: health (decapitation, kidneys)
 - Design (read-only): [Documents/design/health.md](../../design/health.md), [main-hud.md](../../design/main-hud.md) §9, [stamina.md](../../design/stamina.md), [armor.md](../../design/armor.md)
 - Anatomy map: [health-anatomy-map.md](health-anatomy-map.md)
-- Plan: [health_implementation_plan.md](../../plans/health_implementation_plan.md)
+- Plan: [health_implementation_plan.md](../../plans/health_implementation_plan.md); [health-gitbook-parity.plan.md](../../plans/health-gitbook-parity.plan.md) (subtypes, blood bands, arm drop, lungs, posture)
 - Stamina map: [stamina](stamina.md)
 - [2026-07_body-presentation-authority](../../archive/architecture/2026-07_body-presentation-authority.md) — **shipped** single authority for collapse/death presentation
 - [2026-07_health-env-feel](../../archive/architecture/2026-07_health-env-feel.md) — **shipped** turf exposure + feel polish (M7/M8 exposure)
