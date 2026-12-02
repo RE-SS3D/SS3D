@@ -1,6 +1,7 @@
 using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Inventory.Containers;
 
 namespace SS3D.Systems.Entities.Humanoid
 {
@@ -13,9 +14,10 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <list type="bullet">
     /// <item><description>A one-shot with its hit direction (<see cref="HumanoidBodyStateMachine.ApplyOneShot"/>, S2a).</description></item>
     /// <item><description>The presentation with its knockdown push (<see cref="Ragdoll.ApplyPresentationEvent"/>, S2b).</description></item>
+    /// <item><description>A drag's start, with the dragger and its hand, and its end (<see cref="BodyDraggable.ApplyDragEvent"/>, S2b).</description></item>
     /// </list>
-    /// A late joiner gets none of the past events, only the current presentation with its spawn, so it doesn't replay the
-    /// last one-shot when it arrives.
+    /// A late joiner gets none of the past events, only the current presentation and drag with its spawn, so it doesn't
+    /// replay the last one-shot when it arrives.
     /// </summary>
     public sealed partial class BodyTimeline
     {
@@ -23,11 +25,16 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             OneShot,
             Presentation,
+            Drag,
         }
+
+        /// <summary>A drag event's code for no dragger: the drag ended.</summary>
+        private const uint NoDragger = uint.MaxValue;
 
         private readonly BodyEventQueue<(EventKind Kind, uint Code, byte Detail)> _events = new();
         private readonly ServerTickStream _serverTick = new();
         private HumanoidBodyStateMachine _body;
+        private BodyDraggable _draggable;
 
         /// <summary>Server: the one-shot <paramref name="trigger"/> (a <see cref="TriggerCode"/>) happens now, from <paramref name="hitDirection"/>.</summary>
         [Server]
@@ -40,6 +47,14 @@ namespace SS3D.Systems.Entities.Humanoid
         [Server]
         public void ServerPresentation(BodyPresentationState presentation, byte push) =>
             ServerEvent(EventKind.Presentation, (uint)presentation, push, applyHere: false);
+
+        /// <summary>
+        /// Server: <paramref name="dragger"/> starts dragging the body with <paramref name="hand"/>, or with null, the drag ends.
+        /// Applied here too.
+        /// </summary>
+        [Server]
+        public void ServerDrag(NetworkObject dragger, HandSide hand) =>
+            ServerEvent(EventKind.Drag, dragger != null ? (uint)dragger.ObjectId : NoDragger, (byte)hand);
 
         private void ServerEvent(EventKind kind, uint code, byte detail, bool applyHere = true)
         {
@@ -62,6 +77,11 @@ namespace SS3D.Systems.Entities.Humanoid
             if (_ragdoll.Presentation != BodyPresentationState.Locomotion)
             {
                 TargetPresentation(connection, _ragdoll.Presentation, _ragdoll.KnockdownPushCode);
+            }
+
+            if (_draggable != null && _draggable.Dragged)
+            {
+                TargetDrag(connection, (uint)_draggable.DraggerObject.ObjectId, (byte)_draggable.DraggerHand);
             }
         }
 
@@ -93,6 +113,15 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
+        [TargetRpc]
+        private void TargetDrag(NetworkConnection connection, uint dragger, byte hand)
+        {
+            if (Cache())
+            {
+                ApplyEvent(EventKind.Drag, dragger, hand, snap: true);
+            }
+        }
+
         private void ApplyEvent(EventKind kind, uint code, byte detail, bool snap)
         {
             switch (kind)
@@ -103,15 +132,52 @@ namespace SS3D.Systems.Entities.Humanoid
                 case EventKind.Presentation:
                     _ragdoll.ApplyPresentationEvent((BodyPresentationState)code, detail, snap);
                     break;
+                case EventKind.Drag:
+                    _draggable?.ApplyDragEvent(Dragger(code), (HandSide)detail);
+                    break;
             }
         }
 
+        /// <summary>The dragger a drag event names, as this peer has it spawned; null for none, or one it doesn't see.</summary>
+        private NetworkObject Dragger(uint code)
+        {
+            if (code == NoDragger)
+            {
+                return null;
+            }
+
+            int id = (int)code;
+            if (IsServer)
+            {
+                return NetworkManager.ServerManager.Objects.Spawned.TryGetValue(id, out NetworkObject onServer) ? onServer : null;
+            }
+
+            return NetworkManager.ClientManager.Objects.Spawned.TryGetValue(id, out NetworkObject spawned) ? spawned : null;
+        }
+
+        /// <summary>
+        /// While a ragdoll's pose keeps arriving, it leads the clock: the server tick heard is held to its newest snapshot,
+        /// so an owner's frame hitch makes the fall late on every watcher, not jerky. A pose this many ticks older than the
+        /// server tick has gone quiet (a body at rest sends one a second), and the server tick leads again (ticks).
+        /// </summary>
+        private const uint PoseQuietTicks = 10;
+
         /// <summary>
         /// A pure client: the server tick heard last keeps the clock running whatever the body's own streams hold, so an event
-        /// comes due even while a ragdoll at rest sends one pose a second. A collapse starts at its presentation event's tick
-        /// and its pose follows from there, so the pose doesn't need the clock to restart for it.
+        /// comes due even while a ragdoll at rest sends one pose a second (<see cref="PoseQuietTicks"/>).
         /// </summary>
-        private void EventsBeforeClock() => _serverTick.Hear(IsServer ? 0u : TimeManager.LastPacketTick);
+        private void EventsBeforeClock()
+        {
+            if (IsServer)
+            {
+                _serverTick.Hear(0);
+                return;
+            }
+
+            uint heard = TimeManager.LastPacketTick;
+            bool poseFlowing = _poseBuffer.Count > 0 && _poseBuffer.NewestTick + PoseQuietTicks > heard;
+            _serverTick.Hear(poseFlowing ? System.Math.Min(heard, _poseBuffer.NewestTick) : heard);
+        }
 
         /// <summary>Everyone but the server and the owner: applies each event the render tick has reached.</summary>
         private void EventsUpdate()

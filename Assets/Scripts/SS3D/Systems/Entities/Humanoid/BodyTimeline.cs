@@ -54,6 +54,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _ragdoll = GetComponent<Ragdoll>();
             _body = GetComponent<HumanoidBodyStateMachine>();
+            _draggable = GetComponent<BodyDraggable>();
             if (_ragdoll == null || _body == null || !CachePose())
             {
                 _ragdoll = null;
