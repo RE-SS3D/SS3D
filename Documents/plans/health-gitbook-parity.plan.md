@@ -73,7 +73,7 @@ isProject: false
 
 ## Owner questions
 
-None of these blocks the build. The build follows each recommendation, and the listed todos are where an override lands.
+**Answered by the owner on 2026-12-02: all five recommendations accepted.** Questions 1–4 adopt the additions as described; question 5 keeps the link from MVP2 S3, subject to the open milestones PR, which may move it. The text below is kept as the record. The proposed design rules stay plan assumptions until the owner promotes them into the design docs.
 
 1. **Adopt deterministic blood bands and capacity loss on sever?** Below 0.8: tunnel vision (existing) and "you feel light-headed". Below 0.6: "faint and cold", a ×0.85 speed cap, no sprint, and onlookers see "looks pale". Losing an arm costs 5 % of blood capacity, a leg 16 %. An amputee then bleeds to Critical faster (severed leg about 25 s instead of 30 s), and a transfusion fills them further. *Recommend: yes.* Todos: `blood-capacity`, `blood-bands`.
 2. **Adopt brute subtypes as a refinement of "brute or burn" (combat.md §2)?** Blunt, slash or piercing is a tag on a brute hit; each zone keeps one Brute number. Slash bleeds ×1.5, blunt ×0.5, piercing ×1.0. Blunt breaks limbs about 15 % sooner. Only slash severs. Armor, shock and treatment are unchanged. *Recommend: yes.* Todos: `subtype-data`, `subtype-sim`.
@@ -131,7 +131,7 @@ Each rule stays a plan assumption until the owner promotes it.
 | 29 | Lateral lung damage via HitSide on the packet; blast, hurt, environment, napalm send Center | taste | ZoneTargetResolver.TryResolveHoverZone; CombatInteractionNetwork |
 | 30 | Posture: Downed 1.75 > still 1.25 > moving 1.0; knockdown excluded; Seated cut until U23 | SS3D / taste | combat.md §5; expected-content U22, U23 |
 | 31 | Stillness from server-observed displacement, never client velocity | code-led | HumanoidBodyStateMachine (client-fed velocity SyncVar) |
-| 32 | Owner questions 1–5 above | taste | — |
+| 32 | Owner questions 1–5: recommendations accepted | owner | Owner, 2026-12-02 |
 
 ## Phases
 
