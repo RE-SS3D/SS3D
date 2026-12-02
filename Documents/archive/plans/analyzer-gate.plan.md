@@ -142,7 +142,7 @@ Shipped 2026-12-02 on `feature/analyzer-gate`. The live contract is the [analyze
 - **`CustomRuleSetInitializer`** was `RuleSetManager`'s template, not a leftover; it moved to `Assets/Scripts/EditorTools/RuleSetTemplates/`.
 - **CI determinism:** `IncludeSourceRevisionInInformationalVersion` is off; the SDK otherwise stamps the commit into the DLL.
 - **G3** lists `HumanoidBodyStateMachine` at 901 lines (one attribute over the 900 cap).
-- Validation done: 31 analyzer tests; a planted violation of each rule failed the Unity compile with `SS3D000N`, file and line; `compile,editmode` green, including G1 (which confirms the weaver keeps `[AuthorityCheck]`) and the ratchet. Not run: `mppm:late-join` for the `SS3D.UI.MachineInterface` asmdef reference.
+- Validation done: 31 analyzer tests; a planted violation of each rule failed the Unity compile with `SS3D000N`, file and line; `compile,editmode` green, including G1 (which confirms the weaver keeps `[AuthorityCheck]`) and the ratchet. `mppm:late-join` passed (the `SS3D.UI.MachineInterface` asmdef gained a reference).
 
 ## Owner questions
 
