@@ -70,7 +70,7 @@ Run the **`update-system-docs`** skill (`.cursor/skills/update-system-docs/SKILL
 - Architecture effort doc status, if applicable, and archiving of the effort or plan once it ships (harvest its live items first; see [Documents/SKILL.md](Documents/SKILL.md) Archive)
 - Milestone slice status and hub current focus under `Documents/milestones/`, if the work advanced a playable gate
 
-**Versioning** — when a change breaks old saves or old clients, bump `PersistenceEnvelope.CurrentSchemaVersion` or `ProtocolVersion.Current`; when a commit completes a player-visible feature end to end, end its message with a `Version-Bump: minor` trailer. MAJOR is a team decision. Rules: [2026-10_game-versioning](Documents/architecture/2026-10_game-versioning.md).
+**Versioning** — when a change breaks old saves or old clients, bump `PersistenceEnvelope.CurrentSchemaVersion` for saves, and end a commit message with a `Protocol-Bump: yes` trailer for clients (never edit the protocol number); when a commit completes a player-visible feature end to end, end its message with a `Version-Bump: minor` trailer. MAJOR is a team decision. Rules: [2026-10_game-versioning](Documents/architecture/2026-10_game-versioning.md).
 
 **Testing** — run targeted checks, not the full suite: `Testing/ui/validate.sh --steps compile,editmode` plus the focused steps for the systems you touched. Add `visual` (and read its screenshots) only for visual changes. Never run `--nightly` or `--weekly` unless the owner asks; they take ~25 min and run on the self-hosted runner anyway. Which tier a test belongs in, and what expensive tests must justify: [2026-11_testing-philosophy.md](Documents/architecture/2026-11_testing-philosophy.md). Runbook: [Testing/ui/README.md](Testing/ui/README.md).
 

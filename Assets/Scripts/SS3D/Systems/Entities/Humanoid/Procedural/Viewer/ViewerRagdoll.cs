@@ -32,7 +32,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>The ragdoll needs the twin: only its ragdoll is simulated (decision 38).</summary>
         private bool CanRagdoll => _viewer.Twin.Body != null && _viewer.ShowTwin && _viewer.TwinRagdoll.HasParts
-            && !_viewer.InjuryCapture.IsCapturing && !_viewer.DownedCapture.IsCapturing;
+            && !_viewer.ActionCapture.IsCapturing && !_viewer.InjuryCapture.IsCapturing && !_viewer.DownedCapture.IsCapturing;
 
         /// <summary>A timed combat knockdown (the taser's), as <c>ServerKnockdownAtLeast</c>: the longer of the time left and this one.</summary>
         public void KnockDown()

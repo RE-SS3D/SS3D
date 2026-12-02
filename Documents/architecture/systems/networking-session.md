@@ -18,7 +18,7 @@ FishNet session management — host/join, network type and port settings. Distin
 - `Assets/Scripts/SS3D/Networking/ServerConnectionView.cs` — Intro connection progress/fail UI; Retry calls `StartNetworkSession` again. Launches without args use the [main menu](ui-shell-main-menu.md) instead, which owns its failures (`ClientConnectionRecovery.FailureUiOwnedElsewhere`) and arms Empty before joining (`ArmEmptyOfflineScene`)
 - `Assets/Scripts/SS3D/Networking/Status/` + `Systems/Rounds/ServerStatusPublisher.cs` — pre-join status query answered on the game port through the `SS3D patch` in Tugboat's `ServerSocket.UnconnectedRequestHandler` (LiteNetLib unconnected messages, answered on the receive thread via the patched `UnsyncedUnconnectedEvent`, and rate-limited per address and globally by `UnconnectedRequestLimiter`; re-apply on FishNet upgrades)
 - `Assets/Scripts/SS3D/Networking/ConnectionNotices.cs` — `DisconnectCode`, the one server-side `Disconnect(conn, code, text)` with reason, the client's last reason, and `LoginAccepted`, the signal that a join really worked
-- `Assets/Scripts/SS3D/Networking/ProtocolVersionAuthenticator.cs` + `ProtocolVersion.cs` — FishNet authenticator (installed at runtime in `StartNetworkSession`, no scene wiring); rejects clients whose `ProtocolVersion.Current` differs; `ConnectionNotices` feeds the fail UIs. When to bump: [2026-10_game-versioning](../2026-10_game-versioning.md)
+- `Assets/Scripts/SS3D/Networking/ProtocolVersionAuthenticator.cs` + `ProtocolVersion.cs` — FishNet authenticator (installed at runtime in `StartNetworkSession`, no scene wiring); rejects clients whose `ProtocolVersion.Current` differs (`Base` + the `Protocol-Bump` trailers since `Anchor`, counted into `BuildInfo.json` by `BuildInfoGenerator`); `ConnectionNotices` feeds the fail UIs. When to bump: [2026-10_game-versioning](../2026-10_game-versioning.md)
 - `Assets/Scripts/SS3D/Systems/Bootstrap/SystemsBootstrap.cs` — DDOL process-wide (incl. NetworkSession via type name)
 - `Assets/Scripts/SS3D/Systems/Testing/AutomationSubSystem.cs` — harness script runner (bootstrapped via SystemsBootstrap); Empty offline redirect never restores Boot
 - `Assets/Scripts/SS3D/Editor/Bootstrap/SessionWorldLifecycleEditorMenus.cs` — **SS3D → Bootstrap → Rebuild NetworkSystemsHub Prefab** (tier A); Phase 3h strip helpers remain as `-executeMethod` statics only
@@ -31,7 +31,7 @@ FishNet session management — host/join, network type and port settings. Distin
 ## Extension points
 
 - Boot.unity's `ServerManager._startOnHeadless` must stay `0`.
-- Breaking wire change (NetworkBehaviour/SyncVar/RPC/broadcast shape, FishNet upgrade): bump `ProtocolVersion.Current`. Pre-auth broadcasts must register with `requireAuthentication: false`.
+- Breaking wire change (NetworkBehaviour/SyncVar/RPC/broadcast shape, FishNet upgrade): end a commit message with a `Protocol-Bump: yes` trailer. Never edit the number: two PRs that each bumped it by hand conflicted. Pre-auth broadcasts must register with `requireAuthentication: false`.
 - Changes to vendored FishNet (`Assets/FishNet/`) carry an `// SS3D patch:` comment saying why. Before upgrading FishNet, `git grep -n "SS3D patch" -- Assets/FishNet` lists every change to carry over.
 - Boot.unity `DefaultScene._offlineScene` stays Boot for cold start; CCR arms Empty after first Online.
 - Prefer `SessionState` / `ClientConnectionRecovery.Instance` over inferring session status from subsystem presence.

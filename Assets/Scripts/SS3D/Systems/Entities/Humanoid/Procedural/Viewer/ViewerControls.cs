@@ -47,7 +47,42 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             if (keyboard.vKey.wasPressedThisFrame)
             {
-                _viewer.AimMode = (ViewerAimMode)(((int)_viewer.AimMode + 1) % 4);
+                _viewer.AimMode = (ViewerAimMode)(((int)_viewer.AimMode + 1) % 5);
+            }
+
+            if (keyboard.qKey.wasPressedThisFrame)
+            {
+                _viewer.Swings.Swing();
+            }
+
+            if (keyboard.tKey.wasPressedThisFrame)
+            {
+                _viewer.Throws.Throw();
+            }
+
+            if (keyboard.eKey.wasPressedThisFrame)
+            {
+                _viewer.Interactions.InteractByName("Pickup");
+            }
+
+            if (keyboard.xKey.wasPressedThisFrame)
+            {
+                _viewer.Guns.Fire();
+            }
+
+            if (keyboard.zKey.wasPressedThisFrame)
+            {
+                _viewer.Guns.Reload();
+            }
+
+            if (keyboard.jKey.wasPressedThisFrame)
+            {
+                _viewer.Hits.Flinch();
+            }
+
+            if (keyboard.kKey.wasPressedThisFrame)
+            {
+                _viewer.Hits.Stagger();
             }
 
             if (keyboard.bKey.wasPressedThisFrame)

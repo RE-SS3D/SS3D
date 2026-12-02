@@ -64,7 +64,7 @@ to Auto (by size) when crumpled or folded, since a ball or a plane would go thro
 an item's own hold when it changes (`HumanoidHoldPoses`).
 
 **Throwing.** `IThrowFlightModifier` (in `ThrowRules.cs`) changes an item's range, flight time and the share of gravity
-its flight is planned with; the aim preview and the server launch both read it (`ThrowFlight.For`). The item cancels
+its flight is planned with; the throw's range and the server launch both read it (`ThrowFlight.For`). The item cancels
 the rest of gravity itself while airborne. A flat sheet: range ×0.15, slow, floaty and wobbling. A plane: ×1.3 with its
 nose kept along its flight. A ball and a bundle throw like anything light (a bundle ×0.3).
 

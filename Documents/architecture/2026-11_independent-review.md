@@ -2,7 +2,7 @@
 > Touches systems: docs governance (`.claude/skills/`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`), CI (`.github/workflows/`, Phase 3 only)
 > Status: in-progress
 
-**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29).
+**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29), which a develop-only push keeps (decision 32).
 
 # Independent review (Nov 2026)
 
@@ -197,6 +197,37 @@ Settled with the owner in a grilling session, 2026-11-17.
     and the breaking diff line. This refines decision 28's bar. A 🔴 rating marks a confirmed blocker only;
     a dimension with only suspected blockers rates 🟡. `post_review.sh` refuses to post when the comment's
     🔴 rows and the gate's count disagree, so the comment and the status can't contradict each other.
+32. **A develop-only push keeps the review** (owner, 2026-12-01, after RE-SS3D/SS3D#1589 and #1590). Each
+    "Merge upstream develop" to settle a `ProtocolVersion` bump, an `INDEX.md` row or a regenerated roadmap
+    moved the head and cleared the status, so the PR needed a re-review of code nobody had changed.
+    `review-carry-forward.yml` runs on every push to a PR and `Tools/review/carry_review_status.py` merges
+    the reviewed head with the develop the new head is on (`git merge-tree`); when that tree matches the new
+    head, apart from a short commented list of mechanical files (the two version constants, number only,
+    `INDEX.md`, the generated roadmap and art index), it posts the same status on the new head with the same
+    review link. A rebase passes the same test. Limits: it chains across develop-only pushes but stops at the
+    first real change; an old head that can't be fetched (some force-pushes) falls back to a re-run; a
+    waiver doesn't carry (decision 29); and red carries as well as green, so merging develop can't clear a
+    blocker. Like the waiver, it posts through the app, checks out only develop and runs no PR code.
+33. **A green review stays green over a small, safe follow-up; reviews start by themselves** (owner,
+    2026-12-02, after #1591–#1593). Every review finds a few fair small points, and taking them re-armed the
+    gate: a new commit cleared the status, the re-run found new small points, and so on. On top of that the
+    owner started every review by hand from Telegram, so a contributor waited while the owner slept, and one
+    review cost five Telegram messages and two emails. Now:
+    - **The gate is the first full read.** Once a review is green, `carry_review_status.py` also carries it
+      over a push whose own change is at most 150 lines (mechanical files aside) and touches no risky area:
+      `.github/`, `Tools/review/`, `AGENTS.md`, `Packages/`, FishNet, design docs, the version files, Unity
+      serialized files, RPC/SyncVar/broadcast/save-schema lines, or a `Protocol-Bump` trailer. The status
+      says how many lines nobody re-read ("Carried from abc1234: 40 changed lines since, not re-reviewed"),
+      so the human approver knows. Red never carries this way: clearing a blocker takes a re-run. Risky
+      or larger pushes clear the status as before, and the scoped re-run is automatic (below), so the
+      strict guard costs little.
+    - **Reviews start on their own.** The owner's PR watcher on the review host starts a review once a
+      non-draft PR's head has been quiet for 30 minutes (so a burst of pushes is reviewed once), when the
+      head has no **Independent review** status by then (a carried one counts). The owner's own PRs too. At
+      most 20 automatic reviews a day; past that the owner gets a ping with `/review_<n>`. The first review
+      of a PR is full, later ones scoped (decision 28).
+    - **One Telegram message per PR**, edited as it moves (opened, review queued, verdict); a new message only
+      when something needs the owner: a red verdict, a failed post, the daily cap.
 
 ## Phases
 

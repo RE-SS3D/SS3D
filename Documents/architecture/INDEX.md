@@ -81,7 +81,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [data-codegen](systems/data-codegen.md) | partial | Asset databases, generated refs, Addressables |
 | [cargo](systems/cargo.md) | partial | Supply ordering console, station budget ledger, approval gating, supply crates, cargo pad |
 | [disposal](systems/disposal.md) | partial | Item disposal network |
-| [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand; mechanics only, no drag animation |
+| [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand, the grip on a dragged body; furniture has no drag pose |
 | [electricity](systems/electricity.md) | partial | kWh grid, APCs, SMES, solar |
 | [entities](systems/entities.md) | partial | Humanoids, minds, spawning, body animation; [Entity prefab recipes](systems/entities-prefab-recipes.md) |
 | [action-messages](systems/action-messages.md) | partial | Narrated action lines: server recipient split, chips on the speech controller, examine cue |

@@ -26,6 +26,69 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The hurting overlay's weight now.</summary>
         public float HurtingOverlayWeight => _hurting.Weight;
 
+        /// <summary>The playing action's name (its Animator state), or null.</summary>
+        public string ActionName => _actions.Throw.Playing ? _actions.Throw.Name : _actions.Current?.Source.Name;
+
+        /// <summary>The playing action's time, seconds at natural speed (the windup runs faster or slower in real time).</summary>
+        public float ActionTime => _actions.Clock;
+
+        /// <summary>The windup's playback rate of the playing (or last) action.</summary>
+        public float ActionWindupRate => _actions.WindupRate;
+
+        /// <summary>How much of the upper body the action holds now (0 with none, 1 once blended in).</summary>
+        public float ActionWeight => _actions.Ownership;
+
+        /// <summary>When the playing (or last) action's clock started (<see cref="Time.time"/>).</summary>
+        public float ActionStartTime => _actions.StartTime;
+
+        /// <summary>
+        /// When the playing (or last) action passed its timing mark (a swing's strike, a throw's release), or negative
+        /// infinity before it has.
+        /// </summary>
+        public float ActionMarkTime => _actions.MarkTime;
+
+        /// <summary>
+        /// When the playing (or last) action passed its mark named <paramref name="markName"/> (<see cref="Time.time"/>); false
+        /// when it has no such mark or has not passed it yet. Covers every mark (the reload's six), not only the main one.
+        /// </summary>
+        public bool TryGetMarkTime(string markName, out float time) => _actions.TryGetMarkTime(markName, out time);
+
+        /// <summary>The playing (or last) action's kind.</summary>
+        public ProceduralAction ActionKind => _actions.Kind;
+
+        /// <summary>The last <see cref="ProceduralCombatState.ActionSequence"/> the body has seen (and started, if it had the action).</summary>
+        public int ActionSequence => _actions.Sequence;
+
+        /// <summary>The throw twist on the spine and chest this frame (a throw's or a standing reach's), degrees (positive turns toward +yaw).</summary>
+        public float ThrowTwist => _throwTwist.Applied;
+
+        /// <summary>The playing (or last) action holds the whole body (a floor bend).</summary>
+        public bool ActionIsWholeBody => _actions.Current != null && _actions.Current.WholeBody;
+
+        /// <summary>The held loop playing (kneel, wall work), or null.</summary>
+        public string LoopName => _actions.Loop.Current?.Source.Name;
+
+        /// <summary>How much of the body the held loop holds now (0 to 1).</summary>
+        public float LoopWeight => _actions.Loop.Weight;
+
+        /// <summary>
+        /// Where the playing interaction's hand would be at contact without the reach, world space (the capture's hold point on
+        /// the body as it is now); false when the action reaches for nothing.
+        /// </summary>
+        public bool TryGetReachPrediction(out Vector3 point) => _actions.Reach.TryGetPrediction(_frame, _actions, out point);
+
+        /// <summary>
+        /// The playing reload's time as a share of its clip (as the game's reload state's normalized time), or -1 when the body
+        /// is not reloading. It tells the magazine's presentation where the reload is, as the game reads its reload state's time.
+        /// </summary>
+        public float ReloadNormalizedTime => _actions.ReloadNormalizedTime;
+
+        /// <summary>
+        /// The shot kick this frame, as a share of a lone shot's peak (0 at rest, 1 at a lone shot's peak, more when shots
+        /// pile up). Multiply by the gun's amount for degrees.
+        /// </summary>
+        public float ShotKick => _recoil.Value;
+
         /// <summary>Where the body is between standing and lying.</summary>
         public ProceduralFloorPhase FloorPhase => _floor.Timeline.Phase;
 
@@ -65,5 +128,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>Stands the body straight up with no get-up (a restart).</summary>
         public void ResetFloor() => _floor.Reset();
+
+        /// <summary>The torso's tip this frame, degrees, in root space (x toward the right, z forward): where the hit pushed it.</summary>
+        public Vector3 FlinchTip => _reactions.Tip;
+
+        /// <summary>How far the head and arms lag behind the torso's tip this frame, degrees, in root space.</summary>
+        public Vector3 FlinchLag => _reactions.Lag;
+
+        /// <summary>How many stumble steps the body has started (each stagger starts one).</summary>
+        public int StumbleCount => _reactions.StumbleCount;
     }
 }

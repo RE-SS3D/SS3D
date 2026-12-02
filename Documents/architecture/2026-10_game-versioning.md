@@ -36,7 +36,7 @@ strongest signal wins:
 | Bump | Signal | Detected from |
 |---|---|---|
 | MINOR | Save schema changed | `PersistenceEnvelope.CurrentSchemaVersion` increased |
-| MINOR | Network protocol changed | `ProtocolVersion.Current` increased |
+| MINOR | Network protocol changed | A `Protocol-Bump: yes` commit trailer (or `ProtocolVersion.Base` increased) |
 | MINOR | A milestone slice shipped | Slice row status in `Documents/milestones/*.md` became `shipped` |
 | MINOR | A milestone gate reached | Milestone header `> Status:` became `shipped` |
 | MINOR | Agent/owner judgement | Commit trailer `Version-Bump: minor` |
@@ -50,10 +50,11 @@ MAJOR is 0 (1.0 means a complete game, far off); nightlies and `develop-*` cuts 
 
 ### Rules for agents
 
-- **Bump `ProtocolVersion.Current`** when a build can no longer talk to the previous one: added,
-  removed or renamed `NetworkBehaviour`s / SyncVars / SyncTypes on spawned objects, changed RPC or
-  broadcast signatures, or a FishNet upgrade. Mismatched clients are rejected with a message
-  naming both versions.
+- **End a commit message with a `Protocol-Bump: yes` trailer** when a build can no longer talk to
+  the previous one: added, removed or renamed `NetworkBehaviour`s / SyncVars / SyncTypes on spawned
+  objects, changed RPC or broadcast signatures, or a FishNet upgrade. One trailer per PR is enough.
+  Never edit the number in `ProtocolVersion.cs`. Mismatched clients are rejected with a message
+  naming both versions. See [Protocol number](#protocol-number).
 - **Bump `PersistenceEnvelope.CurrentSchemaVersion`** when saved station templates / server meta
   written by the previous build no longer load as-is, or when a save from the new build would lose
   data in an older one (a new saved field, such as schema 3's object setup). An older build loads a
@@ -63,6 +64,24 @@ MAJOR is 0 (1.0 means a complete game, far off); nightlies and `develop-*` cuts 
   completes a player-visible feature end to end without tripping a signal above — e.g. a whole new
   role, gamemode or system becomes playable. Ordinary fixes, polish and refactors get no trailer.
 - **Never add `Version-Bump: major`.** That is a team decision.
+
+## Protocol number
+
+The protocol number only has to answer one question: can this build talk to that one? Builds made
+from the same commit must agree, and a build after a wire change must differ from one before it.
+Which number a change gets doesn't matter. When it was a hand-edited constant, two PRs that both
+bumped it to the same value conflicted on every merge of develop, though nothing was wrong (owner,
+2026-12-01).
+
+So the number is counted from history: `ProtocolVersion.Current` = `Base` (76, its last hand-edited
+value) + the commits since `Anchor` (develop's head at the switch) whose `Protocol-Bump` trailer
+says `yes`. `BuildInfoGenerator` counts them into `BuildInfo.json` (`protocolBumps`) on editor load
+and before every player build; `ProtocolVersion` reads that file itself, since the Networking
+assembly can't see `BuildInfo`. Two PRs with a trailer each add two, in any merge order, because
+develop merges PRs with merge commits and keeps their commits. A clone that can't reach `Anchor`
+(shallow) or has no git counts 0 and logs a warning: its builds only match builds made the same way,
+which is fine for CI smoke runs that build server and client from one checkout. Release and nightly
+player builds check out full history. `next_version.py` mirrors the count for the MINOR signal.
 
 ## Shipped
 
@@ -74,7 +93,8 @@ MAJOR is 0 (1.0 means a complete game, far off); nightlies and `develop-*` cuts 
 - `BuildInfo.Version` / `BuildInfo.Label` — lobby Server Info and changelog show the version.
 - `Assets/Scripts/SS3D/Networking/ProtocolVersion.cs` + `ProtocolVersionAuthenticator.cs` — FishNet
   authenticator installed at runtime by `NetworkSessionSubSystem.StartNetworkSession`; rejects a
-  client whose protocol differs. `ServerConnectionView` and `ClientConnectionRecovery` show the reason.
+  client whose protocol differs. The protocol is counted from `Protocol-Bump` trailers
+  ([Protocol number](#protocol-number)); `BuildInfoGenerator` writes the count. `ServerConnectionView` and `ClientConnectionRecovery` show the reason.
 - `.github/workflows/develop-release.yml` — prepare job computes the version (full-history
   checkout), builds receive it, release tags `vX.Y.Z` at the built commit.
 - `ProjectSettings.asset` `bundleVersion` is a placeholder (`0.0.0-editor`); `Application.version`

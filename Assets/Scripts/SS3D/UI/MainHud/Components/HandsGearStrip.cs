@@ -143,6 +143,17 @@ namespace SS3D.UI.MainHud.Components
 
         public void SetHandStackCount(HandSlot slot, int count) => GetHandInventorySlot(slot).StackCount = count;
 
+        public void SetHandPending(HandSlot slot, bool pending) => GetHandInventorySlot(slot).Pending = pending;
+
+        public void SetGearPending(GearSlot slot, bool pending)
+        {
+            InventorySlot inventorySlot = GetGearSlot(slot);
+            if (inventorySlot != null)
+            {
+                inventorySlot.Pending = pending;
+            }
+        }
+
         public void SetGearStackCount(GearSlot slot, int count)
         {
             InventorySlot inventorySlot = GetGearSlot(slot);

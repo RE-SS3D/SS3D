@@ -12,8 +12,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// </summary>
     internal sealed class ViewerTwin
     {
-        /// <summary>The controller's Additive layer (the flinch and the hurting overlay).</summary>
-        internal const int AdditiveLayer = 2;
         internal const int UpperBodyLayer = 1;
 
         private static readonly int RifleAimIdleState = Animator.StringToHash("Rifle Aim Idle");
@@ -102,6 +100,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
+            _viewer.Swings.TickTwinTempo();
             Vector2 gait = _easedGait;
             float speed = _easedSpeed;
             bool strafing = _viewer.Driver.Strafing;
@@ -135,7 +134,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 Animator.SetLayerWeight(ViewerTwinFloor.FullBodyOverrideLayer, downed ? 1f : 0f);
             }
 
+            _viewer.Interactions.DriveTwin();
             _viewer.Injuries.DriveTwin();
+            _viewer.Hits.DriveTwin(dt);
 
             _twinPistol = Mathf.MoveTowards(_twinPistol, pistol ? 1f : 0f, dt / PistolStanceAnimation.BlendSeconds);
             SetFloat(Animations.Humanoid.PistolHold, _twinPistol);
@@ -220,8 +221,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _easedSpeed = Mathf.Lerp(_easedSpeed, _viewer.Driver.TargetMovement.magnitude, lerp);
         }
 
-        /// <summary>As <c>AnimationOrchestrator.TickUpperBodyWeight</c> without one-shots: the Upper Body layer follows the stance.</summary>
-        private float UpperBodyWeight(bool combat, float dt) => Mathf.MoveTowards(_twinUpperWeight, combat ? 1f : 0f, dt * UpperBodyWeightLerp);
+        /// <summary>
+        /// As <c>AnimationOrchestrator.TickUpperBodyWeight</c>: a throw or a reach holds the twin's Upper Body layer up
+        /// (Peaceful keeps it at zero), a floor bend or a held loop holds it down, and after a one-shot it fades over the reach
+        /// fade (a throw hands back as gently as a reach); otherwise it follows the stance.
+        /// </summary>
+        private float UpperBodyWeight(bool combat, float dt)
+        {
+            float now = Time.time;
+            bool fullBody = _viewer.Interactions.TwinFullBodyInteraction;
+            bool oneshotUp = !fullBody && (now < _viewer.Throws.TwinLayerUntil || now < _viewer.Interactions.TwinUpperUntil);
+            float oneshotEnd = Mathf.Max(_viewer.Throws.TwinLayerUntil, Mathf.Max(_viewer.Interactions.TwinUpperUntil, _viewer.Interactions.TwinFullBodyUntil));
+            const float fadeOut = InteractionLayerFadeOutLerp;
+            bool fading = !oneshotUp && !fullBody && now < oneshotEnd + (1f / fadeOut);
+            float rate = oneshotUp || fullBody ? ThrowLayerWeightLerp : fading ? fadeOut : UpperBodyWeightLerp;
+            float target = fullBody ? 0f : oneshotUp || combat ? 1f : 0f;
+            return Mathf.MoveTowards(_twinUpperWeight, target, dt * rate);
+        }
 
         /// <summary>The twin's <paramref name="stateHash"/> state's time on <paramref name="layer"/>, seconds, while it plays (or is being entered).</summary>
         internal bool TryGetStateTime(int layer, int stateHash, float length, out float time)
@@ -275,6 +291,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _twinPistolStance = false;
             _twinPistol = 0f;
             _twinUpperWeight = 0f;
+            _viewer.Throws.ResetTwin();
+            _viewer.Interactions.ResetTwin();
+            _viewer.Guns.ResetTwin();
+            _viewer.Hits.ResetTwin();
         }
     }
 }
