@@ -125,16 +125,10 @@ namespace SS3D.Systems.Testing
                 yield return null;
             }
 
-            // Read the facing the frame it lands: an idle body turns back to its own heading after.
+            // The server picked a line along the W key; the facing it set may not survive the frame it lands in.
             Vector3 spot = own.transform.position;
-            Key key = KeyAlong(Flat(own.transform.forward).normalized, out float alignment);
+            const Key key = Key.W;
             yield return new WaitForSeconds(0.3f);
-            if (alignment < 0.95f)
-            {
-                Actor camera = SubSystems.Get<CameraSubSystem>().PlayerCamera;
-                throw new InvalidOperationException($"walk_for_timeline: no movement key walks the way the body faces (best {alignment:F2}; "
-                    + $"facing {own.transform.eulerAngles.y:F0}, camera forward {(camera != null ? Quaternion.LookRotation(Flat(camera.Forward)).eulerAngles.y : float.NaN):F0})");
-            }
 
             Debug.Log($"[body-timeline] walker placed at {spot}, facing {own.transform.eulerAngles.y:F0}, walks with {key}");
             body.SubmitAim(0f, WalkerPitch);
@@ -356,7 +350,7 @@ namespace SS3D.Systems.Testing
 
         /// <summary>
         /// Server: once the walker asks (aim yaw <see cref="PlaceMeYaw"/>) and the watcher watches, finds open floor near it
-        /// with a clear straight line along one of its movement keys, and puts the walker there facing along it.
+        /// with a clear straight line along its W key, and puts the walker there facing along it.
         /// </summary>
         private static IEnumerator PlaceWalker(float timeoutSeconds)
         {
@@ -387,7 +381,7 @@ namespace SS3D.Systems.Testing
 
         /// <summary>
         /// A floor spot at least a metre from the body where a straight line of <see cref="ClearDistance"/> along one of the
-        /// walker's movement keys (<paramref name="keyYaw"/> and its quarter turns) has nothing in the way and floor all along it, searched in rings out to <see cref="SearchRadius"/>.
+        /// walker's W key (<paramref name="keyYaw"/>) has nothing in the way and floor all along it, searched in rings out to <see cref="SearchRadius"/>.
         /// </summary>
         private static bool TryFindWalk(Entity own, float keyYaw, out Vector3 spot, out float yaw, out string rejected)
         {
@@ -413,26 +407,24 @@ namespace SS3D.Systems.Testing
                         continue;
                     }
 
-                    for (yaw = keyYaw; yaw < keyYaw + 360f; yaw += 90f)
+                    yaw = keyYaw;
+                    Vector3 direction = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+                    if (Blocked(own, controller, spot, direction, ClearDistance))
                     {
-                        Vector3 direction = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-                        if (Blocked(own, controller, spot, direction, ClearDistance))
-                        {
-                            line++;
-                        }
-                        else if (!FloorAlong(spot, direction))
-                        {
-                            floorAlong++;
-                        }
-                        else if (!ClearOfOtherBodies(own, spot, direction))
-                        {
-                            bodies++;
-                        }
-                        else
-                        {
-                            rejected = null;
-                            return true;
-                        }
+                        line++;
+                    }
+                    else if (!FloorAlong(spot, direction))
+                    {
+                        floorAlong++;
+                    }
+                    else if (!ClearOfOtherBodies(own, spot, direction))
+                    {
+                        bodies++;
+                    }
+                    else
+                    {
+                        rejected = null;
+                        return true;
                     }
                 }
             }
@@ -449,28 +441,6 @@ namespace SS3D.Systems.Testing
             Actor camera = SubSystems.Get<CameraSubSystem>().PlayerCamera;
             Vector3 forward = camera != null ? Vector3.Cross(camera.Right, Vector3.up).normalized : Vector3.forward;
             return Quaternion.LookRotation(forward).eulerAngles.y;
-        }
-
-        /// <summary>The movement key whose direction lies closest to <paramref name="direction"/>, and how close (a dot product).</summary>
-        private static Key KeyAlong(Vector3 direction, out float alignment)
-        {
-            Actor camera = SubSystems.Get<CameraSubSystem>().PlayerCamera;
-            Vector3 forward = camera != null ? Vector3.Cross(camera.Right, Vector3.up).normalized : Vector3.forward;
-            Vector3 right = camera != null ? Vector3.Cross(Vector3.up, camera.Forward).normalized : Vector3.right;
-            (Key key, Vector3 along)[] keys = { (Key.W, forward), (Key.D, right), (Key.S, -forward), (Key.A, -right) };
-            Key best = Key.W;
-            alignment = -2f;
-            foreach ((Key key, Vector3 along) in keys)
-            {
-                float dot = Vector3.Dot(along, direction);
-                if (dot > alignment)
-                {
-                    alignment = dot;
-                    best = key;
-                }
-            }
-
-            return best;
         }
 
         /// <summary>

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using FishNet.Object;
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -10,6 +11,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// Decision 2). Each kind of state is a stream on the same clock, in its own partial file:
     /// <list type="bullet">
     /// <item><description>the ragdoll pose, one snapshot a tick (<c>BodyTimeline.Pose.cs</c>, Phase 1).</description></item>
+    /// <item><description>discrete changes as tick-stamped events (<c>BodyTimeline.Events.cs</c>, Phase 2).</description></item>
     /// </list>
     /// Runs after the root's own <c>NetworkTransform</c> (until Phase 2 puts the root on the timeline) and before anything
     /// that reads the bones.
@@ -51,7 +53,8 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             _ragdoll = GetComponent<Ragdoll>();
-            if (_ragdoll == null || !CachePose())
+            _body = GetComponent<HumanoidBodyStateMachine>();
+            if (_ragdoll == null || _body == null || !CachePose())
             {
                 _ragdoll = null;
                 return false;
@@ -59,6 +62,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _clock = new BodyRenderClock();
             _clock.Add(_poseBuffer);
+            _clock.Add(_serverTick);
             return true;
         }
 
@@ -88,7 +92,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
             long started = Stopwatch.GetTimestamp();
             PoseBeforeClock();
+            EventsBeforeClock();
             _clockRunning = _clock.Advance(Time.deltaTime, TimeManager.TickRate);
+            EventsUpdate();
             PoseUpdate();
             if (IsServer)
             {

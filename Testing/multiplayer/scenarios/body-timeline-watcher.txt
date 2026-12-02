@@ -7,6 +7,6 @@ ready
 embark
 assert_embarked
 watch_timeline
-assert_body_timeline
+assert_body_timeline oneshot
 wait_seconds 2
 disconnect

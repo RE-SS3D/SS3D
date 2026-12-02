@@ -24,10 +24,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         [SyncVar(OnChange = nameof(SyncPackedSnapshot))]
         private uint _packedSnapshot;
 
-        [SyncVar(OnChange = nameof(SyncAimYaw))]
+        [SyncVar(OnChange = nameof(SyncFloat))]
         private float _aimYaw;
 
-        [SyncVar(OnChange = nameof(SyncAimPitch))]
+        [SyncVar(OnChange = nameof(SyncFloat))]
         private float _aimPitch;
 
         /// <summary>Synced combat aim yaw (degrees). Used for melee connect-frame raycasts.</summary>
@@ -37,28 +37,26 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public float AimPitch => _aimPitch;
 
         /// <summary>Body-local strafe axis in gait units (walk 0.3, run 1.0); drives remote VelX.</summary>
-        [SyncVar(OnChange = nameof(SyncMovementVelocity))]
+        [SyncVar(OnChange = nameof(SyncFloat))]
         private float _movementVelX;
 
         /// <summary>Body-local forward axis in gait units (negative = backpedal); drives remote VelZ.</summary>
-        [SyncVar(OnChange = nameof(SyncMovementVelocity))]
+        [SyncVar(OnChange = nameof(SyncFloat))]
         private float _movementVelZ;
 
-        [SyncVar(OnChange = nameof(SyncInjuredArmLeft))]
+        [SyncVar(OnChange = nameof(SyncFloat))]
         private float _injuredArmLeft;
 
-        [SyncVar(OnChange = nameof(SyncInjuredArmRight))]
+        [SyncVar(OnChange = nameof(SyncFloat))]
         private float _injuredArmRight;
 
-        [SyncVar(OnChange = nameof(SyncInjuredLeg))]
+        [SyncVar(OnChange = nameof(SyncFloat))]
         private float _injuredLeg;
 
-        /// <summary>Where the last flinch or stagger came from (<see cref="HitDirectionCode"/>). Ahead of the trigger it rides with.</summary>
-        [SyncVar]
+        /// <summary>Where the last flinch or stagger came from (<see cref="HitDirectionCode"/>), from the event it came with.</summary>
         private byte _hitDirection;
 
-        /// <summary>The latest one-shot and its sequence together (<see cref="TriggerCode"/>).</summary>
-        [SyncVar(OnChange = nameof(SyncTrigger))]
+        /// <summary>The latest one-shot and its sequence together (<see cref="TriggerCode"/>), from its event.</summary>
         private uint _trigger;
 
         /// <summary>
@@ -90,6 +88,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         private Transform _seatAnchor;
         private AnimationOrchestrator _orchestrator;
         private Ragdoll _ragdoll;
+        private BodyTimeline _timeline;
 
         /// <summary>Owner-side coalescing: controllers publish locomotion several times a frame; send one RPC per change.</summary>
         private Vector2 _pendingOwnerVelocity;
@@ -178,6 +177,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             base.OnAwake();
             _orchestrator = GetComponent<AnimationOrchestrator>();
             _ragdoll = GetComponent<Ragdoll>();
+            _timeline = GetComponent<BodyTimeline>();
         }
 
         public override void OnStartServer()
@@ -606,7 +606,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             _snapshot.AttackVariant = variant;
             _snapshot.AttackWindup = windup;
             ApplyLocalSnapshot();
-            BumpTrigger(trigger, variant, windup);
+            BumpTrigger(trigger, variant, windup, HitDirectionCode.Unknown);
         }
 
         [TargetRpc]
@@ -657,7 +657,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public void ApplyStagger(float duration = -1f, Vector3? hitFrom = null)
         {
             _staggerTimer = duration > 0f ? duration : _staggerDuration;
-            NoteHitFrom(hitFrom);
+            byte hitDirection = HitDirectionFrom(hitFrom);
             _snapshot.ActiveTrigger = AnimationTriggerId.Flinch;
             _snapshot.AttackVariant = 3;
             if (_snapshot.State != BodyState.Staggered)
@@ -665,14 +665,14 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 _previousBodyState = _snapshot.State;
                 _snapshot.State = BodyState.Staggered;
                 ApplyLocalSnapshot();
-                BumpTrigger(AnimationTriggerId.Flinch, 3, 0);
+                BumpTrigger(AnimationTriggerId.Flinch, 3, 0, hitDirection);
                 OnBodyStateChanged?.Invoke(_previousBodyState, BodyState.Staggered);
                 OnCapabilitiesChanged?.Invoke(Capabilities);
             }
             else
             {
                 ApplyLocalSnapshot();
-                BumpTrigger(AnimationTriggerId.Flinch, 3, 0);
+                BumpTrigger(AnimationTriggerId.Flinch, 3, 0, hitDirection);
             }
         }
 
@@ -683,15 +683,15 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         [Server]
         public void ApplyFlinch(byte strength, Vector3? hitFrom = null)
         {
-            NoteHitFrom(hitFrom);
+            byte hitDirection = HitDirectionFrom(hitFrom);
             byte variant = (byte)(strength & 0x3);
             _snapshot.ActiveTrigger = AnimationTriggerId.Flinch;
             _snapshot.AttackVariant = variant;
             ApplyLocalSnapshot();
-            BumpTrigger(AnimationTriggerId.Flinch, variant, 0);
+            BumpTrigger(AnimationTriggerId.Flinch, variant, 0, hitDirection);
         }
 
-        private void NoteHitFrom(Vector3? hitFrom) => _hitDirection = hitFrom.HasValue
+        private byte HitDirectionFrom(Vector3? hitFrom) => hitFrom.HasValue
             ? HitDirectionCode.Encode(transform.position, transform.rotation, hitFrom.Value)
             : HitDirectionCode.Unknown;
 
@@ -845,54 +845,27 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             RebuildSnapshotFromSyncVars();
         }
 
-        private void SyncAimYaw(float prev, float next, bool asServer)
+        /// <summary>Any of the float SyncVars changed: the snapshot is rebuilt from all of them.</summary>
+        private void SyncFloat(float prev, float next, bool asServer)
         {
             if (Mathf.Approximately(prev, next)) return;
-            RebuildSnapshotFromSyncVars();
-        }
-
-        private void SyncAimPitch(float prev, float next, bool asServer)
-        {
-            if (Mathf.Approximately(prev, next)) return;
-            RebuildSnapshotFromSyncVars();
-        }
-
-        private void SyncMovementVelocity(float prev, float next, bool asServer)
-        {
-            if (Mathf.Approximately(prev, next)) return;
-            RebuildSnapshotFromSyncVars();
-        }
-
-        private void SyncInjuredArmLeft(float prev, float next, bool asServer)
-        {
-            if (Mathf.Approximately(prev, next)) return;
-            RebuildSnapshotFromSyncVars();
-        }
-
-        private void SyncInjuredArmRight(float prev, float next, bool asServer)
-        {
-            if (Mathf.Approximately(prev, next)) return;
-            RebuildSnapshotFromSyncVars();
-        }
-
-        private void SyncInjuredLeg(float prev, float next, bool asServer)
-        {
-            if (Mathf.Approximately(prev, next)) return;
-            RebuildSnapshotFromSyncVars();
-        }
-
-        private void SyncTrigger(uint prev, uint next, bool asServer)
-        {
-            if (prev == next) return;
             RebuildSnapshotFromSyncVars();
         }
 
         /// <summary>
-        /// Server: sends the next one-shot with its sequence. Takes the trigger as given, not from <see cref="_snapshot"/>:
-        /// packing the snapshot rebuilds it from the SyncVars, trigger included, so by now it may hold the previous one.
+        /// Server: the next one-shot with its sequence and hit direction, as one event on the body's timeline. Takes the
+        /// trigger as given: <see cref="_snapshot"/> is rebuilt from the replicated state, so it may hold the previous one.
         /// </summary>
         [Server]
-        private void BumpTrigger(AnimationTriggerId trigger, byte variant, byte windup) =>
-            _trigger = TriggerCode.Next(_trigger, trigger, variant, windup);
+        private void BumpTrigger(AnimationTriggerId trigger, byte variant, byte windup, byte hitDirection) =>
+            _timeline.ServerOneShot(TriggerCode.Next(_trigger, trigger, variant, windup), hitDirection);
+
+        /// <summary>A one-shot event reaches this peer at its tick: the trigger and its hit direction take effect together.</summary>
+        internal void ApplyOneShot(uint trigger, byte hitDirection)
+        {
+            _hitDirection = hitDirection;
+            _trigger = trigger;
+            RebuildSnapshotFromSyncVars();
+        }
     }
 }
