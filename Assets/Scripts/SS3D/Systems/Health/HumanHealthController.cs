@@ -49,6 +49,8 @@ namespace SS3D.Systems.Health
         private EvaGearController _evaGear;
         private bool _deathTriggered;
         private HealthBodyPresentation _presentation;
+        private Collider _chestZoneCollider;
+        private bool _chestZoneColliderResolved;
 
         private HealthBodyPresentation Presentation => _presentation ??= new HealthBodyPresentation(GetComponent<Ragdoll>());
         private bool _drivingLocalPresentation;
@@ -77,6 +79,38 @@ namespace SS3D.Systems.Health
         public HealthSnapshot Snapshot => _snapshot;
 
         public HealthDebugDetail DebugDetail => _debugDetail;
+
+        /// <summary>
+        /// The chest zone's collider, found once: the chest is never severed, and hit resolution reads it on every
+        /// round (<see cref="ZoneTargetResolver.LateralSide(HumanHealthController, Vector3)"/>). Null if the body has none.
+        /// </summary>
+        public Collider ChestZoneCollider
+        {
+            get
+            {
+                if (!_chestZoneColliderResolved)
+                {
+                    _chestZoneCollider = FindChestZoneCollider();
+                    _chestZoneColliderResolved = true;
+                }
+
+                return _chestZoneCollider;
+            }
+        }
+
+        private Collider FindChestZoneCollider()
+        {
+            ZoneTargetCollider[] colliders = GetComponentsInChildren<ZoneTargetCollider>(true);
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                if (colliders[i].Zone == BodyZone.Chest && colliders[i].TryGetComponent(out Collider physicsCollider))
+                {
+                    return physicsCollider;
+                }
+            }
+
+            return null;
+        }
 
         public float GetStoredOrganFunction(OrganType type)
         {

@@ -79,6 +79,11 @@
         public const float LowPressureLungDamagePerKpa = 0.1f;
         public const float HighPressureLungDamagePerKpa = 0.08f;
         public const float MaxPressureLungDamagePerTick = 6f;
+        /// <summary>
+        /// Pressure stops damaging the lungs at this average function. A rescued body still recovers oxy (at half the
+        /// healthy rate) and stays below the breathing cue's start; only weapons take the lungs lower.
+        /// </summary>
+        public const float EnvironmentLungFunctionFloorPercent = 75f;
 
         public const float GroinTorsoBandFraction = 0.35f;
 

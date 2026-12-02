@@ -4,6 +4,7 @@ using NUnit.Framework;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Health;
+using UnityEngine;
 
 namespace EditorTests
 {
@@ -89,6 +90,24 @@ namespace EditorTests
         }
 
         [Test]
+        public void TheWeakerOfBreathAndCirculationSetsThePace()
+        {
+            OrganState[] heartAt64 = Organs(100f, 100f);
+            heartAt64[0] = new OrganState { Type = OrganType.Heart, FunctionPercent = 64f };
+            OrganState[] both = Organs(70f, 70f);
+            both[0] = heartAt64[0];
+            SystemicPools pools = new() { BloodVolumeRatio = 1f, OxyDebt = 0.5f };
+
+            float heartOnly = HealthSimulation.TickPools(pools, Zones(), heartAt64).OxyDebt;
+            float lungsOnly = HealthSimulation.TickPools(pools, Zones(), Organs(70f, 70f)).OxyDebt;
+            float bothHurt = HealthSimulation.TickPools(pools, Zones(), both).OxyDebt;
+
+            Assert.Less(heartOnly, 0.5f);
+            Assert.Less(lungsOnly, 0.5f);
+            Assert.AreEqual(Mathf.Max(heartOnly, lungsOnly), bothHurt, 1e-6f, "lung and heart damage don't stack");
+        }
+
+        [Test]
         public void ThinAirBelowTwelveKpaOxygenBuildsDebtAndAboveItRecovers()
         {
             SystemicPools start = new() { BloodVolumeRatio = 1f, OxyDebt = 0.3f };
@@ -105,6 +124,51 @@ namespace EditorTests
             float betterAir = HealthSimulation.TickPools(start, Zones(), Organs(100f, 100f), better).OxyDebt;
             Assert.Less(betterAir, 0.3f);
             Assert.Greater(betterAir, fullAir, "air between 12 and 18 kPa O₂ recovers, but more slowly");
+        }
+
+        [Test]
+        public void PressureStopsDamagingTheLungsAtTheEnvironmentFloor()
+        {
+            const float floor = HealthConstants.EnvironmentLungFunctionFloorPercent;
+            List<OrganState> organs = Organs(100f, 100f).ToList();
+            for (int i = 0; i < 60; i++)
+            {
+                OrganSimulation.ApplyLungDamage(organs, HealthEnvironmentExposure.PressureLungDamage(0f, isVacuum: true));
+            }
+
+            Assert.AreEqual(floor, Lung(organs, OrganType.LeftLung), 1e-4f);
+            Assert.AreEqual(floor, Lung(organs, OrganType.RightLung), 1e-4f);
+
+            // Average floor + 2: only those 2 points go, off both lungs.
+            List<OrganState> shot = Organs(2f * floor - 96f, 100f).ToList();
+            OrganSimulation.ApplyLungDamage(shot, HealthConstants.VacuumLungDamagePerTick);
+            Assert.AreEqual(2f * floor - 98f, Lung(shot, OrganType.LeftLung), 1e-4f);
+            Assert.AreEqual(98f, Lung(shot, OrganType.RightLung), 1e-4f);
+
+            List<OrganState> belowFloor = Organs(0f, 100f).ToList();
+            OrganSimulation.ApplyLungDamage(belowFloor, HealthConstants.VacuumLungDamagePerTick);
+            Assert.AreEqual(100f, Lung(belowFloor, OrganType.RightLung), 1e-4f, "weapons took it lower; pressure adds nothing");
+        }
+
+        [Test]
+        public void ARescueFromVacuumRecoversInCleanAir()
+        {
+            List<OrganState> organs = Organs(100f, 100f).ToList();
+            SystemicPools pools = SystemicPools.Default;
+            for (int i = 0; i < 15; i++)
+            {
+                OrganSimulation.ApplyLungDamage(organs, HealthEnvironmentExposure.PressureLungDamage(0f, isVacuum: true));
+                pools = HealthSimulation.TickPools(pools, Zones(), organs, atmosphereO2: 0f);
+            }
+
+            float rescued = pools.OxyDebt;
+            for (int i = 0; i < 300; i++)
+            {
+                pools = HealthSimulation.TickPools(pools, Zones(), organs, atmosphereO2: 1f);
+            }
+
+            Assert.Greater(rescued, 0f);
+            Assert.Less(pools.OxyDebt, rescued);
         }
 
         [Test]
@@ -127,6 +191,20 @@ namespace EditorTests
             Assert.AreEqual(0.5f, oneLung.LungFunction01, 1e-6f);
             Assert.AreEqual(1f, lowBlood.LungFunction01, 1e-6f, "blood loss doesn't read as lung damage");
             Assert.AreEqual(1f, HealthSnapshot.Default.LungFunction01);
+        }
+
+        [TestCase(1f, 0f)]
+        [TestCase(0.8f, 0f)]
+        [TestCase(0.75f, 0f)]
+        [TestCase(0.625f, 0.25f)]
+        [TestCase(0.5f, 0.5f)]
+        [TestCase(0.25f, 0.75f)]
+        [TestCase(0f, 1f)]
+        public void BreathingCueStartsBelowThreeQuartersLungFunction(float lungs, float expected)
+        {
+            HealthSnapshot snapshot = HealthSnapshot.Default;
+            snapshot.LungFunction01 = lungs;
+            Assert.AreEqual(expected, HealthPersonalAudioMapper.ComputeBreathingIntensity(snapshot), 1e-4f);
         }
 
         [Test]

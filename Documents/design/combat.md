@@ -23,7 +23,7 @@ It splits by weapon class, deliberately:
 
 **Improvised weapons.** Worth explicitly preserving, not just tolerating — hitting someone with a fire extinguisher or a toolbox is exactly the kind of thing that passes this project's recurring "keep what's good regardless of engine" test, not a legacy artifact. Any held item can function as an improvised weapon at low base damage; dedicated tools (crowbar, wrench) sit a step above; purpose-built weapons above that.
 
-**Damage.** Melee weapon defines a damage type and amount, applied to the zone the swing resolves against. Weapons deal **brute or burn**, per limb (`health.md` §2). Toxin and oxygen damage are systemic in health's model, never a per-limb weapon output — a poisoned blade applies its poison systemically on top of the per-limb brute. Armor sits between the hit and the limb (`armor.md` §2).
+**Damage.** Melee weapon defines a damage type and amount, applied to the zone the swing resolves against. Weapons deal **brute or burn**, per limb (`health.md` §2). Brute carries a subtype — **blunt, slash or piercing** — as a tag on the hit, not a separate damage pool: a toolbox is blunt, a knife slashes, a bullet pierces. The subtype changes how a wound bleeds and how soon a limb breaks (`health.md` §5), and only slash can sever. Armor and shock treat all three alike. Toxin and oxygen damage are systemic in health's model, never a per-limb weapon output — a poisoned blade applies its poison systemically on top of the per-limb brute. Armor sits between the hit and the limb (`armor.md` §2).
 
 ## 3. Ranged combat
 

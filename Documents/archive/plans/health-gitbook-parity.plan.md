@@ -93,7 +93,7 @@ isProject: false
 
 ## Proposed design rules
 
-Each rule stays a plan assumption until the owner promotes it.
+Promoted by the owner into health.md §2, §3, §5, §7, combat.md §2 and stamina.md §2 on 2026-12-02 (PR review follow-up, decision 42).
 
 | Rule | Source | Would belong in |
 |---|---|---|
@@ -147,6 +147,11 @@ Each rule stays a plan assumption until the owner promotes it.
 | 35 | Blood capacity is derived from the severed zones (`HealthSimulation.BloodCapacity`), not a `SystemicPools` field: nothing un-severs mid-round, a zero-initialised pools struct can't divide by zero, and the snapshot doesn't change, so slice 1 needs no protocol bump | code-led | HealthSimulation.cs; zero-init `SystemicPools` in tests |
 | 36 | The command is `blood <target> <ratio>`, target first like `hurt` and `heal`: an omitted optional target doesn't resolve to `me` in this console | code-led | CommandResolver.cs; HurtCommand.cs |
 | 37 | Stillness reads the server's transform. Movement is a client-authoritative NetworkTransform (`HumanoidPredictedMovement` was deleted in tech-debt P3.2), so this is the owner's reported position, but faking it gains nothing that faking movement doesn't already give | code-led | Human.prefab NetworkTransform `_clientAuthoritative: 1`; HumanPrefabHygiene.cs |
+| 38 | Review follow-up: oxy takes the worse of breath and circulation, `max(healthyDelta, Base·(1 − 2·A·Ls))`, instead of adding the breath term. Every slice 4a rule and A × L row holds; a body shot down by 8 center-mass rounds and bandaged at 0.9 blood recovers instead of drifting into oxy Critical | owner | PR #1595 review; health.md §4 |
+| 39 | Pressure lung damage stops at a 75 % lung average. At 50 % (one lung) a rescued body holds its debt for the round, since lungs don't heal; 75 % recovers at half rate under the breathing cue's start | owner / code-led | PR #1595 review |
+| 40 | The breathing cue from lungs is silent above 0.75, 0.5 at one lung, 1 at none | owner | PR #1595 review |
+| 41 | A two-handed weapon drops when either arm crosses into Severe (`HealthBodyPresentation.HandDrops`); the 3-argument `ApplyZoneHit` overload is removed, since its only callers were tests | code-led | Decision 24; PR #1595 review |
+| 42 | The proposed design rules move into the design docs | owner | Owner, 2026-12-02 |
 
 ## Phases
 

@@ -27,14 +27,15 @@ Brute and burn, tracked per zone across the seven body zones. Crossing threshold
 
 - **Toxin** — poison concentration in the bloodstream. Liver and kidneys clear it over time; damage to either slows clearance, and losing both means it doesn't clear on its own at all.
 - **Oxy** — blood oxygen deficit. Lungs handle intake, heart handles delivery. Damage to either raises oxy debt even in a perfectly breathable atmosphere — this is what makes it possible to be suffocating while standing in clean air.
-- **Blood volume** — drained by open wounds. Low blood volume degrades oxygen delivery independent of lung/heart health (there's simply less of it to carry oxygen) and degrades organ function generally through poor perfusion.
+- **Blood volume** — drained by open wounds. Low blood volume degrades oxygen delivery independent of lung/heart health (there's simply less of it to carry oxygen) and degrades organ function generally through poor perfusion. It shows in fixed bands, never by chance: below 80 % you feel light-headed and your vision narrows; below 60 % you feel faint and cold, can't sprint, move at most 85 % of your speed, and look pale to others. Critically low blood (40 %) is Critical (§4). Bleeding and transfusion move fixed amounts of blood, so a smaller body (§5, severing) drains and fills faster.
 
 ### Environment
 
 The environment damages the body directly, without a weapon:
 
 - **Heat and cold** — burn on every exposed zone while you stand in it, reduced by the environmental protection of what you wear (`armor.md` §1, §3).
-- **Low pressure** — oxy debt (nothing to breathe) plus damage to the lungs themselves.
+- **Low pressure** — oxy debt (nothing to breathe) plus damage to the lungs themselves. Pressure wears the lungs down only so far: someone pulled out of a breach still recovers in clean air, if more slowly. Only weapons take the lungs lower.
+- **Thin air** — below about 12 kPa of oxygen, breathing builds oxy debt; between that and normal air, you still recover, just more slowly.
 - **Toxic gas** — toxin, through the lungs.
 
 A sealed suit blocks the pressure effects on the lungs; internals supply breath and keep toxic gas out (`armor.md` §3).
@@ -49,7 +50,8 @@ A sealed suit blocks the pressure effects on the lungs; internals supply breath 
 Each organ's function state drives one part of the systemic model:
 
 - **Heart** — circulation. Failing heart function means oxygen doesn't reach tissue even with healthy lungs and full blood volume. Zero function is cardiac arrest — see §4.
-- **Lungs** — intake. Failing lung function raises oxy debt accumulation even in breathable air; destroyed lungs can't process air regardless of atmosphere.
+- **Lungs** — intake. Failing lung function raises oxy debt accumulation even in breathable air; destroyed lungs can't process air regardless of atmosphere. One working lung holds a resting body steady. A chest hit damages the lung on its side more.
+- **Weakest link.** Breathing and circulation don't add up: whichever is worse — lungs and air, or heart and blood — sets how fast oxy debt builds or clears. That's why someone shot a few times in the chest, with a hurt heart and a hurt lung, still recovers once bandaged (§4).
 - **Liver + kidneys** — toxin clearance rate, as above.
 - **Brain** — consciousness, and the sole death trigger. Reduced function degrades vision/control before it's fatal (a natural extension of the existing screen-space feedback pattern — blurred vision, sluggish response); zero function is death.
 - Any additional organs (eyes, stomach, etc.) plug into their own existing effects (vision, the existing hunger alert) the same way — this doc doesn't need to invent those if they're already handled elsewhere.
@@ -107,14 +109,17 @@ Wound severity is a function of accumulated brute/burn on a given zone, rendered
 | Disabled | Limb unusable | No further local input from that limb |
 | Severed | Limb gone | Heavy bleeding until treated, function gone for the rest of the round in this pass |
 
-**Severing needs both damage and an edge.** A limb can only be cut off once it's already Disabled, and only by a sharp weapon (a blade, an axe). Blunt trauma breaks a limb but never removes it. Severing the head is decapitation (§4).
+**Severing needs both damage and an edge.** A limb can only be cut off once it's already Disabled, and only by a sharp weapon (a blade, an axe). Blunt trauma breaks a limb but never removes it. Severing the head is decapitation (§4). A severed limb takes its share of the body's blood with it — about 5 % for an arm, 16 % for a leg — so the body is smaller from then on: the blood ratio doesn't jump, but every later wound drains a bigger share of what's left (§2).
+
+**Brute has a subtype** (`combat.md` §2). Slashing wounds bleed half again as fast as piercing ones, blunt ones half as fast; blunt trauma breaks a limb sooner. The tiers above are the same for all three.
 
 **What a broken limb does to staying upright.** Crossing into a worse tier also spikes shock (§4). Beyond that:
 
 - **One leg disabled:** a heavy limp.
 - **Both legs disabled:** the body falls and is Downed (§4), whatever its shock, until at least one leg is splinted.
 - **A wounded leg while sprinting:** a hit on a leg that is already at Wound or worse trips a sprinting body, a knockdown (`combat.md` §5). Fleeing on a shot leg is a gamble.
-- **An arm disabled:** it drops what it is holding and can't hold anything new.
+- **An arm badly wounded:** a brute hit that takes an arm to Severe or worse makes that hand drop what it holds; a weapon held in both hands falls when either arm is hit that hard. Burn doesn't, and a Downed body keeps what it holds (§4). Picking it back up is allowed.
+- **An arm disabled:** it can't hold anything new.
 - **A severe head wound:** a large shock spike and blurred vision. It doesn't knock you out by itself: brain damage from head trauma (§2) covers that.
 
 Bleeding rate scales with wound severity and stacks across multiple wounds. This is the acute, actionable version of the systemic story — see §7 for how it surfaces separately from the passive systemic bars.
@@ -151,7 +156,7 @@ Not a redesign of the main HUD doc's vitals cluster (§5) — a note on what its
 
 - The brute/burn bars read as the *worst-affected limb*, not a whole-body sum — matches the "only draws the eye when something's actually wrong" rule better than an averaged number would.
 - The toxin/oxy bars are true systemic values sourced from organ function and blood state, not per-limb stats.
-- **Self-examine** (`examine.md` §7) describes your condition in plain sentences ("your left arm is badly bruised", "you feel light-headed"). A per-limb and organ readout is a later pass.
+- **Self-examine** (`examine.md` §7) describes your condition in plain sentences ("your left arm is badly bruised", "you feel light-headed", "you feel faint and cold", "you're short of breath" once you're down to about one lung's worth). A per-limb and organ readout is a later pass.
 - **Alerts** (`main-hud.md` §9) surface what's acute and actionable: **Bleeding** for active blood loss, **Shock** for rising shock and **Cardiac arrest** for a stopped heart, each with a warning and a critical severity.
 - **Feeling shock rise.** Screen-space feedback steps up with shock: the edges darken and desaturate, sound muffles, and the view sways once collapse is near. While incoming pain is still building (§4) and would take you down, a heartbeat thump and a pulsing screen warn you: you are on the clock, and this is the moment for a last action.
 

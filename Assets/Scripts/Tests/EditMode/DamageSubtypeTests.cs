@@ -40,19 +40,6 @@ namespace EditorTests
         }
 
         [Test]
-        public void TheOldZoneHitIsAPiercingHit()
-        {
-            ZoneDamageState old = ZoneDamageState.Default;
-            HealthSimulation.ApplyZoneHit(ref old, 30f, 0f);
-            ZoneDamageState piercing = Hit(BodyZone.Chest, 30f, BruteType.Piercing);
-
-            Assert.AreEqual(piercing.Severity, old.Severity);
-            Assert.AreEqual(piercing.BleedingRate, old.BleedingRate);
-            Assert.AreEqual(0f, old.SlashShare);
-            Assert.AreEqual(0f, old.BluntShare);
-        }
-
-        [Test]
         public void AClubbedLegBreaksSooner()
         {
             // 66 brute: Severe on its own, 75.9 with the blunt bonus, past the 75 Disabled line.

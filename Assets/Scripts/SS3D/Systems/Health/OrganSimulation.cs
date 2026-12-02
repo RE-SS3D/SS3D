@@ -81,10 +81,25 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>
-        /// Direct lung barotrauma from pressure extremes (not zone-mapped chest burn).
+        /// Direct lung barotrauma from pressure extremes (not zone-mapped chest burn). It stops at
+        /// <see cref="HealthConstants.EnvironmentLungFunctionFloorPercent"/> average, so a rescued body still
+        /// recovers in clean air; only weapons take the lungs lower.
         /// </summary>
         public static void ApplyLungDamage(IList<OrganState> organs, float damage)
         {
+            // Equal damage on both lungs lowers their average by the same amount. Neither lung clamps at 0 first:
+            // the two differ by at most 100, so the smaller one is never below (average − 50) ≥ the damage allowed.
+            float lungTotal = 0f;
+            for (int i = 0; i < organs.Count; i++)
+            {
+                if (organs[i].Type is OrganType.LeftLung or OrganType.RightLung)
+                {
+                    lungTotal += organs[i].FunctionPercent;
+                }
+            }
+
+            float average = lungTotal * 0.5f;
+            damage = Math.Min(damage, average - HealthConstants.EnvironmentLungFunctionFloorPercent);
             if (damage <= 0f)
             {
                 return;

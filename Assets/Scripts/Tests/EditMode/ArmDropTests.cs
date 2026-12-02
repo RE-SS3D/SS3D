@@ -1,11 +1,13 @@
 using NUnit.Framework;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Containers;
 
 namespace EditorTests
 {
     /// <summary>
     /// Slice 3 of the health GitBook parity plan: a brute hit that takes an arm into Severe drops what that hand
-    /// holds (health.md §5; plan decision 24). Burn never does, and a Downed body keeps its items (health.md §4).
+    /// holds, and either arm drops a two-handed weapon (health.md §5; plan decision 24). Burn never does, and a Downed
+    /// body keeps its items (health.md §4).
     /// </summary>
     public class ArmDropTests
     {
@@ -77,6 +79,17 @@ namespace EditorTests
             ZoneDamageState state = ZoneDamageState.Default;
 
             Assert.AreEqual(0, Hit(ref state, zone, HealthConstants.SevereThreshold, 0f, BruteType.Piercing));
+        }
+
+        [TestCase(HandSide.Right, false, BodyZone.RightArm, true)]
+        [TestCase(HandSide.Right, false, BodyZone.LeftArm, false)]
+        [TestCase(HandSide.Right, true, BodyZone.LeftArm, true)]
+        [TestCase(HandSide.Right, true, BodyZone.RightArm, true)]
+        [TestCase(HandSide.Left, true, BodyZone.RightArm, true)]
+        [TestCase(HandSide.Left, false, BodyZone.RightArm, false)]
+        public void EitherArmDropsATwoHandedWeapon(HandSide hand, bool twoHanded, BodyZone hurtArm, bool drops)
+        {
+            Assert.AreEqual(drops, HealthBodyPresentation.HandDrops(hand, twoHanded, 1 << (int)hurtArm));
         }
 
         private static int Hit(

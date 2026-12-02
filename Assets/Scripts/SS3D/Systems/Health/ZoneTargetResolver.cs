@@ -319,23 +319,8 @@ namespace SS3D.Systems.Health
             }
 
             Transform root = health.transform;
-            Vector3 centre = root.position;
-            ZoneTargetCollider[] colliders = health.GetComponentsInChildren<ZoneTargetCollider>(true);
-            for (int i = 0; i < colliders.Length; i++)
-            {
-                if (colliders[i].Zone != BodyZone.Chest)
-                {
-                    continue;
-                }
-
-                Collider physicsCollider = colliders[i].GetComponent<Collider>();
-                if (physicsCollider != null)
-                {
-                    centre = physicsCollider.bounds.center;
-                    break;
-                }
-            }
-
+            Collider chest = health.ChestZoneCollider;
+            Vector3 centre = chest != null ? chest.bounds.center : root.position;
             return LateralSide(Vector3.Dot(worldHit - centre, root.right));
         }
 

@@ -63,7 +63,8 @@ namespace EditorTests
                 }
 
                 ZoneDamageState state = Zones[(int)zone];
-                WoundSeverity before = HealthSimulation.ApplyZoneHit(ref state, throughBrute, throughBurn);
+                WoundSeverity before = HealthSimulation.ApplyZoneHit(
+                    ref state, zone, throughBrute, throughBurn, BruteType.Piercing);
                 Zones[(int)zone] = state;
                 OrganSimulation.ApplyZoneDamageToOrgans(zone, throughBrute, throughBurn, Organs);
                 Shock = ShockSimulation.AddPain(Shock, ShockSimulation.HitPain(
@@ -429,6 +430,38 @@ namespace EditorTests
 
             Assert.Greater(shockAt, 0, "a magazine at center mass reaches HighShock");
             Assert.That(oxyAt < 0 || oxyAt >= shockAt, $"oxy flagged at hit {oxyAt}, before HighShock at hit {shockAt}");
+        }
+
+        /// <summary>
+        /// health.md §4: someone shot a few times recovers if nobody finishes them off. Eight center-mass rounds leave
+        /// the lungs near 0.7 and the heart near 64; once bandaged at about 0.9 blood, the weaker of breath and
+        /// circulation sets the pace, so oxy debt falls instead of drifting into Critical.
+        /// </summary>
+        [Test]
+        public void EightCenterMassRoundsBandagedAtNinetyPercentBloodDoNotDriftIntoCritical()
+        {
+            var body = new Body();
+            for (int hit = 1; hit <= 8; hit++)
+            {
+                body.Hit(CenterMass[(hit - 1) % CenterMass.Length], M4Brute);
+            }
+
+            body.Settle();
+            for (int tick = 0; tick < 600 && body.Pools.BloodVolumeRatio > 0.9f; tick++)
+            {
+                body.Tick();
+            }
+
+            Assert.LessOrEqual(body.Pools.BloodVolumeRatio, 0.9f, "the wounds bleed down to 0.9");
+            body.Bandage(BodyZone.Chest);
+            body.Bandage(BodyZone.Groin);
+            float debtAtBandage = body.Pools.OxyDebt;
+
+            body.Tick(600);
+
+            Assert.AreNotEqual(HealthState.Critical, body.State);
+            Assert.AreEqual(HealthCriticalFlags.None, body.Snapshot.CriticalFlags & HealthCriticalFlags.HighOxyDebt);
+            Assert.LessOrEqual(body.Pools.OxyDebt, debtAtBandage, "oxy debt doesn't build after bandaging");
         }
 
         [Test]

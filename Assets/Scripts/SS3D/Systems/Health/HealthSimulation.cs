@@ -91,9 +91,10 @@ namespace SS3D.Systems.Health
 
         /// <summary>
         /// Oxy debt change per tick before the low-blood term (health.md §2, §3). <paramref name="healthyDelta"/> is
-        /// the healthy-lung, full-air delta at this blood ratio; failing breath (air × lungs below 1) adds debt on
-        /// top, so one working lung or 12 kPa O₂ holds a resting body level, and either one lower builds debt.
-        /// No air or no lungs at all is the vacuum branch: the full demand goes unmet. Capped at that demand.
+        /// the healthy-lung, full-air delta at this blood ratio (heart and blood). Breath (air × lungs) sets its own
+        /// delta, Base · (1 − 2·breath), and the worse of the two wins: the weakest link sets the pace, so lung and
+        /// heart damage don't stack. One working lung or 12 kPa O₂ holds a resting body level, and either one lower
+        /// builds debt. No air or no lungs at all is the vacuum branch: the full demand goes unmet. Capped at that demand.
         /// </summary>
         public static float OxyDelta(float healthyDelta, float atmosphereO2, float lungFunction01)
         {
@@ -103,9 +104,8 @@ namespace SS3D.Systems.Health
                 return HealthConstants.BaseOxygenDemand;
             }
 
-            return Math.Min(
-                healthyDelta + 2f * HealthConstants.BaseOxygenDemand * (1f - breath),
-                HealthConstants.BaseOxygenDemand);
+            float breathDelta = HealthConstants.BaseOxygenDemand * (1f - 2f * breath);
+            return Math.Min(Math.Max(healthyDelta, breathDelta), HealthConstants.BaseOxygenDemand);
         }
 
         public static SystemicPools TickPools(
@@ -118,8 +118,8 @@ namespace SS3D.Systems.Health
             // A fixed amount of a healthy body's blood per tick, so a smaller body loses a bigger share of what it has.
             float bloodDelta = -SumBleedingRates(zones) * HealthConstants.BleedingBloodDrainScale / BloodCapacity(zones);
             // Healthy lungs in full air: the bleed-tuned formula, so oxy critical still lands after blood
-            // critical (LowBloodOxyDebtGainScale). Lung damage and thin air only ever add debt on top of it;
-            // before slice 4a they were added as intake, so a hurt lung sped recovery up.
+            // critical (LowBloodOxyDebtGainScale). Lung damage and thin air can only slow recovery or build
+            // debt; before slice 4a they were added as intake, so a hurt lung sped recovery up.
             float healthyIntake = OrganSimulation.EffectiveOrganFunction(100f, pools.BloodVolumeRatio) / 100f
                 * HealthConstants.BaseOxygenDemand;
             float heartDelivery = HeartDelivery(organs, pools.BloodVolumeRatio);
@@ -548,14 +548,6 @@ namespace SS3D.Systems.Health
             }
 
             return 1 << (int)zone;
-        }
-
-        /// <summary>
-        /// A piercing hit on a torso zone: severity and bleeding follow brute and burn with no subtype weighting.
-        /// </summary>
-        public static WoundSeverity ApplyZoneHit(ref ZoneDamageState state, float brute, float burn)
-        {
-            return ApplyZoneHit(ref state, BodyZone.Chest, brute, burn, BruteType.Piercing);
         }
 
         public static DefibrillatorOutcome ApplyDefibrillation(
