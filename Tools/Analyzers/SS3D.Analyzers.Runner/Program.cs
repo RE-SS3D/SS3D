@@ -16,7 +16,7 @@ namespace SS3D.Analyzers.Runner
 {
     /// <summary>
     /// Usage, from the repository root, with a Library Unity has compiled at least once:
-    ///   dotnet run --project Tools/Analyzers/SS3D.Analyzers.Runner -- check [--suppressed] [--rule SS3D0005]
+    ///   dotnet run --project Tools/Analyzers/SS3D.Analyzers.Runner -- check [--suppressed] [--rule SS3D0005] [--external UNT0007,UNT0008] [--compile-errors]
     ///   dotnet run --project Tools/Analyzers/SS3D.Analyzers.Runner -- rename [--dry-run] [--kind static|instance|const|event] [--as Type.field=NewName ...]
     /// Sources are read from disk, so the result reflects the working tree; asmdef references come from the rsp
     /// files, so a new asmdef reference shows up only after Unity regenerates them.
@@ -143,6 +143,8 @@ namespace SS3D.Analyzers.Runner
                     compilation = (CSharpCompilation)generated;
                 }
 
+                AnalyzerPaths[name] = a.AnalyzerReferences
+                    .Select(r => Path.IsPathRooted(r.FilePath) ? r.FilePath : Path.Combine(root, r.FilePath)).ToList();
                 built[name] = compilation;
                 return compilation;
             }
@@ -163,6 +165,9 @@ namespace SS3D.Analyzers.Runner
 
         public static readonly IAnalyzerAssemblyLoader AssemblyLoader = new DefaultLoader();
 
+        /// <summary>The analyzer DLLs Unity passes each assembly (Roslynator, Microsoft.Unity.Analyzers, …).</summary>
+        public static readonly Dictionary<string, List<string>> AnalyzerPaths = new();
+
         private sealed class DefaultLoader : IAnalyzerAssemblyLoader
         {
             public void AddDependencyLocation(string fullPath)
@@ -179,16 +184,34 @@ namespace SS3D.Analyzers.Runner
                 .Select(t => (DiagnosticAnalyzer)Activator.CreateInstance(t))
                 .ToImmutableArray();
 
-        public static async Task<ImmutableArray<Diagnostic>> Analyze(CSharpCompilation compilation, bool includeSuppressed)
+        public static async Task<ImmutableArray<Diagnostic>> Analyze(CSharpCompilation compilation, bool includeSuppressed,
+            ISet<string> externalIds = null)
         {
             var options = new CompilationWithAnalyzersOptions(
                 new AnalyzerOptions(ImmutableArray<AdditionalText>.Empty), null,
                 concurrentAnalysis: true, logAnalyzerExecutionTime: false, reportSuppressedDiagnostics: includeSuppressed);
-            var withAnalyzers = compilation.WithAnalyzers(Analyzers(), options);
+            ImmutableArray<DiagnosticAnalyzer> analyzers = Analyzers();
+            if (externalIds != null && externalIds.Count > 0)
+            {
+                // Unity's other analyzers, for the given ids only, raised to warning whatever their default severity.
+                analyzers = analyzers.AddRange(AnalyzerPaths[compilation.AssemblyName]
+                    .SelectMany(path => new AnalyzerFileReference(path, AssemblyLoader).GetAnalyzers(LanguageNames.CSharp))
+                    .Where(a => a.SupportedDiagnostics.Any(d => externalIds.Contains(d.Id))));
+                compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(
+                    externalIds.ToImmutableDictionary(id => id, _ => ReportDiagnostic.Warn)));
+            }
+
+            var withAnalyzers = compilation.WithAnalyzers(analyzers, options);
             ImmutableArray<Diagnostic> all = await withAnalyzers.GetAnalyzerDiagnosticsAsync();
-            return all.Where(d => d.Id.StartsWith("SS3D", StringComparison.Ordinal) && (includeSuppressed || !d.IsSuppressed))
+            return all.Where(d => (d.Id.StartsWith("SS3D", StringComparison.Ordinal) || externalIds != null && externalIds.Contains(d.Id))
+                    && (includeSuppressed || !d.IsSuppressed)
+                    && (d.Location.SourceTree == null || IsSS3DPath(d.Location.SourceTree.FilePath)))
                 .ToImmutableArray();
         }
+
+        private static bool IsSS3DPath(string path) =>
+            path.Replace('\\', '/').Contains("Assets/Scripts/SS3D/", StringComparison.Ordinal)
+            || path.Replace('\\', '/').Contains("Assets/Scripts/Tests/", StringComparison.Ordinal);
     }
 
     internal static class Check
@@ -198,6 +221,8 @@ namespace SS3D.Analyzers.Runner
             bool suppressed = args.Contains("--suppressed");
             bool compileErrors = args.Contains("--compile-errors");
             string rule = Program.Option(args, "--rule");
+            string external = Program.Option(args, "--external");
+            ISet<string> externalIds = external == null ? null : new HashSet<string>(external.Split(','));
             var counts = new SortedDictionary<string, (int open, int suppressed)>();
             int open = 0;
 
@@ -211,7 +236,7 @@ namespace SS3D.Analyzers.Runner
                     }
                 }
 
-                foreach (Diagnostic d in (await Loader.Analyze(c, suppressed)).OrderBy(d => d.Location.SourceTree?.FilePath).ThenBy(d => d.Location.SourceSpan.Start))
+                foreach (Diagnostic d in (await Loader.Analyze(c, suppressed, externalIds)).OrderBy(d => d.Location.SourceTree?.FilePath).ThenBy(d => d.Location.SourceSpan.Start))
                 {
                     if (rule != null && d.Id != rule)
                     {
