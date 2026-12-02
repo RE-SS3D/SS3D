@@ -123,6 +123,9 @@ namespace SS3D.Systems.Tile.MapEditor
 
         public bool IsOrbiting => _session.IsOrbiting;
 
+        /// <summary>A right click that didn't drag (a drag pans the camera): deletes on the open sub-tab, lets go of a selection.</summary>
+        public bool RightClicked => _session.RightClicked;
+
         /// <summary>True for the Delete tool, which erases whatever the open sub-tab's delete scope covers.</summary>
         public bool IsDeleting => _viewModel.CurrentTool == MapEditorTool.Delete;
         public MapEditorTool CurrentTool => _viewModel.CurrentTool;
@@ -249,12 +252,23 @@ namespace SS3D.Systems.Tile.MapEditor
                 _tileSystem.GasMarkers);
         }
 
+        // Taken on enable and let go on disable. AddHandle keeps a handle until destroy, and a scene NetworkObject is
+        // disabled and enabled again as it spawns, so every tick (undo, Q / E, the wheel, V) used to run twice.
+        private readonly List<EventHandle> _enabledHandles = new(3);
+
         protected override void OnEnabled()
         {
             base.OnEnabled();
-            AddHandle(UpdateEvent.AddListener(HandleUpdate));
-            AddHandle(UserPermissionsChangedEvent.AddListener(HandleUserPermissionsChanged));
-            AddHandle(RoundStateUpdated.AddListener(HandleSystemsRoundState));
+            _enabledHandles.RemoveListenersAndClear();
+            _enabledHandles.Add(UpdateEvent.AddListener(HandleUpdate));
+            _enabledHandles.Add(UserPermissionsChangedEvent.AddListener(HandleUserPermissionsChanged));
+            _enabledHandles.Add(RoundStateUpdated.AddListener(HandleSystemsRoundState));
+        }
+
+        protected override void OnDisabled()
+        {
+            _enabledHandles.RemoveListenersAndClear();
+            base.OnDisabled();
         }
 
         protected override void OnDestroyed()
@@ -1028,8 +1042,8 @@ namespace SS3D.Systems.Tile.MapEditor
         }
 
         /// <summary>
-        /// Right click with no drag: put down what the cursor holds. The room tool is a mode, not a held object, so it
-        /// stays on (another tool's key or a click on its button leaves it).
+        /// A click on the held slot again: put down what the cursor holds (a right click deletes now). The room tool is a
+        /// mode, not a held object, so it stays on (another tool's key or a click on its button leaves it).
         /// </summary>
         public void DropHeldObject()
         {
@@ -1371,6 +1385,14 @@ namespace SS3D.Systems.Tile.MapEditor
             _setupCopy.Clear();
             if (entry == null)
                 return;
+
+            // The held slot clicked again puts it down; a right click in the world deletes instead.
+            if (_viewModel.CurrentTool == MapEditorTool.Edit && _viewModel.SelectedEntry != null
+                && string.Equals(_viewModel.SelectedEntry.AssetName, entry.AssetName, StringComparison.OrdinalIgnoreCase))
+            {
+                DropHeldObject();
+                return;
+            }
 
             // The room tool takes a wall or floor as what it builds with, and stays on.
             if (_viewModel.CurrentTool == MapEditorTool.Room && _viewModel.RememberRoomPart(entry, asset, allowWindow: true))
@@ -1769,7 +1791,8 @@ namespace SS3D.Systems.Tile.MapEditor
                 if (!RpcInput.IsInStation(dto.Position) || !RpcInput.IsInStation(dto.PreviousPosition))
                     return;
 
-                if (dto.Kind == MapEditorCommandKind.MoveCells && !MapEditorSelectTool.IsValidMoveCells(dto))
+                if (dto.Kind is MapEditorCommandKind.MoveCells or MapEditorCommandKind.ClearCells
+                    && !MapEditorSelectTool.IsValidMoveCells(dto))
                     return;
             }
 

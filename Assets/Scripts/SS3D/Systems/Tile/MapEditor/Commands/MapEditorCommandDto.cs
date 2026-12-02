@@ -43,6 +43,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// on its border and floor (<see cref="MapEditorCommandDto.SecondaryAssetName"/>) inside (<see cref="BuildRoomCommand"/>).
         /// </summary>
         BuildRoom,
+
+        /// <summary>Empty every cell in <see cref="MapEditorCommandDto.Cells"/> down to space (<see cref="ClearCellsCommand"/>).</summary>
+        ClearCells,
     }
 
     [Serializable]

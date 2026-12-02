@@ -521,24 +521,24 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             TileLayer? layer = (SelectedAsset as TileObjectSo)?.layer;
 
             if (CurrentMode == MapEditorMode.Items || SelectedAsset is ItemObjectSo)
-                return "Click to place the item — hold and move the mouse to turn it";
+                return "Click to place — hold and move to turn — right-click deletes";
 
             if (layer is TileLayer.WallMountHigh or TileLayer.WallMountLow
                 || (layer == null && CurrentSubcategory == MapEditorSubcategory.WallMounts))
-                return "Point at the side of a wall to place — drag for a line, R to turn";
+                return "Point at a wall's side — drag a line — R turns — right-click deletes";
 
             if (MapEditorPlacementRules.KindOf(SelectedAsset as TileObjectSo) == TurfKind.Door)
-                return "Click a wall or a gap in one — the door lines up with the wall, R to turn";
+                return "Click a wall or a gap in one — R turns — right-click deletes";
 
             if (CurrentMode == MapEditorMode.Lower
                 || layer is TileLayer.Plenum or TileLayer.Turf or TileLayer.Wire or TileLayer.Disposal
                     or TileLayer.PipeLeft or TileLayer.PipeMiddle or TileLayer.PipeRight or TileLayer.PipeSurface
                     or TileLayer.PipeManifold)
-                return "Hold Shift and drag to fill a rectangle — plain drag places a line";
+                return "Drag a line — Shift-drag a rectangle — right-click deletes";
 
             return MapEditorPlacementRules.AllowsFreeRotation(SelectedAsset as TileObjectSo)
-                ? "Drag to place a line, Shift+drag to fill a rectangle — R to rotate, or hold still on a tile to turn it"
-                : "Drag to place a line, Shift+drag to fill a rectangle — R to rotate";
+                ? "Drag a line — Shift-drag a rectangle — R turns — hold to turn — right-click deletes"
+                : "Drag a line — Shift-drag a rectangle — R turns — right-click deletes";
         }
 
         private void UpdateHint()
@@ -571,8 +571,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             {
                 string label = MapEditorSubTabs.LabelOf(CurrentSubcategory);
                 SelectedObjectHint = MapEditorDeleteTargeting.ScopeOf(CurrentSubcategory) == MapEditorDeleteScope.WallMountFace
-                    ? $"Delete {label} — R to change face"
-                    : $"Delete {label} — drag a line, Shift+drag a rectangle";
+                    ? $"Delete {label} — R picks the face"
+                    : $"Delete {label} — drag a line — Shift-drag a rectangle";
                 return;
             }
 
@@ -591,20 +591,20 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (CurrentTool == MapEditorTool.Select)
             {
                 SelectedObjectHint = SelectedTileCount > 0
-                    ? $"{(SelectedTileCount == 1 ? "1 tile" : SelectedTileCount + " tiles")} selected — drag them to move (what is in the way is deleted) · Shift-drag adds · right-click lets go"
-                    : "Drag a box to select tiles, then drag the selection to move it (what is in the way is deleted) · click to inspect";
+                    ? $"{(SelectedTileCount == 1 ? "1 tile" : SelectedTileCount + " tiles")} — drag to move over what's there — Del empties — Shift adds — right-click lets go"
+                    : "Drag a box to select — click to inspect";
                 return;
             }
 
             if (CurrentTool == MapEditorTool.Move)
             {
-                SelectedObjectHint = "Move tool active — click and drag an object";
+                SelectedObjectHint = "Drag an object to move it";
                 return;
             }
 
             if (CurrentTool == MapEditorTool.Dropper)
             {
-                SelectedObjectHint = "Dropper tool active — click a placed object to copy it";
+                SelectedObjectHint = "Click a placed object to pick it up";
                 return;
             }
 
@@ -619,7 +619,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (RoomWall == null || RoomFloor == null)
                 return "Room: pick a wall and a floor in the library first";
 
-            return $"Room: {RoomWallLabel} walls, {RoomFloorLabel} floor — drag a rectangle (replaces everything inside). Pick a wall or floor to change them";
+            return $"Room: {RoomWallLabel} walls, {RoomFloorLabel} floor — drag a box, it replaces what's inside";
         }
 
         /// <summary>

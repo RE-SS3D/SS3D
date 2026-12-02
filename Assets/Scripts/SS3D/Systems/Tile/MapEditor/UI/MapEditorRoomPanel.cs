@@ -42,14 +42,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             parts.Add(BuildPart("Walls", MapEditorSubcategory.WallsAndWindows, out _wallSwatch, out _wallName));
             parts.Add(BuildPart("Floor", MapEditorSubcategory.Floors, out _floorSwatch, out _floorName));
             _panel.Add(parts);
-
-            Label hint = new("Drag a rectangle: it replaces everything inside. Pick a wall or floor in the library to change them.")
-            {
-                pickingMode = PickingMode.Ignore,
-            };
-            hint.AddToClassList("map-editor-room-panel__hint");
-            _panel.Add(hint);
-
+            // How to use the tool is the hint bar's job; the panel only shows what it builds with.
             parent.Add(_panel);
         }
 

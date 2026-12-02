@@ -14,7 +14,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         /// Key names in a hint, as the view model writes them ("Shift+drag", "R to rotate", "V / Shift+V"): drawn as
         /// chips. Single letters count only as standalone capitals.
         /// </summary>
-        private static readonly Regex KeyWords = new(@"(?<!\w)(Shift|Ctrl|Cmd|Alt|Esc|R|V)(?!\w)");
+        private static readonly Regex KeyWords = new(@"(?<!\w)(Shift|Ctrl|Cmd|Alt|Esc|Del|R|V)(?!\w)");
 
         /// <summary>The tool's hotkey in the cell's corner, like a hand's L / R mark.</summary>
         public static void AddHotkeyMark(Button button, string key)

@@ -370,6 +370,26 @@ namespace SS3D.Systems.Tile.MapEditor
             }
         }
 
+        /// <summary>The cells a plain drag lays: the line from <paramref name="start"/> to <paramref name="end"/>.</summary>
+        public static void FillLine(Vector2Int start, Vector2Int end, List<Vector2> scratch, List<Vector3> into)
+        {
+            into.Clear();
+            SS3D.Utils.MathUtility.FillTilesOnLine(start.x, start.y, end.x, end.y, scratch);
+            foreach (Vector2 tile in scratch)
+                into.Add(new Vector3(tile.x, 0f, tile.y));
+        }
+
+        /// <summary>The cells a Shift drag lays: the rectangle with corners <paramref name="start"/> and <paramref name="end"/>.</summary>
+        public static void FillRectangle(Vector2Int start, Vector2Int end, List<Vector3> into)
+        {
+            into.Clear();
+            for (int z = Math.Min(start.y, end.y); z <= Math.Max(start.y, end.y); z++)
+            {
+                for (int x = Math.Min(start.x, end.x); x <= Math.Max(start.x, end.x); x++)
+                    into.Add(new Vector3(x, 0f, z));
+            }
+        }
+
         /// <summary>Cells in the rectangle between two corner tiles.</summary>
         public static int RectangleCellCount(Vector2Int corner, Vector2Int oppositeCorner) =>
             (Math.Abs(corner.x - oppositeCorner.x) + 1) * (Math.Abs(corner.y - oppositeCorner.y) + 1);
