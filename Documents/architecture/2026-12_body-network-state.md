@@ -70,7 +70,7 @@ Decisions 1–10 were proposed by the agent and stand until the owner overrides 
 Settled with the owner on 2026-12-02:
 
 11. **Not tied to Playtest 1.** The phases run in order as soon as they are picked up, without waiting for or rushing ahead of the playtest.
-12. **The FishNet 4 port is its own PR, and it bans the 3.x patterns.** The same PR adds an EditMode test that fails on FishNet 3 usage in SS3D code, so an agent working from 3.x examples cannot bring it back. See [Phase 3](#phase-3--fishnet-4-port).
+12. **The FishNet 4 port is its own PR, and it bans the 3.x patterns.** The same PR adds a gate that fails CI on FishNet 3 usage in SS3D code, so an agent working from 3.x examples cannot bring it back. The goal is the gate, not the mechanism: a lint rule or a test, whichever exists when the port lands. See [Phase 3](#phase-3--fishnet-4-port).
 13. **Consistency for everyone beats immediacy for the owner.** This is not a twitch shooter (combat §4). The owner seeing its own collapse a round trip late is fine, and so is an interpolation delay on everything others see. Bugs and lag already show with the server on the same host at zero latency, so they come from inconsistency, not from the network.
 14. **No budgets from guesses.** No bandwidth or CPU ceiling is set from reading code; nobody knows the bottlenecks yet. The effort adds counters that playtests read (Phase 1), and real playtest load sets any budget.
 15. **The Phase 4 spike decides Phases 4 and 5.** A no-go keeps Phases 1–3 shipped and closes the effort without 4 and 5.
@@ -114,7 +114,7 @@ Upgrade the vendored FishNet to the current 4.x release, in one behaviour-neutra
 
 - **Mechanical work:** `[SyncVar]` fields become `SyncVar<T>` fields read through `.Value`; `SyncObject` attributes go away; custom sync types take the renamed members (FishNet's [upgrading API](https://fish-networking.gitbook.io/docs/guides/upgrading-api) page). Most of it can be scripted.
 - **Patches:** re-apply the four `SS3D patch` edits, or drop one where 4.x fixes the bug upstream. Each kept patch stays marked.
-- **Ban the 3.x patterns:** an EditMode test in the `AssetAudit` assembly scans SS3D source (not `Assets/FishNet/`) against one list of banned patterns, and each failure names the 4.x replacement. The list starts with the `[SyncVar]` and `[SyncObject]` attributes, prediction v1 (`PredictedObject`, v1 replicate and reconcile signatures) and reading a `SyncVar<T>` field without `.Value`. The port adds every other 3.x API it had to replace. A compile error already catches some of these; the test still names them, because an agent reading a compile error tends to reach for a shim, not the 4.x way.
+- **Ban the 3.x patterns:** a gate checks SS3D source (not `Assets/FishNet/`) against one list of banned patterns, and each failure names the 4.x replacement. If tech-debt P9.1's Roslyn analyzer gate has shipped by then, the list is a rule there, which also flags it in the editor while the code is written. If not, it is an EditMode source scan in the `AssetAudit` assembly that moves into the analyzer when P9.1 ships, the way the G1 allowlist does. The list starts with the `[SyncVar]` and `[SyncObject]` attributes, prediction v1 (`PredictedObject`, v1 replicate and reconcile signatures) and reading a `SyncVar<T>` field without `.Value`. The port adds every other 3.x API it had to replace. A compile error already catches some of these; the test still names them, because an agent reading a compile error tends to reach for a shim, not the 4.x way.
 - **Docs:** the [networking-session](systems/networking-session.md) map says the project is on 4.x, points at the banned list, and its Pitfalls lose the entries 4.x fixed.
 - **Done when:** compile, EditMode (with the ban test), every `mppm` scenario and one `sandbox` run pass, and a playtest build behaves the same as the last 3.x build. `Protocol-Bump: yes`.
 
@@ -143,7 +143,7 @@ The server simulates every ragdoll, living or dead. The owner sees its own body 
 
 - `validate.sh --steps mppm:ragdoll-observer` (`RagdollObserverAutomation`): exists; the Phase 1 regression check.
 - Phase 1 adds a hips-agreement check to it; Phase 2 adds an `mppm` scenario that measures aim, gait and one-shots against the root on a watching client; Phase 4 adds a latency scenario and a cheating-client scenario.
-- The Decision 1 guard and the Phase 3 FishNet 3 ban are EditMode, in the `AssetAudit` assembly with the tech-debt G1 audit.
+- The Decision 1 guard and the Phase 3 FishNet 3 ban run in CI: as rules in tech-debt P9.1's analyzer gate if it has shipped, else as EditMode checks in the `AssetAudit` assembly next to the G1 audit.
 - Each phase runs `compile,editmode` plus the `mppm` steps above; Phase 3 also runs every `mppm` step and one `sandbox` run.
 
 ## Related docs
