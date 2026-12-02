@@ -501,8 +501,25 @@ namespace SS3D.Systems.Health
         [Server]
         public void ApplyBloodTransfusion(float bloodRestore = HealthConstants.TransfusionBloodRestore)
         {
-            _pools = HealthSimulation.ApplyBloodTransfusion(_pools, bloodRestore);
+            _pools = HealthSimulation.ApplyBloodTransfusion(_pools, bloodRestore, HealthSimulation.BloodCapacity(_zones));
             PublishSnapshot();
+        }
+
+        /// <summary>
+        /// Sets the blood ratio outright (0–1). Testing tool: the <c>blood</c> console command. Returns false, changing
+        /// nothing, on an invincible body.
+        /// </summary>
+        [Server]
+        public bool SetBloodVolumeRatio(float ratio)
+        {
+            if (EntityInvincibility.IsInvincible(this))
+            {
+                return false;
+            }
+
+            _pools.BloodVolumeRatio = Mathf.Clamp01(ratio);
+            PublishSnapshot();
+            return true;
         }
 
         [Server]

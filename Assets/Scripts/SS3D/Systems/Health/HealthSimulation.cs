@@ -19,6 +19,41 @@ namespace SS3D.Systems.Health
             return total;
         }
 
+        /// <summary>
+        /// Blood capacity left, as a share of a healthy body's (1 = whole). Each severed arm takes
+        /// <see cref="HealthConstants.SeveredArmBloodCapacityShare"/> with it, each leg
+        /// <see cref="HealthConstants.SeveredLegBloodCapacityShare"/>; the head is excluded. The limb's blood leaves with
+        /// it, so severing never changes the blood ratio. Derived from the severed zones, so a full reset restores it.
+        /// </summary>
+        public static float BloodCapacity(IReadOnlyList<ZoneDamageState> zones)
+        {
+            float capacity = 1f;
+            if (zones == null)
+            {
+                return capacity;
+            }
+
+            for (int i = 0; i < zones.Count; i++)
+            {
+                if (zones[i].IsSevered)
+                {
+                    capacity -= SeveredBloodCapacityShare((BodyZone)i);
+                }
+            }
+
+            return capacity;
+        }
+
+        public static float SeveredBloodCapacityShare(BodyZone zone)
+        {
+            return zone switch
+            {
+                BodyZone.LeftArm or BodyZone.RightArm => HealthConstants.SeveredArmBloodCapacityShare,
+                BodyZone.LeftLeg or BodyZone.RightLeg => HealthConstants.SeveredLegBloodCapacityShare,
+                _ => 0f,
+            };
+        }
+
         public static float GetOrganFunction(IReadOnlyList<OrganState> organs, OrganType type, float bloodVolumeRatio = 1f)
         {
             float stored = OrganSimulation.GetStoredOrganFunction(organs, type);
@@ -80,7 +115,8 @@ namespace SS3D.Systems.Health
             float atmosphereO2 = 1f,
             float toxinIntake = HealthConstants.BaseToxinIntake)
         {
-            float bloodDelta = -SumBleedingRates(zones) * HealthConstants.BleedingBloodDrainScale;
+            // A fixed amount of a healthy body's blood per tick, so a smaller body loses a bigger share of what it has.
+            float bloodDelta = -SumBleedingRates(zones) * HealthConstants.BleedingBloodDrainScale / BloodCapacity(zones);
             // Healthy lungs in full air: the bleed-tuned formula, so oxy critical still lands after blood
             // critical (LowBloodOxyDebtGainScale). Lung damage and thin air only ever add debt on top of it;
             // before slice 4a they were added as intake, so a hurt lung sped recovery up.
@@ -404,6 +440,7 @@ namespace SS3D.Systems.Health
             HealthState state = EvaluateHealthState(pools, organs, zones, shock.Shock, previous);
             bool canAct = state != HealthState.Dead && state != HealthState.Critical
                 && IsConscious(brainEffective) && !IsCardiacArrest(heartStored);
+            bool faint = IsFaintFromBloodLoss(pools.BloodVolumeRatio);
 
             return new HealthSnapshot
             {
@@ -423,9 +460,8 @@ namespace SS3D.Systems.Health
                 LungFunction01 = StoredLungFunction01(organs),
                 MovementSpeedMultiplier = !canAct ? 0f
                     : state == HealthState.Downed ? HealthConstants.DownedCrawlSpeedMultiplier
-                    : OrganSimulation.ComputeMovementSpeedMultiplier(zones)
-                        * (shock.Shock >= HealthConstants.ShockWarningThreshold ? HealthConstants.ShockStumbleSpeedMultiplier : 1f),
-                CanSprint = canAct && state != HealthState.Downed,
+                    : OrganSimulation.ComputeMovementSpeedMultiplier(zones) * WholeBodySpeedCap(shock.Shock, faint),
+                CanSprint = canAct && state != HealthState.Downed && !faint,
                 DisabledZoneMask = disabledMask,
                 HeadTraumaBlur = HeadTraumaBlur(zones),
                 CanUseArms = canAct && OrganSimulation.CanUseArms(zones),
@@ -435,6 +471,22 @@ namespace SS3D.Systems.Health
                 Shock = shock.Shock,
                 IncomingPain = shock.IncomingPain,
             };
+        }
+
+        /// <summary>Below <see cref="HealthConstants.BloodFaintRatio"/>: faint, slower, no sprint (plan decision 8).</summary>
+        public static bool IsFaintFromBloodLoss(float bloodVolumeRatio)
+        {
+            return bloodVolumeRatio < HealthConstants.BloodFaintRatio;
+        }
+
+        /// <summary>
+        /// The whole-body speed cap on top of the limb factor: the lower of the shock stumble and the faint cap, so the
+        /// two never stack (plan decision 9).
+        /// </summary>
+        public static float WholeBodySpeedCap(float shock, bool faint)
+        {
+            float stumble = shock >= HealthConstants.ShockWarningThreshold ? HealthConstants.ShockStumbleSpeedMultiplier : 1f;
+            return Math.Min(stumble, faint ? HealthConstants.BloodFaintSpeedCap : 1f);
         }
 
         /// <summary>The few seconds after being helped up: slower, and no sprint.</summary>
@@ -522,11 +574,15 @@ namespace SS3D.Systems.Health
             return DefibrillatorOutcome.UnnecessaryShock;
         }
 
-        public static SystemicPools ApplyBloodTransfusion(SystemicPools pools, float bloodRestore)
+        /// <summary>
+        /// Adds <paramref name="bloodRestore"/> of a healthy body's blood; with less <paramref name="bloodCapacity"/>
+        /// (see <see cref="BloodCapacity"/>) that fills a bigger share.
+        /// </summary>
+        public static SystemicPools ApplyBloodTransfusion(SystemicPools pools, float bloodRestore, float bloodCapacity = 1f)
         {
             return new SystemicPools
             {
-                BloodVolumeRatio = Clamp01(pools.BloodVolumeRatio + bloodRestore),
+                BloodVolumeRatio = Clamp01(pools.BloodVolumeRatio + bloodRestore / bloodCapacity),
                 OxyDebt = pools.OxyDebt,
                 ToxinConcentration = pools.ToxinConcentration,
             };

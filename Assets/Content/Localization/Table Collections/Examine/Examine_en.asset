@@ -1344,10 +1344,6 @@ MonoBehaviour:
     m_Localized: I can barely stay conscious.
     m_Metadata:
       m_Items: []
-  - m_Id: 257391100000000032
-    m_Localized: I feel weak and lightheaded.
-    m_Metadata:
-      m_Items: []
   - m_Id: 257391100000000033
     m_Localized: I can't catch my breath.
     m_Metadata:
@@ -3015,6 +3011,18 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 305837315450970112
     m_Localized: I'm short of breath.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305848393601884160
+    m_Localized: I feel light-headed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305848393618661376
+    m_Localized: I feel faint and cold.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305848393618661377
+    m_Localized: He looks <k=warn>pale</k>.
     m_Metadata:
       m_Items: []
   references:

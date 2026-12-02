@@ -12,12 +12,27 @@
         public const float CriticalToxinConcentration = 0.75f;
         public const float CriticalBrainFunctionPercent = 30f;
 
+        // Blood bands above Critical (health.md §2; plan health-gitbook-parity decisions 8, 9).
+        /// <summary>Below this blood ratio: tunnel vision and "light-headed".</summary>
+        public const float BloodLightHeadedRatio = 0.8f;
+        /// <summary>Below this blood ratio: "faint and cold", no sprint, speed capped at <see cref="BloodFaintSpeedCap"/>.</summary>
+        public const float BloodFaintRatio = 0.6f;
+        /// <summary>Speed cap below <see cref="BloodFaintRatio"/>; shares the shock stumble's slot, so the two don't stack.</summary>
+        public const float BloodFaintSpeedCap = 0.85f;
+        /// <summary>Share of blood capacity a severed arm takes with it (GitBook Body parts volume).</summary>
+        public const float SeveredArmBloodCapacityShare = 0.05f;
+        /// <summary>Share of blood capacity a severed leg takes with it.</summary>
+        public const float SeveredLegBloodCapacityShare = 0.16f;
+
         public const float ConsciousnessBrainFunctionPercent = 10f;
 
         // Pool dynamics per 1 Hz tick.
         // Bleed drain (~2× slower than early Phase 1): untreated single-zone targets —
         // Wound (0.5) ~2:00 to critical / ~3:20 empty; Severe (1.0) ~1:00 / ~1:40;
         // Disabled (1.5) ~40s / ~1:07; Severed (2.0) ~30s / ~50s.
+        // Drain and transfusion are fixed amounts of a healthy body's blood, divided by the blood capacity left
+        // (HealthSimulation.BloodCapacity), so an amputee drains and fills faster: a severed leg reaches
+        // critical in ~25 s, a severed arm in ~29 s.
         // Oxy gain is tuned to the slower bleed: hypoxia starts ~60–70% blood remaining,
         // oxy critical lands after blood critical (not before), then heart failure opens a
         // ~15–30 s defib window (arrest brain drain) before brain death.

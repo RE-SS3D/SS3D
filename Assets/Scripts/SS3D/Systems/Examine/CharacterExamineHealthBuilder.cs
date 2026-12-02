@@ -18,7 +18,6 @@ namespace SS3D.Systems.Examine
         /// <summary>Soft thresholds for first-person feel lines (below organ "healthy" readout).</summary>
         public const float FeelBrainDizzyPercent = 80f;
         public const float FeelBrainFadingPercent = 40f;
-        public const float FeelBloodWeakRatio = 0.85f;
         public const float FeelOxyBreathless = 0.25f;
         public const float FeelToxinNauseous = 0.25f;
         public const float FeelOrganHurtPercent = 80f;
@@ -212,6 +211,14 @@ namespace SS3D.Systems.Examine
                     isSelf ? ExamineHealthKeys.ShockSelf : ExamineHealthKeys.ShockOther,
                     null,
                     isSelf ? ExamineHealthKeys.ShockSelfFallback : ExamineHealthKeys.ShockOtherFallback)));
+                return;
+            }
+
+            // Blood bands (health.md §2): onlookers see a faint body as pale; the shock line already says it.
+            if (!isSelf && HealthSimulation.IsFaintFromBloodLoss(snapshot.Pools.BloodVolumeRatio))
+            {
+                sections.Add(new ExamineSection(Localized(
+                    ExamineHealthKeys.PaleOther, null, ExamineHealthKeys.PaleOtherFallback)));
             }
         }
 
@@ -322,9 +329,14 @@ namespace SS3D.Systems.Examine
                 TryAddFeel(feel, ExamineHealthKeys.FeelDizzy, ExamineHealthKeys.FeelDizzyFallback);
             }
 
-            if (snapshot.Pools.BloodVolumeRatio < FeelBloodWeakRatio)
+            float blood = snapshot.Pools.BloodVolumeRatio;
+            if (HealthSimulation.IsFaintFromBloodLoss(blood))
             {
-                TryAddFeel(feel, ExamineHealthKeys.FeelWeak, ExamineHealthKeys.FeelWeakFallback);
+                TryAddFeel(feel, ExamineHealthKeys.FeelFaintCold, ExamineHealthKeys.FeelFaintColdFallback);
+            }
+            else if (blood < HealthConstants.BloodLightHeadedRatio)
+            {
+                TryAddFeel(feel, ExamineHealthKeys.FeelLightHeaded, ExamineHealthKeys.FeelLightHeadedFallback);
             }
 
             float lungs = Math.Min(
