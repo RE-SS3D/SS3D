@@ -73,6 +73,8 @@ namespace SS3D.Tests.AssetAudit
             { "HumanInventory.CmdPlaceItemInWorld", AuthorityCheck.Revalidated },
             { "HumanInventory.CmdTransferItem", AuthorityCheck.Revalidated },
             { "Hands.CmdSetActiveHand", AuthorityCheck.OwnerOfArgument },
+            { "Hands.CmdAimDrop", AuthorityCheck.ServerDerived }, // the caller's own selected hand; the point only poses its aim for others
+            { "Hands.CmdDropToward", AuthorityCheck.Revalidated }, // CanDropHeldItem; DropRules clamps the target and the release point
             { "ContainerViewer.CmdContainerClose", AuthorityCheck.ServerDerived },
             { "ContainerViewer.CmdShowContainerUI", AuthorityCheck.Revalidated },
             { "ItemSubSystem.CmdSpawnItem", AuthorityCheck.Admin },

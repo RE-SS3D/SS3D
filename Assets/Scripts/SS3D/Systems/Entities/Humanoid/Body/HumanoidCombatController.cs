@@ -122,14 +122,14 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// Called by combat system when a hit lands on this humanoid.
         /// </summary>
-        public void OnHitReceived(float staggerDuration)
+        public void OnHitReceived(float staggerDuration, Vector3? hitFrom = null)
         {
             if (!IsServer)
             {
                 return;
             }
 
-            _bodyStateMachine.ApplyStagger(staggerDuration);
+            _bodyStateMachine.ApplyStagger(staggerDuration, hitFrom);
         }
 
         /// <param name="windupSeconds">

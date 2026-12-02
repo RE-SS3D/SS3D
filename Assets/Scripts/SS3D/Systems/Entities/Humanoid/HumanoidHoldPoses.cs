@@ -15,8 +15,8 @@ namespace SS3D.Systems.Entities.Humanoid
     /// held item's grip point (its <c>AttachmentPoint</c>, the hold gizmo in Prefab mode) sits on the socket, so the
     /// item sits in the hand as the gizmo shows, in every hold.
     /// Presentation only: every peer already knows what each hand holds, so no data is sent. A throw, swing or
-    /// weapon stance on the Upper Body layer, a reach with that hand, a full-body interaction or lying down lets go of
-    /// the hold and the arm comes back to it after. Runs after
+    /// weapon stance on the Upper Body layer, an action or readied throw of the procedural body, a reach with that
+    /// hand, a full-body interaction or lying down lets go of the hold and the arm comes back to it after. Runs after
     /// <see cref="HumanoidTurnLean"/> and the procedural body (<see cref="ProceduralHumanoidAnimator"/>, 10), whose
     /// walking arm the hold replaces, and before <see cref="HumanoidReachIk"/>.
     /// </summary>
@@ -130,6 +130,7 @@ namespace SS3D.Systems.Entities.Humanoid
             bool upright = (_ragdoll == null || _ragdoll.Presentation == BodyPresentationState.Locomotion)
                 && (_orchestrator == null || !_orchestrator.IsFullBodyInteractionPlaying);
             float upperBody = _upperBodyLayer >= 0 ? _animator.GetLayerWeight(_upperBodyLayer) : 0f;
+            float taken = _procedural != null ? _procedural.ArmsTaken : 0f;
 
             foreach (Arm arm in _arms)
             {
@@ -157,7 +158,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
 
                 bool reaching = _reach != null && _reach.IsReaching && _reach.ReachesWithRightHand == !arm.Left;
-                float free = (upright ? 1f : 0f) * (1f - upperBody) * (reaching ? 1f - _reach.Weight : 1f);
+                float free = (upright ? 1f : 0f) * (1f - upperBody) * (1f - taken) * (reaching ? 1f - _reach.Weight : 1f);
                 arm.Shown = arm.Playing != HoldStyle.None ? arm.Weight * free : 0f;
                 HoldGuide.Pose pose = arm.Shown > 0f ? _poses[arm.Playing] : null;
                 if (pose != null)

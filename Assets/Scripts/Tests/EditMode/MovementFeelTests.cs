@@ -5,9 +5,9 @@ using UnityEngine;
 namespace EditorTests
 {
     /// <summary>
-    /// The owner's movement and get-up reports (2026-11-29): movement follows input with inertia and a body facing where it
-    /// goes turns round in an arc (MovementInertia), and a body that gets up beside a wall stands clear of it
-    /// (StandUpClearance).
+    /// The owner's movement, drop and get-up reports (2026-11-29): movement follows input with inertia and a body facing where
+    /// it goes turns round in an arc (MovementInertia), a hand opens as it lets go (HumanoidHandRelease), and a body that gets
+    /// up beside a wall stands clear of it (StandUpClearance).
     /// </summary>
     public class MovementFeelTests
     {
@@ -184,6 +184,38 @@ namespace EditorTests
             }
 
             Assert.AreEqual(Vector3.zero, walker.Movement, "It comes to rest exactly.");
+        }
+
+        [Test]
+        public void HandRelease_OpensQuickly_HoldsAMoment_AndClosesAgain()
+        {
+            Assert.AreEqual(0f, HumanoidHandRelease.Weight(0f));
+            Assert.Greater(HumanoidHandRelease.Weight(0.05f), 0.5f * HumanoidHandRelease.OpenShare, "It opens within a few frames.");
+            Assert.AreEqual(HumanoidHandRelease.OpenShare, HumanoidHandRelease.Weight(0.15f), 1e-5f, "It holds open a moment.");
+            float last = HumanoidHandRelease.OpenShare;
+            for (float t = 0.2f; t < HumanoidHandRelease.Seconds; t += 0.02f)
+            {
+                float weight = HumanoidHandRelease.Weight(t);
+                Assert.LessOrEqual(weight, last + 1e-5f, "It closes steadily.");
+                last = weight;
+            }
+
+            Assert.AreEqual(0f, HumanoidHandRelease.Weight(HumanoidHandRelease.Seconds), "Then the animation has the fingers again.");
+
+            // The forearm flicks up first, swings back less, and settles.
+            float peak = 0f;
+            float swingBack = 0f;
+            for (float t = 0f; t < HumanoidHandRelease.FlailSeconds; t += 0.005f)
+            {
+                float flail = HumanoidHandRelease.Flail(t);
+                peak = Mathf.Max(peak, flail);
+                swingBack = Mathf.Min(swingBack, flail);
+            }
+
+            Assert.AreEqual(0f, HumanoidHandRelease.Flail(0f));
+            Assert.Greater(HumanoidHandRelease.Flail(0.07f), 0.4f, "It flicks up at once.");
+            Assert.Less(-swingBack, peak * 0.5f, "The swing back is smaller.");
+            Assert.AreEqual(0f, HumanoidHandRelease.Flail(HumanoidHandRelease.FlailSeconds), "It has settled.");
         }
 
         [Test]

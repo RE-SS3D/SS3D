@@ -35,7 +35,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Goes Downed: the fall for the current gait.</summary>
         public void GoDown()
         {
-            if (!_viewer.InjuryCapture.IsCapturing && !_viewer.DownedCapture.IsCapturing && !_viewer.Ragdoll.IsDead)
+            if (!_viewer.ActionCapture.IsCapturing && !_viewer.InjuryCapture.IsCapturing && !_viewer.DownedCapture.IsCapturing && !_viewer.Ragdoll.IsDead)
             {
                 _downed = true;
             }
@@ -69,7 +69,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             GUILayout.Label("Downed", ViewerGui.SmallLabel());
             GUILayout.BeginHorizontal();
-            GUI.enabled = !_downed && !_viewer.Ragdoll.IsDead && !_viewer.InjuryCapture.IsCapturing && !_viewer.DownedCapture.IsCapturing;
+            GUI.enabled = !_downed && !_viewer.Ragdoll.IsDead && !_viewer.ActionCapture.IsCapturing && !_viewer.InjuryCapture.IsCapturing && !_viewer.DownedCapture.IsCapturing;
             if (GUILayout.Button("Go down (N)"))
             {
                 GoDown();

@@ -23,7 +23,7 @@ namespace SS3D.Systems.Interactions
 
         [SerializeField] private StyleSheet _overlayStyleSheet;
 
-        /// <summary>Shared by the throw-mode overlay, which uses the same reticle and chip look.</summary>
+        /// <summary>The armed overlay's look.</summary>
         public StyleSheet OverlayStyleSheet => _overlayStyleSheet;
 
         private ArmedInteractionOverlayView _overlayView;

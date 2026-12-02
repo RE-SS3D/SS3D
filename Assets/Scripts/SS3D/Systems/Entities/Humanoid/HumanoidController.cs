@@ -87,6 +87,15 @@ namespace SS3D.Systems.Entities.Humanoid
         private float _previousYaw;
         private float _heldFacingYaw;
         private float _heldFacingUntil = float.NegativeInfinity;
+        private float _throwFacingYaw;
+        private float _throwFacingUntil = float.NegativeInfinity;
+        private float _throwTurnVelocity;
+        /// <summary>
+        /// A body turns to a throw's aim eased over about this long, seconds, no faster than the rate, degrees/s: behind its
+        /// head and torso, which turn first (<c>ThrowReady</c>).
+        /// </summary>
+        private const float ThrowTurnSeconds = 0.17f;
+        private const float ThrowTurnRate = 600f;
         private const float _walkAnimatorValue = .3f;
         private const float _runAnimatorValue = 1f;
         #endregion
@@ -345,6 +354,57 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public bool IsFacingHeld => Time.time < _heldFacingUntil;
 
+        /// <summary>
+        /// Turns the body toward <paramref name="yaw"/> for <paramref name="seconds"/> (a throw readying or being thrown),
+        /// easing round, moving or standing; meanwhile it strafes, as in a combat stance. Owner only.
+        /// </summary>
+        public void FaceThrow(float yaw, float seconds)
+        {
+            if (!IsFacingThrow)
+            {
+                _throwTurnVelocity = 0f;
+            }
+
+            _throwFacingYaw = yaw;
+            _throwFacingUntil = Time.time + Mathf.Max(0f, seconds);
+        }
+
+        public bool IsFacingThrow => Time.time < _throwFacingUntil;
+
+        /// <summary>The body faces where it aims (a combat stance, or a throw), not where it moves.</summary>
+        protected bool FacesAim => IsCombatMode() || IsFacingThrow;
+
+        /// <summary>Turns a body that <see cref="FacesAim"/>.</summary>
+        protected void RotatePlayerToAim()
+        {
+            if (IsCombatMode())
+            {
+                RotatePlayerToCombatAim();
+            }
+            else
+            {
+                TryApplyThrowFacing();
+            }
+        }
+
+        /// <summary>Eases toward a throw's facing in place of the usual rotation; false when there is none.</summary>
+        private bool TryApplyThrowFacing()
+        {
+            if (!IsFacingThrow)
+            {
+                return false;
+            }
+
+            if (Time.deltaTime > 0f)
+            {
+                float yaw = Mathf.SmoothDampAngle(transform.eulerAngles.y, _throwFacingYaw, ref _throwTurnVelocity,
+                    ThrowTurnSeconds, ThrowTurnRate, Time.deltaTime);
+                transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            }
+
+            return true;
+        }
+
         /// <summary>Applies a held facing in place of the usual rotation; false when none is held.</summary>
         private bool TryApplyHeldFacing()
         {
@@ -434,7 +494,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// Publishes local-space VelX/VelZ for the FreeformCartesian2D locomotion blend.
         /// Peaceful mode faces the move direction, so only forward gait is used.
-        /// Combat mode faces the mouse aim point and uses true strafe axes.
+        /// A body that faces its aim (a combat stance, a throw) uses true strafe axes.
         /// </summary>
         protected void PublishLocomotionVelocity(Vector3 worldMoveDirection, float gaitSpeed)
         {
@@ -444,7 +504,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (gaitSpeed > 0.01f)
             {
-                if (IsCombatMode())
+                if (FacesAim)
                 {
                     Vector3 planar = worldMoveDirection;
                     planar.y = 0f;
@@ -489,7 +549,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _bodyStateMachine?.SubmitAim(yaw, pitch);
             GetComponent<HumanoidIkController>()?.SetCombatAimPoint(aimPoint);
-            if (TryApplyHeldFacing())
+            if (TryApplyThrowFacing() || TryApplyHeldFacing())
             {
                 return;
             }

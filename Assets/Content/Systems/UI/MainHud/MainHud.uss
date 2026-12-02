@@ -143,6 +143,11 @@
 }
 
 /* Off-hand reserved by a two-hand firearm — dim + ban badge. */
+.main-hud .inventory-slot--pending .inventory-slot__well {
+    opacity: 0.5;
+    border-color: var(--ss3d-text-secondary);
+}
+
 .main-hud .inventory-slot--reserved .inventory-slot__well {
     opacity: 0.55;
     border-color: var(--ss3d-text-tertiary);

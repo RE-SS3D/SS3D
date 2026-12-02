@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Coimbra.Services.Events;
+using Coimbra.Services.PlayerLoopEvents;
+using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
@@ -38,6 +41,8 @@ namespace SS3D.Systems.Inventory.Containers
 
         private Controls.HotkeysActions _controls;
         private bool _controlsInitialized;
+        /// <summary>The owner's drop key (a tap or a hold).</summary>
+        private DropAim _drop;
 
         /// <summary>
         /// Reference to the inventory linked to Hands.
@@ -55,6 +60,10 @@ namespace SS3D.Systems.Inventory.Containers
         /// The currently active hand
         /// </summary>
         public Hand SelectedHand => _selectedHand;
+
+        /// <summary>Where this body is aiming a drop (the drop key held), for the other clients.</summary>
+        [SyncVar(OnChange = nameof(SyncDropAim))]
+        private DropAimState _dropAimState;
 
         /// <summary>
         /// A list of all containers linked to all hands on player.
@@ -75,6 +84,40 @@ namespace SS3D.Systems.Inventory.Containers
             }
             // Set the selected hand to be the first available one.
             _selectedHand = PlayerHands.FirstOrDefault();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            // Every client shows a hand opening as it lets go (a drop, a throw, a put-down).
+            if (!TryGetComponent(out HumanoidHandRelease _))
+            {
+                gameObject.AddComponent<HumanoidHandRelease>();
+            }
+
+            // And a dragging hand holding on to the body it drags.
+            if (!TryGetComponent(out HumanoidDragHold _))
+            {
+                gameObject.AddComponent<HumanoidDragHold>();
+            }
+
+            if (!TryGetComponent(out HumanoidDropPoint pose))
+            {
+                pose = gameObject.AddComponent<HumanoidDropPoint>();
+            }
+
+            // A body already aiming a drop when this client first sees it.
+            if (_dropAimState.Active && !IsOwner)
+            {
+                pose.Aim(_dropAimState.Side, _dropAimState.Point);
+            }
+        }
+
+        public override void OnOwnershipServer(NetworkConnection prevOwner)
+        {
+            base.OnOwnershipServer(prevOwner);
+            // Whoever had the body is not aiming with it any more.
+            _dropAimState = default;
         }
 
         /// <summary>
@@ -143,8 +186,10 @@ namespace SS3D.Systems.Inventory.Containers
             // Set up hand related controls.
             _controls = SubSystems.Get<InputSubSystem>().Inputs.Hotkeys;
             _controls.SwapHands.performed += HandleSwapHands;
-            _controls.Drop.performed += HandleDropHeldItem;
+            _drop = new DropAim(this, _controls.Drop);
+            _controls.Drop.performed += HandleDropPressed;
             _controls.ToggleInternalClothing.performed += HandleTogglePockets;
+            AddHandle(UpdateEvent.AddListener(HandleDropAimUpdate));
             _controlsInitialized = true;
 
             Inventory.OnInventorySetUp -= OnInventorySetUp;
@@ -159,7 +204,7 @@ namespace SS3D.Systems.Inventory.Containers
             if (_controlsInitialized)
             {
                 _controls.SwapHands.performed -= HandleSwapHands;
-                _controls.Drop.performed -= HandleDropHeldItem;
+                _controls.Drop.performed -= HandleDropPressed;
                 _controls.ToggleInternalClothing.performed -= HandleTogglePockets;
                 _controlsInitialized = false;
             }
@@ -171,6 +216,9 @@ namespace SS3D.Systems.Inventory.Containers
         [Client]
         private void HandleSwapHands(InputAction.CallbackContext context)
         {
+            // Swapping calls off a drop at once, before the server has swapped.
+            _drop?.Cancel();
+
             // We don't swap hand if there's a single one.
             if (!IsOwner || !enabled || PlayerHands.Count <= 1)
             {
@@ -231,35 +279,85 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         [Client]
-        private void HandleDropHeldItem(InputAction.CallbackContext context)
+        private void HandleDropPressed(InputAction.CallbackContext context)
         {
-            // Drop on the hand holding a drag lets go, in either intent: the Help-only gate below is for items (M15).
+            // Drop on the hand holding a drag lets go, in either intent: DropAim's Help-only gate is for items (M15).
             if (IsOwner && enabled && DragHands.IsDraggingHand(SelectedHand))
             {
                 GetComponentInParent<HumanoidLivingController>()?.CmdReleaseDrag();
                 return;
             }
 
-            // Nothing to drop: the server would ignore it, but the put-down would already be playing here.
-            if (!IsOwner || !enabled || SelectedHand == null || SelectedHand.IsEmpty())
-                return;
+            _drop.Press();
+        }
 
-            // Drop is a Help-mode world verb; Harm is combat-exclusive (melee / future combat chords).
-            IIntentProvider intentProvider = GetComponentInParent<IIntentProvider>()
-                ?? GetComponent<IIntentProvider>();
-            if (intentProvider != null && intentProvider.CurrentIntent != IntentType.Help)
+        private void HandleDropAimUpdate(ref EventContext context, in UpdateEvent updateEvent) => _drop?.Tick();
+
+        /// <summary>The owner is aiming a drop with that side's hand: the others are shown it pointing.</summary>
+        [ServerRpc]
+        public void CmdAimDrop(HandSide side, Vector3 point)
+        {
+            if (!RpcInput.IsFinite(point) || SelectedHand == null || SelectedHand.Side != side || !SelectedHand.CanDropHeldItem())
             {
                 return;
             }
 
-            InteractionController interactions = GetComponentInParent<InteractionController>();
-            if (interactions != null && !interactions.BeginOwnerHandAction(
-                    InteractionAnimation.FloorPutDown, InteractionAnimation.DropPointAhead(interactions.transform)))
+            _dropAimState = new DropAimState { Active = true, Side = side, Point = point };
+        }
+
+        /// <summary>The owner called the drop off.</summary>
+        [ServerRpc]
+        public void CmdStopDropAim() => _dropAimState = default;
+
+        /// <summary>
+        /// The drop key let go while aiming: the selected hand's item is tossed toward <paramref name="point"/> from
+        /// <paramref name="from"/>, where the owner sees it held.
+        /// </summary>
+        [ServerRpc]
+        public void CmdDropToward(HandSide side, Vector3 point, Vector3 from)
+        {
+            _dropAimState = default;
+            Hand hand = SelectedHand;
+            if (hand == null || hand.Side != side || !RpcInput.IsFinite(point) || !hand.CanDropHeldItem())
             {
                 return;
             }
 
-            SelectedHand.CmdDropHeldItem();
+            // Before the item leaves, so the others know how it goes by the time they see it go.
+            RpcDropReleased(side, point);
+            hand.DropToward(point, from);
+        }
+
+        [ObserversRpc(ExcludeOwner = true)]
+        private void RpcDropReleased(HandSide side, Vector3 point)
+        {
+            if (TryGetComponent(out HumanoidHandRelease release))
+            {
+                release.PlayPredicted(side, point - transform.position);
+            }
+
+            if (TryGetComponent(out HumanoidDropPoint pose))
+            {
+                pose.LetGo(side, point);
+            }
+        }
+
+        private void SyncDropAim(DropAimState oldState, DropAimState newState, bool asServer)
+        {
+            // The owner points from its own mouse.
+            if (asServer || IsOwner || !TryGetComponent(out HumanoidDropPoint pose))
+            {
+                return;
+            }
+
+            if (newState.Active)
+            {
+                pose.Aim(newState.Side, newState.Point);
+            }
+            else
+            {
+                pose.StopAiming();
+            }
         }
 
         /// <summary>

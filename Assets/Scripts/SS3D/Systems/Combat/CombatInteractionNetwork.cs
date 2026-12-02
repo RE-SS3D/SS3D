@@ -312,6 +312,7 @@ namespace SS3D.Systems.Combat
             bool landed = false;
             if (resolved && hitLiving && health != null)
             {
+                health.ServerNoteHitFrom(firePosition);
                 ServerApplyLivingHit(weapon.Profile, health, zone);
                 if (weapon.Profile.VisualStyle != RangedVisualStyle.Ballistic)
                 {
@@ -392,7 +393,7 @@ namespace SS3D.Systems.Combat
                 Ragdoll targetRagdoll = health.GetComponentInParent<Ragdoll>();
                 if (targetRagdoll != null)
                 {
-                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds);
+                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom);
                 }
             }
         }

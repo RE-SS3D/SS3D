@@ -8,6 +8,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
@@ -40,8 +41,9 @@ namespace SS3D.Tests
 
             yield return WaitFor(() => hand.ItemInHand != wrench, "the wrench leaves the hand", 2f);
             float releasedAfter = Time.time - thrownAt;
-            Assert.That(releasedAfter, Is.InRange(ThrowAnimation.Variants[ThrowAnimation.Overhand].ReleaseSeconds - 0.05f,
-                ThrowAnimation.Variants[ThrowAnimation.Overhand].ReleaseSeconds + 0.2f), "It leaves at the release frame");
+            // This close it is thrown underhand (the Animator plays the overhand take), released sooner than the take's frame.
+            float release = ThrowAnimation.ReleaseSeconds(ThrowAnimation.Underhand);
+            Assert.That(releasedAfter, Is.InRange(release - 0.05f, release + 0.2f), "It leaves at the release");
 
             Vector3 firstContact = default;
             yield return WaitForFirstContact(wrench, point => firstContact = point);
@@ -78,7 +80,9 @@ namespace SS3D.Tests
             TimedCharge charge = bomb.GetComponent<TimedCharge>();
             yield return Hold(0.3f);
 
-            Assert.IsTrue(Combat.TryThrowAt(Floor(Stand + new Vector3(3f, 0f, 0f))), "The minibomb can be thrown");
+            // Far enough to be lobbed: close targets are thrown underhand, whatever the item.
+            float far = ThrowAnimation.UnderhandRange + 1.5f;
+            Assert.IsTrue(Combat.TryThrowAt(Floor(Stand + new Vector3(far, 0f, 0f))), "The minibomb can be thrown");
             Animator animator = Body.GetComponent<Animator>();
             yield return WaitFor(() => animator.GetCurrentAnimatorStateInfo(1).IsName(ThrowAnimation.Variants[ThrowAnimation.Grenade].StateName),
                 "the upper body plays the grenade lob", 1f);
@@ -110,22 +114,26 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator ThrowMode_DrawsTheLandingRing_UntilEscapeOrAThrow()
+        public IEnumerator ThrowMode_ReadiesTheThrow_UntilAThrow()
         {
             Item wrench = GiveActiveHand(Wrench, out _);
+            // The aim is read under the cursor, and a batch run may have no mouse.
+            Mouse added = Mouse.current == null ? InputSystem.AddDevice<Mouse>() : null;
             Combat.SetThrowMode(true);
             yield return Hold(0.3f);
 
-            var ring = (System.Collections.Generic.List<Vector2>)typeof(CombatInteractionNetwork)
-                .GetField("_throwRingScreen", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                .GetValue(Combat);
             Assert.IsTrue(Combat.ThrowModeActive, "R's toggle holds throw mode on");
-            Assert.That(ring.Count, Is.GreaterThan(2), "The overlay draws a landing ring under the cursor");
+            Assert.IsTrue(Combat.TryGetThrowReady(out _, out _, out _), "The body readies a throw toward the cursor");
 
             Assert.IsTrue(Combat.TryThrowAt(Floor(Stand + new Vector3(2f, 0f, 0f))), "The wrench can be thrown");
             Assert.IsFalse(Combat.ThrowModeActive, "Throwing ends throw mode");
+            Assert.IsFalse(Combat.TryGetThrowReady(out _, out _, out _), "and the ready");
             yield return Hold(1f);
             wrench.Delete();
+            if (added != null)
+            {
+                InputSystem.RemoveDevice(added);
+            }
         }
 
         private CombatInteractionNetwork Combat => Body.GetComponent<CombatInteractionNetwork>();

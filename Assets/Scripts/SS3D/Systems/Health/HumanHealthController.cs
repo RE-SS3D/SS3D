@@ -255,6 +255,17 @@ namespace SS3D.Systems.Health
             _modifiers.Remove(modifier);
         }
 
+        /// <summary>Where the hit about to land this frame comes from (the attacker's hand or muzzle): its reaction pushes away from it.</summary>
+        [Server]
+        public void ServerNoteHitFrom(Vector3 origin)
+        {
+            _hitFrom = origin;
+            _hitFromFrame = Time.frameCount;
+        }
+
+        private Vector3 _hitFrom;
+        private int _hitFromFrame = -1;
+
         [Server]
         public void ApplyDamage(BodyZone zone, MeleeDamagePacket packet)
         {
@@ -329,6 +340,11 @@ namespace SS3D.Systems.Health
         /// body, any other hit only flinches it, and a hit on a wounded leg trips a sprinting one (health.md §5).
         /// Ragdolled bodies don't react.
         /// </summary>
+        private Vector3? HitFrom() => NotedHitFrom;
+
+        /// <summary>Where the hit landing this frame came from, if its attacker said (<see cref="ServerNoteHitFrom"/>).</summary>
+        public Vector3? NotedHitFrom => _hitFromFrame == Time.frameCount ? _hitFrom : null;
+
         [Server]
         private void ApplyHitReaction(BodyZone zone, WoundSeverity before, float preArmor)
         {
@@ -364,11 +380,11 @@ namespace SS3D.Systems.Health
             {
                 float t = Mathf.Clamp01(preArmor / (HealthConstants.HeavyHitStaggerDamage * 2f));
                 // Keep stagger through most of the flinch clip so Additive Flinch weight can lerp out softly.
-                _combatController.OnHitReceived(Mathf.Lerp(0.55f, 0.85f, t));
+                _combatController.OnHitReceived(Mathf.Lerp(0.55f, 0.85f, t), HitFrom());
                 return;
             }
 
-            _bodyState?.ApplyFlinch(HitReaction.FlinchStrength(preArmor));
+            _bodyState?.ApplyFlinch(HitReaction.FlinchStrength(preArmor), HitFrom());
         }
 
         /// <summary>
