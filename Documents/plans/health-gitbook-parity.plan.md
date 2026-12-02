@@ -45,8 +45,8 @@ todos:
     content: "[rig] ArmWoundScenarios (Combat): stripped dummy with a Stechkin, 3 × 18 piercing to the right arm empties the right hand, left kept; Downed case keeps it. Re-run scenarios:Combat, scenarios:Medical, scenarios:Environment"
     status: done
   - id: rig-mppm
-    content: "[rig] mppm 'bloodloss' host/client pair: host sets the remote's blood to 0.5 (`blood_client`, the `blood` command's call); remote snapshot reads CanSprint false and speed ≤ 0.85, sprint input stays at walk, and sprints again at 1. Hand check (owner, open): a remote client sees the arm drop"
-    status: in_progress
+    content: "[rig] mppm 'bloodloss' host/client pair: host sets the remote's blood to 0.5 (`blood_client`, the `blood` command's call); remote snapshot reads CanSprint false and speed ≤ 0.85, sprint input stays at walk, and sprints again at 1. Hand check (owner, passed 2026-12-02): a remote client sees the arm drop; Downed keeps, burn never drops, real Stechkin fire drops"
+    status: done
 isProject: false
 ---
 
