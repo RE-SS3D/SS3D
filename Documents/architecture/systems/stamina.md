@@ -11,7 +11,7 @@ Phase **7a-core** rewrite per [stamina.md](../../design/stamina.md) and health p
 
 Actions are **not** hard-locked at zero (`CanCommenceInteraction` / `CanContinueInteraction` always true). Sprint (M1m): only gait above walk drains (`SprintExertion.DrainFraction`, 1 stamina/s at run, so a full pool lasts about 10 s), the owner batches drain into one RPC per 0.2 s, and the server pauses regen until 1 s after the last sprint drain. Movement reads `ExertionPenalty` through `SprintExertion.MovementSpeedFactor` — full speed down to 25 % stamina, then a ramp to 0.55× at empty — in `HumanoidLivingController`; the same factor drives `LocomotionPlaybackRate` (animator `LocoRate`), so exhausted feet slow on every peer. The linear penalty feeds combat performance (combat plan Phase 4): `RangedWeaponProfile.ExhaustionSpreadDegrees` widens the ranged accuracy cone and `MeleeHitInteraction.ComputeExertionTimeMultiplier` (up to 1.6x) lengthens melee windup/recovery. Ranged fire and melee swings both drain via `StaminaController.ServerDepleteStamina` (`RangedWeaponProfile.StaminaCost` / `MeleeWeaponProfile.StaminaCost`). Block stamina drain and dedicated winded screen FX are still deferred (block itself has no interaction yet — combat plan Phase 6, optional for MVP).
 
-Posture scales regen ([health parity plan](../../plans/health-gitbook-parity.plan.md) slice 4b): Downed ×1.75, standing still ×1.25, moving ×1.0, and a timed knockdown gets no bonus so the taser follow-up window holds (`StaminaPosture.RegenScale`).
+Posture scales regen ([health parity plan](../../archive/plans/health-gitbook-parity.plan.md) slice 4b): Downed ×1.75, standing still ×1.25, moving ×1.0, and a timed knockdown gets no bonus so the taser follow-up window holds (`StaminaPosture.RegenScale`).
 
 ## Start here
 
@@ -50,5 +50,5 @@ Posture scales regen ([health parity plan](../../plans/health-gitbook-parity.pla
 
 - Design (read-only): [stamina.md](../../design/stamina.md), [inventory-storage.md](../../design/inventory-storage.md) §10, [armor.md](../../design/armor.md) §4
 - [health_implementation_plan.md](../../plans/health_implementation_plan.md) Phase 7a
-- [health-gitbook-parity.plan.md](../../plans/health-gitbook-parity.plan.md) slice 4b (posture)
+- [health-gitbook-parity.plan.md](../../archive/plans/health-gitbook-parity.plan.md) slice 4b (posture)
 - [INDEX.md](../INDEX.md)
