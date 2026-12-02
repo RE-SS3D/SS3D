@@ -49,6 +49,7 @@ namespace SS3D.Systems.Screens
 #endif
         }
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Finds an inactive camera, which no registry holds (TECH_DEBT 1.12).")]
         private void TryResolvePlayerCamera()
         {
             if (_playerCamera != null)

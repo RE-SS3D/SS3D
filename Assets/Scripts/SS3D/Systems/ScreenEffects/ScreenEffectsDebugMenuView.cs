@@ -19,6 +19,7 @@ namespace SS3D.Systems.ScreenEffects
     /// While open, engages <see cref="ScreenEffectsSubSystem.SetDebugOverrideActive"/> so live health
     /// mapping cannot zero the sliders every snapshot tick.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0004:Don't use uGUI or TextMeshPro", Justification = "Existing uGUI/TMP surface, grandfathered: replace it with UI Toolkit, don't extend it (AGENTS.md).")]
     public sealed class ScreenEffectsDebugMenuView : View
     {
         private static bool Bootstrapped;

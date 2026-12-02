@@ -16,6 +16,7 @@ namespace SS3D.Systems.Inputs
     /// Also tracks text-entry capture depth so world interactions/selection clear while a field
     /// holds <see cref="InputTextEntryScope"/> (compose, console fields, etc.).
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0004:Don't use uGUI or TextMeshPro", Justification = "Existing uGUI/TMP surface, grandfathered: replace it with UI Toolkit, don't extend it (AGENTS.md).")]
     public static class InputInterface
     {
         private static readonly List<UIDocument> Documents = new();

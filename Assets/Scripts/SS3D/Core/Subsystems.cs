@@ -95,6 +95,7 @@ namespace SS3D.Core
         /// </summary>
         /// <typeparam name="T">The Type of object you want to get.</typeparam>
         /// <returns>The found subsystem</returns>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Fallback for a subsystem that hasn't registered; logs a warning on every hit and goes once none are logged (TECH_DEBT 1.12).")]
         public static T Get<T>() where T : class, ISubSystem
         {
             if (TryGetLive(typeof(T), out ISubSystem match))

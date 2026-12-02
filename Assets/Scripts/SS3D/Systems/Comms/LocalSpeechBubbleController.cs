@@ -82,6 +82,7 @@ namespace SS3D.Systems.Comms
         protected override void OnEnabled()
         {
             base.OnEnabled();
+            SceneRegistry<LocalSpeechBubbleController>.Register(this);
 
             _commsSubSystem = SubSystems.Get<CommsSubSystem>();
             if (_commsSubSystem != null)
@@ -102,6 +103,7 @@ namespace SS3D.Systems.Comms
         protected override void OnDisabled()
         {
             base.OnDisabled();
+            SceneRegistry<LocalSpeechBubbleController>.Unregister(this);
 
             if (_commsSubSystem != null)
             {

@@ -23,6 +23,7 @@ namespace SS3D.Systems.ScreenEffects
     /// <see cref="UiBackdropBlurContext"/> as machine UI (max of channels). Temperature and
     /// fire/frost remain debug/console-only until atmospherics wires them.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0004:Don't use uGUI or TextMeshPro", Justification = "Existing uGUI/TMP surface, grandfathered: replace it with UI Toolkit, don't extend it (AGENTS.md).")]
     public sealed class ScreenEffectsSubSystem : SubSystem
     {
         // Bootstrapped by SystemsBootstrap (process-wide DDOL).

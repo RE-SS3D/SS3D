@@ -78,6 +78,7 @@ namespace SS3D.Systems.Audio
         }
 
         /// <summary>Where this client hears from, which is not always where its camera is.</summary>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "AudioListener is a Unity type no SS3D code can register (TECH_DEBT 1.12).")]
         public static bool TryGetListenerPosition(out Vector3 position)
         {
             if (Listener == null)

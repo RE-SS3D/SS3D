@@ -19,6 +19,7 @@ namespace SS3D.Systems.Testing
     /// and mppm:float floats a remote body and blows wind at it. The dragger is a server-side combat dummy, so the
     /// same server steps run on an MPPM host and on a dedicated server.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Test automation, not gameplay; tech-debt P8.1 moves Systems/Testing out of SS3D.Systems (TECH_DEBT 1.12).")]
     public static class DragAutomation
     {
         /// <summary>Walking pace of the dummy dragger.</summary>

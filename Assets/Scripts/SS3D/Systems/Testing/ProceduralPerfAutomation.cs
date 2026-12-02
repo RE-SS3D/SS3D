@@ -26,6 +26,7 @@ namespace SS3D.Systems.Testing
     /// what is left behind. Both write JSON for Testing/performance/procedural_perf.py after every step, so a run that
     /// dies keeps what it measured.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Test automation, not gameplay; tech-debt P8.1 moves Systems/Testing out of SS3D.Systems (TECH_DEBT 1.12).")]
     internal static class ProceduralPerfAutomation
     {
         private const float WalkRadius = 0.8f;

@@ -16,6 +16,7 @@ namespace SS3D.Systems.Testing
     /// server puts a pinpointer in a remote player's hand and later takes it out; the remote client checks it gets a
     /// bearing and band toward the disk, then the stop.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Test automation, not gameplay; tech-debt P8.1 moves Systems/Testing out of SS3D.Systems (TECH_DEBT 1.12).")]
     public static class PinpointerAutomation
     {
         // Client: the pinpointer this process saw in its hand, so the stop can be checked after it leaves the hand.

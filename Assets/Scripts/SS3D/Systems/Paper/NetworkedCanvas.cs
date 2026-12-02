@@ -5,6 +5,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
 using SS3D.Attributes;
+using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -133,10 +134,12 @@ namespace SS3D.Systems.Paper
             }
 
             ServerManager.OnRemoteConnectionState += HandleRemoteConnectionState;
+            SceneRegistry<NetworkedCanvas>.Register(this);
         }
 
         public override void OnStopServer()
         {
+            SceneRegistry<NetworkedCanvas>.Unregister(this);
             ServerManager.OnRemoteConnectionState -= HandleRemoteConnectionState;
             _sessions.Clear();
             base.OnStopServer();
