@@ -11,7 +11,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
     /// <see cref="WallAdjacencyConnector"/> (walls, and doors on their sides). On top of the adjacency byte the server
     /// syncs two things about its side neighbours (<see cref="NeighbourKindsAround"/>): which are a wall of another kind,
     /// where glass stops at a post, and which are airlocks: the wall keeps its shape there (an L beside a double door)
-    /// and caps itself with Wall End, and the airlock adds no cap of its own (<see cref="DoorAdjacencyConnector"/>). A glass kit's pane is a child of its own (<see cref="SetPaneVisible"/>), and so are the panel shells, which
+    /// and caps itself with Wall End, and the airlock adds no cap of its own (<see cref="DoorAdjacencyConnector"/>). A wall with no side neighbour is a short straight wall capped at both ends, along its facing (north or east).
+    /// A glass kit's pane is a child of its own (<see cref="SetPaneVisible"/>), and so are the panel shells, which
     /// the wall panelling sets per side (<see cref="SetPanels"/>). Only maps tagged
     /// <see cref="ExperimentalWallRules.MapTag"/> take these walls.
     /// </summary>
@@ -46,6 +47,9 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         public override IConnectionRule ConnectionRule => new WallConnectionRule(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap);
 
         protected override IMeshAndDirectionResolver AdjacencyResolver => _resolver;
+
+        private const byte SideBits = (1 << (int)Direction.North) | (1 << (int)Direction.East) | (1 << (int)Direction.South)
+            | (1 << (int)Direction.West);
 
         private byte OtherKinds => (byte)(_neighbourKinds & 0xFF);
 
@@ -96,8 +100,21 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             ApplyPanels();
         }
 
+        /// <summary>A map editor ghost's facing (it has no placed direction): sets which way it runs while lone.</summary>
+        public void SetGhostDirection(Direction direction) => _resolver.LoneEastWest = IsEastWest(direction);
+
         /// <summary>A map editor ghost applies its byte straight to the view; keep its glass in step with the frame.</summary>
-        public void OnAdjacencyApplied(byte connections) => ApplyPane(connections);
+        public void OnAdjacencyApplied(byte connections)
+        {
+            ApplyPane(connections);
+
+            // A lone wall is a short straight wall: it blocks sight along its axis, not as a post.
+            if ((connections & SideBits) == 0 && TryGetComponent(out VisionOccluder occluder))
+            {
+                bool eastWest = _resolver.LoneEastWest;
+                occluder.ApplyArms(!eastWest, eastWest, !eastWest, eastWest);
+            }
+        }
 
         protected override void ConfigureAdjacencyView()
         {
@@ -110,6 +127,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             _resolver.Kit = _kit;
             _resolver.OtherKinds = OtherKinds;
             _resolver.DoorSides = DoorSides;
+            _resolver.LoneEastWest = PlacedObject != null && IsEastWest(PlacedObject.Direction);
 
             // Before the frame: the view then refreshes the damage overlays, which copy every renderer's mesh.
             ApplyPane(connections);
@@ -179,6 +197,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
             return (ushort)(otherKinds | (doors << 8));
         }
+
+        private static bool IsEastWest(Direction direction) => direction is Direction.East or Direction.West;
 
         private void PublishNeighbourKinds(ushort kinds)
         {

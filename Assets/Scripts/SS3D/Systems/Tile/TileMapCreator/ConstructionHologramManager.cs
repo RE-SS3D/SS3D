@@ -776,6 +776,10 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 RefreshHologram(hologram);
             }
 
+            // A lone dual-grid wall turns by changing shape, which the ghosts only take when shaped again.
+            if (!IsDeleting)
+                ShapeGhosts();
+
             if (_holograms.Count > 0)
                 _lastRegisteredDirection = _holograms.First().Direction;
 
