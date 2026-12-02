@@ -56,6 +56,12 @@ namespace SS3D.Systems.Session
         /// </summary>
         public Func<CharacterAppearance?> AppearanceSource { get; set; }
 
+        /// <summary>
+        /// Client: sent instead when there is no saved character, if it yields one. Test automation sets it
+        /// (<c>AutomationCharacter</c>) so scripted players wear a styled character, as real players do.
+        /// </summary>
+        public static Func<CharacterAppearance?> FallbackAppearanceSource { get; set; }
+
         /// <summary>Client: the job preferences changed; sent now when logged in.</summary>
         public void JobPreferencesChanged()
         {
@@ -116,7 +122,7 @@ namespace SS3D.Systems.Session
                 _preferencesSent = true;
             }
 
-            if (!_appearanceSent && AppearanceSource?.Invoke() is { } appearance)
+            if (!_appearanceSent && (AppearanceSource?.Invoke() ?? FallbackAppearanceSource?.Invoke()) is { } appearance)
             {
                 InstanceFinder.ClientManager.Broadcast(new CharacterAppearanceMessage { Appearance = appearance });
                 _appearanceSent = true;
