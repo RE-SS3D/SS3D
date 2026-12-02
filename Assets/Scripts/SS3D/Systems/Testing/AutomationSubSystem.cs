@@ -529,6 +529,11 @@ namespace SS3D.Systems.Testing
                     TestSignal.Emit(this, "StoodSeen");
                     break;
 
+                // Health parity blood band remote proof (mppm:bloodloss).
+                case var bloodStep when BloodlossAutomation.Handles(bloodStep):
+                    yield return BloodlossAutomation.Run(bloodStep, instruction.Args, _waitTimeoutSeconds);
+                    break;
+
                 // M14 pinpointer remote proof (mppm:pinpointer).
                 case var pinpointerStep when PinpointerAutomation.Handles(pinpointerStep):
                     yield return PinpointerAutomation.Run(pinpointerStep, _waitTimeoutSeconds);

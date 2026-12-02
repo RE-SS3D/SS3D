@@ -1,0 +1,12 @@
+# Client side of mppm:bloodloss: joins the running round, reads faint once the host drains its blood, then sprints again once it's restored.
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_faint
+assert_sprints_again
+wait_seconds 2
+disconnect
