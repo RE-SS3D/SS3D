@@ -230,6 +230,7 @@ namespace SS3D.Systems.Persistence
         private void RegisterBuiltInContributors()
         {
             RegisterContributor(new TileMapPersistenceContributor(() => SubSystems.Get<TileSubSystem>()));
+            RegisterContributor(new MapInfoPersistenceContributor(() => SubSystems.Get<TileSubSystem>()));
             RegisterContributor(new AreaPersistenceContributor(
                 () => SubSystems.Get<AreaSubSystem>(),
                 () => SubSystems.Get<TileSubSystem>()));

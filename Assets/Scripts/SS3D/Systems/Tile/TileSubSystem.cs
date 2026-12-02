@@ -95,6 +95,7 @@ namespace SS3D.Systems.Tile
 	        TileMap map = TileMap.Create(mapName);
 	        map.transform.SetParent(transform);
 	        _currentMap = map;
+            WatchMapTags(map);
             map.RegisterMutationObserver(new WreckageMutationObserver(this));
 	        _queryService = new TileQueryService(map);
 	        _constructionService = new ConstructionService(map, _queryService);

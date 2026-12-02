@@ -139,6 +139,31 @@ namespace SS3D.Systems.Tile.MapEditor
         private MapEditorFloorPainter _floorPainterInstance;
         private MapEditorFloorPainter FloorPainter => _floorPainterInstance ??= new MapEditorFloorPainter(this);
 
+        /// <summary>Upper › Wall Panels is open: <see cref="MapEditorWallPanelPainter"/> takes the input, not the ghosts.</summary>
+        public bool IsWallPanelCategory => _viewModel.IsWallPanelCategory;
+
+        private MapEditorWallPanelPainter _wallPanelPainterInstance;
+        private MapEditorWallPanelPainter WallPanelPainter => _wallPanelPainterInstance ??= new MapEditorWallPanelPainter(this);
+
+        /// <summary>Dropper on Wall Panels: hold the picked face's kind and go back to panelling.</summary>
+        public void PickWallPanel(Construction.WallPanelKind kind)
+        {
+            // Dual-grid walls draw every metal shade as one steel panel; the palette there only offers Metal and Wood.
+            bool experimentalWalls = SubSystems.TryGet(out TileSubSystem tiles) && tiles.HasMapTag(ExperimentalWallRules.MapTag);
+            if (kind != Construction.WallPanelKind.None && !MapEditorWallPanelCatalog.AllowedOn(kind, experimentalWalls))
+                kind = Construction.WallPanelKind.Metal;
+
+            if (kind == Construction.WallPanelKind.None
+                || !_catalog.TryGetEntry(MapEditorWallPanelCatalog.Encode(kind), out MapEditorCatalogEntry entry))
+            {
+                ShowLocalToast("That face has no panelling");
+                return;
+            }
+
+            SelectAsset(entry, null);
+            OnToolSelected(MapEditorTool.Edit);
+        }
+
         /// <summary>Dropper on Floor Paint: hold the picked square's colour and go back to painting.</summary>
         public void PickFloorPaintColor(int paletteIndex)
         {
@@ -530,6 +555,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 CancelAreaStroke();
                 _selectTool?.Clear();
                 FloorPainter.Cancel();
+                WallPanelPainter.Cancel();
                 _areaOverlay.SetVisible(false);
                 _systemsViewClient.Stop(_viewModel);
                 MapEditorLayerVisibility.Deactivate();
@@ -596,6 +622,13 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
 
+            if (MapEditorWallPanelCatalog.TryDecode(entry.AssetName, out Construction.WallPanelKind panelKind))
+            {
+                _viewModel.WallPanelKind = panelKind;
+                _hologramManager.ClearSelection();
+                return;
+            }
+
             if (MapEditorFloorDecalCatalog.TryDecode(entry.AssetName, out ushort decalId) &&
                 FloorDecalCatalog.Get()?.TryGet(decalId, out FloorDecalDefinition definition) == true &&
                 _viewModel.CurrentTool == MapEditorTool.Edit)
@@ -652,11 +685,13 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 UpdateMouseOverUI();
 
-                bool ownInput = IsRoomCategory || IsFloorPaintCategory;
+                bool ownInput = IsRoomCategory || IsFloorPaintCategory || IsWallPanelCategory;
                 if (IsRoomCategory)
                     HandleAreaInput();
                 else if (IsFloorPaintCategory)
                     FloorPainter.Update(_viewModel.FloorPaintColor);
+                else if (IsWallPanelCategory)
+                    WallPanelPainter.Update(_viewModel.WallPanelKind);
 
                 if (!ownInput && _viewModel.CurrentTool == MapEditorTool.Select)
                     (_selectTool ??= new MapEditorSelectTool(this, _viewModel, HandleSelectClick)).Update();
@@ -671,6 +706,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 CancelAreaStroke();
                 FloorPainter.Cancel();
+                WallPanelPainter.Cancel();
                 _selectTool?.Cancel();
                 SetMouseOverUI(false);
             }
@@ -842,6 +878,8 @@ namespace SS3D.Systems.Tile.MapEditor
                     label = _viewModel.AreaRoomName ?? string.Empty;
                 else if (IsFloorPaintCategory)
                     label = FloorPainter.IsErasing ? EraseLabel(MapEditorSubcategory.FloorPaint) : _viewModel.FloorPaintLabel;
+                else if (IsWallPanelCategory)
+                    label = WallPanelPainter.IsErasing ? EraseLabel(MapEditorSubcategory.WallPanels) : _viewModel.WallPanelLabel;
                 else if (_hologramManager.IsErasing)
                     label = EraseLabel(_viewModel.CurrentSubcategory);
                 else if (_viewModel.SelectedEntry != null)
@@ -999,7 +1037,8 @@ namespace SS3D.Systems.Tile.MapEditor
             }
 
             FloorPainter.Cancel();
-            if (IsRoomCategory || IsFloorPaintCategory)
+            WallPanelPainter.Cancel();
+            if (IsRoomCategory || IsFloorPaintCategory || IsWallPanelCategory)
             {
                 _hologramManager.ClearSelection();
                 return;
@@ -1360,9 +1399,9 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 OnToolSelected(_viewModel.CurrentTool);
             }
-            else if (IsRoomCategory || IsFloorPaintCategory)
+            else if (IsRoomCategory || IsFloorPaintCategory || IsWallPanelCategory)
             {
-                // Those two tabs take the input themselves, so the tool can't run there.
+                // Those tabs take the input themselves, so the tool can't run there.
                 OnToolSelected(MapEditorTool.Edit);
             }
             else
@@ -1816,7 +1855,8 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 if (dto.Kind is MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem
                     or MapEditorCommandKind.SetFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
-                    or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint)
+                    or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint
+                    or MapEditorCommandKind.SetWallPanels)
                 {
                     MapEditorCommandFactory.TryCreatePlaceCommands(dto, ctx, list);
                     continue;
