@@ -1,8 +1,8 @@
-> Implements: Documents/design/networking.md §2 (no control input reaches a character from anyone else), §10 (server authority over outcomes); Documents/design/combat.md §3 (what you can't see, you can't hit), §5 (knockdown is always legible: everyone around sees the body fall)
+> Implements: Documents/design/networking.md §2 (no control input reaches a character from anyone else), §10 (server authority over outcomes); Documents/design/combat.md §3 (what you can't see, you can't hit), §4 (not a twitch shooter), §5 (knockdown is always legible: everyone around sees the body fall)
 > Touches systems: entities, networking-session, combat, interactions-runtime, atmospherics, inventory, and every networked system in Phase 3
 > Status: planned
 
-**Progress:** Planned on 2026-12-02 from the ragdoll observer bugs fixed in `henkhooft/SS3D#1587` and on `fix/aim-snap-and-ragdoll-sync`. No phase started. The owner's answers to the [open questions](#open-questions-for-the-owner) set the timing.
+**Progress:** Planned on 2026-12-02 from the ragdoll observer bugs fixed in `henkhooft/SS3D#1587` and on `fix/aim-snap-and-ragdoll-sync`. No phase started. The owner settled the open questions the same day (Decisions 11–15); none remain.
 
 # Body network state: one timeline per body, then FishNet 4, then server authority
 
@@ -54,7 +54,7 @@ And the authority gaps it leaves:
 
 ## Decisions
 
-Proposed by the agent; the owner confirms or overrides them in the [open questions](#open-questions-for-the-owner).
+Decisions 1–10 were proposed by the agent and stand until the owner overrides one; 11–15 are the owner's.
 
 1. **One timeline per body.** After Phase 2, one component replicates a body's state, and nothing else on the body sends continuous state. A guard test fails on any new `SyncVar`, `NetworkTransform` or `NetworkAnimator` on a body component outside it, with an allowlist that only shrinks (tech-debt Decision 8).
 2. **Everything replicated carries the tick it belongs to.** Observers show the body at one render tick, a fixed interpolation delay behind the newest data, and apply every value and event at the tick stamped on it. Arrival order, declaration order and hand-tuned delays stop mattering.
@@ -66,6 +66,14 @@ Proposed by the agent; the owner confirms or overrides them in the [open questio
 8. **Predict walking, not ragdolls.** Rolling back and replaying about 14 jointed rigidbodies every correction is expensive and jitters. Ragdolls are simulated in one place and interpolated everywhere else.
 9. **Tick rate stays 30.** Phase 4 measures before anything changes it.
 10. **Each refactor starts with a test that can see the bug class.** `mppm:ragdoll-observer` is the model: a second client measures what it shows against what the server has ([testing philosophy](2026-11_testing-philosophy.md) rules 1–4).
+
+Settled with the owner on 2026-12-02:
+
+11. **Not tied to Playtest 1.** The phases run in order as soon as they are picked up, without waiting for or rushing ahead of the playtest.
+12. **The FishNet 4 port is its own PR, and it bans the 3.x patterns.** The same PR adds an EditMode test that fails on FishNet 3 usage in SS3D code, so an agent working from 3.x examples cannot bring it back. See [Phase 3](#phase-3--fishnet-4-port).
+13. **Consistency for everyone beats immediacy for the owner.** This is not a twitch shooter (combat §4). The owner seeing its own collapse a round trip late is fine, and so is an interpolation delay on everything others see. Bugs and lag already show with the server on the same host at zero latency, so they come from inconsistency, not from the network.
+14. **No budgets from guesses.** No bandwidth or CPU ceiling is set from reading code; nobody knows the bottlenecks yet. The effort adds counters that playtests read (Phase 1), and real playtest load sets any budget.
+15. **The Phase 4 spike decides Phases 4 and 5.** A no-go keeps Phases 1–3 shipped and closes the effort without 4 and 5.
 
 ## Phase overview
 
@@ -85,7 +93,8 @@ Replace the 13 bone `NetworkTransform`s with one component that sends the ragdol
 - **Receive:** a short buffer of snapshots, interpolated as a whole at one render tick. Bones can no longer be from a different tick than the root, so `AlignToHips` moving the root under the body becomes harmless.
 - **Edges:** the first and last snapshot of a collapse line up with presentation changes (`Ragdoll.ApplyPresentation`, `BonesReset`), and the get-up blend starts from the last snapshot shown, not the newest one received. Late joiners get the current pose on spawn.
 - **Delete:** the 13 bone `NetworkTransform`s (through a tier-B recipe on `HumanPrefabRecipes`, never a hand edit of `Human.prefab`), `Ragdoll.ToggleSyncRagdoll`, and the Pitfalls entries the component makes impossible.
-- **Done when:** `mppm:ragdoll-observer` passes, plus a new check that the hips seen by a watching client stay within a few centimetres of the server's at the same tick through a fall, a roll and a drag. Bandwidth per ragdolled body is measured and no higher than today.
+- **Counters (Decision 14):** the server logs, per body, bytes sent per second by channel and the time its physics and body updates take, in a form a playtest's logs can be summed from. These are what later budgets come from; Phases 2, 4 and 5 report them before and after.
+- **Done when:** `mppm:ragdoll-observer` passes, plus a new check that the hips seen by a watching client stay within a few centimetres of the server's at the same tick through a fall, a roll and a drag. The counters run in a playtest build.
 
 ## Phase 2 — One timeline per body
 
@@ -101,18 +110,19 @@ Fold every channel in the starting-state table into one body-state component, on
 
 ## Phase 3 — FishNet 4 port
 
-Upgrade the vendored FishNet to the current 4.x release, in one behaviour-neutral PR.
+Upgrade the vendored FishNet to the current 4.x release, in one behaviour-neutral PR (Decision 12).
 
 - **Mechanical work:** `[SyncVar]` fields become `SyncVar<T>` fields read through `.Value`; `SyncObject` attributes go away; custom sync types take the renamed members (FishNet's [upgrading API](https://fish-networking.gitbook.io/docs/guides/upgrading-api) page). Most of it can be scripted.
 - **Patches:** re-apply the four `SS3D patch` edits, or drop one where 4.x fixes the bug upstream. Each kept patch stays marked.
-- **Timing:** a short freeze on other networked work, because the port touches most networked files. The owner picks the window.
-- **Done when:** compile, EditMode, every `mppm` scenario and one `sandbox` run pass, and a playtest build behaves the same as the last 3.x build. `Protocol-Bump: yes`.
+- **Ban the 3.x patterns:** an EditMode test in the `AssetAudit` assembly scans SS3D source (not `Assets/FishNet/`) against one list of banned patterns, and each failure names the 4.x replacement. The list starts with the `[SyncVar]` and `[SyncObject]` attributes, prediction v1 (`PredictedObject`, v1 replicate and reconcile signatures) and reading a `SyncVar<T>` field without `.Value`. The port adds every other 3.x API it had to replace. A compile error already catches some of these; the test still names them, because an agent reading a compile error tends to reach for a shim, not the 4.x way.
+- **Docs:** the [networking-session](systems/networking-session.md) map says the project is on 4.x, points at the banned list, and its Pitfalls lose the entries 4.x fixed.
+- **Done when:** compile, EditMode (with the ban test), every `mppm` scenario and one `sandbox` run pass, and a playtest build behaves the same as the last 3.x build. `Protocol-Bump: yes`.
 
 ## Phase 4 — Server-authoritative walking
 
 The owner sends input per tick; the server and the owner both simulate it with FishNet 4's prediction v2; the server's result wins.
 
-- **Go/no-go spike first:** one predicted `CharacterController` body on the current map, measuring how it feels at 100–150 ms round trip, how often it corrects, and the server's CPU for 8 and 30 bodies. The owner decides after reading the numbers.
+- **Go/no-go spike first (Decision 15):** one predicted `CharacterController` body on the current map, measuring how it feels at 100–150 ms round trip and how often it corrects, and the server cost per predicted body from the Phase 1 counters, scaled by the player counts playtests actually saw. The owner decides after reading the numbers.
 - **Input:** movement intent, sprint, aim, combat mode, jump or push-off. Everything else the owner sends today as a position or velocity goes away.
 - **Replicated state:** position, velocity, floating and support state, the Downed crawl.
 - **Moves into the simulated step:** wind and zero-G drift (`Ragdoll.Wind`, `HumanoidSpaceSupport`), the Downed fall's root motion, sprint drain. [Atmos edge flow](2026-11_atmos-edge-flow.md) already notes wind must move.
@@ -126,22 +136,14 @@ The server simulates every ragdoll, living or dead. The owner sees its own body 
 
 - **Change:** `Ragdoll.IsRagdollPhysicsAuthority` always names the server. Blast, wind and push impulses apply on the server only; the RPCs forwarding them to the owner go.
 - **Drag:** `BodyDraggable` and `RagdollSmoothing` run on the server.
-- **Cost:** the owner sees its own collapse about one round trip late. It has no control while ragdolled, so nothing is lost but immediacy. The owner confirms this is acceptable.
-- **Done when:** server physics time for 8 and 30 ragdolled bodies is measured and within budget; `mppm:ragdoll-observer` passes with the owner as one of the observers.
-
-## Open questions for the owner
-
-1. **Timing against Playtest 1.** Proposal: Phase 1 may land before Playtest 1, because it fixes glitches players see; Phases 2–5 come after it.
-2. **The Phase 3 freeze window.** When can networked work pause for a few days?
-3. **Owner latency on its own collapse (Phase 5).** Acceptable, or should the owner keep simulating its own ragdoll and the server only check it?
-4. **Bandwidth budget per body.** Proposal: measure today's per-body send rate in Phase 1 and treat it as the ceiling.
-5. **Phase 4 go/no-go.** Confirm that the spike result decides it, and that a no-go keeps Phases 1–3 shipped and closes this effort without Phase 4 and 5.
+- **Cost:** the owner sees its own collapse about one round trip late. It has no control while ragdolled, and everyone now sees the same fall (Decision 13).
+- **Done when:** `mppm:ragdoll-observer` passes with the owner as one of the observers, and a playtest's counters show the server's physics time with ragdolls on it.
 
 ## Testing
 
 - `validate.sh --steps mppm:ragdoll-observer` (`RagdollObserverAutomation`): exists; the Phase 1 regression check.
 - Phase 1 adds a hips-agreement check to it; Phase 2 adds an `mppm` scenario that measures aim, gait and one-shots against the root on a watching client; Phase 4 adds a latency scenario and a cheating-client scenario.
-- The Decision 1 guard is EditMode, in the `AssetAudit` assembly with the tech-debt G1 audit.
+- The Decision 1 guard and the Phase 3 FishNet 3 ban are EditMode, in the `AssetAudit` assembly with the tech-debt G1 audit.
 - Each phase runs `compile,editmode` plus the `mppm` steps above; Phase 3 also runs every `mppm` step and one `sandbox` run.
 
 ## Related docs
