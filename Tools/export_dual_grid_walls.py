@@ -1,0 +1,44 @@
+"""Blender: blender -b <kit.blend> --python Tools/export_dual_grid_walls.py
+
+Exports the dual-grid wall quarters that Tools/split_wall_quarters.py made (its 'Dual Grid Quarters' kit row:
+the frame of every quarter and, for glass, its pane) to Assets/Art/Models/Structures/Walls/DualGridWalls.fbx,
+one mesh per quarter named after it without the DG_ prefix (Steel_Q_EdgeE, Glass_Q_EdgeE_Pane, ...). Each
+mesh keeps its pivot at the tile centre and lies in the tile's north-east quadrant, with the axes baked so
+Unity reads +X east, +Z north and +Y up, like SteelWalls.fbx.
+
+Unity side: DualGridWallPrefabRecipe (SS3D -> Construction -> Run Content Prefab Recipes) loads these by name into the
+DualGridWallKit assets (SS3D.Systems.Tile.Connections.DualGrid).
+"""
+from pathlib import Path
+
+import bpy
+
+KIT_COLLECTION = 'Dual Grid Quarters'
+PREFIX = 'DG_'
+
+root = Path(__file__).resolve().parents[1]
+destination = root / 'Assets/Art/Models/Structures/Walls/DualGridWalls.fbx'
+
+kit = bpy.data.collections[KIT_COLLECTION]
+meshes = []
+for obj in kit.objects:
+    for part in [obj] + list(obj.children):
+        if part.type == 'MESH' and part.data.name.startswith(PREFIX) and part.data not in meshes:
+            meshes.append(part.data)
+
+scene = bpy.data.scenes.new('DualGridExport')
+for mesh in meshes:
+    obj = bpy.data.objects.new(mesh.name[len(PREFIX):], mesh)
+    scene.collection.objects.link(obj)
+
+window = bpy.context.window
+window.scene = scene
+bpy.ops.object.select_all(action='DESELECT')
+for obj in scene.objects:
+    obj.select_set(True)
+bpy.ops.export_scene.fbx(
+    filepath=str(destination), use_selection=True, object_types={'MESH'},
+    axis_forward='Z', axis_up='Y', apply_scale_options='FBX_SCALE_UNITS', bake_space_transform=True,
+    use_mesh_modifiers=False, mesh_smooth_type='OFF', use_tspace=False, add_leaf_bones=False,
+    bake_anim=False, path_mode='STRIP')
+print('EXPORTED', len(meshes), 'meshes to', destination.relative_to(root))

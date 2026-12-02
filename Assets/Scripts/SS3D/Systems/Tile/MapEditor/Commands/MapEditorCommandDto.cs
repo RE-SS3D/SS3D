@@ -46,6 +46,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>Empty every cell in <see cref="MapEditorCommandDto.Cells"/> down to space (<see cref="ClearCellsCommand"/>).</summary>
         ClearCells,
+
+        /// <summary>Panel or strip faces of one wall (<see cref="SetWallPanelsCommand"/>).</summary>
+        SetWallPanels,
     }
 
     [Serializable]
@@ -66,6 +69,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// <summary>Set floor paint: a bit per square of the tile (1 SW, 2 SE, 4 NW, 8 NE), and the palette index (0 erases).</summary>
         public byte PaintMask;
         public byte PaintColor;
+
+        /// <summary>Set wall panels: a bit per side of the wall (1 N, 2 E, 4 S, 8 W), and the <c>WallPanelKind</c> (0 strips).</summary>
+        public byte PanelSides;
+        public byte PanelKind;
         public GasMarkerRecord GasMarker;
 
         /// <summary>

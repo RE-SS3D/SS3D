@@ -1,0 +1,529 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using FishNet.Managing.Object;
+using FishNet.Object;
+using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.Connections;
+using SS3D.Systems.Tile.Connections.DualGrid;
+using SS3D.Systems.Tile.Editor;
+using SS3D.Systems.Tile.MapEditor;
+using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEngine;
+using DB = UnityEditor.AssetDatabase;
+
+namespace SS3D.Systems.Construction.Editor
+{
+    /// <summary>
+    /// Tier-B recipe for the experimental dual-grid walls (<see cref="DualGridWallConnector"/>, owner 2026-12-02). From
+    /// <c>DualGridWalls.fbx</c> (<c>Tools/export_dual_grid_walls.py</c>) it fills a <see cref="DualGridWallKit"/> per kind,
+    /// copies the classic prefab (SteelWall for steel, SteelWindow for glass) and swaps its connector for the dual-grid
+    /// one, gives glass a <c>Pane</c> child and every kind a <c>PanelShell</c> child for its panelling
+    /// (<see cref="WallPanels"/>, drawn as shells over the quarters), and registers each as a tile: reference, tile asset, Addressables entry,
+    /// Items database row and FishNet prefab. Then it sizes the steel wall's sight blocker (<see cref="VisionOccluderRecipe"/>)
+    /// and regenerates the map editor catalog. Only maps tagged <see cref="ExperimentalWallRules.MapTag"/> take them.
+    /// Idempotent; runs from <b>SS3D → Construction → Run Content Prefab Recipes</b>.
+    /// </summary>
+    public static class DualGridWallPrefabRecipe
+    {
+        public const string Model = "Assets/Art/Models/Structures/Walls/DualGridWalls.fbx";
+        public const string KitFolder = "Assets/Content/Data/TileMap/DualGridWallKits/";
+        public const string PrefabFolder = "Assets/Content/WorldObjects/Structures/Walls/";
+        public const string TileFolder = "Assets/Content/Data/TileMap/Resources/Structures/Walls/";
+        public const string PaneChild = "Pane";
+        public const string PanelChild = "PanelShell";
+
+        private const string Palette = "Assets/Content/WorldObjects/World/Materials/Palette.mat";
+        private const string PaletteGlass = "Assets/Content/WorldObjects/World/Materials/PaletteGlass.mat";
+        private const string FishNetPrefabs = "Assets/DefaultPrefabObjects.asset";
+
+        private static readonly Kind[] Kinds =
+        {
+            new("DualGridSteelWall", "Steel_", "SteelWall", false),
+            new("DualGridSteelWindow", "Glass_", "SteelWindow", true),
+        };
+
+        public static int SetupAll()
+        {
+            int changed = EnsureModelImport() ? 1 : 0;
+            Dictionary<string, Mesh> meshes = ModelMeshes();
+            if (meshes.Count == 0)
+            {
+                Debug.LogError($"[DualGridWallPrefabRecipe] No meshes in {Model}; export it with Tools/export_dual_grid_walls.py");
+                return changed;
+            }
+
+            foreach (Kind kind in Kinds)
+            {
+                TileObjectSo source = DB.LoadAssetAtPath<TileObjectSo>(TileFolder + kind.Source + ".asset");
+                if (source == null)
+                {
+                    Debug.LogError($"[DualGridWallPrefabRecipe] Missing {TileFolder}{kind.Source}.asset");
+                    continue;
+                }
+
+                DualGridWallKit kit = FillKit(kind, meshes);
+                bool copied = false;
+                if (DB.LoadAssetAtPath<GameObject>(kind.PrefabPath) == null)
+                {
+                    if (!DB.CopyAsset(PrefabFolder + kind.Source + ".prefab", kind.PrefabPath))
+                    {
+                        Debug.LogError($"[DualGridWallPrefabRecipe] Could not copy {kind.Source}.prefab to {kind.PrefabPath}");
+                        continue;
+                    }
+
+                    copied = true;
+                    changed++;
+                }
+
+                TileObjectSo tile = RegisterTile(kind, source);
+                changed += WirePrefab(kind, kit, tile, copied) ? 1 : 0;
+                changed += RegisterFishNetPrefab(kind) ? 1 : 0;
+                Save(kit, tile, tile.PrefabAsset);
+            }
+
+            changed += VisionOccluderRecipe.SetupAll();
+            RegenerateMapEditorCatalog();
+            return changed;
+        }
+
+        /// <summary>Read/Write on (the quarters are merged at runtime), no materials, the file's normals.</summary>
+        private static bool EnsureModelImport()
+        {
+            if (AssetImporter.GetAtPath(Model) is not ModelImporter importer)
+                return false;
+
+            bool changed = !importer.isReadable
+                || importer.materialImportMode != ModelImporterMaterialImportMode.None
+                || importer.importNormals != ModelImporterNormals.Import
+                || importer.meshCompression != ModelImporterMeshCompression.Off;
+            if (!changed)
+                return false;
+
+            importer.isReadable = true;
+            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            importer.importNormals = ModelImporterNormals.Import;
+            importer.meshCompression = ModelImporterMeshCompression.Off;
+            importer.importAnimation = false;
+            importer.importCameras = false;
+            importer.importLights = false;
+            importer.SaveAndReimport();
+            return true;
+        }
+
+        private static Dictionary<string, Mesh> ModelMeshes()
+        {
+            Dictionary<string, Mesh> meshes = new();
+            foreach (Object asset in DB.LoadAllAssetsAtPath(Model))
+            {
+                if (asset is Mesh mesh)
+                    meshes[mesh.name] = mesh;
+            }
+
+            return meshes;
+        }
+
+        private static DualGridWallKit FillKit(Kind kind, Dictionary<string, Mesh> meshes)
+        {
+            if (!DB.IsValidFolder(KitFolder.TrimEnd('/')))
+                DB.CreateFolder("Assets/Content/Data/TileMap", "DualGridWallKits");
+
+            DualGridWallKit kit = EnsureAsset<DualGridWallKit>(KitFolder + kind.Name + "Kit.asset");
+            for (int i = 0; i < DualGridWallKit.QuarterCount; i++)
+            {
+                DualGridQuarter quarter = (DualGridQuarter)i;
+                string name = kind.MeshPrefix + "Q_" + MeshName(quarter);
+                meshes.TryGetValue(name, out Mesh frame);
+                meshes.TryGetValue(name + "_Pane", out Mesh pane);
+                kit.EditorSet(quarter, frame, kind.HasPane ? pane : null);
+            }
+
+            foreach (DualGridPanelStyle style in new DualGridPanelStyle[] { DualGridPanelStyle.Steel, DualGridPanelStyle.Wood })
+            {
+                for (int i = 0; i < DualGridWallKit.QuarterCount; i++)
+                {
+                    DualGridQuarter quarter = (DualGridQuarter)i;
+                    string name = $"{kind.MeshPrefix}Panel{style}_Q_{MeshName(quarter)}";
+                    meshes.TryGetValue(name + "_N", out Mesh north);
+                    meshes.TryGetValue(name + "_E", out Mesh east);
+                    kit.EditorSetPanel(style, quarter, north, east);
+                }
+            }
+
+            uint lone = DualGridQuarterPicker.Pack(DualGridQuarter.Outer, DualGridQuarter.Outer, DualGridQuarter.Outer, DualGridQuarter.Outer);
+            Mesh loneFrame = StoreSubMesh(kit, "Lone Frame", DualGridWallMeshes.Build(kit, lone, false));
+            Mesh lonePane = kind.HasPane ? StoreSubMesh(kit, "Lone Pane", DualGridWallMeshes.Build(kit, lone, true)) : null;
+            kit.EditorSetLone(loneFrame, lonePane);
+            EditorUtility.SetDirty(kit);
+            return kit;
+        }
+
+        /// <summary>The quarter's mesh name in the model, as Tools/split_wall_quarters.py names it.</summary>
+        private static string MeshName(DualGridQuarter quarter) =>
+            quarter switch
+            {
+                DualGridQuarter.InnerPostE => "Inner_PostE",
+                DualGridQuarter.InnerPostN => "Inner_PostN",
+                DualGridQuarter.InnerPostNE => "Inner_PostNE",
+                _ => quarter.ToString(),
+            };
+
+        /// <summary>Keeps <paramref name="built"/> as a sub-asset of the kit under a stable name, so prefab references survive reruns.</summary>
+        private static Mesh StoreSubMesh(DualGridWallKit kit, string label, Mesh built)
+        {
+            if (built == null)
+                return null;
+
+            string name = $"{kit.name} {label}";
+            foreach (Object existing in DB.LoadAllAssetsAtPath(DB.GetAssetPath(kit)))
+            {
+                if (existing is Mesh mesh && mesh.name == name)
+                {
+                    EditorUtility.CopySerialized(built, mesh);
+                    mesh.name = name;
+                    Object.DestroyImmediate(built);
+                    EditorUtility.SetDirty(mesh);
+                    return mesh;
+                }
+            }
+
+            built.name = name;
+            DB.AddObjectToAsset(built, kit);
+            return built;
+        }
+
+        /// <summary>Reference, tile asset, Addressables entry and Items database row (as GirderStageRecipe does for the plated girder).</summary>
+        private static TileObjectSo RegisterTile(Kind kind, TileObjectSo source)
+        {
+            string guid = DB.AssetPathToGUID(kind.PrefabPath);
+            SS3D.Data.AssetDatabases.AssetDatabase database =
+                DB.LoadAssetAtPath<SS3D.Data.AssetDatabases.AssetDatabase>(GirderStageRecipe.ItemsDatabase);
+
+            ObjectAssetReference reference = EnsureAsset<ObjectAssetReference>(GirderStageRecipe.ReferenceFolder + kind.Name + ".asset");
+            reference.Id = guid;
+            reference.Database = source.PrefabAsset != null ? source.PrefabAsset.Database : database.DatabaseID;
+            EditorUtility.SetDirty(reference);
+
+            TileObjectSo tile = EnsureAsset<TileObjectSo>(TileFolder + kind.Name + ".asset");
+            tile.PrefabAsset = reference;
+            tile.icon = null;
+            tile.layer = source.layer;
+            tile.genericType = source.genericType;
+            tile.specificType = source.specificType;
+            tile.width = source.width;
+            tile.height = source.height;
+            tile.structuralMaxIntegrity = source.structuralMaxIntegrity;
+            tile.impactMaterial = source.impactMaterial;
+            tile.airtight = source.airtight;
+            tile.blocksVision = source.blocksVision;
+            tile.reinforced = source.reinforced;
+            EditorUtility.SetDirty(tile);
+
+            if (database != null && database.AssetGroup != null)
+            {
+                AddressableAssetSettingsDefaultObject.Settings.CreateOrMoveEntry(guid, database.AssetGroup).address = kind.PrefabPath;
+                database.Assets[guid] = DB.LoadAssetAtPath<GameObject>(kind.PrefabPath);
+                EditorUtility.SetDirty(database);
+                DB.SaveAssetIfDirty(database);
+                DB.SaveAssetIfDirty(database.AssetGroup);
+            }
+            else
+            {
+                Debug.LogError($"[DualGridWallPrefabRecipe] Missing {GirderStageRecipe.ItemsDatabase} or its Addressables group");
+            }
+
+            return tile;
+        }
+
+        /// <summary>Swaps the classic connector for the dual-grid one and points the prefab at its kit and tile.</summary>
+        private static bool WirePrefab(Kind kind, DualGridWallKit kit, TileObjectSo tile, bool copied)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(kind.PrefabPath);
+            try
+            {
+                bool changed = copied;
+                if (root.name != kind.Name)
+                {
+                    root.name = kind.Name;
+                    changed = true;
+                }
+
+                // The classic shapes: its connector and the classic-height squash (these meshes are already 2 m).
+                changed |= Remove<WallAdjacencyConnector>(root);
+                changed |= Remove<ClassicWallHeight>(root);
+
+                // The panelling gameplay stays (fit, pry, sync, save per side); the shells come from the kit, so it
+                // gets no classic pieces.
+                if (!root.TryGetComponent(out WallPanels panelling))
+                {
+                    panelling = root.AddComponent<WallPanels>();
+                    changed = true;
+                }
+
+                SerializedObject panellingSo = new(panelling);
+                changed |= SetReference(panellingSo, "_pieces", null);
+                SerializedProperty window = panellingSo.FindProperty("_window");
+                if (window.boolValue != kind.HasPane)
+                {
+                    window.boolValue = kind.HasPane;
+                    changed = true;
+                }
+
+                panellingSo.ApplyModifiedPropertiesWithoutUndo();
+
+                if (!root.TryGetComponent(out DualGridWallConnector connector))
+                {
+                    connector = root.AddComponent<DualGridWallConnector>();
+                    changed = true;
+                }
+
+                MeshFilter pane = kind.HasPane ? EnsureChild(root, PaneChild, kit.LonePane, PaletteGlass, ref changed) : null;
+                MeshFilter shell = EnsureChild(root, PanelChild, null, Palette, ref changed);
+                Transform stray = kind.HasPane ? null : root.transform.Find(PaneChild);
+                if (stray != null)
+                {
+                    Object.DestroyImmediate(stray.gameObject);
+                    changed = true;
+                }
+
+                SerializedObject connectorSo = new(connector);
+                changed |= SetReference(connectorSo, "_kit", kit);
+                changed |= SetReference(connectorSo, "_pane", pane);
+                changed |= SetReference(connectorSo, "_panels", shell);
+                connectorSo.ApplyModifiedPropertiesWithoutUndo();
+
+                if (root.TryGetComponent(out MeshFilter filter) && filter.sharedMesh != kit.LoneFrame)
+                {
+                    filter.sharedMesh = kit.LoneFrame;
+                    changed = true;
+                }
+
+                Material palette = DB.LoadAssetAtPath<Material>(Palette);
+                if (root.TryGetComponent(out MeshRenderer renderer)
+                    && (renderer.sharedMaterials.Length != 1 || renderer.sharedMaterial != palette))
+                {
+                    renderer.sharedMaterials = new Material[] { palette };
+                    changed = true;
+                }
+
+                float height = kit.LoneFrame != null ? kit.LoneFrame.bounds.max.y : 2f;
+                if (root.TryGetComponent(out BoxCollider box)
+                    && (box.size != new Vector3(1f, height, 1f) || box.center != new Vector3(0f, height / 2f, 0f)))
+                {
+                    box.size = new Vector3(1f, height, 1f);
+                    box.center = new Vector3(0f, height / 2f, 0f);
+                    changed = true;
+                }
+
+                if (root.TryGetComponent(out PlacedTileObject placed))
+                {
+                    SerializedObject placedSo = new(placed);
+                    changed |= SetReference(placedSo, "_asset", tile.PrefabAsset);
+                    changed |= SetReference(placedSo, "_tileObjectSo", tile);
+                    placedSo.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                if (!changed)
+                    return false;
+
+                if (root.TryGetComponent(out NetworkObject networkObject))
+                {
+                    RebuildNetworkBehaviours(networkObject);
+                    if (copied)
+                    {
+                        // A copy carries the source's prefab id; let FishNet assign the copy its own.
+                        ManagedObjects.InitializePrefab(networkObject, -1);
+                    }
+                }
+
+                PrefabUtility.SaveAsPrefabAsset(root, kind.PrefabPath);
+                return true;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>A child that draws one more mesh of the wall (its glass, its panel shells) in <paramref name="materialPath"/>.</summary>
+        private static MeshFilter EnsureChild(GameObject root, string name, Mesh mesh, string materialPath, ref bool changed)
+        {
+            Transform child = root.transform.Find(name);
+            if (child == null)
+            {
+                child = new GameObject(name).transform;
+                child.SetParent(root.transform, false);
+                child.gameObject.layer = root.layer;
+                changed = true;
+            }
+
+            if (!child.TryGetComponent(out MeshFilter filter))
+            {
+                filter = child.gameObject.AddComponent<MeshFilter>();
+                changed = true;
+            }
+
+            if (!child.TryGetComponent(out MeshRenderer renderer))
+            {
+                renderer = child.gameObject.AddComponent<MeshRenderer>();
+                changed = true;
+            }
+
+            if (filter.sharedMesh != mesh)
+            {
+                filter.sharedMesh = mesh;
+                changed = true;
+            }
+
+            Material material = DB.LoadAssetAtPath<Material>(materialPath);
+            if (renderer.sharedMaterials.Length != 1 || renderer.sharedMaterial != material)
+            {
+                renderer.sharedMaterials = new Material[] { material };
+                changed = true;
+            }
+
+            // Like every station structure renderer (SrpBatcherInstancingTests).
+            if (renderer.lightProbeUsage != UnityEngine.Rendering.LightProbeUsage.Off
+                || renderer.reflectionProbeUsage != UnityEngine.Rendering.ReflectionProbeUsage.Off)
+            {
+                renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                changed = true;
+            }
+
+            return filter;
+        }
+
+        private static bool RegisterFishNetPrefab(Kind kind)
+        {
+            DefaultPrefabObjects prefabs = DB.LoadAssetAtPath<DefaultPrefabObjects>(FishNetPrefabs);
+            GameObject prefab = DB.LoadAssetAtPath<GameObject>(kind.PrefabPath);
+            if (prefabs == null || prefab == null || !prefab.TryGetComponent(out NetworkObject networkObject))
+            {
+                Debug.LogError($"[DualGridWallPrefabRecipe] Could not add {kind.Name} to {FishNetPrefabs}");
+                return false;
+            }
+
+            for (int i = 0; i < prefabs.GetObjectCount(); i++)
+            {
+                if (prefabs.GetObject(true, i) == networkObject)
+                    return false;
+            }
+
+            prefabs.AddObject(networkObject, true);
+            EditorUtility.SetDirty(prefabs);
+            DB.SaveAssetIfDirty(prefabs);
+            return true;
+        }
+
+        private static bool Remove<T>(GameObject root) where T : Component
+        {
+            bool removed = false;
+            while (root.TryGetComponent(out T component))
+            {
+                Object.DestroyImmediate(component, true);
+                removed = true;
+            }
+
+            return removed;
+        }
+
+        private static bool SetReference(SerializedObject so, string property, Object value)
+        {
+            SerializedProperty field = so.FindProperty(property);
+            if (field == null || field.objectReferenceValue == value)
+                return false;
+
+            field.objectReferenceValue = value;
+            return true;
+        }
+
+        private static void Save(params Object[] assets)
+        {
+            foreach (Object asset in assets)
+            {
+                if (asset != null)
+                    DB.SaveAssetIfDirty(asset);
+            }
+        }
+
+        private static T EnsureAsset<T>(string path) where T : ScriptableObject
+        {
+            T asset = DB.LoadAssetAtPath<T>(path);
+            if (asset != null)
+                return asset;
+
+            asset = ScriptableObject.CreateInstance<T>();
+            DB.CreateAsset(asset, path);
+            return asset;
+        }
+
+        private static void RegenerateMapEditorCatalog()
+        {
+            MapEditorCatalogSo catalog = DB.LoadAssetAtPath<MapEditorCatalogSo>(MapEditorCatalogGeneration.CatalogPath);
+            if (catalog == null)
+            {
+                Debug.LogWarning("[DualGridWallPrefabRecipe] Map editor catalog missing; run SS3D → Map Editor → Regenerate Catalog.");
+                return;
+            }
+
+            catalog.Entries = MapEditorCatalogGeneration.BuildEntries();
+            EditorUtility.SetDirty(catalog);
+            DB.SaveAssetIfDirty(catalog);
+        }
+
+        /// <summary>FishNet's UpdateNetworkBehaviours for prefab assets (same as GirderStageRecipe).</summary>
+        private static void RebuildNetworkBehaviours(NetworkObject networkObject)
+        {
+            List<NetworkBehaviour> behaviours = new();
+            CollectNetworkBehaviours(networkObject.transform, behaviours);
+
+            SerializedObject nobSo = new(networkObject);
+            SerializedProperty listProp = nobSo.FindProperty("_networkBehaviours");
+            listProp.arraySize = behaviours.Count;
+            for (int i = 0; i < behaviours.Count; i++)
+            {
+                listProp.GetArrayElementAtIndex(i).objectReferenceValue = behaviours[i];
+
+                SerializedObject behaviourSo = new(behaviours[i]);
+                behaviourSo.FindProperty("_addedNetworkObject").objectReferenceValue = networkObject;
+                behaviourSo.FindProperty("_networkObjectCache").objectReferenceValue = networkObject;
+                behaviourSo.FindProperty("_componentIndexCache").intValue = i;
+                behaviourSo.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            nobSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void CollectNetworkBehaviours(Transform transform, List<NetworkBehaviour> behaviours)
+        {
+            behaviours.AddRange(transform.GetComponents<NetworkBehaviour>());
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                Transform child = transform.GetChild(i);
+                if (!child.TryGetComponent(out NetworkObject _))
+                    CollectNetworkBehaviours(child, behaviours);
+            }
+        }
+
+        private readonly struct Kind
+        {
+            public readonly string Name;
+            public readonly string MeshPrefix;
+            public readonly string Source;
+            public readonly bool HasPane;
+
+            public Kind(string name, string meshPrefix, string source, bool hasPane)
+            {
+                Name = name;
+                MeshPrefix = meshPrefix;
+                Source = source;
+                HasPane = hasPane;
+            }
+
+            public string PrefabPath => PrefabFolder + Name + ".prefab";
+        }
+    }
+}
+#endif

@@ -45,6 +45,8 @@ namespace EditorTests
                 "Assets/Content/WorldObjects/Structures/Floors/Tiles/Steel/TileGrey.prefab",
                 "Assets/Content/WorldObjects/Structures/Walls/SteelWall.prefab",
                 "Assets/Content/WorldObjects/Structures/Walls/SteelWindow.prefab",
+                "Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWall.prefab",
+                "Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWindow.prefab",
                 "Assets/Content/WorldObjects/Structures/Doors/CivillianAirlock.prefab",
             };
 

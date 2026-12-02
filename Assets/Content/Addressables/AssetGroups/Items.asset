@@ -740,6 +740,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6cdd87b8b855f9e4caceea7498ab99e1
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWindow.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6d54ade56133736a3aae1a4341530af3
     m_Address: LightBulbBroken
     m_ReadOnly: 0
@@ -1552,6 +1557,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f2493b5478dd8e946ba98861f533362e
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelWindowReinforced.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f3526936ba85792448b61fb16d3c1986
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWall.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

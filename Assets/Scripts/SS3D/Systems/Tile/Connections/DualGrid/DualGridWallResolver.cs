@@ -1,0 +1,35 @@
+using SS3D.Systems.Tile.Connections.AdjacencyTypes;
+
+namespace SS3D.Systems.Tile.Connections.DualGrid
+{
+    /// <summary>
+    /// The frame mesh for a dual-grid wall's neighbours, always at rotation 0: the quarters carry the turn.
+    /// <see cref="OtherKinds"/> and <see cref="DoorSides"/> are set by <see cref="DualGridWallConnector"/> before each
+    /// apply; a map editor ghost, which applies a byte of its own, leaves them at 0, so it draws no posts or door caps.
+    /// </summary>
+    public sealed class DualGridWallResolver : IMeshAndDirectionResolver
+    {
+        public DualGridWallKit Kit { get; set; }
+
+        /// <summary>A bit per direction: a connected side neighbour that is a wall of another kind (a post).</summary>
+        public byte OtherKinds { get; set; }
+
+        /// <summary>A bit per direction: a connected side neighbour that is an airlock, where the wall caps itself.</summary>
+        public byte DoorSides { get; set; }
+
+        /// <summary>The tile's shape: the wall keeps its shape beside an airlock and caps itself there.</summary>
+        public uint ShapeOf(byte connections) => DualGridWallMeshes.ShapeOf(Kit, connections, OtherKinds, DoorSides);
+
+        public MeshDirectionInfo GetMeshAndDirection(AdjacencyMap adjacencyMap)
+        {
+            uint shape = ShapeOf(adjacencyMap.SerializeToByte());
+            return new MeshDirectionInfo
+            {
+                Mesh = DualGridWallMeshes.Frame(Kit, shape),
+                Rotation = 0f,
+                // Not read for walls (TileAdjacencyView uses only Mesh and Rotation).
+                Shape = AdjacencyShape.O,
+            };
+        }
+    }
+}

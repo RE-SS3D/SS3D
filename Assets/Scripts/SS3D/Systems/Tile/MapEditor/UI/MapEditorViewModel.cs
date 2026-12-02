@@ -25,6 +25,24 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         public ushort AreaRoomId { get; set; }
         public bool IsRoomCategory => CurrentSubcategory == MapEditorSubcategory.Rooms;
         public bool IsFloorPaintCategory => CurrentSubcategory == MapEditorSubcategory.FloorPaint;
+        public bool IsWallPanelCategory => CurrentSubcategory == MapEditorSubcategory.WallPanels;
+
+        private Construction.WallPanelKind _wallPanelKind = Construction.WallPanelKind.Metal;
+
+        /// <summary>The panelling Wall Panels fits (<see cref="Construction.WallPanels"/>).</summary>
+        public Construction.WallPanelKind WallPanelKind
+        {
+            get => _wallPanelKind;
+            set
+            {
+                _wallPanelKind = value;
+                WallPanelLabel = "Panel: " + MapEditorWallPanelCatalog.DisplayName(value);
+                UpdateHint();
+            }
+        }
+
+        /// <summary>"Panel: Wood", for the cursor badge.</summary>
+        public string WallPanelLabel { get; private set; } = "Panel: " + MapEditorWallPanelCatalog.DisplayName(Construction.WallPanelKind.Metal);
 
         private byte _floorPaintColor = 1;
 
@@ -563,6 +581,18 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                         $"{FloorPaintLabel} — click a square, drag a line, Shift-drag a rectangle; hold Ctrl to erase",
                     MapEditorTool.Delete => "Erase paint — click a square, drag a line, Shift-drag a rectangle",
                     _ => "Click a painted square to paint with its colour",
+                };
+                return;
+            }
+
+            if (IsWallPanelCategory)
+            {
+                SelectedObjectHint = CurrentTool switch
+                {
+                    MapEditorTool.Edit =>
+                        $"{WallPanelLabel} — click a wall face, drag along a wall, Shift-drag over a room; hold Ctrl to strip",
+                    MapEditorTool.Delete => "Strip panels — click a wall face, drag along a wall, Shift-drag over a room",
+                    _ => "Click a panelled face to fit its kind",
                 };
                 return;
             }
