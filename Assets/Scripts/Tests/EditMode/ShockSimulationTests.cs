@@ -20,7 +20,7 @@ namespace EditorTests
                 | BodyZoneMask.LeftLeg | BodyZoneMask.RightLeg,
         };
 
-        /// <summary>The server's damage path in <see cref="HumanHealthController.ApplyDamage(BodyZone, float, float)"/>, without Unity.</summary>
+        /// <summary>The server's damage path in <see cref="HumanHealthController.ApplyDamage(BodyZone, float, float, HitSide, BruteType)"/>, without Unity.</summary>
         private sealed class Body
         {
             public readonly ZoneDamageState[] Zones = new ZoneDamageState[HealthConstants.ZoneCount];
@@ -399,6 +399,36 @@ namespace EditorTests
             int hits = HitsUntil(HealthState.Downed, new[] { BodyZone.LeftLeg, BodyZone.RightLeg });
             int legHitsToDisable = (int)System.Math.Ceiling(HealthConstants.DisabledThreshold / M4Brute);
             Assert.LessOrEqual(hits, legHitsToDisable * 2);
+        }
+
+        /// <summary>
+        /// Risk 1 of the health parity plan: chest hits now raise oxy debt in clean air, but a fight still ends on shock.
+        /// One round a second (slower than any burst, so oxy gets the most time) at center mass.
+        /// </summary>
+        [Test]
+        public void M4CenterMassRaisesHighShockBeforeAnyOxyFlag()
+        {
+            var body = new Body();
+            int shockAt = -1;
+            int oxyAt = -1;
+            for (int hit = 1; hit <= M4Magazine && shockAt < 0; hit++)
+            {
+                body.Hit(CenterMass[(hit - 1) % CenterMass.Length], M4Brute);
+                body.Tick();
+                HealthCriticalFlags flags = body.Snapshot.CriticalFlags;
+                if (oxyAt < 0 && (flags & HealthCriticalFlags.HighOxyDebt) != 0)
+                {
+                    oxyAt = hit;
+                }
+
+                if ((flags & HealthCriticalFlags.HighShock) != 0)
+                {
+                    shockAt = hit;
+                }
+            }
+
+            Assert.Greater(shockAt, 0, "a magazine at center mass reaches HighShock");
+            Assert.That(oxyAt < 0 || oxyAt >= shockAt, $"oxy flagged at hit {oxyAt}, before HighShock at hit {shockAt}");
         }
 
         [Test]

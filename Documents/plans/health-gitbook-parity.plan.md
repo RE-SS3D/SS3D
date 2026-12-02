@@ -13,13 +13,13 @@ todos:
     status: done
   - id: subtype-data
     content: "[blind] Slice 2: enum BruteType {Blunt = 0, Slash, Piercing} on MeleeDamagePacket and both weapon profiles; CanSever becomes derived (BruteType == Slash); static profiles: Fists/Improvised/Crowbar/StunBaton Blunt, KitchenKnife/Hatchet Slash, ranged Piercing; blast and `hurt` Blunt (hurt gains optional subtype arg)"
-    status: pending
+    status: done
   - id: subtype-sim
     content: "[blind] Slice 2: ZoneDamageState.BleedBias (slash 1.5, piercing 1.0, blunt 0.5) and BluntShare as brute-weighted blends, reset at Brute 0; HealthSimulation.RefreshBleeding replaces the four BleedingRateForSeverity re-derivation sites; limb severity input = Brute × (1 + 0.15·BluntShare); ProtocolVersion bump. EditMode DamageSubtypeTests; ShockSimulationTests unchanged; M4 sequence raises HighShock before any oxy flag"
-    status: pending
+    status: done
   - id: subtype-asset-audit
     content: "[blind] Slice 2: EditMode asset audit — every prefab with a Melee/RangedWeaponProfile component (hand prefabs included) has the BruteType of its static profile"
-    status: pending
+    status: done
   - id: blood-capacity
     content: "[blind] Slice 1: SystemicPools.BloodCapacity (1.0 = healthy); ratio stays current/capacity; bleed drain and transfusion are fixed amounts ÷ capacity; sever removes arm 5% / leg 16% of capacity and the limb's blood with it (ratio unchanged); head excluded; HealthConstants comment updated; ProtocolVersion bump. EditMode BloodCapacityTests (ratio unchanged on every sever; severed leg 25±1 ticks, arm 29±1 to ≤ 0.40)"
     status: pending
@@ -40,7 +40,7 @@ todos:
     status: pending
   - id: rig-prefabs
     content: "[rig] Re-run MeleePrefabSetup and RangedPrefabSetup so prefabs serialize BruteType; asset audit green"
-    status: pending
+    status: done
   - id: rig-scenarios
     content: "[rig] ArmWoundScenarios (Combat): stripped dummy with a Stechkin, 3 × 18 piercing to the right arm empties the right hand, left kept; Downed case keeps it. Re-run scenarios:Combat, scenarios:Medical, scenarios:Environment"
     status: pending
@@ -74,6 +74,9 @@ isProject: false
 ## Progress
 
 - **Slice 4a (lungs) done** on `feature/health-lungs`, protocol 77. `HealthSimulation.OxyDelta` holds the formula; `HealthSnapshot.LungFunction01` is the stored lung average (blood loss doesn't lower it); `ZoneTargetResolver.LateralSide` measures along the body root's right axis from the chest collider (Human.prefab: left arm at −x, checked in the editor). Napalm, blast, `hurt` and environment send `HitSide.Center`. The old "can't catch my breath" line no longer fires on a single lung below 50 %; one lung at average ≤ 0.5 now reads "I'm short of breath." EditMode `LungTests`; `compile,editmode,scenarios:Combat,scenarios:Environment` green 2026-12-02.
+
+- **Slice 2 (subtypes) done** on the same branch, under protocol 77. Zones store `SlashShare` and `BluntShare`, and `BleedBias` is derived from them. `HealthSimulation.RefreshBleeding` replaces the four re-derivation sites. `SeverityBrute` adds the limb blunt bonus. The old `ApplyZoneHit(ref state, brute, burn)` is a piercing torso hit, so the M4 pins hold. `HealthSnapshot` packs bleed rates as 4 bits per zone in quarter steps. Tests: EditMode `DamageSubtypeTests`, the `WeaponBruteTypeAuditTests` asset audit, and `ShockSimulationTests.M4CenterMassRaisesHighShockBeforeAnyOxyFlag`. `compile,editmode` green 2026-12-02.
+- **`rig-prefabs` done by hand-picked diffs, not a full recipe re-run.** Unity fills a missing `BruteType` from the component's field initializer (`RangedWeaponProfile.M4`, `MeleeWeaponProfile.Crowbar`), so only KitchenKnife and Hatchet read wrong. Running Melee/RangedPrefabSetup also clobbers hand-posed items: it rebuilds colliders and attach points on C20R, Stechkin, SecurityPistol, StunBaton, Flamethrower, LaserRifle and Taser, breaks NetworkBehaviour refs on the hand prefabs, and fails 8 content-registration tests. Only Hatchet, KitchenKnife, Crowbar, M4 and IonRifle were kept. Don't re-run the full recipes for a field change.
 
 ## Owner questions
 

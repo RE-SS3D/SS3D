@@ -258,7 +258,7 @@ namespace SS3D.Systems.Health
         [Server]
         public void ApplyDamage(BodyZone zone, MeleeDamagePacket packet)
         {
-            ApplyDamage(zone, packet.Brute, packet.Burn, packet.Side);
+            ApplyDamage(zone, packet.Brute, packet.Burn, packet.Side, packet.BruteType);
 
             if (packet.CanSever)
             {
@@ -267,7 +267,12 @@ namespace SS3D.Systems.Health
         }
 
         [Server]
-        public void ApplyDamage(BodyZone zone, float brute, float burn, HitSide side = HitSide.Center)
+        public void ApplyDamage(
+            BodyZone zone,
+            float brute,
+            float burn,
+            HitSide side = HitSide.Center,
+            BruteType bruteType = BruteType.Blunt)
         {
             if (EntityInvincibility.IsInvincible(this))
             {
@@ -285,7 +290,7 @@ namespace SS3D.Systems.Health
             (brute, burn) = ApplyArmorAbsorption(zone, brute, burn);
 
             ZoneDamageState state = _zones[index];
-            WoundSeverity before = HealthSimulation.ApplyZoneHit(ref state, brute, burn);
+            WoundSeverity before = HealthSimulation.ApplyZoneHit(ref state, zone, brute, burn, bruteType);
             _zones[index] = state;
             _shock = ShockSimulation.AddPain(_shock, ShockSimulation.HitPain(
                 zone, brute, burn, incomingBrute - brute, incomingBurn - burn, before, state.Severity));
@@ -464,10 +469,10 @@ namespace SS3D.Systems.Health
                 state.IsSplinted = true;
             }
 
-            HealthSimulation.RefreshZoneDerivedState(ref state);
-            if (!stopBleeding && !state.IsSevered)
+            HealthSimulation.RefreshZoneDerivedState(ref state, zone);
+            if (!stopBleeding)
             {
-                state.BleedingRate = HealthSimulation.BleedingRateForSeverity(state.Severity);
+                HealthSimulation.RefreshBleeding(ref state, zone);
             }
 
             _zones[index] = state;
@@ -577,7 +582,7 @@ namespace SS3D.Systems.Health
             {
                 int chestIndex = (int)BodyZone.Chest;
                 ZoneDamageState chest = _zones[chestIndex];
-                chest.BleedingRate = HealthSimulation.BleedingRateForSeverity(chest.Severity);
+                HealthSimulation.RefreshBleeding(ref chest, BodyZone.Chest);
                 _zones[chestIndex] = chest;
             }
 
@@ -892,8 +897,8 @@ namespace SS3D.Systems.Health
             }
 
             state.Burn += burn;
-            HealthSimulation.RefreshZoneDerivedState(ref state);
-            state.BleedingRate = HealthSimulation.BleedingRateForSeverity(state.Severity);
+            HealthSimulation.RefreshZoneDerivedState(ref state, zone);
+            HealthSimulation.RefreshBleeding(ref state, zone);
 
             _zones[index] = state;
             // Temp/fire burn is dermal — do not cascade chest burn into heart/lung organ

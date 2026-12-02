@@ -16,7 +16,8 @@ namespace SS3D.Systems.Health
         public int BleedingZoneMask;
         public int SeveredZoneMask;
         /// <summary>
-        /// Quantized per-zone bleed rates: 3 bits each, code = round(rate * 2) so 0/0.5/1/1.5/2 map cleanly.
+        /// Quantized per-zone bleed rates: 4 bits each in quarter steps (code = round(rate × 4), 0–3.75), so subtype
+        /// rates like 0.25 and 2.25 survive. See <see cref="PackBleedingRate"/>.
         /// </summary>
         public int BleedingRatePacked;
         public float TotalBleedingRate;
@@ -68,8 +69,19 @@ namespace SS3D.Systems.Health
                 return 0f;
             }
 
-            int code = (BleedingRatePacked >> (index * 3)) & 0x7;
-            return code * 0.5f;
+            int code = (BleedingRatePacked >> (index * BleedingRateBits)) & BleedingRateMask;
+            return code * BleedingRateStep;
+        }
+
+        public const int BleedingRateBits = 4;
+        private const int BleedingRateMask = (1 << BleedingRateBits) - 1;
+        private const float BleedingRateStep = 0.25f;
+
+        /// <summary>One zone's bleed rate as a <see cref="BleedingRateBits"/>-bit code, rounded to the nearest quarter.</summary>
+        public static int PackBleedingRate(float rate)
+        {
+            int code = (int)Math.Round(rate / BleedingRateStep);
+            return Math.Clamp(code, 0, BleedingRateMask);
         }
 
         public static HealthSnapshot Default => new()

@@ -157,7 +157,7 @@ namespace SS3D.Systems.Combat.Editor
                 so.FindProperty("_profile.WindupSeconds").floatValue = profile.WindupSeconds;
                 so.FindProperty("_profile.RecoverySeconds").floatValue = profile.RecoverySeconds;
                 so.FindProperty("_profile.StaminaCost").floatValue = profile.StaminaCost;
-                so.FindProperty("_profile.CanSever").boolValue = profile.CanSever;
+                so.FindProperty("_profile.BruteType").enumValueIndex = (int)profile.BruteType;
                 so.FindProperty("_profile.StaminaDamage").floatValue = profile.StaminaDamage;
                 so.FindProperty("_profile.KnockdownSeconds").floatValue = profile.KnockdownSeconds;
                 SerializedProperty structuralForce = so.FindProperty("_profile.StructuralForce");

@@ -158,8 +158,29 @@ namespace SS3D.Systems.Health
             state.BleedingRate = BleedingRateForSeverity(WoundSeverity.Severed);
         }
 
+        /// <summary>Severity and disabled from damage, with no limb weighting (a torso zone).</summary>
         public static void RefreshZoneDerivedState(ref ZoneDamageState state)
         {
+            RefreshZoneDerivedState(ref state, isLimb: false);
+        }
+
+        /// <summary>
+        /// Severity and disabled from damage. On a limb, blunt brute counts extra toward severity (health.md §5,
+        /// "breaks a limb"). Clears the brute mix once the zone's brute is healed away.
+        /// </summary>
+        public static void RefreshZoneDerivedState(ref ZoneDamageState state, BodyZone zone)
+        {
+            RefreshZoneDerivedState(ref state, OrganSimulation.IsLimbZone(zone));
+        }
+
+        private static void RefreshZoneDerivedState(ref ZoneDamageState state, bool isLimb)
+        {
+            if (state.Brute <= 0f)
+            {
+                state.SlashShare = 0f;
+                state.BluntShare = 0f;
+            }
+
             if (state.IsSevered)
             {
                 state.Severity = WoundSeverity.Severed;
@@ -167,8 +188,55 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            state.Severity = ResolveZoneSeverity(state.Brute, state.Burn);
+            state.Severity = ResolveZoneSeverity(SeverityBrute(state, isLimb), state.Burn);
             state.IsDisabled = state.Severity >= WoundSeverity.Disabled;
+        }
+
+        /// <summary>The brute that decides a zone's severity: on a limb, its blunt share weighs 15 % more.</summary>
+        public static float SeverityBrute(ZoneDamageState state, BodyZone zone)
+        {
+            return SeverityBrute(state, OrganSimulation.IsLimbZone(zone));
+        }
+
+        private static float SeverityBrute(ZoneDamageState state, bool isLimb)
+        {
+            return isLimb
+                ? state.Brute * (1f + HealthConstants.BluntLimbSeverityBonus * state.BluntShare)
+                : state.Brute;
+        }
+
+        /// <summary>
+        /// Re-derives a zone's bleed rate from its severity. When brute decides the tier, the brute mix scales it
+        /// (<see cref="ZoneDamageState.BleedBias"/>); a burn-led tier bleeds at the plain rate. Severed zones keep theirs.
+        /// </summary>
+        public static void RefreshBleeding(ref ZoneDamageState state, BodyZone zone)
+        {
+            if (state.IsSevered)
+            {
+                return;
+            }
+
+            float rate = BleedingRateForSeverity(state.Severity);
+            bool bruteDecides = SeverityFromBrute(SeverityBrute(state, zone)) >= SeverityFromBurn(state.Burn);
+            state.BleedingRate = bruteDecides ? rate * state.BleedBias : rate;
+        }
+
+        /// <summary>
+        /// Folds a brute hit of one subtype into the zone's brute mix, weighted by brute, then adds the brute.
+        /// </summary>
+        public static void AddBrute(ref ZoneDamageState state, float brute, BruteType bruteType)
+        {
+            if (brute <= 0f)
+            {
+                return;
+            }
+
+            float total = state.Brute + brute;
+            float slash = bruteType == BruteType.Slash ? brute : 0f;
+            float blunt = bruteType == BruteType.Blunt ? brute : 0f;
+            state.SlashShare = (state.SlashShare * state.Brute + slash) / total;
+            state.BluntShare = (state.BluntShare * state.Brute + blunt) / total;
+            state.Brute = total;
         }
 
         public static bool IsSystemicallyCritical(SystemicPools pools)
@@ -316,17 +384,7 @@ namespace SS3D.Systems.Health
 
                 if (i < HealthConstants.ZoneCount)
                 {
-                    int code = (int)Math.Round(zoneBleed * 2f);
-                    if (code < 0)
-                    {
-                        code = 0;
-                    }
-                    else if (code > 7)
-                    {
-                        code = 7;
-                    }
-
-                    bleedingRatePacked |= code << (i * 3);
+                    bleedingRatePacked |= HealthSnapshot.PackBleedingRate(zoneBleed) << (i * HealthSnapshot.BleedingRateBits);
                 }
 
                 if (zones[i].IsSevered)
@@ -411,18 +469,22 @@ namespace SS3D.Systems.Health
         /// Lands damage that already got past armor on one zone: severity, disabled and bleeding follow it.
         /// Returns the severity before the hit, for the tier spikes in <see cref="ShockSimulation.HitPain"/>.
         /// </summary>
-        public static WoundSeverity ApplyZoneHit(ref ZoneDamageState state, float brute, float burn)
+        public static WoundSeverity ApplyZoneHit(ref ZoneDamageState state, BodyZone zone, float brute, float burn, BruteType bruteType)
         {
             WoundSeverity before = state.Severity;
-            state.Brute += brute;
+            AddBrute(ref state, brute, bruteType);
             state.Burn += burn;
-            RefreshZoneDerivedState(ref state);
-            if (!state.IsSevered)
-            {
-                state.BleedingRate = BleedingRateForSeverity(state.Severity);
-            }
-
+            RefreshZoneDerivedState(ref state, zone);
+            RefreshBleeding(ref state, zone);
             return before;
+        }
+
+        /// <summary>
+        /// A piercing hit on a torso zone: severity and bleeding follow brute and burn with no subtype weighting.
+        /// </summary>
+        public static WoundSeverity ApplyZoneHit(ref ZoneDamageState state, float brute, float burn)
+        {
+            return ApplyZoneHit(ref state, BodyZone.Chest, brute, burn, BruteType.Piercing);
         }
 
         public static DefibrillatorOutcome ApplyDefibrillation(

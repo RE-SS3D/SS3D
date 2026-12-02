@@ -7,16 +7,23 @@ namespace SS3D.Systems.Health
     {
         public float Brute;
         public float Burn;
-        public bool CanSever;
+        /// <summary>Kind of brute this hit carries; only <see cref="BruteType.Slash"/> severs.</summary>
+        public BruteType BruteType;
         /// <summary>Side of the victim's midline the hit landed on; <see cref="HitSide.Center"/> when unknown.</summary>
         public HitSide Side;
 
-        public MeleeDamagePacket(float brute, float burn = 0f, bool canSever = false, HitSide side = HitSide.Center)
+        public MeleeDamagePacket(
+            float brute,
+            float burn = 0f,
+            BruteType bruteType = BruteType.Blunt,
+            HitSide side = HitSide.Center)
         {
             Brute = brute;
             Burn = burn;
-            CanSever = canSever;
+            BruteType = bruteType;
             Side = side;
         }
+
+        public bool CanSever => BruteType == BruteType.Slash;
     }
 }

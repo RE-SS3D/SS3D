@@ -77,6 +77,12 @@
         public const float BurnSevereThreshold = 50f;
         public const float BurnDisabledThreshold = 75f;
 
+        // Brute subtypes (health-gitbook-parity plan, decisions 17–18). Piercing is the 1.0 baseline.
+        public const float SlashBleedMultiplier = 1.5f;
+        public const float BluntBleedMultiplier = 0.5f;
+        /// <summary>Extra weight blunt brute carries toward a limb's severity: a club breaks a limb sooner.</summary>
+        public const float BluntLimbSeverityBonus = 0.15f;
+
         // On-hit blood spray (WoundVfx ObserversRpc). Intensity 1 at WoundThreshold brute.
         public const float BloodSprayMinBrute = 1f;
         public const float BloodSprayFullBrute = WoundThreshold;
