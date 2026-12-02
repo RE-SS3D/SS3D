@@ -569,13 +569,12 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Adjust player's position and rotation. Character's x and z coords equals hips coords, y is at lowest positon.
-        /// Character's y rotation is aligned with hips forwards direction.
+        /// Keeps the root under the ragdoll: its x and z are the hips', its y the floor's. It does not turn the root
+        /// (<see cref="TurnToHips"/>): other peers interpolate the root and the bones apart, so a turn undone by the hips
+        /// the same frame swings the whole body there.
         /// </summary>
         private void AlignToHips()
         {
-            bool facingDown = IsHipsFacingDown();
-
             Vector3 originalHipsPosition = _hips.position;
             Vector3 newPosition = _hips.position;
             // Get the lowest position
@@ -596,8 +595,12 @@ namespace SS3D.Systems.Entities.Humanoid
             }
             _character.position = newPosition;
             _hips.position = originalHipsPosition;
-            
-            Vector3 desiredDirection = _hips.up * (facingDown ? 1 : -1);
+        }
+
+        /// <summary>Turns the root about Y to face along the lying hips, for the get-up, keeping the bones where they are.</summary>
+        private void TurnToHips()
+        {
+            Vector3 desiredDirection = _hips.up * (IsHipsFacingDown() ? 1 : -1);
             desiredDirection.y = 0;
             desiredDirection.Normalize();
             Quaternion originalHipsRotation = _hips.rotation;
@@ -629,6 +632,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             // Every peer blends its own bones: they are kinematic everywhere now, and observers hold the
             // last synced ragdoll pose. Without this an observer cut from the ragdoll to the clip.
+            TurnToHips();
             _getUp = GetUpAnimation.For(IsHipsFacingDown());
             // Downed turns the root so the lying frame's head points where the body's head does: a roll, not a spin.
             _poseBlend.Begin(_animator, _armatureRoot, _hips, _character,
