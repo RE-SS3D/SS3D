@@ -17,7 +17,7 @@ namespace SS3D.Analyzers.Runner
     /// <summary>
     /// Usage, from the repository root, with a Library Unity has compiled at least once:
     ///   dotnet run --project Tools/Analyzers/SS3D.Analyzers.Runner -- check [--suppressed] [--rule SS3D0005]
-    ///   dotnet run --project Tools/Analyzers/SS3D.Analyzers.Runner -- rename [--dry-run] [--rule-filter static|instance|const|event]
+    ///   dotnet run --project Tools/Analyzers/SS3D.Analyzers.Runner -- rename [--dry-run] [--kind static|instance|const|event] [--as Type.field=NewName ...]
     /// Sources are read from disk, so the result reflects the working tree; asmdef references come from the rsp
     /// files, so a new asmdef reference shows up only after Unity regenerates them.
     /// </summary>
@@ -250,6 +250,16 @@ namespace SS3D.Analyzers.Runner
         {
             bool dryRun = args.Contains("--dry-run");
             string kind = Program.Option(args, "--kind");
+
+            // --as Type.field=NewName, repeatable: a hand-picked name where the mechanical one clashes.
+            var overrides = new Dictionary<string, string>();
+            for (int i = 0; i + 1 < args.Length; i++)
+            {
+                if (args[i] == "--as" && args[i + 1].Split('=') is { Length: 2 } pair)
+                {
+                    overrides[pair[0]] = pair[1];
+                }
+            }
             var edits = new Dictionary<string, List<TextChange>>();
             var skipped = new List<string>();
             int renamed = 0;
@@ -278,7 +288,11 @@ namespace SS3D.Analyzers.Runner
                         continue;
                     }
 
-                    string newName = symbolKind == "instance" ? ToUnderscoreCamel(symbol.Name) : ToPascal(symbol.Name);
+                    if (!overrides.TryGetValue($"{symbol.ContainingType.Name}.{symbol.Name}", out string newName))
+                    {
+                        newName = symbolKind == "instance" ? ToUnderscoreCamel(symbol.Name) : ToPascal(symbol.Name);
+                    }
+
                     string conflict = FindConflict(c, symbol, newName, out List<Location> locations);
                     if (conflict != null)
                     {
@@ -352,10 +366,11 @@ namespace SS3D.Analyzers.Runner
                 locations.Add(l);
             }
 
-            // Anything already named newName in the type or its bases.
+            // Anything already named newName in the type, or visible from its bases.
             for (INamedTypeSymbol t = symbol.ContainingType; t != null; t = t.BaseType)
             {
-                if (t.GetMembers(newName).Any())
+                if (t.GetMembers(newName).Any(m => t.Equals(symbol.ContainingType, SymbolEqualityComparer.Default)
+                    || m.DeclaredAccessibility != Accessibility.Private))
                 {
                     return $"{t.Name} already has a member {newName}";
                 }
@@ -409,8 +424,12 @@ namespace SS3D.Analyzers.Runner
                 }
             }
 
-            // Occurrences the compiler never bound: inactive #if branches.
-            foreach (SyntaxTree tree in c.SyntaxTrees)
+            // Occurrences the compiler never bound: inactive #if branches. A private member can only be named
+            // inside its type's own declarations, so only those files need checking.
+            IEnumerable<SyntaxTree> candidates = symbol.DeclaredAccessibility == Accessibility.Private
+                ? symbol.ContainingType.DeclaringSyntaxReferences.Select(r => r.SyntaxTree).Distinct()
+                : c.SyntaxTrees;
+            foreach (SyntaxTree tree in candidates)
             {
                 foreach (SyntaxTrivia trivia in tree.GetRoot().DescendantTrivia().Where(t => t.IsKind(SyntaxKind.DisabledTextTrivia)))
                 {

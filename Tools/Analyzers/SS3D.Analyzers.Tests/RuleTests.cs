@@ -195,6 +195,14 @@ class Sample
         }
 
         [Fact]
+        public void PrivateStaticBackingAPropertyMayBeUnderscoreCamel()
+        {
+            Assert.Empty(Run("private static int _count;\npublic static int Count => _count;"));
+            Assert.Equal(new[] { "SS3D0005:5" }, Run("private static int s_Count;\npublic static int Count => s_Count;"));
+            Assert.Equal(new[] { "SS3D0005:5" }, Run("private static int _count;\npublic static int Total => _count;"));
+        }
+
+        [Fact]
         public void PrivateConstIsPascal()
         {
             Assert.Empty(Run("private const int MaxCount = 1;"));

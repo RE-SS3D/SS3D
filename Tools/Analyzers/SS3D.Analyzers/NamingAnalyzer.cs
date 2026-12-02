@@ -8,7 +8,8 @@ namespace SS3D.Analyzers
 {
     /// <summary>
     /// SS3D0005: private instance fields are <c>_camelCase</c> unless Unity serializes them by name;
-    /// private static fields, private constants and events are PascalCase.
+    /// private static fields, private constants and events are PascalCase. A private static field that backs a
+    /// property of its PascalCase name (<c>_instance</c> behind <c>Instance</c>) may stay <c>_camelCase</c>.
     /// Protected and public fields are out of scope.
     /// </summary>
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -57,7 +58,10 @@ namespace SS3D.Analyzers
             }
             else if (field.IsStatic)
             {
-                Check(context, field, "Private static field", Pascal, "PascalCase");
+                if (!BacksProperty(field))
+                {
+                    Check(context, field, "Private static field", Pascal, "PascalCase");
+                }
             }
             else if (!IsSerializedByName(field))
             {
@@ -83,6 +87,17 @@ namespace SS3D.Analyzers
 
         private static bool InScope(ISymbol symbol) =>
             symbol.Locations.Length > 0 && symbol.Locations[0].IsInSource && Scope.IsSS3D(symbol.Locations[0].SourceTree);
+
+        private static bool BacksProperty(IFieldSymbol field)
+        {
+            if (!UnderscoreCamel.IsMatch(field.Name))
+            {
+                return false;
+            }
+
+            string property = char.ToUpperInvariant(field.Name[1]) + field.Name.Substring(2);
+            return field.ContainingType.GetMembers(property).Any(m => m.Kind == SymbolKind.Property);
+        }
 
         private static bool IsSerializedByName(IFieldSymbol field)
         {
