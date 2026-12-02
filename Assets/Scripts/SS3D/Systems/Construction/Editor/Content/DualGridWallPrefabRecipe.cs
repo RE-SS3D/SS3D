@@ -151,7 +151,8 @@ namespace SS3D.Systems.Construction.Editor
                 }
             }
 
-            uint lone = DualGridQuarterPicker.Pack(DualGridQuarter.Outer, DualGridQuarter.Outer, DualGridQuarter.Outer, DualGridQuarter.Outer);
+            // A lone wall facing north: a short north–south wall capped at both ends.
+            uint lone = DualGridWallMeshes.ShapeOf(kit, 0, 0, 0);
             Mesh loneFrame = StoreSubMesh(kit, "Lone Frame", DualGridWallMeshes.Build(kit, lone, false));
             Mesh lonePane = kind.HasPane ? StoreSubMesh(kit, "Lone Pane", DualGridWallMeshes.Build(kit, lone, true)) : null;
             kit.EditorSetLone(loneFrame, lonePane);
@@ -285,6 +286,22 @@ namespace SS3D.Systems.Construction.Editor
                 {
                     Object.DestroyImmediate(stray.gameObject);
                     changed = true;
+                }
+
+                // A lone wall runs along its facing, so walls turn between north–south and east–west.
+                if (root.TryGetComponent(out SS3D.Systems.Tile.TileMapCreator.CustomGhostTileObjectRotation turning))
+                {
+                    SerializedObject turningSo = new(turning);
+                    SerializedProperty allowed = turningSo.FindProperty("_allowedDirections");
+                    if (allowed.arraySize != 2 || allowed.GetArrayElementAtIndex(0).intValue != (int)Direction.North
+                        || allowed.GetArrayElementAtIndex(1).intValue != (int)Direction.East)
+                    {
+                        allowed.arraySize = 2;
+                        allowed.GetArrayElementAtIndex(0).intValue = (int)Direction.North;
+                        allowed.GetArrayElementAtIndex(1).intValue = (int)Direction.East;
+                        turningSo.ApplyModifiedPropertiesWithoutUndo();
+                        changed = true;
+                    }
                 }
 
                 SerializedObject connectorSo = new(connector);

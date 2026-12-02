@@ -261,7 +261,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _defaultDirection: 0
-  _allowedDirections: 00000000
+  _allowedDirections: 0000000002000000
 --- !u!114 &-3146616955965142812
 MonoBehaviour:
   m_ObjectHideFlags: 0

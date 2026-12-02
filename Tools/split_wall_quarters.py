@@ -8,7 +8,8 @@ one per corner. A quarter sits in the tile's north-east quadrant (pivot at the t
 degrees clockwise per corner. It picks its piece from the two side neighbours, the diagonal between them,
 and for glass also the two far sides and whether a neighbour is steel:
 
-    Q_Outer    neither side is a wall: a lone wall or the outside of a corner
+    Q_Outer    neither side is a wall: the outside of a corner (a lone wall is a short straight wall instead,
+               closed at both ends along its facing: its corners take Q_EndE / Q_EndN)
     Q_EndE     neither side is, west is and south isn't: the end of a straight run, closed by Wall End (glass;
                Q_EndN turned; steel has none and draws Q_EdgeE with Q_CapE on top, which looks the same)
     Q_EdgeE    east is a wall, north is not (Q_EdgeN: north is, east is not)
@@ -149,7 +150,9 @@ MIXED_MAP = [
 # face on open floor), 'inside' / 'outside' (faces looking into / out of the vignette's box), side letters ('NS'), or
 # a function of (x, y, side); a face takes the last rule that names it. Inside corners take the faces of the walls
 # they join, as in the game.
-LEGEND = {'#': 'Steel', 'G': 'Glass', 'D': DOOR}
+LEGEND = {'#': 'Steel', 'G': 'Glass', 'D': DOOR, '-': 'Steel', '=': 'Glass'}
+# A lone wall runs along its facing: north-south by default, east-west for these.
+FACING_EAST = {'-', '='}
 
 AIRLOCK_ROW = [
     ('Single airlock', ['##D##'], []),
@@ -163,6 +166,7 @@ AIRLOCK_ROW = [
 
 PANEL_ROWS = [
     [
+        ('Single walls: north and east', ['#.-.G.='], [('Steel', 'all')]),
         ('Room panelled inside', ['######', '#....#', '#....#', '#....#', '##DD##'], [('Steel', 'inside')]),
         ('Room panelled outside', ['######', '#....#', '#....#', '#....#', '##DD##'], [('Steel', 'outside')]),
         ('Every face: lone, end, L, X', ['#..###...#..', '...#....###.', '...#.....#..'], [('Steel', 'all')]),
@@ -533,6 +537,19 @@ def pick(available, tile, around):
     return 'Q_Inner' + suffix, cap_e, cap_n
 
 
+def lone_end(available, east_west, corner):
+    """A wall with no side neighbour is a short straight wall closed at both ends, along its facing (owner,
+    2026-12-02): every corner is the end of a run, at its east side where that lies on the axis, else at its north
+    side (DualGridQuarterPicker.LoneEnd). Steel draws its edge with Wall End on top, as at a run's end."""
+    ends_east = (corner % 2 == 0) == east_west
+    end = 'Q_EndE' if ends_east else 'Q_EndN'
+    if end in available:
+        return end, False, False
+    if 'Q_CapE' in available:
+        return ('Q_EdgeE' if ends_east else 'Q_EdgeN'), ends_east, not ends_east
+    return 'Q_Outer', False, False
+
+
 def turn_clockwise(offset, times):
     x, y = offset
     for _ in range(times):
@@ -614,6 +631,7 @@ def build_preview(label_text, rows, kits, meshes, origin, colls, rules=()):
     """Draws a map (rows north to south, see LEGEND) at `origin` (its top-left tile) as the game draws it."""
     coll, pane_coll, panel_coll, show_coll = colls
     walls = {(x, -r): LEGEND[ch] for r, line in enumerate(rows) for x, ch in enumerate(line) if ch in LEGEND}
+    facing_east = {(x, -r) for r, line in enumerate(rows) for x, ch in enumerate(line) if ch in FACING_EAST}
     sides = panelling(walls, list(rules))
     counts = {}
     for (x, y), tile in sorted(walls.items()):
@@ -630,7 +648,11 @@ def build_preview(label_text, rows, kits, meshes, origin, colls, rules=()):
             ex, ey = turn_clockwise((1, 0), corner)
             around = {'n': (x + nx, y + ny), 'e': (x + ex, y + ey), 'd': (x + nx + ex, y + ny + ey),
                       'w': (x - ex, y - ey), 's': (x - nx, y - ny)}
-            name, cap_e, cap_n = pick(kits[tile], tile, {k: walls.get(p) for k, p in around.items()})
+            lone = not any((x + dx, y + dy) in walls for dx, dy in SIDE_OFFSETS.values())
+            if lone:
+                name, cap_e, cap_n = lone_end(kits[tile], (x, y) in facing_east, corner)
+            else:
+                name, cap_e, cap_n = pick(kits[tile], tile, {k: walls.get(p) for k, p in around.items()})
             counts[f'{tile} {name}'] = counts.get(f'{tile} {name}', 0) + 1
             mesh = f'{PREFIX}{tile}_{name}'
             turn = -math.radians(90.0 * corner)
