@@ -1,8 +1,8 @@
 > Implements: Documents/design/networking.md §2 (no control input reaches a character from anyone else), §10 (server authority over outcomes); Documents/design/combat.md §3 (what you can't see, you can't hit), §4 (not a twitch shooter), §5 (knockdown is always legible: everyone around sees the body fall)
 > Touches systems: entities, networking-session, combat, interactions-runtime, atmospherics, inventory, and every networked system in Phase 3
-> Status: planned
+> Status: in-progress
 
-**Progress:** Planned on 2026-12-02 from the ragdoll observer bugs fixed in `henkhooft/SS3D#1587` and on `fix/aim-snap-and-ragdoll-sync`. No phase started. The owner settled the open questions the same day (Decisions 11–15); none remain.
+**Progress:** Planned on 2026-12-02 from the ragdoll observer bugs fixed in `henkhooft/SS3D#1587` and on `fix/aim-snap-and-ragdoll-sync`. The owner settled the open questions the same day (Decisions 11–15); none remain. Phase 1 is written on `feature/epic-einstein-1g9muz` (`RagdollPoseSync`, `BodyNetworkCounters`, the hips check in `mppm:ragdoll-observer`) without a Unity Editor: it has not compiled in Unity, the prefab recipe has not run, and none of its checks have passed yet.
 
 # Body network state: one timeline per body, then FishNet 4, then server authority
 

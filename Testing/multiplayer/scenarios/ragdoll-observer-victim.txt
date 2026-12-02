@@ -1,4 +1,4 @@
-# Client side of mppm:ragdoll-observer: joins the running round and offers its body for the server to collapse.
+# Client side of mppm:ragdoll-observer: joins the running round and offers its body for the server to collapse, roll and drag.
 wait_timeout 60
 wait_connected
 wait_round Ongoing
@@ -7,5 +7,5 @@ ready
 embark
 assert_embarked
 offer_ragdoll
-wait_seconds 20
+wait_seconds 30
 disconnect

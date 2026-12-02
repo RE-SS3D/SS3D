@@ -40,6 +40,7 @@ namespace SS3D.Systems.Entities.Editor
             ExoSuitPrefabSetup.Wire();
             SuitStoragePrefabSetup.Wire();
             bool bodyMotionAdded = HumanBodyMotionPrefabSetup.Wire();
+            (int boneTransformsRemoved, bool poseSyncAdded) = RagdollPoseSyncPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             EditorUtility.DisplayDialog(
@@ -53,6 +54,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"BodyDraggable: {(bodyDragAdded ? "added" : "already present")}.\n" +
                 $"SubstanceContainer strip: {(substanceContainerStripped ? "stripped" : "already clean")}.\n" +
                 $"Reach IK and turn lean: {(bodyMotionAdded ? "added" : "already present")}.\n" +
+                $"Ragdoll pose: removed {boneTransformsRemoved} bone NetworkTransform(s), RagdollPoseSync {(poseSyncAdded ? "added" : "already present")}.\n" +
                 "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
         }
@@ -71,6 +73,7 @@ namespace SS3D.Systems.Entities.Editor
             ExoSuitPrefabSetup.Wire();
             SuitStoragePrefabSetup.Wire();
             bool bodyMotionAdded = HumanBodyMotionPrefabSetup.Wire();
+            (int boneTransformsRemoved, bool poseSyncAdded) = RagdollPoseSyncPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             UnityEngine.Debug.Log(
@@ -83,6 +86,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"BodyDraggable {(bodyDragAdded ? "added" : "already present")}; " +
                 $"SubstanceContainer strip {(substanceContainerStripped ? "stripped" : "already clean")}; " +
                 $"reach IK and turn lean {(bodyMotionAdded ? "added" : "already present")}; " +
+                $"ragdoll pose: removed {boneTransformsRemoved} bone NetworkTransform(s), RagdollPoseSync {(poseSyncAdded ? "added" : "already present")}; " +
                 "resynced Human.prefab against its body-part prefabs.");
 
             if (UnityEngine.Application.isBatchMode)
