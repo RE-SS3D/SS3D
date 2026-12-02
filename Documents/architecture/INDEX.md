@@ -159,6 +159,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [examine-feedback-visual-brief](../plans/examine-feedback-visual-brief.md) | Claude Design brief |
 | [combat_implementation_plan](../plans/combat_implementation_plan.md) | in-progress |
 | [health_implementation_plan](../plans/health_implementation_plan.md) | in-progress |
+| [health-gitbook-parity.plan](../plans/health-gitbook-parity.plan.md) | planned |
 | [persistence_architecture_design_2fe61864.plan](../plans/persistence_architecture_design_2fe61864.plan.md) | in-progress |
 | [radial_menu_implementation_5a83bdf9.plan](../plans/radial_menu_implementation_5a83bdf9.plan.md) | in-progress |
 | [shock-and-downed.plan](../plans/shock-and-downed.plan.md) | planned |
