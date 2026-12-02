@@ -31,7 +31,9 @@ bindings. Arbitration model: [2026-07_input-arbitration.md](../../archive/archit
   `UiCancel` / `DetailedExamine` / `ToggleIntent` / `OpenLocalSpeechCompose` / `ToggleDebugMenu` /
   `OpenBugReport` (F8, rebindable as "Report a Bug"; live in every context but Console, Dialog and TextEntry) /
   `ToggleRoundSummary` (Tab, collapses the round-end summary; Global, Gameplay, TileMenu and MapEditor;
-  not in the Controls tab, so Tab is reserved) actions.
+  not in the Controls tab, so Tab is reserved) / `TalkOoc` (*OOC Chat*: opens compose on OOC) /
+  `ShowOocChat` (*Show OOC Chat*: held, recalls the OOC column) actions. The two OOC actions are unbound
+  rows in the Controls tab until the input scheme picks keys ([ooc-column plan](../../plans/ooc-column.plan.md)).
 - `Assets/Content/Systems/Input/Controls.inputactions` — asset bindings (keep in sync with generated
   `Controls.cs` when regenerating).
 - `Assets/Scripts/SS3D/Systems/Inputs/InputArbiter.cs` — pure resolution engine (unit tested).

@@ -45,6 +45,12 @@ namespace SS3D.Systems.Inputs
         /// <summary>Tab: collapses or expands the round-end summary. Live wherever the player can move or look.</summary>
         public InputAction ToggleRoundSummary => _toggleRoundSummary;
 
+        /// <summary>Opens the compose box already on OOC (comms.md §7). Unbound by default.</summary>
+        public InputAction TalkOoc => _talkOoc;
+
+        /// <summary>Held: the OOC column shows its recent lines (comms.md §7). Unbound by default; hovering the column does the same.</summary>
+        public InputAction ShowOocChat => _showOocChat;
+
         private InputActionMap _systemMap;
         private InputAction _uiCancel;
         private InputAction _detailedExamine;
@@ -53,6 +59,8 @@ namespace SS3D.Systems.Inputs
         private InputAction _toggleDebugMenu;
         private InputAction _openBugReport;
         private InputAction _toggleRoundSummary;
+        private InputAction _talkOoc;
+        private InputAction _showOocChat;
 
         private InputArbiter _arbiter;
         private Dictionary<InputContext, InputContextDefinition> _contexts;
@@ -155,6 +163,11 @@ namespace SS3D.Systems.Inputs
                 : _systemMap.AddAction("ToggleDebugMenu", InputActionType.Button);
             _openBugReport = _systemMap.AddAction("OpenBugReport", InputActionType.Button, "<Keyboard>/f8");
             _toggleRoundSummary = _systemMap.AddAction("ToggleRoundSummary", InputActionType.Button, "<Keyboard>/tab");
+            // Unbound until the input scheme picks keys (ooc-column plan); the empty binding gives each a rebindable row.
+            _talkOoc = _systemMap.AddAction("TalkOoc", InputActionType.Button);
+            _talkOoc.AddBinding("");
+            _showOocChat = _systemMap.AddAction("ShowOocChat", InputActionType.Button);
+            _showOocChat.AddBinding("");
         }
 
         private List<InputAction> CollectAllActions()
@@ -200,6 +213,7 @@ namespace SS3D.Systems.Inputs
                     {
                         consoleOpen, tileToggle, _detailedExamine, _toggleIntent,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
+                        _talkOoc, _showOocChat,
                     }),
 
                 // Build menu: keep looking around and placing; drop world interactions/hotkeys.

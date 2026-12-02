@@ -223,6 +223,18 @@ namespace SS3D.Systems.Audio
             _alertCueSource.PlayOneShot(clip, AlertCueVolumeScale);
         }
 
+        /// <summary>
+        /// The "bwoink" for an admin's message to you (comms.md §7): never debounced with the alert cue, since it
+        /// must not be missed.
+        /// </summary>
+        public void PlayAdminMessageCue()
+        {
+            if (Assets.TryGet(AssetDatabases.Sounds, AudioTrackIds.AdminMessageCue, out AudioClip clip))
+            {
+                _alertCueSource.PlayOneShot(clip);
+            }
+        }
+
         private static void EnsurePlayingIfAudible(AudioSource source, string trackId, float targetIntensity)
         {
             if (targetIntensity <= 0f || source.isPlaying)
