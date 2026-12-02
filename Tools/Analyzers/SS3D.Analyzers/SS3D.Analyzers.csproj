@@ -8,6 +8,7 @@
     <IsRoslynComponent>true</IsRoslynComponent>
     <DebugType>none</DebugType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <PathMap>$(MSBuildProjectDirectory)=/SS3D.Analyzers</PathMap>
   </PropertyGroup>
   <ItemGroup>

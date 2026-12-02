@@ -1,0 +1,35 @@
+# SS3D analyzer (Tools/Analyzers): unit tests, and a check that the committed DLL is what the source builds.
+# The gate itself is the Unity compile: an SS3D000N diagnostic is a compile error, so it fails the required
+# EditMode status. This job only keeps the DLL honest; it is not a required status. No Unity licence needed.
+# See Documents/plans/analyzer-gate.plan.md.
+name: Analyzers
+on:
+  pull_request:
+    paths:
+      - "Tools/Analyzers/**"
+      - "Packages/com.ss3d.analyzers/**"
+      - ".github/workflows/analyzers.yml"
+  workflow_dispatch:
+jobs:
+  analyzers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          sparse-checkout: |
+            Tools/Analyzers
+            Packages/com.ss3d.analyzers
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Tools/Analyzers/global.json
+      - name: Rule tests
+        run: dotnet test Tools/Analyzers/SS3D.Analyzers.Tests -c Release
+      - name: Rebuild the analyzer
+        run: Tools/Analyzers/build.sh
+      - name: The committed DLL matches the source
+        run: |
+          if ! git diff --exit-code --stat -- Packages/com.ss3d.analyzers/; then
+            echo "::error::Packages/com.ss3d.analyzers/SS3D.Analyzers.dll is stale. Run Tools/Analyzers/build.sh and commit the DLL."
+            exit 1
+          fi
