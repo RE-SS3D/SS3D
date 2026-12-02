@@ -1,4 +1,6 @@
 using System;
+using FishNet;
+using FishNet.Object;
 using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.AssetDatabases;
@@ -24,6 +26,9 @@ namespace SS3D.Systems.IngameConsoleSystem
 
         public const string NearestToken = "nearest";
 
+        /// <summary>Starts a target given by its body's network object id, as the entity debug menu does (<c>#12</c>).</summary>
+        public const char ObjectIdPrefix = '#';
+
         /// <summary>Metres. Keeps <c>kill nearest</c> from reaching a player across the station.</summary>
         public const float NearestRange = 5f;
 
@@ -47,6 +52,11 @@ namespace SS3D.Systems.IngameConsoleSystem
             if (string.Equals(token, NearestToken, StringComparison.OrdinalIgnoreCase))
             {
                 return TryResolveNearest(token, context, out target, out error);
+            }
+
+            if (token.Length > 1 && token[0] == ObjectIdPrefix && int.TryParse(token.Substring(1), out int objectId))
+            {
+                return TryResolveObject(token, objectId, out target, out error);
             }
 
             if (!SubSystems.TryGet(out PlayerSubSystem players) || !SubSystems.TryGet(out EntitySubSystem entities))
@@ -115,6 +125,23 @@ namespace SS3D.Systems.IngameConsoleSystem
             }
 
             target = FromEntity(token, best);
+            return true;
+        }
+
+        /// <summary>Server: the body spawned under that network object id.</summary>
+        private static bool TryResolveObject(string token, int objectId, out CommandTarget target, out string error)
+        {
+            target = null;
+            if (InstanceFinder.ServerManager == null
+                || !InstanceFinder.ServerManager.Objects.Spawned.TryGetValue(objectId, out NetworkObject spawned)
+                || !spawned.TryGetComponent(out Entity entity))
+            {
+                error = $"no body with network id {objectId}";
+                return false;
+            }
+
+            error = null;
+            target = FromEntity(token, entity);
             return true;
         }
 

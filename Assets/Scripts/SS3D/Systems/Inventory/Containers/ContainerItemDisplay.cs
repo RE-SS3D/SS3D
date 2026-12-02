@@ -1,4 +1,5 @@
 ﻿using Coimbra;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 using UnityEngine.Assertions;
@@ -112,18 +113,10 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            // The grip point's pose in the item (it may sit deeper than a direct child), measured before parenting.
-            Quaternion gripRotation = Quaternion.Inverse(itemTransform.rotation) * point.rotation;
-            Vector3 gripPosition = itemTransform.InverseTransformPoint(point.position);
-            if (mirror)
-            {
-                // No left grip of its own: the right one mirrored across the item's X, so the left hand holds it as
-                // the right hand's mirror image (the hands' sockets mirror across X too).
-                gripRotation = new Quaternion(gripRotation.x, -gripRotation.y, -gripRotation.z, gripRotation.w);
-                gripPosition.x = -gripPosition.x;
-            }
+            // Measured before parenting.
+            GripInItem(itemTransform, point, mirror, out Vector3 gripPosition, out Quaternion gripRotation);
 
-            GameObject temporaryPoint = new GameObject("TempPivotPoint");
+            GameObject temporaryPoint = new GameObject(PivotName);
             temporaryPoint.transform.SetParent(display, false);
             temporaryPoint.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Inverse(gripRotation));
 
@@ -131,6 +124,31 @@ namespace SS3D.Systems.Inventory.Containers
             itemTransform.localRotation = Quaternion.identity;
             itemTransform.localPosition = -Vector3.Scale(gripPosition, itemTransform.localScale);
         }
+
+        /// <summary>
+        /// Where <paramref name="point"/> sits in <paramref name="item"/> (it may be deeper than a direct child),
+        /// mirrored across the item's X when <paramref name="mirror"/>: a left hand without a grip of its own holds
+        /// the item as the right hand's mirror image (the hands' sockets mirror across X too).
+        /// </summary>
+        public static void GripInItem(Transform item, Transform point, bool mirror, out Vector3 position, out Quaternion rotation)
+        {
+            rotation = Quaternion.Inverse(item.rotation) * point.rotation;
+            position = item.InverseTransformPoint(point.position);
+            if (mirror)
+            {
+                rotation = HoldGuide.MirrorRotation(rotation);
+                position = HoldGuide.MirrorPosition(position);
+            }
+        }
+
+        /// <summary>The grip pivot a displayed item hangs from, if it has one.</summary>
+        public static bool TryGetPivot(Item item, out Transform pivot)
+        {
+            pivot = item != null ? item.transform.parent : null;
+            return pivot != null && pivot.name == PivotName;
+        }
+
+        private const string PivotName = "TempPivotPoint";
 
         private void ContainerOnItemDetached(object sender, Item item)
         {
@@ -164,7 +182,7 @@ namespace SS3D.Systems.Inventory.Containers
                 for (int i = display.childCount - 1; i >= 0; i--)
                 {
                     Transform child = display.GetChild(i);
-                    if (child.name == "TempPivotPoint" && child.childCount == 0)
+                    if (child.name == PivotName && child.childCount == 0)
                     {
                         child.gameObject.Dispose(true);
                     }

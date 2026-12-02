@@ -22,6 +22,14 @@ namespace SS3D.Networking
     /// </summary>
     public sealed class NetworkSessionSubSystem : SubSystem
     {
+        /// <summary>A dedicated server build starts its session at boot; a player, even one run as a server, waits to be told.</summary>
+        public static bool StartsAtBoot =>
+#if UNITY_SERVER
+            true;
+#else
+            false;
+#endif
+
         public NetworkType NetworkType;
 
         public string ServerAddress;

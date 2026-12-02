@@ -188,6 +188,15 @@ Settled with the owner in a grilling session, 2026-11-17.
     of a full re-review: round 2 took 9 minutes and about 20M tokens (12M in sub-agents) against round 1's
     11 minutes and 29M, because `develop`'s skill had no scoped re-run yet (decision 28). A scoped re-run of a
     few fix commits takes the inline route, with no sub-agents.
+31. **A quoted doc conflict is confirmed, and 🔴 follows the gate** (owner, 2026-12-01, after
+    RE-SS3D/SS3D#1589). That review's one blocker was a conflict between two docs (`id-access.md` §5 against
+    the open M1c armory slice), marked suspected because "confirmed" meant traced through code. The comment
+    showed 🔴 Fix before merge while the status went green, and nothing held the merge. Now a conflict
+    between docs, or a silent deviation from a design doc, is **confirmed** when the briefing quotes both
+    sides at `path:line` and the rule that decides between them; a hard-rule breach when it quotes the rule
+    and the breaking diff line. This refines decision 28's bar. A 🔴 rating marks a confirmed blocker only;
+    a dimension with only suspected blockers rates 🟡. `post_review.sh` refuses to post when the comment's
+    🔴 rows and the gate's count disagree, so the comment and the status can't contradict each other.
 
 ## Phases
 
