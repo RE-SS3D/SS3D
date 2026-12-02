@@ -680,7 +680,10 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// The point under the cursor on the highlighted object's own colliders (the selection pick), unless nothing is
-        /// highlighted, it is this body, or it is out of range. The server still traces from the eyes to this point.
+        /// highlighted, it is this body, the cursor ray misses it, or it is out of range. The server still traces from the
+        /// eyes to this point. The highlight can lag the cursor or pick a pixel past the collider (a wall's edge over the
+        /// floor): the selection's fallback, the collider's point nearest the camera, is the top of the wall, and the body
+        /// would pitch up at the sky, so a miss goes to the physics ray instead.
         /// </summary>
         private bool TryAimAtHighlighted(Ray ray, float maxDistance, out Vector3 aimPoint)
         {
@@ -689,7 +692,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 || !selection.TryGetCurrentSelectable(out Selectable highlighted)
                 || highlighted == null
                 || highlighted.transform.IsChildOf(transform)
-                || !SelectionTargetUtility.TryResolveInteractionPoint(ray, highlighted, out aimPoint, out _))
+                || !SelectionTargetUtility.TryRaycastSelectable(ray, highlighted, out aimPoint, out _))
             {
                 return false;
             }
