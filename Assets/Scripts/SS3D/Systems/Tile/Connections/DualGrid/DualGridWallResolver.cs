@@ -17,8 +17,11 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         /// <summary>A bit per direction: a connected side neighbour that is an airlock, where the wall caps itself.</summary>
         public byte DoorSides { get; set; }
 
+        /// <summary>A lone wall runs east–west (the wall faces east or west) rather than north–south.</summary>
+        public bool LoneEastWest { get; set; }
+
         /// <summary>The tile's shape: the wall keeps its shape beside an airlock and caps itself there.</summary>
-        public uint ShapeOf(byte connections) => DualGridWallMeshes.ShapeOf(Kit, connections, OtherKinds, DoorSides);
+        public uint ShapeOf(byte connections) => DualGridWallMeshes.ShapeOf(Kit, connections, OtherKinds, DoorSides, LoneEastWest);
 
         public MeshDirectionInfo GetMeshAndDirection(AdjacencyMap adjacencyMap)
         {

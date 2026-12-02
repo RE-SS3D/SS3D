@@ -15,13 +15,20 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         private static readonly Dictionary<(DualGridWallKit Kit, ushort Quarters, ushort Panels), Mesh> PanelCache = new();
 
+        /// <summary>Bits of the four side neighbours in an adjacency byte.</summary>
+        private const byte SideBits = (1 << (int)Direction.North) | (1 << (int)Direction.East) | (1 << (int)Direction.South)
+            | (1 << (int)Direction.West);
+
         /// <summary>
         /// The tile's shape (<see cref="DualGridQuarterPicker"/>): the quarters the kit draws, with a cap on each side
         /// that is an airlock. An airlock side also counts as another kind, so glass stops at a post there. A kit without
-        /// end pieces caps a run's end the same way.
+        /// end pieces caps a run's end the same way. A wall with no side neighbour is a short straight wall closed at
+        /// both ends (owner, 2026-12-02: "an I with both ends", not a pillar), running east–west when
+        /// <paramref name="loneEastWest"/>, else north–south.
         /// </summary>
-        public static uint ShapeOf(DualGridWallKit kit, byte connections, byte otherKinds, byte doorSides)
+        public static uint ShapeOf(DualGridWallKit kit, byte connections, byte otherKinds, byte doorSides, bool loneEastWest = false)
         {
+            bool lone = (connections & SideBits) == 0;
             byte posts = (byte)(otherKinds | doorSides);
             bool hasCaps = kit != null && kit.FrameOf(DualGridQuarter.CapE) != null;
             DualGridQuarter[] quarters = new DualGridQuarter[DualGridQuarterPicker.Corners];
@@ -29,7 +36,9 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             bool[] endCapsNorth = new bool[DualGridQuarterPicker.Corners];
             for (int corner = 0; corner < DualGridQuarterPicker.Corners; corner++)
             {
-                DualGridQuarter picked = DualGridQuarterPicker.Pick(connections, posts, corner);
+                DualGridQuarter picked = lone
+                    ? DualGridQuarterPicker.LoneEnd(loneEastWest, corner)
+                    : DualGridQuarterPicker.Pick(connections, posts, corner);
 
                 // A kit without end pieces (steel) closes a run's end as glass does (owner, 2026-12-02): its straight
                 // piece to the tile's edge with Wall End on top, the cap a door side gets.

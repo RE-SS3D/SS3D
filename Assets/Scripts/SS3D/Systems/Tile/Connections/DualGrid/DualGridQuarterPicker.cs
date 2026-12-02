@@ -57,6 +57,17 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             return postEast ? DualGridQuarter.InnerPostE : DualGridQuarter.Inner;
         }
 
+        /// <summary>
+        /// A lone wall's quarter: the end of a straight run along its axis at every corner. A corner whose own east side
+        /// lies on the axis ends there (<see cref="DualGridQuarter.EndE"/>), the others end at their north side.
+        /// </summary>
+        public static DualGridQuarter LoneEnd(bool eastWest, int corner)
+        {
+            // Corners 0 and 2 have their east side on the east–west axis; corners 1 and 3 their north side.
+            bool eastOnAxis = (corner % 2 == 0) == eastWest;
+            return eastOnAxis ? DualGridQuarter.EndE : DualGridQuarter.EndN;
+        }
+
         /// <summary>Whether <paramref name="corner"/> caps its own east side: that side is an airlock.</summary>
         public static bool CapsEast(byte doorSides, int corner) => Has(doorSides, Turn(corner, Direction.East));
 

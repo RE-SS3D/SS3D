@@ -1,5 +1,6 @@
 using SS3D.Systems.Tile.Connections;
 using SS3D.Systems.Tile.Connections.AdjacencyTypes;
+using SS3D.Systems.Tile.Connections.DualGrid;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -57,6 +58,11 @@ namespace SS3D.Systems.Tile.TileMapCreator
             }
 
             byte connections = Connections.SerializeToByte();
+
+            // A lone dual-grid wall runs along its facing, which only the ghost knows.
+            if (ghost.Hologram.TryGetComponent(out DualGridWallConnector dualGrid))
+                dualGrid.SetGhostDirection(ghost.Direction);
+
             foreach (TileAdjacencyView view in views)
                 view.ApplyConnections(connections);
 
