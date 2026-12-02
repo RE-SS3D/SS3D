@@ -46,7 +46,7 @@ namespace SS3D.Systems.Entities.Editor
                 {
                     HumanPrefabHygiene.RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
                     PrefabUtility.SaveAsPrefabAsset(root, BodyDraggablePrefabSetup.HumanPrefabPath);
-                    Debug.Log($"[RagdollPoseSyncPrefabSetup] Removed {boneTransforms.Count} bone NetworkTransform(s); "
+                    UnityEngine.Debug.Log($"[RagdollPoseSyncPrefabSetup] Removed {boneTransforms.Count} bone NetworkTransform(s); "
                         + $"RagdollPoseSync {(added ? "added" : "already present")}");
                 }
 

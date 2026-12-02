@@ -72,19 +72,27 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(buffer.Advance(0f, TickRate));
             // A new timeline starts at most StartLagTicks behind where it should be, and catches up.
             Assert.AreEqual(110 - RagdollPoseBuffer.DelayTicks - RagdollPoseBuffer.StartLagTicks, buffer.RenderTick, 1e-6);
-            for (int frame = 0; frame < 120; frame++)
+            // 60 fps, one packet every other frame: NewestTick steps, so measure the lag averaged over the last second.
+            double lagSum = 0;
+            for (int frame = 0; frame < 180; frame++)
             {
                 buffer.Advance(0f, TickRate);
                 buffer.Add(Pose((uint)(111 + frame / 2), 111 + frame / 2));
+                if (frame >= 120)
+                {
+                    // Where the clock measures its error: before this frame's step.
+                    lagSum += buffer.NewestTick - buffer.RenderTick;
+                }
+
                 buffer.Advance(1f / 60f, TickRate);
             }
 
-            Assert.AreEqual(buffer.NewestTick - RagdollPoseBuffer.DelayTicks, buffer.RenderTick, 0.5);
+            Assert.AreEqual(RagdollPoseBuffer.DelayTicks, lagSum / 60, 0.25, "settles DelayTicks behind the newest on average");
 
             RagdollPoseSnapshot shown = RagdollPoseSnapshot.WithBones(Bones);
-            Assert.IsTrue(buffer.Sample(160.25, ref shown));
-            Assert.AreEqual(160.25f, shown.RootPosition.x, 1e-4f, "root interpolated between the ticks either side");
-            Assert.AreEqual(160.25f, shown.HipsLocalPosition.z, 1e-4f, "hips from the same tick as the root");
+            Assert.IsTrue(buffer.Sample(195.25, ref shown));
+            Assert.AreEqual(195.25f, shown.RootPosition.x, 1e-4f, "root interpolated between the ticks either side");
+            Assert.AreEqual(195.25f, shown.HipsLocalPosition.z, 1e-4f, "hips from the same tick as the root");
         }
 
         [Test]
