@@ -53,12 +53,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         [SyncVar(OnChange = nameof(SyncInjuredLeg))]
         private float _injuredLeg;
 
-        /// <summary>Where the last flinch or stagger came from (<see cref="HitDirectionCode"/>). Ahead of the sequence it rides with.</summary>
+        /// <summary>Where the last flinch or stagger came from (<see cref="HitDirectionCode"/>). Ahead of the trigger it rides with.</summary>
         [SyncVar]
         private byte _hitDirection;
 
-        [SyncVar(OnChange = nameof(SyncTriggerSequence))]
-        private byte _triggerSequence;
+        /// <summary>The latest one-shot and its sequence together (<see cref="TriggerCode"/>).</summary>
+        [SyncVar(OnChange = nameof(SyncTrigger))]
+        private uint _trigger;
 
         /// <summary>
         /// The procedural body draws this humanoid on every peer, over the Animator that keeps evaluating underneath
@@ -100,7 +101,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public BodyAnimationSnapshot Snapshot => _snapshot;
         public BodyCapabilities Capabilities => BodyCapabilities.ForState(_snapshot.State);
         public HumanoidCombatMode CombatMode => _snapshot.CombatMode;
-        public byte TriggerSequence => _triggerSequence;
+        public byte TriggerSequence => TriggerCode.Sequence(_trigger);
 
         /// <summary>Where the last flinch or stagger came from, relative to the body (<see cref="HitDirectionCode"/>; 0: unknown).</summary>
         public byte HitDirection => _hitDirection;
@@ -599,14 +600,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return;
             }
 
+            byte variant = (byte)(attackVariant & 0x3);
+            byte windup = (byte)(attackWindup & MeleeSwingAnimation.WindupQuantizedMax);
             _snapshot.ActiveTrigger = trigger;
-            _snapshot.AttackVariant = (byte)(attackVariant & 0x3);
-            _snapshot.AttackWindup = (byte)(attackWindup & MeleeSwingAnimation.WindupQuantizedMax);
-            // Pack ActiveTrigger BEFORE bumping sequence — SyncVar OnChange rebuilds from
-            // _packedSnapshot synchronously; sequence++ first wiped the trigger and remotes
-            // never ConsumeTrigger (fire/reload invisible on host).
+            _snapshot.AttackVariant = variant;
+            _snapshot.AttackWindup = windup;
             ApplyLocalSnapshot();
-            _triggerSequence++;
+            BumpTrigger(trigger, variant, windup);
         }
 
         [TargetRpc]
@@ -658,8 +658,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         {
             _staggerTimer = duration > 0f ? duration : _staggerDuration;
             NoteHitFrom(hitFrom);
-            // Pack Flinch (+ Staggered) before sequence bump — SyncTriggerSequence OnChange
-            // rebuilds from packed snapshot and would wipe ActiveTrigger if sequence came first.
             _snapshot.ActiveTrigger = AnimationTriggerId.Flinch;
             _snapshot.AttackVariant = 3;
             if (_snapshot.State != BodyState.Staggered)
@@ -667,14 +665,14 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 _previousBodyState = _snapshot.State;
                 _snapshot.State = BodyState.Staggered;
                 ApplyLocalSnapshot();
-                _triggerSequence++;
+                BumpTrigger(AnimationTriggerId.Flinch, 3, 0);
                 OnBodyStateChanged?.Invoke(_previousBodyState, BodyState.Staggered);
                 OnCapabilitiesChanged?.Invoke(Capabilities);
             }
             else
             {
                 ApplyLocalSnapshot();
-                _triggerSequence++;
+                BumpTrigger(AnimationTriggerId.Flinch, 3, 0);
             }
         }
 
@@ -686,11 +684,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public void ApplyFlinch(byte strength, Vector3? hitFrom = null)
         {
             NoteHitFrom(hitFrom);
-            // Pack the trigger before the sequence bump, as in ApplyStagger.
+            byte variant = (byte)(strength & 0x3);
             _snapshot.ActiveTrigger = AnimationTriggerId.Flinch;
-            _snapshot.AttackVariant = (byte)(strength & 0x3);
+            _snapshot.AttackVariant = variant;
             ApplyLocalSnapshot();
-            _triggerSequence++;
+            BumpTrigger(AnimationTriggerId.Flinch, variant, 0);
         }
 
         private void NoteHitFrom(Vector3? hitFrom) => _hitDirection = hitFrom.HasValue
@@ -824,6 +822,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 _injuredArmLeft,
                 _injuredArmRight,
                 _injuredLeg);
+            // The one-shot comes with its sequence, never from a packed snapshot that may not have caught up with it.
+            _snapshot.ActiveTrigger = TriggerCode.Trigger(_trigger);
+            _snapshot.AttackVariant = TriggerCode.Variant(_trigger);
+            _snapshot.AttackWindup = TriggerCode.Windup(_trigger);
 
             if (TryGetComponent(out Ragdoll ragdoll)
                 && ragdoll.Presentation.IsRagdolled())
@@ -879,10 +881,18 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             RebuildSnapshotFromSyncVars();
         }
 
-        private void SyncTriggerSequence(byte prev, byte next, bool asServer)
+        private void SyncTrigger(uint prev, uint next, bool asServer)
         {
             if (prev == next) return;
             RebuildSnapshotFromSyncVars();
         }
+
+        /// <summary>
+        /// Server: sends the next one-shot with its sequence. Takes the trigger as given, not from <see cref="_snapshot"/>:
+        /// packing the snapshot rebuilds it from the SyncVars, trigger included, so by now it may hold the previous one.
+        /// </summary>
+        [Server]
+        private void BumpTrigger(AnimationTriggerId trigger, byte variant, byte windup) =>
+            _trigger = TriggerCode.Next(_trigger, trigger, variant, windup);
     }
 }
