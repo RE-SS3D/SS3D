@@ -320,6 +320,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void LateUpdate()
         {
+            try
+            {
+                PoseThisFrame();
+            }
+            catch (System.Exception exception) when (exception is MissingReferenceException or System.NullReferenceException
+                && _frame.Rig?.FirstDestroyedBone() is string destroyed)
+            {
+                // One error naming what went, not one a frame: the body goes back to its Animator.
+                UnityEngine.Debug.LogError($"[ProceduralHumanoidAnimator] {name} lost '{destroyed}', which the rig bound when it "
+                    + $"was built; the body goes back to its Animator. {exception.GetType().Name}: {exception.Message}", this);
+                enabled = false;
+            }
+        }
+
+        private void PoseThisFrame()
+        {
             using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Pose.Auto();
             _unposedSeconds += Time.deltaTime;
             HeldPoseThisFrame = Holds();
