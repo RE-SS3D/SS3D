@@ -30,7 +30,7 @@ namespace SS3D.Systems.Tile.MapEditor
         public static bool IsDenied(MapEditorCommandDto command)
         {
             if (command.Kind is MapEditorCommandKind.PlaceSpawnPoint or MapEditorCommandKind.ClearSpawnPoint
-                || IsDeniedAsset(command.AssetName))
+                || IsDeniedAsset(command.AssetName) || IsDeniedAsset(command.SecondaryAssetName))
                 return true;
 
             if (command.Setup == null || command.Setup.Length == 0)
@@ -50,6 +50,18 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>Edit operations a command costs against the sandbox budget: one, plus one per item its copy carries.</summary>
         public static int OperationCost(MapEditorCommandDto command)
         {
+            // A moved selection costs a cell each, whatever stands on them.
+            if (command.Kind == MapEditorCommandKind.MoveCells)
+                return Math.Max(1, command.Cells?.Length ?? 1);
+
+            // A room costs a cell each, like the cells it replaces.
+            if (command.Kind == MapEditorCommandKind.BuildRoom)
+            {
+                return Math.Min(MapEditorPlacementRules.MaxDragCells, MapEditorPlacementRules.RectangleCellCount(
+                    new UnityEngine.Vector2Int(UnityEngine.Mathf.RoundToInt(command.PreviousPosition.x), UnityEngine.Mathf.RoundToInt(command.PreviousPosition.z)),
+                    new UnityEngine.Vector2Int(UnityEngine.Mathf.RoundToInt(command.Position.x), UnityEngine.Mathf.RoundToInt(command.Position.z))));
+            }
+
             if (command.Setup == null || command.Setup.Length == 0)
                 return 1;
 

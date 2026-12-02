@@ -8,6 +8,14 @@ using System.Collections.Generic;
 
 namespace SS3D.Systems.Tile.MapEditor.UI
 {
+    /// <summary>How a toast reads: news, a thing that worked, or a thing that didn't.</summary>
+    public enum MapEditorToastKind
+    {
+        Info,
+        Success,
+        Error,
+    }
+
     /// <summary>
     /// View-model state for the map editor UI.
     /// </summary>
@@ -133,7 +141,39 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         }
 
         public string ToastMessage { get; set; }
+        public MapEditorToastKind ToastKind { get; private set; }
         public string OpenPopover { get; set; }
+
+        /// <summary>The select tool's grid selection, for its hint.</summary>
+        public int SelectedTileCount { get; set; }
+
+        /// <summary>Edits since the last save, load or new map: what the save chip beside the save button shows.</summary>
+        public bool UnsavedChanges { get; private set; }
+
+        /// <summary>The map the editor is working on, as the server last said: saved or loaded under this name; null for a new map.</summary>
+        public string LastSavedName { get; private set; }
+
+        /// <summary>When this session last saved (local time); null until it does.</summary>
+        public DateTime? LastSavedAt { get; private set; }
+
+        /// <summary>An edit landed: the map now differs from its file.</summary>
+        public void MarkUnsaved()
+        {
+            if (UnsavedChanges)
+                return;
+
+            UnsavedChanges = true;
+            NotifyChanged();
+        }
+
+        /// <summary>The server's word on the map's file: a save (<paramref name="justSaved"/>), a load, a new map or opening the editor.</summary>
+        public void SetSaveState(string name, bool unsaved, bool justSaved)
+        {
+            LastSavedName = string.IsNullOrWhiteSpace(name) ? null : name;
+            UnsavedChanges = unsaved;
+            LastSavedAt = justSaved ? DateTime.Now : unsaved ? LastSavedAt : null;
+            NotifyChanged();
+        }
 
         /// <summary>What the next placed gas marker writes, or what the marker form is editing.</summary>
         public GasMarkerRecord GasMarkerDraft { get; set; } = GasMarkerRecord.Default(GasMarkerKind.Source);
@@ -448,15 +488,17 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             NotifyChanged();
         }
 
-        public void ShowToast(string message)
+        public void ShowToast(string message, MapEditorToastKind kind = MapEditorToastKind.Info)
         {
             ToastMessage = message;
+            ToastKind = kind;
             NotifyChanged();
         }
 
         public void ClearToast()
         {
             ToastMessage = null;
+            ToastKind = MapEditorToastKind.Info;
             NotifyChanged();
         }
 
@@ -479,7 +521,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             TileLayer? layer = (SelectedAsset as TileObjectSo)?.layer;
 
             if (CurrentMode == MapEditorMode.Items || SelectedAsset is ItemObjectSo)
-                return "Click to place the item";
+                return "Click to place the item — hold and move the mouse to turn it";
 
             if (layer is TileLayer.WallMountHigh or TileLayer.WallMountLow
                 || (layer == null && CurrentSubcategory == MapEditorSubcategory.WallMounts))
@@ -494,7 +536,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                     or TileLayer.PipeManifold)
                 return "Hold Shift and drag to fill a rectangle — plain drag places a line";
 
-            return "Drag to place a line, Shift+drag to fill a rectangle — R to rotate";
+            return MapEditorPlacementRules.AllowsFreeRotation(SelectedAsset as TileObjectSo)
+                ? "Drag to place a line, Shift+drag to fill a rectangle — R to rotate, or hold still on a tile to turn it"
+                : "Drag to place a line, Shift+drag to fill a rectangle — R to rotate";
         }
 
         private void UpdateHint()
@@ -546,7 +590,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
             if (CurrentTool == MapEditorTool.Select)
             {
-                SelectedObjectHint = "Select tool active — click a tile to inspect";
+                SelectedObjectHint = SelectedTileCount > 0
+                    ? $"{(SelectedTileCount == 1 ? "1 tile" : SelectedTileCount + " tiles")} selected — drag them to move (what is in the way is deleted) · Shift-drag adds · right-click lets go"
+                    : "Drag a box to select tiles, then drag the selection to move it (what is in the way is deleted) · click to inspect";
                 return;
             }
 
@@ -573,7 +619,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (RoomWall == null || RoomFloor == null)
                 return "Room: pick a wall and a floor in the library first";
 
-            return $"Room: {RoomWallLabel} walls, {RoomFloorLabel} floor — drag a rectangle. Pick a wall or floor to change them";
+            return $"Room: {RoomWallLabel} walls, {RoomFloorLabel} floor — drag a rectangle (replaces everything inside). Pick a wall or floor to change them";
         }
 
         /// <summary>

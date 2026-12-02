@@ -29,6 +29,20 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>Paint or erase floor squares of one tile (<see cref="SetFloorPaintCommand"/>).</summary>
         SetFloorPaint,
+
+        /// <summary>
+        /// Move everything in <see cref="MapEditorCommandDto.Cells"/> by the step from
+        /// <see cref="MapEditorCommandDto.PreviousPosition"/> to <see cref="MapEditorCommandDto.Position"/>, replacing
+        /// what stands on the destination (<see cref="MoveCellsCommand"/>).
+        /// </summary>
+        MoveCells,
+
+        /// <summary>
+        /// The room tool's rectangle between <see cref="MapEditorCommandDto.PreviousPosition"/> and
+        /// <see cref="MapEditorCommandDto.Position"/>: clears it, then builds walls (<see cref="MapEditorCommandDto.AssetName"/>)
+        /// on its border and floor (<see cref="MapEditorCommandDto.SecondaryAssetName"/>) inside (<see cref="BuildRoomCommand"/>).
+        /// </summary>
+        BuildRoom,
     }
 
     [Serializable]
@@ -58,6 +72,18 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>Set setup: the setup before the change.</summary>
         public SavedSetupEntry[] PreviousSetup;
+
+        /// <summary>Move cells: the grid cells (centres) to move.</summary>
+        public Vector3[] Cells;
+
+        /// <summary>Build room: the floor (<see cref="AssetName"/> is the wall).</summary>
+        public string SecondaryAssetName;
+
+        /// <summary>
+        /// Place tile or item, and clear item: degrees the object is turned off <see cref="Direction"/> (click and hold in
+        /// the map editor). Only furniture and machines (<see cref="MapEditorPlacementRules.AllowsFreeRotation"/>) and items take it.
+        /// </summary>
+        public float Yaw;
     }
 
     [Serializable]

@@ -6,7 +6,8 @@ namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
     /// Client-only orbital camera used while the map editor is open.
-    /// Focus stays on the construction ground plane (y = 0). Middle-mouse orbit
+    /// Focus stays on the construction ground plane (y = 0) and the camera orbits a point
+    /// <see cref="PivotHeight"/> above it. Middle-mouse orbit
     /// freezes placement picks for the duration so holograms do not slide with the cursor.
     /// </summary>
     public sealed class MapEditorSession
@@ -17,6 +18,9 @@ namespace SS3D.Systems.Tile.MapEditor
         private const float MaxPitch = 80f;
         private const float MinDistance = 5f;
         private const float MaxDistance = 80f;
+        // The camera turns and zooms about a point this far above the ground focus (chest height), so orbiting
+        // swings around the walls and furniture instead of the floor under them. Panning stays on the ground plane.
+        private const float PivotHeight = 1.25f;
         // Mouse.delta is pixels/frame — do not multiply by deltaTime.
         private const float OrbitDegreesPerPixel = 0.25f;
         private const float BasePanSpeed = 15f;
@@ -230,10 +234,11 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private void ApplyCamera()
         {
-            // Pitch around X, yaw around Y; sit distance behind the focus along -forward.
+            // Pitch around X, yaw around Y; sit distance behind the pivot along -forward.
             Quaternion rotation = Quaternion.Euler(_pitch, _yaw, 0f);
+            Vector3 pivot = _focus + Vector3.up * PivotHeight;
             _camera.transform.SetPositionAndRotation(
-                _focus + rotation * new Vector3(0f, 0f, -_distance),
+                pivot + rotation * new Vector3(0f, 0f, -_distance),
                 rotation);
         }
     }

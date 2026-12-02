@@ -28,5 +28,12 @@ namespace SS3D.Systems.Tile
         /// default; empty for an object nobody configured, and in saves from before schema 3.
         /// </summary>
         public SavedSetupEntry[] setup;
+
+        /// <summary>
+        /// Degrees the object is turned off <see cref="dir"/>: a chair or machine set at an angle to the grid. 0 for
+        /// everything else, and in saves from before it existed (no schema bump: absent reads as 0, and a build that
+        /// predates it loads the map facing <see cref="dir"/> alone).
+        /// </summary>
+        public float yaw;
     }
 }

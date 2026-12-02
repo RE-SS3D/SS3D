@@ -21,48 +21,49 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         public event Action<ushort> RoomPaletteSelected;
         private readonly Dictionary<ushort, string> _roomPaletteNames = new();
 
-        private void BuildAreaPalette(VisualElement container)
+        /// <summary>The Rooms tab's slots, as builders the grid pages: "New room" first, then each room on the map.</summary>
+        private List<Func<VisualElement>> RoomPaletteBuilders()
         {
-            int columns = GetMaxGridColumns();
-            if (columns <= 0) columns = int.MaxValue;
-            VisualElement row = null;
-            void AddRoom(ushort id, string caption)
+            List<Func<VisualElement>> builders = new() { () => BuildRoomSlot(0, "New room") };
+            foreach (KeyValuePair<ushort, string> room in _roomPaletteNames)
             {
-                Button slot = new(() => RoomPaletteSelected?.Invoke(id)) { name = $"room-palette-{id}", tooltip = caption };
-                slot.AddToClassList("map-editor-slot");
-                slot.EnableInClassList("map-editor-slot--active", id == _vm.AreaRoomId);
-                VisualElement frame = new();
-                frame.AddToClassList("map-editor-slot__icon-frame");
-                if (id == 0)
-                {
-                    slot.AddToClassList("map-editor-slot--create");
-                    slot.tooltip = "Create a room — paint tiles to place it";
-                    Label add = new("+") { name = "room-create-indicator", pickingMode = PickingMode.Ignore };
-                    add.AddToClassList("map-editor-room-create-glyph");
-                    frame.Add(add);
-                }
-                else
-                {
-                    VisualElement icon = CreateIconElement(_icons?.GetSubcategoryIcon(MapEditorSubcategory.Rooms));
-                    icon.AddToClassList("map-editor-slot__icon");
-                    icon.style.unityBackgroundImageTintColor = AreaDevSettings.GetColorForArea(id);
-                    frame.Add(icon);
-                }
-                Label label = new(caption) { pickingMode = PickingMode.Ignore };
-                label.AddToClassList("map-editor-slot__label");
-                label.AddToClassList("font-body");
-                slot.Add(frame);
-                slot.Add(label);
-                if (row == null || row.childCount >= columns)
-                {
-                    row = new VisualElement();
-                    row.AddToClassList("map-editor-grid-row");
-                    container.Add(row);
-                }
-                row.Add(slot);
+                ushort id = room.Key;
+                string caption = room.Value;
+                builders.Add(() => BuildRoomSlot(id, caption));
             }
-            AddRoom(0, "New room");
-            foreach (KeyValuePair<ushort, string> room in _roomPaletteNames) AddRoom(room.Key, room.Value);
+
+            return builders;
+        }
+
+        private Button BuildRoomSlot(ushort id, string caption)
+        {
+            Button slot = new(() => RoomPaletteSelected?.Invoke(id)) { name = $"room-palette-{id}", tooltip = caption };
+            slot.AddToClassList("map-editor-slot");
+            slot.EnableInClassList("map-editor-slot--active", id == _vm.AreaRoomId);
+            VisualElement frame = new();
+            frame.AddToClassList("map-editor-slot__icon-frame");
+            if (id == 0)
+            {
+                slot.AddToClassList("map-editor-slot--create");
+                slot.tooltip = "Create a room — paint tiles to place it";
+                Label add = new("+") { name = "room-create-indicator", pickingMode = PickingMode.Ignore };
+                add.AddToClassList("map-editor-room-create-glyph");
+                frame.Add(add);
+            }
+            else
+            {
+                VisualElement icon = CreateIconElement(_icons?.GetSubcategoryIcon(MapEditorSubcategory.Rooms));
+                icon.AddToClassList("map-editor-slot__icon");
+                icon.style.unityBackgroundImageTintColor = AreaDevSettings.GetColorForArea(id);
+                frame.Add(icon);
+            }
+
+            Label label = new(caption) { pickingMode = PickingMode.Ignore };
+            label.AddToClassList("map-editor-slot__label");
+            label.AddToClassList("font-body");
+            slot.Add(frame);
+            slot.Add(label);
+            return slot;
         }
 
         private void SyncRoomPalette(AreaFloorVisualCache cache)

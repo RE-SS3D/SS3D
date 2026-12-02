@@ -47,24 +47,6 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(expected, MapEditorPlacementRules.PaintsOver(placing, existing));
         }
 
-        // A room drawn over a room re-skins its walls and floor, and keeps doors, windows and inner walls.
-        [TestCase(TurfKind.Wall, false, TurfKind.None, false, true)]
-        [TestCase(TurfKind.Floor, false, TurfKind.None, false, true)]
-        [TestCase(TurfKind.Wall, false, TurfKind.Floor, false, true)]
-        [TestCase(TurfKind.Wall, false, TurfKind.Wall, false, true)]
-        [TestCase(TurfKind.Floor, false, TurfKind.Floor, false, true)]
-        [TestCase(TurfKind.Wall, false, TurfKind.Door, false, false)]
-        [TestCase(TurfKind.Wall, false, TurfKind.Wall, true, false)]
-        [TestCase(TurfKind.Wall, true, TurfKind.Wall, true, true)]
-        [TestCase(TurfKind.Wall, true, TurfKind.Wall, false, true)]
-        [TestCase(TurfKind.Floor, false, TurfKind.Wall, false, false)]
-        [TestCase(TurfKind.Floor, false, TurfKind.Door, false, false)]
-        public void RoomBuildsOver_ReskinsWallsAndFloors_KeepsOpenings(
-            TurfKind placing, bool placingWindow, TurfKind existing, bool existingWindow, bool expected)
-        {
-            Assert.AreEqual(expected, MapEditorPlacementRules.RoomBuildsOver(placing, placingWindow, existing, existingWindow));
-        }
-
         [Test]
         public void FloorInSpace_GetsASubfloor()
         {

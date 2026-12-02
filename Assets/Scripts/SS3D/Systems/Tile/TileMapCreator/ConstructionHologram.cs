@@ -22,12 +22,26 @@ namespace SS3D.Systems.Tile.TileMapCreator
         public Vector3 TargetPosition { get => _targetPosition; set => _targetPosition = value; }
         public float PlacementYOffset { get; private set; }
 
-        /// <summary>Yaw from direction composed with the rest pose (an item's, or a tile object's root rotation).</summary>
+        /// <summary>
+        /// Degrees the ghost is turned off its direction: furniture, machines and items set at an angle by click and hold.
+        /// A placement sends it with the direction (<see cref="SetHeading"/>); R clears it.
+        /// </summary>
+        public float YawOffset { get; private set; }
+
+        /// <summary>Yaw from direction and offset composed with the rest pose (an item's, or a tile object's root rotation).</summary>
         public Quaternion TargetWorldRotation =>
             SS3D.Systems.Inventory.Items.ItemPlacement.WorldRotation(
                 _worldRestRotation,
-                TileHelper.GetRotationAngle(_direction));
-        
+                TileHelper.GetRotationAngle(_direction) + YawOffset);
+
+        /// <summary>Faces <paramref name="heading"/> degrees (0 = north, clockwise): the nearest side, and the turn off it.</summary>
+        public void SetHeading(float heading)
+        {
+            (Direction direction, float yaw) = MapEditor.MapEditorPlacementRules.SplitHeading(heading);
+            _direction = direction;
+            YawOffset = yaw;
+        }
+
         /// <summary>
         /// Build a new hologram
         /// </summary>
@@ -140,6 +154,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
         /// </summary>
         public void SetNextRotation()
         {
+            YawOffset = 0f;
             if (Hologram.TryGetComponent(out ICustomGhostRotation customRotationComponent))
             {
                 _direction = customRotationComponent.GetNextDirection(_direction);
