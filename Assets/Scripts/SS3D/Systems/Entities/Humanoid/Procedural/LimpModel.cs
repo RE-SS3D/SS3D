@@ -10,17 +10,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// In a combat stance the combat stance keeps the spine, chest, shoulders and arms, as the game's Upper Body layer does
     /// over its Injured Locomotion. The twin's injured clips limp on the right leg; a left limp takes them mirrored. On top,
     /// the gait limps on the hurt leg, by the twin's measured limp at a full one: the bad foot drags low and lands short, it
-    /// bears weight on its toes, the hips see-saw up over it and down over the good leg, and the chest leans over it. The
-    /// hurting overlay is <see cref="HurtingOverlay"/>'s.
+    /// bears weight on its toes, the hips see-saw up over it and down over the good leg, and the chest leans over it. An
+    /// injured wave plays as a whole-body one-shot. The hurting overlay is <see cref="HurtingOverlay"/>'s.
     /// </summary>
     public sealed class LimpModel
     {
+        /// <summary>The injured wave's Animator state: the action captured from it.</summary>
+        public const string WaveActionName = "Injured Wave";
+
         // The game's injured idle 1D tree: the injured idle up to 0.55 of InjuredLeg, the stumble idle from 0.7.
         private const float StumbleFrom = 0.55f;
         private const float StumbleFull = 0.7f;
 
         private float _injuredBlend;
         private float _limp;
+        private int _waveSequence;
+        private bool _waveSequenceSeen;
 
         /// <summary>How much the body limps now, 0 to 1 (eased toward <see cref="LimpAmount"/>).</summary>
         internal float Amount => _limp;
@@ -72,6 +77,35 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             blended.ArmHangRight = Mathf.LerpAngle(blended.ArmHangRight, measure.ArmHangRight, keepUpper);
             frame.Measure = blended;
             frame.Gait.SetIdleStance(blended.Left.AnkleRoot, blended.Right.AnkleRoot);
+        }
+
+        /// <summary>
+        /// Starts the injured wave when the state asks for it (a new sequence) and the body limps on its feet; a body
+        /// <paramref name="onFloor"/> starts nothing.
+        /// </summary>
+        internal void UpdateWave(ProceduralFrame frame, ActionPlayer actions, bool onFloor)
+        {
+            if (!_waveSequenceSeen)
+            {
+                _waveSequence = frame.State.WaveSequence;
+                _waveSequenceSeen = true;
+                return;
+            }
+
+            if (frame.State.WaveSequence == _waveSequence)
+            {
+                return;
+            }
+
+            _waveSequence = frame.State.WaveSequence;
+            // The controller's wave needs a limp; a staggered or downed body does not wave.
+            if (frame.State.LimpSide == LimpSide.None || !frame.Standing || frame.Combat.Staggered || frame.ActionLibrary == null
+                || !frame.ActionLibrary.TryGet(WaveActionName, out HumanoidAction wave))
+            {
+                return;
+            }
+
+            actions.Begin(frame, wave, frame.State.LimpSide == LimpSide.Left, ProceduralAction.Wave, onFloor);
         }
 
         /// <summary>The bad foot tips onto its toes while the body walks: its planted pitch, degrees (negative lifts the heel).</summary>

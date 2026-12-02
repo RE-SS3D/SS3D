@@ -1561,6 +1561,7 @@
 }
 
 .lobby .lobby-chat__channel--admin,
+.lobby .lobby-chat__channel--ahelp,
 .lobby .lobby-chat__name--admin {
     color: var(--ui-warn);
 }
@@ -2057,8 +2058,15 @@
 
 .lobby .lobby-chat__channel--admin,
 .lobby .lobby-chat__channel-button--admin,
-.lobby .lobby-chat__composer--admin {
+.lobby .lobby-chat__composer--admin,
+.lobby .lobby-chat__channel--ahelp,
+.lobby .lobby-chat__channel-button--help,
+.lobby .lobby-chat__composer--ahelp {
     --chan: var(--ui-warn);
+}
+
+.lobby .lobby-chat__channel--dead {
+    --chan: var(--ui-cat-access);
 }
 
 .lobby .lobby-chat__channel {

@@ -100,6 +100,10 @@ namespace SS3D.Systems.Settings
 
     public enum PlayerAntiAliasing { Off, Fxaa, Smaa, Taa }
 
+    /// <summary>Out-of-character channels as flags: bit <c>1 &lt;&lt; (int)OocChannel</c>, so the two stay in step.</summary>
+    [System.Flags]
+    public enum OocColumnFilter { None = 0, Ooc = 1 << 0, Looc = 1 << 1, Admin = 1 << 2, Dead = 1 << 3 }
+
     /// <summary>Display tab values (Decisions 5–8). 0×0 resolution means the display's native size.</summary>
     [Serializable]
     public sealed class PlayerDisplaySettings
@@ -128,6 +132,21 @@ namespace SS3D.Systems.Settings
         public bool ShowFps;
         /// <summary>The console's info/warning/error counter on the screen edge, for players without a debugger; off by default.</summary>
         public bool ShowLogIndicator;
+        /// <summary>
+        /// Keeps the out-of-character column showing its recent lines instead of fading them (comms.md §7); off by
+        /// default, so the column is empty when nothing new is said.
+        /// </summary>
+        public bool OocColumnAlwaysVisible;
+        /// <summary>
+        /// Out-of-character channels this player has filtered out of the column (comms.md §7); none by default.
+        /// Server notices and an admin's message to the player always show.
+        /// </summary>
+        public OocColumnFilter OocColumnHidden;
+        /// <summary>Where the OOC column's tab sits: its centre as a fraction of the screen. Dragging the tab moves it.</summary>
+        public UnityEngine.Vector2 OocColumnTabPosition = DefaultOocColumnTabPosition;
+
+        /// <summary>The tab's home: the right edge, a little below the middle (main-hud.md §4).</summary>
+        public static readonly UnityEngine.Vector2 DefaultOocColumnTabPosition = new(1f, 0.6f);
         /// <summary>
         /// Walls at classic SS3D height (2.07 m) instead of RE:SS3D's 2.59 m, with the lights on them lowered to
         /// match. Only what this player sees; off by default.

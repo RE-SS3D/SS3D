@@ -34,6 +34,8 @@ A player who needs help opens the **Admin help** channel in the Chat tab — the
 - Writing to Admin help starts or continues a ticket thread — the same compose/read interaction as any other chat, no new UI grammar.
 - Any on-duty Administrator sees the open queue; **claiming a ticket assigns it**, so two admins don't answer past each other.
 - The full thread — player's message, replies, who claimed it, when it closed — is retained as the ticket's own permanent record, same "real, inspectable data, never summarized away" instinct as every other log in this project.
+- **An admin can write to a player first** (2026-12-01): the message reaches that one player, stays on their screen until they dismiss it and plays the admin-help sound, and the other admins see a copy. The player's answer goes to Admin help like any other.
+- The admin-help sound also plays for admins when a player writes to Admin help, with no cooldown: a player spamming the admins is a moderation problem, not something to design around.
 
 ## 4. Stealth observation — observer's framework, one privilege added
 

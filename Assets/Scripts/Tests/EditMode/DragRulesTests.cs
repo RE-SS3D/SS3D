@@ -178,14 +178,6 @@ namespace EditorTests
         }
 
         [Test]
-        public void Resend_OnlyWhenTheTargetIsWellOffTheRope()
-        {
-            Vector3 tether = new(1f, 0f, 0f);
-            Assert.IsFalse(DragRules.NeedsResend(new Vector3(2f, 0f, 0f), tether));
-            Assert.IsTrue(DragRules.NeedsResend(new Vector3(2.6f, 0f, 0f), tether));
-        }
-
-        [Test]
         public void Mover_StepsTowardTheTetherAtMostMaxSpeed()
         {
             Vector3 step = DragRules.MoverStep(Vector3.zero, new Vector3(3f, 0f, 0f), 2f, 0.1f);

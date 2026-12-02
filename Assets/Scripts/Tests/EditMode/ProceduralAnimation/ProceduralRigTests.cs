@@ -54,6 +54,27 @@ namespace EditorTests
             }
         }
 
+        [TestCase(0f, 0f, 1f)]
+        [TestCase(0f, 1f, 0f)]
+        [TestCase(90f, -1f, 0f)]
+        [TestCase(37f, 0.4f, -2f)]
+        public void HitDirection_RoundTripsThroughItsByte_RelativeToTheBody(float bodyYaw, float fromX, float fromZ)
+        {
+            Quaternion facing = Quaternion.Euler(0f, bodyYaw, 0f);
+            Vector3 body = new(2f, 0f, -1f);
+            Vector3 from = body + new Vector3(fromX, 1.2f, fromZ);
+            byte code = SS3D.Systems.Entities.Humanoid.Body.HitDirectionCode.Encode(body, facing, from);
+            Assert.AreNotEqual(SS3D.Systems.Entities.Humanoid.Body.HitDirectionCode.Unknown, code);
+
+            // The body turns 30° before the reaction plays: the push turns with it, as the code is relative to the body.
+            Quaternion turned = Quaternion.Euler(0f, 30f, 0f) * facing;
+            Assert.IsTrue(SS3D.Systems.Entities.Humanoid.Body.HitDirectionCode.TryGetPush(code, turned, out Vector3 push));
+            Vector3 expected = Quaternion.Euler(0f, 30f, 0f) * -new Vector3(fromX, 0f, fromZ).normalized;
+            Assert.That(Vector3.Angle(push, expected), Is.LessThan(1.5f), "The push points away from where the hit came from.");
+            Assert.That(push.y, Is.EqualTo(0f).Within(1e-5f));
+            Assert.IsFalse(SS3D.Systems.Entities.Humanoid.Body.HitDirectionCode.TryGetPush(SS3D.Systems.Entities.Humanoid.Body.HitDirectionCode.Unknown, facing, out _));
+        }
+
         [Test]
         public void HeldItemPoses_FindASpawnedItem_ByItsPrefabsName()
         {

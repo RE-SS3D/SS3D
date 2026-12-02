@@ -15,6 +15,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>Index into <see cref="Variants"/> (sent as AttackVariant with the Throw trigger).</summary>
         public const int Overhand = 0;
         public const int Grenade = 1;
+        /// <summary>From below, for a close target. The procedural body poses it; the Animator plays the overhand take.</summary>
+        public const int Underhand = 2;
+
+        /// <summary>Targets this close or closer (flat, from the feet) are thrown underhand, metres.</summary>
+        public const float UnderhandRange = 3.5f;
 
         /// <summary>Normalized time the throw states leave for the hold pose, and the blend length.</summary>
         public const float ExitTime = 0.85f;
@@ -77,8 +82,17 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             new("Throw Grenade", HandKeyedActions, "ThrowItem", 0, 30, 8, handKeyed: true, restFrame: 20),
         };
 
+        /// <summary>The throw for a target <paramref name="distance"/> away: from below up close, else from above.</summary>
+        public static int For(bool grenade, float distance) =>
+            distance <= UnderhandRange ? Underhand : grenade ? Grenade : Overhand;
+
         public static bool TryGetClip(int variant, out Clip clip)
         {
+            if (variant == Underhand)
+            {
+                variant = Overhand;
+            }
+
             if (variant >= 0 && variant < Variants.Length)
             {
                 clip = Variants[variant];
@@ -89,9 +103,15 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             return false;
         }
 
+        /// <summary>
+        /// A throw releases in this share of the take's own time: the code-posed throw is quicker than the clip (the owner,
+        /// 2026-11-30).
+        /// </summary>
+        public const float ThrowPace = 0.8f;
+
         /// <summary>Seconds from the throw starting until the item leaves the hand.</summary>
         public static float ReleaseSeconds(int variant) =>
-            TryGetClip(variant, out Clip clip) ? clip.ReleaseSeconds : Variants[Overhand].ReleaseSeconds;
+            (TryGetClip(variant, out Clip clip) ? clip.ReleaseSeconds : Variants[Overhand].ReleaseSeconds) * ThrowPace;
 
         /// <summary>
         /// Seconds the throw keeps the Upper Body layer up before it fades out over

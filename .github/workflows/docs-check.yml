@@ -7,6 +7,8 @@
 #   Run locally with: python3 -m unittest discover -s Tools -p 'test_docs_*.py'
 # - Nothing links to the old development fork where it should link here.
 #   Run locally with: python3 Tools/ci/check_fork_links.py
+# - The review carry-forward decision (review-carry-forward.yml) still holds on temporary repositories.
+#   Run locally with: python3 -I -B Tools/review/test_carry_review_status.py
 name: Docs check
 on:
   push:
@@ -39,3 +41,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -B Tools/ci/check_fork_links.py
+  review-carry-forward:
+    name: Review carry-forward tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Tools/review
+      - run: python3 -I -B Tools/review/test_carry_review_status.py

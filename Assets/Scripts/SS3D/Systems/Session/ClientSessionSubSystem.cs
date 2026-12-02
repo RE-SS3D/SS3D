@@ -35,10 +35,7 @@ namespace SS3D.Systems.Session
         public bool LoggedIn => _loggedInAs != null;
 
         /// <summary>The local player is an administrator, as far as the replicated permissions say.</summary>
-        public static bool LocalPlayerIsAdmin() => SubSystems.TryGet(out PermissionSubSystem permissions)
-            && permissions.HasLoadedPermissions
-            && !string.IsNullOrEmpty(SS3D.Core.Settings.LocalPlayer.Ckey)
-            && permissions.IsAtLeast(SS3D.Core.Settings.LocalPlayer.Ckey, ServerRoleTypes.Administrator);
+        public static bool LocalPlayerIsAdmin() => LocalChatRole.IsAdmin();
 
         /// <summary>
         /// Logged in, not merely connected: a refused admin name stays connected through the disconnect

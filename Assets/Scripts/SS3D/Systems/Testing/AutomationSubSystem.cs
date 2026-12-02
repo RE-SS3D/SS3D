@@ -507,6 +507,11 @@ namespace SS3D.Systems.Testing
                     yield return DragAutomation.Run(dragStep, _waitTimeoutSeconds);
                     break;
 
+                // Trigger replication (mppm:oneshots): a run of one-shots reaches a client in order.
+                case var oneShotStep when OneShotAutomation.Handles(oneShotStep):
+                    yield return OneShotAutomation.Run(oneShotStep, _waitTimeoutSeconds);
+                    break;
+
                 // Server: shoots the first remote body Downed (mppm:downed); heal_clients undoes it.
                 case "down_client":
                     yield return DownedAutomation.DownRemoteBody(_waitTimeoutSeconds);

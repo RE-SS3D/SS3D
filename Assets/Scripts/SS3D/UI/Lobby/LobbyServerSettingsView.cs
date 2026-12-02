@@ -143,6 +143,10 @@ namespace SS3D.UI.Lobby
                 "Start a countdown on its own once enough players are connected, and again after every round.");
             autoStart.RegisterValueChangedCallback(e => { _settings.AutoStart = e.newValue; Save(ServerSetting.AutoStart); });
             _form.Add(autoStart);
+            Toggle oocMuted = Rule("Mute OOC", "server-ooc-muted",
+                "Stop global OOC for everyone but admins, in any round state. LOOC, dead chat and admin chat still work.");
+            oocMuted.RegisterValueChangedCallback(e => { _settings.OocMuted = e.newValue; Save(ServerSetting.OocMuted); });
+            _form.Add(oocMuted);
 
             Label status = LobbyUi.Text("", "lobby-admin__status");
             status.name = "server-settings-status";
@@ -347,6 +351,9 @@ namespace SS3D.UI.Lobby
             Toggle autoStart = _form.Q<Toggle>("server-auto-start");
             autoStart.SetValueWithoutNotify(_settings.AutoStart);
             autoStart.SetEnabled(_hasSettings);
+            Toggle oocMuted = _form.Q<Toggle>("server-ooc-muted");
+            oocMuted.SetValueWithoutNotify(_settings.OocMuted);
+            oocMuted.SetEnabled(_hasSettings);
             foreach ((string name, string value) in new (string, string)[] { ("server-name", _settings.ServerName), ("server-motd", _settings.Motd) })
             {
                 TextField text = _form.Q<TextField>(name);

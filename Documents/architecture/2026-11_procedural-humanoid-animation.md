@@ -6,8 +6,6 @@
 
 # Procedural humanoid animation (Nov 2026)
 
-This document covers the whole effort. The core lands first: the viewer, locomotion, stances and aim, held items, injured movement, Downed and the ragdoll, and the game integration. The actions (Phase 3 and the later action and drag work) follow in their own change; until then the Animator plays them over the procedural body (`ProceduralGameBody.Actions`).
-
 The Human plays about 90 Mixamo clip slots through `HumanCharacterAnimator.controller`. The owner wants to try replacing them with a procedural animator: code generates the motion from the replicated body state, the floor under the feet and the targets of each action. The SS3D-Art repo cannot replace the clips one for one. It has about 27 takes, all forward-only, so a clip swap would leave most states without motion.
 
 This effort builds the procedural animator in an offline viewer scene first, side by side with today's Animator-driven Human. Nothing changes in a round until the procedural version looks better there.

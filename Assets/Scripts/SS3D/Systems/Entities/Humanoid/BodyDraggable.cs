@@ -1,4 +1,3 @@
-using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Interactions;
@@ -16,29 +15,31 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <summary>
     /// Lets any body be dragged on a rope, standing, SSD, Downed, Critical or dead (Documents/archive/plans/drag-and-zero-g.plan.md,
     /// M15, Decision 86). A standing player walks out of it by moving (<see cref="RequestBreakFree"/>). The server
-    /// runs the drag: it checks the end rules, works out the rope's tether point and hands it to whichever peer simulates
-    /// the body (<see cref="BodyPhysicsAuthority"/>: the owner while alive, the server for corpses and orphans), which
-    /// moves it with collision. A standing or Downed body's controller steps toward the tether; a ragdoll's bones are
-    /// pulled along.
-    /// The server re-sends the tether instead of teleporting the body, so a client that ignores it drifts off and snags
-    /// (owner question 1).
+    /// runs the drag and checks the end rules. Whichever peer simulates the body (<see cref="BodyPhysicsAuthority"/>: the
+    /// owner while alive, the server for corpses and orphans) moves it with collision, toward the rope's tether, which it
+    /// works out itself from where it sees the dragger. A standing or Downed body's controller steps toward the tether; a
+    /// ragdoll's bones are pulled along.
+    /// The server never teleports the body, so a client that ignores the drag drifts off and snags (owner question 1).
     /// </summary>
     public sealed class BodyDraggable : NetworkBehaviour, IDragTarget, IInteractionTarget, IGameObjectProvider
     {
         /// <summary>The menu entry, built once: outline probes ask on every hover (interactions-framework Pitfalls).</summary>
         private IInteraction[] _dragInteractions;
 
-        /// <summary>The server sends a moved tether at most this often.</summary>
-        private const float SendInterval = 0.05f;
-
-        /// <summary>A tether that moved less than this isn't worth a message.</summary>
-        private const float SendDistance = 0.05f;
-
-        /// <summary>How long the server waits before sending an unchanged tether to a body that ignores it.</summary>
-        private const float ResendInterval = 0.5f;
-
         /// <summary>How quickly the dragged bones' velocity follows the rope, per second.</summary>
         private const float PullResponse = 10f;
+
+        /// <summary>The same behind a held limb: tighter, so floor friction doesn't leave it out of the dragger's reach.</summary>
+        private const float HeldPullResponse = 22f;
+
+        /// <summary>The share of the pull the limbs and head get, against the trunk's whole: little, so they trail and flop.</summary>
+        private const float LoosePullShare = 0.3f;
+
+        /// <summary>The same while the pull turns the body: more, or their drag on the floor keeps it from coming round.</summary>
+        private const float TurningPullShare = 0.6f;
+
+        /// <summary>The pull comes on over this long, seconds, so a body isn't yanked into line as it is grabbed.</summary>
+        private const float PullEaseSeconds = 1f;
 
         /// <summary>The owner asks to break free at most this often while it keeps moving.</summary>
         private const float BreakFreeRequestInterval = 0.2f;
@@ -46,7 +47,12 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Angular damping on dragged bones, so the pull slides a ragdoll instead of rolling it.</summary>
         private const float PulledAngularDamping = 8f;
 
+        private DragLimbLift _limbLift;
+        private RagdollSmoothing _smoothing;
         private float[] _boneAngularDamping;
+        /// <summary>How much of the pull each bone gets: 1 the trunk (hips and spine), <see cref="LoosePullShare"/> the rest.</summary>
+        private float[] _pullShare;
+        private float _pulledSeconds;
         private bool _spinDamped;
 
         [SyncVar(OnChange = nameof(OnDraggerObjectChanged))]
@@ -57,22 +63,16 @@ namespace SS3D.Systems.Entities.Humanoid
         private HumanoidBodyStateMachine _bodyState;
         private CharacterController _characterController;
         private Transform _hips;
+        private Transform _head;
         private Rigidbody[] _bones;
 
         // Server.
         private Transform _dragger;
         private float _breakOverSeconds;
-        private Vector3 _lastSentTether;
-        private float _lastSentAt = float.NegativeInfinity;
-        private bool _sentToOwner;
         private bool _breakFreeRequested;
 
         // Owner.
         private float _lastBreakFreeRequestAt = float.NegativeInfinity;
-
-        // Physics authority.
-        private bool _hasTether;
-        private Vector3 _tether;
 
         [SyncVar]
         private HandSide _draggerHand;
@@ -129,12 +129,15 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             base.OnStartNetwork();
             Cache();
+            TimeManager.OnPreTick += DrawBones;
+            TimeManager.OnUpdate += DrawBones;
         }
 
         public override void OnStopNetwork()
         {
+            TimeManager.OnPreTick -= DrawBones;
+            TimeManager.OnUpdate -= DrawBones;
             DragRegistry.Forget(this);
-            _hasTether = false;
             base.OnStopNetwork();
         }
 
@@ -196,8 +199,6 @@ namespace SS3D.Systems.Entities.Humanoid
             _draggerHand = hand;
             _draggerObject = dragger.GetComponent<NetworkObject>();
             _breakOverSeconds = 0f;
-            _lastSentAt = float.NegativeInfinity;
-            _sentToOwner = false;
             _breakFreeRequested = false;
             _bodyState?.SetBeingDragged(true);
         }
@@ -208,18 +209,10 @@ namespace SS3D.Systems.Entities.Humanoid
             Log.Information(this, "Drag of {body} ended: {reason}", Logs.ServerOnly, name, reason);
             _dragger = null;
             _draggerObject = null;
-            _hasTether = false;
             if (_bodyState != null)
             {
                 _bodyState.SetBeingDragged(false);
             }
-
-            if (_sentToOwner && Owner.IsValid && !Owner.IsLocalClient)
-            {
-                TargetSetTether(Owner, false, Vector3.zero);
-            }
-
-            _sentToOwner = false;
         }
 
         private void Update()
@@ -229,7 +222,16 @@ namespace SS3D.Systems.Entities.Humanoid
                 ServerTick(Time.deltaTime);
             }
 
-            if (_hasTether && IsMover() && IsOnController())
+            if (!IsPulledHere())
+            {
+                return;
+            }
+
+            if (_ragdoll.IsKnockedDown)
+            {
+                _limbLift.Watch(_draggerObject.transform, Time.deltaTime);
+            }
+            else if (IsOnController())
             {
                 StepController(Time.deltaTime);
             }
@@ -237,10 +239,33 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void FixedUpdate()
         {
-            bool pulling = _hasTether && IsMover() && _ragdoll.IsKnockedDown;
-            if (pulling)
+            bool pulling = IsPulledHere() && _ragdoll.IsKnockedDown;
+            if (pulling && _hips != null)
             {
-                PullBones();
+                // First: everything below reads the bones where the simulation has them, not where the last frame drew them.
+                _smoothing.BeforeStep();
+
+                _pulledSeconds += Time.fixedDeltaTime;
+                float ease = Mathf.SmoothStep(0f, 1f, _pulledSeconds / PullEaseSeconds);
+                // Held, the body goes where its wrist or ankle is taken. With nothing to hold, its hips take the tether.
+                if (_limbLift.Pull(_draggerObject.transform, BodyPosition, _draggerHand,
+                    Time.fixedDeltaTime, ease, out Vector3 follow, out float turn))
+                {
+                    if (follow.sqrMagnitude > 0.0025f || turn != 0f)
+                    {
+                        PullBones(follow, HeldPullResponse * ease, turn);
+                    }
+                }
+                else if (DragRules.TryGetRagdollPullVelocity(_hips.position, Tether(), DragRules.CatchUpSpeed, out Vector3 velocity))
+                {
+                    PullBones(velocity, PullResponse * ease, 0f);
+                }
+            }
+            else
+            {
+                _pulledSeconds = 0f;
+                _limbLift?.Release();
+                _smoothing?.Stop();
             }
 
             if (pulling != _spinDamped)
@@ -250,8 +275,15 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
+        /// Draws the bones for this frame ahead of everything that reads them: before each network tick, so the poses sent are
+        /// evenly spaced however the physics steps fell between ticks, and before the frame's updates, so <see cref="Ragdoll"/>
+        /// moves the root after the same pose that is rendered.
+        /// </summary>
+        private void DrawBones() => _smoothing?.Draw();
+
+        /// <summary>
         /// Floor friction turns the pull into spin, and an undamped ragdoll rolled over and over behind the dragger
-        /// (owner hand test, 2026-11-20). Bones resist spinning only while the rope pulls them.
+        /// (owner hand test, 2026-11-20). The trunk resists spinning only while the rope pulls it; the limbs stay loose.
         /// </summary>
         private void SetSpinDamping(bool on)
         {
@@ -265,12 +297,22 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 if (_bones[i] != null)
                 {
-                    _bones[i].angularDamping = on ? PulledAngularDamping : _boneAngularDamping[i];
+                    _bones[i].angularDamping = on && _pullShare[i] >= 1f ? PulledAngularDamping : _boneAngularDamping[i];
                 }
             }
         }
 
         private bool IsMover() => Cache() && _ragdoll.IsRagdollPhysicsAuthority();
+
+        /// <summary>Someone drags the body and this peer simulates it, so this peer moves it.</summary>
+        private bool IsPulledHere() => _draggerObject != null && IsMover();
+
+        /// <summary>
+        /// Where the rope puts the body now. Worked out by the peer that moves it, every time, and never sent: a point that
+        /// arrives a few times a second moves the body in bursts.
+        /// </summary>
+        private Vector3 Tether() =>
+            DragRules.TetherPoint(_draggerObject.transform.position, BodyPosition, DragRules.BodyRestDistance);
 
         /// <summary>Standing, or Downed and done falling: the rope moves the body's controller, not its bones.</summary>
         private bool IsOnController() =>
@@ -329,10 +371,7 @@ namespace SS3D.Systems.Entities.Humanoid
             if (reason != DragEndReason.None)
             {
                 ServerEnd(reason);
-                return;
             }
-
-            ServerRoute(DragRules.TetherPoint(dragger, body, DragRules.BodyRestDistance), body);
         }
 
         private static bool CanDraggerAct(Transform dragger) =>
@@ -342,42 +381,6 @@ namespace SS3D.Systems.Entities.Humanoid
             (dragger.TryGetComponent(out HumanoidBodyStateMachine state) && state.Snapshot.IsFloating)
             || HumanoidSpaceSupport.IsUnsupportedAt(position);
 
-        /// <summary>The tether goes to the physics authority: set here when that's the server (or the host's own body).</summary>
-        [Server]
-        private void ServerRoute(Vector3 tether, Vector3 body)
-        {
-            bool dead = _ragdoll.Presentation == BodyPresentationState.Dead;
-            if (dead || !Owner.IsValid || Owner.IsLocalClient)
-            {
-                _tether = tether;
-                _hasTether = true;
-                return;
-            }
-
-            float now = Time.time;
-            bool moved = (tether - _lastSentTether).sqrMagnitude > SendDistance * SendDistance && now - _lastSentAt >= SendInterval;
-            bool ignored = DragRules.NeedsResend(body, tether) && now - _lastSentAt >= ResendInterval;
-            if (!_sentToOwner || moved || ignored)
-            {
-                _lastSentTether = tether;
-                _lastSentAt = now;
-                _sentToOwner = true;
-                TargetSetTether(Owner, true, tether);
-            }
-        }
-
-        [TargetRpc]
-        private void TargetSetTether(NetworkConnection connection, bool active, Vector3 tether)
-        {
-            if (this == null)
-            {
-                return;
-            }
-
-            _hasTether = active;
-            _tether = tether;
-        }
-
         /// <summary>A standing or Downed body slides on its controller, so walls and doors stop it.</summary>
         private void StepController(float seconds)
         {
@@ -386,7 +389,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            Vector3 step = DragRules.MoverStep(transform.position, _tether, DragRules.CatchUpSpeed, seconds);
+            Vector3 turning = TurnAfterPull(seconds);
+            Vector3 step = DragRules.MoverStep(transform.position, Tether(), DragRules.CatchUpSpeed, seconds) + turning;
             step.y = -2f * seconds; // stay on the deck
             if (IsOwner)
             {
@@ -407,19 +411,58 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// A ragdoll slides as a whole: every free bone's planar velocity follows the rope's, so the joints don't stretch
-        /// or spin the corpse the way a pull on the hips alone would (plan Risk 2).
+        /// Turns a body on its controller after the dragger once they come round further than it lets them
+        /// (<see cref="DragRules.PullTurnSpeed"/>), and returns the planar move that keeps a lying one turning about its hips.
+        /// A player's own aim, in a combat stance, still says where their standing body faces.
         /// </summary>
-        private void PullBones()
+        private Vector3 TurnAfterPull(float seconds)
         {
-            if (_hips == null || _bones == null
-                || !DragRules.TryGetRagdollPullVelocity(_hips.position, _tether, DragRules.CatchUpSpeed, out Vector3 velocity))
+            bool lying = _ragdoll.IsDowned;
+            bool aiming = !lying && Owner.IsValid && _bodyState != null
+                && _bodyState.Snapshot.CombatMode != HumanoidCombatMode.Peaceful;
+            if (_hips == null || _head == null || aiming)
+            {
+                return Vector3.zero;
+            }
+
+            Vector3 pivot = lying ? _hips.position : transform.position;
+            Vector3 toDragger = _draggerObject.transform.position - pivot;
+            // A lying body is pulled by an arm, so its head comes round to lead.
+            Vector3 lead = lying ? _head.position - _hips.position : transform.forward;
+            float free = lying ? DragRules.DownedPullAngle : DragRules.PullTurnAngle;
+            float degrees = DragRules.PullTurnSpeed(lead, toDragger, free, DragRules.PullTurnRate) * seconds;
+            if (degrees == 0f)
+            {
+                return Vector3.zero;
+            }
+
+            Quaternion turn = Quaternion.AngleAxis(degrees, Vector3.up);
+            Vector3 offset = transform.position - pivot;
+            transform.rotation = turn * transform.rotation;
+            Vector3 shift = (turn * offset) - offset;
+            shift.y = 0f;
+            return shift;
+        }
+
+        /// <summary>
+        /// A ragdoll slides after its trunk: the hips' and spine's planar velocity follows <paramref name="velocity"/>, and
+        /// every other free bone gets a share of that (<see cref="LoosePullShare"/>), so the joints don't stretch or spin the
+        /// corpse the way a pull on one bone alone would (plan Risk 2) while its limbs still trail. A
+        /// <paramref name="turn"/>, degrees per second, swings it round its hips, the limbs taking more of it
+        /// (<see cref="TurningPullShare"/>).
+        /// </summary>
+        private void PullBones(Vector3 velocity, float response, float turn)
+        {
+            if (_bones == null)
             {
                 return;
             }
 
-            foreach (Rigidbody bone in _bones)
+            Vector3 spin = Vector3.up * (turn * Mathf.Deg2Rad);
+
+            for (int i = 0; i < _bones.Length; i++)
             {
+                Rigidbody bone = _bones[i];
                 if (bone == null || bone.isKinematic)
                 {
                     continue;
@@ -427,7 +470,14 @@ namespace SS3D.Systems.Entities.Humanoid
 
                 Vector3 planar = bone.linearVelocity;
                 planar.y = 0f;
-                bone.AddForce((velocity - planar) * PullResponse, ForceMode.Acceleration);
+                Vector3 wanted = velocity + Vector3.Cross(spin, bone.position - _hips.position);
+                wanted.y = 0f;
+                float share = turn != 0f ? Mathf.Max(_pullShare[i], TurningPullShare) : _pullShare[i];
+                bone.AddForce((wanted - planar) * (response * share), ForceMode.Acceleration);
+                if (turn != 0f)
+                {
+                    bone.AddTorque(Vector3.up * ((spin.y - bone.angularVelocity.y) * (response * share)), ForceMode.Acceleration);
+                }
             }
         }
 
@@ -444,14 +494,21 @@ namespace SS3D.Systems.Entities.Humanoid
             _characterController = GetComponent<CharacterController>();
             Animator animator = GetComponent<Animator>();
             _hips = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Hips) : null;
+            _head = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+            _limbLift = new DragLimbLift(animator);
             RagdollPart[] parts = GetComponentsInChildren<RagdollPart>(true);
             _bones = new Rigidbody[parts.Length];
             _boneAngularDamping = new float[parts.Length];
+            _pullShare = new float[parts.Length];
+            Transform spine = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Spine) : null;
             for (int i = 0; i < parts.Length; i++)
             {
                 _bones[i] = parts[i].GetComponent<Rigidbody>();
                 _boneAngularDamping[i] = _bones[i] != null ? _bones[i].angularDamping : 0f;
+                _pullShare[i] = parts[i].transform == _hips || parts[i].transform == spine ? 1f : LoosePullShare;
             }
+
+            _smoothing = new RagdollSmoothing(_bones);
 
             return _ragdoll != null;
         }

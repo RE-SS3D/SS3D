@@ -34,8 +34,10 @@ from `develop`.
 **Trusted authors' fork PRs.** `trusted-pr-editmode.yml` dispatches that same `-f pr=<number>` EditMode run
 by itself when a fork PR's author has write access here and the PR comes from the author's own fork. It
 trusts no one new: those authors can already push branches here, which run on the runner, and dispatch any
-workflow. It runs from the default branch on `workflow_run`, checks out nothing, and the dispatched run uses
-`develop`'s workflow files, so a PR can't edit it away. Two limits follow from trusting the author: commits
+workflow. It runs from `develop` on `pull_request_target`, checks out nothing, and the dispatched run uses
+`develop`'s workflow files, so a PR can't edit it away. It used to wait for the PR's own Run Tests run, but
+the approval setting below holds that run for every outside contributor, so trusted ones still needed a
+maintainer's click (EikoBiko's #1585, 2026-12-02); `pull_request_target` isn't held. Two limits follow from trusting the author: commits
 someone else pushed to that fork (its own collaborators) run too, and removing a person's write access here
 is what stops it. The multiplayer smoke set still needs a maintainer's dispatch.
 

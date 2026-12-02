@@ -17,7 +17,7 @@ A 3D Space Station 13. Every gate names the [vision](../design/vision.md) pillar
 
 1. **Test station** (M0): an engineering closet with sheets, glass and floor tiles
 2. **Weapons** (M1c): the stun baton hand test, physical magazines, an M4 armory
-3. **Playtest readiness** (M12): OOC chat during a round ([ooc-column plan](../plans/ooc-column.plan.md)); crowbar prying is in
+3. **Playtest readiness** (M12): OOC chat during a round is built and in review ([#1585](https://github.com/RE-SS3D/SS3D/pull/1585), [ooc-column plan](../plans/ooc-column.plan.md)); crowbar prying is in
 4. **Fog of war** (M13): confirm its cost on the Metastation
 5. **Playtest 1** itself (M6)
 

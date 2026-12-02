@@ -65,6 +65,9 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             Transform display = attachedContainer.Displays[index].transform;
+            // Where it lay, if it was not already in a hand.
+            bool loose = !TryGetPivot(item, out _);
+            item.transform.GetPositionAndRotation(out Vector3 lay, out Quaternion layTurned);
             Transform point = string.IsNullOrEmpty(ItemPoint) ? null : item.transform.Find(ItemPoint);
             if (point != null)
             {
@@ -76,6 +79,26 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             _displayedItems[index] = item;
+
+            // Out of storage into a hand, it grows in; picked up, it flies the last bit (a client's presentation; the item's
+            // own scale stays).
+            if (attachedContainer.Type == ContainerType.Hand && attachedContainer.IsClient && TryGetPivot(item, out Transform pivot))
+            {
+                if (ItemStorageHistory.TakeCameFromStorage(item))
+                {
+                    HeldItemScaleTween.Grow(pivot);
+                }
+                else if (loose)
+                {
+                    HeldItemFlyIn.From(pivot, item.transform, lay, layTurned);
+                }
+
+                // Already on its way back into storage: it goes again.
+                if (ItemStorageHistory.TakeShrink(item, out float contactSeconds))
+                {
+                    HeldItemScaleTween.ShrinkBy(pivot, contactSeconds);
+                }
+            }
         }
 
         /// <summary>
@@ -171,7 +194,9 @@ namespace SS3D.Systems.Inventory.Containers
             Transform itemParent = item.transform.parent;
             if (itemParent != null && itemParent != display && itemParent.parent == display)
             {
-                // Still on our grip pivot: let go of the item and drop the pivot.
+                // Still on our grip pivot: back to full size, let go of the item and drop the pivot.
+                HeldItemScaleTween.Restore(itemParent);
+                HeldItemFlyIn.Restore(itemParent);
                 item.transform.SetParent(null, true);
                 itemParent.gameObject.Dispose(true);
             }

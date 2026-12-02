@@ -46,6 +46,7 @@ GameObject:
   - component: {fileID: 1754970448278505657}
   - component: {fileID: 3744748694784896477}
   - component: {fileID: 6187682739958614757}
+  - component: {fileID: 6062806163767543333}
   m_Layer: 0
   m_Name: NetworkSystemsHub
   m_TagString: Untagged
@@ -635,6 +636,9 @@ MonoBehaviour:
   _publicMode: Secret
   _serverBuild: 
   _serverStartedUnix: 0
+  _antagonistOptInDefault: 0
+  _publicPlayerCap: 32
+  _publicMinimumConnected: 1
 --- !u!114 &3335355118854265521
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -695,3 +699,16 @@ MonoBehaviour:
   _componentIndexCache: 25
   _addedNetworkObject: {fileID: 100004}
   _networkObjectCache: {fileID: 100004}
+--- !u!114 &6062806163767543333
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 157bd0854072d6a46bb49d9275030e08, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Comms.OocColumnController
+  _styleSheet: {fileID: 7433441132597879392, guid: 7f87c3bdd847e7b45b1f6b48942874c9, type: 3}

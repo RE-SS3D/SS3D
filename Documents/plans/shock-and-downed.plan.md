@@ -65,7 +65,7 @@ Painkillers and stimulants (`health.md` §6) are out of this plan. They need dru
 
 **Nuke Ops:** no rule change. The crew-win check already needs operatives dead (`antagonist-content.md` §6). PR 6 adds a scenario that proves a Downed or Critical operative does not end the round.
 
-**Protocol:** PR 1 and PR 2 change `HealthSnapshot` and the presentation enum. Bump `ProtocolVersion.Current` in each (46 at the time of writing).
+**Protocol:** PR 1 and PR 2 change `HealthSnapshot` and the presentation enum. Each carries a `Protocol-Bump: yes` trailer (the number was 46 at the time of writing, when it was hand-bumped).
 
 ## Tuning
 

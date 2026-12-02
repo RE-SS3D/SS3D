@@ -1,0 +1,82 @@
+# Carries the required "Independent review" status to a PR's new head when the push only brought in
+# develop (independent-review decision 32), and a green one over a small, safe follow-up push (decision 33). Merging develop to settle a ProtocolVersion bump, an INDEX.md
+# row or a regenerated roadmap moves the head, and a status is per commit, so without this the PR would
+# need a re-review of code nobody changed.
+#
+# Tools/review/carry_review_status.py merges the reviewed head with the develop the new head is on and
+# compares the result with the new head; equal, apart from a short list of mechanical files, means the
+# same verdict goes on the new head, red as well as green, with the same review link. A green verdict also
+# carries when the PR's own change since is at most 150 lines and touches no risky area (networking, save,
+# CI or review code, Unity serialized files, design docs). Anything else leaves the status off and the PR needs a (scoped) re-run or a waiver, as before. Waivers don't carry.
+#
+# pull_request_target so it works on fork PRs and can read the SS3D_REVIEW_APP_KEY secret: branch
+# protection pins the status to the ss3d-review app. It checks out develop, never the PR, keeps no token
+# in .git/config, and runs only git plumbing (fetch, merge-tree, diff, cat-file) on the PR's objects.
+# The app token is minted only for the final POST.
+name: Independent review carry-forward
+on:
+  pull_request_target:
+    types: [synchronize]
+    branches: [develop]
+permissions: {}
+jobs:
+  carry:
+    name: Carry the independent review
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: read
+    steps:
+      # develop's script and full history; blobs load on demand (public repo, no credentials needed).
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: Tools/review
+          lfs: false
+          persist-credentials: false
+      - name: Decide
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          OLD: ${{ github.event.before }}
+          NEW: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch -q --no-tags origin "+refs/pull/$PR/head:refs/remotes/pr/head"
+          # A fork's commits are reachable through the PR ref; a force-pushed old head may be gone.
+          if ! git fetch -q --no-tags origin "$OLD"; then
+            echo "Old head ${OLD:0:9} can't be fetched; nothing carried, the PR needs a re-run"
+            echo "carry=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 -I Tools/review/carry_review_status.py plan "$REPO" "$OLD" "$NEW" "origin/$BASE"
+      - name: Mint an ss3d-review app token
+        id: app
+        if: steps.plan.outputs.carry == 'true'
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: 6007680
+          private-key: ${{ secrets.SS3D_REVIEW_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+      - name: Post the carried status
+        if: steps.plan.outputs.carry == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          NEW: ${{ github.event.pull_request.head.sha }}
+          STATE: ${{ steps.plan.outputs.state }}
+          DESCRIPTION: ${{ steps.plan.outputs.description }}
+          TARGET_URL: ${{ steps.plan.outputs.target_url }}
+        run: |
+          set -euo pipefail
+          link=()
+          [ -n "$TARGET_URL" ] && link=(-f target_url="$TARGET_URL")
+          gh api -X POST "repos/$REPO/statuses/$NEW" -f state="$STATE" -f context="Independent review" \
+            -f description="$DESCRIPTION" "${link[@]}" > /dev/null
+          echo "Independent review: $STATE on ${NEW:0:9} ($DESCRIPTION)"

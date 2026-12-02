@@ -1,0 +1,173 @@
+using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Inventory.Containers;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid
+{
+    /// <summary>
+    /// Holds a dragged ragdoll's nearest wrist or ankle up where the dragger's hand takes it (<see cref="DragRules.GripPoint"/>),
+    /// so a limp body is seen to be held; the rest of it follows on the floor. A damped pull on the limb's two bones, which carry
+    /// no weight while held, so the joints stay together. It also says how fast the body must slide to keep that limb in reach (with the dragger, and after the
+    /// grip), and turn to keep that end toward them. <see cref="BodyDraggable"/> runs it on the body's physics authority; the
+    /// bone positions reach the other peers.
+    /// </summary>
+    internal sealed class DragLimbLift
+    {
+        /// <summary>
+        /// The pull toward the grip is a critically damped spring per unit of mass, this fast in radians per second: as stable
+        /// on a 1 kg forearm as on a leg. A stiffer one, or one in plain newtons, overshoots every physics step and the limb
+        /// buzzes and jams its joints.
+        /// </summary>
+        private const float Frequency = 12f;
+        /// <summary>The hardest it pulls, m/s².</summary>
+        private const float MaxAcceleration = 45f;
+        /// <summary>
+        /// Metres per second the body slides faster per metre the held end lies off the grip. Gentle: the limb's spring is
+        /// damped against that speed, and a strong correction makes the pair chase each other, so the limb buzzes.
+        /// </summary>
+        private const float FollowGain = 2f;
+        /// <summary>
+        /// The dragger's speed is eased over about this long, seconds (its position arrives in steps over the network), and the
+        /// place the grip hangs from is drawn back to theirs over about this long.
+        /// </summary>
+        private const float SpeedSmoothSeconds = 0.1f;
+        private const float PlaceSmoothSeconds = 0.08f;
+        /// <summary>
+        /// The grip crosses from one side of the dragger to the other no faster than this, m/s over the dragger's own speed, so
+        /// a turn doesn't yank the joints apart.
+        /// </summary>
+        private const float GripSpeed = 1.5f;
+
+        private readonly HumanoidLimbs _limbs;
+        private readonly Transform _hips;
+        private readonly Transform _head;
+        private readonly Rigidbody[] _upper = new Rigidbody[HumanoidLimbs.Count];
+        private readonly Rigidbody[] _lower = new Rigidbody[HumanoidLimbs.Count];
+        private readonly float[] _distances = new float[HumanoidLimbs.Count];
+        private int _limb = -1;
+        private Vector3 _watchedAt;
+        private bool _watching;
+        private Vector3 _draggerVelocity;
+        /// <summary>Where the grip hangs from: the dragger's place, moving evenly from step to step.</summary>
+        private Vector3 _draggerAt;
+        /// <summary>Where the grip is now, from the dragger.</summary>
+        private Vector3 _gripOffset;
+
+        public DragLimbLift(Animator animator)
+        {
+            _limbs = HumanoidLimbs.Of(animator);
+            if (_limbs != null)
+            {
+                _hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+                _head = animator.GetBoneTransform(HumanBodyBones.Head);
+            }
+
+            for (int i = 0; _limbs != null && i < HumanoidLimbs.Count; i++)
+            {
+                _upper[i] = _limbs.Upper(i).GetComponent<Rigidbody>();
+                _lower[i] = _limbs.Lower(i).GetComponent<Rigidbody>();
+            }
+        }
+
+        /// <summary>The rope let go, or the body got up: the next pull picks a limb afresh.</summary>
+        public void Release()
+        {
+            _limb = -1;
+            _watching = false;
+            _draggerVelocity = Vector3.zero;
+        }
+
+        /// <summary>
+        /// Every frame while pulling: follows how fast the dragger goes. Physics steps fall unevenly between frames, so
+        /// measured per step the speed jumps, and the body with it.
+        /// </summary>
+        public void Watch(Transform dragger, float seconds)
+        {
+            Vector3 at = dragger.position;
+            if (_watching && seconds > 0f)
+            {
+                Vector3 step = at - _watchedAt;
+                Vector3 speed = Vector3.ClampMagnitude(new Vector3(step.x, 0f, step.z) / seconds, DragRules.CatchUpSpeed);
+                _draggerVelocity = Vector3.Lerp(_draggerVelocity, speed, 1f - Mathf.Exp(-seconds / SpeedSmoothSeconds));
+            }
+
+            _watchedAt = at;
+            _watching = true;
+        }
+
+        /// <summary>
+        /// One physics step of holding a limb for <paramref name="dragger"/>; the body lies at <paramref name="body"/>.
+        /// <paramref name="strength"/>, 0 to 1, eases the grip on. <paramref name="follow"/> is the planar velocity the body
+        /// should slide at, and <paramref name="turn"/> the yaw speed, degrees per second, that brings the held end round toward
+        /// the dragger. False when there is nothing to hold.
+        /// </summary>
+        public bool Pull(Transform dragger, Vector3 body, HandSide hand, float seconds, float strength, out Vector3 follow,
+            out float turn)
+        {
+            follow = default;
+            turn = 0f;
+            if (dragger == null || _limbs == null || _hips == null || _head == null)
+            {
+                return false;
+            }
+
+            _draggerAt = _limb >= 0
+                ? Vector3.Lerp(_draggerAt + (_draggerVelocity * seconds), dragger.position, seconds / PlaceSmoothSeconds)
+                : dragger.position;
+
+            Vector3 offset = DragRules.GripPoint(dragger.position, dragger.right, body, hand, lying: true) - dragger.position;
+            _gripOffset = _limb >= 0 ? Vector3.MoveTowards(_gripOffset, offset, GripSpeed * seconds) : offset;
+            Vector3 grip = _draggerAt + _gripOffset;
+            for (int i = 0; i < HumanoidLimbs.Count; i++)
+            {
+                _distances[i] = (_limbs.End(i).position - grip).magnitude;
+            }
+
+            _limb = DragRules.ChooseLimb(_distances, HumanoidLimbs.Count, _limb);
+            Rigidbody lower = _lower[_limb];
+            if (lower == null || lower.isKinematic)
+            {
+                return false;
+            }
+
+            Vector3 end = _limbs.End(_limb).position;
+            Vector3 toDragger = dragger.position - _hips.position;
+            toDragger.y = 0f;
+            float apart = toDragger.magnitude;
+            Vector3 toward = apart > 0.01f ? toDragger / apart : Vector3.zero;
+
+            // A rope only pulls: the body slides toward the dragger, never away from or around them, and not at all while
+            // they stand within its rest distance. Coming round to face them is the turn's job.
+            if (apart > DragRules.BodyRestDistance)
+            {
+                Vector3 wanted = _draggerVelocity + ((grip - end) * FollowGain);
+                follow = toward * Mathf.Clamp(Vector3.Dot(wanted, toward), 0f, DragRules.CatchUpSpeed);
+            }
+
+            // Held by a hand, the head end leads; by an ankle, the feet.
+            Vector3 trunk = _head.position - _hips.position;
+            turn = DragRules.PullTurnSpeed(HumanoidLimbs.IsLeg(_limb) ? -trunk : trunk, toDragger, DragRules.LimpPullAngle,
+                DragRules.LimpTurnRate);
+
+            // The limb's spring may place it, but not shove the body away from the dragger. Damped against the speed the body
+            // is meant to slide at, so keeping up with the dragger costs it nothing.
+            Vector3 spring = (grip - end) * (Frequency * Frequency);
+            spring -= toward * Mathf.Min(0f, Vector3.Dot(spring, toward));
+            Vector3 pull = Vector3.ClampMagnitude(spring - ((lower.linearVelocity - follow) * (2f * Frequency)), MaxAcceleration);
+            Hold(_upper[_limb], pull, strength);
+            Hold(lower, pull, strength);
+            return true;
+        }
+
+        private static void Hold(Rigidbody bone, Vector3 pull, float strength)
+        {
+            if (bone == null || bone.isKinematic)
+            {
+                return;
+            }
+
+            Vector3 weight = bone.useGravity ? Physics.gravity : Vector3.zero;
+            bone.AddForce((pull - weight) * strength, ForceMode.Acceleration);
+        }
+    }
+}

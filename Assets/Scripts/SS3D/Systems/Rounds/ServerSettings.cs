@@ -50,6 +50,11 @@ namespace SS3D.Systems.Rounds
         /// <c>-nukeops</c> profile turns it on for Playtest 1 so a squad draw finds operatives (lobby effort deviation).
         /// </summary>
         public bool AntagonistOptInDefault;
+        /// <summary>
+        /// Global OOC is muted (round-config.md §2): a server rule an admin flips in any round state. LOOC, dead chat
+        /// and admin chat are unaffected. Saved with the server info, so it outlasts a restart.
+        /// </summary>
+        public bool OocMuted;
 
         public const int DefaultCountdownSeconds = 120;
 
@@ -90,6 +95,7 @@ namespace SS3D.Systems.Rounds
             result.MapPersistence = current.MapPersistence;
             result.MinimumReadyForNukeOps = current.MinimumReadyForNukeOps;
             result.AntagonistOptInDefault = current.AntagonistOptInDefault;
+            result.OocMuted = current.OocMuted;
             return result;
         }
     }
@@ -97,7 +103,7 @@ namespace SS3D.Systems.Rounds
     /// <summary><see cref="Unplayable"/>: the map loaded but fails the round-start check (creative-mode §8).</summary>
     public enum StationLoadState { NotLoaded, Loading, Initializing, Ready, Failed, Unplayable }
 
-    public enum ServerSetting { Map, Mode, PlayerCap, RoundLengthMinutes, AllowLateJoin, ServerName, Motd, MinimumConnected, AutoStart, MinimumOperatives, CountdownSeconds }
+    public enum ServerSetting { Map, Mode, PlayerCap, RoundLengthMinutes, AllowLateJoin, ServerName, Motd, MinimumConnected, AutoStart, MinimumOperatives, CountdownSeconds, OocMuted }
 
     /// <summary>
     /// <see cref="EditMapAnyway"/> starts a round on a map that failed the round-start check, so it can be fixed in the
