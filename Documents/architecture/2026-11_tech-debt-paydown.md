@@ -44,7 +44,7 @@ Settled with the owner on 2026-11-09:
 Settled with the owner on 2026-11-10:
 
 13. **Lag slack comes from measurement** (P1.1, P1.9). Ship P1.9's diagnostics, then set the LOS distance, range margin and gun aim cone from the refusal lines playtests log, not from a guess. One rule needs no number and ships first: a drop's LOS ray counts when it hits the same collider the client clicked. The rejection hint reads **"Can't reach that."**, matching the Map Editor's "Can't move that there."
-14. **The analyzer gate fails CI on structure and warns on style** (P9.1). It fails on `SubSystems.Get<T>()?.` (zero left after P2.3), on `ServerRpc(RequireOwnership = false)` without `[AuthorityCheck(...)]` (replaces G1's allowlist) and on `FindObject*` in non-Editor `SS3D.Systems` code (grandfather list that only shrinks, like G3). `.editorconfig` naming only warns until existing violations reach zero, then fails too. **Amended 2026-12-02 (owner):** no warning tier; every rule is an error, grandfathered sites carry a reasoned suppression whose count only shrinks, and P9.1 is pulled forward as one PR ([analyzer-gate plan](../plans/analyzer-gate.plan.md)).
+14. **The analyzer gate fails CI on structure and warns on style** (P9.1). It fails on `SubSystems.Get<T>()?.` (zero left after P2.3), on `ServerRpc(RequireOwnership = false)` without `[AuthorityCheck(...)]` (replaces G1's allowlist) and on `FindObject*` in non-Editor `SS3D.Systems` code (grandfather list that only shrinks, like G3). `.editorconfig` naming only warns until existing violations reach zero, then fails too. **Amended 2026-12-02 (owner):** no warning tier; every rule is an error, grandfathered sites carry a reasoned suppression whose count only shrinks, and P9.1 is pulled forward as one PR. **Shipped 2026-12-02:** [analyzer gate](systems/analyzer-gate.md).
 15. **Release builds strip test automation** (P8.1). `develop-release.yml` builds without `SS3D_AUTOMATION` by default and takes a workflow input to build a debug variant with it, for remote debugging.
 16. **Delete `UiBinderBase`** (P7.8). Nothing derives from it. If moving the MI binders shows a real shared need, P7.8 adds a base class shaped by that need.
 
@@ -338,7 +338,7 @@ Mechanical once Phases 5–7 have cut the reverse references. Each new assembly 
 
 ### Phase 9 — Lock-in
 
-- **P9.1 — An analyzer gate** ([TECH_DEBT §1.11](TECH_DEBT.md#111-stylecop-disabled-repo-wide-with-no-replacement-gate)), with the rule set from Decision 14; pulled forward 2026-12-02, HOW in [analyzer-gate plan](../plans/analyzer-gate.plan.md), as Roslyn analyzers in the empty `Analysers` assembly or a DLL, run in the EditMode CI job:
+- **P9.1 — An analyzer gate** ([TECH_DEBT §1.11](TECH_DEBT.md#111-stylecop-disabled-repo-wide-with-no-replacement-gate)), with the rule set from Decision 14. **Done 2026-12-02** (pulled forward): one Roslyn DLL, rules SS3D0001–SS3D0005 as compile errors, see [analyzer gate](systems/analyzer-gate.md); [plan](../archive/plans/analyzer-gate.plan.md) archived. It covers:
   - `.editorconfig` naming
   - no `FindObject*` in non-Editor `SS3D.Systems` code
   - no `ServerRpc(RequireOwnership = false)` without an `[AuthorityCheck(...)]` attribute; this turns G1's allowlist into an attribute next to the code

@@ -68,6 +68,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 
 | Map | Status | Covers |
 |---|---|---|
+| [analyzer-gate](systems/analyzer-gate.md) | shipped | SS3D Roslyn rules as compile errors, suppression ratchet, G1 `[AuthorityCheck]` |
 | [application](systems/application.md) | partial | `ApplicationInitializerSubSystem`; Boot as launch pad |
 | [area](systems/area.md) | partial | APC default areas, authored painting ([area-authoring](systems/area-authoring.md)), lighting snapshot |
 | [asset-organization](systems/asset-organization.md) | partial | Art/Content/Data folder taxonomy, icon placement |

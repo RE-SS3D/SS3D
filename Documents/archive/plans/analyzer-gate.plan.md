@@ -4,43 +4,43 @@ overview: One SS3D Roslyn analyzer DLL whose rules are compile errors, so the Ed
 todos:
   - id: toolchain
     content: "Tools/Analyzers: SS3D.Analyzers (netstandard2.0, Microsoft.CodeAnalysis.CSharp 4.3.0) + SS3D.Analyzers.Tests; deterministic build script that copies the DLL to Assets/Plugins/SS3D.Analyzers/ with a RoslynAnalyzer-labelled .meta; analyzer skips non-SS3D code"
-    status: in_progress
+    status: completed
   - id: ci-workflow
     content: ".github/workflows/analyzers.yml on GitHub-hosted ubuntu: dotnet test, rebuild, fail if the committed DLL differs; paths filter on Tools/Analyzers/** and the DLL"
-    status: pending
+    status: completed
   - id: rule-get-null-propagation
     content: "SS3D0001: no SubSystems.Get<T>()?. — fix the 5 sites in ConstructionHologramManager"
-    status: pending
+    status: completed
   - id: rule-authority-check
     content: "SS3D0002: [AuthorityCheck(kind, reason)] required on ServerRpcs in G1's scope; attribute + enum in SS3D.Attributes; move G1's allowlist onto the methods; G1 test keeps only the no-Unchecked check"
-    status: pending
+    status: completed
   - id: rule-find-object
     content: "SS3D0003: no FindObject* family in non-Editor SS3D.Systems code; fix the sites added since TECH_DEBT §1.12, suppress the listed ones with their reason"
-    status: pending
+    status: completed
   - id: rule-ugui
     content: "SS3D0004: no UnityEngine.UI / TMPro types in non-Editor SS3D code; suppress today's files"
-    status: pending
+    status: completed
   - id: rule-naming
     content: "SS3D0005: private instance fields _camelCase (not [SerializeField]), private consts PascalCase, events PascalCase; fix the ~30 field sites; correct .editorconfig to the convention the code follows"
-    status: pending
+    status: completed
   - id: suppression-ratchet
     content: "EditMode AnalyzerSuppressionRatchetTests: count SS3D suppressions per rule in Assets/Scripts/SS3D, stored numbers may only fall; every suppression has a Justification"
-    status: pending
+    status: completed
   - id: unity-rules
     content: "Measure UNT0007/UNT0008/UNT0023 counts with the ruleset at warning on a clean compile; promote to error with suppressions if small, else record counts and leave for a follow-up"
-    status: pending
+    status: completed
   - id: delete-analysers-asmdef
     content: "Delete the empty Assets/Scripts/SS3D/Analysers assembly and its CustomRuleSetInitializer leftovers"
-    status: pending
+    status: completed
   - id: docs-sync
     content: "TECH_DEBT §1.11 → resolved; paydown P9.1 + Decision 14 done; testing philosophy (analyzer tier); AGENTS.md uGUI tripwire names SS3D0004; system map for the gate; update-system-docs"
-    status: pending
+    status: completed
 isProject: false
 ---
 
 # Analyzer gate
 
-Implements [tech-debt paydown](../architecture/2026-11_tech-debt-paydown.md) P9.1 and Decision 14 (amended below), and closes [TECH_DEBT §1.11](../architecture/TECH_DEBT.md#111-stylecop-disabled-repo-wide-with-no-replacement-gate). Pulled forward from Phase 9: none of these rules waits on Phases 3–8, and one of them has already regressed. **One PR** on `feature/analyzer-gate`.
+Implements [tech-debt paydown](../../architecture/2026-11_tech-debt-paydown.md) P9.1 and Decision 14 (amended below), and closes [TECH_DEBT §1.11](../../architecture/TECH_DEBT.md#111-stylecop-disabled-repo-wide-with-no-replacement-gate). Pulled forward from Phase 9: none of these rules waits on Phases 3–8, and one of them has already regressed. **One PR** on `feature/analyzer-gate`.
 
 ## Starting state
 
@@ -126,35 +126,23 @@ Delete `Assets/Scripts/SS3D/Analysers/` (empty asmdef, its ruleset, `CustomRuleS
 - No protocol bump expected: attributes don't change RPC indices. Confirm `ProtocolVersion` tests stay green.
 - The PR's CI EditMode run proves the runner loads the DLL.
 
-## Progress
+## Implementation notes
 
-**2026-12-02, session 1.** Done and committed: `Tools/Analyzers/` with the analyzer (all five rules), 30 xunit tests (green, `dotnet test Tools/Analyzers`), and a dev **runner**. Nothing under `Assets/` has changed yet. Still to do for the toolchain item: `build.sh`, `Assets/Plugins/SS3D.Analyzers/` DLL + `.meta`, and the planted-violation check in Unity.
+Shipped 2026-12-02 on `feature/analyzer-gate`. The live contract is the [analyzer gate](../../architecture/systems/analyzer-gate.md) system map. Where the result differs from the Approach above:
 
-How the build differs from the Approach above:
-
-- **Scope goes by file path, not assembly name** (`Scope.cs`). SS3D editor code also lives in assemblies not named `SS3D.*` (`CargoEditorAssembly`, `VisionEditor`, …). SS3D code = `Assets/Scripts/SS3D/` or `Assets/Scripts/Tests/`. Editor = a path with `/Editor/`, or an assembly name containing `Editor`. SS3D0003 and SS3D0004 cover all SS3D runtime code, not only `SS3D.Systems`.
-- **Tests use a hand-rolled harness** (`Harness.cs`: stubs plus `CompilationWithAnalyzers`), not `Microsoft.CodeAnalysis.CSharp.Analyzer.Testing`. That means no extra package and no reference-assembly download. It checks that `[SuppressMessage]` and `#pragma` suppressions both work without `CODE_ANALYSIS` defined.
-- **Runner** (`Tools/Analyzers/SS3D.Analyzers.Runner`, run from the repo root): it loads Unity's own compiler inputs (`Library/Bee/artifacts/*.dag/*.rsp`) for every assembly with SS3D code, builds them in memory in dependency order, runs Coimbra's source generators, then runs the rules. It needs no Editor and takes about 25 s.
-  - `dotnet run --project Tools/Analyzers/SS3D.Analyzers.Runner -c Release -- check [--suppressed] [--rule SS3D0005] [--compile-errors]`
-  - `… -- rename [--dry-run] [--kind static|instance|const|event]` renames each SS3D0005 field by symbol. It skips a rename when the new name collides with a member, or is shadowed at any use site, or the old name appears in an inactive `#if` branch.
-  - The rsp files go stale when files are added or removed without a Unity recompile; the runner warns about this.
-- **`GameObject.Find*` is in SS3D0003** (owner question 2: 1 site, `MapEditorGameplayHud`). **Protected fields are out of SS3D0005** (owner question 3: 16 `_camel`, 12 Pascal, 4 camel; no clear convention). **Private statics are PascalCase** (owner question 1: option (a), owner 2026-12-02).
-
-Counts from the runner on `f1efa3520` (open, nothing suppressed yet):
-
-| Rule | Count | Notes |
-|---|---|---|
-| SS3D0001 | 5 | all in `ConstructionHologramManager` |
-| SS3D0002 | 63 | exactly G1's 63 allowlist entries |
-| SS3D0003 | 33 | 20 files; 13 under `Systems/Testing/` |
-| SS3D0004 | 71 | 10 files (46 hits in `ScreenEffectsDebugMenuView`) |
-| SS3D0005 | 293 | 253 private static, 35 private instance, 5 private const, 0 events |
-
-**Rename dry run:** 230 renames over 87 files apply cleanly; 63 are skipped. Most skips are a **static backing field for a property of the PascalCase name** (`_instance` behind `Instance`, `_surfaceMask` behind `SurfaceMask`, `s_Request` behind `Request`) or a name that clashes with a Unity type (`_material` → `Material`). These can't become PascalCase. **Open decision:** either let SS3D0005 accept `_camelCase` for a private static that backs a property, or rename these by hand (`InstanceCache`, `CachedSurfaceMask`). Recommendation: allow `_camelCase` on private statics only when a property of the PascalCase name exists, and flag `s_`/`m_` always. Ask the owner.
-- The inactive-`#if` check is too broad: it searches every file of the compilation, so `camera` in `LookAtCamera` was skipped because of `RuntimePreviewGenerator`. Narrow it to the files that declare or use the symbol.
-- `RuntimePreviewGenerator` (third-party-style code, `m_` fields behind properties) is probably better suppressed whole with a reason than renamed.
-
-**Next steps, in order:** settle the backing-field question → narrow the `#if` check → run `rename` (check play state first; a recompile mid-play floods NREs) → grep the old names as strings (reflection, `GetField("…")`) → fix SS3D0001 → `AuthorityCheckAttribute` + move G1's allowlist → SS3D0003/0004 suppressions → `build.sh` + DLL/.meta → ratchet test → UNT rules → delete `Analysers` → CI workflow → docs. Validate with `Testing/ui/validate.sh --steps compile,editmode`.
+- **The DLL lives in an embedded package**, `Packages/com.ss3d.analyzers/`, not `Assets/Plugins/`. `Assets/Assembly-CSharp-Assets.asmdef` at the Assets root scopes any DLL under `Assets/` to that one assembly, and `Assets/Plugins/` is git-ignored for Rider. The package has no asmdef, so Unity applies the analyzer to all 182 assemblies.
+- **Scope goes by file path**, not assembly name (`Scope.cs`): SS3D code is `Assets/Scripts/SS3D/` or `Assets/Scripts/Tests/`; editor code has `/Editor/` in its path or `Editor` in its assembly name. SS3D0003 and SS3D0004 cover all SS3D runtime code.
+- **Tests use a hand-rolled harness** (`Harness.cs`, stubs plus `CompilationWithAnalyzers`), not `Microsoft.CodeAnalysis.CSharp.Analyzer.Testing`.
+- **A dev runner** (`SS3D.Analyzers.Runner`) builds the SS3D assemblies from Unity's rsp files outside the Editor; it did the symbol-aware SS3D0005 renames and measured the UNT rules (`--external`).
+- **SS3D0005:** `GameObject.Find*` is in SS3D0003 (owner question 2); protected fields are out (question 3); private statics are PascalCase (question 1, option a), but a private static `_camelCase` field may back a property of its PascalCase name (owner, 2026-12-02). Statics whose PascalCase name clashed with a type got hand-picked names. `RuntimePreviewGenerator` (third-party) is suppressed whole.
+- **SS3D0001** was fixed with `SubSystems.GetOrNull<T>()?.`, the documented form for an expected miss; the rule's message names it.
+- **SS3D0003:** `PaperLogCommand`, `PaperForm` and `OocColumnController` read `SceneRegistry<T>` (new registrants: `NetworkedCanvas` on the server, `ContainerItemDisplay`, `LocalSpeechBubbleController`). `EntityDebugMenu` and `MapEditorGameplayHud` are suppressed with reasons, beside TECH_DEBT §1.12's list.
+- **Ratchet** stores 0/0/20/10/1 and also fails when a count falls, so the PR lowers it.
+- **UNT rules:** UNT0007 = 3 (fixed, in `MainHudSubSystem`), UNT0023 = 0; both are Error. UNT0008 = 321, left hidden; TECH_DEBT §1.11 tracks it.
+- **`CustomRuleSetInitializer`** was `RuleSetManager`'s template, not a leftover; it moved to `Assets/Scripts/EditorTools/RuleSetTemplates/`.
+- **CI determinism:** `IncludeSourceRevisionInInformationalVersion` is off; the SDK otherwise stamps the commit into the DLL.
+- **G3** lists `HumanoidBodyStateMachine` at 901 lines (one attribute over the 900 cap).
+- Validation done: 31 analyzer tests; a planted violation of each rule failed the Unity compile with `SS3D000N`, file and line; `compile,editmode` green, including G1 (which confirms the weaver keeps `[AuthorityCheck]`) and the ratchet. Not run: `mppm:late-join` for the `SS3D.UI.MachineInterface` asmdef reference.
 
 ## Owner questions
 
