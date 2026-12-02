@@ -35,10 +35,15 @@ namespace SS3D.Systems.Testing
         private const float SettleSeconds = 0.75f;
         /// <summary>The straight, clear line the walker needs: the walk, the collapse's slide and some room (metres).</summary>
         private const float ClearDistance = 5f;
+        /// <summary>How far the walker's line keeps from any other body (metres).</summary>
+        private const float BodyClearance = 1.5f;
         /// <summary>How far from where it stands the walker looks for that line (metres).</summary>
         private const float SearchRadius = 20f;
-        /// <summary>How long the walker keeps looking while its tiles arrive.</summary>
-        private const float SearchSeconds = 15f;
+        /// <summary>
+        /// A walker asks the server to place it with aim yaw this minus the way its W key walks (so at most this); 0 says it
+        /// stands placed (degrees).
+        /// </summary>
+        private const float PlaceMeYaw = -1000f;
         /// <summary>How long after the collapse a viewer keeps recording.</summary>
         private const float AfterCollapseSeconds = 0.5f;
         /// <summary>The most a channel may run ahead of or behind the root: one and a half ticks at 30 (seconds).</summary>
@@ -67,6 +72,29 @@ namespace SS3D.Systems.Testing
         /// </summary>
         private static IEnumerator Walk(float timeoutSeconds)
         {
+            // The keys walk along the camera, and a scripted player's camera turns now and then: hold it still for the walk.
+            CameraFollow follow = SubSystems.Get<CameraSubSystem>().PlayerCamera is { } camera ? camera.GetComponent<CameraFollow>() : null;
+            bool wasEnabled = follow != null && follow.enabled;
+            if (follow != null)
+            {
+                follow.enabled = false;
+            }
+
+            try
+            {
+                yield return WalkWithStillCamera(timeoutSeconds);
+            }
+            finally
+            {
+                if (follow != null)
+                {
+                    follow.enabled = wasEnabled;
+                }
+            }
+        }
+
+        private static IEnumerator WalkWithStillCamera(float timeoutSeconds)
+        {
             Entity own = OwnBody();
             HumanoidBodyStateMachine body = own.GetComponent<HumanoidBodyStateMachine>();
             Ragdoll ragdoll = own.GetComponent<Ragdoll>();
@@ -83,26 +111,32 @@ namespace SS3D.Systems.Testing
                 yield return null;
             }
 
-            // A pure client's tiles stream in around it after it embarks: look again until a line turns up.
-            Vector3 spot;
-            Key key;
-            float searchStart = Time.time;
-            while (!TryFindWalk(own, out spot, out key))
+            // The server has the whole map (a pure client's tiles stream in), so it picks open floor and puts the body
+            // there, facing the way to walk. The keys walk along the camera, so the walker tells it which ways they go.
+            Vector3 before = own.transform.position;
+            body.SubmitAim(PlaceMeYaw - KeyYaw(), WalkerPitch);
+            while (Flat(own.transform.position - before).magnitude < 0.5f)
             {
-                if (Time.time - searchStart > SearchSeconds)
+                if (Time.time - start > timeoutSeconds)
                 {
-                    throw new InvalidOperationException($"walk_for_timeline: no open {ClearDistance} m straight line with floor within {SearchRadius} m");
+                    throw new TimeoutException("walk_for_timeline: the server never placed the walker");
                 }
 
-                yield return new WaitForSeconds(1f);
+                yield return null;
             }
 
-            CharacterController controller = own.GetComponent<CharacterController>();
-            bool wasEnabled = controller.enabled;
-            controller.enabled = false;
-            own.transform.position = spot;
-            controller.enabled = wasEnabled;
-            Debug.Log($"[body-timeline] walker moved from {own.transform.position} to {spot}, walks with {key}");
+            // Read the facing the frame it lands: an idle body turns back to its own heading after.
+            Vector3 spot = own.transform.position;
+            Key key = KeyAlong(Flat(own.transform.forward).normalized, out float alignment);
+            yield return new WaitForSeconds(0.3f);
+            if (alignment < 0.95f)
+            {
+                Actor camera = SubSystems.Get<CameraSubSystem>().PlayerCamera;
+                throw new InvalidOperationException($"walk_for_timeline: no movement key walks the way the body faces (best {alignment:F2}; "
+                    + $"facing {own.transform.eulerAngles.y:F0}, camera forward {(camera != null ? Quaternion.LookRotation(Flat(camera.Forward)).eulerAngles.y : float.NaN):F0})");
+            }
+
+            Debug.Log($"[body-timeline] walker placed at {spot}, facing {own.transform.eulerAngles.y:F0}, walks with {key}");
             body.SubmitAim(0f, WalkerPitch);
             yield return new WaitForSeconds(StandSeconds);
 
@@ -116,6 +150,8 @@ namespace SS3D.Systems.Testing
                 Vector3 origin = own.transform.position;
                 bool fired = false;
                 bool running = false;
+                float lastDistance = 0f;
+                float lastProgress = Time.time;
                 start = Time.time;
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
                 while (!ragdoll.IsKnockedDown)
@@ -144,6 +180,16 @@ namespace SS3D.Systems.Testing
                         InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
                     }
 
+                    if (distance > lastDistance + 0.01f)
+                    {
+                        lastDistance = distance;
+                        lastProgress = Time.time;
+                    }
+                    else if (Time.time - lastProgress > 1f)
+                    {
+                        throw new InvalidOperationException($"walk_for_timeline: stuck at {distance:F2} m; ahead: {Ahead(own, Flat(own.transform.forward).normalized)}");
+                    }
+
                     if (distance > BodyTimelineSkew.CollapseDistance + 1.5f || Time.time - start > timeoutSeconds)
                     {
                         throw new TimeoutException($"walk_for_timeline: walked {distance:F2} m and the server never collapsed the body");
@@ -165,6 +211,7 @@ namespace SS3D.Systems.Testing
         /// </summary>
         private static IEnumerator CollapseWalker(float timeoutSeconds)
         {
+            yield return PlaceWalker(timeoutSeconds);
             Ragdoll walker = null;
             yield return Record("server", timeoutSeconds, (ragdoll, distance) =>
             {
@@ -202,7 +249,8 @@ namespace SS3D.Systems.Testing
             _frames = new List<BodyTimelineSkew.Frame>();
             HumanoidBodyStateMachine walker = null;
             float start = Time.time;
-            while (walker == null || Mathf.Abs(Mathf.DeltaAngle(walker.AimYaw, 0f)) > 0.01f)
+            // The raw value, not an angle: a placement request is a multiple of 360 away from 0 now and then.
+            while (walker == null || Mathf.Abs(walker.AimYaw) > 0.01f)
             {
                 walker = FindWalker();
                 if (Time.time - start > timeoutSeconds)
@@ -307,34 +355,82 @@ namespace SS3D.Systems.Testing
         }
 
         /// <summary>
-        /// A floor spot near the body where one movement key walks a straight line of <see cref="ClearDistance"/> with nothing
-        /// in the way and floor all along it, searched in rings out to <see cref="SearchRadius"/>.
+        /// Server: once the walker asks (aim yaw <see cref="PlaceMeYaw"/>) and the watcher watches, finds open floor near it
+        /// with a clear straight line along one of its movement keys, and puts the walker there facing along it.
         /// </summary>
-        private static bool TryFindWalk(Entity own, out Vector3 spot, out Key key)
+        private static IEnumerator PlaceWalker(float timeoutSeconds)
         {
-            CharacterController controller = own.GetComponent<CharacterController>();
-            Actor camera = SubSystems.Get<CameraSubSystem>().PlayerCamera;
-            Vector3 forward = camera != null ? Vector3.Cross(camera.Right, Vector3.up).normalized : Vector3.forward;
-            Vector3 right = camera != null ? Vector3.Cross(Vector3.up, camera.Forward).normalized : Vector3.right;
-            (Key key, Vector3 direction)[] keys = { (Key.W, forward), (Key.D, right), (Key.S, -forward), (Key.A, -right) };
-            Vector3 from = own.transform.position;
-            for (float radius = 0f; radius <= SearchRadius; radius += 1f)
+            float start = Time.time;
+            HumanoidBodyStateMachine walker = null;
+            while (walker == null || walker.AimYaw > PlaceMeYaw + 1f || !AnyOther(null, WatcherPitch))
             {
-                int steps = radius == 0f ? 1 : Mathf.CeilToInt(radius * 4f);
+                walker = FindWalker();
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException("collapse_walker: no walker asked to be placed");
+                }
+
+                yield return null;
+            }
+
+            Entity body = walker.GetComponent<Entity>();
+            float keyYaw = PlaceMeYaw - walker.AimYaw;
+            if (!TryFindWalk(body, keyYaw, out Vector3 spot, out float yaw, out string rejected))
+            {
+                throw new InvalidOperationException(
+                    $"collapse_walker: no open {ClearDistance} m straight line with floor within {SearchRadius} m of {body.transform.position} ({rejected})");
+            }
+
+            Debug.Log($"[body-timeline] server places the walker at {spot}, facing {yaw}");
+            walker.GetComponent<Ragdoll>().ServerPlaceStanding(spot, yaw);
+        }
+
+        /// <summary>
+        /// A floor spot at least a metre from the body where a straight line of <see cref="ClearDistance"/> along one of the
+        /// walker's movement keys (<paramref name="keyYaw"/> and its quarter turns) has nothing in the way and floor all along it, searched in rings out to <see cref="SearchRadius"/>.
+        /// </summary>
+        private static bool TryFindWalk(Entity own, float keyYaw, out Vector3 spot, out float yaw, out string rejected)
+        {
+            int noFloor = 0, standing = 0, line = 0, floorAlong = 0, bodies = 0;
+            CharacterController controller = own.GetComponent<CharacterController>();
+            Vector3 from = own.transform.position;
+            for (float radius = 1f; radius <= SearchRadius; radius += 1f)
+            {
+                int steps = Mathf.CeilToInt(radius * 4f);
                 for (int i = 0; i < steps; i++)
                 {
                     float angle = i * Mathf.PI * 2f / steps;
                     Vector3 candidate = from + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-                    if (!TryFloor(candidate, from.y, out spot) || Blocked(own, controller, spot, Vector3.zero, 0f))
+                    if (!TryFloor(candidate, from.y, out spot))
                     {
+                        noFloor++;
                         continue;
                     }
 
-                    foreach ((Key k, Vector3 direction) in keys)
+                    if (Blocked(own, controller, spot, Vector3.zero, 0f))
                     {
-                        if (!Blocked(own, controller, spot, direction, ClearDistance) && FloorAlong(spot, direction))
+                        standing++;
+                        continue;
+                    }
+
+                    for (yaw = keyYaw; yaw < keyYaw + 360f; yaw += 90f)
+                    {
+                        Vector3 direction = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+                        if (Blocked(own, controller, spot, direction, ClearDistance))
                         {
-                            key = k;
+                            line++;
+                        }
+                        else if (!FloorAlong(spot, direction))
+                        {
+                            floorAlong++;
+                        }
+                        else if (!ClearOfOtherBodies(own, spot, direction))
+                        {
+                            bodies++;
+                        }
+                        else
+                        {
+                            rejected = null;
                             return true;
                         }
                     }
@@ -342,22 +438,56 @@ namespace SS3D.Systems.Testing
             }
 
             spot = default;
-            key = default;
+            yaw = 0f;
+            rejected = $"no floor {noFloor}, no room to stand {standing}, line blocked {line}, floor gap {floorAlong}, near a body {bodies}";
             return false;
         }
 
-        /// <summary>The floor under <paramref name="point"/> within half a metre of <paramref name="height"/>.</summary>
+        /// <summary>The world yaw the W key walks along: the camera's forward, flat (degrees, 0 to 360).</summary>
+        private static float KeyYaw()
+        {
+            Actor camera = SubSystems.Get<CameraSubSystem>().PlayerCamera;
+            Vector3 forward = camera != null ? Vector3.Cross(camera.Right, Vector3.up).normalized : Vector3.forward;
+            return Quaternion.LookRotation(forward).eulerAngles.y;
+        }
+
+        /// <summary>The movement key whose direction lies closest to <paramref name="direction"/>, and how close (a dot product).</summary>
+        private static Key KeyAlong(Vector3 direction, out float alignment)
+        {
+            Actor camera = SubSystems.Get<CameraSubSystem>().PlayerCamera;
+            Vector3 forward = camera != null ? Vector3.Cross(camera.Right, Vector3.up).normalized : Vector3.forward;
+            Vector3 right = camera != null ? Vector3.Cross(Vector3.up, camera.Forward).normalized : Vector3.right;
+            (Key key, Vector3 along)[] keys = { (Key.W, forward), (Key.D, right), (Key.S, -forward), (Key.A, -right) };
+            Key best = Key.W;
+            alignment = -2f;
+            foreach ((Key key, Vector3 along) in keys)
+            {
+                float dot = Vector3.Dot(along, direction);
+                if (dot > alignment)
+                {
+                    alignment = dot;
+                    best = key;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// The floor under <paramref name="point"/> within a metre of <paramref name="height"/>: the body's own height can sit
+        /// a little off the deck (a server copy mid-step), so the ray starts well above it.
+        /// </summary>
         private static bool TryFloor(Vector3 point, float height, out Vector3 floor)
         {
             floor = default;
-            if (!Physics.Raycast(new Vector3(point.x, height + 1f, point.z), Vector3.down, out RaycastHit hit, 1.5f,
+            if (!Physics.Raycast(new Vector3(point.x, height + 1.5f, point.z), Vector3.down, out RaycastHit hit, 2.5f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
                 return false;
             }
 
             floor = hit.point;
-            return Mathf.Abs(floor.y - height) < 0.5f;
+            return Mathf.Abs(floor.y - height) < 1f;
         }
 
         private static bool FloorAlong(Vector3 spot, Vector3 direction)
@@ -382,14 +512,66 @@ namespace SS3D.Systems.Testing
             float radius = controller.radius + 0.1f;
             Vector3 bottom = feet + Vector3.up * (radius + 0.25f);
             Vector3 top = feet + Vector3.up * Mathf.Max(radius + 0.25f, controller.height - radius);
-            Collider[] overlaps = Physics.OverlapCapsule(bottom, top, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int mask = CollidesWith(own.gameObject.layer);
+            Collider[] overlaps = Physics.OverlapCapsule(bottom, top, radius, mask, QueryTriggerInteraction.Ignore);
             if (overlaps.Any(c => !c.transform.IsChildOf(own.transform)))
             {
                 return true;
             }
 
-            return distance > 0f && Physics.CapsuleCastAll(bottom, top, radius, direction, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+            return distance > 0f && Physics.CapsuleCastAll(bottom, top, radius, direction, distance, mask, QueryTriggerInteraction.Ignore)
                 .Any(hit => !hit.collider.transform.IsChildOf(own.transform));
+        }
+
+        /// <summary>
+        /// Whether the line keeps <see cref="BodyClearance"/> from every other body: a remote body's colliders on a client
+        /// don't always answer a physics query, but its bones still stop a walk.
+        /// </summary>
+        private static bool ClearOfOtherBodies(Entity own, Vector3 spot, Vector3 direction)
+        {
+            foreach (Entity player in SubSystems.Get<EntitySubSystem>().SpawnedPlayers)
+            {
+                if (player == null || player == own)
+                {
+                    continue;
+                }
+
+                Vector3 offset = Flat(player.transform.position - spot);
+                float along = Mathf.Clamp(Vector3.Dot(offset, direction), 0f, ClearDistance);
+                if ((offset - direction * along).magnitude < BodyClearance)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>The layers a body on <paramref name="layer"/> collides with: what can stop its CharacterController.</summary>
+        private static int CollidesWith(int layer)
+        {
+            int mask = 0;
+            for (int other = 0; other < 32; other++)
+            {
+                if (!Physics.GetIgnoreLayerCollision(layer, other))
+                {
+                    mask |= 1 << other;
+                }
+            }
+
+            return mask;
+        }
+
+        /// <summary>What lies just ahead of a walker that has stopped: for the log of a red run.</summary>
+        private static string Ahead(Entity own, Vector3 direction)
+        {
+            CharacterController controller = own.GetComponent<CharacterController>();
+            Vector3 feet = own.transform.position;
+            Vector3 bottom = feet + Vector3.up * (controller.radius + 0.05f);
+            Vector3 top = feet + Vector3.up * (controller.height - controller.radius);
+            return string.Join(", ", Physics.CapsuleCastAll(bottom, top, controller.radius, direction, 1f, CollidesWith(own.gameObject.layer), QueryTriggerInteraction.Ignore)
+                .Where(hit => !hit.collider.transform.IsChildOf(own.transform))
+                .Select(hit => $"{hit.collider.name} (layer {LayerMask.LayerToName(hit.collider.gameObject.layer)}) at {hit.distance:F2} m"));
         }
 
         private static HumanoidBodyStateMachine FindWalker()

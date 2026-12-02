@@ -1,0 +1,100 @@
+using System.Diagnostics;
+using FishNet.Object;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid
+{
+    /// <summary>
+    /// The one component that replicates a humanoid body's state (Documents/architecture/2026-12_body-network-state.md
+    /// Decision 1), and the body's one render clock on every peer that doesn't produce that state (<see cref="BodyRenderClock"/>,
+    /// Decision 2). Each kind of state is a stream on the same clock, in its own partial file:
+    /// <list type="bullet">
+    /// <item><description>the ragdoll pose, one snapshot a tick (<c>BodyTimeline.Pose.cs</c>, Phase 1).</description></item>
+    /// </list>
+    /// Runs after the root's own <c>NetworkTransform</c> (until Phase 2 puts the root on the timeline) and before anything
+    /// that reads the bones.
+    /// </summary>
+    [DefaultExecutionOrder(1)]
+    public sealed partial class BodyTimeline : NetworkBehaviour
+    {
+        private Ragdoll _ragdoll;
+        private BodyRenderClock _clock;
+
+        /// <summary>Whether the clock has something to show this frame.</summary>
+        private bool _clockRunning;
+
+        /// <summary>The tick this peer shows the body at; meaningful while any stream holds data.</summary>
+        public double RenderTick => _clock?.RenderTick ?? 0;
+
+        public override void OnStartNetwork()
+        {
+            base.OnStartNetwork();
+            Cache();
+            TimeManager.OnPostTick += OnPostTick;
+        }
+
+        public override void OnStopNetwork()
+        {
+            if (TimeManager != null)
+            {
+                TimeManager.OnPostTick -= OnPostTick;
+            }
+
+            base.OnStopNetwork();
+        }
+
+        private bool Cache()
+        {
+            if (_ragdoll != null)
+            {
+                return true;
+            }
+
+            _ragdoll = GetComponent<Ragdoll>();
+            if (_ragdoll == null || !CachePose())
+            {
+                _ragdoll = null;
+                return false;
+            }
+
+            _clock = new BodyRenderClock();
+            _clock.Add(_poseBuffer);
+            return true;
+        }
+
+        /// <summary>The producer: after each tick, sends what changed on each stream.</summary>
+        private void OnPostTick()
+        {
+            if (!IsSpawned || !Cache())
+            {
+                return;
+            }
+
+            long started = Stopwatch.GetTimestamp();
+            PosePostTick();
+            if (IsServer)
+            {
+                BodyNetworkCounters.AddUpdateTime(this, Stopwatch.GetTimestamp() - started);
+            }
+        }
+
+        /// <summary>Everyone else: moves the clock on and shows each stream at its tick.</summary>
+        private void Update()
+        {
+            if (!IsSpawned || !Cache())
+            {
+                return;
+            }
+
+            long started = Stopwatch.GetTimestamp();
+            PoseBeforeClock();
+            _clockRunning = _clock.Advance(Time.deltaTime, TimeManager.TickRate);
+            PoseUpdate();
+            if (IsServer)
+            {
+                BodyNetworkCounters.AddUpdateTime(this, Stopwatch.GetTimestamp() - started);
+                BodyNetworkCounters.Tick(NetworkManager);
+            }
+        }
+    }
+}

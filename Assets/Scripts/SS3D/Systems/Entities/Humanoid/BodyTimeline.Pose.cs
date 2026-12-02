@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Linq;
 using FishNet.Connection;
 using FishNet.Object;
@@ -9,16 +8,15 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// Sends a ragdoll's whole pose as one message per tick and shows it on every other peer at one render tick
-    /// (Documents/architecture/2026-12_body-network-state.md Phase 1). Replaced the 13 bone <c>NetworkTransform</c>s, each
-    /// interpolated on its own clock against the root's.
+    /// The ragdoll pose stream (Documents/architecture/2026-12_body-network-state.md Phase 1), which replaced the 13 bone
+    /// <c>NetworkTransform</c>s, each interpolated on its own clock against the root's.
     /// <para>
     /// The physics authority (<see cref="Ragdoll.IsRagdollPhysicsAuthority"/>) captures the root, the hips and every
     /// <see cref="RagdollPoseRig"/> bone after each tick while it simulates a ragdoll, and sends it unreliably: an owner
     /// through the server, which keeps a copy and relays it, the server straight to the observers. A pose at rest stops
     /// sending, apart from one a second for a lost packet or a late joiner. Every other peer buffers the snapshots
-    /// (<see cref="RagdollPoseBuffer"/>) and writes the interpolated pose to the root and the bones each frame, after the
-    /// root's own <c>NetworkTransform</c> and before anything that reads the bones; the bones stay kinematic there.
+    /// (<see cref="RagdollPoseBuffer"/>) and writes the pose at the body's render tick to the root and the bones each frame;
+    /// the bones stay kinematic there.
     /// </para>
     /// <para>
     /// Edges: nothing is shown until the presentation says ragdoll here (<see cref="Ragdoll.IsRagdollPhase"/>); snapshots
@@ -26,8 +24,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// and the buffer ignores the rest of that collapse. A late joiner gets the newest pose with its spawn.
     /// </para>
     /// </summary>
-    [DefaultExecutionOrder(1)]
-    public sealed class RagdollPoseSync : NetworkBehaviour
+    public sealed partial class BodyTimeline
     {
         /// <summary>A pose at rest is sent again this often anyway (ticks).</summary>
         private const int KeyframeTicks = 30;
@@ -35,10 +32,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The server numbers its collapses with the top bit set, an owner without, so the two never look alike.</summary>
         private const byte ServerCollapseBit = 0x80;
 
-        private Ragdoll _ragdoll;
         private Transform _hips;
         private Transform[] _bones;
-        private RagdollPoseBuffer _buffer;
+        private RagdollPoseBuffer _poseBuffer;
         private RagdollPoseSnapshot _capture;
         private RagdollPoseSnapshot _previousCapture;
         private RagdollPoseSnapshot _lastSent;
@@ -59,27 +55,10 @@ namespace SS3D.Systems.Entities.Humanoid
         public bool IsShowingSnapshots { get; private set; }
 
         /// <summary>The tick the ragdoll is shown at while <see cref="IsShowingSnapshots"/>.</summary>
-        public double ShownTick => _buffer?.RenderTick ?? 0;
+        public double ShownTick => RenderTick;
 
         /// <summary>How many bones a snapshot carries; tests and counters read it.</summary>
         public int BoneCount => _bones?.Length ?? 0;
-
-        public override void OnStartNetwork()
-        {
-            base.OnStartNetwork();
-            Cache();
-            TimeManager.OnPostTick += OnPostTick;
-        }
-
-        public override void OnStopNetwork()
-        {
-            if (TimeManager != null)
-            {
-                TimeManager.OnPostTick -= OnPostTick;
-            }
-
-            base.OnStopNetwork();
-        }
 
         /// <summary>Server: a joining peer gets the newest pose with the body, not up to a second later.</summary>
         public override void OnSpawnServer(NetworkConnection connection)
@@ -95,7 +74,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 Capture(ref _probe, _sending ? _collapse : (byte)(_collapse | ServerCollapseBit));
                 TargetPose(connection, _probe);
             }
-            else if (_buffer.TryGetNewest(out RagdollPoseSnapshot newest))
+            else if (_poseBuffer.TryGetNewest(out RagdollPoseSnapshot newest))
             {
                 TargetPose(connection, newest);
             }
@@ -108,7 +87,7 @@ namespace SS3D.Systems.Entities.Humanoid
         public bool TryGetDataHips(double tick, out Vector3 hips)
         {
             hips = default;
-            if (!Cache() || !_buffer.Sample(tick, ref _probe))
+            if (!Cache() || !_poseBuffer.Sample(tick, ref _probe))
             {
                 return false;
             }
@@ -119,14 +98,13 @@ namespace SS3D.Systems.Entities.Humanoid
             return true;
         }
 
-        private bool Cache()
+        private bool CachePose()
         {
-            if (_ragdoll != null)
+            if (_poseBuffer != null)
             {
                 return true;
             }
 
-            _ragdoll = GetComponent<Ragdoll>();
             Animator animator = GetComponent<Animator>();
             Transform[] parts = GetComponentsInChildren<RagdollPart>(true).Select(part => part.transform).ToArray();
             _hips = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Hips) : null;
@@ -135,14 +113,13 @@ namespace SS3D.Systems.Entities.Humanoid
                 _hips = parts[0];
             }
 
-            if (_ragdoll == null || _hips == null)
+            if (_hips == null)
             {
-                _ragdoll = null;
                 return false;
             }
 
             _bones = RagdollPoseRig.Bones(_hips, parts);
-            _buffer = new RagdollPoseBuffer(_bones.Length);
+            _poseBuffer = new RagdollPoseBuffer(_bones.Length);
             _capture = RagdollPoseSnapshot.WithBones(_bones.Length);
             _previousCapture = RagdollPoseSnapshot.WithBones(_bones.Length);
             _lastSent = RagdollPoseSnapshot.WithBones(_bones.Length);
@@ -152,14 +129,8 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>Authority: after each tick, sends the pose if it moved, with the one before it if that was held back.</summary>
-        private void OnPostTick()
+        private void PosePostTick()
         {
-            if (!IsSpawned || !Cache())
-            {
-                return;
-            }
-
-            long started = Stopwatch.GetTimestamp();
             bool simulating = _ragdoll.IsRagdollPhase && _ragdoll.IsRagdollPhysicsAuthority();
             if (simulating && !_sending)
             {
@@ -171,66 +142,55 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             _sending = simulating;
-            if (simulating)
-            {
-                Capture(ref _capture, _collapse);
-                bool keyframe = !_hasLastSent || _capture.Tick - _lastSent.Tick >= KeyframeTicks;
-                if (keyframe || _capture.Differs(_lastSent))
-                {
-                    if (_skipped && _hasPrevious)
-                    {
-                        // The last held-back pose first, so the motion starts from there and not a second ago.
-                        Send(_previousCapture);
-                    }
-
-                    Send(_capture);
-                    _lastSent.CopyFrom(_capture);
-                    _hasLastSent = true;
-                    _skipped = false;
-                }
-                else
-                {
-                    _skipped = true;
-                }
-
-                _previousCapture.CopyFrom(_capture);
-                _hasPrevious = true;
-            }
-
-            if (IsServer)
-            {
-                BodyNetworkCounters.AddUpdateTime(this, Stopwatch.GetTimestamp() - started);
-            }
-        }
-
-        /// <summary>Everyone but the authority: shows the pose at this frame's render tick while ragdolled here.</summary>
-        private void Update()
-        {
-            if (!IsSpawned || !Cache())
+            if (!simulating)
             {
                 return;
             }
 
-            long started = Stopwatch.GetTimestamp();
+            Capture(ref _capture, _collapse);
+            bool keyframe = !_hasLastSent || _capture.Tick - _lastSent.Tick >= KeyframeTicks;
+            if (keyframe || _capture.Differs(_lastSent))
+            {
+                if (_skipped && _hasPrevious)
+                {
+                    // The last held-back pose first, so the motion starts from there and not a second ago.
+                    SendPose(_previousCapture);
+                }
+
+                SendPose(_capture);
+                _lastSent.CopyFrom(_capture);
+                _hasLastSent = true;
+                _skipped = false;
+            }
+            else
+            {
+                _skipped = true;
+            }
+
+            _previousCapture.CopyFrom(_capture);
+            _hasPrevious = true;
+        }
+
+        /// <summary>Before the clock moves: a ragdoll that ended here closes its stream.</summary>
+        private void PoseBeforeClock()
+        {
             bool receiving = _ragdoll.IsRagdollPhase && !_ragdoll.IsRagdollPhysicsAuthority();
             if (_receiving && !receiving)
             {
                 // The bones keep the last pose shown: the get-up blends from it.
-                _buffer.Close();
+                _poseBuffer.Close();
             }
 
             _receiving = receiving;
-            IsShowingSnapshots = receiving && _buffer.Advance(Time.deltaTime, TimeManager.TickRate)
-                && _buffer.Sample(_buffer.RenderTick, ref _shown);
+        }
+
+        /// <summary>Everyone but the authority: shows the pose at the render tick while ragdolled here.</summary>
+        private void PoseUpdate()
+        {
+            IsShowingSnapshots = _receiving && _clockRunning && _poseBuffer.Count > 0 && _poseBuffer.Sample(RenderTick, ref _shown);
             if (IsShowingSnapshots)
             {
-                Apply(_shown);
-            }
-
-            if (IsServer)
-            {
-                BodyNetworkCounters.AddUpdateTime(this, Stopwatch.GetTimestamp() - started);
-                BodyNetworkCounters.Tick(NetworkManager);
+                ApplyPose(_shown);
             }
         }
 
@@ -247,7 +207,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        private void Apply(in RagdollPoseSnapshot pose)
+        private void ApplyPose(in RagdollPoseSnapshot pose)
         {
             transform.SetPositionAndRotation(pose.RootPosition, pose.RootRotation);
             _hips.localPosition = pose.HipsLocalPosition;
@@ -257,12 +217,12 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        private void Send(in RagdollPoseSnapshot snapshot)
+        private void SendPose(in RagdollPoseSnapshot snapshot)
         {
             if (IsServer)
             {
                 RpcPose(snapshot);
-                CountSent(snapshot, excludeOwner: false);
+                CountPoseSent(snapshot, excludeOwner: false);
             }
             else
             {
@@ -270,11 +230,11 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        private void Receive(RagdollPoseSnapshot snapshot)
+        private void ReceivePose(RagdollPoseSnapshot snapshot)
         {
             if (this != null && Cache() && !_ragdoll.IsRagdollPhysicsAuthority())
             {
-                _buffer.Add(snapshot);
+                _poseBuffer.Add(snapshot);
             }
         }
 
@@ -287,34 +247,26 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            long started = Stopwatch.GetTimestamp();
-            Receive(snapshot);
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            ReceivePose(snapshot);
             RpcRelayPose(snapshot);
-            CountSent(snapshot, excludeOwner: true);
-            BodyNetworkCounters.AddUpdateTime(this, Stopwatch.GetTimestamp() - started);
+            CountPoseSent(snapshot, excludeOwner: true);
+            BodyNetworkCounters.AddUpdateTime(this, System.Diagnostics.Stopwatch.GetTimestamp() - started);
         }
 
         [ObserversRpc(ExcludeServer = true)]
-        private void RpcPose(RagdollPoseSnapshot snapshot, Channel channel = Channel.Unreliable) => Receive(snapshot);
+        private void RpcPose(RagdollPoseSnapshot snapshot, Channel channel = Channel.Unreliable) => ReceivePose(snapshot);
 
         [ObserversRpc(ExcludeOwner = true, ExcludeServer = true)]
-        private void RpcRelayPose(RagdollPoseSnapshot snapshot, Channel channel = Channel.Unreliable) => Receive(snapshot);
+        private void RpcRelayPose(RagdollPoseSnapshot snapshot, Channel channel = Channel.Unreliable) => ReceivePose(snapshot);
 
         [TargetRpc]
-        private void TargetPose(NetworkConnection connection, RagdollPoseSnapshot snapshot) => Receive(snapshot);
+        private void TargetPose(NetworkConnection connection, RagdollPoseSnapshot snapshot) => ReceivePose(snapshot);
 
         /// <summary>Server: tallies the payload once for each peer it went to (<see cref="BodyNetworkCounters"/>).</summary>
-        private void CountSent(in RagdollPoseSnapshot snapshot, bool excludeOwner)
+        private void CountPoseSent(in RagdollPoseSnapshot snapshot, bool excludeOwner)
         {
-            int recipients = 0;
-            foreach (NetworkConnection observer in Observers)
-            {
-                if (!observer.IsLocalClient && !(excludeOwner && observer == Owner))
-                {
-                    recipients++;
-                }
-            }
-
+            int recipients = CountRecipients(excludeOwner);
             if (recipients == 0)
             {
                 return;
@@ -325,6 +277,21 @@ namespace SS3D.Systems.Entities.Humanoid
             int bytes = writer.Length;
             writer.Store();
             BodyNetworkCounters.AddBytes(this, BodyNetworkCounters.Channel.RagdollPose, bytes * recipients);
+        }
+
+        /// <summary>Server: how many remote peers a send to the observers reaches.</summary>
+        private int CountRecipients(bool excludeOwner)
+        {
+            int recipients = 0;
+            foreach (NetworkConnection observer in Observers)
+            {
+                if (!observer.IsLocalClient && !(excludeOwner && observer == Owner))
+                {
+                    recipients++;
+                }
+            }
+
+            return recipients;
         }
     }
 }

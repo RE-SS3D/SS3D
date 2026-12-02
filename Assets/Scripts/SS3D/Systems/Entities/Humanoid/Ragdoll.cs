@@ -496,14 +496,14 @@ namespace SS3D.Systems.Entities.Humanoid
             ToggleController(false);
             ToggleAnimator(false);
             DisableAnimationDrivers();
-            // Observers must stay kinematic while RagdollPoseSync writes the received pose — dual write twitches.
+            // Observers must stay kinematic while BodyTimeline writes the received pose — dual write twitches.
             // Death: only server simulates (corpse unowned after SwapMinds). Living knockdown: owner.
             ToggleKinematic(!IsRagdollPhysicsAuthority());
             UpdateRagdollGravity();
         }
 
         /// <summary>
-        /// Who runs non-kinematic ragdoll physics (and sends the pose, <see cref="RagdollPoseSync"/>). Mindless bodies (combat dummies)
+        /// Who runs non-kinematic ragdoll physics (and sends the pose, <see cref="BodyTimeline"/>). Mindless bodies (combat dummies)
         /// fall back to the server, or their bones stay kinematic and freeze; observers stay kinematic.
         /// </summary>
         public bool IsRagdollPhysicsAuthority() =>
@@ -631,7 +631,7 @@ namespace SS3D.Systems.Entities.Humanoid
             ToggleKinematic(true);
 
             // Every peer blends its own bones: they are kinematic everywhere now, and observers hold the
-            // last ragdoll pose RagdollPoseSync showed. Without this an observer cut from the ragdoll to the clip.
+            // last ragdoll pose BodyTimeline showed. Without this an observer cut from the ragdoll to the clip.
             TurnToHips();
             _getUp = GetUpAnimation.For(IsHipsFacingDown());
             // Downed turns the root so the lying frame's head points where the body's head does: a roll, not a spin.

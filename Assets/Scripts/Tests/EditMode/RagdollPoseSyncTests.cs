@@ -18,6 +18,14 @@ namespace SS3D.Tests.EditMode
         private const int Bones = 3;
         private const float TickRate = 30f;
 
+        /// <summary>The body's render clock following <paramref name="buffer"/> alone, as BodyTimeline runs it while only the pose streams.</summary>
+        private static BodyRenderClock Clock(RagdollPoseBuffer buffer)
+        {
+            BodyRenderClock clock = new();
+            clock.Add(buffer);
+            return clock;
+        }
+
         private static RagdollPoseSnapshot Pose(uint tick, float x, byte collapse = 1, float degrees = 0f)
         {
             RagdollPoseSnapshot pose = RagdollPoseSnapshot.WithBones(Bones);
@@ -64,30 +72,31 @@ namespace SS3D.Tests.EditMode
         public void Buffer_ShowsTheBodyDelayTicksBehindTheNewest_Interpolated()
         {
             RagdollPoseBuffer buffer = new(Bones);
+            BodyRenderClock clock = Clock(buffer);
             for (uint tick = 100; tick <= 110; tick++)
             {
                 buffer.Add(Pose(tick, tick));
             }
 
-            Assert.IsTrue(buffer.Advance(0f, TickRate));
+            Assert.IsTrue(clock.Advance(0f, TickRate));
             // A new timeline starts at most StartLagTicks behind where it should be, and catches up.
-            Assert.AreEqual(110 - RagdollPoseBuffer.DelayTicks - RagdollPoseBuffer.StartLagTicks, buffer.RenderTick, 1e-6);
+            Assert.AreEqual(110 - BodyRenderClock.DelayTicks - BodyRenderClock.StartLagTicks, clock.RenderTick, 1e-6);
             // 60 fps, one packet every other frame: NewestTick steps, so measure the lag averaged over the last second.
             double lagSum = 0;
             for (int frame = 0; frame < 180; frame++)
             {
-                buffer.Advance(0f, TickRate);
+                clock.Advance(0f, TickRate);
                 buffer.Add(Pose((uint)(111 + frame / 2), 111 + frame / 2));
                 if (frame >= 120)
                 {
                     // Where the clock measures its error: before this frame's step.
-                    lagSum += buffer.NewestTick - buffer.RenderTick;
+                    lagSum += buffer.NewestTick - clock.RenderTick;
                 }
 
-                buffer.Advance(1f / 60f, TickRate);
+                clock.Advance(1f / 60f, TickRate);
             }
 
-            Assert.AreEqual(RagdollPoseBuffer.DelayTicks, lagSum / 60, 0.25, "settles DelayTicks behind the newest on average");
+            Assert.AreEqual(BodyRenderClock.DelayTicks, lagSum / 60, 0.25, "settles DelayTicks behind the newest on average");
 
             RagdollPoseSnapshot shown = RagdollPoseSnapshot.WithBones(Bones);
             Assert.IsTrue(buffer.Sample(195.25, ref shown));
@@ -135,14 +144,15 @@ namespace SS3D.Tests.EditMode
         public void Buffer_HoldsTheNewest_InsteadOfGuessingAhead()
         {
             RagdollPoseBuffer buffer = new(Bones);
+            BodyRenderClock clock = Clock(buffer);
             buffer.Add(Pose(1, 1));
             buffer.Add(Pose(2, 2));
             for (int frame = 0; frame < 30; frame++)
             {
-                buffer.Advance(1f / 60f, TickRate);
+                clock.Advance(1f / 60f, TickRate);
             }
 
-            Assert.AreEqual(2.0, buffer.RenderTick, 1e-6);
+            Assert.AreEqual(2.0, clock.RenderTick, 1e-6);
         }
 
         [Test]
@@ -162,24 +172,26 @@ namespace SS3D.Tests.EditMode
         public void Buffer_NewCollapseWithoutClose_StartsANewTimeline()
         {
             RagdollPoseBuffer buffer = new(Bones);
+            BodyRenderClock clock = Clock(buffer);
             buffer.Add(Pose(10, 10, collapse: 1));
             buffer.Add(Pose(11, 11, collapse: 1));
-            buffer.Advance(0f, TickRate);
+            clock.Advance(0f, TickRate);
             buffer.Add(Pose(40, 40, collapse: 0x81));
             Assert.AreEqual(1, buffer.Count, "the server took the body over");
-            buffer.Advance(0f, TickRate);
-            Assert.AreEqual(40.0, buffer.RenderTick, 1e-6);
+            clock.Advance(0f, TickRate);
+            Assert.AreEqual(40.0, clock.RenderTick, 1e-6);
         }
 
         [Test]
         public void Buffer_ClockFarBehind_Jumps()
         {
             RagdollPoseBuffer buffer = new(Bones);
+            BodyRenderClock clock = Clock(buffer);
             buffer.Add(Pose(10, 10));
-            buffer.Advance(0f, TickRate);
+            clock.Advance(0f, TickRate);
             buffer.Add(Pose(60, 60));
-            buffer.Advance(0f, TickRate);
-            Assert.AreEqual(60 - RagdollPoseBuffer.DelayTicks, buffer.RenderTick, 1e-6);
+            clock.Advance(0f, TickRate);
+            Assert.AreEqual(60 - BodyRenderClock.DelayTicks, clock.RenderTick, 1e-6);
         }
 
         [Test]
@@ -231,7 +243,7 @@ namespace SS3D.Tests.EditMode
         {
             GameObject human = AssetDatabase.LoadAssetAtPath<GameObject>(HumanPrefabPath);
             Assert.IsNotNull(human);
-            Assert.IsNotNull(human.GetComponent<RagdollPoseSync>(), "run SS3D/Entities/Run All Human Prefab Recipes");
+            Assert.IsNotNull(human.GetComponent<BodyTimeline>(), "run SS3D/Entities/Run All Human Prefab Recipes");
             RagdollPart[] parts = human.GetComponentsInChildren<RagdollPart>(true);
             Assert.AreEqual(13, parts.Length);
             string[] synced = parts.Where(part => part.GetComponent<NetworkTransform>() != null).Select(part => part.name).ToArray();
