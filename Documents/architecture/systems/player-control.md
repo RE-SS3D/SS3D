@@ -35,7 +35,7 @@ Connect/disconnect lifecycle, server-side:
 
 ## Pitfalls
 
-- **Reclaiming a collapsed body must reapply ragdoll authority:** the ownership callback runs without a presentation SyncVar change. `Ragdoll` reapplies the current collapse/death state and preserves animator startup defaults; see [entities](entities.md).
+- **Reclaiming a collapsed body must reapply ragdoll authority:** the ownership callback runs without a presentation change. `Ragdoll` reapplies the current collapse/death state and preserves animator startup defaults; see [entities](entities.md).
 
 - **Rejoin shows lobby + HUD:** `TryReclaimEntity` restores ownership without mutating `SpawnedPlayers` / Mind SyncVar. HUD binds via `Mind.player.IsLocalConnection`; lobby used to leave only on `SpawnedPlayersUpdated` with Owner match. Fire `LocalPlayerObjectChanged` from `Entity.OnOwnershipClient` (HUD). `GameScreensController` was deleted with the legacy lobby (Phase F); the UITK lobby polls `EntitySubSystem.IsPlayerSpawned(connection)`, which matches a reclaimed body via `Mind.player.Owner`. Hit 2026-07-26.
 - **`OnClientLoadedStartScenes` must gate on `asServer`:** host also fires the client-side (`asServer=false`) callback before `LoadedStartScenes(true)` is set. Spawning there warns and can create a duplicate UnauthorizedPlayer that later fails despawn ("already deinitializing"). Match FishNet `PlayerSpawner`.
