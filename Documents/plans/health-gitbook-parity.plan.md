@@ -136,6 +136,8 @@ Each rule stays a plan assumption until the owner promotes it.
 | 30 | Posture: Downed 1.75 > still 1.25 > moving 1.0; knockdown excluded; Seated cut until U23 | SS3D / taste | combat.md §5; expected-content U22, U23 |
 | 31 | Stillness from server-observed displacement, never client velocity | code-led | HumanoidBodyStateMachine (client-fed velocity SyncVar) |
 | 32 | Owner questions 1–5: recommendations accepted | owner | Owner, 2026-12-02 |
+| 33 | All slices ship as one PR on `feature/health-lungs`, not one per slice; one protocol bump (77) covers them, and the PR doesn't merge before `rig-prefabs` | owner | Owner, 2026-12-02 |
+| 34 | Zones store `SlashShare` and `BluntShare` (brute-weighted, zeroed at Brute 0); `BleedBias` = 1 + 0.5·slash − 0.5·blunt is derived, so a zero-initialised zone reads as piercing (×1.0) | code-led | ZoneDamageState zero-init in tests and HealthDebugDetail |
 
 ## Phases
 
@@ -148,7 +150,7 @@ Each rule stays a plan assumption until the owner promotes it.
 5. Slice 4b, posture: `posture-regen`
 6. `docs-sync`
 
-Each slice is its own PR and runs `Testing/ui/validate.sh --steps compile,editmode`.
+All slices land in one PR (decision 33); each slice still runs `Testing/ui/validate.sh --steps compile,editmode`.
 
 **Rig** (one owner visit, Unity editor): `rig-prefabs`, `rig-scenarios`, `rig-mppm`, run as `Testing/ui/validate.sh --steps compile,editmode,scenarios:Combat,scenarios:Medical,scenarios:Environment` plus `mppm:bloodloss`. Slice 2's PR doesn't merge before `rig-prefabs`, or the knife and hatchet lose severing.
 
