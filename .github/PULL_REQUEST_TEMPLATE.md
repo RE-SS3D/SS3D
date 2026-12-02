@@ -14,7 +14,7 @@
 - [ ] `Testing/ui/validate.sh --steps compile,editmode` passes, plus the focused steps for what I touched (`visual` for visual changes).
 - [ ] Follows its design doc, or the deviation is recorded in the system map or effort (say where below).
 - [ ] Docs synced with `update-system-docs`: system maps (`Verified` stamp, new Pitfalls), INDEX, plan or effort, milestone slice.
-- [ ] Save or protocol version bumped if old saves or clients break; `Version-Bump: minor` trailer if this completes a player-visible feature.
+- [ ] Save version bumped if old saves break; `Protocol-Bump: yes` trailer if old clients break; `Version-Bump: minor` trailer if this completes a player-visible feature.
 
 #### AI assistance
 <!-- Name the agent(s) you used: Claude Code, Cursor, another, or none. -->
