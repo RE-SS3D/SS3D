@@ -1,0 +1,51 @@
+using Microsoft.CodeAnalysis;
+
+namespace SS3D.Analyzers
+{
+    /// <summary>Every SS3D rule is an error: the gate has no warning tier (analyzer gate plan, Decision 1).</summary>
+    internal static class Descriptors
+    {
+        private const string Category = "SS3D";
+        private const string HelpBase = "https://github.com/RE-SS3D/SS3D/blob/develop/Documents/architecture/systems/analyzer-gate.md#";
+
+        public static readonly DiagnosticDescriptor SubSystemNullPropagation = new(
+            "SS3D0001",
+            "Don't use ?. on SubSystems.Get<T>()",
+            "'?.' on SubSystems.Get<{0}>() hides a missing or destroyed subsystem; resolve it once and check it explicitly",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "A subsystem is a Unity object: ?. skips Unity's destroyed-object check, and a silent skip hides a boot-order bug. Resolve the subsystem into a local and branch on it.",
+            helpLinkUri: HelpBase + "ss3d0001");
+
+        public static readonly DiagnosticDescriptor MissingAuthorityCheck = new(
+            "SS3D0002",
+            "Open ServerRpc needs [AuthorityCheck]",
+            "ServerRpc '{0}' {1}; name its server-side check with [AuthorityCheck(AuthorityKind.…, \"…\")]",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "A ServerRpc that any client may call, or that takes a position, rotation or object from the client, must say how the server protects it (tech-debt guardrail G1).",
+            helpLinkUri: HelpBase + "ss3d0002");
+
+        public static readonly DiagnosticDescriptor FindObject = new(
+            "SS3D0003",
+            "Don't search the scene for objects",
+            "'{0}' searches the whole scene; use SceneRegistry<T>, a SubSystem, or a serialized reference",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "Scene-wide searches are slow, order-dependent and invisible in the prefab (TECH_DEBT §1.12).",
+            helpLinkUri: HelpBase + "ss3d0003");
+
+        public static readonly DiagnosticDescriptor LegacyUi = new(
+            "SS3D0004",
+            "Don't use uGUI or TextMeshPro",
+            "'{0}' is uGUI/TextMeshPro; new UI is UI Toolkit",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "uGUI and TMP are a condemned surface: new UI is built with UI Toolkit (AGENTS.md).",
+            helpLinkUri: HelpBase + "ss3d0004");
+
+        public static readonly DiagnosticDescriptor Naming = new(
+            "SS3D0005",
+            "Name follows the SS3D convention",
+            "{0} '{1}' should be {2}",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "Private instance fields are _camelCase (unless [SerializeField]); private static fields, private constants and events are PascalCase.",
+            helpLinkUri: HelpBase + "ss3d0005");
+    }
+}
