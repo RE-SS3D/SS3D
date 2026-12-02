@@ -512,6 +512,11 @@ namespace SS3D.Systems.Testing
                     yield return OneShotAutomation.Run(oneShotStep, _waitTimeoutSeconds);
                     break;
 
+                // Ragdoll smoothness on other peers (mppm:ragdoll-observer): one client's body collapses, the server and another client time its fall.
+                case var ragdollStep when RagdollObserverAutomation.Handles(ragdollStep):
+                    yield return RagdollObserverAutomation.Run(ragdollStep, _waitTimeoutSeconds);
+                    break;
+
                 // Server: shoots the first remote body Downed (mppm:downed); heal_clients undoes it.
                 case "down_client":
                     yield return DownedAutomation.DownRemoteBody(_waitTimeoutSeconds);

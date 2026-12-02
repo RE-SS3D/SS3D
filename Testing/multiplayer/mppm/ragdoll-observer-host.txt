@@ -1,0 +1,15 @@
+# Guards: a client's collapsed ragdoll falls smoothly on the server and on another client, not in jumps a few times a second (the owner sends its bones every tick) · Not cheaper because: the bones are simulated on the owner's client and reach other peers only over the network
+# Main editor (host) side. Player2 runs scenarios/ragdoll-observer-victim.txt, Player3 scenarios/ragdoll-observer-watcher.txt.
+wait_timeout 120
+wait_connected
+wait_clients 2
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 3
+collapse_offered
+wait_seconds 3
+recover_offered
+wait_seconds 6

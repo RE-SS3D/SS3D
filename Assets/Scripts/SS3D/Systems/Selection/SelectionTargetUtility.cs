@@ -53,31 +53,8 @@ namespace SS3D.Systems.Selection
                 return false;
             }
 
-            float closestDistance = float.PositiveInfinity;
-            RaycastHit closestHit = default;
-            bool foundHit = false;
-
-            foreach (Collider collider in colliders)
+            if (TryRaycastColliders(ray, colliders, out point, out normal))
             {
-                if (!collider.Raycast(ray, out RaycastHit hit, float.PositiveInfinity))
-                {
-                    continue;
-                }
-
-                if (hit.distance >= closestDistance)
-                {
-                    continue;
-                }
-
-                closestDistance = hit.distance;
-                closestHit = hit;
-                foundHit = true;
-            }
-
-            if (foundHit)
-            {
-                point = closestHit.point;
-                normal = closestHit.normal;
                 return true;
             }
 
@@ -110,6 +87,47 @@ namespace SS3D.Systems.Selection
                 : Vector3.up;
 
             return true;
+        }
+
+        /// <summary>
+        /// Where the ray meets the selectable's own colliders (not those of nested selectables), with no closest-point
+        /// fallback: false when the ray misses them. Aim needs this; a range check can use
+        /// <see cref="TryResolveInteractionPoint(Ray, Selectable, out Vector3, out Vector3)"/>.
+        /// </summary>
+        public static bool TryRaycastSelectable(Ray ray, Selectable selectable, out Vector3 point, out Vector3 normal)
+        {
+            point = Vector3.zero;
+            normal = Vector3.zero;
+            if (selectable == null)
+            {
+                return false;
+            }
+
+            List<Collider> colliders = new();
+            CollectColliders(selectable.gameObject, selectable, colliders);
+            return TryRaycastColliders(ray, colliders, out point, out normal);
+        }
+
+        private static bool TryRaycastColliders(Ray ray, List<Collider> colliders, out Vector3 point, out Vector3 normal)
+        {
+            point = Vector3.zero;
+            normal = Vector3.zero;
+            float closestDistance = float.PositiveInfinity;
+            bool foundHit = false;
+            foreach (Collider collider in colliders)
+            {
+                if (!collider.Raycast(ray, out RaycastHit hit, float.PositiveInfinity) || hit.distance >= closestDistance)
+                {
+                    continue;
+                }
+
+                closestDistance = hit.distance;
+                point = hit.point;
+                normal = hit.normal;
+                foundHit = true;
+            }
+
+            return foundHit;
         }
 
         /// <summary>
