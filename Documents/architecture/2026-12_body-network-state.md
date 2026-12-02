@@ -2,7 +2,7 @@
 > Touches systems: entities, networking-session, combat, interactions-runtime, atmospherics, inventory, and every networked system in Phase 3
 > Status: in-progress
 
-**Progress:** Planned on 2026-12-02 from the ragdoll observer bugs fixed in `henkhooft/SS3D#1587` and on `fix/aim-snap-and-ragdoll-sync`. The owner settled the open questions the same day (Decisions 11–15); none remain. Phase 1 is on `feature/epic-einstein-1g9muz` (`RagdollPoseSync`, `BodyNetworkCounters`, the hips check in `mppm:ragdoll-observer`). It was validated in the editor on 2026-12-02: the Human prefab recipe has run, and `compile`, `editmode` and `mppm:ragdoll-observer` pass. The hips error was 0.6 cm on the server and 0.0 cm on the watching client. One ragdolled body sent at most about 2.2 kB/s of pose. It is waiting for the owner's hand test. Playtest `BodyNet` numbers come later.
+**Progress:** Planned on 2026-12-02 from the ragdoll observer bugs fixed in `henkhooft/SS3D#1587` and on `fix/aim-snap-and-ragdoll-sync`. The owner settled the open questions the same day (Decisions 11–15); none remain. Phase 1 is on `feature/epic-einstein-1g9muz` (`RagdollPoseSync`, `BodyNetworkCounters`, the hips check in `mppm:ragdoll-observer`). It was validated in the editor on 2026-12-02: the Human prefab recipe has run, and `compile`, `editmode` and `mppm:ragdoll-observer` pass. The hips error was 0.6 cm on the server and 0.0 cm on the watching client. One ragdolled body sent at most about 2.2 kB/s of pose. The owner hand-tested it the same day and it looked right. Playtest `BodyNet` numbers come later.
 
 # Body network state: one timeline per body, then FishNet 4, then server authority
 
