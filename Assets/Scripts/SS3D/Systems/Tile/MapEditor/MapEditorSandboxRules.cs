@@ -50,8 +50,8 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>Edit operations a command costs against the sandbox budget: one, plus one per item its copy carries.</summary>
         public static int OperationCost(MapEditorCommandDto command)
         {
-            // A moved selection costs a cell each, whatever stands on them.
-            if (command.Kind == MapEditorCommandKind.MoveCells)
+            // A moved or emptied selection costs a cell each, whatever stands on them.
+            if (command.Kind is MapEditorCommandKind.MoveCells or MapEditorCommandKind.ClearCells)
                 return Math.Max(1, command.Cells?.Length ?? 1);
 
             // A room costs a cell each, like the cells it replaces.

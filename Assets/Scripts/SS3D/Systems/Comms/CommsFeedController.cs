@@ -30,6 +30,7 @@ namespace SS3D.Systems.Comms
 
         private CommsFeedView _view;
         private CommsSubSystem _comms;
+        private InputSubSystem _input;
         private bool _attached;
         private AudioSource _announceSource;
         private readonly Queue<(string Title, string Body, string FollowUpSoundId)> _pendingAnnouncements = new();
@@ -84,6 +85,13 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
+            // The map editor's tool bar sits where the announcement banner does.
+            if (_input == null)
+            {
+                _input = SubSystems.GetOrNull<InputSubSystem>();
+            }
+
+            _view.SetVisible(_input == null || !_input.IsContextPushed(InputContext.MapEditor));
             _view.Tick();
         }
 

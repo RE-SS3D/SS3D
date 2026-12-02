@@ -19,6 +19,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
         private readonly ConstructionHologramSet _floorGhosts = new();
         private readonly List<Vector3> _border = new();
         private readonly List<Vector3> _interior = new();
+        private readonly HashSet<Vector2Int> _box = new();
 
         public TileObjectSo Wall { get; private set; }
         public TileObjectSo Floor { get; private set; }
@@ -65,8 +66,14 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
             feedback.TooBig = false;
             MapEditorPlacementRules.RoomCells(corner, oppositeCorner, _border, _interior);
-            ShowGhosts(Wall, _border, _wallGhosts, create);
-            ShowGhosts(Floor, _interior, _floorGhosts, create);
+            _box.Clear();
+            foreach (Vector3 cell in _border)
+                _box.Add(new Vector2Int(Mathf.RoundToInt(cell.x), Mathf.RoundToInt(cell.z)));
+            foreach (Vector3 cell in _interior)
+                _box.Add(new Vector2Int(Mathf.RoundToInt(cell.x), Mathf.RoundToInt(cell.z)));
+
+            ShowGhosts(map, Wall, _border, _wallGhosts, create, _box);
+            ShowGhosts(map, Floor, _interior, _floorGhosts, create, _box);
             feedback.Show(editor, "Room · " + MapEditorPlacementRules.RectangleReadout(corner, oppositeCorner), ReplacesHint);
         }
 
@@ -96,8 +103,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
             });
         }
 
-        private static void ShowGhosts(TileObjectSo part, List<Vector3> cells, ConstructionHologramSet ghosts,
-            Func<TileObjectSo, ConstructionHologram> create)
+        private static void ShowGhosts(TileMap map, TileObjectSo part, List<Vector3> cells, ConstructionHologramSet ghosts,
+            Func<TileObjectSo, ConstructionHologram> create, HashSet<Vector2Int> cleared)
         {
             ghosts.Resize(cells.Count, () => create(part));
             for (int i = 0; i < cells.Count; i++)
@@ -105,6 +112,9 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 ghosts.MoveTo(i, cells[i]);
                 ghosts[i].ChangeHologramColor(ConstructionMode.Valid);
             }
+
+            // The room replaces what stands in its box: its walls join each other and what is outside, not what they build over.
+            ConstructionGhostAdjacency.Apply(map, part, ghosts.Active, cleared);
         }
     }
 }

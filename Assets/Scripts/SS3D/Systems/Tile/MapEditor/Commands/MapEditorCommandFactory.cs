@@ -46,6 +46,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     new MoveCellsCommand(dto.Cells, dto.PreviousPosition, dto.Position),
                 MapEditorCommandKind.BuildRoom =>
                     new BuildRoomCommand(dto.PreviousPosition, dto.Position, dto.AssetName, dto.SecondaryAssetName, dto.AutoSubfloor),
+                MapEditorCommandKind.ClearCells =>
+                    new ClearCellsCommand(dto.Cells),
                 _ => CreatePlaceTile(dto, ctx),
             };
         }

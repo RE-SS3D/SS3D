@@ -121,6 +121,16 @@ namespace SS3D.Systems.Comms.UI
             }
         }
 
+        /// <summary>Hides the whole feed while a full-screen tool (the map editor) owns the screen; messages keep arriving.</summary>
+        public void SetVisible(bool visible)
+        {
+            DisplayStyle display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_root != null && _root.style.display != display)
+            {
+                _root.style.display = display;
+            }
+        }
+
         public void ShowAnnouncement(string title, string body)
         {
             if (_announceBanner == null)

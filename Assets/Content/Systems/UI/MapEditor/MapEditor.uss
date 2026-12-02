@@ -1124,15 +1124,6 @@
     color: var(--ui-tool-room);
 }
 
-.map-editor-room-panel__hint {
-    margin: 8px 0 0 0;
-    padding: 0;
-    max-width: 360px;
-    font-size: 12px;
-    white-space: normal;
-    color: var(--ui-text-faint);
-}
-
 .map-editor-room-parts {
     flex-shrink: 0;
 }

@@ -58,12 +58,18 @@ namespace SS3D.Systems.Tile.MapEditor
 
             if (_gesture == Gesture.None)
             {
+                if (_cells.Count > 0 && DeletePressed())
+                {
+                    DeleteSelection();
+                    return;
+                }
+
                 if (_editor.MouseOverUI)
                     return;
 
                 if (mouse.leftButton.wasPressedThisFrame)
                     Begin(cell);
-                else if (mouse.rightButton.wasPressedThisFrame && _cells.Count > 0)
+                else if (_editor.RightClicked && _cells.Count > 0)
                     Clear();
 
                 return;
@@ -184,7 +190,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
             _overlay.ShowPreview(_preview, MapEditorSelectionOverlay.PreviewStyle.Move);
             _editor.SetPlacementHint(
-                $"Move {CellsText(_cells.Count)} by {step.x}, {step.y} — let go to drop; what is in the way is deleted. Right-click to cancel");
+                $"Move {CellsText(_cells.Count)} by {step.x}, {step.y} — let go to drop over what's there — right-click cancels");
         }
 
         private void End()
@@ -244,6 +250,27 @@ namespace SS3D.Systems.Tile.MapEditor
 
             ShowSelection();
             RefreshHint();
+        }
+
+        private static bool DeletePressed()
+        {
+            Keyboard keyboard = Keyboard.current;
+            return keyboard != null && !InputInterface.IsCapturingText
+                && (keyboard.deleteKey.wasPressedThisFrame || keyboard.backspaceKey.wasPressedThisFrame);
+        }
+
+        /// <summary>Delete / Backspace: empties the selected cells down to space, in one undo step, and keeps them selected.</summary>
+        private void DeleteSelection()
+        {
+            if (_cells.Count > MapEditorPlacementRules.MaxDragCells)
+                return;
+
+            Vector3[] cells = new Vector3[_cells.Count];
+            int index = 0;
+            foreach (Vector2Int cell in _cells)
+                cells[index++] = new Vector3(cell.x, 0f, cell.y);
+
+            _editor.SubmitCommands(new[] { new ClearCellsCommand(cells).ToDto() });
         }
 
         /// <summary>Sends the selection one step; it follows what it moved.</summary>
