@@ -4,6 +4,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
+using SS3D.Attributes;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -243,6 +244,7 @@ namespace SS3D.Systems.Paper
         /// <summary>Server only (empty on clients): who changed this page and how, for admins (the <c>paperlog</c> console command).</summary>
         public CanvasEditLog ServerLog => _log;
 
+        [AuthorityCheck(AuthorityKind.Revalidated, "an edit session opened by a range-checked interaction; the server re-checks the utensil in hand and the page in reach, rate-limits, and takes ink and font from the session")]
         [ServerRpc(RequireOwnership = false)]
         private void CmdCommit(byte[] commit, NetworkConnection conn = null)
         {
@@ -460,6 +462,7 @@ namespace SS3D.Systems.Paper
             }
         }
 
+        [AuthorityCheck(AuthorityKind.ServerDerived, "ends only the caller's own session")]
         [ServerRpc(RequireOwnership = false)]
         private void CmdCloseEditor(NetworkConnection conn = null)
         {

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core.Behaviours;
 using Coimbra.Services.Events;
 using FishNet.Connection;
@@ -287,6 +288,7 @@ namespace SS3D.Systems.Gamemodes
         /// Asks the server for the current GamemodeObjectives for a client that joined late.
         /// </summary>
         /// <param name="sender">Who asked the objectives.</param>
+        [AuthorityCheck(AuthorityKind.ReadOnly)]
         [ServerRpc(RequireOwnership = false)]
         private void CmdGetCurrentClientObjectives(NetworkConnection sender = null)
         {

@@ -3,6 +3,7 @@ using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -337,6 +338,7 @@ namespace SS3D.Systems.Combat
             return TryGetComponent(out HumanoidController controller) && controller.TryGetCombatAimRay(out _, out aimPoint);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated, "RpcInput + ThrowRules.ClampToRange")]
         [ServerRpc]
         private void CmdThrow(Vector3 aimPoint)
         {

@@ -3,6 +3,7 @@ using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
@@ -233,6 +234,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     /// The dragger is always the caller's own body, resolved on the server (networking §2). Starting needs that body
     /// within <see cref="MaxDragStartDistance"/>; only the body dragging the object may let go of it.
     /// </summary>
+    [AuthorityCheck(AuthorityKind.ServerDerived)]
     [ServerRpc(RequireOwnership = false)]
     private void CmdSetDrag(bool drag, NetworkConnection conn = null)
     {

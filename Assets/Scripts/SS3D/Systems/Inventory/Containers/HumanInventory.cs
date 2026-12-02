@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
@@ -364,6 +365,7 @@ namespace SS3D.Systems.Inventory.Containers
             Hands.CmdSetActiveHand(container);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdDropItem(GameObject gameObject)
         {
@@ -391,6 +393,7 @@ namespace SS3D.Systems.Inventory.Containers
             MapEditorSetupTracker.Track(Owner, () => attachedTo.RemoveItem(item), attachedTo.gameObject);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdPlaceItemInWorld(GameObject itemObject, Vector3 point, Vector3 surfaceNormal)
         {
@@ -554,6 +557,7 @@ namespace SS3D.Systems.Inventory.Containers
             CmdTransferItem(item.gameObject, position, targetContainer);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdTransferItem(GameObject itemObject, Vector2Int position, AttachedContainer container)
         {

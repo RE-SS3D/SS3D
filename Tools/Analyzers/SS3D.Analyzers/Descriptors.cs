@@ -11,9 +11,9 @@ namespace SS3D.Analyzers
         public static readonly DiagnosticDescriptor SubSystemNullPropagation = new(
             "SS3D0001",
             "Don't use ?. on SubSystems.Get<T>()",
-            "'?.' on SubSystems.Get<{0}>() hides a missing or destroyed subsystem; resolve it once and check it explicitly",
+            "'?.' on SubSystems.Get<{0}>() hides a missing subsystem after logging an error; use GetOrNull<{0}>() where a miss is expected, else resolve it once and check it",
             Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
-            description: "A subsystem is a Unity object: ?. skips Unity's destroyed-object check, and a silent skip hides a boot-order bug. Resolve the subsystem into a local and branch on it.",
+            description: "Get<T>() logs an error on a miss, so a following ?. says the miss is both a bug and expected. Where a miss is expected, GetOrNull<T>()?. is the idiom; otherwise resolve the subsystem into a local and branch on it.",
             helpLinkUri: HelpBase + "ss3d0001");
 
         public static readonly DiagnosticDescriptor MissingAuthorityCheck = new(

@@ -1,5 +1,6 @@
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Interactions;
@@ -80,6 +81,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 RpcSetEditorOpen(open, LocalConnection);
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission, "only an authorized open is recorded")]
         [ServerRpc(RequireOwnership = false)]
         private void RpcSetEditorOpen(bool open, NetworkConnection conn = null)
         {
@@ -108,6 +110,7 @@ namespace SS3D.Systems.Tile.MapEditor
             RpcCaptureDropperSetup(assetName, isItem, position, direction, LocalConnection);
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcCaptureDropperSetup(string assetName, bool isItem, Vector3 position, Direction direction,
             NetworkConnection conn = null)

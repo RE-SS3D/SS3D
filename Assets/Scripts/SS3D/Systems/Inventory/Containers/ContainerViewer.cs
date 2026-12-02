@@ -2,6 +2,7 @@
 using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities;
@@ -104,6 +105,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// Client request to open a container's UI (HUD open buttons, pockets, nested panels).
         /// The server checks the container is reachable before opening it.
         /// </summary>
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         public void CmdShowContainerUI(AttachedContainer container)
         {
@@ -206,6 +208,7 @@ namespace SS3D.Systems.Inventory.Containers
             _nextAccessCheck = time + 0.5f;
         }
 
+        [AuthorityCheck(AuthorityKind.ServerDerived)]
         [ServerRpc]
         public void CmdContainerClose(AttachedContainer container)
         {
