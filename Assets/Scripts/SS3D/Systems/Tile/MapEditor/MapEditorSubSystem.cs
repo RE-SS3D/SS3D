@@ -51,6 +51,7 @@ namespace SS3D.Systems.Tile.MapEditor
         [SerializeField] private ConstructionHologramManager _hologramManager;
 
         private readonly MapEditorViewModel _viewModel = new();
+        private MapEditorSelectTool _selectTool;
         private MapEditorGameplayHud _gameplayHud;
         private readonly MapEditorCatalog _catalog = new();
         private readonly MapEditorSession _session = new();
@@ -272,6 +273,7 @@ namespace SS3D.Systems.Tile.MapEditor
             _mapEditorHandle?.Dispose();
             _mapEditorHandle = null;
             _areaOverlay.Dispose();
+            _selectTool?.Dispose();
             _systemsViewClient.Dispose();
             TeardownView();
             UnregisterDocument();
@@ -356,6 +358,7 @@ namespace SS3D.Systems.Tile.MapEditor
             _view.SubcategorySelected += OnSubcategorySelected;
             _view.SearchChanged += OnSearchChanged;
             _view.AssetSelected += OnPaletteEntryPicked;
+            _view.OpenSubTabRequested += OpenSubTab;
         }
 
         private void RebuildCatalog()
@@ -511,6 +514,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 _session.Exit();
                 _lighting.Restore();
                 CancelAreaStroke();
+                _selectTool?.Clear();
                 FloorPainter.Cancel();
                 _areaOverlay.SetVisible(false);
                 _systemsViewClient.Stop(_viewModel);
@@ -640,8 +644,8 @@ namespace SS3D.Systems.Tile.MapEditor
                 else if (IsFloorPaintCategory)
                     FloorPainter.Update(_viewModel.FloorPaintColor);
 
-                if (!ownInput && _viewModel.CurrentTool == MapEditorTool.Select && _controls.Place.WasPerformedThisFrame() && !MouseOverUI)
-                    HandleSelectClick();
+                if (!ownInput && _viewModel.CurrentTool == MapEditorTool.Select)
+                    (_selectTool ??= new MapEditorSelectTool(this, _viewModel, HandleSelectClick)).Update();
 
                 if (!ownInput && _viewModel.CurrentTool == MapEditorTool.Dropper && _controls.Place.WasPerformedThisFrame() && !MouseOverUI)
                     HandleDropperClick();
@@ -653,6 +657,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 CancelAreaStroke();
                 FloorPainter.Cancel();
+                _selectTool?.Cancel();
                 SetMouseOverUI(false);
             }
 
@@ -960,12 +965,18 @@ namespace SS3D.Systems.Tile.MapEditor
             _view.SubcategorySelected -= OnSubcategorySelected;
             _view.SearchChanged -= OnSearchChanged;
             _view.AssetSelected -= OnPaletteEntryPicked;
+            _view.OpenSubTabRequested -= OpenSubTab;
         }
 
         private void OnToolSelected(MapEditorTool tool)
         {
             _view.CloseAreaProperties();
             CancelAreaStroke();
+            // The grid selection belongs to the select tool; leaving it lets go.
+            if (tool != MapEditorTool.Select)
+                _selectTool?.Clear();
+            else
+                _selectTool?.Cancel();
             _viewModel.SetTool(tool);
             if (tool == MapEditorTool.Room)
             {
@@ -995,10 +1006,13 @@ namespace SS3D.Systems.Tile.MapEditor
             }
         }
 
-        /// <summary>The room tool builds with the last wall and floor picked, from Walls &amp; Windows unless on Floors.</summary>
-        private void EnterRoomTool()
+        /// <summary>
+        /// The room tool builds with the last wall and floor picked. Switching to it opens Walls &amp; Windows unless a part's
+        /// tab is already open; browsing on while it is on does not (<paramref name="openPartTab"/> false), the tool stays.
+        /// </summary>
+        private void EnterRoomTool(bool openPartTab = true)
         {
-            if (!MapEditorViewModel.IsRoomPartTab(_viewModel.CurrentSubcategory))
+            if (openPartTab && !MapEditorViewModel.IsRoomPartTab(_viewModel.CurrentSubcategory))
             {
                 _viewModel.SearchText = string.Empty;
                 OpenSubTab(MapEditorSubcategory.WallsAndWindows); // comes back here through AfterSubTabChanged
@@ -1009,19 +1023,18 @@ namespace SS3D.Systems.Tile.MapEditor
             _viewModel.RefreshHint();
             _view?.RefreshHint();
             _hologramManager.EnterRoomMode(_viewModel.RoomWall, _viewModel.RoomFloor);
+            // The room panel shows the parts just worked out.
+            _viewModel.NotifyChanged();
         }
 
-        /// <summary>Right click with no drag: put down what the cursor holds; the room tool goes back to Construct.</summary>
+        /// <summary>
+        /// Right click with no drag: put down what the cursor holds. The room tool is a mode, not a held object, so it
+        /// stays on (another tool's key or a click on its button leaves it).
+        /// </summary>
         public void DropHeldObject()
         {
-            if (!_active || IsRoomCategory)
+            if (!_active || IsRoomCategory || _viewModel.CurrentTool == MapEditorTool.Room)
                 return;
-
-            if (_viewModel.CurrentTool == MapEditorTool.Room)
-            {
-                OnToolSelected(MapEditorTool.Edit);
-                return;
-            }
 
             if (_viewModel.CurrentTool != MapEditorTool.Edit || _viewModel.SelectedEntry == null)
                 return;
@@ -1190,6 +1203,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private void OnLoadMapRequested(string name)
         {
             ClearAreaSelection();
+            _selectTool?.Clear();
             // Immediate local feedback — TargetToast only runs if the ServerRpc auth path succeeds.
             _viewModel.ShowToast($"Loading {name}…");
             _toastTimer = 1.6f;
@@ -1226,6 +1240,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 }
                 _tileSystem.SyncFloorDecalsToClients();
                 TargetRememberTemplate(conn, mapName);
+                TargetSaveState(conn, mapName, false);
                 TargetSyncUndoState(conn, 0, 0, false);
                 SendMapValidation(conn, true);
                 string message = DescribeLoad(mapName, DescribeSkipped(_tileSystem.CurrentMap?.LastLoadSkipped),
@@ -1247,6 +1262,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private void OnNewMapRequested()
         {
             ClearAreaSelection();
+            _selectTool?.Clear();
             _lastQuickSaveName = null;
             _viewModel.SaveMapName = "Untitled Map";
             RpcNewMap(LocalConnection);
@@ -1326,10 +1342,21 @@ namespace SS3D.Systems.Tile.MapEditor
         {
             // Scripts follows its tab, Turfs the Lower run tabs, the x-ray layers a systems view turning on or off.
             MapEditorLayerVisibility.Sync(_viewModel);
-            // Browsing away from walls and floors means picking something else to place: leave the room tool.
-            OnToolSelected(_viewModel.CurrentTool == MapEditorTool.Room && !MapEditorViewModel.IsRoomPartTab(_viewModel.CurrentSubcategory)
-                ? MapEditorTool.Edit
-                : _viewModel.CurrentTool);
+            if (_viewModel.CurrentTool != MapEditorTool.Room)
+            {
+                OnToolSelected(_viewModel.CurrentTool);
+            }
+            else if (IsRoomCategory || IsFloorPaintCategory)
+            {
+                // Those two tabs take the input themselves, so the tool can't run there.
+                OnToolSelected(MapEditorTool.Edit);
+            }
+            else
+            {
+                // The room tool stays on while you browse the library: its wall and floor are kept in the room panel.
+                EnterRoomTool(openPartTab: false);
+            }
+
             SyncHologramToLibrarySelection();
             MapEditorLastTab.Save(_viewModel.CurrentSubcategory);
         }
@@ -1481,8 +1508,8 @@ namespace SS3D.Systems.Tile.MapEditor
             if (!MapEditorPermissions.TryAuthorize(conn) || RefusePersistence(conn))
                 return;
 
-            if (TrySaveFor(conn, mapName, overwrite, out bool hasWarnings))
-                TargetToast(conn, hasWarnings ? $"Saved {mapName} with validation warnings." : $"Saved {mapName}.");
+            // The player hears about it from TrySaveFor: the toast, the save chip, and the Save Map popover closing.
+            TrySaveFor(conn, mapName, overwrite, out _);
         }
 
         /// <summary>
@@ -1496,7 +1523,8 @@ namespace SS3D.Systems.Tile.MapEditor
             if (!MapEditorPermissions.TryAuthorize(conn) || RefusePersistence(conn))
                 return;
 
-            if (!TrySaveFor(conn, mapName, true, out _))
+            // The export's own toast follows, so the save only marks the map saved.
+            if (!TrySaveFor(conn, mapName, true, out _, announce: false))
                 return;
 
             if (!SS3D.Data.Persistence.MapFileSharing.TryExport(mapName, out string zipPath, out string error))
@@ -1528,12 +1556,14 @@ namespace SS3D.Systems.Tile.MapEditor
             }
         }
 
-        private bool TrySaveFor(NetworkConnection conn, string mapName, bool overwrite, out bool hasWarnings)
+        /// <param name="announce">Tell the player it worked (the Save buttons do; Save &amp; Export has its own message).</param>
+        private bool TrySaveFor(NetworkConnection conn, string mapName, bool overwrite, out bool hasWarnings, bool announce = true)
         {
             hasWarnings = false;
             if (_persistence.Exists(mapName) && !MapEditorPermissions.MayReplaceMapFile(conn, mapName))
             {
-                TargetToast(conn, $"{mapName} belongs to someone else on this server. Save under a new name.");
+                TargetToastAs(conn, $"Not saved: {mapName} belongs to someone else on this server. Save under a new name.", 5f,
+                    MapEditorToastKind.Error);
                 return false;
             }
 
@@ -1541,7 +1571,8 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 if (!_persistence.Save(mapName, overwrite))
                 {
-                    TargetToast(conn, $"Could not save {mapName}. Your edits are still unsaved.");
+                    TargetToastAs(conn, $"Not saved: could not write {mapName}. Your edits are still unsaved.", 5f,
+                        MapEditorToastKind.Error);
                     return false;
                 }
                 MapEditorPermissions.RecordSave(conn, mapName);
@@ -1551,15 +1582,42 @@ namespace SS3D.Systems.Tile.MapEditor
                 TargetMapValidation(conn, report.Issues.ToArray(), mode, false);
                 TargetRefreshMapList(conn);
                 hasWarnings = report.HasIssues;
+                TargetMapSaved(conn, mapName, hasWarnings, announce);
                 return true;
             }
             catch (Exception exception)
             {
                 Log.Error(this, "Map editor save failed: {error}", Logs.ServerOnly, exception.Message);
-                TargetToast(conn, $"Could not save {mapName}. Your edits are still unsaved.");
+                TargetToastAs(conn, $"Not saved: could not write {mapName}. Your edits are still unsaved.", 5f,
+                    MapEditorToastKind.Error);
                 return false;
             }
         }
+
+        /// <summary>
+        /// The save worked: the save chip turns to "Saved 14:32", the Save Map popover closes, and a green toast says so.
+        /// </summary>
+        [TargetRpc]
+        private void TargetMapSaved(NetworkConnection conn, string mapName, bool hasWarnings, bool announce)
+        {
+            _viewModel.SetSaveState(mapName, unsaved: false, justSaved: true);
+            _view?.ClosePopoverIfOpen("saveMenu");
+            if (!announce)
+                return;
+
+            string time = DateTime.Now.ToString("HH:mm");
+            _viewModel.ShowToast(
+                hasWarnings
+                    ? $"Saved \"{mapName}\" at {time}. Map Check still lists warnings."
+                    : $"Saved \"{mapName}\" at {time}.",
+                MapEditorToastKind.Success);
+            _toastTimer = 3.5f;
+        }
+
+        /// <summary>What the file holds as the server knows it: on open, after a load or a new map.</summary>
+        [TargetRpc]
+        private void TargetSaveState(NetworkConnection conn, string mapName, bool unsaved) =>
+            _viewModel.SetSaveState(mapName, unsaved, justSaved: false);
 
         private void RequestValidation()
         {
@@ -1647,6 +1705,7 @@ namespace SS3D.Systems.Tile.MapEditor
             EditingTemplateName = null;
             _hologramManager.DestroyHolograms();
             MapMarkerEditorView.RefreshAll();
+            TargetSaveState(conn, null, false);
             TargetSyncUndoState(conn, 0, 0, false);
             SendMapValidation(conn, true);
             TargetToast(conn, "Started a new empty map.");
@@ -1709,6 +1768,9 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 if (!RpcInput.IsInStation(dto.Position) || !RpcInput.IsInStation(dto.PreviousPosition))
                     return;
+
+                if (dto.Kind == MapEditorCommandKind.MoveCells && !MapEditorSelectTool.IsValidMoveCells(dto))
+                    return;
             }
 
             // Setup commands come from in-world changes on the server, never from a client.
@@ -1749,6 +1811,13 @@ namespace SS3D.Systems.Tile.MapEditor
 
             _commandService.ExecuteCompound(list, conn.ClientId);
             TargetSyncUndoState(conn, _commandService.UndoDepth, _commandService.RedoDepth, true);
+
+            // A room says what it built and what it couldn't, so a drawn room never looks like it did nothing.
+            foreach (IMapEditorCommand command in list)
+            {
+                if (command is BuildRoomCommand room)
+                    TargetToast(conn, room.Summary);
+            }
         }
 
         /// <summary>Sandbox players share one edit budget across every edit RPC (sandbox-server §6).</summary>
@@ -1830,6 +1899,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
             TargetSyncUndoState(conn, _commandService.UndoDepth, _commandService.RedoDepth, false);
             TargetRememberTemplate(conn, EditingTemplateName);
+            TargetSaveState(conn, EditingTemplateName, _commandService.HasUnsavedChanges);
             TargetCapabilities(conn, MapEditorPermissions.CapabilitiesFor(conn));
         }
 
@@ -1857,6 +1927,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 _viewModel.ValidationStale = true;
                 _validationDueTime = Time.unscaledTime + ValidationDebounceSeconds;
+                _viewModel.MarkUnsaved();
             }
             _viewModel.SetUndoState(undoDepth, redoDepth);
         }
@@ -1899,6 +1970,13 @@ namespace SS3D.Systems.Tile.MapEditor
         {
             _viewModel.ShowToast(message);
             _toastTimer = 1.6f;
+        }
+
+        [TargetRpc]
+        private void TargetToastAs(NetworkConnection conn, string message, float seconds, MapEditorToastKind kind)
+        {
+            _viewModel.ShowToast(message, kind);
+            _toastTimer = seconds;
         }
     }
 }

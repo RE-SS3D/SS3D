@@ -38,6 +38,26 @@ namespace SS3D.Systems.Tile.TileMapCreator
         private Controls.TileCreatorActions _controls;
         private bool _isPlacingItem = false;
 
+        // Click and hold turns what is being placed off the grid (items, furniture, machines). Items turn as soon as the
+        // cursor leaves a small circle round the click; furniture waits for a held beat still in its tile, since dragging
+        // out of the tile lays a line of copies. Letting go places it at the heading the cursor points from the click.
+        private enum Turn
+        {
+            None,
+            Waiting,
+            Turning,
+        }
+
+        private const float TurnHoldSeconds = 0.25f;
+        private const float TurnItemRadius = 0.35f;
+        private const float TurnDeadzone = 0.3f;
+        private const float TurnSnapDegrees = 15f;
+        private Turn _turn;
+        private float _turnPressTime;
+        private Vector2Int _turnPressTile;
+        private Vector3 _turnAnchor;
+        private float _turnHeading;
+
         /// <summary>Item cursor is over a wall/door (items may sit on tables, never on walls).</summary>
         private bool _itemPointBlocked;
         private bool _lastItemPointBlocked;
@@ -90,6 +110,12 @@ namespace SS3D.Systems.Tile.TileMapCreator
         public string WithDragReadout(string label) => _drag.LabelWith(label);
 
         private bool AutoSubfloor => _mapEditor == null || _mapEditor.AutoSubfloor;
+
+        /// <summary>
+        /// Placing replaces what already stands in the slot (the editor's default, as a level editor paints); Alt held
+        /// keeps what is there and refuses instead.
+        /// </summary>
+        private bool OverridesExisting => _controls.Replace.phase != InputActionPhase.Performed;
 
         // Ctrl held while building: erase what the open sub-tab places, as the Delete tool does, keeping the held object.
         private bool _erasing;
@@ -357,6 +383,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             // Always resolve LMB up/down first — orbit used to early-return before this and
             // leave _placePressActive stuck so placement never worked again.
             HandlePlacementInput();
+            UpdateTurn();
 
             // Freeze world picks while orbiting only. Do NOT freeze on MouseOverUI — the bottom
             // library used to be a full-width Position region, so vertical aiming (and anything
@@ -374,8 +401,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
                                          _selectedMarkerAssetName != null;
             bool deleteMode = IsDeleting;
 
-            // Move hologram, that sticks to the mouse. Currently it exists only if player is not dragging.
-            if (_holograms.Count == 1 && !_isDragging)
+            // Move hologram, that sticks to the mouse. Currently it exists only if player is not dragging (or turning it).
+            if (_holograms.Count == 1 && !_isDragging && _turn == Turn.None)
             {
                 ConstructionHologram cursor = _holograms[0];
                 cursor.TargetPosition = position;
@@ -507,7 +534,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             for (int i = _holograms.Count - 1; i >= 0; i--)
                 _holograms[i].Destroy();
             _holograms.Clear();
-            _room.Preview(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap, _dragStartTile, _lastDragEndTile, AutoSubfloor,
+            _room.Preview(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap, _dragStartTile, _lastDragEndTile,
                 part => CreateHologram(part.PrefabAsset, Vector3.zero, addToActive: false, asset: part), _drag, _mapEditor);
         }
 
@@ -613,6 +640,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                     _hasDragEndTile = true;
                 }
 
+                WatchForTurn();
                 return;
             }
 
@@ -630,6 +658,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
         private void EndPlacementGesture(bool commit)
         {
+            EndTurn();
             _placePressActive = false;
             _isDragging = false;
             _pressStartedOverUi = false;
@@ -651,6 +680,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
         private void CancelPlacementGesture(bool resetHolograms)
         {
+            EndTurn();
             _placePressActive = false;
             _isDragging = false;
             _pressStartedOverUi = false;
@@ -694,6 +724,88 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
             DestroyHolograms();
             CreateHologram(_selectedObject.PrefabAsset, GetPlacementPoint());
+        }
+
+        /// <summary>Whether what is held may be turned off the grid by click and hold: any item, and furniture or machines that stand alone.</summary>
+        private bool CanTurnSelection() =>
+            !_roomMode && !IsDeleting && _selectedFloorDecal == null && _selectedMarkerAssetName == null
+            && (_selectedObject is ItemObjectSo
+                || (_selectedObject is TileObjectSo tile && MapEditorPlacementRules.AllowsFreeRotation(tile)));
+
+        /// <summary>The click just went down: start watching whether it turns into a hold.</summary>
+        private void WatchForTurn()
+        {
+            _turn = Turn.None;
+            if (_holograms.Count != 1 || !CanTurnSelection())
+                return;
+
+            // The ghost stays where the click put it: it is the object the turn is about.
+            ConstructionHologram ghost = _holograms[0];
+            Vector3 anchor = _isPlacingItem ? ghost.TargetPosition : _dragStartPostion;
+            _turnAnchor = new Vector3(anchor.x, 0f, anchor.z);
+            _turnPressTile = ToTile(_turnAnchor);
+            _turnPressTime = Time.unscaledTime;
+            // Until the cursor points somewhere, the ghost keeps the way it faced.
+            _turnHeading = TileHelper.GetRotationAngle(ghost.Direction) + ghost.YawOffset;
+            _turn = Turn.Waiting;
+        }
+
+        /// <summary>While the button is held: starts the turn when the hold qualifies, then points the ghost at the cursor.</summary>
+        private void UpdateTurn()
+        {
+            Mouse mouse = Mouse.current;
+            if (_turn == Turn.None || !_placePressActive || mouse == null || !mouse.leftButton.isPressed)
+                return;
+
+            Vector3 cursor = TileHelper.GetPointedPosition(false, _mapEditor.PickCamera);
+            Vector2 toCursor = new(cursor.x - _turnAnchor.x, cursor.z - _turnAnchor.z);
+
+            if (_turn == Turn.Waiting)
+            {
+                if (_isPlacingItem)
+                {
+                    if (toCursor.magnitude < TurnItemRadius)
+                        return;
+                }
+                else if (ToTile(cursor) != _turnPressTile)
+                {
+                    // Out of the tile before the beat: it is a drag laying a line.
+                    _turn = Turn.None;
+                    return;
+                }
+                else if (Time.unscaledTime - _turnPressTime < TurnHoldSeconds)
+                {
+                    return;
+                }
+
+                _turn = Turn.Turning;
+                _isDragging = false;
+                _hasDragEndTile = false;
+            }
+
+            if (toCursor.magnitude >= TurnDeadzone)
+            {
+                float heading = Mathf.Atan2(toCursor.x, toCursor.y) * Mathf.Rad2Deg;
+                Keyboard keyboard = Keyboard.current;
+                bool free = keyboard != null && keyboard.shiftKey.isPressed;
+                _turnHeading = Mathf.Repeat(free ? heading : Mathf.Round(heading / TurnSnapDegrees) * TurnSnapDegrees, 360f);
+            }
+
+            if (_holograms.Count == 1)
+            {
+                _holograms[0].SetHeading(_turnHeading);
+                RefreshHologram(_holograms[0], reportHoverFeedback: false);
+            }
+
+            _mapEditor.SetPlacementHint($"Turn: {Mathf.RoundToInt(_turnHeading)}° — let go to place · right-click cancels · hold Shift for any angle");
+        }
+
+        private void EndTurn()
+        {
+            if (_turn == Turn.Turning)
+                _mapEditor.RestoreDefaultPlacementHint();
+
+            _turn = Turn.None;
         }
 
         /// <summary>
@@ -808,7 +920,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             if (IsDeleting)
                 DeleteOnHolograms();
             else if (_roomMode)
-                _room.Submit(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap, _dragStartTile, _lastDragEndTile, AutoSubfloor, _mapEditor);
+                _room.Submit(_dragStartTile, _lastDragEndTile, AutoSubfloor, _mapEditor);
             else
                 PlaceOnHolograms();
 
@@ -862,7 +974,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 (_selectedObject == null && _selectedFloorDecal == null && _selectedMarkerAssetName == null))
                 return;
 
-            bool isReplacing = _controls.Replace.phase == InputActionPhase.Performed;
+            bool isReplacing = OverridesExisting;
             int skipped = 0;
             var skipMessages = new List<string>(4);
             var commands = new List<MapEditorCommandDto>(Mathf.Max(1, _holograms.Count));
@@ -877,7 +989,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                     skipMessages.Add(message);
             }
 
-            void TryPlaceAt(Vector3 position, Direction direction)
+            void TryPlaceAt(Vector3 position, Direction direction, float yaw)
             {
                 if (_selectedFloorDecal != null)
                 {
@@ -931,7 +1043,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 if (_selectedObject is TileObjectSo tileObjectSo && tileSystem.CurrentMap != null)
                 {
                     PlacementPlan plan = MapEditorPlacementRules.Plan(
-                        tileSystem.CurrentMap, tileObjectSo, position, direction, isReplacing, AutoSubfloor);
+                        tileSystem.CurrentMap, tileObjectSo, position, direction, isReplacing, AutoSubfloor, yaw);
 
                     if (plan.Outcome == PlacementOutcome.AlreadyThere) // dragging over it again is no mistake
                         return;
@@ -950,6 +1062,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                         Direction = direction,
                         ReplaceExisting = plan.Replace,
                         AutoSubfloor = AutoSubfloor,
+                        Yaw = yaw,
                     });
                     return;
                 }
@@ -968,18 +1081,19 @@ namespace SS3D.Systems.Tile.TileMapCreator
                         AssetName = _selectedObject.NameString,
                         Position = position,
                         Direction = direction,
+                        Yaw = yaw,
                     });
                 }
             }
 
             if (_holograms.Count == 0)
             {
-                TryPlaceAt(GetPlacementPoint(), _lastRegisteredDirection);
+                TryPlaceAt(GetPlacementPoint(), _lastRegisteredDirection, 0f);
             }
             else
             {
                 foreach (ConstructionHologram buildGhost in _holograms)
-                    TryPlaceAt(buildGhost.TargetPosition, buildGhost.Direction);
+                    TryPlaceAt(buildGhost.TargetPosition, buildGhost.Direction, buildGhost.YawOffset);
             }
 
             if (commands.Count > 0)
@@ -1180,9 +1294,9 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 return null;
             }
 
-            bool isReplacing = _controls.Replace.phase == InputActionPhase.Performed;
+            bool isReplacing = OverridesExisting;
             PlacementPlan plan = MapEditorPlacementRules.Plan(
-                map, tileObjectSo, hologram.TargetPosition, hologram.Direction, isReplacing, AutoSubfloor);
+                map, tileObjectSo, hologram.TargetPosition, hologram.Direction, isReplacing, AutoSubfloor, hologram.YawOffset);
             string failure = plan.Outcome == PlacementOutcome.Blocked ? plan.PrimaryMessage : null;
             hologram.ChangeHologramColor(failure == null ? ConstructionMode.Valid : ConstructionMode.Invalid);
             if (reportHoverFeedback)
@@ -1511,6 +1625,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
                     AssetName = placedItem.NameString,
                     Position = placedItem.gameObject.transform.position,
                     Direction = direction,
+                    // Undo puts it back at the angle it lay, not the nearest side.
+                    Yaw = Mathf.DeltaAngle(TileHelper.GetRotationAngle(direction), yaw),
                 },
             });
         }

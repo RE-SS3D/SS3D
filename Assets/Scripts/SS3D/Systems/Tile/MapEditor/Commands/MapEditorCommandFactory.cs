@@ -18,11 +18,12 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             {
                 MapEditorCommandKind.PlaceTile => CreatePlaceTile(dto, ctx),
                 MapEditorCommandKind.PlaceItem =>
-                    new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup),
+                    new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup,
+                        MapEditorPlacementRules.SanitizeItemYaw(dto.Yaw)),
                 MapEditorCommandKind.ClearTile =>
                     new ClearTileCommand(dto.AssetName, dto.Position, dto.Direction),
                 MapEditorCommandKind.ClearItem =>
-                    new ClearItemCommand(dto.AssetName, dto.Position, dto.Direction),
+                    new ClearItemCommand(dto.AssetName, dto.Position, dto.Direction, MapEditorPlacementRules.SanitizeItemYaw(dto.Yaw)),
                 MapEditorCommandKind.MoveTile =>
                     new MoveTileCommand(dto.AssetName, dto.PreviousPosition, dto.Position, dto.Direction),
                 MapEditorCommandKind.SetFloorDecal =>
@@ -41,6 +42,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     new SetObjectSetupCommand(dto.AssetName, dto.Position, dto.Direction, dto.PreviousSetup, dto.Setup),
                 MapEditorCommandKind.SetFloorPaint =>
                     new SetFloorPaintCommand(dto.Position, dto.PaintMask, dto.PaintColor),
+                MapEditorCommandKind.MoveCells =>
+                    new MoveCellsCommand(dto.Cells, dto.PreviousPosition, dto.Position),
+                MapEditorCommandKind.BuildRoom =>
+                    new BuildRoomCommand(dto.PreviousPosition, dto.Position, dto.AssetName, dto.SecondaryAssetName, dto.AutoSubfloor),
                 _ => CreatePlaceTile(dto, ctx),
             };
         }
@@ -114,7 +119,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 return true;
             }
 
-            into.Add(new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup));
+            into.Add(new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup,
+                MapEditorPlacementRules.SanitizeItemYaw(dto.Yaw)));
             return true;
         }
 
@@ -133,8 +139,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             if (asset is not TileObjectSo tile || ctx.Map == null || ctx.Construction == null)
                 return false;
 
+            // Only furniture and machines may turn off the grid; anything else a client sends is placed square.
+            dto.Yaw = MapEditorPlacementRules.SanitizeYaw(tile, dto.Yaw);
             PlacementPlan plan = MapEditorPlacementRules.Plan(
-                ctx.Map, tile, dto.Position, dto.Direction, dto.ReplaceExisting, dto.AutoSubfloor);
+                ctx.Map, tile, dto.Position, dto.Direction, dto.ReplaceExisting, dto.AutoSubfloor, dto.Yaw);
             if (!plan.CanPlace)
                 return false;
 
@@ -165,6 +173,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         {
             string previousName = null;
             Direction previousDir = Direction.North;
+            float previousYaw = 0f;
 
             if (dto.ReplaceExisting && ctx?.Map != null)
             {
@@ -176,6 +185,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 {
                     previousName = placed.NameString;
                     previousDir = placed.Direction;
+                    previousYaw = placed.YawOffset;
                 }
             }
 
@@ -186,7 +196,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 dto.ReplaceExisting,
                 previousName,
                 previousDir,
-                dto.Setup);
+                dto.Setup,
+                dto.Yaw,
+                previousYaw);
         }
 
         private static SetFloorDecalCommand CreateSetFloorDecal(

@@ -17,9 +17,13 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         private readonly string _previousAssetName;
         private readonly Direction _previousDirection;
         private readonly SavedSetupEntry[] _setup;
+        private readonly float _yaw;
+        private readonly float _previousYaw;
         private readonly List<RemovedTileRecord> _displaced = new();
 
         /// <param name="setup">A Dropper copy's setup, applied to the placed object; null places the prefab default.</param>
+        /// <param name="yaw">Degrees the new object is turned off <paramref name="direction"/> (furniture and machines).</param>
+        /// <param name="previousYaw">The same for the object it replaces, so undo puts it back at its angle.</param>
         public PlaceTileCommand(
             string assetName,
             Vector3 position,
@@ -27,7 +31,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             bool replaceExisting,
             string previousAssetName = null,
             Direction previousDirection = Direction.North,
-            SavedSetupEntry[] setup = null)
+            SavedSetupEntry[] setup = null,
+            float yaw = 0f,
+            float previousYaw = 0f)
         {
             _assetName = assetName;
             _position = position;
@@ -36,6 +42,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             _previousAssetName = previousAssetName;
             _previousDirection = previousDirection;
             _setup = setup;
+            _yaw = yaw;
+            _previousYaw = previousYaw;
         }
 
         public MapEditorCommandDto ToDto() =>
@@ -47,6 +55,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 Direction = _direction,
                 ReplaceExisting = _replaceExisting,
                 Setup = _setup,
+                Yaw = _yaw,
             };
 
         public bool Changed { get; private set; }
@@ -75,7 +84,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             {
                 ctx.Construction.TryPlaceTile(
                     previousTile, _position, _previousDirection, replaceExisting: true, skipBuildCheck: false,
-                    DisplacedTiles.SetupOf(_displaced, previousTile, _position, _previousDirection));
+                    DisplacedTiles.SetupOf(_displaced, previousTile, _position, _previousDirection), _previousYaw);
             }
             else
             {
@@ -89,7 +98,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         {
             GenericObjectSo asset = ctx.ResolveAsset(_assetName);
             return asset is TileObjectSo tile
-                && ctx.Construction.TryPlaceTile(tile, position, direction, _replaceExisting, skipBuildCheck: false, _setup).Success;
+                && ctx.Construction.TryPlaceTile(tile, position, direction, _replaceExisting, skipBuildCheck: false, _setup, _yaw).Success;
         }
     }
 
@@ -99,14 +108,17 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         private readonly Vector3 _position;
         private readonly Direction _direction;
         private readonly SavedSetupEntry[] _setup;
+        private readonly float _yaw;
 
         /// <param name="setup">A Dropper copy's setup (a filled bag), or a cleared item's on undo; null for the default.</param>
-        public PlaceItemCommand(string assetName, Vector3 position, Direction direction, SavedSetupEntry[] setup = null)
+        /// <param name="yaw">Degrees the item is turned off <paramref name="direction"/> (click and hold).</param>
+        public PlaceItemCommand(string assetName, Vector3 position, Direction direction, SavedSetupEntry[] setup = null, float yaw = 0f)
         {
             _assetName = assetName;
             _position = position;
             _direction = direction;
             _setup = setup;
+            _yaw = yaw;
         }
 
         public MapEditorCommandDto ToDto() =>
@@ -117,6 +129,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 Position = _position,
                 Direction = _direction,
                 Setup = _setup,
+                Yaw = _yaw,
             };
 
         public bool Changed { get; private set; }
@@ -128,7 +141,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             if (asset is ItemObjectSo item)
             {
                 Quaternion rotation = SS3D.Systems.Inventory.Items.ItemPlacement.WorldRotation(
-                item, TileHelper.GetRotationAngle(_direction));
+                item, TileHelper.GetRotationAngle(_direction) + _yaw);
                 Changed = ctx.Construction.TryPlaceItem(item, _position, rotation, setup: _setup).Success;
             }
         }
@@ -209,14 +222,17 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         private readonly string _assetName;
         private readonly Vector3 _position;
         private readonly Direction _direction;
+        private readonly float _yaw;
 
         private SavedSetupEntry[] _removedSetup;
 
-        public ClearItemCommand(string assetName, Vector3 position, Direction direction = Direction.North)
+        /// <param name="yaw">Degrees the item was turned off <paramref name="direction"/>, so undo puts it back at its angle.</param>
+        public ClearItemCommand(string assetName, Vector3 position, Direction direction = Direction.North, float yaw = 0f)
         {
             _assetName = assetName;
             _position = position;
             _direction = direction;
+            _yaw = yaw;
         }
 
         public MapEditorCommandDto ToDto() =>
@@ -226,6 +242,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 AssetName = _assetName,
                 Position = _position,
                 Direction = _direction,
+                Yaw = _yaw,
             };
 
         public bool Changed { get; private set; }
@@ -246,7 +263,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         public void Revert(MapEditorCommandContext ctx)
         {
             if (Changed)
-                new PlaceItemCommand(_assetName, _position, _direction, _removedSetup).Apply(ctx);
+                new PlaceItemCommand(_assetName, _position, _direction, _removedSetup, _yaw).Apply(ctx);
         }
     }
 
@@ -325,10 +342,11 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
             // The object moves with its setup; a failed place puts it back through the displaced records, which carry it too.
             SavedSetupEntry[] setup = ObjectSetup.Capture(placed.gameObject);
+            float yaw = placed.YawOffset;
             if (!ctx.Construction.TryClearTile(from, tile.layer, direction).Success)
                 return false;
 
-            return ctx.Construction.TryPlaceTile(tile, to, direction, replaceExisting: false, skipBuildCheck: false, setup).Success;
+            return ctx.Construction.TryPlaceTile(tile, to, direction, replaceExisting: false, skipBuildCheck: false, setup, yaw).Success;
         }
     }
 
@@ -642,7 +660,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 // These objects stood here before the edit, so skip the build rules: a neighbour
                 // rule must not refuse to restore the exact state the map was in.
                 ctx.Construction.TryPlaceTile(
-                    record.Tile, record.Origin, record.Direction, replaceExisting: false, skipBuildCheck: true, record.Setup);
+                    record.Tile, record.Origin, record.Direction, replaceExisting: false, skipBuildCheck: true, record.Setup, record.Yaw);
             }
         }
 

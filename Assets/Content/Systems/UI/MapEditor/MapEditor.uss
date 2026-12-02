@@ -491,6 +491,7 @@
 .map-editor-library {
     flex-grow: 1;
     flex-shrink: 1;
+    align-self: stretch;
     padding: 3px 9px 3px 9px;
     background-color: var(--ui-editor-panel);
     border-width: var(--ui-hairline);
@@ -506,6 +507,7 @@
     flex-shrink: 0;
 }
 
+/* Row 2 of the library's three menus: the categories (Floors, Walls & Windows, ...) as tabs in the header, as they were. */
 .map-editor-subcat-row {
     flex-direction: row;
     flex-grow: 1;
@@ -546,6 +548,117 @@
 .map-editor-subcat-tab--active:hover:active {
     color: var(--ui-text);
     border-color: var(--ui-line-active);
+}
+
+/* Row 3, under the selected category (owner, 2026-12-01): its subcategories, the folder headings inside it (Machines:
+   Atmos, Power, Disposal, General), as tabs. The page buttons sit at its right end. */
+.map-editor-library-strip {
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+    margin-bottom: 2px;
+    flex-shrink: 0;
+}
+
+.map-editor-heading-row {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: center;
+    height: 28px;
+    overflow: hidden;
+}
+
+.map-editor-heading-tab,
+.map-editor-heading-tab:hover,
+.map-editor-heading-tab:active,
+.map-editor-heading-tab:hover:active,
+.map-editor-heading-tab:focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* The same tab as the categories above: label over a rule, the open one white. */
+.map-editor-heading-tab {
+    height: 28px;
+    min-height: 0;
+    margin: 0;
+    padding: 2px 10px 0 10px;
+    border-width: 0 0 3px 0;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.45);
+    white-space: nowrap;
+}
+
+.map-editor-heading-tab:hover {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.map-editor-heading-tab--active,
+.map-editor-heading-tab--active:hover,
+.map-editor-heading-tab--active:hover:active {
+    color: var(--ui-text);
+    border-color: var(--ui-line-active);
+}
+
+/* While searching the strip says what the grid shows instead. */
+.map-editor-strip-label {
+    margin: 0;
+    padding: 0 0 0 4px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 12px;
+    color: var(--ui-text-faint);
+}
+
+/* Page buttons: ‹ 1 / 3 › at the right end of the subcategory strip. */
+.map-editor-pager {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: 12px;
+}
+
+.map-editor-pager__label {
+    min-width: 46px;
+    margin: 0 4px;
+    padding: 0;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 13px;
+    color: var(--ui-text);
+}
+
+.map-editor-pager__btn,
+.map-editor-pager__btn:hover,
+.map-editor-pager__btn:active,
+.map-editor-pager__btn:hover:active,
+.map-editor-pager__btn:focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.map-editor-pager__btn {
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-editor-cell-edge);
+    border-radius: 4px;
+    font-size: 20px;
+    -unity-text-align: middle-center;
+    color: var(--ui-text);
+}
+
+.map-editor-pager__btn:hover {
+    border-color: var(--ui-line-active);
+}
+
+.map-editor-pager__btn:disabled {
+    border-color: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.25);
 }
 
 /* The menu text field, with a search glyph. */
@@ -656,8 +769,11 @@
     flex-shrink: 1;
 }
 
-.map-editor-grid-scroll {
+/* No scroll view: a page holds the rows that fit (MapEditorView.Paginate) and the wheel or the page buttons turn it. */
+.map-editor-grid-viewport {
     flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
 }
 
 .map-editor-grid {
@@ -670,44 +786,19 @@
     flex-shrink: 0;
 }
 
-/* Search groups ("UPPER › MACHINES") and folder headings ("POWER") over a group in the expanded library. */
+/* Search groups ("UPPER › MACHINES") and folder headings ("POWER") over a group; a row of 24 px in the paging. */
 .map-editor-grid-heading {
     flex-shrink: 0;
-    padding: 6px 3px 3px 3px;
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 12px;
-    color: var(--ui-text-faint);
-}
-
-/* One row: the heading runs bottom-to-top beside its group's first row, so the row keeps the slot height. */
-.map-editor-grid-side-heading {
-    width: 24px;
-    height: 111px;
-    margin: 0 3px 3px 0;
-    flex-shrink: 0;
-}
-
-/* Laid out 74 × 16, then turned a quarter about its centre to fill the 16 × 74 column. */
-.map-editor-grid-side-heading__label {
-    position: absolute;
-    width: 111px;
     height: 24px;
-    left: -43.5px;
-    top: 43.5px;
     margin: 0;
-    padding: 0;
-    rotate: -90deg;
-    transform-origin: center;
+    padding: 6px 3px 0 3px;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
     font-size: 12px;
     color: var(--ui-text-faint);
-    -unity-text-align: middle-center;
-    white-space: nowrap;
-    overflow: hidden;
 }
 
 .map-editor-stub-message {
-    height: 78px;
+    height: 70px;
     padding-left: 6px;
     -unity-text-align: middle-left;
     font-size: 16.5px;
@@ -724,8 +815,9 @@
     background-color: rgba(0, 0, 0, 0);
 }
 
+/* 120 px, up from the bible's 78 (owner, 2026-12-01: the library was too small, then the icons); MapEditorView.SlotFramePx follows. */
 .map-editor-slot {
-    width: var(--ui-palette-slot);
+    width: 120px;
     min-height: 0;
     margin: 0 3px 3px 3px;
     padding: 0;
@@ -738,8 +830,8 @@
 
 .map-editor-slot__icon-frame {
     position: relative;
-    width: var(--ui-palette-slot);
-    height: var(--ui-palette-slot);
+    width: 120px;
+    height: 120px;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
@@ -759,15 +851,15 @@
 
 /* An object's render nearly fills the cell, like an item in a storage cell. */
 .map-editor-slot__icon {
-    width: 60px;
-    height: 60px;
+    width: 112px;
+    height: 112px;
     -unity-background-scale-mode: scale-to-fit;
 }
 
 /* No render (most tiles have no icon sprite): the sub-tab's glyph at the empty-slot alpha. */
 .map-editor-slot__icon--glyph {
-    width: 33px;
-    height: 33px;
+    width: 54px;
+    height: 54px;
     -unity-background-image-tint-color: var(--ui-glyph-placeholder);
 }
 
@@ -781,17 +873,17 @@
 
 /* Floor paint: the department's colour as the icon, in the cell's own shape. */
 .map-editor-slot__icon--paint {
-    width: 48px;
-    height: 48px;
-    border-radius: 7.25px;
+    width: 78px;
+    height: 78px;
+    border-radius: 10px;
 }
 
 /* Spawn and gas marker glyphs: tinted like their in-world pins (blue job, red antagonist; gas by kind, from C#). */
 .map-editor-slot__icon--marker,
 .map-editor-slot__icon--spawn-job,
 .map-editor-slot__icon--spawn-antag {
-    width: 39px;
-    height: 39px;
+    width: 62px;
+    height: 62px;
 }
 
 .map-editor-slot__icon--spawn-job {
@@ -805,7 +897,7 @@
 /* Two lines of capitals under the cell (Disket at 8 px sets them 9 px apart), running the slot's full pitch past the
    cell's edges. A third line is clipped clean. */
 .map-editor-slot__label {
-    width: 87px;
+    width: 126px;
     height: 27px;
     margin: 3px 0 0 0;
     padding: 0;
@@ -827,75 +919,69 @@
     color: var(--ui-text);
 }
 
-/* A variant family: the family's name takes the label's two lines; the variant names itself on a strip along the
-   cell's bottom edge; "n/N" in the corner; ‹ › on the cell's sides on hover or while held. */
-.map-editor-slot__variant {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 16.5px;
-    margin: 0;
-    padding: 0;
-    border-bottom-left-radius: 8.75px;
-    border-bottom-right-radius: 8.75px;
-    background-color: rgba(0, 0, 0, 0.55);
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 10.5px;
-    -unity-text-align: middle-center;
-    color: rgba(255, 255, 255, 0.85);
-    white-space: nowrap;
+/* A variant family: the slot's one cell holds every variant as its own small cell (MapEditorVariantLayout: a grid for an
+   even count, a ring for an odd one). The family's name takes the label; the held variant is outlined. */
+.map-editor-variant,
+.map-editor-variant:hover,
+.map-editor-variant:active,
+.map-editor-variant:hover:active,
+.map-editor-variant:focus {
+    background-color: rgba(255, 255, 255, 0.05);
 }
 
-.map-editor-slot__badge {
+.map-editor-variant {
     position: absolute;
-    top: 1.5px;
-    right: 4.5px;
-    margin: 0;
-    padding: 0;
-    font-size: 13.5px;
-    color: var(--ui-mark);
-}
-
-.map-editor-slot__cycle,
-.map-editor-slot__cycle:hover,
-.map-editor-slot__cycle:active,
-.map-editor-slot__cycle:hover:active,
-.map-editor-slot__cycle:focus {
-    background-color: rgba(0, 0, 0, 0.45);
-}
-
-.map-editor-slot__cycle {
-    display: none;
-    position: absolute;
-    top: 21px;
-    width: 18px;
-    height: 30px;
     min-height: 0;
     margin: 0;
     padding: 0;
-    border-width: 0;
-    border-radius: 4.5px;
-    font-size: 18px;
-    -unity-text-align: middle-center;
-    color: rgba(255, 255, 255, 0.7);
+    align-items: center;
+    justify-content: center;
+    border-width: var(--ui-hairline);
+    border-color: rgba(255, 255, 255, 0.18);
+    border-radius: 7px;
 }
 
-.map-editor-slot__cycle:hover {
-    color: var(--ui-text);
+.map-editor-variant:hover {
+    border-color: var(--ui-editor-cell-edge-hover);
+    background-color: rgba(255, 255, 255, 0.12);
 }
 
-.map-editor-slot__cycle--previous {
-    left: 1.5px;
+/* The variant the slot would place (remembered for the family), and the one actually held. */
+.map-editor-variant--shown {
+    border-color: rgba(255, 255, 255, 0.55);
 }
 
-.map-editor-slot__cycle--next {
-    right: 1.5px;
+.map-editor-variant--held,
+.map-editor-variant--held:hover {
+    border-color: var(--ui-line-active);
+    background-color: rgba(255, 255, 255, 0.16);
 }
 
-.map-editor-slot--family:hover .map-editor-slot__cycle,
-.map-editor-slot--family.map-editor-slot--active .map-editor-slot__cycle {
-    display: flex;
+.map-editor-variant__icon {
+    width: 100%;
+    height: 100%;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.map-editor-variant__icon.map-editor-slot__icon--glyph {
+    width: 60%;
+    height: 60%;
+}
+
+/* A variant with no render: its name stands in, over the glyph. */
+.map-editor-variant__name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    -unity-text-align: lower-center;
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.85);
 }
 
 /* Rooms: the "new room" slot. */
@@ -957,6 +1043,155 @@
     color: var(--ui-text);
     white-space: normal;
     -unity-text-align: middle-center;
+}
+
+/* A toast about a save: green when it worked, red when it didn't, and longer on screen (the server sets how long). */
+.map-editor-toast--success {
+    border-color: rgb(110, 214, 120);
+    color: rgb(190, 245, 195);
+}
+
+.map-editor-toast--error {
+    border-color: rgb(235, 90, 90);
+    color: rgb(255, 205, 205);
+}
+
+/* ── Save chip: whether the map on screen is saved, in the tool bar by the save and load buttons ── */
+.map-editor-save-chip {
+    flex-direction: row;
+    align-items: center;
+    max-width: 190px;
+    height: 38px;
+    margin: 0 4px 0 6px;
+    padding: 0 8px 0 4px;
+    flex-shrink: 0;
+}
+
+.map-editor-save-chip__dot {
+    width: 9px;
+    height: 9px;
+    margin-right: 7px;
+    flex-shrink: 0;
+    border-radius: 5px;
+    background-color: rgba(255, 255, 255, 0.28);
+}
+
+.map-editor-save-chip__text {
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--ui-text-dim);
+}
+
+.map-editor-save-chip--unsaved .map-editor-save-chip__dot {
+    background-color: rgb(255, 184, 64);
+}
+
+.map-editor-save-chip--unsaved .map-editor-save-chip__text {
+    color: rgb(255, 214, 140);
+}
+
+.map-editor-save-chip--saved .map-editor-save-chip__dot {
+    background-color: rgb(110, 214, 120);
+}
+
+.map-editor-save-chip--saved .map-editor-save-chip__text {
+    color: rgb(190, 245, 195);
+}
+
+/* ── Room panel: over the library while the room tool is on, naming the wall and floor it builds with ── */
+.map-editor-room-panel {
+    position: absolute;
+    left: 16px;
+    bottom: 368px;
+    padding: 8px 12px 8px 12px;
+    background-color: var(--ui-editor-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-tool-room);
+    border-radius: var(--ui-panel-radius);
+}
+
+.map-editor-room-panel__title {
+    margin: 0 0 6px 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 12px;
+    color: var(--ui-tool-room);
+}
+
+.map-editor-room-panel__hint {
+    margin: 8px 0 0 0;
+    padding: 0;
+    max-width: 360px;
+    font-size: 12px;
+    white-space: normal;
+    color: var(--ui-text-faint);
+}
+
+.map-editor-room-parts {
+    flex-shrink: 0;
+}
+
+.map-editor-room-part,
+.map-editor-room-part:hover,
+.map-editor-room-part:active,
+.map-editor-room-part:hover:active,
+.map-editor-room-part:focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.map-editor-room-part {
+    flex-direction: row;
+    align-items: center;
+    width: 190px;
+    min-height: 0;
+    margin: 0 0 6px 0;
+    padding: 4px 8px 4px 4px;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-editor-cell-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.map-editor-room-part:hover {
+    border-color: var(--ui-line-active);
+}
+
+.map-editor-room-part__swatch {
+    width: 48px;
+    height: 48px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.map-editor-room-part__text {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.map-editor-room-part__caption {
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 11px;
+    color: var(--ui-text-faint);
+}
+
+.map-editor-room-part__name {
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--ui-text);
 }
 
 .map-editor-reveal-btn,
@@ -1991,6 +2226,8 @@
 .map-editor-bottom-row--upper .map-editor-subcat-tab--active,
 .map-editor-bottom-row--upper .map-editor-subcat-tab--active:hover,
 .map-editor-bottom-row--upper .map-editor-subcat-tab--active:hover:active,
+.map-editor-bottom-row--upper .map-editor-heading-tab--active,
+.map-editor-bottom-row--upper .map-editor-heading-tab--active:hover,
 .map-editor-bottom-row--upper .map-editor-slot--active .map-editor-slot__icon-frame,
 .map-editor-bottom-row--upper .map-editor-slot--active:hover .map-editor-slot__icon-frame {
     border-color: var(--ui-cat-upper);
@@ -2003,6 +2240,8 @@
 .map-editor-bottom-row--lower .map-editor-subcat-tab--active,
 .map-editor-bottom-row--lower .map-editor-subcat-tab--active:hover,
 .map-editor-bottom-row--lower .map-editor-subcat-tab--active:hover:active,
+.map-editor-bottom-row--lower .map-editor-heading-tab--active,
+.map-editor-bottom-row--lower .map-editor-heading-tab--active:hover,
 .map-editor-bottom-row--lower .map-editor-slot--active .map-editor-slot__icon-frame,
 .map-editor-bottom-row--lower .map-editor-slot--active:hover .map-editor-slot__icon-frame {
     border-color: var(--ui-cat-lower);
@@ -2015,6 +2254,8 @@
 .map-editor-bottom-row--items .map-editor-subcat-tab--active,
 .map-editor-bottom-row--items .map-editor-subcat-tab--active:hover,
 .map-editor-bottom-row--items .map-editor-subcat-tab--active:hover:active,
+.map-editor-bottom-row--items .map-editor-heading-tab--active,
+.map-editor-bottom-row--items .map-editor-heading-tab--active:hover,
 .map-editor-bottom-row--items .map-editor-slot--active .map-editor-slot__icon-frame,
 .map-editor-bottom-row--items .map-editor-slot--active:hover .map-editor-slot__icon-frame {
     border-color: var(--ui-cat-items);
@@ -2027,6 +2268,8 @@
 .map-editor-bottom-row--scripts .map-editor-subcat-tab--active,
 .map-editor-bottom-row--scripts .map-editor-subcat-tab--active:hover,
 .map-editor-bottom-row--scripts .map-editor-subcat-tab--active:hover:active,
+.map-editor-bottom-row--scripts .map-editor-heading-tab--active,
+.map-editor-bottom-row--scripts .map-editor-heading-tab--active:hover,
 .map-editor-bottom-row--scripts .map-editor-slot--active .map-editor-slot__icon-frame,
 .map-editor-bottom-row--scripts .map-editor-slot--active:hover .map-editor-slot__icon-frame {
     border-color: var(--ui-cat-scripts);
