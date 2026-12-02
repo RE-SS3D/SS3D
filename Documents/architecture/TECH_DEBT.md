@@ -222,6 +222,8 @@ reviewer attention (human or AI) at PR time, with no automated signal when a cha
 convention. As the volume of AI-assisted PRs grows, this is the kind of gate that's cheap to skip
 early and expensive to reinstate once thousands of lines have drifted.
 
+Fix in progress: [analyzer-gate plan](../plans/analyzer-gate.plan.md) (2026-12-02), one SS3D analyzer DLL whose rules fail the compile.
+
 ### 1.12 Scene-wide `FindObjectsByType` calls in gameplay code, not just Editor tooling
 
 **Blast radius: low — trend: improving (gameplay scans moved to registries 2026-11-11)**
