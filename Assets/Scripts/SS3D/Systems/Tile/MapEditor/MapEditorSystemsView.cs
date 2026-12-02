@@ -155,7 +155,8 @@ namespace SS3D.Systems.Tile.MapEditor
 
         /// <summary>Server: the systems views' pause, step and Room air resync (Phase 5).</summary>
         private MapEditorSystemsViewServer SystemsViewServer => _systemsViewServer ??= new MapEditorSystemsViewServer(IsEditing,
-            MapEditorPermissions.MayControlSimulation, () => ServerManager.Clients.Values, TargetSystemsSimulation, TargetToast);
+            MapEditorPermissions.MayControlSimulation, () => ServerManager.Clients.Values, TargetSystemsSimulation, TargetToast,
+            roundRunning: () => SS3D.Core.SubSystems.TryGet(out Rounds.RoundSubSystem round) && round.CurrentRoundState == Rounds.RoundState.Ongoing);
 
         /// <summary>Server: the admin pause and step (Q6), which lift when their admin closes the editor or leaves, and at round end.</summary>
         public SystemsViewSimulationControl SimulationPause => SystemsViewServer.Pause;
@@ -213,7 +214,13 @@ namespace SS3D.Systems.Tile.MapEditor
             if (IsServerInitialized)
                 ResendValidationOnceSystemsSettle();
             if (IsServerInitialized)
+            {
                 SystemsViewServer.Update(Time.unscaledTime);
+
+                // The round's clock stands still while its simulations are paused: the round is paused, not just atmos.
+                if (SS3D.Core.SubSystems.TryGet(out Rounds.RoundSubSystem round))
+                    round.ClockHeld = SystemsViewServer.Pause.IsPaused;
+            }
             if (!IsServerInitialized || !SystemsViews.HasSubscribers || Time.unscaledTime < _systemsViewNextPoll)
                 return;
 

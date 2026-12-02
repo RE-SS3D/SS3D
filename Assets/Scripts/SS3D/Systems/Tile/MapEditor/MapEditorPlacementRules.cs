@@ -256,7 +256,9 @@ namespace SS3D.Systems.Tile.MapEditor
 
         /// <summary>
         /// The same asset already in the slot. Floors and walls have no facing worth keeping, so any direction
-        /// matches; everything else must face the same way (a rotated chair is a different placement).
+        /// matches; everything else must face the same way (a rotated chair is a different placement). A dual-grid
+        /// wall is the exception among walls: standing alone it runs along its facing, so turning it (R) between
+        /// north–south and east–west is a new placement.
         /// </summary>
         public static bool IsSameObject(TileObjectSo placing, Direction direction, TileObjectSo existing, Direction existingDirection,
             float yaw = 0f, float existingYaw = 0f)
@@ -266,9 +268,14 @@ namespace SS3D.Systems.Tile.MapEditor
                 return false;
 
             TurfKind kind = KindOf(placing);
+            if (kind == TurfKind.Wall && ExperimentalWallRules.IsDualGridWall(placing.NameString))
+                return RunsEastWest(direction) == RunsEastWest(existingDirection);
+
             return kind is TurfKind.Floor or TurfKind.Wall
                    || (existingDirection == direction && Mathf.Abs(Mathf.DeltaAngle(yaw, existingYaw)) < 0.5f);
         }
+
+        private static bool RunsEastWest(Direction direction) => direction is Direction.East or Direction.West;
 
         private static bool OnlySubfloorFailures(BuildFailReason[] failures)
         {
