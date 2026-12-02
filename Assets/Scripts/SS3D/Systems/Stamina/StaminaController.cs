@@ -14,7 +14,7 @@ using UnityEngine;
 namespace SS3D.Systems.Stamina
 {
     /// <summary>
-    /// Phase 7a-core stamina: health-modulated regen, carried-weight encumbrance, sprint drain,
+    /// Phase 7a-core stamina: health- and posture-modulated regen, carried-weight encumbrance, sprint drain,
     /// push-past-empty → oxy debt. No permanent bar (Documents/design/stamina.md).
     /// </summary>
     public class StaminaController : NetworkActor, IHealthEffectModifier
@@ -34,6 +34,8 @@ namespace SS3D.Systems.Stamina
         private IStamina _stamina;
         private HumanHealthController _health;
         private HumanInventory _inventory;
+        private Ragdoll _ragdoll;
+        private readonly StillnessTracker _stillness = new();
         private float _pendingOxyDebt;
 
         /// <summary>Owner-side sprint drain batched into one RPC per <see cref="DrainSendInterval"/> (was one per frame).</summary>
@@ -70,6 +72,12 @@ namespace SS3D.Systems.Stamina
             {
                 _inventory = GetComponentInParent<HumanInventory>();
             }
+            _ragdoll = GetComponent<Ragdoll>();
+            if (_ragdoll == null)
+            {
+                _ragdoll = GetComponentInParent<Ragdoll>();
+            }
+
             AddHandle(UpdateEvent.AddListener(HandleUpdate));
         }
 
@@ -97,6 +105,7 @@ namespace SS3D.Systems.Stamina
                 return;
             }
 
+            _stillness.Sample(transform.position, updateEvent.DeltaTime);
             RefreshModifiers();
             _secondsSinceSprintDrain += updateEvent.DeltaTime;
             if (SprintExertion.ShouldRegenerate(_secondsSinceSprintDrain))
@@ -219,6 +228,7 @@ namespace SS3D.Systems.Stamina
             float lungs = 1f;
             float blood = 1f;
             float shockCap = 1f;
+            bool downed = false;
             if (_health != null)
             {
                 HealthSnapshot snapshot = _health.Snapshot;
@@ -226,16 +236,21 @@ namespace SS3D.Systems.Stamina
                 heart = Mathf.Clamp01(snapshot.HeartFunctionPercent / 100f);
                 lungs = Mathf.Clamp01(snapshot.LungFunction01);
                 blood = Mathf.Clamp01(snapshot.Pools.BloodVolumeRatio);
+                downed = snapshot.IsDowned;
             }
 
             float healthRegen = Mathf.Clamp01((heart + lungs) * 0.5f * blood);
+            float postureRegen = StaminaPosture.RegenScale(
+                downed,
+                _ragdoll != null && _ragdoll.IsKnockdownTimed,
+                _stillness.IsStill);
 
             float carried = _inventory != null ? _inventory.CarriedWeight : 0f;
             float encumbrance = Mathf.Clamp01(carried / ReferenceEncumbranceWeight);
             float weightMaxScale = Mathf.Lerp(1f, 0.5f, encumbrance);
             float weightRegenScale = Mathf.Lerp(1f, 0.4f, encumbrance);
 
-            _stamina.ApplyModifiers(weightMaxScale * shockCap, healthRegen * weightRegenScale);
+            _stamina.ApplyModifiers(weightMaxScale * shockCap, healthRegen * weightRegenScale * postureRegen);
         }
 
         [Server]
