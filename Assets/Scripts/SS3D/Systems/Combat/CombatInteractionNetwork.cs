@@ -3,6 +3,7 @@ using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
 using FishNet.Object;
 using System;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
@@ -908,6 +909,7 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>The client sends only where it aims; the server supplies the origin (<see cref="TryGetMeleeAimRay"/>).</summary>
+        [AuthorityCheck(AuthorityKind.ServerDerived, "aim point only; origin is the server eye")]
         [ServerRpc(RequireOwnership = true)]
         private void CmdSyncMeleeAim(Vector3 aimPoint)
         {

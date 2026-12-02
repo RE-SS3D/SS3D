@@ -22,8 +22,8 @@ namespace SS3D.Systems.Combat
         /// <summary>One haze puff per this many flame particles.</summary>
         private const int HazeEvery = 9;
         private static readonly List<FlamethrowerVfx> Active = new();
-        private static Material _fireMaterial;
-        private static Material _heatMaterial;
+        private static Material FireMaterial;
+        private static Material HeatMaterial;
         private Transform _muzzle;
         private Vector3 _origin;
         private float _lastPulse;
@@ -42,10 +42,10 @@ namespace SS3D.Systems.Combat
         private static void ResetState()
         {
             Active.Clear();
-            if (_fireMaterial != null) Destroy(_fireMaterial);
-            if (_heatMaterial != null) Destroy(_heatMaterial);
-            _fireMaterial = null;
-            _heatMaterial = null;
+            if (FireMaterial != null) Destroy(FireMaterial);
+            if (HeatMaterial != null) Destroy(HeatMaterial);
+            FireMaterial = null;
+            HeatMaterial = null;
         }
 
         public static void Play(Transform muzzle, Vector3 origin, Vector3 endpoint, bool hit, Vector3 normal)
@@ -56,11 +56,11 @@ namespace SS3D.Systems.Combat
                 if (candidate != null && muzzle != null && candidate._muzzle == muzzle) { effect = candidate; break; }
             if (effect == null)
             {
-                if (_fireMaterial == null)
+                if (FireMaterial == null)
                 {
-                    _fireMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Jet, 2.6f, 0.2f);
-                    if (_fireMaterial == null) return;
-                    _heatMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Heat, 1f, 1f);
+                    FireMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Jet, 2.6f, 0.2f);
+                    if (FireMaterial == null) return;
+                    HeatMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Heat, 1f, 1f);
                 }
                 if (Active.Count >= Capacity)
                 {
@@ -71,7 +71,7 @@ namespace SS3D.Systems.Combat
                 effect = new GameObject("FlamethrowerJet").AddComponent<FlamethrowerVfx>();
                 effect._muzzle = muzzle;
                 effect._fire = effect.MakeParticles();
-                effect._heat = FlameParticleStyle.Create(effect.transform, "Heat", _heatMaterial, 64, FlameParticleStyle.Kind.Heat,
+                effect._heat = FlameParticleStyle.Create(effect.transform, "Heat", HeatMaterial, 64, FlameParticleStyle.Kind.Heat,
                     FlameParticleStyle.Fade(Color.white, Color.white, 1f, 0.2f), AnimationCurve.Linear(0f, 0.5f, 1f, 1.4f), 0.3f);
                 effect._light = effect.gameObject.AddComponent<Light>();
                 effect._light.color = new Color(1f, 0.32f, 0.05f);
@@ -85,7 +85,7 @@ namespace SS3D.Systems.Combat
         private ParticleSystem MakeParticles()
         {
             // Camera-facing turbulent puffs that swell and cool along the stream, not velocity-stretched cards.
-            ParticleSystem particles = FlameParticleStyle.Create(transform, "Flame", _fireMaterial, 320, FlameParticleStyle.Kind.Jet,
+            ParticleSystem particles = FlameParticleStyle.Create(transform, "Flame", FireMaterial, 320, FlameParticleStyle.Kind.Jet,
                 FlameParticleStyle.Fade(Color.white, new Color(1f, 0.75f, 0.6f), 1f, 0.08f),
                 AnimationCurve.Linear(0f, 0.2f, 1f, 1.3f), 0.45f);
             ParticleSystem.MainModule main = particles.main;

@@ -20,11 +20,11 @@ namespace SS3D.Rendering.URP
         const int VerticalPass = 1;
         const int CompositePass = 2;
 
-        static readonly MaterialPropertyBlock s_PropertyBlock = new();
-        static readonly int s_MainTexId = Shader.PropertyToID("_MainTex");
-        static readonly int s_MaskTexId = Shader.PropertyToID("_VisionMaskTex");
-        static readonly int s_BlurTexId = Shader.PropertyToID("_VisionBlurTex");
-        static readonly int s_BlurStepId = Shader.PropertyToID("_VisionBlurStep");
+        static readonly MaterialPropertyBlock PropertyBlock = new();
+        static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+        static readonly int MaskTexId = Shader.PropertyToID("_VisionMaskTex");
+        static readonly int BlurTexId = Shader.PropertyToID("_VisionBlurTex");
+        static readonly int BlurStepId = Shader.PropertyToID("_VisionBlurStep");
 
         readonly Material _material;
         VisionRendererFeature _feature;
@@ -105,16 +105,16 @@ namespace SS3D.Rendering.URP
 
             builder.SetRenderFunc((PassData data, RasterGraphContext context) =>
             {
-                s_PropertyBlock.Clear();
+                PropertyBlock.Clear();
                 if (data.Color.IsValid())
-                    s_PropertyBlock.SetTexture(s_MainTexId, data.Color);
+                    PropertyBlock.SetTexture(MainTexId, data.Color);
                 if (data.Mask.IsValid())
-                    s_PropertyBlock.SetTexture(s_MaskTexId, data.Mask);
+                    PropertyBlock.SetTexture(MaskTexId, data.Mask);
                 if (data.Blur.IsValid())
-                    s_PropertyBlock.SetTexture(s_BlurTexId, data.Blur);
-                s_PropertyBlock.SetVector(s_BlurStepId, data.Step);
+                    PropertyBlock.SetTexture(BlurTexId, data.Blur);
+                PropertyBlock.SetVector(BlurStepId, data.Step);
 
-                context.cmd.DrawProcedural(Matrix4x4.identity, data.Material, data.Pass, MeshTopology.Triangles, 3, 1, s_PropertyBlock);
+                context.cmd.DrawProcedural(Matrix4x4.identity, data.Material, data.Pass, MeshTopology.Triangles, 3, 1, PropertyBlock);
             });
         }
 

@@ -23,6 +23,7 @@ namespace SS3D.Hacks
             DebugTools.Get(DebugToolNames.ListContainerContents).Invoked -= SeeContents;
         }
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Debug hack, not gameplay (TECH_DEBT 1.12).")]
         private void SeeContents()
         {
             Log.Debug(this, "Listing contents of all containers");

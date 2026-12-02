@@ -13,7 +13,7 @@ namespace SS3D.Data.AssetDatabases
     /// </summary>
     public static class AssetProvider
     {
-        private static IAssetLoadBackend _backend = new AddressablesLoadBackend();
+        private static IAssetLoadBackend Backend = new AddressablesLoadBackend();
         private static readonly Dictionary<string, SharedEntry> Entries = new();
 
         private sealed class SharedEntry
@@ -30,7 +30,7 @@ namespace SS3D.Data.AssetDatabases
         public static void SetBackend([NotNull] IAssetLoadBackend backend)
         {
             ReleaseAll();
-            _backend = backend ?? throw new ArgumentNullException(nameof(backend));
+            Backend = backend ?? throw new ArgumentNullException(nameof(backend));
         }
 
         /// <summary>
@@ -39,7 +39,7 @@ namespace SS3D.Data.AssetDatabases
         public static void ResetToAddressablesBackend()
         {
             ReleaseAll();
-            _backend = new AddressablesLoadBackend();
+            Backend = new AddressablesLoadBackend();
         }
 
         private static readonly object Gate = new();
@@ -102,7 +102,7 @@ namespace SS3D.Data.AssetDatabases
 
             try
             {
-                (TAsset asset, object token) = await _backend.LoadAsync<TAsset>(key);
+                (TAsset asset, object token) = await Backend.LoadAsync<TAsset>(key);
                 lock (Gate)
                 {
                     entry.Asset = asset;
@@ -186,7 +186,7 @@ namespace SS3D.Data.AssetDatabases
 
             try
             {
-                (TAsset asset, object token) = _backend.LoadSync<TAsset>(key);
+                (TAsset asset, object token) = Backend.LoadSync<TAsset>(key);
                 lock (Gate)
                 {
                     entry.Asset = asset;
@@ -275,7 +275,7 @@ namespace SS3D.Data.AssetDatabases
 
             if (tokenToRelease != null)
             {
-                _backend.Release(tokenToRelease);
+                Backend.Release(tokenToRelease);
             }
         }
 
@@ -293,7 +293,7 @@ namespace SS3D.Data.AssetDatabases
 
             foreach (object token in tokens)
             {
-                _backend.Release(token);
+                Backend.Release(token);
             }
         }
     }

@@ -30,10 +30,10 @@ namespace SS3D.Rendering.URP
             StationShading.DefaultLightContrast);
 
         private static readonly HashSet<Camera> UnlitCameras = new();
-        private static Vector4 _ambient = StationShading.DefaultAmbientParams;
-        private static Vector4 _lights = StationShading.DefaultLightParams;
-        private static Vector4 _falloff = StationShading.DefaultFalloffParams;
-        private static bool _restoreHooked;
+        private static Vector4 Ambient = StationShading.DefaultAmbientParams;
+        private static Vector4 Lights = StationShading.DefaultLightParams;
+        private static Vector4 Falloff = StationShading.DefaultFalloffParams;
+        private static bool RestoreHooked;
 
         /// <summary>Draws the station shaders flat (albedo only) for <paramref name="camera"/> alone, or stops.</summary>
         public static void SetUnlit(Camera camera, bool unlit)
@@ -50,9 +50,9 @@ namespace SS3D.Rendering.URP
             }
 
             UnlitCameras.Add(camera);
-            if (!_restoreHooked)
+            if (!RestoreHooked)
             {
-                _restoreHooked = true;
+                RestoreHooked = true;
                 RenderPipelineManager.endCameraRendering += RestoreAfterUnlit;
             }
         }
@@ -65,7 +65,7 @@ namespace SS3D.Rendering.URP
                 return;
             }
 
-            SetGlobals(_ambient, _lights, _falloff);
+            SetGlobals(Ambient, Lights, Falloff);
         }
 
         public override void Create()
@@ -77,7 +77,7 @@ namespace SS3D.Rendering.URP
         {
             if (UnlitCameras.Contains(renderingData.cameraData.camera))
             {
-                SetGlobals(UnlitAmbient, UnlitLights, _falloff);
+                SetGlobals(UnlitAmbient, UnlitLights, Falloff);
                 return;
             }
 
@@ -87,10 +87,10 @@ namespace SS3D.Rendering.URP
         /// <summary>Sets the station globals from <paramref name="shading"/>, or its defaults when null.</summary>
         public static void Publish(StationShading shading)
         {
-            _ambient = shading != null ? shading.ToAmbientParams() : StationShading.DefaultAmbientParams;
-            _lights = shading != null ? shading.ToLightParams() : StationShading.DefaultLightParams;
-            _falloff = shading != null ? shading.ToFalloffParams() : StationShading.DefaultFalloffParams;
-            SetGlobals(_ambient, _lights, _falloff);
+            Ambient = shading != null ? shading.ToAmbientParams() : StationShading.DefaultAmbientParams;
+            Lights = shading != null ? shading.ToLightParams() : StationShading.DefaultLightParams;
+            Falloff = shading != null ? shading.ToFalloffParams() : StationShading.DefaultFalloffParams;
+            SetGlobals(Ambient, Lights, Falloff);
         }
 
         private static void SetGlobals(Vector4 ambient, Vector4 lights, Vector4 falloff)

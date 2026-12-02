@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Coimbra;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Logging;
 using SS3D.Systems.Entities.Humanoid;
@@ -100,6 +101,7 @@ namespace SS3D.Systems.Entities
                 TargetRespawnOffered(player.Owner, settings.RespawnCooldownSeconds);
         }
 
+        [AuthorityCheck(AuthorityKind.ServerDerived)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdRespawn(NetworkConnection conn = null) => TryRespawn(conn, out _);
 

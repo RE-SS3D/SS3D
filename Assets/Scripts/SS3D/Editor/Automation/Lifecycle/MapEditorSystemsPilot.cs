@@ -58,17 +58,17 @@ namespace SS3D.Editor.Automation
         private static readonly List<string> Errors = new();
         private static readonly List<string> Checks = new();
         private static readonly List<string> Measurements = new();
-        private static Step[] _steps;
-        private static int _index;
-        private static bool _entered;
-        private static double _stepDeadline;
-        private static double _deadline;
-        private static double _settleUntil;
-        private static bool _running;
-        private static Report _pending;
-        private static Vector2Int _focus;
-        private static Vector2Int _hoverTile;
-        private static VentController _switchedVent;
+        private static Step[] Steps;
+        private static int StepIndex;
+        private static bool Entered;
+        private static double StepDeadline;
+        private static double Deadline;
+        private static double SettleUntil;
+        private static bool Running;
+        private static Report Pending;
+        private static Vector2Int Focus;
+        private static Vector2Int HoverTile;
+        private static VentController SwitchedVent;
         private static Vector2Int _traceTile;
 
         /// <summary>The two-network device the Atmos trace followed, for the Room air and pause steps.</summary>
@@ -124,27 +124,27 @@ namespace SS3D.Editor.Automation
                 Errors.Clear();
                 Checks.Clear();
                 Measurements.Clear();
-                _steps = BuildSteps();
-                _index = 0;
-                _entered = false;
-                _switchedVent = null;
+                Steps = BuildSteps();
+                StepIndex = 0;
+                Entered = false;
+                SwitchedVent = null;
                 MapEditorSystemsPowerPilot.Reset();
-                _running = true;
-                _deadline = EditorApplication.timeSinceStartup + Seconds + ExtraLoadSeconds;
+                Running = true;
+                Deadline = EditorApplication.timeSinceStartup + Seconds + ExtraLoadSeconds;
                 Application.logMessageReceived += OnLog;
                 EditorApplication.update += Tick;
             }
             else if (state == PlayModeStateChange.ExitingPlayMode)
             {
-                if (_running) Finish("Play Mode exited before the scenario completed.", false);
+                if (Running) Finish("Play Mode exited before the scenario completed.", false);
             }
             else if (state == PlayModeStateChange.EnteredEditMode)
             {
                 RestoreEditorSettings();
-                if (_pending == null) return;
-                Report report = _pending;
+                if (Pending == null) return;
+                Report report = Pending;
                 string output = SessionState.GetString(OutputKey, "");
-                _pending = null;
+                Pending = null;
                 AutomationPreflight.AfterPlay(problems => Complete(report, output, problems));
             }
         }
@@ -166,35 +166,35 @@ namespace SS3D.Editor.Automation
         private static void OnLog(string message, string stack, LogType type)
         {
             if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
-                Errors.Add($"[step {_index}] {message}\n{stack}");
+                Errors.Add($"[step {StepIndex}] {message}\n{stack}");
         }
 
         private static void Tick()
         {
-            if (!_running) return;
+            if (!Running) return;
             try
             {
-                if (EditorApplication.timeSinceStartup > _deadline)
-                    throw new TimeoutException($"Systems view pilot exceeded its time at step '{_steps[_index].Name}'.");
-                Step step = _steps[_index];
-                if (!_entered)
+                if (EditorApplication.timeSinceStartup > Deadline)
+                    throw new TimeoutException($"Systems view pilot exceeded its time at step '{Steps[StepIndex].Name}'.");
+                Step step = Steps[StepIndex];
+                if (!Entered)
                 {
-                    _entered = true;
-                    _stepDeadline = EditorApplication.timeSinceStartup + step.Timeout;
+                    Entered = true;
+                    StepDeadline = EditorApplication.timeSinceStartup + step.Timeout;
                     step.Enter?.Invoke();
                     return;
                 }
 
                 if (step.Until != null && !step.Until())
                 {
-                    if (EditorApplication.timeSinceStartup > _stepDeadline)
+                    if (EditorApplication.timeSinceStartup > StepDeadline)
                         throw new TimeoutException($"Step '{step.Name}' timed out after {step.Timeout}s. State: {Describe()}");
                     return;
                 }
 
                 step.Verify?.Invoke();
-                _entered = false;
-                if (++_index >= _steps.Length) Finish(null, true);
+                Entered = false;
+                if (++StepIndex >= Steps.Length) Finish(null, true);
             }
             catch (Exception exception) { Finish(exception.ToString(), true); }
         }
@@ -252,9 +252,9 @@ namespace SS3D.Editor.Automation
                         // measure the server side and stop. A second load ("Edit map anyway") of a station this big stalls
                         // the editor long enough for the host's own client to time out.
                         MeasureAndFrame();
-                        _index = _steps.Length - 1;
-                        _steps[_index] = new Step { Name = "Measured a station that can't start a round" };
-                        _entered = true;
+                        StepIndex = Steps.Length - 1;
+                        Steps[StepIndex] = new Step { Name = "Measured a station that can't start a round" };
+                        Entered = true;
                         return false;
                     }
                     return Rounds().CurrentRoundState == RoundState.Ongoing && Spawned()
@@ -322,15 +322,15 @@ namespace SS3D.Editor.Automation
                 Name = "Close-up on devices, hovering one",
                 Enter = () =>
                 {
-                    _hoverTile = PickHoverTile(Client().Structure);
-                    Editor().AutomationCenterOn(new Vector3(_hoverTile.x, 0f, _hoverTile.y));
+                    HoverTile = PickHoverTile(Client().Structure);
+                    Editor().AutomationCenterOn(new Vector3(HoverTile.x, 0f, HoverTile.y));
                     Editor().AutomationZoomStep(13f);
                     Settle(0.6);
                 },
                 Until = Settled,
                 Verify = () =>
                 {
-                    Point(_hoverTile);
+                    Point(HoverTile);
                     Settle(0.8);
                 },
             },
@@ -341,11 +341,11 @@ namespace SS3D.Editor.Automation
                 Timeout = 10,
                 Verify = () =>
                 {
-                    string expected = Client().HoverText(_hoverTile);
+                    string expected = Client().HoverText(HoverTile);
                     // Under the placing label when the tab has an entry held (MapEditorSystemsViewClient.CursorLabel).
                     Require(!string.IsNullOrEmpty(expected) && CursorLabel().EndsWith(expected),
                         $"The cursor badge reads the hovered tile: '{CursorLabel()}'");
-                    Measurements.Add($"hover {_hoverTile}: {CursorLabel().Replace('\n', '/')}");
+                    Measurements.Add($"hover {HoverTile}: {CursorLabel().Replace('\n', '/')}");
                     Capture("11-atmos-hover-closeup");
                 },
             },
@@ -357,8 +357,8 @@ namespace SS3D.Editor.Automation
                     Require(Editor().TryGetSubcategoryPrototypeAssetName(MapEditorSubcategory.GasPipes, out string pipe),
                         "Gas Pipes has something to place");
                     Editor().AutomationPickPaletteEntry(new MapEditorCatalogEntry { AssetName = pipe }, SubSystems.Get<TileSubSystem>().GetAsset(pipe));
-                    _hoverTile = PickRunTile(Client().Structure);
-                    Point(_hoverTile);
+                    HoverTile = PickRunTile(Client().Structure);
+                    Point(HoverTile);
                     Settle(0.8);
                 },
                 Until = () => Settled() && CursorLabel()?.Contains('\n') == true,
@@ -366,10 +366,10 @@ namespace SS3D.Editor.Automation
                 Verify = () =>
                 {
                     Require(Editor().CurrentSubcategory == MapEditorSubcategory.GasPipes, "Picking it opened Lower › Gas Pipes");
-                    string hover = Client().HoverText(_hoverTile);
+                    string hover = Client().HoverText(HoverTile);
                     Require(!string.IsNullOrEmpty(hover) && CursorLabel().EndsWith(hover),
                         $"The cursor badge shows the placing label and the hovered line: '{CursorLabel()}'");
-                    Measurements.Add($"placing hover {_hoverTile}: {CursorLabel().Replace('\n', '/')}");
+                    Measurements.Add($"placing hover {HoverTile}: {CursorLabel().Replace('\n', '/')}");
                     Capture("12-atmos-gaspipes-placing-hover");
                 },
             },
@@ -378,15 +378,15 @@ namespace SS3D.Editor.Automation
                 Name = "Switching a vent off reaches the client's badge",
                 Enter = () =>
                 {
-                    _switchedVent = SubSystems.Get<AtmosSubSystem>().PortRegistry.Ports.OfType<VentController>().First(v => v.IsEnabled);
-                    _switchedVent.ServerSetEnabled(false);
+                    SwitchedVent = SubSystems.Get<AtmosSubSystem>().PortRegistry.Ports.OfType<VentController>().First(v => v.IsEnabled);
+                    SwitchedVent.ServerSetEnabled(false);
                 },
                 Until = () => VentBadge() is { } badge && AtmosSystemsViewCodes.SwitchOf(badge.State) == AtmosSystemsViewCodes.Off,
                 Timeout = 5,
                 Verify = () =>
                 {
                     Require(true, "A vent switched off shows Off on the client within the poll");
-                    _switchedVent.ServerSetEnabled(true);
+                    SwitchedVent.ServerSetEnabled(true);
                 },
             },
             new Step
@@ -479,7 +479,7 @@ namespace SS3D.Editor.Automation
 
         private static SystemsViewBadge? VentBadge()
         {
-            if (_switchedVent == null || Client().Structure == null || !_switchedVent.TryGetComponent(out PlacedTileObject placed))
+            if (SwitchedVent == null || Client().Structure == null || !SwitchedVent.TryGetComponent(out PlacedTileObject placed))
                 return null;
             return Client().Structure.Badges.TryGetValue(new SystemsViewKey(placed.WorldOrigin, (byte)placed.Layer), out SystemsViewBadge badge)
                 ? badge : null;
@@ -532,18 +532,18 @@ namespace SS3D.Editor.Automation
             Debug.Log("[systems-view-budget] " + string.Join(" | ", Measurements));
             Require(structure.Segments.Count > 0, $"{Station} has pipe runs for the view");
 
-            _focus = structure.Segments.Keys
+            Focus = structure.Segments.Keys
                 .GroupBy(key => MapEditorSystemsOverlay.ChunkOf(key.Tile))
                 .OrderByDescending(group => group.Count() + 4 * structure.Badges.Keys.Count(b => MapEditorSystemsOverlay.ChunkOf(b.Tile) == group.Key))
                 .First().Key * TileConstants.ChunkSize + new Vector2Int(TileConstants.ChunkSize / 2, TileConstants.ChunkSize / 2);
-            Editor().AutomationCenterOn(new Vector3(_focus.x, 0f, _focus.y));
+            Editor().AutomationCenterOn(new Vector3(Focus.x, 0f, Focus.y));
         }
 
         /// <summary>A two-network device near the framed chunk if there is one, so the close-up shows both colours; else any badge.</summary>
         private static Vector2Int PickHoverTile(SystemsViewStructure structure)
         {
             IEnumerable<SystemsViewBadge> badges = structure.Badges.Values
-                .OrderBy(b => (b.Key.Tile - _focus).sqrMagnitude);
+                .OrderBy(b => (b.Key.Tile - Focus).sqrMagnitude);
             SystemsViewBadge pick = badges.FirstOrDefault(b => AtmosSystemsViewCodes.IsTwoNetwork(b.Kind));
             if (pick.Kind == 0) pick = badges.First();
             return pick.Key.Tile;
@@ -554,7 +554,7 @@ namespace SS3D.Editor.Automation
             .Select(key => key.Tile)
             .Where(tile => structure.Segments.Keys.Count(key => key.Tile == tile) == 1
                 && !structure.Badges.Keys.Any(key => key.Tile == tile))
-            .OrderBy(tile => (tile - _hoverTile).sqrMagnitude)
+            .OrderBy(tile => (tile - HoverTile).sqrMagnitude)
             .First();
 
         /// <summary>Moves the Input System pointer over a tile, as a hand on the mouse would.</summary>
@@ -592,9 +592,9 @@ namespace SS3D.Editor.Automation
             .FirstOrDefault(shell => shell != null && shell.resolvedStyle.display != DisplayStyle.None)
             ?.Q<Button>("lobby-ready");
 
-        internal static void Settle(double seconds) => _settleUntil = EditorApplication.timeSinceStartup + seconds;
+        internal static void Settle(double seconds) => SettleUntil = EditorApplication.timeSinceStartup + seconds;
 
-        internal static bool Settled() => EditorApplication.timeSinceStartup > _settleUntil;
+        internal static bool Settled() => EditorApplication.timeSinceStartup > SettleUntil;
 
         private static void TapKey(Key key)
         {
@@ -672,7 +672,7 @@ namespace SS3D.Editor.Automation
 
         private static void Finish(string failure, bool stopPlay)
         {
-            _running = false;
+            Running = false;
             MapEditorSystemsPowerPilot.Reset();
             MapEditorSystemsAirPilot.Reset();
             EditorApplication.update -= Tick;
@@ -690,7 +690,7 @@ namespace SS3D.Editor.Automation
             report.status = "verifying";
             Write(report, SessionState.GetString(OutputKey, ""));
             report.status = result;
-            _pending = report;
+            Pending = report;
             if (stopPlay) EditorApplication.isPlaying = false;
         }
 

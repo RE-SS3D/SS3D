@@ -296,7 +296,7 @@ namespace SS3D.Rendering.URP
         {
             static readonly int BlitTextureId = Shader.PropertyToID("_BlitTexture");
             static readonly int BlitScaleBiasId = Shader.PropertyToID("_BlitScaleBias");
-            static readonly MaterialPropertyBlock s_PropertyBlock = new();
+            static readonly MaterialPropertyBlock PropertyBlock = new();
 
             readonly Material _material;
             readonly string _drawPassName;
@@ -363,11 +363,11 @@ namespace SS3D.Rendering.URP
 
                     builder.SetRenderFunc(static (PassData data, RasterGraphContext context) =>
                     {
-                        s_PropertyBlock.Clear();
+                        PropertyBlock.Clear();
                         RTHandle source = data.Source;
                         if (source != null)
-                            s_PropertyBlock.SetTexture(BlitTextureId, source);
-                        s_PropertyBlock.SetVector(BlitScaleBiasId, new Vector4(1f, 1f, 0f, 0f));
+                            PropertyBlock.SetTexture(BlitTextureId, source);
+                        PropertyBlock.SetVector(BlitScaleBiasId, new Vector4(1f, 1f, 0f, 0f));
                         context.cmd.DrawProcedural(
                             Matrix4x4.identity,
                             data.Material,
@@ -375,7 +375,7 @@ namespace SS3D.Rendering.URP
                             MeshTopology.Triangles,
                             3,
                             1,
-                            s_PropertyBlock);
+                            PropertyBlock);
                     });
                 }
             }

@@ -16,7 +16,7 @@ namespace SS3D.Systems.Combat
         private const float LightIntensity = 6.5f;
         /// <summary>Tight range so the flash reads at the tip, not as a body wash.</summary>
         private const float LightRange = 1.1f;
-        private static Material _particleMaterial;
+        private static Material ParticleMaterial;
 
         /// <summary>False without a graphics device (dedicated server): its build strips shaders.</summary>
         public static bool IsSupported => SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
@@ -184,9 +184,9 @@ namespace SS3D.Systems.Combat
 
             private static Material GetOrCreateParticleMaterial()
             {
-                if (_particleMaterial != null)
+                if (ParticleMaterial != null)
                 {
-                    return _particleMaterial;
+                    return ParticleMaterial;
                 }
 
                 Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
@@ -205,22 +205,22 @@ namespace SS3D.Systems.Combat
                     return null;
                 }
 
-                _particleMaterial = new Material(shader)
+                ParticleMaterial = new Material(shader)
                 {
                     hideFlags = HideFlags.HideAndDontSave,
                     color = Color.white,
                 };
-                if (_particleMaterial.HasProperty("_Surface"))
+                if (ParticleMaterial.HasProperty("_Surface"))
                 {
-                    _particleMaterial.SetFloat("_Surface", 1f); // Transparent
+                    ParticleMaterial.SetFloat("_Surface", 1f); // Transparent
                 }
 
-                if (_particleMaterial.HasProperty("_Blend"))
+                if (ParticleMaterial.HasProperty("_Blend"))
                 {
-                    _particleMaterial.SetFloat("_Blend", 1f); // Additive-ish
+                    ParticleMaterial.SetFloat("_Blend", 1f); // Additive-ish
                 }
 
-                return _particleMaterial;
+                return ParticleMaterial;
             }
         }
     }

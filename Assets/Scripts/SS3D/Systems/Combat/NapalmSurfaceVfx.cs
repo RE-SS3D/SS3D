@@ -23,12 +23,12 @@ namespace SS3D.Systems.Combat
         private const float FloorScorchDepth = 0.18f;
         private const float WallScorchDepth = 0.45f;
         private static readonly Dictionary<int, NapalmSurfaceVfx> Views = new();
-        private static Material _flameMaterial;
-        private static Material _smokeMaterial;
-        private static Material _emberMaterial;
-        private static Material _heatMaterial;
-        private static Material _scorchMaterial;
-        private static AudioSource _burnVoice;
+        private static Material FlameMaterial;
+        private static Material SmokeMaterial;
+        private static Material EmberMaterial;
+        private static Material HeatMaterial;
+        private static Material CachedScorchMaterial;
+        private static AudioSource BurnVoice;
         private int _id;
         private bool _isBody;
         public bool IsBodyFire => _isBody;
@@ -56,16 +56,16 @@ namespace SS3D.Systems.Combat
         {
             Views.Clear();
             StopAudio();
-            if (_flameMaterial != null) Destroy(_flameMaterial);
-            if (_smokeMaterial != null) Destroy(_smokeMaterial);
-            if (_emberMaterial != null) Destroy(_emberMaterial);
-            if (_heatMaterial != null) Destroy(_heatMaterial);
-            if (_scorchMaterial != null) Destroy(_scorchMaterial);
-            _flameMaterial = null;
-            _smokeMaterial = null;
-            _emberMaterial = null;
-            _heatMaterial = null;
-            _scorchMaterial = null;
+            if (FlameMaterial != null) Destroy(FlameMaterial);
+            if (SmokeMaterial != null) Destroy(SmokeMaterial);
+            if (EmberMaterial != null) Destroy(EmberMaterial);
+            if (HeatMaterial != null) Destroy(HeatMaterial);
+            if (CachedScorchMaterial != null) Destroy(CachedScorchMaterial);
+            FlameMaterial = null;
+            SmokeMaterial = null;
+            EmberMaterial = null;
+            HeatMaterial = null;
+            CachedScorchMaterial = null;
         }
 
         private static readonly HashSet<int> Retained = new();
@@ -169,42 +169,42 @@ namespace SS3D.Systems.Combat
                 if (distance < best) { best = distance; nearest = view; }
             }
             if (nearest == null) { StopAudio(); return; }
-            if (_burnVoice == null && SubSystems.TryGet(out AudioSubSystem audio))
-                _burnVoice = audio.PlayAudioSourceLocal(AudioType.Sfx, CombatAudioTrackIds.FlameJet,
+            if (BurnVoice == null && SubSystems.TryGet(out AudioSubSystem audio))
+                BurnVoice = audio.PlayAudioSourceLocal(AudioType.Sfx, CombatAudioTrackIds.FlameJet,
                     nearest.transform.position, null, true, 0.35f, 0.9f, 1f, 15f);
-            if (_burnVoice != null) _burnVoice.transform.position = nearest.transform.position;
+            if (BurnVoice != null) BurnVoice.transform.position = nearest.transform.position;
         }
 
         private static void StopAudio()
         {
-            if (_burnVoice != null) { _burnVoice.Stop(); _burnVoice.loop = false; _burnVoice = null; }
+            if (BurnVoice != null) { BurnVoice.Stop(); BurnVoice.loop = false; BurnVoice = null; }
         }
 
         private static bool EnsureMaterials()
         {
-            if (_flameMaterial != null) return true;
-            _flameMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Tongue, 2.4f, 0.25f);
-            if (_flameMaterial == null) return false;
-            _smokeMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Smoke, 1f, 1f);
-            _emberMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Ember, 4f, 0f);
-            _heatMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Heat, 1f, 1f);
+            if (FlameMaterial != null) return true;
+            FlameMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Tongue, 2.4f, 0.25f);
+            if (FlameMaterial == null) return false;
+            SmokeMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Smoke, 1f, 1f);
+            EmberMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Ember, 4f, 0f);
+            HeatMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Heat, 1f, 1f);
             return true;
         }
 
         /// <summary>Same URP decal path as blood and blast scorches, with a noisier napalm char mask.</summary>
         private static Material ScorchMaterial()
         {
-            if (_scorchMaterial != null) return _scorchMaterial;
+            if (CachedScorchMaterial != null) return CachedScorchMaterial;
             BlastVfxCatalog catalog = BlastVfxCatalog.Instance;
             if (catalog == null || catalog.ScorchDecalMaterial == null) return null;
-            _scorchMaterial = new Material(catalog.ScorchDecalMaterial) { name = "NapalmScorch", hideFlags = HideFlags.HideAndDontSave };
+            CachedScorchMaterial = new Material(catalog.ScorchDecalMaterial) { name = "NapalmScorch", hideFlags = HideFlags.HideAndDontSave };
             Texture2D mask = Resources.Load<Texture2D>("Combat/NapalmScorch");
             if (mask != null)
             {
-                if (_scorchMaterial.HasProperty("Base_Map")) _scorchMaterial.SetTexture("Base_Map", mask);
-                if (_scorchMaterial.HasProperty("_BaseMap")) _scorchMaterial.SetTexture("_BaseMap", mask);
+                if (CachedScorchMaterial.HasProperty("Base_Map")) CachedScorchMaterial.SetTexture("Base_Map", mask);
+                if (CachedScorchMaterial.HasProperty("_BaseMap")) CachedScorchMaterial.SetTexture("_BaseMap", mask);
             }
-            return _scorchMaterial;
+            return CachedScorchMaterial;
         }
 
         private void MakeScorch(Vector3 normal)
@@ -235,16 +235,16 @@ namespace SS3D.Systems.Combat
         private void MakeParticles()
         {
             // Tongues stay white in the vertex colour: the shader's heat ramp does the colouring and cooling.
-            _flame = FlameParticleStyle.Create(transform, "SurfaceFlame", _flameMaterial, 128, FlameParticleStyle.Kind.Tongue,
+            _flame = FlameParticleStyle.Create(transform, "SurfaceFlame", FlameMaterial, 128, FlameParticleStyle.Kind.Tongue,
                 FlameParticleStyle.Fade(Color.white, new Color(1f, 0.8f, 0.7f), 1f, 0.1f),
                 AnimationCurve.EaseInOut(0f, 0.7f, 1f, 0.35f), 0.35f);
-            _smoke = FlameParticleStyle.Create(transform, "SurfaceSmoke", _smokeMaterial, 32, FlameParticleStyle.Kind.Smoke,
+            _smoke = FlameParticleStyle.Create(transform, "SurfaceSmoke", SmokeMaterial, 32, FlameParticleStyle.Kind.Smoke,
                 FlameParticleStyle.Fade(new Color(0.09f, 0.08f, 0.07f), new Color(0.05f, 0.05f, 0.05f), 0.35f, 0.25f),
                 AnimationCurve.Linear(0f, 0.5f, 1f, 1.8f), 0.4f);
-            _embers = FlameParticleStyle.Create(transform, "SurfaceEmbers", _emberMaterial, 24, FlameParticleStyle.Kind.Ember,
+            _embers = FlameParticleStyle.Create(transform, "SurfaceEmbers", EmberMaterial, 24, FlameParticleStyle.Kind.Ember,
                 FlameParticleStyle.Fade(Color.white, Color.white, 1f, 0.05f),
                 AnimationCurve.Linear(0f, 1f, 1f, 0.4f), 1.2f);
-            _heat = FlameParticleStyle.Create(transform, "SurfaceHeat", _heatMaterial, 16, FlameParticleStyle.Kind.Heat,
+            _heat = FlameParticleStyle.Create(transform, "SurfaceHeat", HeatMaterial, 16, FlameParticleStyle.Kind.Heat,
                 FlameParticleStyle.Fade(Color.white, Color.white, 1f, 0.3f),
                 AnimationCurve.Linear(0f, 0.7f, 1f, 1.3f), 0.2f);
         }

@@ -23,7 +23,7 @@ namespace SS3D.Systems.Selection
 
         public delegate void SelectableChangedHandler();
 
-        private bool initialized = false;
+        private bool _initialized = false;
 
         protected override void OnAwake()
         {
@@ -50,10 +50,10 @@ namespace SS3D.Systems.Selection
 
         private void InitializeSelectionSystem()
         {
-            if (!initialized)
+            if (!_initialized)
             {
                 _controller = new SelectionController();
-                initialized = true;
+                _initialized = true;
             }
         }
 
@@ -65,7 +65,7 @@ namespace SS3D.Systems.Selection
         /// <returns>The color that the Selectable will be rendered in.</returns>
         public Color32 RegisterSelectable(Selectable selectable)
         {
-            if (!initialized) InitializeSelectionSystem();
+            if (!_initialized) InitializeSelectionSystem();
             return _controller.RegisterSelectable(selectable);
         }
 
@@ -76,7 +76,7 @@ namespace SS3D.Systems.Selection
         /// <param name="color"></param>
         public void UpdateColourFromCamera(Color32 color)
         {
-            if (!initialized) InitializeSelectionSystem();
+            if (!_initialized) InitializeSelectionSystem();
             _controller.UpdateColourFromCamera(color);
         }
 
@@ -86,7 +86,7 @@ namespace SS3D.Systems.Selection
         /// </summary>
         public Selectable GetCurrentSelectable()
         {
-            if (!initialized) InitializeSelectionSystem();
+            if (!_initialized) InitializeSelectionSystem();
             return _controller.GetCurrentSelectable();
         }
 
@@ -95,7 +95,7 @@ namespace SS3D.Systems.Selection
         /// </summary>
         public bool TryGetCurrentSelectable(out Selectable selectable)
         {
-            if (!initialized) InitializeSelectionSystem();
+            if (!_initialized) InitializeSelectionSystem();
             return _controller.TryGetCurrentSelectable(out selectable);
         }
 
@@ -108,7 +108,7 @@ namespace SS3D.Systems.Selection
         /// <returns>A component of type T attached to the currently hovered selectable or their nearest ancestor.</returns>
         public T GetCurrentSelectable<T>()
         {
-            if (!initialized) InitializeSelectionSystem();
+            if (!_initialized) InitializeSelectionSystem();
             return _controller.GetCurrentSelectable<T>();
         }
     }

@@ -8,70 +8,70 @@ namespace SS3D.Rendering
 	[CustomEditor (typeof(EdgeDetectionColor))]
 	class EdgeDetectionColorsEditor : Editor
 	{
-		SerializedObject serObj;
+		SerializedObject _serObj;
 		
-		SerializedProperty mode;
-		SerializedProperty sensitivityDepth;
-		SerializedProperty sensitivityNormals;
+		SerializedProperty _mode;
+		SerializedProperty _sensitivityDepth;
+		SerializedProperty _sensitivityNormals;
 		
-		SerializedProperty lumThreshhold;
+		SerializedProperty _lumThreshhold;
 		
-		SerializedProperty edgesOnly;
-		SerializedProperty edgesOnlyBgColor;
+		SerializedProperty _edgesOnly;
+		SerializedProperty _edgesOnlyBgColor;
 		
-		SerializedProperty edgeExp;
-		SerializedProperty sampleDist;
+		SerializedProperty _edgeExp;
+		SerializedProperty _sampleDist;
 		
-		SerializedProperty edgesColor;
+		SerializedProperty _edgesColor;
 		
 		
 		void OnEnable () {
-			serObj = new SerializedObject (target);
+			_serObj = new SerializedObject (target);
 			
-			mode = serObj.FindProperty("mode");
+			_mode = _serObj.FindProperty("mode");
 			
-			sensitivityDepth = serObj.FindProperty("sensitivityDepth");
-			sensitivityNormals = serObj.FindProperty("sensitivityNormals");
+			_sensitivityDepth = _serObj.FindProperty("sensitivityDepth");
+			_sensitivityNormals = _serObj.FindProperty("sensitivityNormals");
 			
-			lumThreshhold = serObj.FindProperty("lumThreshhold");
+			_lumThreshhold = _serObj.FindProperty("lumThreshhold");
 			
-			edgesOnly = serObj.FindProperty("edgesOnly");
-			edgesOnlyBgColor = serObj.FindProperty("edgesOnlyBgColor");
-			edgesColor = serObj.FindProperty("edgesColor");
-			edgeExp = serObj.FindProperty("edgeExp");
-			sampleDist = serObj.FindProperty("sampleDist");
+			_edgesOnly = _serObj.FindProperty("edgesOnly");
+			_edgesOnlyBgColor = _serObj.FindProperty("edgesOnlyBgColor");
+			_edgesColor = _serObj.FindProperty("edgesColor");
+			_edgeExp = _serObj.FindProperty("edgeExp");
+			_sampleDist = _serObj.FindProperty("sampleDist");
 		}
 		
 		
 		public override void OnInspectorGUI () {
-			serObj.Update ();
+			_serObj.Update ();
 			
 			GUILayout.Label("Detects spatial differences and converts into black outlines", EditorStyles.miniBoldLabel);
 			GUILayout.Label("Works for triangle depth and robert cross only", EditorStyles.miniBoldLabel);
-			EditorGUILayout.PropertyField (mode, new GUIContent("Mode"));
+			EditorGUILayout.PropertyField (_mode, new GUIContent("Mode"));
 			
-			if (mode.intValue < 2) {
-				EditorGUILayout.PropertyField (sensitivityDepth, new GUIContent(" Depth Sensitivity"));
-				EditorGUILayout.PropertyField (sensitivityNormals, new GUIContent(" Normals Sensitivity"));
+			if (_mode.intValue < 2) {
+				EditorGUILayout.PropertyField (_sensitivityDepth, new GUIContent(" Depth Sensitivity"));
+				EditorGUILayout.PropertyField (_sensitivityNormals, new GUIContent(" Normals Sensitivity"));
 			}
-			else if (mode.intValue < 4) {
-				EditorGUILayout.PropertyField (edgeExp, new GUIContent(" Edge Exponent"));
+			else if (_mode.intValue < 4) {
+				EditorGUILayout.PropertyField (_edgeExp, new GUIContent(" Edge Exponent"));
 			}
 			else {
 				// lum based mode
-				EditorGUILayout.PropertyField (lumThreshhold, new GUIContent(" Luminance Threshold"));
+				EditorGUILayout.PropertyField (_lumThreshhold, new GUIContent(" Luminance Threshold"));
 			}
 			
-			EditorGUILayout.PropertyField (sampleDist, new GUIContent(" Sample Distance"));
+			EditorGUILayout.PropertyField (_sampleDist, new GUIContent(" Sample Distance"));
 			
 			EditorGUILayout.Separator ();
 			
 			GUILayout.Label ("Background Options");
-			edgesOnly.floatValue = EditorGUILayout.Slider (" Edges only", edgesOnly.floatValue, 0.0f, 1.0f);
-			EditorGUILayout.PropertyField (edgesOnlyBgColor, new GUIContent ("Bg Color"));
-			EditorGUILayout.PropertyField (edgesColor, new GUIContent (" Edge Color"));
+			_edgesOnly.floatValue = EditorGUILayout.Slider (" Edges only", _edgesOnly.floatValue, 0.0f, 1.0f);
+			EditorGUILayout.PropertyField (_edgesOnlyBgColor, new GUIContent ("Bg Color"));
+			EditorGUILayout.PropertyField (_edgesColor, new GUIContent (" Edge Color"));
 			
-			serObj.ApplyModifiedProperties();
+			_serObj.ApplyModifiedProperties();
 		}
 	}
 }

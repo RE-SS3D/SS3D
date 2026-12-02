@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Logging;
 using SS3D.Systems.PlayerControl;
@@ -44,6 +45,7 @@ namespace SS3D.Systems.Entities
         public bool IsObserver(Player player) => player != null && _observerCkeys.Contains(player.Ckey);
 
         /// <summary>Asks the server to put the caller in the round as an observer ghost, now.</summary>
+        [AuthorityCheck(AuthorityKind.ServerDerived, "the caller's own player; station loaded, no entity yet")]
         [ServerRpc(RequireOwnership = false)]
         public void CmdObserve(NetworkConnection conn = null) => TryObserve(conn, out _);
 

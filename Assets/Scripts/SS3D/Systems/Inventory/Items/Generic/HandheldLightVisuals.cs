@@ -34,7 +34,7 @@ namespace SS3D.Systems.Inventory.Items.Generic
         private const float WallGap = 0.06f;
 
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
-        private static readonly RaycastHit[] s_hits = new RaycastHit[8];
+        private static readonly RaycastHit[] Hits = new RaycastHit[8];
 
         [Header("Parts")]
         [SerializeField] private Light _light;
@@ -242,14 +242,14 @@ namespace SS3D.Systems.Inventory.Items.Generic
             }
 
             Vector3 direction = way / distance;
-            int count = Physics.RaycastNonAlloc(from, direction, s_hits, distance + WallGap, SolidMask,
+            int count = Physics.RaycastNonAlloc(from, direction, Hits, distance + WallGap, SolidMask,
                 QueryTriggerInteraction.Ignore);
             float nearest = distance + WallGap;
             for (int i = 0; i < count; i++)
             {
-                if (s_hits[i].distance < nearest && !s_hits[i].transform.IsChildOf(body))
+                if (Hits[i].distance < nearest && !Hits[i].transform.IsChildOf(body))
                 {
-                    nearest = s_hits[i].distance;
+                    nearest = Hits[i].distance;
                 }
             }
 

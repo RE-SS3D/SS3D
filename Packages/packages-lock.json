@@ -51,6 +51,12 @@
       "dependencies": {},
       "url": "https://package.openupm.com"
     },
+    "com.ss3d.analyzers": {
+      "version": "file:com.ss3d.analyzers",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
       "depth": 0,

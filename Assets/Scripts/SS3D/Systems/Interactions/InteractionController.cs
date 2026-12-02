@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
@@ -463,6 +464,7 @@ namespace SS3D.Systems.Interactions
             CmdCancelInteraction(referenceId);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc(RequireOwnership = true)]
         private void CmdStartTakeFromCharacter(NetworkObject victimObject, byte slotByte)
         {
@@ -1038,6 +1040,7 @@ namespace SS3D.Systems.Interactions
         /// Runs an interaction (chosen on the client) on the server. For reasons of serialization and security, some code is re-run.
         /// <paramref name="clientEye"/> is diagnostics only: the server never acts on it (tech-debt P1.9, #192).
         /// </summary>
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdRunInteraction(NetworkObject target, Vector3 point, string genericName, int targetComponentIndex, Vector3 clientEye)
         {
@@ -1288,6 +1291,7 @@ namespace SS3D.Systems.Interactions
             return InteractionDiscovery.GetActiveInteractionSource(this);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdRunInventoryInteraction(GameObject target, GameObject sourceObject, string genericName, int targetComponentIndex)
         {

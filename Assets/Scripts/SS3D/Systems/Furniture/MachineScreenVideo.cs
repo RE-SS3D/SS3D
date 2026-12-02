@@ -20,7 +20,7 @@ namespace SS3D.Systems.Furniture
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly Dictionary<VideoClip, SharedScreen> Screens = new();
-        private static GameObject _host;
+        private static GameObject Host;
 
         [SerializeField]
         [Tooltip("The looping screen video (VP8 .webm, no audio).")]
@@ -67,7 +67,7 @@ namespace SS3D.Systems.Furniture
         {
             // Enter Play Mode runs without a domain reload, so last session's players would linger.
             Screens.Clear();
-            _host = null;
+            Host = null;
         }
 
         private void OnEnable()
@@ -185,10 +185,10 @@ namespace SS3D.Systems.Furniture
 
         private static SharedScreen Create(VideoClip clip, Material litTemplate)
         {
-            if (_host == null)
+            if (Host == null)
             {
-                _host = new GameObject("MachineScreenVideos") { hideFlags = HideFlags.HideAndDontSave };
-                DontDestroyOnLoad(_host);
+                Host = new GameObject("MachineScreenVideos") { hideFlags = HideFlags.HideAndDontSave };
+                DontDestroyOnLoad(Host);
             }
 
             RenderTexture texture = new((int)clip.width, (int)clip.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
@@ -198,7 +198,7 @@ namespace SS3D.Systems.Furniture
             };
             texture.Create();
 
-            VideoPlayer player = _host.AddComponent<VideoPlayer>();
+            VideoPlayer player = Host.AddComponent<VideoPlayer>();
             player.playOnAwake = false;
             player.isLooping = true;
             player.waitForFirstFrame = false;

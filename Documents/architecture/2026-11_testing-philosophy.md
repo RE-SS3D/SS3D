@@ -16,6 +16,7 @@ Expensive suites run nightly, and a regression caught there is acceptable for no
 
 | Tier | Proves | Doesn't do | Where it runs |
 |------|--------|------------|---------------|
+| **0. Analyzers** | Structural and naming rules on every SS3D assembly, as compile errors ([analyzer gate](systems/analyzer-gate.md)). | Behaviour. | Every compile, locally and in the EditMode CI job. |
 | **1. EditMode** | Given these inputs, expect these outputs: rules, state machines, calculations, data and asset validation. | Scenes, frames, networking. | Every change (whole suite, under ~1 min). CI on PRs. |
 | **2. Scenarios** | Behaviour that spans systems, in one Play Mode host: e.g. spawn a medkit in hand, hurt the player, apply the bandage (console + inventory + health). | Separate client/server processes. Lobby and round flow, except where that is the subject. | Targeted: the scenarios for the systems a change touched. All of them nightly. |
 | **3. Multiplayer** | What only breaks when client and server are separate processes: late join, reconnect and body reclaim, ownership, state syncing to observers. | Gameplay that a host scenario already proves. | Nightly (`multiplayer-smoke-test.yml`). Locally only when the change touches networking or session contracts. |
@@ -24,7 +25,8 @@ Expensive suites run nightly, and a regression caught there is acceptable for no
 ## Rules
 
 1. **Cheapest tier first.** Before adding a check to tier 2–4, ask whether a pure seam could make it
-   an EditMode test. Extracting that seam is usually worth it.
+   an EditMode test. Extracting that seam is usually worth it. A rule about code shape that the compiler
+   can see (a forbidden call, a missing attribute) belongs in the analyzer, tier 0.
 2. **Expensive tiers cover several systems at once.** Tiers 2–3 pay a large setup cost (Play Mode, a
    station, a round, a build). A check that pays it should exercise interactions between several
    systems, not one isolated rule.

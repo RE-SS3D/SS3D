@@ -16,7 +16,7 @@ namespace EditorTests
         /// <summary>
         /// Toggles whether any test-specific Debug.Log's are displayed in the console.
         /// </summary>
-        private bool SHOW_DEBUG = false;
+        private bool _showDebug = false;
         #endregion
 
         #region Test set up
@@ -156,7 +156,7 @@ namespace EditorTests
             {
                 // Every player should have at least one objective
                 Assert.IsTrue(sut.GetPlayerObjectives(key).Count > 0);
-                if (SHOW_DEBUG) Debug.Log($"{key} has {sut.GetPlayerObjectives(key).Count} objectives");
+                if (_showDebug) Debug.Log($"{key} has {sut.GetPlayerObjectives(key).Count} objectives");
             }
         }
 

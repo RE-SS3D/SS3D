@@ -87,7 +87,7 @@ namespace SS3D.Systems.StructuralDamage
             },
         };
 
-        private static Material _material;
+        private static Material SharedMaterial;
 
         public static DebrisKind ForMaterial(StructuralMaterial material)
         {
@@ -281,7 +281,7 @@ namespace SS3D.Systems.StructuralDamage
             fade.color = gradient;
 
             var renderer = emitter.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = _material;
+            renderer.sharedMaterial = SharedMaterial;
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.flip = new Vector3(0.5f, 0.5f, 0f);
             renderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -308,7 +308,7 @@ namespace SS3D.Systems.StructuralDamage
 
         private static bool EnsureMaterial()
         {
-            if (_material != null)
+            if (SharedMaterial != null)
                 return true;
 
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
@@ -319,7 +319,7 @@ namespace SS3D.Systems.StructuralDamage
             if (atlas == null || shader == null || !shader.isSupported)
                 return false;
 
-            _material = new Material(shader) { name = "Debris sprites", mainTexture = atlas, hideFlags = HideFlags.HideAndDontSave };
+            SharedMaterial = new Material(shader) { name = "Debris sprites", mainTexture = atlas, hideFlags = HideFlags.HideAndDontSave };
             return true;
         }
     }
