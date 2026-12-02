@@ -559,6 +559,22 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: DualGridSteelWall
+    Mode: 0
+    Subcategory: 101
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - walls & windows
+  - AssetName: DualGridSteelWindow
+    Mode: 0
+    Subcategory: 101
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - walls & windows
   - AssetName: ElectricalCable
     Mode: 2
     Subcategory: 301

@@ -30,6 +30,8 @@ namespace SS3D.Systems.Tile.MapEditor
         Area,
         /// <summary>Floor square colours, cleared by the floor painter rather than the tile delete path.</summary>
         FloorPaint,
+        /// <summary>Wall faces' panelling, cleared by the wall panel painter rather than the tile delete path.</summary>
+        WallPanel,
     }
 
     [Flags]
@@ -77,11 +79,13 @@ namespace SS3D.Systems.Tile.MapEditor
             Row(MapEditorSubcategory.Floors, MapEditorMode.Upper, 0, "Floors", "grid", MapEditorDeleteScope.FloorTurf),
             Row(MapEditorSubcategory.WallsAndWindows, MapEditorMode.Upper, 1, "Walls & Windows", "bracket", MapEditorDeleteScope.WallTurf),
             Row(MapEditorSubcategory.Doors, MapEditorMode.Upper, 2, "Doors", "door", MapEditorDeleteScope.DoorTurf),
-            Row(MapEditorSubcategory.WallMounts, MapEditorMode.Upper, 3, "Wall Mounts", "pin", MapEditorDeleteScope.WallMountFace),
-            Row(MapEditorSubcategory.Furniture, MapEditorMode.Upper, 4, "Furniture", "cube", MapEditorDeleteScope.FurnitureLayers),
-            Row(MapEditorSubcategory.Machines, MapEditorMode.Upper, 5, "Machines", "settings", MapEditorDeleteScope.FurnitureLayers),
-            Row(MapEditorSubcategory.Decals, MapEditorMode.Upper, 6, "Decals", "layers", MapEditorDeleteScope.FloorDecal),
-            Row(MapEditorSubcategory.FloorPaint, MapEditorMode.Upper, 7, "Floor Paint", "grid", MapEditorDeleteScope.FloorPaint),
+            // Panels go on before the mounts that sit on them.
+            Row(MapEditorSubcategory.WallPanels, MapEditorMode.Upper, 3, "Wall Panels", "layers", MapEditorDeleteScope.WallPanel),
+            Row(MapEditorSubcategory.WallMounts, MapEditorMode.Upper, 4, "Wall Mounts", "pin", MapEditorDeleteScope.WallMountFace),
+            Row(MapEditorSubcategory.Furniture, MapEditorMode.Upper, 5, "Furniture", "cube", MapEditorDeleteScope.FurnitureLayers),
+            Row(MapEditorSubcategory.Machines, MapEditorMode.Upper, 6, "Machines", "settings", MapEditorDeleteScope.FurnitureLayers),
+            Row(MapEditorSubcategory.Decals, MapEditorMode.Upper, 7, "Decals", "layers", MapEditorDeleteScope.FloorDecal),
+            Row(MapEditorSubcategory.FloorPaint, MapEditorMode.Upper, 8, "Floor Paint", "grid", MapEditorDeleteScope.FloorPaint),
 
             Row(MapEditorSubcategory.Subfloor, MapEditorMode.Lower, 0, "Subfloor", "dots9", MapEditorDeleteScope.Plenum),
             Row(MapEditorSubcategory.Cables, MapEditorMode.Lower, 1, "Cables", "bolt", MapEditorDeleteScope.Wire),

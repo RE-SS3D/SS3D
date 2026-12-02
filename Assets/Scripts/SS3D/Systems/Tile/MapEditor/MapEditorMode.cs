@@ -28,6 +28,8 @@ namespace SS3D.Systems.Tile.MapEditor
         Decals = 106,
         /// <summary>Colours for each square of a floor tile (<c>FloorPaint</c>); painted, not placed.</summary>
         FloorPaint = 107,
+        /// <summary>Panelling on wall faces (<c>WallPanels</c>); painted onto walls, not placed.</summary>
+        WallPanels = 108,
 
         // Lower
         Subfloor = 200,

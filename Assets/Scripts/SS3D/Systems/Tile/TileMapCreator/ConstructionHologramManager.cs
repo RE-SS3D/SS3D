@@ -338,6 +338,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
         private void HandleUpdate(ref EventContext context, in UpdateEvent updateEvent)
         {
             if (_mapEditor == null || !_mapEditor.IsActive || _mapEditor.IsRoomCategory || _mapEditor.IsFloorPaintCategory
+                || _mapEditor.IsWallPanelCategory
                 || !IsActiveTool(_mapEditor.CurrentTool))
             {
                 if (_placePressActive || _isDragging)

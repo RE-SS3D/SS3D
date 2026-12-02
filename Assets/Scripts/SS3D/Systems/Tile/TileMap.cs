@@ -38,6 +38,9 @@ namespace SS3D.Systems.Tile
 
         public int MapId { get; private set; }
 
+        /// <summary>The map's tags (station template <c>map-info</c>); <see cref="Clear"/> drops them.</summary>
+        public MapTags Tags { get; } = new();
+
         public AdjacencyEngine AdjacencyEngine => _adjacencyEngine;
 
         public int ChunkCount => _chunks.Count;
@@ -557,6 +560,9 @@ namespace SS3D.Systems.Tile
             if (tileObjectSo.IsMultiTile && !TileHelper.IsCardinalDirection(dir))
                 failures.Add(BuildFailReason.MultiTileNeedsCardinalFacing);
 
+            if (!ExperimentalWallRules.AllowedOn(tileObjectSo.name, Tags.Has(ExperimentalWallRules.MapTag)))
+                failures.Add(BuildFailReason.WallSetNotForThisMap);
+
             foreach (Vector2Int gridOffset in gridPositionList)
             {
                 Vector3 gridPosition = new(placePosition.x + gridOffset.x, 0, placePosition.z + gridOffset.y);
@@ -949,6 +955,9 @@ namespace SS3D.Systems.Tile
             // points cannot survive a load that has no spawn-points contributor payload.
             if (SubSystems.TryGet(out TileSubSystem tileSubSystem) && tileSubSystem.CurrentMap == this)
                 tileSubSystem.ClearMarkers();
+
+            // Tags are the map's content too; a template's map-info chunk restores them after its tiles.
+            Tags.Clear();
         }
 
         /// <summary>

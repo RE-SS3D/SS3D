@@ -216,6 +216,13 @@ namespace SS3D.Systems.Tile.Editor
                 {
                     if (field.FieldType == typeof(AdvancedConnector))
                         return ((AdvancedConnector)field.GetValue(behaviour)).i;
+
+                    // A dual-grid wall's north edge quarter is the east half of a straight run along Z, as thick at eye height.
+                    if (field.FieldType == typeof(Connections.DualGrid.DualGridWallKit))
+                    {
+                        Connections.DualGrid.DualGridWallKit kit = (Connections.DualGrid.DualGridWallKit)field.GetValue(behaviour);
+                        return kit != null ? kit.FrameOf(Connections.DualGrid.DualGridQuarter.EdgeN) : null;
+                    }
                 }
             }
 
