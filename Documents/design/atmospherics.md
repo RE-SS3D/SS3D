@@ -21,7 +21,7 @@ Every tile carries a gas mixture: an amount of each gas present, and one tempera
 - **Moving air is wind.** Flow between tiles has speed and direction. It pushes people and loose items toward low pressure: a tug across the room, irresistible close to a breach unless you are wearing active magboots (`armor.md` §3). It carries the gas with it, so a burning or poisoned mixture travels with the draught.
 - **Gases mix by their own share of the pressure.** Two neighbouring tiles at the same total pressure still exchange gases if their mixtures differ — a pocket of breathable air in a room full of nitrogen doesn't sit there forever just because the pressures match. It thins out.
 - **Heat equalizes** per each gas's own specific heat, so a hot, thin mixture cools quickly and a dense one holds its heat.
-- **Space is a sink.** A tile open to space loses its gas outward until it's vacuum; that's what makes a hull breach dangerous.
+- **Space is a sink.** A tile open to space loses its gas outward until it's vacuum, and its heat with it; that's what makes a hull breach dangerous.
 
 The rest of this doc builds on this layer.
 
@@ -43,6 +43,8 @@ The station keeps its own air breathable, room by room.
 
 **An alarm actually alarms.** When its area's air goes bad — pressure dropping, oxygen low, plasma present, too hot — it sounds and lights up, so the people inside know to leave or put a mask on. That's the cheapest, most legible survival information on the station, and it costs no HUD chrome: the alarm on the wall is the readout.
 
+**The handheld gas analyzer is the spot check.** Used on the tile in front of you, or on a gas tank or canister, it reads that one mixture: pressure, temperature, and each gas's share. The reading goes to the holder alone and resolves at once, the same instant-readout stance as chemistry's analyzer (`chemistry.md` §7). Alarms, meters and pump gauges stay the main readout, because they're on the wall and on the pipe where everyone can see them; the analyzer answers the questions they can't, such as what's in this canister, whether the air past this door is safe, and how much is left in this tank.
+
 ## 5. Fire
 
 **Plasma burns.** A tile with enough plasma and oxygen, hot enough, ignites: the burn consumes both, produces carbon dioxide and a lot of heat, and the heat spreads to neighbouring tiles through the same heat equalization as §2 — which can ignite the next tile's mixture. That's how a fire spreads: through real fuel, real oxygen and real heat, not a fire object with a spread rule.
@@ -51,7 +53,24 @@ The station keeps its own air breathable, room by room.
 - **Fire burns people.** Standing in a burning tile is heat exposure (`health.md` §2), reduced by environmental protection (`armor.md` §1).
 - **Sources.** A spark, an explosion (`explosives-destruction.md` §5) or an electrical fault (`electricity.md` §6) can ignite a mixture that's ready to burn.
 
-The first-pass response to a fire is the thin one: air alarms detect it (§4), people leave, and someone vents or scrubs the room. Fire extinguishers and firefighting gear are a later pass (§12).
+The response to a fire is to contain it, then take away what it needs: firelocks seal the room (below), people leave, and someone vents or scrubs the room or puts the flames out with an extinguisher.
+
+### Fire alarms and firelocks
+
+**Firelocks** are emergency shutters that sit in doorways between areas, open and out of the way in normal running. They have no access lock: they aren't there to keep people out, only to hold air in.
+
+**They close on their own** when the air beside them turns dangerous, on either side:
+
+- **Fire** — the air is hot enough to burn, or the area's **fire alarm** sounds. A fire alarm is a wall pull-handle in each area (`area.md` §5): anyone can pull it, it trips by itself when its area is burning, and while it sounds every firelock in the area closes.
+- **Cold** — the air is freezing. Space is cold as well as empty, so a room venting through a breach chills fast and its firelocks close this way, not on pressure.
+
+**A firelock contains a breach to its room.** A breach (§2) pulls the air of every tile connected to it toward space. When the firelocks around a breached room close, that room becomes the only thing venting: the rooms beyond them keep their air, and the wind stops at the shutter. This is what turns a hole in the hull from a station-wide decompression into one dead room that Engineering can seal and refill. It only holds where the shutters are: a blast that opens a wall between two rooms (`explosives-destruction.md` §4) joins their air beside the doorway, not through it, so both rooms vent until the wall is patched. A storage chamber opened to the station (§6) is contained the same way.
+
+**Getting through a closed firelock** takes a crowbar. Prying it open holds it open only while you stand in it; step through and it closes behind you. Bare hands can only knock. While it's held open, air rushes through it like any open door, so walking out of a breached room costs the next room a gust and some pressure. The firelocks open again by themselves once the air on both sides is safe and the fire alarm has been reset. Anyone can reset a fire alarm by hand, but a firelock whose own air is still bad stays shut.
+
+### Fire extinguishers
+
+A handheld extinguisher, kept in wall cabinets along corridors and in departments. Spraying it covers a short cone of tiles in front of you: it puts out the fire on those tiles, cools their air, and leaves the floor wet (`cleaning.md` §3). It doesn't remove the fuel, so plasma left hot enough can catch again; a fire is out for good only when the room is vented, scrubbed, or cooled below burning. An extinguisher holds a limited charge, refilled from a water tank. Sprayed while floating in zero gravity, it pushes you the opposite way.
 
 ## 6. Pipe networks — bulk flow vs. open diffusion
 
@@ -124,6 +143,8 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 | `explosives-destruction.md` | §2, §4 | A breach connects air; a blast needs air to carry it and can ignite a mixture. |
 | `shuttles.md` | §6 | Hull breach into atmosphere. |
 | `electricity.md` | §4, §6 | Vents, scrubbers and alarms sit on the APC's Environment channel; electrical faults can ignite. |
+| `area.md` | §5 | A fire alarm closes the firelocks in its area. |
+| `chemistry.md` | §7 | The gas analyzer follows the chemical analyzer's instant readout. |
 | `inventory-storage.md` | §2 | Gas tanks and internals are containers of the same mixture shape. |
 
 ## 11. Worked examples
@@ -144,8 +165,18 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 |---|---|---|
 | 1 | A spark lands in a room with plasma and oxygen | The mixture ignites (§5) |
 | 2 | The burn consumes plasma and oxygen and heats the tile | Heat spreads to neighbours; the fire grows across the room |
-| 3 | The air alarm sounds; crew without protection take burns | Environmental burn on exposed zones (`health.md` §2) |
-| 4 | An engineer sets the alarm to siphon, or opens the room to space | Fuel and oxygen leave; the fire goes out |
+| 3 | The air alarm and the fire alarm sound; the room's firelocks close | The fire is sealed in; crew without protection take burns (`health.md` §2) |
+| 4 | An engineer pries a firelock, knocks the flames down at the door with an extinguisher, and sets the alarm to siphon | The firelock closes behind them; the extinguisher buys time while the siphon takes the fuel and oxygen |
+| 5 | The room cools and the fire alarm is reset | The firelocks open again |
+
+**D — A meteor punches through the hull:**
+
+| Step | What happens | System state |
+|---|---|---|
+| 1 | A hole opens in a storeroom floor | The storeroom vents to space (§2); wind pulls toward the hole |
+| 2 | The storeroom's air thins and turns freezing | Its firelocks close on the cold; the corridor outside keeps its air |
+| 3 | An assistant caught inside pries a firelock to escape | The corridor takes a gust while it's held open, then the shutter closes behind them |
+| 4 | An engineer checks the corridor with a gas analyzer, suits up and patches the hole | The storeroom refills from its vents (§4); the firelocks open once both sides are safe |
 
 **C — A pump stalling against backpressure:**
 
@@ -161,7 +192,8 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 - **Every reagent as a potential gas** — gases stay a curated set (§3).
 - **Reactions inside pipe networks and at junctions** — two networks joined just mix in this pass.
 - **Heavy gases pooling low and light gases drifting high** — the station is a single flat level, and faking a vertical falloff is a later rendering pass.
-- **Firefighting equipment** — extinguishers, fire suits beyond environmental protection, fire doors.
+- **Fire suits and other firefighting gear** beyond environmental protection (`armor.md` §1), and foam or other extinguisher variants.
+- **People catching fire** — burning stays heat exposure from the tile you stand in (§5).
 - **Perception-altering gases** — need an effect target in health or combat that hasn't been decided.
 - **Exact numeric values** — molar masses, ignition temperatures, pump ratings, pipe pressure ratings (a balancing pass, not a design decision).
 - **Floor/ceiling and multi-level exposure** — no z-level system exists anywhere in this project.
