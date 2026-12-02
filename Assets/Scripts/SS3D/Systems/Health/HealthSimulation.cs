@@ -532,6 +532,25 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>
+        /// The arm whose hand drops what it holds after one hit, as a <see cref="BodyZone"/> bit mask (health.md §5;
+        /// plan decision 24): a brute hit that takes an arm from below Severe into Severe or worse, with brute deciding
+        /// the tier. Burn never does, and a Downed body keeps what it holds (health.md §4).
+        /// </summary>
+        public static int ArmDropMask(BodyZone zone, WoundSeverity before, ZoneDamageState after, bool downed)
+        {
+            if (downed
+                || (zone != BodyZone.LeftArm && zone != BodyZone.RightArm)
+                || before >= WoundSeverity.Severe
+                || after.Severity < WoundSeverity.Severe
+                || SeverityFromBrute(SeverityBrute(after, zone)) < WoundSeverity.Severe)
+            {
+                return 0;
+            }
+
+            return 1 << (int)zone;
+        }
+
+        /// <summary>
         /// A piercing hit on a torso zone: severity and bleeding follow brute and burn with no subtype weighting.
         /// </summary>
         public static WoundSeverity ApplyZoneHit(ref ZoneDamageState state, float brute, float burn)

@@ -296,7 +296,7 @@ namespace SS3D.Systems.Health
                 zone, brute, burn, incomingBrute - brute, incomingBurn - burn, before, state.Severity));
             OrganSimulation.ApplyZoneDamageToOrgans(zone, brute, burn, _organs, side);
 
-            PublishSnapshot();
+            PublishSnapshot((zone, before, state));
 
             // Only a heavy hit cancels what the victim is doing; an ordinary one only flinches (combat.md §5).
             float preArmor = incomingBrute + incomingBurn;
@@ -986,15 +986,27 @@ namespace SS3D.Systems.Health
         [Server]
         private void PublishSnapshot()
         {
+            PublishSnapshot(armDropHit: null);
+        }
+
+        /// <param name="armDropHit">The hit just landed, if any: it may drop what that arm's hand holds.</param>
+        [Server]
+        private void PublishSnapshot((BodyZone Zone, WoundSeverity Before, ZoneDamageState After)? armDropHit)
+        {
             HealthSnapshot snapshot = HealthSimulation.BuildSnapshot(_pools, _zones, _organs, _shock, _snapshot.State);
             snapshot = HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil);
             snapshot.Environment = _environment;
             bool lostArmControl = _snapshot.CanUseArms && !snapshot.CanUseArms;
-            int newlyDisabled = snapshot.DisabledZoneMask & ~_snapshot.DisabledZoneMask;
+            int dropArms = snapshot.DisabledZoneMask & ~_snapshot.DisabledZoneMask;
+            if (armDropHit is { } hit)
+            {
+                dropArms |= HealthSimulation.ArmDropMask(hit.Zone, hit.Before, hit.After, snapshot.IsDowned);
+            }
+
             _snapshot = snapshot;
             _debugDetail = HealthDebugDetail.FromStates(_zones, _organs);
 
-            HealthBodyPresentation.DropHeldItems(this, lostArmControl, newlyDisabled);
+            HealthBodyPresentation.DropHeldItems(this, lostArmControl, dropArms);
 
             // Do not rely on SyncVar OnChange for this — FishNet may not invoke it on the
             // server when assigning the snapshot, which left unconscious players walking.

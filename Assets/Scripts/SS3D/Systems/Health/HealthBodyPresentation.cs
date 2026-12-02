@@ -78,12 +78,13 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>
-        /// Losing all arm control empties both hands; an arm newly crossing into Disabled empties its own hand
+        /// Losing all arm control empties both hands; an arm in <paramref name="dropArmZones"/> (newly Disabled, or
+        /// taken to Severe by a brute hit, <see cref="HealthSimulation.ArmDropMask"/>) empties its own hand
         /// (health.md §5).
         /// </summary>
-        public static void DropHeldItems(Component body, bool lostArmControl, int newlyDisabledZones)
+        public static void DropHeldItems(Component body, bool lostArmControl, int dropArmZones)
         {
-            if ((!lostArmControl && newlyDisabledZones == 0) || !body.TryGetComponent(out Hands hands))
+            if ((!lostArmControl && dropArmZones == 0) || !body.TryGetComponent(out Hands hands))
             {
                 return;
             }
@@ -96,7 +97,7 @@ namespace SS3D.Systems.Health
                 }
 
                 BodyZone arm = hand.Side == HandSide.Left ? BodyZone.LeftArm : BodyZone.RightArm;
-                if (!lostArmControl && (newlyDisabledZones & (1 << (int)arm)) == 0)
+                if (!lostArmControl && (dropArmZones & (1 << (int)arm)) == 0)
                 {
                     continue;
                 }
