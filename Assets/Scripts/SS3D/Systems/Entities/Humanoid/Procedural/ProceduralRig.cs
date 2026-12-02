@@ -314,7 +314,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>
         /// The first Transform the rig bound that has been destroyed since, as its path under the body, or null while all of
         /// them are there. The rig binds everything under the armature when it is built, so something parented under a
-        /// bone then and destroyed later leaves the rig holding a dead Transform.
+        /// bone then and destroyed later leaves the rig holding a dead Transform (the style sockets are left out for that reason).
         /// </summary>
         public string FirstDestroyedBone()
         {
@@ -349,6 +349,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private static void CollectSkeleton(Transform bone, List<Transform> bones)
         {
+            // The style sockets' meshes are respawned whenever the appearance is applied again: not bones.
+            if (SS3D.Systems.Entities.Character.HumanoidStyleApplier.IsStyleSocket(bone.name))
+            {
+                return;
+            }
+
             bones.Add(bone);
             if (bone.name == HumanoidBoneNames.HoldLeft || bone.name == HumanoidBoneNames.HoldRight)
             {
