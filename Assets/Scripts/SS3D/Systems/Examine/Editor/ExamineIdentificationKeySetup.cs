@@ -138,6 +138,7 @@ namespace SS3D.Systems.Examine.Editor
                 (ExamineHealthKeys.DownedOther, ExamineHealthKeys.DownedOtherFallback),
                 (ExamineHealthKeys.ShockSelf, ExamineHealthKeys.ShockSelfFallback),
                 (ExamineHealthKeys.ShockOther, ExamineHealthKeys.ShockOtherFallback),
+                (ExamineHealthKeys.FeelShortOfBreath, ExamineHealthKeys.FeelShortOfBreathFallback),
                 (ExamineHealthKeys.SelfHurtAndBleeding, ExamineHealthKeys.SelfHurtAndBleedingFallback),
                 (ExamineHealthKeys.SelfBleeding, ExamineHealthKeys.SelfBleedingFallback),
                 (ExamineHealthKeys.SelfHurt, ExamineHealthKeys.SelfHurtFallback),

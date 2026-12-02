@@ -306,6 +306,55 @@ namespace SS3D.Systems.Health
             return true;
         }
 
+        /// <summary>
+        /// Which side of the body's midline a hit point lies on, from the victim's point of view (health.md §3).
+        /// Measured along the body root's right axis from the chest collider's centre; within
+        /// <see cref="HealthConstants.LateralHitDeadBandMeters"/> of it the hit is centred.
+        /// </summary>
+        public static HitSide LateralSide(HumanHealthController health, Vector3 worldHit)
+        {
+            if (health == null)
+            {
+                return HitSide.Center;
+            }
+
+            Transform root = health.transform;
+            Vector3 centre = root.position;
+            ZoneTargetCollider[] colliders = health.GetComponentsInChildren<ZoneTargetCollider>(true);
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                if (colliders[i].Zone != BodyZone.Chest)
+                {
+                    continue;
+                }
+
+                Collider physicsCollider = colliders[i].GetComponent<Collider>();
+                if (physicsCollider != null)
+                {
+                    centre = physicsCollider.bounds.center;
+                    break;
+                }
+            }
+
+            return LateralSide(Vector3.Dot(worldHit - centre, root.right));
+        }
+
+        /// <summary>Side from a signed offset along the body's right axis (positive = the body's right).</summary>
+        public static HitSide LateralSide(float offsetRightMeters)
+        {
+            if (offsetRightMeters > HealthConstants.LateralHitDeadBandMeters)
+            {
+                return HitSide.Right;
+            }
+
+            if (offsetRightMeters < -HealthConstants.LateralHitDeadBandMeters)
+            {
+                return HitSide.Left;
+            }
+
+            return HitSide.Center;
+        }
+
         public static BodyZone ApplyGroinBanding(BodyZone zone, Vector3 worldHit, HumanHealthController health)
         {
             if (zone != BodyZone.Chest || health == null)

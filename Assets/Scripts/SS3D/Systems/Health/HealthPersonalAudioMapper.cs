@@ -89,7 +89,10 @@ namespace SS3D.Systems.Health
                 fromCritical = 0.55f;
             }
 
-            return Mathf.Max(fromOxy, fromCritical);
+            // Damaged lungs labour even while compensating (health.md §3): one lung breathes at half intensity.
+            float fromLungs = Mathf.Clamp01(1f - snapshot.LungFunction01);
+
+            return Mathf.Max(fromOxy, Mathf.Max(fromCritical, fromLungs));
         }
 
         /// <summary>Breathing from a tank while it still gives a breath. Silences calm vacuum breathing.</summary>

@@ -46,6 +46,33 @@ namespace SS3D.Systems.Health
             return (liver + renal) * HealthConstants.LiverClearanceRate;
         }
 
+        /// <summary>Average stored function of the two lungs, 0–1 (blood perfusion not applied).</summary>
+        public static float StoredLungFunction01(IReadOnlyList<OrganState> organs)
+        {
+            float left = OrganSimulation.GetStoredOrganFunction(organs, OrganType.LeftLung);
+            float right = OrganSimulation.GetStoredOrganFunction(organs, OrganType.RightLung);
+            return Math.Clamp((left + right) / 200f, 0f, 1f);
+        }
+
+        /// <summary>
+        /// Oxy debt change per tick before the low-blood term (health.md §2, §3). <paramref name="healthyDelta"/> is
+        /// the healthy-lung, full-air delta at this blood ratio; failing breath (air × lungs below 1) adds debt on
+        /// top, so one working lung or 12 kPa O₂ holds a resting body level, and either one lower builds debt.
+        /// No air or no lungs at all is the vacuum branch: the full demand goes unmet. Capped at that demand.
+        /// </summary>
+        public static float OxyDelta(float healthyDelta, float atmosphereO2, float lungFunction01)
+        {
+            float breath = Math.Max(atmosphereO2, 0f) * Math.Clamp(lungFunction01, 0f, 1f);
+            if (breath <= 0f)
+            {
+                return HealthConstants.BaseOxygenDemand;
+            }
+
+            return Math.Min(
+                healthyDelta + 2f * HealthConstants.BaseOxygenDemand * (1f - breath),
+                HealthConstants.BaseOxygenDemand);
+        }
+
         public static SystemicPools TickPools(
             SystemicPools pools,
             IReadOnlyList<ZoneDamageState> zones,
@@ -54,15 +81,16 @@ namespace SS3D.Systems.Health
             float toxinIntake = HealthConstants.BaseToxinIntake)
         {
             float bloodDelta = -SumBleedingRates(zones) * HealthConstants.BleedingBloodDrainScale;
-            float lungIntake = LungIntake(organs, atmosphereO2, pools.BloodVolumeRatio);
+            // Healthy lungs in full air: the bleed-tuned formula, so oxy critical still lands after blood
+            // critical (LowBloodOxyDebtGainScale). Lung damage and thin air only ever add debt on top of it;
+            // before slice 4a they were added as intake, so a hurt lung sped recovery up.
+            float healthyIntake = OrganSimulation.EffectiveOrganFunction(100f, pools.BloodVolumeRatio) / 100f
+                * HealthConstants.BaseOxygenDemand;
             float heartDelivery = HeartDelivery(organs, pools.BloodVolumeRatio);
-            // Vacuum / destroyed lungs: no O₂ enters the blood — always accumulate unmet demand
-            // (the Min(intake,delivery) shortfall form made vacuum correct but made hemorrhagic
-            // hypoxia outrun blood critical). Breathable air keeps the bleed-tuned formula so
-            // oxy critical still lands after blood critical (LowBloodOxyDebtGainScale).
-            float oxyDelta = lungIntake <= 0f
-                ? HealthConstants.BaseOxygenDemand
-                : lungIntake - heartDelivery - HealthConstants.BaseOxygenDemand;
+            float oxyDelta = OxyDelta(
+                healthyIntake - heartDelivery - HealthConstants.BaseOxygenDemand,
+                atmosphereO2,
+                StoredLungFunction01(organs));
 
             // Hemorrhagic hypoxia scales continuously with blood lost — shock before empty.
             oxyDelta += (1f - pools.BloodVolumeRatio) * HealthConstants.LowBloodOxyDebtGainScale;
@@ -334,6 +362,7 @@ namespace SS3D.Systems.Health
                 TotalBleedingRate = totalBleedingRate,
                 BrainFunctionPercent = brainStored,
                 HeartFunctionPercent = heartStored,
+                LungFunction01 = StoredLungFunction01(organs),
                 MovementSpeedMultiplier = !canAct ? 0f
                     : state == HealthState.Downed ? HealthConstants.DownedCrawlSpeedMultiplier
                     : OrganSimulation.ComputeMovementSpeedMultiplier(zones)

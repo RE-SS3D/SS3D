@@ -2903,6 +2903,10 @@ MonoBehaviour:
     m_Key: structures.doors.supply_airlock_double_glass.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 305837315450970112
+    m_Key: examine.health.feel.short_of_breath
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

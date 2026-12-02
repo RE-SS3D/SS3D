@@ -184,7 +184,8 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>
-        /// Breath moles of O₂ to pull this tick (0 when unbreathable / disabled).
+        /// Breath moles of O₂ to pull this tick (0 when unbreathable / disabled). One working lung
+        /// (lung function 0.5) draws a full breath: the draw scales with min(1, 2 × lung function).
         /// </summary>
         public static float BreathOxygenMoles(float atmosphereBreathability, float lungFunction01)
         {
@@ -195,7 +196,7 @@ namespace SS3D.Systems.Health
 
             return HealthConstants.BreathOxygenMolesPerTick
                 * atmosphereBreathability
-                * Mathf.Clamp01(lungFunction01);
+                * Mathf.Min(1f, 2f * Mathf.Clamp01(lungFunction01));
         }
     }
 }

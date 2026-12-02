@@ -43,6 +43,7 @@ namespace SS3D.Systems.Examine
         public const string FeelNauseous = "examine.health.feel.nauseous";
         public const string FeelHeartTight = "examine.health.feel.heart_tight";
         public const string FeelBreathHurts = "examine.health.feel.breath_hurts";
+        public const string FeelShortOfBreath = "examine.health.feel.short_of_breath";
         public const string FeelSideAches = "examine.health.feel.side_aches";
         public const string FeelLimbUseless = "examine.health.feel.limb_useless";
 
@@ -89,6 +90,7 @@ namespace SS3D.Systems.Examine
         public const string FeelNauseousFallback = "I feel nauseous.";
         public const string FeelHeartTightFallback = "My chest feels tight.";
         public const string FeelBreathHurtsFallback = "Every breath hurts.";
+        public const string FeelShortOfBreathFallback = "I'm short of breath.";
         public const string FeelSideAchesFallback = "My side aches.";
         public const string FeelLimbUselessFallback = "I can't move my {0}.";
     }

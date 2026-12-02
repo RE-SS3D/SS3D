@@ -90,6 +90,11 @@
         public const float HeadBurnToBrainDamageScale = 0.25f;
         public const float ChestBruteToHeartDamageScale = 0.25f;
         public const float ChestBruteToLungDamageScale = 0.2f;
+        /// <summary>A chest or groin hit off the midline: the lung on that side takes this share, the other the rest.</summary>
+        public const float SameSideLungDamageScale = 1.5f;
+        public const float OppositeSideLungDamageScale = 0.5f;
+        /// <summary>Hits within this distance of the body's midline count as centred (no lung side).</summary>
+        public const float LateralHitDeadBandMeters = 0.05f;
         public const float ChestBruteToLiverDamageScale = 0.15f;
 
         // Organ tick dynamics (1 Hz).

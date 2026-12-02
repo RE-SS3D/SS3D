@@ -224,9 +224,7 @@ namespace SS3D.Systems.Stamina
                 HealthSnapshot snapshot = _health.Snapshot;
                 shockCap = ShockSimulation.StaminaCapScale(snapshot.Shock);
                 heart = Mathf.Clamp01(snapshot.HeartFunctionPercent / 100f);
-                lungs = Mathf.Clamp01(
-                    (_health.GetStoredOrganFunction(OrganType.LeftLung)
-                     + _health.GetStoredOrganFunction(OrganType.RightLung)) / 200f);
+                lungs = Mathf.Clamp01(snapshot.LungFunction01);
                 blood = Mathf.Clamp01(snapshot.Pools.BloodVolumeRatio);
             }
 

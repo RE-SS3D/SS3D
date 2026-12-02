@@ -33,7 +33,7 @@ namespace SS3D.Systems.Combat
         /// </summary>
         public float KnockdownSeconds;
 
-        public MeleeDamagePacket ToDamagePacket() => new(BruteDamage, BurnDamage, CanSever);
+        public MeleeDamagePacket ToDamagePacket(HitSide side = HitSide.Center) => new(BruteDamage, BurnDamage, CanSever, side);
 
         /// <summary>
         /// Explicit StructuralForce when set; otherwise a provisional fraction of brute so old prefabs still hit walls.

@@ -8,7 +8,12 @@ namespace SS3D.Systems.Health
     /// </summary>
     public static class OrganSimulation
     {
-        public static void ApplyZoneDamageToOrgans(BodyZone zone, float brute, float burn, IList<OrganState> organs)
+        public static void ApplyZoneDamageToOrgans(
+            BodyZone zone,
+            float brute,
+            float burn,
+            IList<OrganState> organs,
+            HitSide side = HitSide.Center)
         {
             switch (zone)
             {
@@ -18,11 +23,29 @@ namespace SS3D.Systems.Health
                 case BodyZone.Chest:
                 case BodyZone.Groin:
                     ApplyOrganDamage(organs, OrganType.Heart, brute * HealthConstants.ChestBruteToHeartDamageScale);
-                    ApplyOrganDamage(organs, OrganType.LeftLung, brute * HealthConstants.ChestBruteToLungDamageScale);
-                    ApplyOrganDamage(organs, OrganType.RightLung, brute * HealthConstants.ChestBruteToLungDamageScale);
+                    float lungDamage = brute * HealthConstants.ChestBruteToLungDamageScale;
+                    ApplyOrganDamage(organs, OrganType.LeftLung, lungDamage * LungSideScale(OrganType.LeftLung, side));
+                    ApplyOrganDamage(organs, OrganType.RightLung, lungDamage * LungSideScale(OrganType.RightLung, side));
                     ApplyOrganDamage(organs, OrganType.Liver, brute * HealthConstants.ChestBruteToLiverDamageScale);
                     break;
             }
+        }
+
+        /// <summary>
+        /// Share of a chest or groin hit's lung damage this lung takes: the lung on the hit's side
+        /// <see cref="HealthConstants.SameSideLungDamageScale"/>, the other
+        /// <see cref="HealthConstants.OppositeSideLungDamageScale"/>, both 1 for a centred hit. The total is unchanged.
+        /// </summary>
+        public static float LungSideScale(OrganType lung, HitSide side)
+        {
+            if (side == HitSide.Center)
+            {
+                return 1f;
+            }
+
+            bool sameSide = (lung == OrganType.LeftLung && side == HitSide.Left)
+                || (lung == OrganType.RightLung && side == HitSide.Right);
+            return sameSide ? HealthConstants.SameSideLungDamageScale : HealthConstants.OppositeSideLungDamageScale;
         }
 
         public static void TickOrganFunction(SystemicPools pools, List<OrganState> organs)

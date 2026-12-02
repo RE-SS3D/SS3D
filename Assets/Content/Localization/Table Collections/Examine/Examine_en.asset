@@ -3013,6 +3013,10 @@ MonoBehaviour:
       you see through.
     m_Metadata:
       m_Items: []
+  - m_Id: 305837315450970112
+    m_Localized: I'm short of breath.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

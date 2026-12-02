@@ -4,13 +4,13 @@ overview: Four independently shippable health slices adapted from the original G
 todos:
   - id: lung-oxy-formula
     content: "[blind] Slice 4a: HealthSimulation.TickPools oxy delta = min(base(r) + 2·Base·(1 − A·Ls), +Base) + low-blood term, Ls = stored lung function; keep the A·Ls ≤ 0 vacuum branch. EditMode: equals today's formula at Ls=1, A=1 for r ∈ {1, 0.8, 0.6, 0.45}; the A × L table; existing bleed sequences in HealthSimulationTests unchanged"
-    status: pending
+    status: done
   - id: lung-compensation
     content: "[blind] Slice 4a: BreathOxygenMoles draws min(1, 2L); HealthSnapshot.LungFunction01; HealthPersonalAudioMapper breathing from 1 − LungFunction01 (max-merged); self-examine 'you're short of breath' at L ≤ 0.5; ProtocolVersion bump"
-    status: pending
+    status: done
   - id: lung-lateral
     content: "[blind] Slice 4a: HitSide {Center, Left, Right} on MeleeDamagePacket; ZoneTargetResolver.LateralSide (±0.05 m dead band); melee TryResolveConnectHit uses the TryResolveHoverZone hitPoint overload; ranged passes impactPoint; both ServerApplyLivingHit overloads take side = Center by default; chest/groin hits damage same-side lung 1.5×, other 0.5×. EditMode tests"
-    status: pending
+    status: done
   - id: subtype-data
     content: "[blind] Slice 2: enum BruteType {Blunt = 0, Slash, Piercing} on MeleeDamagePacket and both weapon profiles; CanSever becomes derived (BruteType == Slash); static profiles: Fists/Improvised/Crowbar/StunBaton Blunt, KitchenKnife/Hatchet Slash, ranged Piercing; blast and `hurt` Blunt (hurt gains optional subtype arg)"
     status: pending
@@ -70,6 +70,10 @@ isProject: false
 - Held items drop only on Disabled or on losing arm control (`HealthBodyPresentation.DropHeldItems`).
 - Stamina (`Systems/Stamina/StaminaController`): regen scales with heart, lungs, blood and weight; shock and weight scale the cap. Regen has no posture input.
 - `ProtocolVersion.Current` = 76.
+
+## Progress
+
+- **Slice 4a (lungs) done** on `feature/health-lungs`, protocol 77. `HealthSimulation.OxyDelta` holds the formula; `HealthSnapshot.LungFunction01` is the stored lung average (blood loss doesn't lower it); `ZoneTargetResolver.LateralSide` measures along the body root's right axis from the chest collider (Human.prefab: left arm at −x, checked in the editor). Napalm, blast, `hurt` and environment send `HitSide.Center`. The old "can't catch my breath" line no longer fires on a single lung below 50 %; one lung at average ≤ 0.5 now reads "I'm short of breath." EditMode `LungTests`; `compile,editmode,scenarios:Combat,scenarios:Environment` green 2026-12-02.
 
 ## Owner questions
 

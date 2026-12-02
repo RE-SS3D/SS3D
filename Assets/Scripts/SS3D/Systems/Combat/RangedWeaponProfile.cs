@@ -106,7 +106,7 @@ namespace SS3D.Systems.Combat
         /// <summary>Gunshot and reload sounds for a ballistic gun; ignored by energy weapons.</summary>
         public FirearmSoundSet SoundSet;
 
-        public MeleeDamagePacket ToDamagePacket() => new(BruteDamage, BurnDamage, CanSever);
+        public MeleeDamagePacket ToDamagePacket(HitSide side = HitSide.Center) => new(BruteDamage, BurnDamage, CanSever, side);
 
         public float ResolveStructuralForce()
         {

@@ -22,6 +22,8 @@ namespace SS3D.Systems.Health
         public float TotalBleedingRate;
         public float BrainFunctionPercent;
         public float HeartFunctionPercent;
+        /// <summary>Average stored function of both lungs, 0–1. One working lung reads 0.5 (health.md §3).</summary>
+        public float LungFunction01;
         public float MovementSpeedMultiplier;
         public bool CanUseArms;
         public HealthCriticalFlags CriticalFlags;
@@ -85,6 +87,7 @@ namespace SS3D.Systems.Health
             TotalBleedingRate = 0f,
             BrainFunctionPercent = 100f,
             HeartFunctionPercent = 100f,
+            LungFunction01 = 1f,
             MovementSpeedMultiplier = 1f,
             CanUseArms = true,
             CriticalFlags = HealthCriticalFlags.None,

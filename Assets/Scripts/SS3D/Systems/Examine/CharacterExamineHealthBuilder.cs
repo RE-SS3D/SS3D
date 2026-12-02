@@ -23,6 +23,8 @@ namespace SS3D.Systems.Examine
         public const float FeelToxinNauseous = 0.25f;
         public const float FeelOrganHurtPercent = 80f;
         public const float FeelOrganSeverePercent = 50f;
+        /// <summary>Average lung function at or below which breathing is short (one lung left, health.md §3).</summary>
+        public const float FeelShortOfBreathLungFunction = 0.5f;
 
         private readonly struct AppearanceKeys
         {
@@ -328,9 +330,13 @@ namespace SS3D.Systems.Examine
             float lungs = Math.Min(
                 detail.GetOrgan(OrganType.LeftLung).FunctionPercent,
                 detail.GetOrgan(OrganType.RightLung).FunctionPercent);
-            if (snapshot.Pools.OxyDebt >= FeelOxyBreathless || lungs < FeelOrganSeverePercent)
+            if (snapshot.Pools.OxyDebt >= FeelOxyBreathless)
             {
                 TryAddFeel(feel, ExamineHealthKeys.FeelBreathless, ExamineHealthKeys.FeelBreathlessFallback);
+            }
+            else if (snapshot.LungFunction01 <= FeelShortOfBreathLungFunction)
+            {
+                TryAddFeel(feel, ExamineHealthKeys.FeelShortOfBreath, ExamineHealthKeys.FeelShortOfBreathFallback);
             }
             else if (lungs < FeelOrganHurtPercent)
             {

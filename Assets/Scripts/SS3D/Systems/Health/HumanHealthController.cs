@@ -258,7 +258,7 @@ namespace SS3D.Systems.Health
         [Server]
         public void ApplyDamage(BodyZone zone, MeleeDamagePacket packet)
         {
-            ApplyDamage(zone, packet.Brute, packet.Burn);
+            ApplyDamage(zone, packet.Brute, packet.Burn, packet.Side);
 
             if (packet.CanSever)
             {
@@ -267,7 +267,7 @@ namespace SS3D.Systems.Health
         }
 
         [Server]
-        public void ApplyDamage(BodyZone zone, float brute, float burn)
+        public void ApplyDamage(BodyZone zone, float brute, float burn, HitSide side = HitSide.Center)
         {
             if (EntityInvincibility.IsInvincible(this))
             {
@@ -289,7 +289,7 @@ namespace SS3D.Systems.Health
             _zones[index] = state;
             _shock = ShockSimulation.AddPain(_shock, ShockSimulation.HitPain(
                 zone, brute, burn, incomingBrute - brute, incomingBurn - burn, before, state.Severity));
-            OrganSimulation.ApplyZoneDamageToOrgans(zone, brute, burn, _organs);
+            OrganSimulation.ApplyZoneDamageToOrgans(zone, brute, burn, _organs, side);
 
             PublishSnapshot();
 
@@ -767,9 +767,7 @@ namespace SS3D.Systems.Health
 
         private float LungFunction01()
         {
-            return (HealthSimulation.GetOrganFunction(_organs, OrganType.LeftLung, _pools.BloodVolumeRatio)
-                    + HealthSimulation.GetOrganFunction(_organs, OrganType.RightLung, _pools.BloodVolumeRatio))
-                * 0.005f;
+            return HealthSimulation.StoredLungFunction01(_organs);
         }
 
         private SealedGearItemExtension FindWornSeal(ContainerType slot)

@@ -312,7 +312,8 @@ namespace SS3D.Systems.Combat
             bool landed = false;
             if (resolved && hitLiving && health != null)
             {
-                ServerApplyLivingHit(weapon.Profile, health, zone);
+                ServerApplyLivingHit(weapon.Profile, health, zone,
+                    hasImpact ? ZoneTargetResolver.LateralSide(health, impactPoint) : HitSide.Center);
                 if (weapon.Profile.VisualStyle != RangedVisualStyle.Ballistic)
                 {
                     PlaySurfaceHitSound(impactPoint, weapon.Profile.VisualStyle, true);
@@ -371,12 +372,16 @@ namespace SS3D.Systems.Combat
         /// Server only: what a shot that lands on a living body does to it (damage, stamina, knockdown).
         /// A stun on a zone shielded by <see cref="ArmorProfile.BlocksStun"/> armor only drains part of the stamina.
         /// </summary>
-        public static void ServerApplyLivingHit(RangedWeaponProfile profile, HumanHealthController health, BodyZone zone)
+        public static void ServerApplyLivingHit(
+            RangedWeaponProfile profile,
+            HumanHealthController health,
+            BodyZone zone,
+            HitSide side = HitSide.Center)
         {
             bool stunBlocked = profile.KnockdownSeconds > 0f && health.ServerZoneBlocksStun(zone);
             if (profile.BruteDamage > 0f || profile.BurnDamage > 0f)
             {
-                health.ApplyDamage(zone, profile.ToDamagePacket());
+                health.ApplyDamage(zone, profile.ToDamagePacket(side));
             }
             if (profile.StaminaDamage > 0f)
             {
