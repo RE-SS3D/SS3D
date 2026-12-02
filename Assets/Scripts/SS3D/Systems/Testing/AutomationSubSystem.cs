@@ -517,6 +517,11 @@ namespace SS3D.Systems.Testing
                     yield return RagdollObserverAutomation.Run(ragdollStep, _waitTimeoutSeconds);
                     break;
 
+                // One timeline per body (mppm:body-timeline): a client walks, the server and another client measure each channel against the root.
+                case var timelineStep when BodyTimelineAutomation.Handles(timelineStep):
+                    yield return BodyTimelineAutomation.Run(timelineStep, instruction.Args, _waitTimeoutSeconds);
+                    break;
+
                 // Server: shoots the first remote body Downed (mppm:downed); heal_clients undoes it.
                 case "down_client":
                     yield return DownedAutomation.DownRemoteBody(_waitTimeoutSeconds);

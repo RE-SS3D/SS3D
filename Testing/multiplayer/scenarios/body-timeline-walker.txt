@@ -1,0 +1,11 @@
+# Walker side of mppm:body-timeline: joins the running round and, once the watcher is there, walks a straight line with key presses, tying aim, a one-shot and the gait to the distance walked, until the server collapses it.
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+walk_for_timeline
+wait_seconds 8
+disconnect

@@ -60,6 +60,7 @@ Testing/ui/validate.sh --steps mppm:open-storage   # a remote client opens its w
 Testing/ui/validate.sh --steps mppm:pinpointer   # a remote client holding the disk pinpointer gets its bearing and band, then the stop when it leaves the hand
 Testing/ui/validate.sh --steps mppm:oneshots     # a remote client's Animator plays a run of server one-shots (flinch, stagger, flinch) each as sent, in order
 Testing/ui/validate.sh --steps mppm:ragdoll-observer   # one client's body collapses; the server and a second client check its hips fall smoothly, not in jumps
+Testing/ui/validate.sh --steps mppm:body-timeline      # one client walks; the server and a second client measure its aim, gait, one-shot and collapse against its root
 Testing/ui/validate.sh --steps mppm:systems-view   # a remote client in the map editor gets the Atmos view, traces a valve and sees its pressures meet once it opens; it is refused the pause, and sees the host admin's pause, steps and resume in its trace
 Testing/ui/validate.sh --steps mppm:breach-budget   # atmos tick cost and traffic during a hull breach with loose items, logged as [atmos-budget]
 Testing/ui/compile.sh             # = --steps compile

@@ -70,6 +70,7 @@ MPPM_SCENARIOS = {
     "pinpointer": ("pinpointer-host", ["pinpointer-client"]),
     "oneshots": ("oneshots-host", ["oneshots-client"]),
     "ragdoll-observer": ("ragdoll-observer-host", ["ragdoll-observer-victim", "ragdoll-observer-watcher"]),
+    "body-timeline": ("body-timeline-host", ["body-timeline-walker", "body-timeline-watcher"]),
 }
 # Scenario -> station fixture its host loads, copied in for the run: rounds read Data/StationTemplates.
 MPPM_STATIONS = {"breach-budget": "atmostest.json", "breach": "testroom.json"}

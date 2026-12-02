@@ -4,6 +4,8 @@
 
 **Progress:** Planned on 2026-12-02 from the ragdoll observer bugs fixed in `henkhooft/SS3D#1587` and on `fix/aim-snap-and-ragdoll-sync`. The owner settled the open questions the same day (Decisions 11–15); none remain. Phase 1 is on `feature/epic-einstein-1g9muz` (`RagdollPoseSync`, `BodyNetworkCounters`, the hips check in `mppm:ragdoll-observer`). It was validated in the editor on 2026-12-02: the Human prefab recipe has run, and `compile`, `editmode` and `mppm:ragdoll-observer` pass. The hips error was 0.6 cm on the server and 0.0 cm on the watching client. One ragdolled body sent at most about 2.2 kB/s of pose. The owner hand-tested it the same day and it looked right. Playtest `BodyNet` numbers come later.
 
+Phase 2 started on 2026-12-02 on `feature/body-timeline`, stacked on Phase 1. The audit and the slice plan are under [Phase 2](#phase-2--one-timeline-per-body). S0 is done: the guard rule SS3D0006 is on `feature/analyzer-body-channels`, stacked on the analyzer gate (it can't land before the gate does), with 20 suppressions there and 18 once Phase 1 merges. `BodyChannelPrefabTests` covers the prefab side, and `mppm:body-timeline` measures today's skew. Its baseline on 2026-12-02: aim ran up to 154 ms ahead of the root on a watching client (100 ms on the server, mean +53 ms). The one-shot was +29 ms on the client, gait −42 ms and presentation −48 ms. The client's root also moved in uneven steps, 0.6 to 1.9 m/s at a steady 1.5.
+
 # Body network state: one timeline per body, then FishNet 4, then server authority
 
 A humanoid body reaches the other peers through more than twenty separate channels, each with its own clock. Each feature added the channel it needed, and every one was reasonable on its own. Together they mean nothing owns "this body's state at tick N", and the bugs of the last week are all cases where two channels disagreed about it. The same gap blocks the two things the project wants next: server-authoritative movement and client-side prediction, both of which work in per-tick input and state.
@@ -110,6 +112,50 @@ Fold every channel in the starting-state table into one body-state component, on
 - **Guard:** the Decision 1 analyzer rule lands at the start of the phase, with today's channels allowlisted, and the allowlist reaches zero by the end.
 - **Done when:** a watching client shows aim, gait, one-shots and presentation at the same tick as the root, measured by an `mppm` scenario; the guard's allowlist is empty; `Protocol-Bump: yes`.
 
+### Phase 2 audit (2026-12-02, `1fa8771d`)
+
+**Channels in the starting-state table, and where each goes:**
+
+| Channel | Produced by | Goes to |
+|---|---|---|
+| Root `NetworkTransform` (position, rotation, and scale, though only the armature scales) | Owner | Continuous (S4) |
+| `RagdollPoseSync` (Phase 1) | Physics authority | The shared render clock (S1) |
+| `_packedSnapshot` (body state, locomotion, arm hold, combat mode, limp side, seated, crawling, floating, dragging, mirror, pistol hold, off-hand busy, kneel, work, being dragged) | Server | Events (S2c) |
+| `_aimYaw`, `_aimPitch` (`CmdSetAim`, `CmdSetAimYaw`) | Owner, through the server | Continuous (S3) |
+| `_movementVelX`, `_movementVelZ` (`CmdSetLocomotionVelocity`) | Owner, through the server | Continuous (S3) |
+| `_movementIntent` (`CmdSetMovementIntent`), shown after `_showIntentAt` | Owner, through the server | Continuous (S3); the delay goes |
+| `_injuredArmLeft`, `_injuredArmRight`, `_injuredLeg` | Server (health) | Events (S2c): the server produces them and they change rarely, so the every-tick message carries only what the owner produces (owner-approved deviation) |
+| `_trigger` (`TriggerCode`) and `_hitDirection` | Server, from `CmdFireTrigger` and server hits | One event (S2a) |
+| `_proceduralBody` | Server | Event (S2c) |
+| `Ragdoll._presentation`, `_knockdownPush` | Server | Event (S2b) |
+| `BodyDraggable._draggerObject`, `_draggerHand` | Server | Event (S2b) |
+
+These are out of scope for the guard: they are not the body's motion. Stamina (`_currentStamina` and `_exertionPenalty`, which feed `LocoRate`), the EVA gear flags (which feed `GearSpeedFactor`), `Hands` (`_selectedHand`, `_dropAimState`), the health snapshot, appearance, mind, items and containers. The pushes to the physics authority (wind, blasts, `TargetMoveBodyTo`) belong to Phase 5.
+
+**What the `NetworkAnimator` carries:** `IgnoredParameters` is empty, so all 39 parameters go from owner to observers (`_clientAuthoritative`, `_sendToOwner: 0`). So do the 6 layers' weights and the animator speed. Layer states are sent only through its own `Play`/`CrossFade`, and no body code calls those, so in practice its only state is a late joiner's force-all seed. Every parameter is already written on every peer from replicated data, by `AnimationOrchestrator`, `Ragdoll`, `Ragdoll.Downed` and `RagdollPoseBlend`. The exceptions:
+
+- **`Turn`:** the owner's turn rate. Remotes ease it toward 0 while the NetworkAnimator keeps pushing the owner's value. It will be derived from the root's yaw rate on the timeline (S5).
+- **`LocoRate`:** derived locally from replicated stamina and EVA state.
+- **Dead parameters:** `AttackDownward`, `AttackKick`, `Jump`, `TurnLeft90` and `TurnRight90` are never set.
+
+Removing the NetworkAnimator therefore needs the derived `Turn`, plus a late-join check that seated, Downed lying and a kneel loop come back without its seed.
+
+**Slices:**
+
+| Slice | Change |
+|---|---|
+| S0 | `mppm:body-timeline`, the SS3D0006 rule (on `feature/analyzer-body-channels`) and `BodyChannelPrefabTests` |
+| S1 | Lift `RagdollPoseBuffer`'s render clock into a per-body timeline; no wire change |
+| S2a | A one-shot and its hit direction as one tick-stamped event |
+| S2b | Presentation with its push, and drag start and end, as events |
+| S2c | Packed body state, the procedural flag and the injury weights as events |
+| S3 | Aim, velocity and intent every tick, from the owner through the server |
+| S4 | The root on the continuous message; the root `NetworkTransform` goes |
+| S5 | The `NetworkAnimator` goes |
+| S6 | Allowlist and prefab counts at zero; docs |
+
+Server-produced events are stamped with the body tick the server holds, so a watcher applies them at the root state the server saw. `mppm:body-timeline` measures exactly that.
+
 ## Phase 3 — FishNet 4 port
 
 Upgrade the vendored FishNet to the current 4.x release, in one behaviour-neutral PR (Decision 12).
@@ -144,7 +190,8 @@ The server simulates every ragdoll, living or dead. The owner sees its own body 
 ## Testing
 
 - `validate.sh --steps mppm:ragdoll-observer` (`RagdollObserverAutomation`): exists; the Phase 1 regression check.
-- Phase 1 adds a hips-agreement check to it; Phase 2 adds an `mppm` scenario that measures aim, gait and one-shots against the root on a watching client; Phase 4 adds a latency scenario and a cheating-client scenario.
+- Phase 1 adds a hips-agreement check to it; Phase 2 adds `mppm:body-timeline` (`BodyTimelineAutomation`, arithmetic in `BodyTimelineSkew` with EditMode `BodyTimelineSkewTests`). A client walks a clear straight line, tying aim yaw to the distance walked, firing a one-shot at 1 m and breaking into a run at 1.5 m; the server collapses it at 3.5 m of its own copy. The server and a second client measure each channel's skew against the root they show. `assert_body_timeline <channels>` fails for each channel listed whose skew is over 50 ms; each slice adds its channel to the scenario files. Each viewer's frames land in `Temp/mppm-automation/body-timeline-<viewer>.csv`. Phase 4 adds a latency scenario and a cheating-client scenario.
+- EditMode `BodyChannelPrefabTests`: `Human.prefab`'s `NetworkTransform` and `NetworkAnimator` counts, which only fall.
 - The Decision 1 guard and the Phase 3 FishNet 3 ban are rules in the Roslyn analyzer gate, which runs in CI.
 - Each phase runs `compile,editmode` plus the `mppm` steps above; Phase 3 also runs every `mppm` step and one `sandbox` run.
 
