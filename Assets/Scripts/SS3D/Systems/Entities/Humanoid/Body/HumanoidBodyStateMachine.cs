@@ -1,6 +1,5 @@
 using FishNet.Connection;
 using FishNet.Object;
-using FishNet.Object.Synchronizing;
 using SS3D.Core.Behaviours;
 using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid;
@@ -24,25 +23,20 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>The server's packed body state (<see cref="BodyAnimationSnapshot.Pack"/>), sent as an event on change.</summary>
         private uint _packedSnapshot;
 
-        [SyncVar(OnChange = nameof(SyncFloat))]
-        private float _aimYaw;
+        /// <summary>
+        /// The motion (<see cref="BodyMotionSample"/>): the producer's own, the newest received on the server, and the one at
+        /// the render tick everywhere else (<see cref="BodyTimeline"/>).
+        /// </summary>
+        private float _aimYaw, _aimPitch;
 
-        [SyncVar(OnChange = nameof(SyncFloat))]
-        private float _aimPitch;
-
-        /// <summary>Synced combat aim yaw (degrees). Used for melee connect-frame raycasts.</summary>
+        /// <summary>Combat aim yaw (degrees). Used for melee connect-frame raycasts.</summary>
         public float AimYaw => _aimYaw;
 
-        /// <summary>Synced combat aim pitch (degrees). Used for melee connect-frame raycasts.</summary>
+        /// <summary>Combat aim pitch (degrees). Used for melee connect-frame raycasts.</summary>
         public float AimPitch => _aimPitch;
 
-        /// <summary>Body-local strafe axis in gait units (walk 0.3, run 1.0); drives remote VelX.</summary>
-        [SyncVar(OnChange = nameof(SyncFloat))]
-        private float _movementVelX;
-
-        /// <summary>Body-local forward axis in gait units (negative = backpedal); drives remote VelZ.</summary>
-        [SyncVar(OnChange = nameof(SyncFloat))]
-        private float _movementVelZ;
+        /// <summary>Body-local strafe and forward axes in gait units (walk 0.3, run 1.0; negative Z backpedals).</summary>
+        private float _movementVelX, _movementVelZ;
 
         /// <summary>Injury weights, server-set from health and sent as one event (<see cref="InjuryCode"/>).</summary>
         private float _injuredArmLeft, _injuredArmRight, _injuredLeg;
@@ -61,15 +55,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         private bool _proceduralBody;
 
         /// <summary>The owner's movement input (<see cref="MovementIntentCode"/>), for the other peers' procedural bodies.</summary>
-        [SyncVar(OnChange = nameof(SyncMovementIntent))]
         private ushort _movementIntent = MovementIntentCode.None;
-        /// <summary>The input peers act on now: the replicated one, once the body shown has moved up to it.</summary>
-        private ushort _shownIntent = MovementIntentCode.None;
-        private float _showIntentAt;
-        private ushort _sentOwnerIntent = MovementIntentCode.None;
-        private uint _intentSentTick;
-        /// <summary>How far behind the replicated state a peer shows the transform: its interpolation, one tick.</summary>
-        private const float InterpolationSeconds = 1f / 30f;
 
         [SerializeField] private float _staggerDuration = 0.3f;
         [SerializeField] private float _seatProximityDistance = 0.5f;
@@ -83,12 +69,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         private Ragdoll _ragdoll;
         private BodyTimeline _timeline;
 
-        /// <summary>Owner-side coalescing: controllers publish locomotion several times a frame; send one RPC per change.</summary>
-        private Vector2 _pendingOwnerVelocity;
-        private Vector2 _sentOwnerVelocity = new(float.NaN, float.NaN);
-        private Vector2 _sentOwnerAim = new(float.NaN, float.NaN);
-        private const float LocomotionSendEpsilon = 0.01f;
-        private const float AimSendEpsilonDegrees = 0.1f;
 
         public BodyAnimationSnapshot Snapshot => _snapshot;
         public BodyCapabilities Capabilities => BodyCapabilities.ForState(_snapshot.State);
@@ -102,67 +82,25 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public bool ProceduralBody => _proceduralBody;
 
         /// <summary>
-        /// Where the owner's input means this body to go, planar world m/s, timed to the transform this peer shows; false for
-        /// a body no one drives.
+        /// Where the owner's input means this body to go, planar world m/s, at the tick this peer shows the body; false for a
+        /// body no one drives.
         /// </summary>
-        public bool TryGetMovementIntent(out Vector3 velocity)
-        {
-            if (_shownIntent != _movementIntent && Time.time >= _showIntentAt)
-            {
-                _shownIntent = _movementIntent;
-            }
+        public bool TryGetMovementIntent(out Vector3 velocity) => MovementIntentCode.TryDecode(_movementIntent, out velocity);
 
-            return MovementIntentCode.TryDecode(_shownIntent, out velocity);
-        }
-
-        /// <summary>
-        /// The owner: sends its input to the other peers when it changes (<paramref name="driven"/> false: none). A client
-        /// sends at most once a network tick; a later frame sends what the input says by then.
-        /// </summary>
+        /// <summary>The owner: its input, which the body's timeline sends to the other peers each tick it changes.</summary>
         public void SubmitMovementIntent(bool driven, Vector3 velocity)
         {
-            if (!IsOwner)
+            if (IsOwner)
             {
-                return;
-            }
-
-            ushort code = driven ? MovementIntentCode.Encode(velocity) : MovementIntentCode.None;
-            if (code == _sentOwnerIntent || (!IsServer && TimeManager.LocalTick == _intentSentTick))
-            {
-                return;
-            }
-
-            _sentOwnerIntent = code;
-            _intentSentTick = TimeManager.LocalTick;
-            if (IsServer)
-            {
-                _movementIntent = code;
-            }
-            else
-            {
-                CmdSetMovementIntent(code);
+                _movementIntent = driven ? MovementIntentCode.Encode(velocity) : MovementIntentCode.None;
             }
         }
-
-        /// <summary>No faster than this body runs, whatever the client says: the intent poses the server's body too.</summary>
-        [ServerRpc]
-        private void CmdSetMovementIntent(ushort code) => _movementIntent =
-            TryGetComponent(out HumanoidLivingController living) ? MovementIntentCode.Limit(code, living.RunSpeed) : code;
-
-        private void SyncMovementIntent(ushort previous, ushort next, bool asServer) => _showIntentAt = Time.time + InterpolationSeconds;
 
         /// <summary>Whoever drove the body no longer does: it means to stand until a new owner says otherwise.</summary>
         public override void OnOwnershipServer(NetworkConnection previousOwner)
         {
             base.OnOwnershipServer(previousOwner);
             _movementIntent = MovementIntentCode.None;
-        }
-
-        public override void OnOwnershipClient(NetworkConnection previousOwner)
-        {
-            base.OnOwnershipClient(previousOwner);
-            // The server forgot the intent with the change of owner: send it afresh.
-            _sentOwnerIntent = MovementIntentCode.None;
         }
 
         protected override void OnAwake()
@@ -220,7 +158,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         internal void ApplyBodyStateEvent(uint packed)
         {
             _packedSnapshot = packed;
-            RebuildSnapshotFromSyncVars();
+            RebuildSnapshot();
         }
 
         /// <summary>An injury event reaches this peer (<see cref="InjuryCode"/>).</summary>
@@ -229,7 +167,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             _injuredArmLeft = (code & 0xFF) / 255f;
             _injuredArmRight = ((code >> 8) & 0xFF) / 255f;
             _injuredLeg = ((code >> 16) & 0xFF) / 255f;
-            RebuildSnapshotFromSyncVars();
+            RebuildSnapshot();
         }
 
         /// <summary>Every peer runs it, the server too, so the hit zones follow the body as it is drawn (decision 49).</summary>
@@ -238,7 +176,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
-            RebuildSnapshotFromSyncVars();
+            RebuildSnapshot();
             if (_ragdoll != null)
             {
                 _ragdoll.OnKnockdownChanged += HandleRagdollChanged;
@@ -299,11 +237,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         {
             if (!IsServer)
             {
-                if (IsOwner)
-                {
-                    FlushOwnerLocomotion();
-                }
-
                 return;
             }
 
@@ -345,40 +278,86 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
             if (IsOwner)
             {
-                // SyncVar is server-authoritative; do not apply snapshot locally here.
-                // AnimationOrchestrator drives VelX/VelZ immediately on the owner.
-                _pendingOwnerVelocity = new Vector2(velX, velZ);
+                // The owner's Animator takes VelX/VelZ straight from its controller; the timeline sends these each tick.
+                _movementVelX = Mathf.Clamp(velX, -1f, 1f);
+                _movementVelZ = Mathf.Clamp(velZ, -1f, 1f);
             }
+        }
+
+        /// <summary>The owner's aim, for combat facing and melee connect raycasts; the body's timeline sends it each tick it changes.</summary>
+        public void SubmitAim(float aimYaw, float aimPitch)
+        {
+            if (IsServer)
+            {
+                ServerSetAim(aimYaw, aimPitch);
+            }
+            else if (IsOwner)
+            {
+                _aimYaw = aimYaw;
+                _aimPitch = Mathf.Clamp(aimPitch, -60f, 60f);
+            }
+        }
+
+        [Server]
+        private void ServerSetAim(float aimYaw, float aimPitch)
+        {
+            _aimYaw = aimYaw;
+            _aimPitch = Mathf.Clamp(aimPitch, -60f, 60f);
+            ApplyLocalSnapshot();
+        }
+
+        /// <summary>The producer's motion now, stamped with <paramref name="tick"/>.</summary>
+        internal BodyMotionSample MotionNow(uint tick) => new()
+        {
+            Tick = tick, AimYaw = _aimYaw, AimPitch = _aimPitch, VelX = _movementVelX, VelZ = _movementVelZ, Intent = _movementIntent,
+        };
+
+        /// <summary>Server: an owner's motion, made safe to use (finite, in range, no faster than this body runs); false drops it.</summary>
+        internal bool ServerAcceptMotion(ref BodyMotionSample sample)
+        {
+            if (!RpcInput.IsFinite(sample.AimYaw) || !RpcInput.IsFinite(sample.AimPitch)
+                || !RpcInput.IsFinite(sample.VelX) || !RpcInput.IsFinite(sample.VelZ))
+            {
+                return false;
+            }
+
+            sample.AimPitch = Mathf.Clamp(sample.AimPitch, -60f, 60f);
+            sample.VelX = Mathf.Clamp(sample.VelX, -1f, 1f);
+            sample.VelZ = Mathf.Clamp(sample.VelZ, -1f, 1f);
+            if (TryGetComponent(out HumanoidLivingController living))
+            {
+                sample.Intent = MovementIntentCode.Limit(sample.Intent, living.RunSpeed);
+            }
+
+            return true;
         }
 
         /// <summary>
-        /// Owner aim for combat facing and melee connect raycasts. Skips the RPC while the aim is
-        /// unchanged (it used to send every frame in combat mode).
+        /// The motion this peer shows (<see cref="BodyTimeline"/>): the newest on the server, the one at the render tick on a
+        /// watcher, the owner's own as it sends it. Rebuilds what is shown from it only when it changed.
         /// </summary>
-        public void SubmitAim(float aimYaw, float aimPitch)
+        internal void ApplyMotion(in BodyMotionSample sample)
         {
-            if (!float.IsNaN(_sentOwnerAim.x)
-                && Mathf.Abs(Mathf.DeltaAngle(_sentOwnerAim.x, aimYaw)) < AimSendEpsilonDegrees
-                && Mathf.Abs(_sentOwnerAim.y - aimPitch) < AimSendEpsilonDegrees)
+            bool changed = sample.Intent != _movementIntent || sample.AimYaw != _aimYaw || sample.AimPitch != _aimPitch
+                || sample.VelX != _movementVelX || sample.VelZ != _movementVelZ;
+            _aimYaw = sample.AimYaw;
+            _aimPitch = sample.AimPitch;
+            _movementVelX = sample.VelX;
+            _movementVelZ = sample.VelZ;
+            _movementIntent = sample.Intent;
+            if (!changed)
             {
                 return;
             }
 
-            _sentOwnerAim = new Vector2(aimYaw, aimPitch);
-            CmdSetAim(aimYaw, aimPitch);
-        }
-
-        private void FlushOwnerLocomotion()
-        {
-            if (!float.IsNaN(_sentOwnerVelocity.x)
-                && Mathf.Abs(_pendingOwnerVelocity.x - _sentOwnerVelocity.x) < LocomotionSendEpsilon
-                && Mathf.Abs(_pendingOwnerVelocity.y - _sentOwnerVelocity.y) < LocomotionSendEpsilon)
+            if (IsServer)
             {
-                return;
+                ApplyLocalSnapshot();
             }
-
-            _sentOwnerVelocity = _pendingOwnerVelocity;
-            CmdSetLocomotionVelocity(_pendingOwnerVelocity.x, _pendingOwnerVelocity.y);
+            else
+            {
+                RebuildSnapshot();
+            }
         }
 
         private void ServerApplyLocomotionVelocity(float velX, float velZ)
@@ -482,8 +461,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         public void SetInjuredArms(float left, float right)
         {
-            // SyncVars are server-authoritative. Assigning on a pure client spam-logs
-            // FishNet "Cannot complete operation as server when server is not active."
+            // Server-set from health: a pure client gets the weights as an event.
             if (!IsServer)
             {
                 return;
@@ -545,17 +523,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             PublishSnapshot();
         }
 
-        [ServerRpc]
-        private void CmdSetLocomotionVelocity(float velX, float velZ)
-        {
-            if (!RpcInput.IsFinite(velX) || !RpcInput.IsFinite(velZ))
-            {
-                return;
-            }
-
-            ServerApplyLocomotionVelocity(velX, velZ);
-        }
-
         /// <summary>
         /// The client chooses combat or peaceful (its intent); the server picks melee or ranged from its own copy of the
         /// inventory (tech-debt P1.6).
@@ -581,31 +548,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             _aimYaw = aimYaw;
             _aimPitch = Mathf.Clamp(aimPitch, -60f, 60f);
             _snapshot.CombatMode = mode;
-            ApplyLocalSnapshot();
-        }
-
-        [ServerRpc]
-        public void CmdSetAimYaw(float aimYaw)
-        {
-            if (!RpcInput.IsFinite(aimYaw))
-            {
-                return;
-            }
-
-            _aimYaw = aimYaw;
-            ApplyLocalSnapshot();
-        }
-
-        [ServerRpc]
-        public void CmdSetAim(float aimYaw, float aimPitch)
-        {
-            if (!RpcInput.IsFinite(aimYaw) || !RpcInput.IsFinite(aimPitch))
-            {
-                return;
-            }
-
-            _aimYaw = aimYaw;
-            _aimPitch = Mathf.Clamp(aimPitch, -60f, 60f);
             ApplyLocalSnapshot();
         }
 
@@ -802,7 +744,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
 
             // Owner prediction: apply locally so Floating / gait bools hit the Animator
-            // before the server SyncVar round-trip (PublishSnapshot used to no-op on clients).
+            // before the server's body-state event comes back (PublishSnapshot used to no-op on clients).
             if (IsOwner)
             {
                 ApplyOwnerSnapshot();
@@ -843,7 +785,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             OnSnapshotChanged?.Invoke(_snapshot);
         }
 
-        private void RebuildSnapshotFromSyncVars()
+        private void RebuildSnapshot()
         {
             _snapshot = BodyAnimationSnapshot.Unpack(
                 _packedSnapshot,
@@ -871,13 +813,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             OnCapabilitiesChanged?.Invoke(Capabilities);
         }
 
-        /// <summary>Any of the float SyncVars changed: the snapshot is rebuilt from all of them.</summary>
-        private void SyncFloat(float prev, float next, bool asServer)
-        {
-            if (Mathf.Approximately(prev, next)) return;
-            RebuildSnapshotFromSyncVars();
-        }
-
         /// <summary>
         /// Server: the next one-shot with its sequence and hit direction, as one event on the body's timeline. Takes the
         /// trigger as given: <see cref="_snapshot"/> is rebuilt from the replicated state, so it may hold the previous one.
@@ -891,7 +826,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         {
             _hitDirection = hitDirection;
             _trigger = trigger;
-            RebuildSnapshotFromSyncVars();
+            RebuildSnapshot();
         }
     }
 }

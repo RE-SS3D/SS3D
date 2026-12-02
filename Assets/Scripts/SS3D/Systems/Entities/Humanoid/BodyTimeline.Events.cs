@@ -198,15 +198,16 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// While a ragdoll's pose keeps arriving, it leads the clock: the server tick heard is held to its newest snapshot,
-        /// so an owner's frame hitch makes the fall late on every watcher, not jerky. A pose this many ticks older than the
-        /// server tick has gone quiet (a body at rest sends one a second), and the server tick leads again (ticks).
+        /// While a stream of the body's own keeps arriving (the ragdoll's pose, the motion), it leads the clock: the server tick
+        /// heard is held to its newest data, so an owner's frame hitch makes the body late on every watcher, not jerky. A
+        /// stream this many ticks older than the server tick has gone quiet (a body at rest sends one a second), and the
+        /// server tick leads again (ticks).
         /// </summary>
-        private const uint PoseQuietTicks = 10;
+        private const uint StreamQuietTicks = 10;
 
         /// <summary>
         /// A pure client: the server tick heard last keeps the clock running whatever the body's own streams hold, so an event
-        /// comes due even while a ragdoll at rest sends one pose a second (<see cref="PoseQuietTicks"/>).
+        /// comes due even while they are quiet (<see cref="StreamQuietTicks"/>).
         /// </summary>
         private void EventsBeforeClock()
         {
@@ -217,9 +218,12 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             uint heard = TimeManager.LastPacketTick;
-            bool poseFlowing = _poseBuffer.Count > 0 && _poseBuffer.NewestTick + PoseQuietTicks > heard;
-            _serverTick.Hear(poseFlowing ? System.Math.Min(heard, _poseBuffer.NewestTick) : heard);
+            _serverTick.Hear(System.Math.Min(HeldTo(heard, _poseBuffer), HeldTo(heard, _motionBuffer)));
         }
+
+        /// <summary>The server tick <paramref name="heard"/>, held to <paramref name="stream"/>'s newest while it flows.</summary>
+        private static uint HeldTo(uint heard, IBodyTimelineStream stream) =>
+            stream.Count > 0 && stream.NewestTick + StreamQuietTicks > heard ? System.Math.Min(heard, stream.NewestTick) : heard;
 
         /// <summary>Everyone but the server and the owner: applies each event the render tick has reached.</summary>
         private void EventsUpdate()

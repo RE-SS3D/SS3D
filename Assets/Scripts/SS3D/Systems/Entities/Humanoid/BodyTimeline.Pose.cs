@@ -51,10 +51,8 @@ namespace SS3D.Systems.Entities.Humanoid
         // Everyone else.
         private bool _receiving;
 
-        // The server, relaying an owner's collapse: how far behind its own the owner's ticks ran for the last few packets.
-        private const int OffsetWindow = 16;
-        private readonly long[] _ownerOffsets = new long[OffsetWindow];
-        private int _offsetCount;
+        // The server, relaying an owner's collapse onto its own ticks.
+        private readonly OwnerTickOffset _poseOffset = new();
         private byte _offsetCollapse;
 
         /// <summary>Whether this peer shows the ragdoll from received snapshots this frame.</summary>
@@ -76,6 +74,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             EventsOnSpawn(connection);
+            MotionOnSpawn(connection);
             if (!_ragdoll.IsRagdollPhase || (connection == Owner && !_ragdoll.IsRagdollPhysicsAuthority()))
             {
                 return;
@@ -269,26 +268,17 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Server: an owner's pose tick on the server's ticks, which the body's events and every watcher's clock run on. The
-        /// owner's tick runs a few behind, so its pose would always be late for the clock. The offset is the smallest of the
-        /// last <see cref="OffsetWindow"/> packets' (the quickest one's), so a slow packet lands later on the timeline instead
-        /// of moving all the others, and the owner's tick drifting (FishNet adjusts it) moves the offset with it.
+        /// owner's tick runs a few behind, so its pose would always be late for the clock (<see cref="OwnerTickOffset"/>).
         /// </summary>
         private uint ServerTickOf(uint ownerTick, byte collapse)
         {
-            if (_offsetCount == 0 || collapse != _offsetCollapse)
+            if (collapse != _offsetCollapse)
             {
-                _offsetCount = 0;
+                _poseOffset.Reset();
                 _offsetCollapse = collapse;
             }
 
-            _ownerOffsets[_offsetCount++ % OffsetWindow] = (long)TimeManager.Tick - ownerTick;
-            long offset = long.MaxValue;
-            for (int i = 0; i < System.Math.Min(_offsetCount, OffsetWindow); i++)
-            {
-                offset = System.Math.Min(offset, _ownerOffsets[i]);
-            }
-
-            return (uint)(ownerTick + offset);
+            return _poseOffset.ToServerTick(ownerTick, TimeManager.Tick);
         }
 
         [ObserversRpc(ExcludeServer = true)]

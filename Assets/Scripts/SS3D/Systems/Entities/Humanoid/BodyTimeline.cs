@@ -12,6 +12,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <list type="bullet">
     /// <item><description>the ragdoll pose, one snapshot a tick (<c>BodyTimeline.Pose.cs</c>, Phase 1).</description></item>
     /// <item><description>discrete changes as tick-stamped events (<c>BodyTimeline.Events.cs</c>, Phase 2).</description></item>
+    /// <item><description>the aim, the gait velocity and the movement input, every tick they change (<c>BodyTimeline.Motion.cs</c>, Phase 2).</description></item>
     /// </list>
     /// Runs after the root's own <c>NetworkTransform</c> (until Phase 2 puts the root on the timeline) and before anything
     /// that reads the bones.
@@ -63,6 +64,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _clock = new BodyRenderClock();
             _clock.Add(_poseBuffer);
+            _clock.Add(_motionBuffer);
             _clock.Add(_serverTick);
             return true;
         }
@@ -77,6 +79,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             long started = Stopwatch.GetTimestamp();
             PosePostTick();
+            MotionPostTick();
             if (IsServer)
             {
                 BodyNetworkCounters.AddUpdateTime(this, Stopwatch.GetTimestamp() - started);
@@ -96,6 +99,7 @@ namespace SS3D.Systems.Entities.Humanoid
             EventsBeforeClock();
             _clockRunning = _clock.Advance(Time.deltaTime, TimeManager.TickRate);
             EventsUpdate();
+            MotionUpdate();
             PoseUpdate();
             if (IsServer)
             {
