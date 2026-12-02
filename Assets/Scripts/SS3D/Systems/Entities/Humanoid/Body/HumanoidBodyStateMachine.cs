@@ -21,7 +21,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public event Action<BodyState, BodyState> OnBodyStateChanged;
         public event Action<BodyCapabilities> OnCapabilitiesChanged;
 
-        [SyncVar(OnChange = nameof(SyncPackedSnapshot))]
+        /// <summary>The server's packed body state (<see cref="BodyAnimationSnapshot.Pack"/>), sent as an event on change.</summary>
         private uint _packedSnapshot;
 
         [SyncVar(OnChange = nameof(SyncFloat))]
@@ -44,14 +44,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         [SyncVar(OnChange = nameof(SyncFloat))]
         private float _movementVelZ;
 
-        [SyncVar(OnChange = nameof(SyncFloat))]
-        private float _injuredArmLeft;
-
-        [SyncVar(OnChange = nameof(SyncFloat))]
-        private float _injuredArmRight;
-
-        [SyncVar(OnChange = nameof(SyncFloat))]
-        private float _injuredLeg;
+        /// <summary>Injury weights, server-set from health and sent as one event (<see cref="InjuryCode"/>).</summary>
+        private float _injuredArmLeft, _injuredArmRight, _injuredLeg;
 
         /// <summary>Where the last flinch or stagger came from (<see cref="HitDirectionCode"/>), from the event it came with.</summary>
         private byte _hitDirection;
@@ -64,7 +58,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// (procedural humanoid animation effort, Phase 5, decision 50). Server-set: the <c>procedural</c> console command, or
         /// <see cref="ProceduralAnimationSettings.OnByDefault"/> for every body that spawns.
         /// </summary>
-        [SyncVar(OnChange = nameof(SyncProceduralBody))]
         private bool _proceduralBody;
 
         /// <summary>The owner's movement input (<see cref="MovementIntentCode"/>), for the other peers' procedural bodies.</summary>
@@ -202,11 +195,42 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         [Server]
         public void ServerSetProceduralBody(bool on)
         {
+            ApplyProceduralBodyEvent(on);
+            _timeline.ServerProceduralBody(on);
+        }
+
+        /// <summary>The procedural flag reaches this peer from the server (<see cref="BodyTimeline"/>), or is set here on it.</summary>
+        internal void ApplyProceduralBodyEvent(bool on)
+        {
             _proceduralBody = on;
             ApplyProceduralBody();
         }
 
-        private void SyncProceduralBody(bool previous, bool next, bool asServer) => ApplyProceduralBody();
+        /// <summary>Server: the state a joining peer gets with the body's spawn (<see cref="BodyTimeline"/>).</summary>
+        internal uint PackedState => _packedSnapshot;
+        internal bool ProceduralBodyOn => _proceduralBody;
+
+        /// <summary>The three injury weights in one code, a byte each (left arm, right arm, leg; 0–255 for 0–1).</summary>
+        internal uint InjuryCode =>
+            Quantize(_injuredArmLeft) | (Quantize(_injuredArmRight) << 8) | (Quantize(_injuredLeg) << 16);
+
+        private static uint Quantize(float weight) => (uint)Mathf.RoundToInt(Mathf.Clamp01(weight) * 255f);
+
+        /// <summary>A body-state event reaches this peer: the packed state, then everything shown from it.</summary>
+        internal void ApplyBodyStateEvent(uint packed)
+        {
+            _packedSnapshot = packed;
+            RebuildSnapshotFromSyncVars();
+        }
+
+        /// <summary>An injury event reaches this peer (<see cref="InjuryCode"/>).</summary>
+        internal void ApplyInjuryEvent(uint code)
+        {
+            _injuredArmLeft = (code & 0xFF) / 255f;
+            _injuredArmRight = ((code >> 8) & 0xFF) / 255f;
+            _injuredLeg = ((code >> 16) & 0xFF) / 255f;
+            RebuildSnapshotFromSyncVars();
+        }
 
         /// <summary>Every peer runs it, the server too, so the hit zones follow the body as it is drawn (decision 49).</summary>
         private void ApplyProceduralBody() => ProceduralGameBody.Apply(gameObject, _proceduralBody);
@@ -475,6 +499,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
             _injuredArmLeft = clampedLeft;
             _injuredArmRight = clampedRight;
+            _timeline.ServerInjury(InjuryCode);
             ApplyLocalSnapshot();
         }
 
@@ -492,6 +517,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
 
             _injuredLeg = clamped;
+            _timeline.ServerInjury(InjuryCode);
             ApplyLocalSnapshot();
         }
 
@@ -783,11 +809,17 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
         }
 
+        /// <summary>Server: shows the snapshot here and sends the packed state when it changed.</summary>
         [Server]
         private void ApplyLocalSnapshot()
         {
             ApplyOwnerSnapshot();
-            _packedSnapshot = _snapshot.Pack();
+            uint packed = _snapshot.Pack();
+            if (packed != _packedSnapshot)
+            {
+                _timeline.ServerBodyState(packed);
+                ApplyBodyStateEvent(packed);
+            }
         }
 
         private void ApplyOwnerSnapshot()
@@ -837,12 +869,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             _orchestrator?.ApplySnapshot(_snapshot);
             OnSnapshotChanged?.Invoke(_snapshot);
             OnCapabilitiesChanged?.Invoke(Capabilities);
-        }
-
-        private void SyncPackedSnapshot(uint prev, uint next, bool asServer)
-        {
-            if (prev == next) return;
-            RebuildSnapshotFromSyncVars();
         }
 
         /// <summary>Any of the float SyncVars changed: the snapshot is rebuilt from all of them.</summary>

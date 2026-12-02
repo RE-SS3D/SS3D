@@ -15,9 +15,10 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <item><description>A one-shot with its hit direction (<see cref="HumanoidBodyStateMachine.ApplyOneShot"/>, S2a).</description></item>
     /// <item><description>The presentation with its knockdown push (<see cref="Ragdoll.ApplyPresentationEvent"/>, S2b).</description></item>
     /// <item><description>A drag's start, with the dragger and its hand, and its end (<see cref="BodyDraggable.ApplyDragEvent"/>, S2b).</description></item>
+    /// <item><description>The packed body state, the injury weights and the procedural flag (<see cref="HumanoidBodyStateMachine"/>, S2c).</description></item>
     /// </list>
-    /// A late joiner gets none of the past events, only the current presentation and drag with its spawn, so it doesn't
-    /// replay the last one-shot when it arrives.
+    /// A late joiner gets none of the past events, only the current state of each with its spawn (<see cref="EventsOnSpawn"/>),
+    /// so it doesn't replay the last one-shot when it arrives.
     /// </summary>
     public sealed partial class BodyTimeline
     {
@@ -26,6 +27,9 @@ namespace SS3D.Systems.Entities.Humanoid
             OneShot,
             Presentation,
             Drag,
+            BodyState,
+            Injury,
+            Procedural,
         }
 
         /// <summary>A drag event's code for no dragger: the drag ended.</summary>
@@ -56,6 +60,18 @@ namespace SS3D.Systems.Entities.Humanoid
         public void ServerDrag(NetworkObject dragger, HandSide hand) =>
             ServerEvent(EventKind.Drag, dragger != null ? (uint)dragger.ObjectId : NoDragger, (byte)hand);
 
+        /// <summary>Server: the packed body state became <paramref name="packed"/>; the state machine has applied it here.</summary>
+        [Server]
+        public void ServerBodyState(uint packed) => ServerEvent(EventKind.BodyState, packed, 0, applyHere: false);
+
+        /// <summary>Server: the injury weights became <paramref name="code"/> (<see cref="HumanoidBodyStateMachine.InjuryCode"/>).</summary>
+        [Server]
+        public void ServerInjury(uint code) => ServerEvent(EventKind.Injury, code, 0, applyHere: false);
+
+        /// <summary>Server: the procedural body draws this humanoid, or stops; the state machine has applied it here.</summary>
+        [Server]
+        public void ServerProceduralBody(bool on) => ServerEvent(EventKind.Procedural, on ? 1u : 0u, 0, applyHere: false);
+
         private void ServerEvent(EventKind kind, uint code, byte detail, bool applyHere = true)
         {
             if (!Cache())
@@ -68,20 +84,45 @@ namespace SS3D.Systems.Entities.Humanoid
                 ApplyEvent(kind, code, detail, snap: false);
             }
 
+            // Before the spawn, nobody watches yet: each peer gets the state with the spawn instead (EventsOnSpawn).
+            if (!IsSpawned)
+            {
+                return;
+            }
+
             RpcEvent(TimeManager.Tick, (byte)kind, code, detail);
         }
 
-        /// <summary>Server: a joining peer gets the presentation the body has now, before the pose that shows it.</summary>
+        /// <summary>
+        /// Server: a joining peer gets the body's current state with its spawn, before the pose that shows it: what a new
+        /// timeline starts from. Only what differs from a fresh body's state is sent.
+        /// </summary>
         private void EventsOnSpawn(NetworkConnection connection)
         {
+            if (connection.IsLocalClient)
+            {
+                return;
+            }
+
+            if (_body.ProceduralBodyOn)
+            {
+                TargetEvent(connection, (byte)EventKind.Procedural, 1, 0);
+            }
+
+            TargetEvent(connection, (byte)EventKind.BodyState, _body.PackedState, 0);
+            if (_body.InjuryCode != 0)
+            {
+                TargetEvent(connection, (byte)EventKind.Injury, _body.InjuryCode, 0);
+            }
+
             if (_ragdoll.Presentation != BodyPresentationState.Locomotion)
             {
-                TargetPresentation(connection, _ragdoll.Presentation, _ragdoll.KnockdownPushCode);
+                TargetEvent(connection, (byte)EventKind.Presentation, (uint)_ragdoll.Presentation, _ragdoll.KnockdownPushCode);
             }
 
             if (_draggable != null && _draggable.Dragged)
             {
-                TargetDrag(connection, (uint)_draggable.DraggerObject.ObjectId, (byte)_draggable.DraggerHand);
+                TargetEvent(connection, (byte)EventKind.Drag, (uint)_draggable.DraggerObject.ObjectId, (byte)_draggable.DraggerHand);
             }
         }
 
@@ -104,21 +145,13 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
+        /// <summary>A joining peer's copy of the body's current state: applied at once, a ragdoll already lying.</summary>
         [TargetRpc]
-        private void TargetPresentation(NetworkConnection connection, BodyPresentationState presentation, byte push)
+        private void TargetEvent(NetworkConnection connection, byte kind, uint code, byte detail)
         {
             if (Cache())
             {
-                ApplyEvent(EventKind.Presentation, (uint)presentation, push, snap: true);
-            }
-        }
-
-        [TargetRpc]
-        private void TargetDrag(NetworkConnection connection, uint dragger, byte hand)
-        {
-            if (Cache())
-            {
-                ApplyEvent(EventKind.Drag, dragger, hand, snap: true);
+                ApplyEvent((EventKind)kind, code, detail, snap: true);
             }
         }
 
@@ -134,6 +167,15 @@ namespace SS3D.Systems.Entities.Humanoid
                     break;
                 case EventKind.Drag:
                     _draggable?.ApplyDragEvent(Dragger(code), (HandSide)detail);
+                    break;
+                case EventKind.BodyState:
+                    _body.ApplyBodyStateEvent(code);
+                    break;
+                case EventKind.Injury:
+                    _body.ApplyInjuryEvent(code);
+                    break;
+                case EventKind.Procedural:
+                    _body.ApplyProceduralBodyEvent(code != 0);
                     break;
             }
         }
