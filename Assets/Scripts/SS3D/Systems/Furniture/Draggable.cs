@@ -110,7 +110,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     private bool _hasSweepBox;
 
     private static readonly RaycastHit[] SweepHits = new RaycastHit[16];
-    private static int _sweepMask = -1;
+    private static int SweepMask = -1;
 
     /// <summary>
     /// The object trails on the rope (Decision 12) and never passes through walls, windows or closed door leaves: each
@@ -169,8 +169,8 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         // cast ignores what it starts inside (owner hand test 2026-11-20: a locker walked through a wall).
         Bounds bounds = new(transform.position + _sweepCentreOffset, _sweepExtents * 2f);
 
-        if (_sweepMask == -1)
-            _sweepMask = LayerMask.GetMask("Default", "Walls");
+        if (SweepMask == -1)
+            SweepMask = LayerMask.GetMask("Default", "Walls");
 
         const float floorClearance = 0.06f;
         Vector3 extents = bounds.extents;
@@ -178,7 +178,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         Vector3 centre = bounds.center + Vector3.up * floorClearance;
         float distance = delta.magnitude;
         int count = Physics.BoxCastNonAlloc(centre, extents, delta / distance, SweepHits, Quaternion.identity, distance,
-            _sweepMask, QueryTriggerInteraction.Ignore);
+            SweepMask, QueryTriggerInteraction.Ignore);
 
         bool hit = false;
         hitDistance = distance;

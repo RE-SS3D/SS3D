@@ -36,8 +36,8 @@ namespace SS3D.Editor.Perf
 
         private static readonly FrameDebuggerReflection Api = new FrameDebuggerReflection();
 
-        private static bool _fullExportRunning;
-        private static FullExportState _fullState;
+        private static bool FullExportRunning;
+        private static FullExportState FullState;
 
         [MenuItem("SS3D/Perf/Export Frame Debugger (Quick)…")]
         public static void ExportQuickMenu()
@@ -82,7 +82,7 @@ namespace SS3D.Editor.Perf
             outputPath = null;
             error = null;
 
-            if (_fullExportRunning)
+            if (FullExportRunning)
             {
                 error = "A Full Frame Debugger export is already running.";
                 return false;
@@ -248,7 +248,7 @@ namespace SS3D.Editor.Perf
                 }
             }
 
-            _fullState = new FullExportState
+            FullState = new FullExportState
             {
                 Path = path,
                 Scenario = Path.GetFileNameWithoutExtension(path) ?? "framedebug",
@@ -260,7 +260,7 @@ namespace SS3D.Editor.Perf
                 WaitLeft = 0,
             };
 
-            _fullExportRunning = true;
+            FullExportRunning = true;
             EditorApplication.update += FullExportTick;
             EditorUtility.DisplayProgressBar(
                 "SS3D Frame Debugger Full Export",
@@ -271,13 +271,13 @@ namespace SS3D.Editor.Perf
 
         private static void FullExportTick()
         {
-            if (!_fullExportRunning || _fullState == null)
+            if (!FullExportRunning || FullState == null)
             {
                 EditorApplication.update -= FullExportTick;
                 return;
             }
 
-            FullExportState state = _fullState;
+            FullExportState state = FullState;
             try
             {
                 if (state.Index >= state.DrawIndices.Count)
@@ -347,9 +347,9 @@ namespace SS3D.Editor.Perf
             EditorApplication.update -= FullExportTick;
             EditorUtility.ClearProgressBar();
 
-            FullExportState state = _fullState;
-            _fullState = null;
-            _fullExportRunning = false;
+            FullExportState state = FullState;
+            FullState = null;
+            FullExportRunning = false;
 
             if (state == null)
             {

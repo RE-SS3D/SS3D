@@ -217,7 +217,7 @@ namespace SS3D.Systems.Testing
         private static readonly BodyZone[] TopUpZones =
             { BodyZone.LeftArm, BodyZone.RightArm, BodyZone.LeftLeg, BodyZone.RightLeg, BodyZone.Groin, BodyZone.Chest };
 
-        private static int _topUps;
+        private static int TopUps;
 
         /// <summary>
         /// Holds a Downed body down for the test: down_client stops at the Downed line, and shock decays to the stand line
@@ -233,7 +233,7 @@ namespace SS3D.Systems.Testing
             HealthSnapshot snapshot = health.Snapshot;
             if (snapshot.State == HealthState.Downed && snapshot.Shock + snapshot.IncomingPain < HealthConstants.ShockDownedThreshold - 2f)
             {
-                CombatInteractionNetwork.ServerApplyLivingHit(RangedWeaponProfile.M4, health, TopUpZones[_topUps++ % TopUpZones.Length]);
+                CombatInteractionNetwork.ServerApplyLivingHit(RangedWeaponProfile.M4, health, TopUpZones[TopUps++ % TopUpZones.Length]);
             }
         }
 

@@ -22,17 +22,17 @@ namespace SS3D.Core
         /// an arbitrary order, so a subsystem being unavailable to a late OnDestroy callback is expected
         /// rather than an error worth logging.
         /// </summary>
-        private static bool _isQuitting;
+        private static bool IsQuitting;
 
         /// <summary>
         /// When true, missing <see cref="Get{T}"/> lookups stay silent (WaitingForServer / offline Empty
         /// after Boot unload — same class as teardown).
         /// </summary>
-        private static bool _suppressMissingErrors;
+        private static bool SuppressMissingErrors;
 
         static SubSystems()
         {
-            UnityEngine.Application.quitting += () => _isQuitting = true;
+            UnityEngine.Application.quitting += () => IsQuitting = true;
         }
 
         /// <summary>
@@ -42,15 +42,15 @@ namespace SS3D.Core
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
         internal static void ResetForNewSession()
         {
-            _isQuitting = false;
-            _suppressMissingErrors = false;
+            IsQuitting = false;
+            SuppressMissingErrors = false;
             RegisteredSubsystems.Clear();
         }
 
         /// <summary>
         /// Suppresses missing-subsystem Errors while disconnected / waiting to reconnect.
         /// </summary>
-        public static void SetSuppressMissingErrors(bool suppress) => _suppressMissingErrors = suppress;
+        public static void SetSuppressMissingErrors(bool suppress) => SuppressMissingErrors = suppress;
 
         /// <summary>
         /// Tries to get a subsystem at runtime, make sure there's no duplicates of said subsystem before using.
@@ -102,7 +102,7 @@ namespace SS3D.Core
                 return match as T;
             }
 
-            if (_isQuitting || _suppressMissingErrors)
+            if (IsQuitting || SuppressMissingErrors)
             {
                 return null;
             }

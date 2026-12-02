@@ -21,20 +21,20 @@ namespace SS3D.Systems.ScreenEffects
     /// </summary>
     public sealed class ScreenEffectsDebugMenuView : View
     {
-        private static bool s_bootstrapped;
+        private static bool Bootstrapped;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => s_bootstrapped = false;
+        private static void ResetStatics() => Bootstrapped = false;
 
         /// <summary>Called by <c>SystemsBootstrap</c> at cold start, in debug builds only (the F1 menu reaches it).</summary>
         public static void Bootstrap()
         {
-            if (s_bootstrapped)
+            if (Bootstrapped)
             {
                 return;
             }
 
-            s_bootstrapped = true;
+            Bootstrapped = true;
 
             GameObject host = new(nameof(ScreenEffectsDebugMenuView));
             DontDestroyOnLoad(host);

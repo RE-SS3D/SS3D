@@ -42,7 +42,7 @@ namespace SS3D.Systems.Combat
         private const float AimFacingSeconds = 0.1f;
         private const float AimEyeHeight = 1.5f;
 
-        private static CombatInteractionNetwork _inThrowMode;
+        private static CombatInteractionNetwork InThrowMode;
 
         private bool _throwModeActive;
         private bool _throwInputSubscribed;
@@ -63,7 +63,7 @@ namespace SS3D.Systems.Combat
         public bool ThrowModeActive => _throwModeActive;
 
         /// <summary>This client is in throw mode, so Escape is its to take (it leaves the mode, and must not open the menu).</summary>
-        public static bool ThrowModeClaimsEscape => _inThrowMode != null && _inThrowMode._throwModeActive;
+        public static bool ThrowModeClaimsEscape => InThrowMode != null && InThrowMode._throwModeActive;
 
         /// <summary>Server: a throw is waiting for its release frame.</summary>
         public bool HasPendingThrow => _pendingThrowAt >= 0f;
@@ -128,7 +128,7 @@ namespace SS3D.Systems.Combat
             _throwModeActive = active;
             if (active)
             {
-                _inThrowMode = this;
+                InThrowMode = this;
             }
             else
             {

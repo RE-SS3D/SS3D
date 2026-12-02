@@ -69,52 +69,52 @@ namespace SS3D.Rendering.URP
             bool CanMove { get; }
         }
 
-        static Request? s_Request;
-        static readonly List<ISelectionPickSource> s_Sources = new();
-        static readonly Dictionary<Vector2Int, List<ISelectionPickSource>> s_ByCell = new();
-        static readonly Dictionary<ISelectionPickSource, Vector2Int> s_SourceCells = new();
-        static readonly List<ISelectionPickSource> s_AlwaysScan = new();
-        static readonly List<ISelectionPickSource> s_Movable = new();
-        static readonly HashSet<ISelectionPickSource> s_CollectScratch = new();
-        static readonly List<Vector2Int> s_RayCellsScratch = new();
-        static readonly Plane[] s_FrustumPlanes = new Plane[6];
-        static bool s_HasFrustum;
+        static Request? CurrentRequest;
+        static readonly List<ISelectionPickSource> Sources = new();
+        static readonly Dictionary<Vector2Int, List<ISelectionPickSource>> ByCell = new();
+        static readonly Dictionary<ISelectionPickSource, Vector2Int> SourceCells = new();
+        static readonly List<ISelectionPickSource> AlwaysScan = new();
+        static readonly List<ISelectionPickSource> Movable = new();
+        static readonly HashSet<ISelectionPickSource> CollectScratch = new();
+        static readonly List<Vector2Int> RayCellsScratch = new();
+        static readonly Plane[] CameraFrustumPlanes = new Plane[6];
+        static bool HasFrustum;
         /// <summary>True when a pick request is active and cursor culling should run (fail closed if ray missing).</summary>
-        static bool s_CursorCullArmed;
-        static bool s_HasPickRay;
-        static Ray s_PickRay;
-        static float s_PickBoundsExpand = DefaultPickBoundsExpand;
+        static bool CursorCullArmed;
+        static bool HasPickRay;
+        static Ray PickRay;
+        static float PickBoundsExpand = DefaultPickBoundsExpand;
 
         public static void SetRequest(Request request)
         {
-            s_Request = request;
+            CurrentRequest = request;
         }
 
         public static void ClearRequest()
         {
-            s_Request = null;
-            s_HasFrustum = false;
-            s_CursorCullArmed = false;
-            s_HasPickRay = false;
+            CurrentRequest = null;
+            HasFrustum = false;
+            CursorCullArmed = false;
+            HasPickRay = false;
         }
 
         /// <summary>EditMode / tests: drop all registered pick sources.</summary>
         public static void ClearAllSources()
         {
-            s_Sources.Clear();
-            s_ByCell.Clear();
-            s_SourceCells.Clear();
-            s_AlwaysScan.Clear();
-            s_Movable.Clear();
-            s_CollectScratch.Clear();
-            s_RayCellsScratch.Clear();
+            Sources.Clear();
+            ByCell.Clear();
+            SourceCells.Clear();
+            AlwaysScan.Clear();
+            Movable.Clear();
+            CollectScratch.Clear();
+            RayCellsScratch.Clear();
         }
 
         public static bool TryGetRequest(out Request request)
         {
-            if (s_Request.HasValue && s_Request.Value.SourceCamera != null)
+            if (CurrentRequest.HasValue && CurrentRequest.Value.SourceCamera != null)
             {
-                request = s_Request.Value;
+                request = CurrentRequest.Value;
                 return true;
             }
 
@@ -131,19 +131,19 @@ namespace SS3D.Rendering.URP
 
         public static void RegisterSource(ISelectionPickSource source)
         {
-            if (source == null || s_Sources.Contains(source))
+            if (source == null || Sources.Contains(source))
                 return;
 
-            s_Sources.Add(source);
+            Sources.Add(source);
             Vector2Int cell = GetPickCell(source.PickWorldCenter);
-            s_SourceCells[source] = cell;
+            SourceCells[source] = cell;
             AddToCell(cell, source);
 
-            if (source.PreferAlwaysScan && !s_AlwaysScan.Contains(source))
-                s_AlwaysScan.Add(source);
+            if (source.PreferAlwaysScan && !AlwaysScan.Contains(source))
+                AlwaysScan.Add(source);
 
             if (source.CanMove)
-                s_Movable.Add(source);
+                Movable.Add(source);
         }
 
         public static void UnregisterSource(ISelectionPickSource source)
@@ -151,12 +151,12 @@ namespace SS3D.Rendering.URP
             if (source == null)
                 return;
 
-            s_Sources.Remove(source);
-            s_AlwaysScan.Remove(source);
-            s_Movable.Remove(source);
-            if (s_SourceCells.TryGetValue(source, out Vector2Int cell))
+            Sources.Remove(source);
+            AlwaysScan.Remove(source);
+            Movable.Remove(source);
+            if (SourceCells.TryGetValue(source, out Vector2Int cell))
             {
-                s_SourceCells.Remove(source);
+                SourceCells.Remove(source);
                 RemoveFromCell(cell, source);
             }
         }
@@ -167,7 +167,7 @@ namespace SS3D.Rendering.URP
         /// </summary>
         public static bool IsInPickFrustum(Bounds bounds)
         {
-            return !s_HasFrustum || GeometryUtility.TestPlanesAABB(s_FrustumPlanes, bounds);
+            return !HasFrustum || GeometryUtility.TestPlanesAABB(CameraFrustumPlanes, bounds);
         }
 
         /// <summary>
@@ -176,15 +176,15 @@ namespace SS3D.Rendering.URP
         /// </summary>
         public static bool IsNearPickCursor(Bounds bounds)
         {
-            if (!s_CursorCullArmed)
+            if (!CursorCullArmed)
                 return true;
 
-            if (!s_HasPickRay)
+            if (!HasPickRay)
                 return false;
 
             Bounds inflated = bounds;
-            inflated.Expand(s_PickBoundsExpand);
-            return inflated.IntersectRay(s_PickRay);
+            inflated.Expand(PickBoundsExpand);
+            return inflated.IntersectRay(PickRay);
         }
 
         public static void CollectPickDraws(List<PickDraw> buffer)
@@ -192,12 +192,12 @@ namespace SS3D.Rendering.URP
             RefreshCullStateFromRequest();
             buffer.Clear();
 
-            if (!s_CursorCullArmed)
+            if (!CursorCullArmed)
             {
                 // EditMode / no request: walk all sources (fail open).
-                for (int i = 0; i < s_Sources.Count; i++)
+                for (int i = 0; i < Sources.Count; i++)
                 {
-                    ISelectionPickSource source = s_Sources[i];
+                    ISelectionPickSource source = Sources[i];
                     if (source == null)
                         continue;
 
@@ -208,7 +208,7 @@ namespace SS3D.Rendering.URP
             }
 
             // Live pick request without a mouse ray: fail closed (no draws, no source walk).
-            if (!s_HasPickRay)
+            if (!HasPickRay)
                 return;
 
             CollectFromSpatialIndex(buffer);
@@ -216,45 +216,45 @@ namespace SS3D.Rendering.URP
 
         static void CollectFromSpatialIndex(List<PickDraw> buffer)
         {
-            s_CollectScratch.Clear();
+            CollectScratch.Clear();
 
             // Before the cell walk, so a source that moved this frame is found where it is now.
-            for (int i = 0; i < s_Movable.Count; i++)
-                ReindexIfMoved(s_Movable[i]);
+            for (int i = 0; i < Movable.Count; i++)
+                ReindexIfMoved(Movable[i]);
 
-            FillRayCells(s_PickRay, s_RayCellsScratch);
+            FillRayCells(PickRay, RayCellsScratch);
 
-            for (int c = 0; c < s_RayCellsScratch.Count; c++)
+            for (int c = 0; c < RayCellsScratch.Count; c++)
             {
-                Vector2Int cell = s_RayCellsScratch[c];
+                Vector2Int cell = RayCellsScratch[c];
                 for (int dz = -1; dz <= 1; dz++)
                 {
                     for (int dx = -1; dx <= 1; dx++)
                     {
                         Vector2Int padded = new Vector2Int(cell.x + dx, cell.y + dz);
-                        if (!s_ByCell.TryGetValue(padded, out List<ISelectionPickSource> list))
+                        if (!ByCell.TryGetValue(padded, out List<ISelectionPickSource> list))
                             continue;
 
                         for (int i = 0; i < list.Count; i++)
                         {
                             ISelectionPickSource source = list[i];
                             if (source != null)
-                                s_CollectScratch.Add(source);
+                                CollectScratch.Add(source);
                         }
                     }
                 }
             }
 
-            for (int i = 0; i < s_AlwaysScan.Count; i++)
+            for (int i = 0; i < AlwaysScan.Count; i++)
             {
-                ISelectionPickSource source = s_AlwaysScan[i];
+                ISelectionPickSource source = AlwaysScan[i];
                 if (source == null)
                     continue;
 
-                s_CollectScratch.Add(source);
+                CollectScratch.Add(source);
             }
 
-            foreach (ISelectionPickSource source in s_CollectScratch)
+            foreach (ISelectionPickSource source in CollectScratch)
                 source.CollectPickDraws(buffer);
         }
 
@@ -264,11 +264,11 @@ namespace SS3D.Rendering.URP
                 return;
 
             Vector2Int newCell = GetPickCell(source.PickWorldCenter);
-            if (!s_SourceCells.TryGetValue(source, out Vector2Int oldCell) || oldCell == newCell)
+            if (!SourceCells.TryGetValue(source, out Vector2Int oldCell) || oldCell == newCell)
                 return;
 
             RemoveFromCell(oldCell, source);
-            s_SourceCells[source] = newCell;
+            SourceCells[source] = newCell;
             AddToCell(newCell, source);
         }
 
@@ -335,10 +335,10 @@ namespace SS3D.Rendering.URP
 
         static void AddToCell(Vector2Int cell, ISelectionPickSource source)
         {
-            if (!s_ByCell.TryGetValue(cell, out List<ISelectionPickSource> list))
+            if (!ByCell.TryGetValue(cell, out List<ISelectionPickSource> list))
             {
                 list = new List<ISelectionPickSource>(4);
-                s_ByCell[cell] = list;
+                ByCell[cell] = list;
             }
 
             if (!list.Contains(source))
@@ -347,38 +347,38 @@ namespace SS3D.Rendering.URP
 
         static void RemoveFromCell(Vector2Int cell, ISelectionPickSource source)
         {
-            if (!s_ByCell.TryGetValue(cell, out List<ISelectionPickSource> list))
+            if (!ByCell.TryGetValue(cell, out List<ISelectionPickSource> list))
                 return;
 
             list.Remove(source);
             if (list.Count == 0)
-                s_ByCell.Remove(cell);
+                ByCell.Remove(cell);
         }
 
         static void RefreshCullStateFromRequest()
         {
             if (!TryGetRequest(out Request request) || request.SourceCamera == null)
             {
-                s_HasFrustum = false;
-                s_CursorCullArmed = false;
-                s_HasPickRay = false;
+                HasFrustum = false;
+                CursorCullArmed = false;
+                HasPickRay = false;
                 return;
             }
 
-            GeometryUtility.CalculateFrustumPlanes(request.SourceCamera, s_FrustumPlanes);
-            s_HasFrustum = true;
+            GeometryUtility.CalculateFrustumPlanes(request.SourceCamera, CameraFrustumPlanes);
+            HasFrustum = true;
             // Armed whenever a live pick request exists — missing mouse must not redraw the frustum.
-            s_CursorCullArmed = true;
-            s_PickBoundsExpand = DefaultPickBoundsExpand;
+            CursorCullArmed = true;
+            PickBoundsExpand = DefaultPickBoundsExpand;
 
             if (!request.HasScreenPosition)
             {
-                s_HasPickRay = false;
+                HasPickRay = false;
                 return;
             }
 
-            s_PickRay = request.SourceCamera.ScreenPointToRay(request.ScreenPosition);
-            s_HasPickRay = true;
+            PickRay = request.SourceCamera.ScreenPointToRay(request.ScreenPosition);
+            HasPickRay = true;
         }
     }
 }

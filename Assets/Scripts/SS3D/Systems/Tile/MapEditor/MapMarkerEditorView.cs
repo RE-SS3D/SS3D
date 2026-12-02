@@ -15,7 +15,7 @@ namespace SS3D.Systems.Tile.MapEditor
     /// </summary>
     public sealed class MapMarkerEditorView : MonoBehaviour
     {
-        private static MapMarkerEditorView _instance;
+        private static MapMarkerEditorView Instance;
         private readonly List<GameObject> _pins = new();
         private SpawnPointRegistry _boundSpawnPoints;
         private GasMarkerRegistry _boundGasMarkers;
@@ -24,19 +24,19 @@ namespace SS3D.Systems.Tile.MapEditor
 
         public static MapMarkerEditorView EnsureExists()
         {
-            if (_instance != null)
-                return _instance;
+            if (Instance != null)
+                return Instance;
 
             var go = new GameObject(nameof(MapMarkerEditorView));
             DontDestroyOnLoad(go);
-            _instance = go.AddComponent<MapMarkerEditorView>();
-            return _instance;
+            Instance = go.AddComponent<MapMarkerEditorView>();
+            return Instance;
         }
 
         public static void RefreshAll()
         {
-            if (_instance != null)
-                _instance.Rebuild();
+            if (Instance != null)
+                Instance.Rebuild();
         }
 
         /// <summary>Map editor session open/closed. Pins only draw while open and Scripts is visible.</summary>
@@ -66,8 +66,8 @@ namespace SS3D.Systems.Tile.MapEditor
         private void OnDestroy()
         {
             UnbindRegistry();
-            if (_instance == this)
-                _instance = null;
+            if (Instance == this)
+                Instance = null;
         }
 
         private bool ShouldShowPins => _editorOpen && _scriptsLayerVisible;

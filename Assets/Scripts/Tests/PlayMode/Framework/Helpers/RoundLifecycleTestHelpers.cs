@@ -14,8 +14,8 @@ namespace SS3D.Tests
     /// </summary>
     public static class RoundLifecycleTestHelpers
     {
-        private static EventHandle _roundStateHandle;
-        private static bool _isObserving;
+        private static EventHandle RoundStateHandle;
+        private static bool IsObserving;
         private static RoundState _currentState = RoundState.Stopped;
         private static readonly List<RoundState> _stateHistory = new();
         private static int _endingStateCount;
@@ -30,20 +30,20 @@ namespace SS3D.Tests
         {
             StopObserving();
             Reset();
-            _roundStateHandle = RoundStateUpdated.AddListener(HandleRoundStateUpdated);
-            _isObserving = true;
+            RoundStateHandle = RoundStateUpdated.AddListener(HandleRoundStateUpdated);
+            IsObserving = true;
         }
 
         public static void StopObserving()
         {
-            if (!_isObserving)
+            if (!IsObserving)
             {
                 return;
             }
 
-            ServiceLocator.GetChecked<IEventService>().RemoveListener(_roundStateHandle);
-            _roundStateHandle = default;
-            _isObserving = false;
+            ServiceLocator.GetChecked<IEventService>().RemoveListener(RoundStateHandle);
+            RoundStateHandle = default;
+            IsObserving = false;
         }
 
         public static void Reset()

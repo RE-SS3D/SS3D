@@ -44,7 +44,7 @@ namespace SS3D.Editor
             if (version == original) return;
 
             PlayerSettings.bundleVersion = version;
-            _stampedFrom = original;
+            StampedFrom = original;
             // Postprocess doesn't run for a failed build; delayCall fires once the build returns either way.
             EditorApplication.delayCall += RestoreVersion;
             Debug.Log($"[BuildInfo] Stamped player version {version}");
@@ -53,13 +53,13 @@ namespace SS3D.Editor
         public void OnPostprocessBuild(BuildReport report) => RestoreVersion();
 
         /// <summary>The bundleVersion before the stamp; null when nothing is stamped.</summary>
-        private static string _stampedFrom;
+        private static string StampedFrom;
 
         private static void RestoreVersion()
         {
-            if (_stampedFrom == null) return;
-            PlayerSettings.bundleVersion = _stampedFrom;
-            _stampedFrom = null;
+            if (StampedFrom == null) return;
+            PlayerSettings.bundleVersion = StampedFrom;
+            StampedFrom = null;
             // The build already wrote the stamped value to ProjectSettings.asset; write the original back.
             AssetDatabase.SaveAssets();
         }

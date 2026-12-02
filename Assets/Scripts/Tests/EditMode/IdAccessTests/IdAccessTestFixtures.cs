@@ -120,7 +120,7 @@ namespace EditorTests
             AttachedContainer pdaContainer = pdaObject.AddComponent<AttachedContainer>();
             pdaContainer.Init(new Vector2Int(1, 1), null);
             pdaContainer.AddItem(card);
-            SetPrivateField(pda, "attachedContainer", pdaContainer);
+            SetPrivateField(pda, "_attachedContainer", pdaContainer);
             return pda;
         }
 

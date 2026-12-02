@@ -22,7 +22,7 @@ namespace SS3D.Systems.Inventory.Containers
         public Item HeldAfterPending(Hand hand) => hand == null ? null : Pending.After(hand.Container, hand.ItemInHand);
 
         private bool TryPlanStorageMove(AttachedContainer from, AttachedContainer to, out StorageMove move) =>
-            StorageMovePlanner.TryPlan(Hands, ContainersOnPlayer, IsServer, from, to, out move);
+            StorageMovePlanner.TryPlan(Hands, _containersOnPlayer, IsServer, from, to, out move);
 
         /// <summary>Owner: starts the reach for a move; false when the body is busy with another reach that cannot be hurried.</summary>
         private bool BeginOwnerStorageMove(Item item, AttachedContainer from, AttachedContainer to, StorageMove move)
