@@ -43,6 +43,17 @@ VERSION_FILES = {
     "Assets/Scripts/SS3D/Networking/ProtocolVersion.cs": r"const int Current\s*=\s*\d+",
     "Assets/Scripts/SS3D/Data/Persistence/PersistenceEnvelope.cs": r"const int CurrentSchemaVersion\s*=\s*\d+",
 }
+# A green review also carries over a small, safe follow-up push (decision 33): the review's notes get
+# fixed without re-arming the gate each time. Small means at most this many changed lines besides the
+# mechanical files above; safe means none of the paths or lines below, which go back to a scoped re-run.
+SMALL_PUSH_LINES = 150
+RISKY_PATHS = re.compile(
+    r"^\.github/|^Tools/review/|^AGENTS\.md$|^Packages/|^Assets/FishNet/|^Documents/design/"
+    r"|ProtocolVersion\.cs$|PersistenceEnvelope\.cs$|\.(unity|prefab|asset|controller|anim)$")
+RISKY_LINES = re.compile(
+    r"\[(ServerRpc|ObserversRpc|TargetRpc|Server|Client)\b|\bSyncVar\b|\bSync(List|Dictionary|HashSet|Timer)\b"
+    r"|\bIBroadcast\b|RegisterBroadcast|schemaVersion|CurrentSchemaVersion")
+PROTOCOL_TRAILER = re.compile(r"^Protocol-Bump:\s*(yes|true)\s*$", re.IGNORECASE | re.MULTILINE)
 # README.md only inside the generated roadmap block (Tools/generate_roadmap.py); the rest is prose.
 README = "README.md"
 README_BLOCK = re.compile(r"<!-- roadmap:start -->.*?<!-- roadmap:end -->", re.DOTALL)
@@ -81,14 +92,14 @@ def mechanical(path, merged, old, base, new):
     return None
 
 
-def decide(old, new, base_ref):
-    """(carry, lines): carry is True when `new` is `old` merged with develop, mechanical files aside."""
+def compare(old, new, base_ref):
+    """(merged tree, base, allowed, blocked), or an error string: what `new` changed beyond `old` + develop."""
     for rev in (old, new):
         if git("cat-file", "-e", f"{rev}^{{commit}}", check=False).returncode != 0:
-            return False, [f"{rev} isn't available here"]
+            return f"{rev} isn't available here"
     base = git("merge-base", new, base_ref, check=False).stdout.strip()
     if not base:
-        return False, [f"{new} shares no history with {base_ref}"]
+        return f"{new} shares no history with {base_ref}"
     # Exit 1 means conflicts; the tree on the first line still holds the merged files with markers in
     # them, and any marker the new head resolved outside the allowlist shows up in the diff below.
     merge = git("merge-tree", "--write-tree", old, base, check=False)
@@ -100,9 +111,43 @@ def decide(old, new, base_ref):
     for path in filter(None, paths):
         why = mechanical(path, merged, old, base, new)
         (allowed if why else blocked).append(f"{path} ({why})" if why else path)
+    return merged, base, allowed, blocked
+
+
+def decide(old, new, base_ref):
+    """(carry, lines): carry is True when `new` is `old` merged with develop, mechanical files aside."""
+    found = compare(old, new, base_ref)
+    if isinstance(found, str):
+        return False, [found]
+    _, _, allowed, blocked = found
     if blocked:
         return False, ["differs from the reviewed code merged with develop:"] + blocked
     return True, allowed
+
+
+def small_push(old, new, merged, base, paths):
+    """(changed lines, []) when the PR's own change since the review is small and safe, else (n, reasons)."""
+    reasons = [f"{path}: a risky area" for path in paths if RISKY_PATHS.search(path)]
+    lines = 0
+    for row in git("diff", "--numstat", "--no-renames", "-z", merged, f"{new}^{{tree}}", "--", *paths).stdout.split("\0"):
+        parts = row.split("\t")
+        if len(parts) < 3:
+            continue
+        if parts[0] == "-":
+            reasons.append(f"{parts[2]}: binary")
+            continue
+        lines += int(parts[0]) + int(parts[1])
+    if lines > SMALL_PUSH_LINES:
+        reasons.append(f"{lines} changed lines (more than {SMALL_PUSH_LINES})")
+    patch = git("diff", "--no-renames", "-U0", merged, f"{new}^{{tree}}", "--", *paths).stdout
+    for line in patch.splitlines():
+        if line[:1] in "+-" and not line.startswith(("+++", "---")) and RISKY_LINES.search(line):
+            reasons.append(f"touches networking or save code: {line[1:].strip()[:80]}")
+            break
+    log = git("log", "--format=%B", f"{old}..{new}", "--not", base).stdout
+    if PROTOCOL_TRAILER.search(log):
+        reasons.append("a commit says Protocol-Bump")
+    return lines, reasons
 
 
 def statuses(repo, sha):
@@ -121,10 +166,10 @@ def review_status(entries):
     return None
 
 
-def carried(status, old):
+def carried(status, old, lines=0):
     """State, description and target_url for the new head, keeping the original verdict's meaning."""
     if status["state"] == "success":
-        reason = "develop merge only"
+        reason = f"{lines} changed lines since, not re-reviewed" if lines else "develop merge only"
     else:
         found = re.search(r"\d+ confirmed blocker\(s\)", status.get("description") or "")
         reason = found.group(0) if found else (status.get("description") or status["state"])
@@ -142,10 +187,19 @@ def plan(repo, old, new, base_ref, fetch_statuses=statuses):
     # A waiver is for one commit by design (decision 29): the next push needs a review or a new waiver.
     if (status.get("description") or "").startswith("Waived by"):
         return None, [f"{old[:9]}'s status is a waiver, which doesn't carry"]
-    carry, lines = decide(old, new, base_ref)
-    if not carry:
-        return None, lines
-    return carried(status, old), lines
+    found = compare(old, new, base_ref)
+    if isinstance(found, str):
+        return None, [found]
+    merged, base, allowed, blocked = found
+    if not blocked:
+        return carried(status, old), allowed
+    # Red only carries over a develop merge: clearing a blocker takes a re-run.
+    if status["state"] != "success":
+        return None, ["differs from the reviewed code merged with develop:"] + blocked
+    count, reasons = small_push(old, new, merged, base, blocked)
+    if reasons:
+        return None, ["not a small, safe follow-up to a green review:"] + reasons
+    return carried(status, old, count), [f"small follow-up ({count} lines):"] + blocked
 
 
 def main(argv):

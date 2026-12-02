@@ -1,12 +1,13 @@
 # Carries the required "Independent review" status to a PR's new head when the push only brought in
-# develop (independent-review decision 32). Merging develop to settle a ProtocolVersion bump, an INDEX.md
+# develop (independent-review decision 32), and a green one over a small, safe follow-up push (decision 33). Merging develop to settle a ProtocolVersion bump, an INDEX.md
 # row or a regenerated roadmap moves the head, and a status is per commit, so without this the PR would
 # need a re-review of code nobody changed.
 #
 # Tools/review/carry_review_status.py merges the reviewed head with the develop the new head is on and
 # compares the result with the new head; equal, apart from a short list of mechanical files, means the
-# same verdict goes on the new head, red as well as green, with the same review link. Anything else
-# leaves the status off and the PR needs a (scoped) re-run or a waiver, as before. Waivers don't carry.
+# same verdict goes on the new head, red as well as green, with the same review link. A green verdict also
+# carries when the PR's own change since is at most 150 lines and touches no risky area (networking, save,
+# CI or review code, Unity serialized files, design docs). Anything else leaves the status off and the PR needs a (scoped) re-run or a waiver, as before. Waivers don't carry.
 #
 # pull_request_target so it works on fork PRs and can read the SS3D_REVIEW_APP_KEY secret: branch
 # protection pins the status to the ss3d-review app. It checks out develop, never the PR, keeps no token

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""carry_review_status.py carries the review only when the new head is the reviewed code merged with develop.
+"""carry_review_status.py carries the review when the new head is the reviewed code merged with develop,
+and a green one over a small, safe follow-up push.
 
     python3 -I -B Tools/review/test_carry_review_status.py
 """
@@ -172,6 +173,49 @@ class PlanTests(RepoTestCase):
         chained = self.status("success", "Carried from 1234567: develop merge only")
         result, _ = self.plan({self.old: [chained]})
         self.assertEqual(result[0], "success")
+
+
+class SmallPushTests(RepoTestCase):
+    """A green review carries over a small, safe follow-up push; red and risky pushes don't (decision 33)."""
+
+    def setUp(self):
+        super().setUp()
+        self.old = self.pr_branch({"Feature.cs": "class Feature {}\n"})
+
+    def plan(self, state, files, message="address review"):
+        new = self.commit(files, message)
+        description = "No confirmed blockers" if state == "success" else "1 confirmed blocker(s): see the comment"
+        verdict = PlanTests.status(state, description)
+        return carry.plan("o/r", self.old, new, "develop", lambda repo, sha: [verdict] if sha == self.old else [])
+
+    def test_green_carries_a_small_follow_up(self):
+        result, _ = self.plan("success", {"FeatureTests.cs": "class FeatureTests {}\n"})
+        self.assertEqual(result[:2], ("success", f"Carried from {self.old[:7]}: 1 changed lines since, not re-reviewed"))
+
+    def test_red_needs_a_re_run_even_for_a_small_push(self):
+        self.assertIsNone(self.plan("failure", {"FeatureTests.cs": "class FeatureTests {}\n"})[0])
+
+    def test_a_large_push_needs_a_re_run(self):
+        big = "".join(f"// line {i}\n" for i in range(carry.SMALL_PUSH_LINES + 1))
+        result, lines = self.plan("success", {"Big.cs": big})
+        self.assertIsNone(result)
+        self.assertIn("changed lines (more than", lines[1])
+
+    def test_networking_code_needs_a_re_run(self):
+        result, lines = self.plan("success", {"Feature.cs": "class Feature { [ServerRpc] void CmdGo() {} }\n"})
+        self.assertIsNone(result)
+        self.assertIn("networking or save code", lines[1])
+
+    def test_risky_paths_need_a_re_run(self):
+        for path in (".github/workflows/x.yml", "Assets/Content/Thing.prefab", "Documents/design/combat.md"):
+            with self.subTest(path=path):
+                self.assertIsNone(self.plan("success", {path: f"edit {path}\n"})[0])
+
+    def test_a_protocol_bump_trailer_needs_a_re_run(self):
+        result, lines = self.plan("success", {"Feature.cs": "class Feature { int x; }\n"},
+                                  "Change the wire\n\nProtocol-Bump: yes")
+        self.assertIsNone(result)
+        self.assertIn("Protocol-Bump", lines[-1])
 
 
 if __name__ == "__main__":
