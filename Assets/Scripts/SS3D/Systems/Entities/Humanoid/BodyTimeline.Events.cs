@@ -39,9 +39,6 @@ namespace SS3D.Systems.Entities.Humanoid
         private readonly BodyEventQueue<(EventKind Kind, uint Code, byte Detail)> _events = new();
         private readonly ServerTickStream _serverTick = new();
 
-        /// <summary>A drag's dragger this peer hasn't spawned yet (<see cref="NoDragger"/> for none), and its hand.</summary>
-        private uint _pendingDragger = NoDragger;
-        private HandSide _pendingDraggerHand;
         private HumanoidBodyStateMachine _body;
         private BodyDraggable _draggable;
 
@@ -200,10 +197,7 @@ namespace SS3D.Systems.Entities.Humanoid
                     _ragdoll.ApplyPresentationEvent((BodyPresentationState)code, detail, snap);
                     break;
                 case EventKind.Drag:
-                    NetworkObject dragger = Dragger(code);
-                    _pendingDragger = dragger == null ? code : NoDragger;
-                    _pendingDraggerHand = (HandSide)detail;
-                    _draggable?.ApplyDragEvent(dragger, (HandSide)detail);
+                    _draggable?.ApplyDragEvent(code == NoDragger ? BodyDraggable.NoDragger : (int)code, (HandSide)detail);
                     break;
                 case EventKind.BodyState:
                     _body.ApplyBodyStateEvent(code);
@@ -218,22 +212,6 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>The dragger a drag event names, as this peer has it spawned; null for none, or one it doesn't see.</summary>
-        private NetworkObject Dragger(uint code)
-        {
-            if (code == NoDragger)
-            {
-                return null;
-            }
-
-            int id = (int)code;
-            if (IsServer)
-            {
-                return NetworkManager.ServerManager.Objects.Spawned.TryGetValue(id, out NetworkObject onServer) ? onServer : null;
-            }
-
-            return NetworkManager.ClientManager.Objects.Spawned.TryGetValue(id, out NetworkObject spawned) ? spawned : null;
-        }
-
         /// <summary>
         /// While a stream of the body's own keeps arriving (the ragdoll's pose, the motion), it leads the clock: the server tick
         /// heard is held to its newest data, so an owner's frame hitch makes the body late on every watcher, not jerky. A
@@ -257,10 +235,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private static uint HeldTo(uint heard, IBodyTimelineStream stream) =>
             stream.Count > 0 && stream.NewestTick + StreamQuietTicks > heard ? System.Math.Min(heard, stream.NewestTick) : heard;
 
-        /// <summary>
-        /// The body changed owner: every event still held applies now, in order. An event that arrives later is newer, and
-        /// whoever owns the body now applies its events on arrival, so one held from before must not land after it.
-        /// </summary>
+        /// <summary>The body changed owner: every held event applies now, so none lands after a newer one the new owner applies.</summary>
         private void EventsOwnerChanged()
         {
             while (_events.TryTakeAny(out (EventKind Kind, uint Code, byte Detail) next))
@@ -272,13 +247,6 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Everyone but the owner: applies each event the render tick has reached (on the server, an owner's held action).</summary>
         private void EventsUpdate()
         {
-            // A late joiner can spawn the body before its dragger: the drag shows once the dragger has spawned here too.
-            if (_pendingDragger != NoDragger && _draggable != null && Dragger(_pendingDragger) is NetworkObject dragger)
-            {
-                _pendingDragger = NoDragger;
-                _draggable.ApplyDragEvent(dragger, _pendingDraggerHand);
-            }
-
             (EventKind Kind, uint Code, byte Detail) next;
             while (_clockRunning ? _events.TryTake(RenderTick, out next) : _events.TryTakeAny(out next))
             {
