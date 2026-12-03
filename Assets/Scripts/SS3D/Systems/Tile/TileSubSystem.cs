@@ -40,7 +40,11 @@ namespace SS3D.Systems.Tile
         /// The asset catalog (loaded in its own Awake). Resolved on first use: FishNet 4 starts a pure client's tile
         /// objects before this subsystem's Start, and they look up their synced asset id here.
         /// </summary>
-        public TileResourceLoader Loader => _loader != null ? _loader : _loader = GetComponent<TileResourceLoader>();
+        public TileResourceLoader Loader
+        {
+            get => _loader != null ? _loader : _loader = GetComponent<TileResourceLoader>();
+            private set => _loader = value;
+        }
  
         private TileMap _currentMap;
         private TileQueryService _queryService;
