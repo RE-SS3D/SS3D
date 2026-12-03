@@ -10,9 +10,10 @@ namespace SS3D.Systems.Tile
     /// <summary>
     /// Copies a station template onto the dual-grid walls (owner, 2026-12-03: "a copy of the map on the new system"):
     /// every classic wall (<see cref="ExperimentalWallRules.ClassicWalls"/>) becomes a dual-grid one, and the copy is
-    /// tagged <see cref="ExperimentalWallRules.MapTag"/>. Windows turn to glass; every other wall, including those the new
-    /// set has no piece for yet (reinforced), turns to steel. The rest of the map is copied as it is, wall panels included
-    /// (dual-grid walls keep <c>WallPanels</c> and its setup). Works on the saved template, so no round needs to run.
+    /// tagged <see cref="ExperimentalWallRules.MapTag"/>. Windows turn to glass and the rest to steel, each reinforced one
+    /// to its reinforced kind (owner, 2026-12-03, once the kit had reinforced walls). The rest of the map is copied as it
+    /// is, wall panels included (the plain dual-grid walls keep <c>WallPanels</c> and its setup; the reinforced ones have
+    /// none, like their classic prefabs). Works on the saved template, so no round needs to run.
     /// </summary>
     public static class DualGridMapConversion
     {
@@ -20,15 +21,28 @@ namespace SS3D.Systems.Tile
 
         public const string GlassWall = "DualGridSteelWindow";
 
+        public const string ReinforcedSteelWall = "DualGridSteelWallReinforced";
+
+        public const string ReinforcedGlassWall = "DualGridSteelWindowReinforced";
+
         /// <summary>Added to the source template's name to name the copy.</summary>
         public const string CopySuffix = "-dualgrid";
 
         /// <summary>The dual-grid walls the conversion places, for looking up their prefab ids.</summary>
-        public static readonly IReadOnlyList<string> Replacements = new[] { SteelWall, GlassWall };
+        public static readonly IReadOnlyList<string> Replacements = new[] { SteelWall, GlassWall, ReinforcedSteelWall, ReinforcedGlassWall };
 
-        /// <summary>The dual-grid wall <paramref name="classicWall"/> becomes: glass for a window, else steel.</summary>
-        public static string Replacement(string classicWall) =>
-            classicWall != null && classicWall.Contains("Window", StringComparison.Ordinal) ? GlassWall : SteelWall;
+        /// <summary>
+        /// The dual-grid wall <paramref name="classicWall"/> becomes: glass for a window, else steel, reinforced when it
+        /// is.
+        /// </summary>
+        public static string Replacement(string classicWall)
+        {
+            bool window = classicWall != null && classicWall.Contains("Window", StringComparison.Ordinal);
+            if (classicWall != null && classicWall.Contains("Reinforced", StringComparison.Ordinal))
+                return window ? ReinforcedGlassWall : ReinforcedSteelWall;
+
+            return window ? GlassWall : SteelWall;
+        }
 
         /// <summary>
         /// A converted copy of <paramref name="source"/>, named <paramref name="copyName"/>; <paramref name="source"/> is

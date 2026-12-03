@@ -50,6 +50,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 07e8dac934d3a934b9f71f8a371b200f
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWallReinforced.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 081d9ee3e54295d49a4970a88f4943a9
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Medical/Cryotube.prefab
     m_ReadOnly: 0
@@ -322,6 +327,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2d476f22ee8d77e83b0e825c2ffdb56a
     m_Address: Assets/Content/WorldObjects/Structures/Doors/EngineeringAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2d7321c62433ad740a51515ed25c0a89
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWindowReinforced.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
