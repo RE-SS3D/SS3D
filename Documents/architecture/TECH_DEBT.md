@@ -362,6 +362,11 @@ ServerRpc of this kind with its check; the holes below are its `Unchecked` entri
   under way (`ClientTriggerRules`), and it picks melee vs ranged stance from its own inventory. Server-fired
   one-shots are P4.2.
 
+- **Client-to-server broadcasts have no authority gate.** Analyzer rule SS3D0002 and G1 cover ServerRpcs only. Ten
+  `ServerManager.RegisterBroadcast` handlers take client input with no recorded check: round state change
+  (`RoundSubSystemBase`), ready-up, character appearance, user authorization, job preferences, comms and OOC send
+  and history, bug reports, and the protocol hello. Each needs its check audited before the gate extends to them.
+
 **The opposite failure:** server re-validation runs the same strict `CanInteract` (for Drop, a 0.1 m
 LOS hit tolerance) against a server pose that lags the client, with no tolerance and no player
 feedback — the likely cause of [#192](https://github.com/henkhooft/SS3D/issues/192). One rule for both:

@@ -166,8 +166,8 @@ namespace EditorTests
         {
             var code = (MeleeWeaponProfile)typeof(MeleeWeaponProfile).GetProperty(profile)!.GetValue(null);
             Assert.AreEqual(code.StructuralForce, LoadItem(path).GetComponentInChildren<MeleeWeaponItemExtension>().Profile.StructuralForce, 0.0001f);
-            Assert.AreEqual(code.CanSever, LoadItem(path).GetComponentInChildren<MeleeWeaponItemExtension>().Profile.CanSever,
-                "CanSever picks slash over blunt against structures");
+            Assert.AreEqual(code.StructuralKind, LoadItem(path).GetComponentInChildren<MeleeWeaponItemExtension>().Profile.StructuralKind,
+                "The prefab's brute type is the kind a structure takes");
         }
 
         private static GameObject LoadItem(string path)

@@ -198,7 +198,7 @@ not just a file move — enumerate call sites before each move in this phase.
 
 ## Related docs
 
-- [AGENTS.md](../../AGENTS.md) § Finding art assets / Finding UI icons
+- [AGENTS.md](../../AGENTS.md) § Art and icons
 - [art-asset-index.md](../art-asset-index.md), [icon-index.md](../icon-index.md)
 - [TECH_DEBT.md](TECH_DEBT.md) §1.4–1.5, §1.15 — same root cause (one-off Editor
   rebuild menus) as the icon-catalog scatter documented here

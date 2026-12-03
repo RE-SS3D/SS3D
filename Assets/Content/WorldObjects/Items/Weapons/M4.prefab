@@ -294,7 +294,7 @@ MonoBehaviour:
     BurnDamage: 0
     StaminaDamage: 0
     KnockdownSeconds: 0
-    CanSever: 0
+    BruteType: 2
     BaseSpreadDegrees: 0.32
     RecoilClimbDegrees: 0.2
     RecoilPerShot: 1

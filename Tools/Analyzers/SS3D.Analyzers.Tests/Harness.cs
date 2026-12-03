@@ -34,6 +34,10 @@ namespace UnityEngine
         public static GameObject Find(string name) => null;
         public static GameObject FindWithTag(string tag) => null;
     }
+    public static class Resources
+    {
+        public static T[] FindObjectsOfTypeAll<T>() where T : Object => null;
+    }
     public class Component : Object { }
     public class Behaviour : Component { }
     public class MonoBehaviour : Behaviour { }

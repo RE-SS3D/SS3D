@@ -142,9 +142,13 @@ namespace SS3D.Systems.Combat.Interactions
         /// Server only: what a swing that connects with a living body does to it (damage, stamina, knockdown).
         /// Unlike the taser, a contact stun ignores <see cref="ArmorProfile.BlocksStun"/>.
         /// </summary>
-        public static void ServerApplyLivingHit(MeleeWeaponProfile profile, HumanHealthController health, BodyZone zone)
+        public static void ServerApplyLivingHit(
+            MeleeWeaponProfile profile,
+            HumanHealthController health,
+            BodyZone zone,
+            HitSide side = HitSide.Center)
         {
-            health.ApplyDamage(zone, profile.ToDamagePacket());
+            health.ApplyDamage(zone, profile.ToDamagePacket(side));
             if (profile.StaminaDamage > 0f)
             {
                 StaminaController targetStamina = health.GetComponentInParent<StaminaController>();
@@ -177,10 +181,10 @@ namespace SS3D.Systems.Combat.Interactions
             }
 
             bool landed = false;
-            if (TryResolveConnectHit(hand, out HumanHealthController health, out BodyZone zone))
+            if (TryResolveConnectHit(hand, out HumanHealthController health, out BodyZone zone, out Vector3 hitPoint))
             {
                 health.ServerNoteHitFrom(hand.transform.position);
-                ServerApplyLivingHit(_profile, health, zone);
+                ServerApplyLivingHit(_profile, health, zone, ZoneTargetResolver.LateralSide(health, hitPoint));
                 landed = true;
             }
             else if (_profile.ResolveStructuralForce() > 0f && TryResolveDeviceConnect(hand, out BreakableDevice device, out RaycastHit deviceHit))
@@ -265,10 +269,15 @@ namespace SS3D.Systems.Combat.Interactions
                 : hand.InteractionOrigin;
         }
 
-        private static bool TryResolveConnectHit(Hand hand, out HumanHealthController health, out BodyZone zone)
+        private static bool TryResolveConnectHit(
+            Hand hand,
+            out HumanHealthController health,
+            out BodyZone zone,
+            out Vector3 hitPoint)
         {
             health = null;
             zone = BodyZone.Chest;
+            hitPoint = default;
 
             if (!TryBuildConnectAimRay(hand, out Ray aimRay))
             {
@@ -281,7 +290,7 @@ namespace SS3D.Systems.Combat.Interactions
                     selfHealth,
                     out zone,
                     out health,
-                    out _,
+                    out hitPoint,
                     out Collider zoneCollider))
             {
                 return false;
