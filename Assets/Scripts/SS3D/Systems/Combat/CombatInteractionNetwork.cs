@@ -337,7 +337,7 @@ namespace SS3D.Systems.Combat
                 if (structuralForce > 0f
                     && SubSystems.TryGet(out StructuralDamageSubSystem structural)
                     && structural.TryApplyStructuralDamage(structuralCoord, structuralForce, StructuralDamageSource.Ranged,
-                        impactPoint, impactNormal))
+                        impactPoint, impactNormal, weapon.Profile.IsPiercing))
                 {
                     landed = true;
                 }

@@ -116,6 +116,48 @@ namespace SS3D.Systems.StructuralDamage
             return DefaultWallMaxIntegrity;
         }
 
+        /// <summary>
+        /// SS14 damage converts to SS3D structural force at this rate: a steel wall holds 100 here and 250 in SS14
+        /// (<c>WallSolid</c>), an airlock 80 here and 200 there. Weapon and resistance numbers taken from SS14 use it.
+        /// </summary>
+        public const float ForcePerSs14Damage = 0.4f;
+
+        /// <summary>Steel walls and airlocks: SS14 <c>SteelStaticMod</c>, a flat 10 off every hit and 70% of bullets.</summary>
+        public static readonly StructuralResistance Steel = new(10f * ForcePerSs14Damage, 0.7f);
+
+        /// <summary>Reinforced walls: SS14 <c>PlasteelStaticMod</c>, a flat 15 off every hit and 70% of bullets.</summary>
+        public static readonly StructuralResistance Reinforced = new(15f * ForcePerSs14Damage, 0.7f);
+
+        /// <summary>
+        /// How a structure shrugs off weapon hits. Walls (girders included) and doors resist; windows, tables and
+        /// furniture take a hit in full.
+        /// </summary>
+        public static StructuralResistance ResolveResistance(TileObjectSo so)
+        {
+            if (so == null || so.layer != TileLayer.Turf || TileOccupancyEvaluator.IsWindowName(so.NameString))
+                return StructuralResistance.None;
+
+            if (so.genericType == TileObjectGenericType.Door)
+                return Steel;
+
+            if (so.genericType == TileObjectGenericType.Wall)
+                return so.reinforced ? Reinforced : Steel;
+
+            return StructuralResistance.None;
+        }
+
+        /// <summary>
+        /// Force that lands after the target's resistance. Only weapon hits are resisted: blasts break walls by design,
+        /// and the console applies exactly what it was asked to. A piercing hit is a bullet.
+        /// </summary>
+        public static float ResolveLandedForce(TileObjectSo so, float force, StructuralDamageSource source, bool piercing)
+        {
+            if (source != StructuralDamageSource.Melee && source != StructuralDamageSource.Ranged)
+                return force;
+
+            return ResolveResistance(so).Apply(force, piercing);
+        }
+
         public static StructuralIntegrityStage StageFromRemaining(float remaining, float maxIntegrity)
         {
             if (maxIntegrity <= 0f || remaining <= 0f)
