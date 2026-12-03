@@ -211,7 +211,6 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>The dragger a drag event names, as this peer has it spawned; null for none, or one it doesn't see.</summary>
         /// <summary>
         /// While a stream of the body's own keeps arriving (the ragdoll's pose, the motion), it leads the clock: the server tick
         /// heard is held to its newest data, so an owner's frame hitch makes the body late on every watcher, not jerky. A
