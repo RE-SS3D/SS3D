@@ -48,7 +48,8 @@ namespace SS3D.Systems.StructuralDamage
             return true;
         }
 
-        public bool TryApplyStructuralDamage(TileCoord coord, float force, StructuralDamageSource source)
+        public bool TryApplyStructuralDamage(TileCoord coord, float force, StructuralDamageSource source,
+            StructuralDamageKind kind = StructuralDamageKind.Blunt)
         {
             // A blast reaches the machines mounted on a wall as well as the wall. Hit them first: if the wall goes,
             // its mounts go with it. Direct hits find a mount by its own collider instead (BreakableDeviceResolver).
@@ -61,6 +62,7 @@ namespace SS3D.Systems.StructuralDamage
             float max = StructuralIntegrityRules.ResolveMaxIntegrity(placed.tileObjectSO);
             EnsureInitialized(placed, max);
 
+            force = StructuralIntegrityRules.ResolveLandedForce(placed.tileObjectSO, force, source, kind);
             float remaining = Mathf.Max(0f, placed.IntegrityRemaining - force);
             StructuralIntegrityStage previous = placed.IntegrityStage;
             StructuralIntegrityStage stage = StructuralIntegrityRules.StageFromRemaining(remaining, max);
