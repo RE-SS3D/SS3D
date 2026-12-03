@@ -49,9 +49,9 @@ namespace SS3D.Systems.Testing
         /// <summary>The most a channel may run ahead of or behind the root: one and a half ticks at 30 (seconds).</summary>
         public const float MaxSkewSeconds = 0.05f;
 
-        private static List<BodyTimelineSkew.Frame> _frames;
-        private static string _viewer;
-        private static bool _recorded;
+        private static List<BodyTimelineSkew.Frame> Frames;
+        private static string Viewer;
+        private static bool Recorded;
 
         public static bool Handles(string opcode) =>
             opcode is "walk_for_timeline" or "watch_timeline" or "collapse_walker" or "assert_body_timeline";
@@ -238,9 +238,9 @@ namespace SS3D.Systems.Testing
         /// </summary>
         private static IEnumerator Record(string viewer, float timeoutSeconds, Action<Ragdoll, float> perFrame)
         {
-            _viewer = viewer;
-            _recorded = false;
-            _frames = new List<BodyTimelineSkew.Frame>();
+            Viewer = viewer;
+            Recorded = false;
+            Frames = new List<BodyTimelineSkew.Frame>();
             HumanoidBodyStateMachine walker = null;
             float start = Time.time;
             // The raw value, not an angle: a placement request is a multiple of 360 away from 0 now and then.
@@ -273,7 +273,7 @@ namespace SS3D.Systems.Testing
                 float distance = Flat(root.position - origin).magnitude;
                 BodyAnimationSnapshot snapshot = walker.Snapshot;
                 bool collapsed = ragdoll.Presentation != BodyPresentationState.Locomotion;
-                _frames.Add(new BodyTimelineSkew.Frame
+                Frames.Add(new BodyTimelineSkew.Frame
                 {
                     Time = Time.time,
                     Distance = distance,
@@ -295,7 +295,7 @@ namespace SS3D.Systems.Testing
                 }
             }
 
-            _recorded = true;
+            Recorded = true;
         }
 
         /// <summary>
@@ -306,7 +306,7 @@ namespace SS3D.Systems.Testing
         private static IEnumerator Assert(string[] args, float timeoutSeconds)
         {
             float start = Time.time;
-            while (!_recorded)
+            while (!Recorded)
             {
                 if (Time.time - start > timeoutSeconds)
                 {
@@ -316,17 +316,17 @@ namespace SS3D.Systems.Testing
                 yield return null;
             }
 
-            float[] speeds = BodyTimelineSkew.Speeds(_frames);
+            float[] speeds = BodyTimelineSkew.Speeds(Frames);
             BodyTimelineSkew.Channel[] channels =
             {
-                BodyTimelineSkew.Aim(_frames, speeds),
-                BodyTimelineSkew.OneShot(_frames, speeds),
-                BodyTimelineSkew.Gait(_frames, speeds),
-                BodyTimelineSkew.Presentation(_frames, speeds),
+                BodyTimelineSkew.Aim(Frames, speeds),
+                BodyTimelineSkew.OneShot(Frames, speeds),
+                BodyTimelineSkew.Gait(Frames, speeds),
+                BodyTimelineSkew.Presentation(Frames, speeds),
             };
 
             WriteRecording(speeds);
-            string report = $"{_viewer} over {_frames.Count} frames: " + string.Join("; ", channels.Select(c => c.ToString()));
+            string report = $"{Viewer} over {Frames.Count} frames: " + string.Join("; ", channels.Select(c => c.ToString()));
             TestSignal.Emit(null, "BodyTimelineMeasured", report);
             List<string> failed = new();
             foreach (string name in args ?? Array.Empty<string>())
@@ -577,13 +577,13 @@ namespace SS3D.Systems.Testing
             string folder = SS3D.Application.MultiplayerPlayModePlayer.ResultDirectory;
             System.IO.Directory.CreateDirectory(folder);
             System.Text.StringBuilder csv = new("time,distance,speed,aim_yaw,gait,one_shots,collapsed\n");
-            for (int i = 0; i < _frames.Count; i++)
+            for (int i = 0; i < Frames.Count; i++)
             {
-                BodyTimelineSkew.Frame f = _frames[i];
+                BodyTimelineSkew.Frame f = Frames[i];
                 csv.Append(FormattableString.Invariant($"{f.Time:F4},{f.Distance:F4},{speeds[i]:F3},{f.AimYaw:F2},{f.Gait:F3},{f.OneShotsApplied},{(f.Collapsed ? 1 : 0)}\n"));
             }
 
-            System.IO.File.WriteAllText(System.IO.Path.Combine(folder, $"body-timeline-{_viewer}.csv"), csv.ToString());
+            System.IO.File.WriteAllText(System.IO.Path.Combine(folder, $"body-timeline-{Viewer}.csv"), csv.ToString());
         }
 
         private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);

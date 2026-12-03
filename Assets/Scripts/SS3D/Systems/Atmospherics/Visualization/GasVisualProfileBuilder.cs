@@ -16,11 +16,11 @@ namespace SS3D.Systems.Atmospherics.Visualization
             public Vector4[] Misc;
         }
 
-        static readonly GpuSet s_DefaultSet = BuildCoreDefaults();
-        static GasRegistry s_CachedRegistry;
-        static GpuSet s_CachedSet;
+        static readonly GpuSet DefaultSet = BuildCoreDefaults();
+        static GasRegistry CachedRegistry;
+        static GpuSet CachedSet;
 
-        public static GpuSet CoreDefaults => s_DefaultSet;
+        public static GpuSet CoreDefaults => DefaultSet;
 
         /// <summary>
         /// Packs visual profiles for GPU upload. Results are cached per registry instance so
@@ -29,10 +29,10 @@ namespace SS3D.Systems.Atmospherics.Visualization
         public static GpuSet Build(GasRegistry registry)
         {
             if (registry == null)
-                return s_DefaultSet;
+                return DefaultSet;
 
-            if (ReferenceEquals(registry, s_CachedRegistry) && s_CachedSet.Scatter != null)
-                return s_CachedSet;
+            if (ReferenceEquals(registry, CachedRegistry) && CachedSet.Scatter != null)
+                return CachedSet;
 
             var scatter = new Vector4[CompositionChannels];
             var emission = new Vector4[CompositionChannels];
@@ -44,9 +44,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 PackProfile(profile, scatter, emission, misc, gasId);
             }
 
-            s_CachedSet = new GpuSet { Scatter = scatter, Emission = emission, Misc = misc };
-            s_CachedRegistry = registry;
-            return s_CachedSet;
+            CachedSet = new GpuSet { Scatter = scatter, Emission = emission, Misc = misc };
+            CachedRegistry = registry;
+            return CachedSet;
         }
 
         static GpuSet BuildCoreDefaults()

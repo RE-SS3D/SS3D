@@ -36,6 +36,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 Suppress();
         }
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Hides gameplay HUD roots by scene name; they are scene objects, not one SS3D type (TECH_DEBT 1.12).")]
         private void Suppress()
         {
             Restore();

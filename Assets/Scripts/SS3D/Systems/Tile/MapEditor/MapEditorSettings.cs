@@ -1,6 +1,7 @@
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Transporting;
+using SS3D.Attributes;
 using SS3D.Interactions;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
@@ -76,6 +77,7 @@ namespace SS3D.Systems.Tile.MapEditor
             RpcSetInvincible(value, LocalConnection);
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcSetAlwaysPowerLights(bool enabled, NetworkConnection conn = null)
         {
@@ -86,6 +88,7 @@ namespace SS3D.Systems.Tile.MapEditor
             LightPower.RefreshAllFixtures();
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcSetInvincible(bool enabled, NetworkConnection conn = null)
         {

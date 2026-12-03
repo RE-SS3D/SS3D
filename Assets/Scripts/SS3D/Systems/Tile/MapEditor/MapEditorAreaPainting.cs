@@ -1,6 +1,7 @@
 using System;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Area;
 using SS3D.Systems.Tile.MapEditor.Commands;
@@ -97,6 +98,7 @@ namespace SS3D.Systems.Tile.MapEditor
             return line;
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcCreateRoom(Vector2Int[] tiles, NetworkConnection conn = null)
         {
@@ -118,6 +120,7 @@ namespace SS3D.Systems.Tile.MapEditor
             TargetSyncUndoState(conn, _commandService.UndoDepth, _commandService.RedoDepth, true);
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcPaintArea(ushort target, Vector2Int[] tiles, NetworkConnection conn = null)
         {

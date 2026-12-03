@@ -20,7 +20,7 @@ namespace SS3D.Systems.Combat
         private const int Capacity = 24;
         private const int Segments = 48;
         private static readonly List<EnergyWeaponVfx> Active = new();
-        private static Material _material;
+        private static Material SharedMaterial;
 
         /// <summary>Local look-development override; never changes damage or server weapon state.</summary>
         public static RangedVisualStyle? PreviewStyle { get; set; }
@@ -47,19 +47,19 @@ namespace SS3D.Systems.Combat
         {
             Active.Clear();
             PreviewStyle = null;
-            if (_material != null) Destroy(_material);
-            _material = null;
+            if (SharedMaterial != null) Destroy(SharedMaterial);
+            SharedMaterial = null;
         }
 
         public static void Play(RangedVisualStyle style, Transform muzzle, Vector3 origin,
             Vector3 endpoint, bool hasImpact, Vector3 impactNormal)
         {
             if (style == RangedVisualStyle.Ballistic || !MuzzleFlashVfx.IsSupported) return;
-            if (_material == null)
+            if (SharedMaterial == null)
             {
                 Shader shader = Resources.Load<Shader>("Combat/EnergyWeapon");
                 if (shader == null) return;
-                _material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+                SharedMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             }
 
             if (Active.Count >= Capacity)
@@ -102,7 +102,7 @@ namespace SS3D.Systems.Combat
             GameObject host = new(name);
             host.transform.SetParent(transform, false);
             LineRenderer line = host.AddComponent<LineRenderer>();
-            line.sharedMaterial = _material;
+            line.sharedMaterial = SharedMaterial;
             line.useWorldSpace = true;
             line.positionCount = count;
             line.textureMode = LineTextureMode.Stretch;

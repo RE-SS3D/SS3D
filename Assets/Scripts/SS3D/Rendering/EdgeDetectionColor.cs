@@ -29,7 +29,7 @@ namespace SS3D.Rendering
 		
 		public Shader edgeDetectShader;
 		public Material edgeDetectMaterial = null;
-		private EdgeDetectMode oldMode = EdgeDetectMode.RobertsCrossDepthNormals;
+		private EdgeDetectMode _oldMode = EdgeDetectMode.RobertsCrossDepthNormals;
 		
 		
 		public override bool CheckResources ()
@@ -37,10 +37,10 @@ namespace SS3D.Rendering
 			CheckSupport (true);
 			
 			edgeDetectMaterial = CheckShaderAndCreateMaterial (edgeDetectShader,edgeDetectMaterial);
-			if (mode != oldMode)
+			if (mode != _oldMode)
 				SetCameraFlag ();
 			
-			oldMode = mode;
+			_oldMode = mode;
 			
 			if (!IsSupported)
 				ReportAutoDisable ();
@@ -50,7 +50,7 @@ namespace SS3D.Rendering
 		
 		new void Start ()
 		{
-			oldMode	= mode;
+			_oldMode	= mode;
 		}
 		
 		void SetCameraFlag ()

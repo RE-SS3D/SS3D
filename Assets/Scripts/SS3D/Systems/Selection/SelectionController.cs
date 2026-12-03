@@ -22,7 +22,7 @@ namespace SS3D.Systems.Selection
         public delegate void SelectableChangedHandler();
 
         private Dictionary<Color32, Selectable> _selectables;
-        private uint nextColour;
+        private uint _nextColour;
         private Selectable _current;
 
         public SelectionController()
@@ -38,9 +38,9 @@ namespace SS3D.Systems.Selection
         /// <returns>The color that the Selectable will be rendered in.</returns>
         public Color32 RegisterSelectable(Selectable selectable)
         {
-            Color32 col = UIntToColor(nextColour);
+            Color32 col = UIntToColor(_nextColour);
             _selectables.Add(col, selectable);
-            nextColour++;
+            _nextColour++;
             return col;
         }
 
@@ -127,7 +127,7 @@ namespace SS3D.Systems.Selection
         private void GenerateSelectableDictionary()
         {
             _selectables = new Dictionary<Color32, Selectable>();
-            nextColour = 0;
+            _nextColour = 0;
             RegisterSelectable(null);
         }
 

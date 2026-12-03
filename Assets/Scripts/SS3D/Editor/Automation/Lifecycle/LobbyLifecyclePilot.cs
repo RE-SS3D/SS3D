@@ -54,36 +54,36 @@ namespace SS3D.Editor.Automation
         private static readonly List<string> Errors = new();
         private static readonly List<string> Checks = new();
         private static readonly List<string> Timeline = new();
-        private static Step[] _steps;
-        private static int _index;
-        private static bool _entered;
-        private static double _stepDeadline;
-        private static double _started;
-        private static bool _endBeatShortened;
-        private static int _repliesBefore;
-        private static bool _running;
-        private static string _savedName;
-        private static bool _sawStationLoading;
-        private static string _alternateStation;
-        private static string _validationStation;
-        private static uint _previousStationEpoch;
+        private static Step[] Steps;
+        private static int StepIndex;
+        private static bool Entered;
+        private static double StepDeadline;
+        private static double Started;
+        private static bool EndBeatShortened;
+        private static int RepliesBefore;
+        private static bool Running;
+        private static string SavedName;
+        private static bool SawStationLoading;
+        private static string AlternateStation;
+        private static string ValidationStation;
+        private static uint PreviousStationEpoch;
 
         private const string PilotCharacterName = "Lifecycle Pilot";
         private const string PilotServerName = "Lifecycle Pilot Station";
         private const string PilotMotd = "Line one\n\nLine <b>two</b>";
-        private static string _originalServerName;
-        private static string _originalMotd;
-        private static double _typingUntil;
+        private static string OriginalServerName;
+        private static string OriginalMotd;
+        private static double TypingUntil;
         private const float PilotHeight = 0.9f;
         private const float PilotFat = 0.7f;
-        private static System.Diagnostics.Process _client;
-        private static Report _pending;
-        private static int _osInputsDone;
-        private static string _clientWindow;
-        private static System.Diagnostics.Process _input;
+        private static System.Diagnostics.Process Client;
+        private static Report Pending;
+        private static int OsInputsDone;
+        private static string CachedClientWindow;
+        private static System.Diagnostics.Process InputProcess;
         private const string ChatProbe = "remoteprobe real keyboard";
-        private static double _settleUntil;
-        private static bool _pendingStartClick;
+        private static double SettleUntil;
+        private static bool PendingStartClick;
 
         /// <summary>Round-end beat for every stop that isn't about the summary (see ServerHelpers.TestEndBeatSeconds).</summary>
         private const int PilotEndBeatSeconds = 3;
@@ -158,38 +158,38 @@ namespace SS3D.Editor.Automation
                 Errors.Clear();
                 Checks.Clear();
                 Timeline.Clear();
-                if (Remote) _steps = BuildRemoteSteps();
-                else _steps = Sandbox ? BuildSandboxSteps() : BuildSteps();
+                if (Remote) Steps = BuildRemoteSteps();
+                else Steps = Sandbox ? BuildSandboxSteps() : BuildSteps();
                 if (SessionState.GetString(ModeKey, "") == HealthRegressionMode)
-                    _steps = _steps.TakeWhile(step => step.Name != "/bug in chat saves a report with round and state").ToArray();
+                    Steps = Steps.TakeWhile(step => step.Name != "/bug in chat saves a report with round and state").ToArray();
                 if (SessionState.GetString(ModeKey, "") == RoundResetRegressionMode)
-                    _steps = BuildRoundResetSteps();
+                    Steps = BuildRoundResetSteps();
                 if (SessionState.GetString(ModeKey, "") == InteractionOverlayMode)
-                    _steps = BuildInteractionOverlaySteps();
-                _index = 0;
-                _entered = false;
-                _started = EditorApplication.timeSinceStartup;
-                _osInputsDone = 0;
-                _sawStationLoading = false;
-                _endBeatShortened = false;
-                _alternateStation = null;
-                _validationStation = null;
-                _clientWindow = null;
-                _running = true;
+                    Steps = BuildInteractionOverlaySteps();
+                StepIndex = 0;
+                Entered = false;
+                Started = EditorApplication.timeSinceStartup;
+                OsInputsDone = 0;
+                SawStationLoading = false;
+                EndBeatShortened = false;
+                AlternateStation = null;
+                ValidationStation = null;
+                CachedClientWindow = null;
+                Running = true;
                 Application.logMessageReceived += OnLog;
                 EditorApplication.update += Tick;
             }
             else if (state == PlayModeStateChange.ExitingPlayMode)
             {
-                if (_running) Finish("Play Mode exited before the scenario completed.", false);
+                if (Running) Finish("Play Mode exited before the scenario completed.", false);
             }
             else if (state == PlayModeStateChange.EnteredEditMode)
             {
                 RestoreEditorSettings();
-                if (_pending == null) return;
-                Report report = _pending;
+                if (Pending == null) return;
+                Report report = Pending;
                 string output = OutputDir;
-                _pending = null;
+                Pending = null;
                 AutomationPreflight.AfterPlay(problems => Complete(report, output, problems));
             }
         }
@@ -205,69 +205,69 @@ namespace SS3D.Editor.Automation
         private static void OnLog(string message, string stack, LogType type)
         {
             if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
-                Errors.Add($"[{Elapsed():0.0}s step {_index}] {message}\n{stack}");
+                Errors.Add($"[{Elapsed():0.0}s step {StepIndex}] {message}\n{stack}");
         }
 
-        private static double Elapsed() => EditorApplication.timeSinceStartup - _started;
+        private static double Elapsed() => EditorApplication.timeSinceStartup - Started;
 
         private static void Tick()
         {
-            if (!_running) return;
+            if (!Running) return;
             try
             {
                 if (Remote) PerformOsInput();
-                if (!_endBeatShortened && Online() && Rounds() != null)
+                if (!EndBeatShortened && Online() && Rounds() != null)
                 {
                     Rounds().SetEndBeatSecondsForTesting(PilotEndBeatSeconds);
-                    _endBeatShortened = true;
+                    EndBeatShortened = true;
                 }
                 if (Rounds() != null && Rounds().CurrentStationLoadState == StationLoadState.Loading
                     && Shell()?.Q<Label>("lobby-map-load-status")?.text.StartsWith("Loading map:") == true)
                 {
-                    if (!_sawStationLoading) Capture("server-settings-loading");
-                    _sawStationLoading = true;
+                    if (!SawStationLoading) Capture("server-settings-loading");
+                    SawStationLoading = true;
                 }
-                Step step = _steps[_index];
-                if (!_entered)
+                Step step = Steps[StepIndex];
+                if (!Entered)
                 {
-                    _entered = true;
-                    _stepDeadline = EditorApplication.timeSinceStartup + step.Timeout;
+                    Entered = true;
+                    StepDeadline = EditorApplication.timeSinceStartup + step.Timeout;
                     step.Enter?.Invoke();
                     return;
                 }
 
                 if (step.Until != null && !step.Until())
                 {
-                    if (EditorApplication.timeSinceStartup > _stepDeadline)
+                    if (EditorApplication.timeSinceStartup > StepDeadline)
                         throw new TimeoutException($"Step '{step.Name}' timed out after {step.Timeout}s. State: {Describe()}");
                     return;
                 }
 
                 step.Verify?.Invoke();
                 Timeline.Add($"{Elapsed():0.0}s {step.Name}: {Describe()}");
-                _entered = false;
-                if (++_index >= _steps.Length) Finish(null, true);
+                Entered = false;
+                if (++StepIndex >= Steps.Length) Finish(null, true);
             }
             catch (Exception exception) { Finish(exception.ToString(), true); }
         }
 
-        private static Vector3 _mapEditSpawnPosition;
-        private static DateTime _templateWriteTime;
+        private static Vector3 MapEditSpawnPosition;
+        private static DateTime TemplateWriteTimeBefore;
 
         /// <summary>Places (or removes) an Assistant spawn through the map editor's command path, as an author would.</summary>
         private static void EditMapSpawn(bool remove)
         {
             if (!remove)
-                _mapEditSpawnPosition = SubSystems.Get<TileSubSystem>().CurrentMap.GetAllChunks()
+                MapEditSpawnPosition = SubSystems.Get<TileSubSystem>().CurrentMap.GetAllChunks()
                     .SelectMany(chunk => chunk.GetAllTilePlacedObjects()).First(tile => tile.Layer == TileLayer.Plenum).transform.position;
             SubSystems.Get<MapEditorSubSystem>().SubmitCommands(new MapEditorCommandDto[] { new MapEditorCommandDto
             {
                 Kind = remove ? MapEditorCommandKind.ClearSpawnPoint : MapEditorCommandKind.PlaceSpawnPoint,
-                AssetName = "spawn:job:Assistant", Position = _mapEditSpawnPosition, Direction = Direction.North,
+                AssetName = "spawn:job:Assistant", Position = MapEditSpawnPosition, Direction = Direction.North,
             } });
         }
 
-        private static bool MapEditSpawnPresent() => SubSystems.Get<TileSubSystem>().SpawnPoints.HasAt(_mapEditSpawnPosition);
+        private static bool MapEditSpawnPresent() => SubSystems.Get<TileSubSystem>().SpawnPoints.HasAt(MapEditSpawnPosition);
         private static bool UnsavedMapEdits() => SubSystems.Get<MapEditorSubSystem>().HasUnsavedChanges;
         private static bool TemplateExists(string name) => SubSystems.Get<PersistenceSubSystem>().StationTemplateExists(name);
         private static string TemplatePath(string name) => PersistencePaths.StationTemplates + "/" + name;
@@ -294,7 +294,7 @@ namespace SS3D.Editor.Automation
                     Require(Rounds().CurrentStationLoadState == StationLoadState.NotLoaded
                         && Shell().Q<Label>("server-info-map").text == "No map loaded", "Lobby reports no map loaded");
                     CreateValidationStation(valid: false);
-                    _savedName = CharacterName();
+                    SavedName = CharacterName();
                 },
             },
             new Step
@@ -367,36 +367,36 @@ namespace SS3D.Editor.Automation
                 Timeout = 120,
                 Enter = () =>
                 {
-                    _repliesBefore = Settings().AdminActionReplies;
+                    RepliesBefore = Settings().AdminActionReplies;
                     ServerSettings invalid = Settings().Current;
                     invalid.PlayerCap = 0;
                     Settings().CmdSaveServerSettings(invalid);
                 },
-                Until = () => Settings().AdminActionReplies > _repliesBefore && Settings().AdminSettingsStatus.Contains("rejected"),
+                Until = () => Settings().AdminActionReplies > RepliesBefore && Settings().AdminSettingsStatus.Contains("rejected"),
                 Verify = () => Require(Settings().Current.PlayerCap == 24, "Invalid request leaves authoritative settings unchanged"),
             },
             new Step
             {
                 Name = "Select a real saved station",
-                Enter = () => Shell().Q<SS3D.UI.Shell.UiSelect>("server-map").value = _validationStation,
-                Until = () => Settings().Current.Map == _validationStation && Settings().AdminSettings.Map == _validationStation,
-                Verify = () => Require(Shell().Q<SS3D.UI.Shell.UiSelect>("server-map").Choices.Contains(_validationStation), "Selected map is a saved template offered by the server"),
+                Enter = () => Shell().Q<SS3D.UI.Shell.UiSelect>("server-map").value = ValidationStation,
+                Until = () => Settings().Current.Map == ValidationStation && Settings().AdminSettings.Map == ValidationStation,
+                Verify = () => Require(Shell().Q<SS3D.UI.Shell.UiSelect>("server-map").Choices.Contains(ValidationStation), "Selected map is a saved template offered by the server"),
             },
             new Step
             {
                 Name = "Invalid saved map blocks countdown with the full job list",
-                Enter = () => _pendingStartClick = true,
+                Enter = () => PendingStartClick = true,
                 // The settings panel rebuilds after the map selection; clicking in the same frame
                 // can see a button with no layout yet. Wait for it, then click once.
                 Until = () =>
                 {
-                    if (_pendingStartClick)
+                    if (PendingStartClick)
                     {
                         Button start = Shell()?.Q<Button>("server-start");
                         if (start == null || !start.enabledInHierarchy || start.worldBound.width <= 0)
                             return false;
                         Click(start);
-                        _pendingStartClick = false;
+                        PendingStartClick = false;
                     }
                     // The form's copy of the status follows the admin settings read, so wait for the label too.
                     return Rounds().CurrentStationLoadState == StationLoadState.Unplayable
@@ -431,7 +431,7 @@ namespace SS3D.Editor.Automation
                 {
                     Require(!Shell().Q<SS3D.UI.Shell.UiSelect>("server-map").enabledInHierarchy && !Shell().Q<Button>("server-start").enabledInHierarchy,
                         "Configuration and duplicate start disabled during countdown");
-                    Require(_sawStationLoading, "Start Round showed a live loading indicator");
+                    Require(SawStationLoading, "Start Round showed a live loading indicator");
                     Require(Rounds().CurrentStationLoadState == StationLoadState.Ready
                         && SubSystems.Get<SS3D.Systems.Tile.TileSubSystem>().CurrentMap.ChunkCount > 0, "Selected map is restored and ready before countdown");
                     Require(Shell().Q<Label>("server-map-load-status").text.StartsWith("Map ready:"), "Admin form reports map ready");
@@ -458,22 +458,22 @@ namespace SS3D.Editor.Automation
                 Name = "Offer a second saved station for map switching",
                 Enter = () =>
                 {
-                    _alternateStation = "lobby-pilot-" + Guid.NewGuid().ToString("N");
-                    Require(SubSystems.Get<SS3D.Systems.Persistence.PersistenceSubSystem>().SaveStationTemplate(_alternateStation, false), "Created temporary alternate map fixture");
+                    AlternateStation = "lobby-pilot-" + Guid.NewGuid().ToString("N");
+                    Require(SubSystems.Get<SS3D.Systems.Persistence.PersistenceSubSystem>().SaveStationTemplate(AlternateStation, false), "Created temporary alternate map fixture");
                     Settings().CmdReadServerSettings();
                 },
-                Until = () => Shell().Q<SS3D.UI.Shell.UiSelect>("server-map").Choices.Contains(_alternateStation),
+                Until = () => Shell().Q<SS3D.UI.Shell.UiSelect>("server-map").Choices.Contains(AlternateStation),
             },
             new Step
             {
                 Name = "Select a different map while an earlier station is loaded",
                 Enter = () =>
                 {
-                    _previousStationEpoch = SubSystems.Get<SS3D.Systems.WorldReadiness.WorldReadinessSubSystem>().Epoch;
-                    Shell().Q<SS3D.UI.Shell.UiSelect>("server-map").value = _alternateStation;
+                    PreviousStationEpoch = SubSystems.Get<SS3D.Systems.WorldReadiness.WorldReadinessSubSystem>().Epoch;
+                    Shell().Q<SS3D.UI.Shell.UiSelect>("server-map").value = AlternateStation;
                 },
-                Until = () => Settings().Current.Map == _alternateStation,
-                Verify = () => Require(Rounds().StationName == _validationStation, "Changing selection does not silently replace the loaded station"),
+                Until = () => Settings().Current.Map == AlternateStation,
+                Verify = () => Require(Rounds().StationName == ValidationStation, "Changing selection does not silently replace the loaded station"),
             },
             new Step
             {
@@ -483,8 +483,8 @@ namespace SS3D.Editor.Automation
                 Verify = () =>
                 {
                     Require(SubSystems.Get<SS3D.Systems.Gamemodes.GamemodeSubSystem>().CurrentGamemodeName == "Extended", "Extended configuration reaches gamemode runtime");
-                    Require(Rounds().StationName == _alternateStation
-                        && SubSystems.Get<SS3D.Systems.WorldReadiness.WorldReadinessSubSystem>().Epoch > _previousStationEpoch,
+                    Require(Rounds().StationName == AlternateStation
+                        && SubSystems.Get<SS3D.Systems.WorldReadiness.WorldReadinessSubSystem>().Epoch > PreviousStationEpoch,
                         "Next start restores the newly selected map in a fresh readiness epoch");
                     Require(!Visible(Shell().Q("server-start")) && Visible(Shell().Q("server-stop"))
                         && !Visible(Shell().Q("server-force")), "Only Stop Round is shown during an active round");
@@ -500,7 +500,7 @@ namespace SS3D.Editor.Automation
                 Name = "Map edit during the round is tracked as unsaved",
                 Enter = () => EditMapSpawn(remove: false),
                 Until = () => UnsavedMapEdits() && MapEditSpawnPresent(),
-                Verify = () => Require(SubSystems.Get<MapEditorSubSystem>().EditingTemplateName == _alternateStation,
+                Verify = () => Require(SubSystems.Get<MapEditorSubSystem>().EditingTemplateName == AlternateStation,
                     "Round start made the loaded station the editing template"),
             },
             new Step
@@ -535,12 +535,12 @@ namespace SS3D.Editor.Automation
                 Name = "Reject configuration changes during an active round",
                 Enter = () =>
                 {
-                    _repliesBefore = Settings().AdminActionReplies;
+                    RepliesBefore = Settings().AdminActionReplies;
                     ServerSettings settings = ServerSettings.Default;
-                    settings.Map = _validationStation;
+                    settings.Map = ValidationStation;
                     Settings().CmdSaveServerSettings(settings);
                 },
-                Until = () => Settings().AdminActionReplies > _repliesBefore && Settings().AdminSettingsStatus.Contains("rejected"),
+                Until = () => Settings().AdminActionReplies > RepliesBefore && Settings().AdminSettingsStatus.Contains("rejected"),
                 Verify = () => Require(Settings().Current.RoundLengthMinutes == 1 && !Settings().AllowLateJoin, "Active round configuration cannot change"),
             },
             new Step
@@ -548,19 +548,19 @@ namespace SS3D.Editor.Automation
                 Name = "MOTD text being typed survives admin settings refreshes",
                 Enter = () =>
                 {
-                    _originalServerName = Settings().ServerName;
-                    _originalMotd = Settings().Motd;
+                    OriginalServerName = Settings().ServerName;
+                    OriginalMotd = Settings().Motd;
                     TextField motd = Shell().Q<TextField>("server-motd");
                     motd.Focus();
                     motd.value = PilotMotd;
                     // The lobby re-reads admin settings every second; stay focused across several refreshes.
-                    _typingUntil = EditorApplication.timeSinceStartup + 2.5;
+                    TypingUntil = EditorApplication.timeSinceStartup + 2.5;
                 },
-                Until = () => EditorApplication.timeSinceStartup >= _typingUntil,
+                Until = () => EditorApplication.timeSinceStartup >= TypingUntil,
                 Verify = () =>
                 {
                     Require(Shell().Q<TextField>("server-motd").value == PilotMotd, "Uncommitted MOTD text is not overwritten while focused");
-                    Require(Settings().Motd == _originalMotd, "MOTD is not committed before focus loss");
+                    Require(Settings().Motd == OriginalMotd, "MOTD is not committed before focus loss");
                 },
             },
             new Step
@@ -595,7 +595,7 @@ namespace SS3D.Editor.Automation
                 Verify = () =>
                 {
                     Require(!Spawned(), "One-minute Extended round ended automatically without a late spawn");
-                    Require(TemplateExists(_alternateStation + MapEditorStopFlow.AutosaveSuffix),
+                    Require(TemplateExists(AlternateStation + MapEditorStopFlow.AutosaveSuffix),
                         "Round end autosaved the unsaved map edits to a separate template");
                     Require(!UnsavedMapEdits() && SubSystems.Get<MapEditorSubSystem>().EditingTemplateName == null,
                         "Unloading the station resets the editor's history");
@@ -607,7 +607,7 @@ namespace SS3D.Editor.Automation
                 Enter = () =>
                 {
                     ServerSettings settings = ServerSettings.Default;
-                    settings.Map = _validationStation;
+                    settings.Map = ValidationStation;
                     Settings().CmdSaveServerSettings(settings);
                 },
                 Until = () => Settings().Current.PlayerCap == 32 && Settings().AllowLateJoin
@@ -640,12 +640,12 @@ namespace SS3D.Editor.Automation
                 Enter = () =>
                 {
                     ServerSettings original = Settings().Current;
-                    original.ServerName = _originalServerName;
-                    original.Motd = _originalMotd;
+                    original.ServerName = OriginalServerName;
+                    original.Motd = OriginalMotd;
                     Settings().CmdUpdateServerSetting(ServerSetting.ServerName, original);
                     Settings().CmdUpdateServerSetting(ServerSetting.Motd, original);
                 },
-                Until = () => Settings().ServerName == _originalServerName && Settings().Motd == _originalMotd,
+                Until = () => Settings().ServerName == OriginalServerName && Settings().Motd == OriginalMotd,
             },
             new Step { Name = "Open Chat tab", Enter = () => Click(Shell().Q<Button>("tab-chat")), Until = () => ChatInput() != null },
             new Step
@@ -840,8 +840,8 @@ namespace SS3D.Editor.Automation
                 Until = () => Visible(Shell()) && !Visible(Window()),
                 Verify = () =>
                 {
-                    _savedName = CharacterName();
-                    Require(_savedName == PilotCharacterName, "Lobby sidebar shows the saved name");
+                    SavedName = CharacterName();
+                    Require(SavedName == PilotCharacterName, "Lobby sidebar shows the saved name");
                 },
             },
             new Step
@@ -953,9 +953,9 @@ namespace SS3D.Editor.Automation
                         "The summary overlay is gone in the lobby");
                     Require(!Visible(Window()), "Return shows shell, not the character window");
                     Require(BoothLive(), "Booth restored with RT bound");
-                    Require(CharacterName() == _savedName, "Saved character name restored");
+                    Require(CharacterName() == SavedName, "Saved character name restored");
                     Require(AssignedRole() == null && Job("Security").Assigned == 0, "Round stop cleared job assignments");
-                    Require(!TemplateExists(_validationStation + MapEditorStopFlow.AutosaveSuffix), "Discard and stop left no autosave");
+                    Require(!TemplateExists(ValidationStation + MapEditorStopFlow.AutosaveSuffix), "Discard and stop left no autosave");
                 },
             },
             new Step
@@ -1015,7 +1015,7 @@ namespace SS3D.Editor.Automation
                 Name = "Unsaved map edit before Save and stop",
                 Enter = () =>
                 {
-                    _templateWriteTime = TemplateWriteTime(_validationStation);
+                    TemplateWriteTimeBefore = TemplateWriteTime(ValidationStation);
                     EditMapSpawn(remove: false);
                 },
                 Until = UnsavedMapEdits,
@@ -1034,8 +1034,8 @@ namespace SS3D.Editor.Automation
                 Verify = () =>
                 {
                     Require(BoothLive(), "Booth restored after second return");
-                    Require(TemplateWriteTime(_validationStation) > _templateWriteTime, "Save and stop overwrote the editing template");
-                    Require(!TemplateExists(_validationStation + MapEditorStopFlow.AutosaveSuffix), "Saved edits need no autosave");
+                    Require(TemplateWriteTime(ValidationStation) > TemplateWriteTimeBefore, "Save and stop overwrote the editing template");
+                    Require(!TemplateExists(ValidationStation + MapEditorStopFlow.AutosaveSuffix), "Saved edits need no autosave");
                 },
             },
             // New connections 60s+ after server start used to time out before their first packet.
@@ -1085,10 +1085,10 @@ namespace SS3D.Editor.Automation
                     Require(Visible(Shell().Q("lobby-admin")), "Host owner sees the Admin switch");
                     CreateValidationStation(valid: true);
                     ServerSettings settings = ServerSettings.Default;
-                    settings.Map = _validationStation;
+                    settings.Map = ValidationStation;
                     Settings().CmdSaveServerSettings(settings);
                     Require(!SubSystems.Get<PermissionSubSystem>().IsAtLeast(RemoteCkey, ServerRoleTypes.Administrator), $"'{RemoteCkey}' has no Administrator permission");
-                    _bugLines = JsonlLines(SS3D.Data.Persistence.PersistencePaths.BugReports).Length;
+                    BugLines = JsonlLines(SS3D.Data.Persistence.PersistencePaths.BugReports).Length;
                 },
             },
             new Step
@@ -1118,7 +1118,7 @@ namespace SS3D.Editor.Automation
                     Require(Settings().Current.PlayerCap == 32 && Settings().AllowLateJoin, "Non-admin configuration writes were rejected");
                     Require(ClientSignal("UiText", "#lobby-round-status Pre-round"), "Client observed Stopped after its start request");
                     Require(!IsReady(), "Host stays unready");
-                    Require(_osInputsDone >= 1 && !ClientLog().Contains("UiSubmitted"), "Remote readied through a real OS click, not a synthetic submit");
+                    Require(OsInputsDone >= 1 && !ClientLog().Contains("UiSubmitted"), "Remote readied through a real OS click, not a synthetic submit");
                 },
             },
             new Step
@@ -1131,11 +1131,11 @@ namespace SS3D.Editor.Automation
                     && HostChatContains(ChatProbe),
                 Verify = () =>
                 {
-                    Require(_osInputsDone >= 5, "Chat tab click, field click, typing and Return performed as OS input");
+                    Require(OsInputsDone >= 5, "Chat tab click, field click, typing and Return performed as OS input");
                     OocChatMessage line = SubSystems.Get<CommsSubSystem>().OocLog.Last(m => m.Text == ChatProbe);
                     Require(line.Channel == OocChannel.Ooc && line.Sender == "remoteprobe" && !line.IsSystem,
                         "Host received the remote line on OOC, attributed to the sending connection's ckey");
-                    Require(JsonlLines(SS3D.Data.Persistence.PersistencePaths.BugReports).Length == _bugLines + 1,
+                    Require(JsonlLines(SS3D.Data.Persistence.PersistencePaths.BugReports).Length == BugLines + 1,
                         "Remote dialog saved exactly one report despite reopening during cooldown");
                     BugReportEntry bug = LastJsonl<BugReportEntry>(SS3D.Data.Persistence.PersistencePaths.BugReports);
                     Require(bug.source == "dialog" && bug.ckey == RemoteCkey && bug.roundId == 0 && bug.state == "lobby",
@@ -1213,7 +1213,7 @@ namespace SS3D.Editor.Automation
                     string log = ClientLog();
                     Require(!log.Contains("Test signal \"ScriptFailed\""), "Remote script did not fail");
                     // Environment.Exit can stall in a windowed player's teardown (the harness kills leftovers too).
-                    Timeline.Add(_client.HasExited ? $"client exited with code {_client.ExitCode}" : "client still tearing down after ScriptComplete; killed");
+                    Timeline.Add(Client.HasExited ? $"client exited with code {Client.ExitCode}" : "client still tearing down after ScriptComplete; killed");
                     string[] remoteErrors = log.Split('\n').Where(line => line.Contains("Exception") || line.Contains("[Error]") || line.Contains("[ERR]")).ToArray();
                     foreach (string line in remoteErrors) Errors.Add("[remote] " + line);
                     Capture("host-after-remote");
@@ -1262,16 +1262,16 @@ namespace SS3D.Editor.Automation
             File.WriteAllText(Path.Combine(settingsDir, "settings.json"),
                 "{\"Version\":1,\"Display\":{\"ResolutionWidth\":1600,\"ResolutionHeight\":900,\"WindowMode\":2}}");
             info.Environment["XDG_CONFIG_HOME"] = configRoot;
-            _client = System.Diagnostics.Process.Start(info);
-            Timeline.Add($"{Elapsed():0.0}s launched client pid {_client.Id} on port {port}");
+            Client = System.Diagnostics.Process.Start(info);
+            Timeline.Add($"{Elapsed():0.0}s launched client pid {Client.Id} on port {port}");
         }
 
         private static bool ClientAlive()
         {
-            if (_client == null) return false;
-            if (_client.HasExited && _index < _steps.Length - 1)
-                throw new InvalidOperationException($"Remote client exited early (code {_client.ExitCode}). See {ClientLogPath}");
-            return !_client.HasExited;
+            if (Client == null) return false;
+            if (Client.HasExited && StepIndex < Steps.Length - 1)
+                throw new InvalidOperationException($"Remote client exited early (code {Client.ExitCode}). See {ClientLogPath}");
+            return !Client.HasExited;
         }
 
         // The client writes its log while running; open shared to read it mid-run.
@@ -1297,17 +1297,17 @@ namespace SS3D.Editor.Automation
         // as real OS input from a virtual uinput device. Clicking focuses the window, so typing goes to it.
         private static void PerformOsInput()
         {
-            if (_client == null || _client.HasExited) return;
+            if (Client == null || Client.HasExited) return;
             System.Text.RegularExpressions.MatchCollection requests = OsRequest.Matches(ClientLog());
-            for (; _osInputsDone < requests.Count; _osInputsDone++)
+            for (; OsInputsDone < requests.Count; OsInputsDone++)
             {
-                string kind = requests[_osInputsDone].Groups[1].Value;
-                string payload = requests[_osInputsDone].Groups[2].Value;
-                _clientWindow ??= ClientWindow();
+                string kind = requests[OsInputsDone].Groups[1].Value;
+                string payload = requests[OsInputsDone].Groups[2].Value;
+                CachedClientWindow ??= ClientWindow();
                 string[] parts = payload.Split(' ');
                 UinputInput(kind switch
                 {
-                    "OsClick" => $"click {_clientWindow} {parts[0]} {parts[1]}",
+                    "OsClick" => $"click {CachedClientWindow} {parts[0]} {parts[1]}",
                     "OsType" => $"type {payload}",
                     _ => $"key {payload}",
                 });
@@ -1319,8 +1319,8 @@ namespace SS3D.Editor.Automation
 
         private static string ClientWindow()
         {
-            string[] windows = Xdotool($"search --onlyvisible --pid {_client.Id}").Split('\n', StringSplitOptions.RemoveEmptyEntries);
-            if (windows.Length == 0) throw new InvalidOperationException($"No visible X11 window for client pid {_client.Id}");
+            string[] windows = Xdotool($"search --onlyvisible --pid {Client.Id}").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            if (windows.Length == 0) throw new InvalidOperationException($"No visible X11 window for client pid {Client.Id}");
             string window = windows[^1].Trim();
             // The client's frame can sit behind the editor; put it at the origin so the OsClick
             // coordinates are root coordinates too. uinput_input.py raises the frame per click.
@@ -1350,7 +1350,7 @@ namespace SS3D.Editor.Automation
         // Needs write access to /dev/uinput and an X display (Unity under XWayland on DISPLAY=:0); moves the real pointer.
         private static void UinputInput(string command)
         {
-            if (_input == null || _input.HasExited)
+            if (InputProcess == null || InputProcess.HasExited)
             {
                 string script = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Testing", "ui", "uinput_input.py"));
                 System.Diagnostics.ProcessStartInfo info = new("python3")
@@ -1362,37 +1362,37 @@ namespace SS3D.Editor.Automation
                 info.ArgumentList.Add("-I");
                 info.ArgumentList.Add(script);
                 info.ArgumentList.Add("serve");
-                _input = System.Diagnostics.Process.Start(info);
-                string ready = _input.StandardOutput.ReadLine();
+                InputProcess = System.Diagnostics.Process.Start(info);
+                string ready = InputProcess.StandardOutput.ReadLine();
                 if (ready != "ready") throw new InvalidOperationException($"uinput_input.py serve did not start: {ready ?? "exited (see editor log)"}");
             }
-            _input.StandardInput.WriteLine(command);
-            string reply = _input.StandardOutput.ReadLine();
+            InputProcess.StandardInput.WriteLine(command);
+            string reply = InputProcess.StandardOutput.ReadLine();
             if (reply == null || !reply.StartsWith("ok ", StringComparison.Ordinal))
                 throw new InvalidOperationException($"uinput_input.py {command}: {reply ?? "exited (see editor log)"}");
         }
 
         private static void StopClient()
         {
-            if (_client != null && !_client.HasExited) _client.Kill();
-            _client = null;
-            if (_input != null)
+            if (Client != null && !Client.HasExited) Client.Kill();
+            Client = null;
+            if (InputProcess != null)
             {
                 // Closing stdin ends serve, which destroys the virtual device.
-                if (!_input.HasExited) _input.StandardInput.Close();
-                if (!_input.WaitForExit(3000)) _input.Kill();
-                _input.Dispose();
-                _input = null;
+                if (!InputProcess.HasExited) InputProcess.StandardInput.Close();
+                if (!InputProcess.WaitForExit(3000)) InputProcess.Kill();
+                InputProcess.Dispose();
+                InputProcess = null;
             }
         }
 
-        private static double _nextRetry;
+        private static double NextRetry;
 
         private static bool RetryConnection()
         {
-            if (!Online() && EditorApplication.timeSinceStartup >= _nextRetry)
+            if (!Online() && EditorApplication.timeSinceStartup >= NextRetry)
             {
-                _nextRetry = EditorApplication.timeSinceStartup + 2;
+                NextRetry = EditorApplication.timeSinceStartup + 2;
                 InstanceFinder.ClientManager.StartConnection();
             }
 
@@ -1468,9 +1468,9 @@ namespace SS3D.Editor.Automation
 
         private static bool GameplayMapEnabled() => SubSystems.TryGet(out InputSubSystem input) && input.Inputs.Movement.Get().enabled;
 
-        private static void Settle(double seconds) => _settleUntil = EditorApplication.timeSinceStartup + seconds;
+        private static void Settle(double seconds) => SettleUntil = EditorApplication.timeSinceStartup + seconds;
 
-        private static bool Settled() => EditorApplication.timeSinceStartup > _settleUntil;
+        private static bool Settled() => EditorApplication.timeSinceStartup > SettleUntil;
 
         /// <summary>Synthetic press + release through the Input System (actions, not UITK events).</summary>
         private static void TapKey(Key key)
@@ -1644,7 +1644,7 @@ namespace SS3D.Editor.Automation
             EnvelopePersistenceStore store = new();
             Require(store.TryLoad(PersistencePaths.StationTemplates + "/ministation", out PersistenceEnvelope envelope),
                 "Loaded base station for temporary validation fixture");
-            _validationStation ??= "validation-pilot-" + Guid.NewGuid().ToString("N");
+            ValidationStation ??= "validation-pilot-" + Guid.NewGuid().ToString("N");
             envelope.chunks.RemoveAll(chunk => chunk.contributorId == "spawn-points");
             List<SavedSpawnPointRecord> records = new();
             if (valid)
@@ -1669,27 +1669,27 @@ namespace SS3D.Editor.Automation
                 contributorId = "spawn-points",
                 payloadJson = JsonUtility.ToJson(new SavedSpawnPointChunkPayload { records = records.ToArray() }),
             });
-            Require(store.TrySave(PersistencePaths.StationTemplates + "/" + _validationStation, envelope, true),
+            Require(store.TrySave(PersistencePaths.StationTemplates + "/" + ValidationStation, envelope, true),
                 "Saved temporary validation fixture");
         }
 
         private static void Finish(string failure, bool stopPlay)
         {
-            _running = false;
+            Running = false;
             EditorApplication.update -= Tick;
             Application.logMessageReceived -= OnLog;
             StopClient();
-            if (!string.IsNullOrEmpty(_alternateStation))
+            if (!string.IsNullOrEmpty(AlternateStation))
             {
-                SS3D.Data.Management.LocalStorage.DeleteFile(SS3D.Data.Persistence.PersistencePaths.StationTemplates + "/" + _alternateStation);
-                LocalStorage.DeleteFile(PersistencePaths.StationTemplates + "/" + _alternateStation + MapEditorStopFlow.AutosaveSuffix);
-                _alternateStation = null;
+                SS3D.Data.Management.LocalStorage.DeleteFile(SS3D.Data.Persistence.PersistencePaths.StationTemplates + "/" + AlternateStation);
+                LocalStorage.DeleteFile(PersistencePaths.StationTemplates + "/" + AlternateStation + MapEditorStopFlow.AutosaveSuffix);
+                AlternateStation = null;
             }
-            if (!string.IsNullOrEmpty(_validationStation))
+            if (!string.IsNullOrEmpty(ValidationStation))
             {
-                LocalStorage.DeleteFile(PersistencePaths.StationTemplates + "/" + _validationStation);
-                LocalStorage.DeleteFile(PersistencePaths.StationTemplates + "/" + _validationStation + MapEditorStopFlow.AutosaveSuffix);
-                _validationStation = null;
+                LocalStorage.DeleteFile(PersistencePaths.StationTemplates + "/" + ValidationStation);
+                LocalStorage.DeleteFile(PersistencePaths.StationTemplates + "/" + ValidationStation + MapEditorStopFlow.AutosaveSuffix);
+                ValidationStation = null;
             }
             Report report = new()
             {
@@ -1706,7 +1706,7 @@ namespace SS3D.Editor.Automation
             report.status = "verifying";
             Write(report, OutputDir);
             report.status = result;
-            _pending = report;
+            Pending = report;
             if (stopPlay) EditorApplication.isPlaying = false;
         }
 

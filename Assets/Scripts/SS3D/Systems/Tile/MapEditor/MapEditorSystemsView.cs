@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
 using Coimbra.Services.Events;
+using SS3D.Attributes;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
 using SS3D.Systems.Tile.TileMapCreator;
 using UnityEngine;
@@ -108,6 +109,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>The client half, for the visual pilot and tests.</summary>
         public MapEditorSystemsViewClient SystemsViewClient => _systemsViewClient;
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission, "and only while its editor is open")]
         [ServerRpc(RequireOwnership = false)]
         private void RpcSetSystemsView(SystemsViewKind view, NetworkConnection conn = null)
         {
@@ -123,6 +125,7 @@ namespace SS3D.Systems.Tile.MapEditor
         }
 
         /// <summary>Starts, replaces or (no ids) ends this client's trace; gated like <see cref="RpcSetSystemsView"/>.</summary>
+        [AuthorityCheck(AuthorityKind.MapEditorPermission, "as RpcSetSystemsView; a trace only follows the caller's own subscription")]
         [ServerRpc(RequireOwnership = false)]
         private void RpcTraceSystemsView(SystemsViewKind view, int traceId, int[] viewIds, NetworkConnection conn = null)
         {
@@ -143,6 +146,7 @@ namespace SS3D.Systems.Tile.MapEditor
         }
 
         /// <summary>Room air (Phase 5) on or off for this client's Atmos view: a pure client is sent every atmos chunk once.</summary>
+        [AuthorityCheck(AuthorityKind.MapEditorPermission, "and only while its editor shows the Atmos view; resends atmos chunks to the caller only")]
         [ServerRpc(RequireOwnership = false)]
         private void RpcSetSystemsRoomAir(bool on, NetworkConnection conn = null) => SystemsViewServer.SetRoomAir(conn,
             on && IsEditing(conn) && MapEditorPermissions.TryAuthorize(conn) && SystemsViews.ViewOf(conn.ClientId) == SystemsViewKind.Atmos);
@@ -157,6 +161,7 @@ namespace SS3D.Systems.Tile.MapEditor
         public SystemsViewSimulationControl SimulationPause => SystemsViewServer.Pause;
 
         /// <summary>Pause, Resume or Step, for an editor user who is an admin or the host (<see cref="MapEditorPermissions.MayControlSimulation(NetworkConnection)"/>).</summary>
+        [AuthorityCheck(AuthorityKind.Admin, "MapEditorPermissions.MayControlSimulation: an admin or the host with the editor open, never a sandbox player")]
         [ServerRpc(RequireOwnership = false)]
         private void RpcSystemsSimulation(SystemsViewSimulationAction action, NetworkConnection conn = null) => SystemsViewServer.Request(conn, action);
 

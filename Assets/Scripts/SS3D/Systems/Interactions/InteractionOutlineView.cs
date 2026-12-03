@@ -50,8 +50,8 @@ namespace SS3D.Systems.Interactions
         private const float FlatMeshHeight = 0.12f;
         private const float FillAlpha = 0.35f;
 
-        private static Material _outlineMaterial;
-        private static Material _fillMaterial;
+        private static Material OutlineMaterial;
+        private static Material FillMaterial;
 
         private readonly List<OutlineEntry> _entries = new();
         private OutlineState _currentState = OutlineState.Hidden;
@@ -239,7 +239,7 @@ namespace SS3D.Systems.Interactions
 
         private static void EnsureMaterial()
         {
-            if (_outlineMaterial != null)
+            if (OutlineMaterial != null)
             {
                 return;
             }
@@ -256,29 +256,29 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            _outlineMaterial = new Material(shader)
+            OutlineMaterial = new Material(shader)
             {
                 hideFlags = HideFlags.HideAndDontSave,
             };
-            _outlineMaterial.SetFloat(OutlineWidthId, OutlineWidth);
+            OutlineMaterial.SetFloat(OutlineWidthId, OutlineWidth);
 
             // Same shader, so no second Always Included entry: a flat tile's normals face the camera and a
             // hull draws nothing, so it gets a translucent tint drawn just in front of its own surface.
-            _fillMaterial = new Material(shader)
+            FillMaterial = new Material(shader)
             {
                 hideFlags = HideFlags.HideAndDontSave,
             };
-            _fillMaterial.SetFloat(OutlineWidthId, 0f);
-            _fillMaterial.SetFloat(CullId, (float)CullMode.Back);
-            _fillMaterial.SetFloat(OffsetFactorId, -1f);
-            _fillMaterial.SetFloat(OffsetUnitsId, -1f);
-            _fillMaterial.SetFloat(SrcBlendId, (float)BlendMode.SrcAlpha);
-            _fillMaterial.SetFloat(DstBlendId, (float)BlendMode.OneMinusSrcAlpha);
+            FillMaterial.SetFloat(OutlineWidthId, 0f);
+            FillMaterial.SetFloat(CullId, (float)CullMode.Back);
+            FillMaterial.SetFloat(OffsetFactorId, -1f);
+            FillMaterial.SetFloat(OffsetUnitsId, -1f);
+            FillMaterial.SetFloat(SrcBlendId, (float)BlendMode.SrcAlpha);
+            FillMaterial.SetFloat(DstBlendId, (float)BlendMode.OneMinusSrcAlpha);
         }
 
         private void CollectOutlineRenderers(Transform root, Selectable ownerSelectable)
         {
-            if (_outlineMaterial == null)
+            if (OutlineMaterial == null)
             {
                 return;
             }
@@ -329,7 +329,7 @@ namespace SS3D.Systems.Interactions
 
             bool fill = source.bounds.size.y < FlatMeshHeight;
             MeshRenderer outlineRenderer = outlineObject.AddComponent<MeshRenderer>();
-            outlineRenderer.sharedMaterial = fill ? _fillMaterial : _outlineMaterial;
+            outlineRenderer.sharedMaterial = fill ? FillMaterial : OutlineMaterial;
             outlineRenderer.shadowCastingMode = ShadowCastingMode.Off;
             outlineRenderer.receiveShadows = false;
             outlineRenderer.renderingLayerMask = SelectionRenderingLayers.ExcludeFromSelectionPick;
@@ -356,7 +356,7 @@ namespace SS3D.Systems.Interactions
 
             SkinnedMeshRenderer outlineRenderer = outlineObject.AddComponent<SkinnedMeshRenderer>();
             outlineRenderer.sharedMesh = source.sharedMesh;
-            outlineRenderer.sharedMaterials = new[] { _outlineMaterial };
+            outlineRenderer.sharedMaterials = new[] { OutlineMaterial };
             outlineRenderer.bones = source.bones;
             outlineRenderer.rootBone = source.rootBone;
             outlineRenderer.shadowCastingMode = ShadowCastingMode.Off;

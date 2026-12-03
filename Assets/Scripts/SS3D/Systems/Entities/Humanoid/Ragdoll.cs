@@ -185,14 +185,27 @@ namespace SS3D.Systems.Entities.Humanoid
             _ragdollPartsCached = true;
         }
 
+        /// <summary>Reclaim keeps the presentation, so a new owner applies its physics authority again: else it inherits kinematic
+        /// observer bones, or a dedicated server whose owner left mid-fall holds them kinematic (a host does both here).</summary>
         public override void OnOwnershipClient(NetworkConnection prevOwner)
         {
             base.OnOwnershipClient(prevOwner);
+            ReapplyRagdollAuthority();
+        }
 
+        /// <inheritdoc cref="OnOwnershipClient"/>
+        public override void OnOwnershipServer(NetworkConnection prevOwner)
+        {
+            base.OnOwnershipServer(prevOwner);
+            if (!IsClient)
+            {
+                ReapplyRagdollAuthority();
+            }
+        }
+
+        private void ReapplyRagdollAuthority()
+        {
             CacheRagdollParts();
-
-            // Reclaim does not change the presentation SyncVar. Reapply its physics authority
-            // when ownership changes, otherwise the new owner inherits kinematic observer bones.
             if (_hips != null && _presentation.IsRagdolled())
             {
                 ApplyPresentation(_presentation, applyImpulse: false);

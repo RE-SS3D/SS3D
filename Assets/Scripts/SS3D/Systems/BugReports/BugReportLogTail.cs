@@ -14,16 +14,16 @@ namespace SS3D.Systems.BugReports
     {
         private static readonly object Gate = new();
         private static readonly Queue<string> Lines = new();
-        private static bool _hooked;
+        private static bool Hooked;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Hook()
         {
             lock (Gate)
                 Lines.Clear();
-            if (_hooked)
+            if (Hooked)
                 return;
-            _hooked = true;
+            Hooked = true;
             UnityEngine.Application.logMessageReceivedThreaded += Record;
         }
 

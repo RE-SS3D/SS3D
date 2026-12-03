@@ -51,7 +51,7 @@ screen, no latejoin interface — the same player, the same character, wherever 
 now. The tell from §2 clears the instant control resumes. If the character died in the meantime,
 the player comes back as its ghost (`observer.md` §2).
 
-**Moving a long-gone player's body somewhere safe** — a cryo pod that stores the character and
+**Moving a long-gone player's body somewhere safe** — a cryostorage pod that stores the character and
 frees their job slot — is `cryogenics.md`'s job, deferred. Until it exists, the body simply stays.
 
 ## 4. Joining fresh vs. reconnecting — two different doors

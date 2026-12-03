@@ -31,7 +31,7 @@ namespace SS3D.Systems.Tile.Connections
 
         protected override IMeshAndDirectionResolver EngineMeshResolver => null;
 
-        private const float WALL_CAP_DISTANCE_FROM_CENTRE = 0f;
+        private const float WallCapDistanceFromCentre = 0f;
 
         [SerializeField]
         private GameObject wallCapPrefab = null;
@@ -43,7 +43,7 @@ namespace SS3D.Systems.Tile.Connections
         [Tooltip("Visual-only floor instantiated under the door. Network, collider and interaction components are stripped.")]
         private GameObject floorPrefab = null;
 
-        private GameObject[] wallCaps = new GameObject[4];
+        private GameObject[] _wallCaps = new GameObject[4];
 
         /// <summary>One floor per tile the door covers: a wide door has one under each half of its opening.</summary>
         private readonly System.Collections.Generic.List<GameObject> _floors = new();
@@ -311,15 +311,15 @@ namespace SS3D.Systems.Tile.Connections
         private void CreateWallCaps(bool isPresent, Direction direction)
         {
             int capIndex = GetWallCapIndex(direction);
-            if (isPresent && wallCaps[capIndex] == null)
+            if (isPresent && _wallCaps[capIndex] == null)
             {
-                wallCaps[capIndex] = CreateWallCap(direction);
-                wallCaps[capIndex].name = $"WallCap{capIndex}";
+                _wallCaps[capIndex] = CreateWallCap(direction);
+                _wallCaps[capIndex].name = $"WallCap{capIndex}";
             }
-            else if (!isPresent && wallCaps[capIndex] != null)
+            else if (!isPresent && _wallCaps[capIndex] != null)
             {
-                Object.DestroyImmediate(wallCaps[capIndex]);
-                wallCaps[capIndex] = null;
+                Object.DestroyImmediate(_wallCaps[capIndex]);
+                _wallCaps[capIndex] = null;
             }
         }
 
@@ -353,7 +353,7 @@ namespace SS3D.Systems.Tile.Connections
             float rotation = TileHelper.AngleBetween(direction, DoorDirection);
 
             wallCap.transform.localRotation = Quaternion.Euler(0, rotation, 0);
-            wallCap.transform.localPosition = new Vector3(cardinal.Item1 * WALL_CAP_DISTANCE_FROM_CENTRE, 0, cardinal.Item2 * WALL_CAP_DISTANCE_FROM_CENTRE);
+            wallCap.transform.localPosition = new Vector3(cardinal.Item1 * WallCapDistanceFromCentre, 0, cardinal.Item2 * WallCapDistanceFromCentre);
 
             // The left end of a wide door is its far tile, (Width - 1) tiles along local -X.
             if (direction == TileHelper.GetOpposite(TileHelper.GetNextCardinalDir(DoorDirection)))

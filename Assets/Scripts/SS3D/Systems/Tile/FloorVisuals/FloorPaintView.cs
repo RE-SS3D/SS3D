@@ -24,16 +24,16 @@ namespace SS3D.Systems.Tile.FloorVisuals
         private static readonly Dictionary<Vector2Int, ushort[]> Chunks = new();
         private static readonly Dictionary<Vector2Int, byte> Pending = new();
         private static readonly Dictionary<Vector2Int, byte> Preview = new();
-        private static float _pendingSince;
+        private static float PendingSince;
 
         // Each palette index's colour, read once per rebuild rather than once per square.
         private static readonly Color32[] Colors = new Color32[16];
 
-        private static Texture2D _texture;
-        private static Color32[] _base;
-        private static Color32[] _pixels;
+        private static Texture2D PaintTexture;
+        private static Color32[] Base;
+        private static Color32[] Pixels;
         // The texture's texels in world half-tiles.
-        private static RectInt _rect;
+        private static RectInt PaintRect;
 
         // A department colour edited in Project Settings redraws the floors with it.
         static FloorPaintView() => DepartmentColors.Changed += () => Rebuild(rebuildBase: true);
@@ -93,7 +93,7 @@ namespace SS3D.Systems.Tile.FloorVisuals
             foreach (KeyValuePair<Vector2Int, byte> texel in Preview)
                 Pending[texel.Key] = texel.Value == FloorPaint.ErasePreview ? (byte)0 : texel.Value;
 
-            _pendingSince = Time.realtimeSinceStartup;
+            PendingSince = Time.realtimeSinceStartup;
             Preview.Clear();
             Rebuild(rebuildBase: false);
         }
@@ -101,7 +101,7 @@ namespace SS3D.Systems.Tile.FloorVisuals
         /// <summary>Drops a pending stroke the server never answered (refused, or nothing changed).</summary>
         public static void ExpirePending()
         {
-            if (Pending.Count > 0 && Time.realtimeSinceStartup - _pendingSince > PendingSeconds)
+            if (Pending.Count > 0 && Time.realtimeSinceStartup - PendingSince > PendingSeconds)
             {
                 Pending.Clear();
                 Rebuild(rebuildBase: false);
@@ -125,10 +125,10 @@ namespace SS3D.Systems.Tile.FloorVisuals
                 return;
             }
 
-            if (_texture == null || !Contains(_rect, needed))
+            if (PaintTexture == null || !Contains(PaintRect, needed))
             {
                 // A chunk of room on every side, so painting near the edge doesn't reallocate each stroke.
-                _rect = new RectInt(needed.xMin - ChunkTexels, needed.yMin - ChunkTexels,
+                PaintRect = new RectInt(needed.xMin - ChunkTexels, needed.yMin - ChunkTexels,
                     needed.width + 2 * ChunkTexels, needed.height + 2 * ChunkTexels);
                 Allocate();
                 rebuildBase = true;
@@ -140,40 +140,40 @@ namespace SS3D.Systems.Tile.FloorVisuals
             if (rebuildBase)
                 FillBase();
 
-            System.Array.Copy(_base, _pixels, _base.Length);
+            System.Array.Copy(Base, Pixels, Base.Length);
             foreach (KeyValuePair<Vector2Int, byte> texel in Pending)
                 Write(texel.Key, texel.Value);
             foreach (KeyValuePair<Vector2Int, byte> texel in Preview)
                 Write(texel.Key, texel.Value);
 
-            _texture.SetPixels32(_pixels);
-            _texture.Apply(false);
-            Shader.SetGlobalTexture(MapId, _texture);
-            Shader.SetGlobalVector(RectId, new Vector4(_rect.x, _rect.y, 1f / _rect.width, 1f / _rect.height));
+            PaintTexture.SetPixels32(Pixels);
+            PaintTexture.Apply(false);
+            Shader.SetGlobalTexture(MapId, PaintTexture);
+            Shader.SetGlobalVector(RectId, new Vector4(PaintRect.x, PaintRect.y, 1f / PaintRect.width, 1f / PaintRect.height));
         }
 
         private static void Allocate()
         {
-            if (_texture != null && UnityEngine.Application.isPlaying)
-                Object.Destroy(_texture);
-            else if (_texture != null)
-                Object.DestroyImmediate(_texture);
+            if (PaintTexture != null && UnityEngine.Application.isPlaying)
+                Object.Destroy(PaintTexture);
+            else if (PaintTexture != null)
+                Object.DestroyImmediate(PaintTexture);
 
             // sRGB, like the palette's hex colours; point sampled, one texel per square.
-            _texture = new Texture2D(_rect.width, _rect.height, TextureFormat.RGBA32, false, false)
+            PaintTexture = new Texture2D(PaintRect.width, PaintRect.height, TextureFormat.RGBA32, false, false)
             {
                 name = "FloorPaint",
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp,
                 hideFlags = HideFlags.DontSave,
             };
-            _base = new Color32[_rect.width * _rect.height];
-            _pixels = new Color32[_base.Length];
+            Base = new Color32[PaintRect.width * PaintRect.height];
+            Pixels = new Color32[Base.Length];
         }
 
         private static void FillBase()
         {
-            System.Array.Clear(_base, 0, _base.Length);
+            System.Array.Clear(Base, 0, Base.Length);
             foreach (KeyValuePair<Vector2Int, ushort[]> chunk in Chunks)
             {
                 for (int localY = 0; localY < TileChunk.ChunkSize; localY++)
@@ -189,7 +189,7 @@ namespace SS3D.Systems.Tile.FloorVisuals
                         {
                             int index = FloorPaint.Get(paint, square);
                             if (index != 0)
-                                _base[PixelOf(FloorPaint.TexelOf(tile, square))] = Colors[index];
+                                Base[PixelOf(FloorPaint.TexelOf(tile, square))] = Colors[index];
                         }
                     }
                 }
@@ -198,15 +198,15 @@ namespace SS3D.Systems.Tile.FloorVisuals
 
         private static void Write(Vector2Int texel, byte index)
         {
-            if (texel.x < _rect.xMin || texel.y < _rect.yMin || texel.x >= _rect.xMax || texel.y >= _rect.yMax)
+            if (texel.x < PaintRect.xMin || texel.y < PaintRect.yMin || texel.x >= PaintRect.xMax || texel.y >= PaintRect.yMax)
                 return;
 
             int pixel = PixelOf(texel);
             // Erasing shows the floor's own colour, or the erase colour where the preview marks squares to erase.
-            _pixels[pixel] = Colors[index & 0xF];
+            Pixels[pixel] = Colors[index & 0xF];
         }
 
-        private static int PixelOf(Vector2Int texel) => (texel.y - _rect.y) * _rect.width + (texel.x - _rect.x);
+        private static int PixelOf(Vector2Int texel) => (texel.y - PaintRect.y) * PaintRect.width + (texel.x - PaintRect.x);
 
         private static bool TryGetBounds(out RectInt bounds)
         {

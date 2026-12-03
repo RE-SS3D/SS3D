@@ -16,22 +16,22 @@ namespace SS3D.Editor.Automation
     public static partial class LobbyLifecyclePilot
     {
         private const string InteractionOverlayMode = "interaction-overlay";
-        private static UIDocument _overlayProbeDocument;
-        private static PanelSettings _overlayProbeSettings;
-        private static ArmedInteractionOverlayView _armedProbe;
-        private static RadialInteractionMenuView _radialProbe;
-        private static Vector2 _overlayProbePoint;
+        private static UIDocument OverlayProbeDocument;
+        private static PanelSettings OverlayProbeSettings;
+        private static ArmedInteractionOverlayView ArmedProbe;
+        private static RadialInteractionMenuView RadialProbe;
+        private static Vector2 OverlayProbePoint;
 
         // Guards: armed and radial interaction overlays stay aligned under UI scaling · Not cheaper because: needs rendered panels at a real screen scale; stays a visual step (D6)
         [MenuItem("SS3D/Testing/Run Interaction Overlay Regressions")]
         public static void RunInteractionOverlayRegressions() => Start(InteractionOverlayMode);
 
         private static Vector2 ProbePanelPoint() => InputInterface.ScreenToPanel(
-            _overlayProbeDocument.rootVisualElement.panel, _overlayProbePoint);
+            OverlayProbeDocument.rootVisualElement.panel, OverlayProbePoint);
 
         private static void VerifyArmedProbe(bool centered)
         {
-            VisualElement root = _overlayProbeDocument.rootVisualElement;
+            VisualElement root = OverlayProbeDocument.rootVisualElement;
             Rect reticle = root.Q(className: "armed-interaction-reticle").worldBound;
             Rect chip = root.Q(className: "armed-interaction-chip").worldBound;
             Require(Vector2.Distance(reticle.center, ProbePanelPoint()) < 1f,
@@ -61,19 +61,19 @@ namespace SS3D.Editor.Automation
                 Name = "Create a scaled runtime panel and show the CPR radial",
                 Enter = () =>
                 {
-                    _overlayProbeSettings = Object.Instantiate(SubSystems.Get<UiShellSubSystem>().Document.panelSettings);
-                    _overlayProbeSettings.scaleMode = PanelScaleMode.ConstantPixelSize;
-                    _overlayProbeSettings.scale = 1.5f;
-                    _overlayProbeSettings.sortingOrder = 1000;
-                    _overlayProbeDocument = new GameObject("InteractionOverlayProbe").AddComponent<UIDocument>();
-                    _overlayProbeDocument.panelSettings = _overlayProbeSettings;
-                    _armedProbe = new ArmedInteractionOverlayView(AssetDatabase.LoadAssetAtPath<StyleSheet>(
+                    OverlayProbeSettings = Object.Instantiate(SubSystems.Get<UiShellSubSystem>().Document.panelSettings);
+                    OverlayProbeSettings.scaleMode = PanelScaleMode.ConstantPixelSize;
+                    OverlayProbeSettings.scale = 1.5f;
+                    OverlayProbeSettings.sortingOrder = 1000;
+                    OverlayProbeDocument = new GameObject("InteractionOverlayProbe").AddComponent<UIDocument>();
+                    OverlayProbeDocument.panelSettings = OverlayProbeSettings;
+                    ArmedProbe = new ArmedInteractionOverlayView(AssetDatabase.LoadAssetAtPath<StyleSheet>(
                         "Assets/Content/Systems/UI/Interactions/ArmedInteractionOverlay/ArmedInteractionOverlay.uss"));
-                    _radialProbe = new RadialInteractionMenuView(AssetDatabase.LoadAssetAtPath<StyleSheet>(
+                    RadialProbe = new RadialInteractionMenuView(AssetDatabase.LoadAssetAtPath<StyleSheet>(
                         "Assets/Content/Systems/UI/Interactions/RadialInteractionMenu/RadialInteractionMenu.uss"), null, null);
-                    _radialProbe.Attach(_overlayProbeDocument.rootVisualElement);
-                    _armedProbe.Attach(_overlayProbeDocument.rootVisualElement);
-                    _overlayProbePoint = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+                    RadialProbe.Attach(OverlayProbeDocument.rootVisualElement);
+                    ArmedProbe.Attach(OverlayProbeDocument.rootVisualElement);
+                    OverlayProbePoint = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
                     Settle(0.5);
                 },
                 Until = Settled,
@@ -83,13 +83,13 @@ namespace SS3D.Editor.Automation
                 Name = "Scaled radial stays centered at the pointer",
                 Enter = () =>
                 {
-                    _radialProbe.Show(new IInteraction[] { new CprInteraction() }, new InteractionEvent(null, null), _overlayProbePoint);
+                    RadialProbe.Show(new IInteraction[] { new CprInteraction() }, new InteractionEvent(null, null), OverlayProbePoint);
                     Settle(0.5);
                 },
                 Until = Settled,
                 Verify = () =>
                 {
-                    Rect radial = _overlayProbeDocument.rootVisualElement.Q(className: "radial-interaction-menu").worldBound;
+                    Rect radial = OverlayProbeDocument.rootVisualElement.Q(className: "radial-interaction-menu").worldBound;
                     Require(Vector2.Distance(radial.center, ProbePanelPoint()) < 1f, "Radial menu is centered in panel coordinates");
                     Capture("cpr-radial-scaled");
                 },
@@ -99,10 +99,10 @@ namespace SS3D.Editor.Automation
                 Name = "CPR chip follows the scaled pointer without overlapping it",
                 Enter = () =>
                 {
-                    _radialProbe.Hide();
-                    _armedProbe.Show("Perform CPR - Patient");
-                    _armedProbe.UpdateCursorPosition(_overlayProbePoint);
-                    _armedProbe.SetTargetState(true, true);
+                    RadialProbe.Hide();
+                    ArmedProbe.Show("Perform CPR - Patient");
+                    ArmedProbe.UpdateCursorPosition(OverlayProbePoint);
+                    ArmedProbe.SetTargetState(true, true);
                     Settle(0.5);
                 },
                 Until = Settled,
@@ -113,9 +113,9 @@ namespace SS3D.Editor.Automation
                 Name = "CPR chip fits at the bottom-right screen edge",
                 Enter = () =>
                 {
-                    _overlayProbePoint = new Vector2(Screen.width - 5f, 5f);
-                    _armedProbe.UpdateCursorPosition(_overlayProbePoint);
-                    _armedProbe.SetTargetState(true, false);
+                    OverlayProbePoint = new Vector2(Screen.width - 5f, 5f);
+                    ArmedProbe.UpdateCursorPosition(OverlayProbePoint);
+                    ArmedProbe.SetTargetState(true, false);
                     Settle(0.5);
                 },
                 Until = Settled,
@@ -126,9 +126,9 @@ namespace SS3D.Editor.Automation
                 Name = "CPR chip tracks a different panel scale",
                 Enter = () =>
                 {
-                    _overlayProbeSettings.scale = 0.75f;
-                    _overlayProbePoint = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
-                    _armedProbe.UpdateCursorPosition(_overlayProbePoint);
+                    OverlayProbeSettings.scale = 0.75f;
+                    OverlayProbePoint = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+                    ArmedProbe.UpdateCursorPosition(OverlayProbePoint);
                     Settle(0.5);
                 },
                 Until = Settled,
@@ -139,10 +139,10 @@ namespace SS3D.Editor.Automation
                 Name = "Release the probe panel",
                 Enter = () =>
                 {
-                    _armedProbe.Detach();
-                    _radialProbe.Detach();
-                    _overlayProbeDocument.gameObject.Dispose(true);
-                    Object.Destroy(_overlayProbeSettings);
+                    ArmedProbe.Detach();
+                    RadialProbe.Detach();
+                    OverlayProbeDocument.gameObject.Dispose(true);
+                    Object.Destroy(OverlayProbeSettings);
                     Settle(0.2);
                 },
                 Until = Settled,

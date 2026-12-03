@@ -36,10 +36,11 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Whether this peer produces the body's motion: its owner, or the server for a body no one owns.</summary>
         private bool ProducesMotion => IsOwner || (IsServer && !Owner.IsValid);
 
-        /// <summary>Server: the owner changed, so its ticks may run on a different offset.</summary>
+        /// <summary>Server: the owner changed, so its ticks may run on a different offset, and it counts collapses afresh.</summary>
         public override void OnOwnershipServer(NetworkConnection previousOwner)
         {
             base.OnOwnershipServer(previousOwner);
+            PoseOwnerChanged();
             _motionOffset.Reset();
             _packetOffset.Reset();
             _motionBuffer.Clear();

@@ -69,6 +69,8 @@ ExportedObj/
 *.csproj
 *.unityproj
 *.sln
+# Hand-written analyzer projects (Unity generates the others)
+!Tools/Analyzers/**/*.csproj
 *.suo
 *.tmp
 *.user

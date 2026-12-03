@@ -20,7 +20,7 @@ namespace SS3D.Systems.StructuralDamage
 
         private const int ParticlesPerTile = 3;
 
-        private static Material _material;
+        private static Material SharedMaterial;
         private ParticleSystem _particles;
 
         public static void Spawn(Vector3 epicenter, byte[] packedTiles)
@@ -78,7 +78,7 @@ namespace SS3D.Systems.StructuralDamage
                 new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.25f, 1f), new Keyframe(1f, 1.25f)));
 
             var renderer = GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = _material;
+            renderer.sharedMaterial = SharedMaterial;
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
@@ -127,7 +127,7 @@ namespace SS3D.Systems.StructuralDamage
 
         private static bool EnsureMaterial()
         {
-            if (_material != null)
+            if (SharedMaterial != null)
                 return true;
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
                 return false;
@@ -136,7 +136,7 @@ namespace SS3D.Systems.StructuralDamage
             if (fire == null || !fire.isSupported)
                 return false;
 
-            _material = new Material(fire) { name = "Blast flame front", hideFlags = HideFlags.HideAndDontSave };
+            SharedMaterial = new Material(fire) { name = "Blast flame front", hideFlags = HideFlags.HideAndDontSave };
             return true;
         }
     }

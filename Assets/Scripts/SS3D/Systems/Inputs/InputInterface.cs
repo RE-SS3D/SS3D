@@ -16,17 +16,18 @@ namespace SS3D.Systems.Inputs
     /// Also tracks text-entry capture depth so world interactions/selection clear while a field
     /// holds <see cref="InputTextEntryScope"/> (compose, console fields, etc.).
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0004:Don't use uGUI or TextMeshPro", Justification = "Existing uGUI/TMP surface, grandfathered: replace it with UI Toolkit, don't extend it (AGENTS.md).")]
     public static class InputInterface
     {
         private static readonly List<UIDocument> Documents = new();
         private static readonly List<RaycastResult> RaycastScratch = new();
-        private static int _textCaptureDepth;
+        private static int TextCaptureDepth;
 
         /// <summary>
         /// True while any <see cref="InputTextEntryScope"/> is active. World click/hover gates
         /// should treat this like pointer-over-UI so typing cannot fire gameplay.
         /// </summary>
-        public static bool IsCapturingText => _textCaptureDepth > 0;
+        public static bool IsCapturingText => TextCaptureDepth > 0;
 
         /// <summary>
         /// Registers a runtime UI Toolkit document so its panel participates in pointer queries.
@@ -67,15 +68,15 @@ namespace SS3D.Systems.Inputs
         /// <summary>Pushed by <see cref="InputTextEntryScope"/>; nested scopes are reference-counted.</summary>
         public static void PushTextCapture()
         {
-            _textCaptureDepth++;
+            TextCaptureDepth++;
         }
 
         /// <summary>Matched to <see cref="PushTextCapture"/>; never goes below zero.</summary>
         public static void PopTextCapture()
         {
-            if (_textCaptureDepth > 0)
+            if (TextCaptureDepth > 0)
             {
-                _textCaptureDepth--;
+                TextCaptureDepth--;
             }
         }
 

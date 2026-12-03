@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace SS3D.Systems.Gamemodes.UI
 {
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0004:Don't use uGUI or TextMeshPro", Justification = "Existing uGUI/TMP surface, grandfathered: replace it with UI Toolkit, don't extend it (AGENTS.md).")]
     public class GamemodeObjectiveItemView : Actor
     {
         [SerializeField] private GamemodeObjective _objective;

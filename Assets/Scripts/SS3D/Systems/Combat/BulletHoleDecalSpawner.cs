@@ -22,8 +22,8 @@ namespace SS3D.Systems.Combat
         private const float WallVolumeDepth = 0.45f;
         private const float SurfaceOutwardOffset = 0.02f;
 
-        private static GameObject _floorDecalPrefab;
-        private static Material _decalMaterialTemplate;
+        private static GameObject FloorDecalPrefab;
+        private static Material DecalMaterialTemplate;
         private static readonly List<GameObject> ActiveDecals = new();
 
         /// <summary>False without a graphics device (dedicated server): its build strips shaders.</summary>
@@ -37,7 +37,7 @@ namespace SS3D.Systems.Combat
                 }
 
                 EnsureAssetsLoaded();
-                return _decalMaterialTemplate != null;
+                return DecalMaterialTemplate != null;
             }
         }
 
@@ -95,18 +95,18 @@ namespace SS3D.Systems.Combat
         private static GameObject CreateDecalInstance()
         {
             EnsureAssetsLoaded();
-            if (_floorDecalPrefab != null)
+            if (FloorDecalPrefab != null)
             {
                 // Prefab is authored for floors (X=90). Spawn overwrites pose; strip that so
                 // wall hits don't briefly register a floor-oriented entity.
-                GameObject instance = Object.Instantiate(_floorDecalPrefab);
+                GameObject instance = Object.Instantiate(FloorDecalPrefab);
                 instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                 return instance;
             }
 
             var go = new GameObject("BulletHoleDecal");
             DecalProjector projector = go.AddComponent<DecalProjector>();
-            projector.material = _decalMaterialTemplate;
+            projector.material = DecalMaterialTemplate;
             projector.scaleMode = DecalScaleMode.ScaleInvariant;
             projector.size = new Vector3(0.18f, 0.18f, FloorVolumeDepth);
             projector.pivot = new Vector3(0f, 0f, FloorVolumeDepth * 0.5f);
@@ -129,12 +129,12 @@ namespace SS3D.Systems.Combat
                 }
             }
 
-            return _decalMaterialTemplate != null ? new Material(_decalMaterialTemplate) : null;
+            return DecalMaterialTemplate != null ? new Material(DecalMaterialTemplate) : null;
         }
 
         private static void EnsureAssetsLoaded()
         {
-            if (_decalMaterialTemplate != null)
+            if (DecalMaterialTemplate != null)
             {
                 return;
             }
@@ -142,8 +142,8 @@ namespace SS3D.Systems.Combat
             BulletHoleVfxCatalog catalog = BulletHoleVfxCatalog.Instance;
             if (catalog != null)
             {
-                _decalMaterialTemplate = catalog.DecalMaterial;
-                _floorDecalPrefab = catalog.FloorDecalPrefab;
+                DecalMaterialTemplate = catalog.DecalMaterial;
+                FloorDecalPrefab = catalog.FloorDecalPrefab;
             }
         }
 
@@ -177,7 +177,7 @@ namespace SS3D.Systems.Combat
 
             if (decal.TryGetComponent(out DecalProjector projector)
                 && projector.material != null
-                && projector.material != _decalMaterialTemplate)
+                && projector.material != DecalMaterialTemplate)
             {
                 Object.Destroy(projector.material);
             }

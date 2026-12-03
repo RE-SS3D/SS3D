@@ -37,6 +37,7 @@ namespace SS3D.Systems.Rounds
     public static class RoundObservability
     {
         /// <summary>Server: writes the reset-health line once the station is unloaded and the crew despawned.</summary>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Leak check after a station unload: counts what by definition isn't in any registry (TECH_DEBT 1.12).")]
         public static void AppendResetHealth(object logSource, int roundId, ServerManager serverManager)
         {
             ResetHealthEntry entry = new()

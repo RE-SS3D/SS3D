@@ -2,6 +2,7 @@
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.PlayerControl;
@@ -89,6 +90,7 @@ namespace SS3D.Systems.Entities
         /// </summary>
         /// <param name="origin"></param>
         /// <param name="target"></param>
+        [AuthorityCheck(AuthorityKind.NoClientOwner)]
         [ServerRpc]
         public void CmdSwapMinds(Entity origin, Entity target, NetworkConnection networkConnection = null)
         {

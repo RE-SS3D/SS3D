@@ -7,6 +7,10 @@ namespace SS3D.Systems.Entities.Humanoid
     /// One tick of a ragdoll's pose, as its physics authority had it (Documents/architecture/2026-12_body-network-state.md
     /// Phase 1). The root and the bones come from the same instant, so a peer that shows them together can't show the
     /// bones from a different tick than the root.
+    /// <para>
+    /// A struct holding an array: a copy shares <see cref="BoneRotations"/> with the original. Keep a snapshot with
+    /// <see cref="CopyFrom"/> into one of your own (<see cref="WithBones"/>), never by assignment.
+    /// </para>
     /// </summary>
     public struct RagdollPoseSnapshot
     {
@@ -107,6 +111,12 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>More bones than any body has; a larger count on the wire is a malformed packet.</summary>
         public const int MaxBones = 64;
 
+        /// <summary>
+        /// The bone array a read snapshot fills, one per bone count, so a received pose allocates nothing. Every receiver copies
+        /// it (<see cref="RagdollPoseBuffer.Add"/>) or sends it on before the next read, on the main thread.
+        /// </summary>
+        private static readonly Quaternion[][] ReadBones = new Quaternion[MaxBones + 1][];
+
         public static void WriteRagdollPoseSnapshot(this Writer writer, RagdollPoseSnapshot snapshot)
         {
             writer.WriteUInt32(snapshot.Tick);
@@ -134,7 +144,7 @@ namespace SS3D.Systems.Entities.Humanoid
             };
 
             int count = Mathf.Min(reader.ReadByte(), MaxBones);
-            snapshot.BoneRotations = new Quaternion[count];
+            snapshot.BoneRotations = ReadBones[count] ??= new Quaternion[count];
             for (int i = 0; i < count; i++)
             {
                 snapshot.BoneRotations[i] = reader.ReadQuaternion();

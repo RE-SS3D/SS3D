@@ -49,7 +49,7 @@ Closing an unclamped site converts whatever bleeding was still open into interna
 
 ## 6. Patient state
 
-**No hard table requirement**, consistent with this project's general refusal to gate physical actions by location (combat and defib both work anywhere the zone is reachable). A table does one real thing: it holds the patient physically immobile, which removes the need for a separate restraint. Field surgery without a table is possible but requires the patient to already be unconscious or physically restrained — reusing the existing grab mechanic (`main-hud.md` §7) as the restraint path, not inventing a new one.
+**No hard table requirement**, consistent with this project's general refusal to gate physical actions by location (combat and defib both work anywhere the zone is reachable). A table does one real thing: it holds the patient physically immobile, which removes the need for a separate restraint. Field surgery without a table is possible but requires the patient to already be unconscious or physically restrained — reusing handcuffs (`main-hud.md` §7) as the restraint path, not inventing a new one.
 
 **A conscious, unrestrained patient can interrupt a step** by moving, the same interruption pattern already established for freeform crafting (`crafting.md` §2) and melee windup — a step in progress cancels, the zone stays in whatever partial state it was in, nothing lost but the interrupted step.
 
@@ -76,7 +76,7 @@ No new permanent chrome.
 | Open-site bleeding | Existing bleeding/blood-volume model (`health.md` §2, §5) |
 | Unclamped-close → internal bleeding | Same systemic blood volume pool, no new mechanic |
 | Interrupted steps | Freeform crafting's interruptible-timed-step pattern (`crafting.md` §2) |
-| Patient restraint (no table) | Grab escalation (`main-hud.md` §7) |
+| Patient restraint (no table) | Handcuffs (`main-hud.md` §7) |
 | Replacement organs / prosthetics | Fabricator output (`crafting.md` §3) — sourced from, not redesigned here |
 | Extracted organ as item | Examine system (`examine.md` §7) |
 | Anesthesia/sedation | Assumed to exist (chemistry or equivalent), not redesigned here |
@@ -97,7 +97,7 @@ No new permanent chrome.
 
 | Step | What happens | Surgical state |
 |---|---|---|
-| 1 | A severed arm needs reattaching mid-crisis, no table available | Patient restrained via Alt+click grab instead |
+| 1 | A severed arm needs reattaching mid-crisis, no table available | Patient handcuffed instead |
 | 2 | Surgeon incises the stump to prepare it | Bleeding begins at the site |
 | 3 | Attach | Severed arm used on the stump zone (Tier 3) |
 | 4 | A stray hit interrupts the close step | Step cancels; site stays open and unsealed, nothing else lost |

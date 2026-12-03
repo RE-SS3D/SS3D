@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
@@ -36,7 +37,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// List of containers present on the player, meaning, in the player HUD, shown as slots.
         /// </summary>
         [SyncObject]
-        private readonly SyncList<AttachedContainer> ContainersOnPlayer = new();
+        private readonly SyncList<AttachedContainer> _containersOnPlayer = new();
 
 
         public delegate void InventoryContainerModifiedEventHandler(AttachedContainer container);
@@ -63,7 +64,7 @@ namespace SS3D.Systems.Inventory.Containers
         // reference to the component allowing to display out of inventory containers.
         public ContainerViewer containerViewer;
 
-        public List<AttachedContainer> Containers => ContainersOnPlayer.Collection.ToList();
+        public List<AttachedContainer> Containers => _containersOnPlayer.Collection.ToList();
 
         /// <summary>
         /// Total carried weight for encumbrance: every inventory container's recursive
@@ -75,7 +76,7 @@ namespace SS3D.Systems.Inventory.Containers
             get
             {
                 float total = 0f;
-                foreach (AttachedContainer container in ContainersOnPlayer)
+                foreach (AttachedContainer container in _containersOnPlayer)
                 {
                     if (container == null)
                     {
@@ -102,7 +103,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// Number of hands container on this inventory.
         /// </summary>
-        public int CountHands => ContainersOnPlayer.Where(x => x.Type == ContainerType.Hand).Count();
+        public int CountHands => _containersOnPlayer.Where(x => x.Type == ContainerType.Hand).Count();
 
         /// <summary>
         /// Try to get a particular type of container in the inventory, and if there's multiple, try to get the one at the given position.
@@ -113,7 +114,7 @@ namespace SS3D.Systems.Inventory.Containers
         public bool TryGetTypeContainer(ContainerType type, int position, out AttachedContainer typeContainer) 
         {
             int typeIndex = 0;
-            foreach (var container in ContainersOnPlayer) 
+            foreach (var container in _containersOnPlayer) 
             {
                 if(container.Type == type && position == typeIndex)
                 {
@@ -131,7 +132,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         protected override void OnAwake()
         {
-            ContainersOnPlayer.OnChange += SyncInventoryContainerChange;
+            _containersOnPlayer.OnChange += SyncInventoryContainerChange;
         }
 
         /// <summary>
@@ -160,7 +161,7 @@ namespace SS3D.Systems.Inventory.Containers
                     OnCarriedWeightChanged?.Invoke();
                     break;
                 case SyncListOperation.Complete:
-                    foreach (AttachedContainer container in ContainersOnPlayer)
+                    foreach (AttachedContainer container in _containersOnPlayer)
                     {
                         SubscribeContainerContents(container);
                     }
@@ -181,7 +182,7 @@ namespace SS3D.Systems.Inventory.Containers
             Hands.SetInventory(this);
 
             // Catch containers already present before OnChange (or if Complete already fired).
-            foreach (AttachedContainer container in ContainersOnPlayer)
+            foreach (AttachedContainer container in _containersOnPlayer)
             {
                 SubscribeContainerContents(container);
             }
@@ -238,7 +239,7 @@ namespace SS3D.Systems.Inventory.Containers
 		[Server]
         private void AddContainer(AttachedContainer container)
         {
-            ContainersOnPlayer.Add(container);
+            _containersOnPlayer.Add(container);
             SubscribeContainerContents(container);
             container.OnItemAttached += HandleTryAddContainerOnItemAttached;
             container.OnItemDetached += HandleTryRemoveContainerOnItemDetached;
@@ -256,7 +257,7 @@ namespace SS3D.Systems.Inventory.Containers
         [Server]
         private void RemoveContainer(AttachedContainer container)
         {
-            ContainersOnPlayer.Remove(container);
+            _containersOnPlayer.Remove(container);
             UnsubscribeContainerContents(container);
             container.OnItemAttached -= HandleTryAddContainerOnItemAttached;
             container.OnItemDetached -= HandleTryRemoveContainerOnItemDetached;
@@ -364,6 +365,7 @@ namespace SS3D.Systems.Inventory.Containers
             Hands.CmdSetActiveHand(container);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdDropItem(GameObject gameObject)
         {
@@ -391,6 +393,7 @@ namespace SS3D.Systems.Inventory.Containers
             MapEditorSetupTracker.Track(Owner, () => attachedTo.RemoveItem(item), attachedTo.gameObject);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdPlaceItemInWorld(GameObject itemObject, Vector3 point, Vector3 surfaceNormal)
         {
@@ -554,6 +557,7 @@ namespace SS3D.Systems.Inventory.Containers
             CmdTransferItem(item.gameObject, position, targetContainer);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdTransferItem(GameObject itemObject, Vector2Int position, AttachedContainer container)
         {
@@ -721,7 +725,7 @@ namespace SS3D.Systems.Inventory.Containers
                     continue;
                 }
 
-                if (!ContainersOnPlayer.Contains(container))
+                if (!_containersOnPlayer.Contains(container))
                 {
                     AddContainer(container);
                 }
@@ -744,7 +748,7 @@ namespace SS3D.Systems.Inventory.Containers
                     continue;
                 }
 
-                if (ContainersOnPlayer.Contains(container))
+                if (_containersOnPlayer.Contains(container))
                 {
                     RemoveContainer(container);
                     Log.Warning(this, $"invoke {container} removed");

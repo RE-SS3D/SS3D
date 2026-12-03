@@ -67,7 +67,7 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 - Admin help past the first pass (admin-tools.md §3): ticket claiming, kept threads, an Admin help channel for admins in the Chat tab. Ban moderation; persistent history.
 - PDA log / history ([comms.md](../../design/comms.md) §9).
 - A station device speaking on a department radio channel: server `CommsSubSystem.SendDeviceRadio(channelId, sender, text)` (the cargo console announces pending orders on `Supply`, [cargo](cargo.md)).
-- Channel radial; headset/ID gating (MVP2 S4) — replaces interim Tab + slash prefixes.
+- Channel radial; headset/ID gating (MVP2 RAD slice) — replaces interim Tab + slash prefixes.
 - More compose prefixes: set `CommsChannel.ComposePrefix` (or Radio Abbreviation fallback) +
   `AvailableInCompose` / announcement writability flags.
 

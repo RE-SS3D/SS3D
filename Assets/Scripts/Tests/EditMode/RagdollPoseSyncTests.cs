@@ -169,6 +169,55 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Buffer_AfterAnOwnerChange_TheNewOwnersFirstCollapseShows_EvenWithTheClosedNumber()
+        {
+            // A reconnected owner counts its collapses from the start again, so its first fall reuses the number closed last.
+            RagdollPoseBuffer buffer = new(Bones);
+            buffer.Add(Pose(10, 10, collapse: 1));
+            buffer.Close();
+            buffer.ForgetClosed();
+
+            Assert.IsTrue(buffer.Add(Pose(900, 9, collapse: 1)), "the new owner's first collapse");
+            Assert.AreEqual(1, buffer.Count, "and it is held to show");
+        }
+
+        [Test]
+        public void RelayGuard_PassesAnHonestOwner_TwoPosesEveryTick()
+        {
+            PoseRelayGuard guard = new();
+            for (uint tick = 100; tick < 400; tick++)
+            {
+                Assert.IsTrue(guard.Accept(tick, tick - 1), $"held-back pose at {tick}");
+                Assert.IsTrue(guard.Accept(tick, tick + 3), $"current pose at {tick}");
+            }
+        }
+
+        [Test]
+        public void RelayGuard_PassesABurst_ThenHoldsAFloodToItsRate()
+        {
+            PoseRelayGuard guard = new();
+            int accepted = 0;
+            for (int i = 0; i < 100; i++)
+            {
+                accepted += guard.Accept(100, 100) ? 1 : 0;
+            }
+
+            Assert.AreEqual(PoseRelayGuard.Burst, accepted, "one tick's flood");
+            Assert.IsTrue(guard.Accept(101, 101));
+            Assert.IsTrue(guard.Accept(101, 101));
+            Assert.IsFalse(guard.Accept(101, 101), "the next tick refills two");
+        }
+
+        [Test]
+        public void RelayGuard_DropsAFarFutureTick()
+        {
+            PoseRelayGuard guard = new();
+            Assert.IsTrue(guard.Accept(1000, 1000 + PoseRelayGuard.MaxLeadTicks));
+            Assert.IsFalse(guard.Accept(1000, 1001 + PoseRelayGuard.MaxLeadTicks));
+            Assert.IsFalse(guard.Accept(1000, uint.MaxValue));
+        }
+
+        [Test]
         public void Buffer_NewCollapseWithoutClose_StartsANewTimeline()
         {
             RagdollPoseBuffer buffer = new(Bones);

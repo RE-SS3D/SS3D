@@ -1323,10 +1323,6 @@ MonoBehaviour:
     m_Key: examine.health.feel.fading
     m_Metadata:
       m_Items: []
-  - m_Id: 257391100000000032
-    m_Key: examine.health.feel.weak
-    m_Metadata:
-      m_Items: []
   - m_Id: 257391100000000033
     m_Key: examine.health.feel.breathless
     m_Metadata:
@@ -2901,6 +2897,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 305465209345253377
     m_Key: structures.doors.supply_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305837315450970112
+    m_Key: examine.health.feel.short_of_breath
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305848393601884160
+    m_Key: examine.health.feel.light_headed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305848393618661376
+    m_Key: examine.health.feel.faint_cold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305848393618661377
+    m_Key: examine.health.pale.other
     m_Metadata:
       m_Items: []
   m_Metadata:

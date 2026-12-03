@@ -19,22 +19,23 @@ namespace SS3D.Systems.ScreenEffects
     /// While open, engages <see cref="ScreenEffectsSubSystem.SetDebugOverrideActive"/> so live health
     /// mapping cannot zero the sliders every snapshot tick.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0004:Don't use uGUI or TextMeshPro", Justification = "Existing uGUI/TMP surface, grandfathered: replace it with UI Toolkit, don't extend it (AGENTS.md).")]
     public sealed class ScreenEffectsDebugMenuView : View
     {
-        private static bool s_bootstrapped;
+        private static bool Bootstrapped;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => s_bootstrapped = false;
+        private static void ResetStatics() => Bootstrapped = false;
 
         /// <summary>Called by <c>SystemsBootstrap</c> at cold start, in debug builds only (the F1 menu reaches it).</summary>
         public static void Bootstrap()
         {
-            if (s_bootstrapped)
+            if (Bootstrapped)
             {
                 return;
             }
 
-            s_bootstrapped = true;
+            Bootstrapped = true;
 
             GameObject host = new(nameof(ScreenEffectsDebugMenuView));
             DontDestroyOnLoad(host);

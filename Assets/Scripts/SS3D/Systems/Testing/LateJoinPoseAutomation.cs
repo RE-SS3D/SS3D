@@ -139,8 +139,10 @@ namespace SS3D.Systems.Testing
 
         /// <summary>The body a remote player owns: the host's, for the rejoined client (its own may wait to be reclaimed).</summary>
         private static HumanoidBodyStateMachine HostBody() =>
-            UnityEngine.Object.FindObjectsByType<HumanoidBodyStateMachine>(FindObjectsSortMode.None)
-                .FirstOrDefault(b => b.Owner.IsValid && !b.IsOwner);
+            SubSystems.Get<EntitySubSystem>().SpawnedPlayers
+                .Where(player => player != null)
+                .Select(player => player.GetComponent<HumanoidBodyStateMachine>())
+                .FirstOrDefault(b => b != null && b.Owner.IsValid && !b.IsOwner);
 
         private static int RemoteClients() =>
             InstanceFinder.ServerManager.Clients.Values.Count(connection => !connection.IsLocalClient);

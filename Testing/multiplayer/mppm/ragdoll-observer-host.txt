@@ -1,4 +1,4 @@
-# Guards: a client's collapsed ragdoll falls smoothly on the server and on another client, not in jumps a few times a second, and through a fall, a roll and a drag both show its hips where the pose data puts them at the tick they show (one snapshot a tick, RagdollPoseSync) · Not cheaper because: the bones are simulated on the owner's client and reach other peers only over the network
+# Guards: a client's collapsed ragdoll falls smoothly on the server and on another client, not in jumps a few times a second, and through a fall, a roll and a drag both show its hips where the pose data puts them at the tick they show (one snapshot a tick, BodyTimeline), and after the owner reconnects both still show its next fall · Not cheaper because: the bones are simulated on the owner's client and reach other peers only over the network
 # Main editor (host) side. Player2 runs scenarios/ragdoll-observer-victim.txt, Player3 scenarios/ragdoll-observer-watcher.txt.
 wait_timeout 120
 wait_connected
@@ -17,4 +17,5 @@ drag_offered
 wait_seconds 1
 recover_offered
 assert_ragdoll_hips
+collapse_reclaimed
 wait_seconds 6

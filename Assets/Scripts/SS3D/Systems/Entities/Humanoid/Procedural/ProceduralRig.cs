@@ -307,11 +307,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// The armature's own transforms, depth first. What hangs from the hand holds (a held item, the inventory's pivot for it)
-        /// comes and goes in the game, so the holds are kept and their children left out: a bone list holding them broke the
-        /// rig the moment the item left the hand (put in a locker).
-        /// </summary>
-        /// <summary>
         /// The first Transform the rig bound that has been destroyed since, as its path under the body, or null while all of
         /// them are there. The rig binds everything under the armature when it is built, so something parented under a
         /// bone then and destroyed later leaves the rig holding a dead Transform (the style sockets are left out for that reason).
@@ -340,6 +335,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return path;
         }
 
+        /// <summary>
+        /// The armature's own transforms, depth first. What hangs from the hand holds (a held item, the inventory's pivot for it)
+        /// comes and goes in the game, so the holds are kept and their children left out: a bone list holding them broke the
+        /// rig the moment the item left the hand (put in a locker).
+        /// </summary>
         private static Transform[] SkeletonOf(Transform armature)
         {
             List<Transform> bones = new();

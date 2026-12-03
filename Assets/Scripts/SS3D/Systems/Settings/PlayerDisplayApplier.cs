@@ -26,7 +26,7 @@ namespace SS3D.Systems.Settings
         private int _editorQualityLevel = -1;
 #endif
 
-        private static bool? s_stpResourcesInBuild;
+        private static bool? _stpResourcesInBuild;
 
         /// <summary>
         /// STP needs SM5 compute and its compute shaders in the build. A build strips those shaders when no URP asset
@@ -39,7 +39,7 @@ namespace SS3D.Systems.Settings
         /// Whether <c>STP.RuntimeResources</c> (internal to core RP) is registered in GraphicsSettings. Assumes yes if
         /// the lookup itself is missing, so an API rename cannot switch STP off; StpResourcesTests catches that.
         /// </summary>
-        internal static bool StpResourcesInBuild => s_stpResourcesInBuild ??= ProbeStpResources();
+        internal static bool StpResourcesInBuild => _stpResourcesInBuild ??= ProbeStpResources();
 
         internal static bool? ProbeStpResourcesOrNull()
         {

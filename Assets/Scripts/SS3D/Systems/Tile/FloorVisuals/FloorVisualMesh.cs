@@ -18,16 +18,16 @@ namespace SS3D.Systems.Tile.FloorVisuals
         /// </summary>
         private const string CutoutTemplatePath = "FloorVisuals/FloorVisualCutout";
 
-        private static Mesh _quad;
-        private static Texture2D _stripeCornerTexture;
-        private static Material _cutoutTemplate;
+        private static Mesh Quad;
+        private static Texture2D StripeCornerTexture;
+        private static Material CutoutTemplate;
 
         public static Mesh GetQuad()
         {
-            if (_quad != null)
-                return _quad;
+            if (Quad != null)
+                return Quad;
 
-            _quad = new Mesh
+            Quad = new Mesh
             {
                 name = "FloorVisualQuad",
                 vertices = new[]
@@ -53,17 +53,17 @@ namespace SS3D.Systems.Tile.FloorVisuals
                     Vector3.up,
                 },
             };
-            _quad.RecalculateBounds();
-            return _quad;
+            Quad.RecalculateBounds();
+            return Quad;
         }
 
         public static Texture2D GetStripeCornerTexture()
         {
-            if (_stripeCornerTexture != null)
-                return _stripeCornerTexture;
+            if (StripeCornerTexture != null)
+                return StripeCornerTexture;
 
-            _stripeCornerTexture = Resources.Load<Texture2D>("FloorVisuals/StripeCorner");
-            return _stripeCornerTexture;
+            StripeCornerTexture = Resources.Load<Texture2D>("FloorVisuals/StripeCorner");
+            return StripeCornerTexture;
         }
 
         /// <summary>
@@ -73,13 +73,13 @@ namespace SS3D.Systems.Tile.FloorVisuals
         /// </summary>
         public static Material CreateCutoutMaterial(Texture2D texture, Color tint)
         {
-            if (_cutoutTemplate == null)
-                _cutoutTemplate = Resources.Load<Material>(CutoutTemplatePath);
+            if (CutoutTemplate == null)
+                CutoutTemplate = Resources.Load<Material>(CutoutTemplatePath);
 
             Material material;
-            if (_cutoutTemplate != null)
+            if (CutoutTemplate != null)
             {
-                material = new Material(_cutoutTemplate);
+                material = new Material(CutoutTemplate);
             }
             else
             {

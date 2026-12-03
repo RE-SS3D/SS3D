@@ -17,7 +17,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
         private static readonly Dictionary<TileLayerCategory, bool> GroupVisibility = new();
         private static readonly Dictionary<Renderer, Material[]> OriginalMaterials = new();
 
-        private static Material _dimMaterial;
+        private static Material DimMaterial;
         private static bool _isActive;
 
         public static bool IsActive => _isActive;
@@ -208,35 +208,35 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
         private static Material GetDimMaterial()
         {
-            if (_dimMaterial != null)
-                return _dimMaterial;
+            if (DimMaterial != null)
+                return DimMaterial;
 
             Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null)
                 shader = Shader.Find("Sprites/Default");
 
-            _dimMaterial = new Material(shader)
+            DimMaterial = new Material(shader)
             {
                 hideFlags = HideFlags.HideAndDontSave,
             };
 
             if (shader.name.Contains("Universal"))
             {
-                _dimMaterial.SetFloat("_Surface", 1f);
-                _dimMaterial.SetFloat("_Blend", 0f);
-                _dimMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-                _dimMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-                _dimMaterial.SetFloat("_ZWrite", 0f);
-                _dimMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                _dimMaterial.renderQueue = (int)RenderQueue.Transparent;
-                _dimMaterial.SetColor("_BaseColor", new Color(0.85f, 0.85f, 0.85f, DimmedAlpha));
+                DimMaterial.SetFloat("_Surface", 1f);
+                DimMaterial.SetFloat("_Blend", 0f);
+                DimMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                DimMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                DimMaterial.SetFloat("_ZWrite", 0f);
+                DimMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                DimMaterial.renderQueue = (int)RenderQueue.Transparent;
+                DimMaterial.SetColor("_BaseColor", new Color(0.85f, 0.85f, 0.85f, DimmedAlpha));
             }
             else
             {
-                _dimMaterial.color = new Color(1f, 1f, 1f, DimmedAlpha);
+                DimMaterial.color = new Color(1f, 1f, 1f, DimmedAlpha);
             }
 
-            return _dimMaterial;
+            return DimMaterial;
         }
 
         private static bool ContainsLayer(IReadOnlyList<TileLayer> layers, TileLayer layer)

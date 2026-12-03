@@ -816,11 +816,9 @@ namespace SS3D.UI.MainHud
         private void BindLocalPlayer(GameObject playerObject)
         {
             _localPlayer = playerObject;
-            _healthController = _localPlayer.GetComponent<HumanHealthController>()
-                ?? _localPlayer.GetComponentInChildren<HumanHealthController>();
+            _healthController = _localPlayer.GetComponentInChildren<HumanHealthController>();
             _evaGear = _localPlayer.GetComponent<EvaGearController>();
-            _stamina = _localPlayer.GetComponent<StaminaController>()
-                ?? _localPlayer.GetComponentInChildren<StaminaController>();
+            _stamina = _localPlayer.GetComponentInChildren<StaminaController>();
             _inventory = _localPlayer.GetComponentInChildren<HumanInventory>();
             _hands = _localPlayer.GetComponentInChildren<Hands>();
             DragRegistry.Changed += RefreshHandReservedState;
@@ -1492,7 +1490,9 @@ namespace SS3D.UI.MainHud
 
             void SetEquipmentAlternate(EquipmentGrid.Slot slot, ContainerType primary, ContainerType secondary)
             {
-                Item item = ItemIn(primary) ?? ItemIn(secondary);
+                Item item = ItemIn(primary);
+                if (item == null)
+                    item = ItemIn(secondary);
                 _view.SetEquipmentContents(slot, item?.GetHudSprite(preferWornShape: true), item?.Name);
             }
 

@@ -51,9 +51,8 @@ namespace SS3D.Systems.Entities.Humanoid
         // Everyone else.
         private bool _receiving;
 
-        // The server, relaying an owner's collapse onto its own ticks.
-        private readonly OwnerTickOffset _poseOffset = new();
-        private byte _offsetCollapse;
+        // The server, relaying an owner's pose onto its own ticks.
+        private readonly OwnerPoseRelay _ownerPose = new();
 
         /// <summary>Whether this peer shows the ragdoll from received snapshots this frame.</summary>
         public bool IsShowingSnapshots { get; private set; }
@@ -63,6 +62,31 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>How many bones a snapshot carries; tests and counters read it.</summary>
         public int BoneCount => _bones?.Length ?? 0;
+
+        /// <summary>
+        /// The body changed hands: a reconnected owner, or a new one, numbers its collapses from the start again, so the
+        /// collapse this peer closed last may be its next (a body knocked down, reconnected and knocked down again froze
+        /// standing for everyone else). Its ticks may run on a different offset too.
+        /// </summary>
+        private void PoseOwnerChanged()
+        {
+            if (!Cache())
+            {
+                return;
+            }
+
+            _poseBuffer.ForgetClosed();
+            if (IsServer)
+            {
+                _ownerPose.Reset();
+            }
+        }
+
+        public override void OnOwnershipClient(NetworkConnection prevOwner)
+        {
+            base.OnOwnershipClient(prevOwner);
+            PoseOwnerChanged();
+        }
 
         /// <summary>Server: a joining peer gets the newest pose with the body, not up to a second later.</summary>
         public override void OnSpawnServer(NetworkConnection connection)
@@ -249,36 +273,24 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>The owner's pose: the server keeps it and passes it on. Dropped unless the owner simulates the ragdoll.</summary>
+        /// <summary>
+        /// The owner's pose: the server puts it on its own ticks, keeps it and passes it on. Dropped unless the owner simulates
+        /// the ragdoll, and when <see cref="OwnerPoseRelay"/> finds it too frequent or too far ahead of the server's tick.
+        /// </summary>
         [ServerRpc]
         private void CmdPose(RagdollPoseSnapshot snapshot, Channel channel = Channel.Unreliable)
         {
-            if (!Cache() || !_ragdoll.IsRagdollPhase || _ragdoll.IsRagdollPhysicsAuthority())
+            if (!Cache() || !_ragdoll.IsRagdollPhase || _ragdoll.IsRagdollPhysicsAuthority()
+                || !_ownerPose.TryRestamp(ref snapshot, TimeManager.Tick))
             {
                 return;
             }
 
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
-            snapshot.Tick = ServerTickOf(snapshot.Tick, snapshot.Collapse);
             ReceivePose(snapshot);
             RpcRelayPose(snapshot);
             CountPoseSent(snapshot, excludeOwner: true);
             BodyNetworkCounters.AddUpdateTime(this, System.Diagnostics.Stopwatch.GetTimestamp() - started);
-        }
-
-        /// <summary>
-        /// Server: an owner's pose tick on the server's ticks, which the body's events and every watcher's clock run on. The
-        /// owner's tick runs a few behind, so its pose would always be late for the clock (<see cref="OwnerTickOffset"/>).
-        /// </summary>
-        private uint ServerTickOf(uint ownerTick, byte collapse)
-        {
-            if (collapse != _offsetCollapse)
-            {
-                _poseOffset.Reset();
-                _offsetCollapse = collapse;
-            }
-
-            return _poseOffset.ToServerTick(ownerTick, TimeManager.Tick);
         }
 
         [ObserversRpc(ExcludeServer = true)]

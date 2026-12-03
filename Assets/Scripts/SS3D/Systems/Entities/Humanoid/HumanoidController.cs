@@ -96,14 +96,17 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private const float ThrowTurnSeconds = 0.17f;
         private const float ThrowTurnRate = 600f;
-        private const float _walkAnimatorValue = .3f;
-        private const float _runAnimatorValue = 1f;
+        private const float DefaultWalkAnimatorValue = .3f;
+        private const float DefaultRunAnimatorValue = 1f;
         #endregion
 
         #region Properties
-        public virtual float WalkAnimatorValue => _walkAnimatorValue;
-        public virtual float RunAnimatorValue => _runAnimatorValue;
+        public virtual float WalkAnimatorValue => DefaultWalkAnimatorValue;
+        public virtual float RunAnimatorValue => DefaultRunAnimatorValue;
         public virtual bool IsRunning => _isRunning;
+
+        /// <summary>Sets the run toggle as the run key would, for automation that checks what a held sprint does.</summary>
+        public void SetRunToggleForTesting(bool running) => _isRunning = running;
 
         /// <summary>
         /// Locomotion clip playback multiplier for slowdowns the blend tree's calibrated speeds do

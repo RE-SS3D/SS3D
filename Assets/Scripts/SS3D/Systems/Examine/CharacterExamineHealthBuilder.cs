@@ -18,11 +18,12 @@ namespace SS3D.Systems.Examine
         /// <summary>Soft thresholds for first-person feel lines (below organ "healthy" readout).</summary>
         public const float FeelBrainDizzyPercent = 80f;
         public const float FeelBrainFadingPercent = 40f;
-        public const float FeelBloodWeakRatio = 0.85f;
         public const float FeelOxyBreathless = 0.25f;
         public const float FeelToxinNauseous = 0.25f;
         public const float FeelOrganHurtPercent = 80f;
         public const float FeelOrganSeverePercent = 50f;
+        /// <summary>Average lung function at or below which breathing is short (one lung left, health.md §3).</summary>
+        public const float FeelShortOfBreathLungFunction = HealthConstants.OneLungFunction;
 
         private readonly struct AppearanceKeys
         {
@@ -210,6 +211,14 @@ namespace SS3D.Systems.Examine
                     isSelf ? ExamineHealthKeys.ShockSelf : ExamineHealthKeys.ShockOther,
                     null,
                     isSelf ? ExamineHealthKeys.ShockSelfFallback : ExamineHealthKeys.ShockOtherFallback)));
+                return;
+            }
+
+            // Blood bands (health.md §2): onlookers see a faint body as pale; the shock line already says it.
+            if (!isSelf && HealthSimulation.IsFaintFromBloodLoss(snapshot.Pools.BloodVolumeRatio))
+            {
+                sections.Add(new ExamineSection(Localized(
+                    ExamineHealthKeys.PaleOther, null, ExamineHealthKeys.PaleOtherFallback)));
             }
         }
 
@@ -320,17 +329,26 @@ namespace SS3D.Systems.Examine
                 TryAddFeel(feel, ExamineHealthKeys.FeelDizzy, ExamineHealthKeys.FeelDizzyFallback);
             }
 
-            if (snapshot.Pools.BloodVolumeRatio < FeelBloodWeakRatio)
+            float blood = snapshot.Pools.BloodVolumeRatio;
+            if (HealthSimulation.IsFaintFromBloodLoss(blood))
             {
-                TryAddFeel(feel, ExamineHealthKeys.FeelWeak, ExamineHealthKeys.FeelWeakFallback);
+                TryAddFeel(feel, ExamineHealthKeys.FeelFaintCold, ExamineHealthKeys.FeelFaintColdFallback);
+            }
+            else if (blood < HealthConstants.BloodLightHeadedRatio)
+            {
+                TryAddFeel(feel, ExamineHealthKeys.FeelLightHeaded, ExamineHealthKeys.FeelLightHeadedFallback);
             }
 
             float lungs = Math.Min(
                 detail.GetOrgan(OrganType.LeftLung).FunctionPercent,
                 detail.GetOrgan(OrganType.RightLung).FunctionPercent);
-            if (snapshot.Pools.OxyDebt >= FeelOxyBreathless || lungs < FeelOrganSeverePercent)
+            if (snapshot.Pools.OxyDebt >= FeelOxyBreathless)
             {
                 TryAddFeel(feel, ExamineHealthKeys.FeelBreathless, ExamineHealthKeys.FeelBreathlessFallback);
+            }
+            else if (snapshot.LungFunction01 <= FeelShortOfBreathLungFunction)
+            {
+                TryAddFeel(feel, ExamineHealthKeys.FeelShortOfBreath, ExamineHealthKeys.FeelShortOfBreathFallback);
             }
             else if (lungs < FeelOrganHurtPercent)
             {

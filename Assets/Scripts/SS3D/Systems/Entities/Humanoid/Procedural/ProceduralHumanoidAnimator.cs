@@ -65,7 +65,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// one rate do so in different frames, however they started.
         /// </summary>
         private float _stagger;
-        private static int s_bodies;
+        private static int Bodies;
         /// <summary>The interval (<see cref="SlotNow"/>) the last full pose was in.</summary>
         private long _posedSlot;
 
@@ -290,7 +290,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             _probe = ProbeGround;
             // Steps of the golden ratio spread any number of bodies evenly.
-            _stagger = Mathf.Repeat(s_bodies++ * 0.618034f, 1f);
+            _stagger = Mathf.Repeat(Bodies++ * 0.618034f, 1f);
             _animator = GetComponent<Animator>();
             DisableAnimator();
             _frame.Root = transform;

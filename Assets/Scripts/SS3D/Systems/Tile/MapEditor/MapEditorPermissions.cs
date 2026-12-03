@@ -14,13 +14,13 @@ namespace SS3D.Systems.Tile.MapEditor
     /// </summary>
     public static class MapEditorPermissions
     {
-        private static IMapEditorAuthorizer _authorizer = CreateDefault(Environment.GetCommandLineArgs());
+        private static IMapEditorAuthorizer Authorizer = CreateDefault(Environment.GetCommandLineArgs());
 
         /// <summary>
         /// Override the default authorizer (e.g. creative-mode Builder role check).
         /// </summary>
         public static void SetAuthorizer(IMapEditorAuthorizer authorizer) =>
-            _authorizer = authorizer ?? CreateDefault(Environment.GetCommandLineArgs());
+            Authorizer = authorizer ?? CreateDefault(Environment.GetCommandLineArgs());
 
         /// <summary>
         /// Admin-only, unless the server was launched with <c>-sandbox</c> (sandbox-server §5), the one mode where
@@ -31,7 +31,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 ? new OpenBuildMapEditorAuthorizer()
                 : new AdminMapEditorAuthorizer();
 
-        public static bool TryAuthorize(NetworkConnection conn) => _authorizer.TryAuthorize(conn);
+        public static bool TryAuthorize(NetworkConnection conn) => Authorizer.TryAuthorize(conn);
 
         /// <summary>
         /// Deleting or overwriting map files on the server's disk. Always true with the default admin
@@ -39,7 +39,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// </summary>
         public static bool MayReplaceMapFile(NetworkConnection conn, string mapName)
         {
-            if (_authorizer is not OpenBuildMapEditorAuthorizer || IsAdministrator(conn))
+            if (Authorizer is not OpenBuildMapEditorAuthorizer || IsAdministrator(conn))
                 return true;
 
             string ckey = SubSystems.Get<PlayerSubSystem>().GetCkey(conn);
@@ -53,7 +53,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// Always false in the default admin-only mode.
         /// </summary>
         public static bool IsSandboxPlayer(NetworkConnection conn) =>
-            _authorizer is OpenBuildMapEditorAuthorizer && !HostOrAdministrator(conn);
+            Authorizer is OpenBuildMapEditorAuthorizer && !HostOrAdministrator(conn);
 
         /// <summary>The player holds the Administrator role (sandbox-server §5: admins keep every editor right).</summary>
         public static bool IsAdministrator(NetworkConnection conn) =>

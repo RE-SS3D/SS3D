@@ -105,9 +105,9 @@ namespace SS3D.Systems.Rounds
             return null;
         }
 
-        private static Data _data;
+        private static Data _current;
 
-        public static Data Current => _data ??= Load();
+        public static Data Current => _current ??= Load();
 
         /// <summary>This process's game version; player builds also stamp it into <see cref="UnityEngine.Application.version"/>.</summary>
         public static string Version => string.IsNullOrEmpty(Current.version) ? UnityEngine.Application.version : Current.version;

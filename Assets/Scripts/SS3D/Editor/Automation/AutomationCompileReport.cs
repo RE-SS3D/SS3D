@@ -18,7 +18,7 @@ namespace SS3D.Editor.Automation
     {
         private static readonly List<string> Errors = new();
         private static readonly List<string> FailedAssemblies = new();
-        private static long _started;
+        private static long Started;
 
         [Serializable]
         private sealed class Report
@@ -36,7 +36,7 @@ namespace SS3D.Editor.Automation
             {
                 Errors.Clear();
                 FailedAssemblies.Clear();
-                _started = Now();
+                Started = Now();
             };
             CompilationPipeline.assemblyCompilationFinished += (assembly, messages) =>
             {
@@ -53,7 +53,7 @@ namespace SS3D.Editor.Automation
             {
                 Report report = new()
                 {
-                    startedUnixMs = _started,
+                    startedUnixMs = Started,
                     finishedUnixMs = Now(),
                     failed = Errors.Count > 0,
                     failedAssemblies = FailedAssemblies.ToArray(),
