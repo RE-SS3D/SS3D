@@ -280,7 +280,7 @@ namespace SS3D.Systems.Testing
                     // The aim the body is drawn with: on the server, walker.AimYaw is the newest, for gameplay.
                     AimYaw = snapshot.AimYaw,
                     Gait = new Vector2(snapshot.MovementVelX, snapshot.MovementVelZ).magnitude,
-                    TriggerSequence = walker.TriggerSequence,
+                    OneShotsApplied = walker.OneShotsApplied,
                     Collapsed = collapsed,
                 });
                 perFrame?.Invoke(ragdoll, distance);
@@ -576,11 +576,11 @@ namespace SS3D.Systems.Testing
         {
             string folder = SS3D.Application.MultiplayerPlayModePlayer.ResultDirectory;
             System.IO.Directory.CreateDirectory(folder);
-            System.Text.StringBuilder csv = new("time,distance,speed,aim_yaw,gait,trigger_sequence,collapsed\n");
+            System.Text.StringBuilder csv = new("time,distance,speed,aim_yaw,gait,one_shots,collapsed\n");
             for (int i = 0; i < _frames.Count; i++)
             {
                 BodyTimelineSkew.Frame f = _frames[i];
-                csv.Append(FormattableString.Invariant($"{f.Time:F4},{f.Distance:F4},{speeds[i]:F3},{f.AimYaw:F2},{f.Gait:F3},{f.TriggerSequence},{(f.Collapsed ? 1 : 0)}\n"));
+                csv.Append(FormattableString.Invariant($"{f.Time:F4},{f.Distance:F4},{speeds[i]:F3},{f.AimYaw:F2},{f.Gait:F3},{f.OneShotsApplied},{(f.Collapsed ? 1 : 0)}\n"));
             }
 
             System.IO.File.WriteAllText(System.IO.Path.Combine(folder, $"body-timeline-{_viewer}.csv"), csv.ToString());

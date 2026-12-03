@@ -51,11 +51,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>Where the last flinch or stagger came from (<see cref="HitDirectionCode"/>), from the event it came with.</summary>
         private byte _hitDirection;
 
-        /// <summary>The latest one-shot and its sequence together (<see cref="TriggerCode"/>), from its event.</summary>
+        /// <summary>The latest one-shot (<see cref="TriggerCode"/>), from its event.</summary>
         private uint _trigger;
-
-        /// <summary>Server: the latest one-shot it sent, which may not show here yet (an owner's waits for the render tick).</summary>
-        private uint _sentTrigger;
 
         /// <summary>
         /// The procedural body draws this humanoid on every peer, over the Animator that keeps evaluating underneath
@@ -84,7 +81,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public BodyAnimationSnapshot Snapshot => _snapshot;
         public BodyCapabilities Capabilities => BodyCapabilities.ForState(_snapshot.State);
         public HumanoidCombatMode CombatMode => _snapshot.CombatMode;
-        public byte TriggerSequence => TriggerCode.Sequence(_trigger);
+
+        /// <summary>How many one-shot events this peer has applied, wrapping: what <c>mppm:body-timeline</c> watches.</summary>
+        public byte OneShotsApplied { get; private set; }
 
         /// <summary>Where the last flinch or stagger came from, relative to the body (<see cref="HitDirectionCode"/>; 0: unknown).</summary>
         public byte HitDirection => _hitDirection;
@@ -830,7 +829,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 _injuredArmLeft,
                 _injuredArmRight,
                 _injuredLeg);
-            // The one-shot comes with its sequence, never from a packed snapshot that may not have caught up with it.
+            // The one-shot comes from its own event, never from a packed snapshot that may not have caught up with it.
             _snapshot.ActiveTrigger = TriggerCode.Trigger(_trigger);
             _snapshot.AttackVariant = TriggerCode.Variant(_trigger);
             _snapshot.AttackWindup = TriggerCode.Windup(_trigger);
@@ -848,22 +847,29 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         }
 
         /// <summary>
-        /// Server: the next one-shot with its sequence and hit direction, as one event on the body's timeline. Takes the
+        /// Server: the next one-shot with its hit direction, as one event on the body's timeline. Takes the
         /// trigger as given: <see cref="_snapshot"/> is rebuilt from the replicated state, so it may hold the previous one.
         /// </summary>
         [Server]
         private void BumpTrigger(AnimationTriggerId trigger, byte variant, byte windup, byte hitDirection, bool ownerAction = false)
         {
-            _sentTrigger = TriggerCode.Next(_sentTrigger, trigger, variant, windup);
-            _timeline?.ServerOneShot(_sentTrigger, hitDirection, ownerAction);
+            _timeline?.ServerOneShot(TriggerCode.Encode(trigger, variant, windup), hitDirection, ownerAction);
         }
 
-        /// <summary>A one-shot event reaches this peer at its tick: the trigger and its hit direction take effect together.</summary>
+        /// <summary>
+        /// A one-shot event reaches this peer at its tick: the trigger and its hit direction take effect together, and it
+        /// plays once. A ragdoll doesn't play it, then or after it stands up.
+        /// </summary>
         internal void ApplyOneShot(uint trigger, byte hitDirection)
         {
             _hitDirection = hitDirection;
             _trigger = trigger;
+            OneShotsApplied = unchecked((byte)(OneShotsApplied + 1));
             RebuildSnapshot();
+            if (_ragdoll == null || !_ragdoll.Presentation.IsRagdolled())
+            {
+                _orchestrator?.PlayOneShot(_snapshot);
+            }
         }
     }
 }

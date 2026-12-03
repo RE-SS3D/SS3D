@@ -34,7 +34,7 @@ namespace SS3D.Systems.Testing
             public float AimYaw;
             /// <summary>The gait's magnitude, in the body state machine's units.</summary>
             public float Gait;
-            public byte TriggerSequence;
+            public byte OneShotsApplied;
             public bool Collapsed;
         }
 
@@ -103,9 +103,9 @@ namespace SS3D.Systems.Testing
             return Finish(result, sum, "the root never walked fast enough");
         }
 
-        /// <summary>One-shot: where the root was shown when the trigger sequence first moved on.</summary>
+        /// <summary>One-shot: where the root was shown when the first one-shot was applied.</summary>
         public static Channel OneShot(IReadOnlyList<Frame> frames, float[] speeds) =>
-            AtFirst(frames, speeds, "oneshot", ShotDistance, i => frames[i].TriggerSequence != frames[0].TriggerSequence);
+            AtFirst(frames, speeds, "oneshot", ShotDistance, i => frames[i].OneShotsApplied != frames[0].OneShotsApplied);
 
         /// <summary>Presentation: where the root was shown when the body first showed collapsed.</summary>
         public static Channel Presentation(IReadOnlyList<Frame> frames, float[] speeds) =>

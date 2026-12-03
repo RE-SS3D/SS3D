@@ -16,7 +16,7 @@ namespace SS3D.Tests.EditMode
         private const float RunSpeed = 2.8f;
         /// <summary>The gait ramp's smooth time, as the owner eases speeding up.</summary>
         private const float RampSeconds = 0.18f;
-        private const byte FirstSequence = 7;
+        private const byte FirstOneShots = 7;
 
         /// <summary>
         /// A walk from rest that turns into a run at <see cref="BodyTimelineSkew.GaitDistance"/> and collapses at
@@ -61,7 +61,7 @@ namespace SS3D.Tests.EditMode
                     Distance = rootDistance,
                     AimYaw = channelDistance * BodyTimelineSkew.AimDegreesPerMetre,
                     Gait = gait,
-                    TriggerSequence = channelDistance >= BodyTimelineSkew.ShotDistance ? (byte)(FirstSequence + 1) : FirstSequence,
+                    OneShotsApplied = channelDistance >= BodyTimelineSkew.ShotDistance ? (byte)(FirstOneShots + 1) : FirstOneShots,
                     Collapsed = channelDistance >= BodyTimelineSkew.CollapseDistance,
                 });
                 if (rootDistance > BodyTimelineSkew.CollapseDistance + 0.5f)
