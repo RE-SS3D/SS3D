@@ -1,0 +1,11 @@
+# Client side of mppm:ragdoll-observer: joins the running round and times the other client's ragdoll fall as it sees it.
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+watch_remote_ragdoll
+wait_seconds 6
+disconnect

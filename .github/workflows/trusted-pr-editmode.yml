@@ -10,27 +10,28 @@
 # § Keeping the runner safe). Everyone else's fork PRs get a pending "EditMode" status saying they wait for
 # a maintainer.
 #
-# workflow_run runs this file from the default branch, never from the PR, and the dispatched run uses
-# develop's editmodetestrunner.yml. This job checks out nothing and treats every value from the PR
-# (branch name, head owner) as data passed through env, never interpolated into the script.
+# pull_request_target runs this file from develop, never from the PR, and the dispatched run uses
+# develop's editmodetestrunner.yml. It used to wait for the PR's Run Tests run (workflow_run), but the
+# repository setting that holds outside contributors' runs for approval holds that run too, so a trusted
+# contributor's PR sat at "action_required" until a maintainer approved it, the very click the list
+# exists to save. pull_request_target isn't held. This job checks out nothing and treats every value from
+# the PR (branch name, head owner) as data passed through env, never interpolated into the script.
 #
 # The dispatched run reports back as the required "EditMode" commit status on the PR head. That status
-# also stops a second dispatch for the same commit (a reopen, or a re-run of Run Tests).
+# also stops a second dispatch for the same commit (a reopen or ready_for_review).
 name: EditMode for trusted fork PRs
 on:
-  workflow_run:
-    workflows: ["Run Tests"]
-    types: [completed]
+  pull_request_target:
+    branches: [develop]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 permissions: {}
 jobs:
   dispatch:
     name: Dispatch EditMode for a trusted author
-    # A fork PR's Run Tests run ends "success" (its notice job ran) for a push, and "skipped" for a title
-    # or body edit, which needs no test run.
+    # Like Run Tests: an edit only matters when it moved the base (a stacked PR now targeting develop).
     if: >-
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_repository.full_name != github.repository
+      github.event.pull_request.head.repo.full_name != github.repository &&
+      (github.event.action != 'edited' || github.event.changes.base)
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -42,20 +43,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
-          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_OWNER: ${{ github.event.pull_request.head.repo.owner.login }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          pr: ${{ github.event.pull_request.number }}
+          author: ${{ github.event.pull_request.user.login }}
           STATUS_CONTEXT: EditMode
         run: |
           set -euo pipefail
-          # workflow_run lists no pull requests for a fork, so find the open PR at this exact head.
-          found=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="$HEAD_OWNER:$HEAD_BRANCH" \
-            --jq '[.[] | select(.head.sha == env.HEAD_SHA)][0] // empty | "\(.number) \(.user.login)"')
-          if [ -z "$found" ]; then
-            echo "No open PR has head $HEAD_SHA any more (closed, or a newer push). Nothing to do."
+          # Run Tests' paths-ignore: editmode-docs-only.yml passes EditMode for these; keep the rules in step.
+          code=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[].filename' \
+            | grep -vE '^Documents/|\.md$' || true)
+          if [ -z "$code" ]; then
+            echo "PR #$pr changes only docs; editmode-docs-only.yml reports EditMode."
             exit 0
           fi
-          read -r pr author <<< "$found"
 
           if [ "$author" != "$HEAD_OWNER" ]; then
             echo "PR #$pr is by $author but comes from $HEAD_OWNER's fork. A maintainer runs it by hand."

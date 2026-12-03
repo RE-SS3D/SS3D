@@ -159,7 +159,7 @@ namespace SS3D.Systems.Combat.Interactions
                 Ragdoll targetRagdoll = health.GetComponentInParent<Ragdoll>();
                 if (targetRagdoll != null)
                 {
-                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds);
+                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom);
                 }
             }
         }
@@ -179,6 +179,7 @@ namespace SS3D.Systems.Combat.Interactions
             bool landed = false;
             if (TryResolveConnectHit(hand, out HumanHealthController health, out BodyZone zone))
             {
+                health.ServerNoteHitFrom(hand.transform.position);
                 ServerApplyLivingHit(_profile, health, zone);
                 landed = true;
             }

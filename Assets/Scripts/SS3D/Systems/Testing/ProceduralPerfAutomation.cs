@@ -26,6 +26,7 @@ namespace SS3D.Systems.Testing
     /// what is left behind. Both write JSON for Testing/performance/procedural_perf.py after every step, so a run that
     /// dies keeps what it measured.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Test automation, not gameplay; tech-debt P8.1 moves Systems/Testing out of SS3D.Systems (TECH_DEBT 1.12).")]
     internal static class ProceduralPerfAutomation
     {
         private const float WalkRadius = 0.8f;
@@ -45,11 +46,11 @@ namespace SS3D.Systems.Testing
         private static readonly Report Result = new();
         private static readonly List<Member> Crowd = new();
         private static readonly List<string> ErrorSamples = new();
-        private static string _outputPath;
-        private static Vector3 _centre;
-        private static bool _centreFound;
-        private static int _errors;
-        private static float _aimDue;
+        private static string OutputPath;
+        private static Vector3 Centre;
+        private static bool CentreFound;
+        private static int Errors;
+        private static float AimDue;
 
         private enum Role
         {
@@ -68,7 +69,7 @@ namespace SS3D.Systems.Testing
             {
                 // Where the other two write their JSON.
                 case "perf_output":
-                    _outputPath = instruction.ArgsJoined;
+                    OutputPath = instruction.ArgsJoined;
                     break;
 
                 // <warmup s> <sample s> <repeats> <bodies>...: frame cost of crowds, procedural body on and off.
@@ -186,7 +187,7 @@ namespace SS3D.Systems.Testing
                 yield return Walk(1f);
                 yield return Despawn();
                 yield return Settle(recorders, cycle, procedural);
-                Result.churnErrors = _errors;
+                Result.churnErrors = Errors;
                 Result.churnErrorSamples = ErrorSamples.ToArray();
                 Save();
             }
@@ -223,7 +224,7 @@ namespace SS3D.Systems.Testing
         /// <summary>Where the crowd stands: round the host's own body, or on a floor put down for a server with no station.</summary>
         private static IEnumerator FindCentre()
         {
-            if (_centreFound)
+            if (CentreFound)
             {
                 yield break;
             }
@@ -231,19 +232,19 @@ namespace SS3D.Systems.Testing
             if (InstanceFinder.IsClient
                 && SubSystems.Get<EntitySubSystem>().TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity own))
             {
-                _centre = own.transform.position;
+                Centre = own.transform.position;
             }
             else
             {
                 GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 floor.name = "Performance floor";
-                _centre = new Vector3(500f, 0f, 500f);
-                floor.transform.position = _centre + (Vector3.down * 0.5f);
+                Centre = new Vector3(500f, 0f, 500f);
+                floor.transform.position = Centre + (Vector3.down * 0.5f);
                 floor.transform.localScale = new Vector3(60f, 1f, 60f);
                 Physics.SyncTransforms();
             }
 
-            _centreFound = true;
+            CentreFound = true;
             yield return null;
         }
 
@@ -312,9 +313,9 @@ namespace SS3D.Systems.Testing
                     break;
                 }
 
-                Vector3 at = _centre + (new Vector3(cell.x, 0f, cell.y) * SpotSpacing);
+                Vector3 at = Centre + (new Vector3(cell.x, 0f, cell.y) * SpotSpacing);
                 if (Physics.Raycast(at + Vector3.up, Vector3.down, out RaycastHit floor, 2f, WallMask, QueryTriggerInteraction.Ignore)
-                    && Mathf.Abs(floor.point.y - _centre.y) < 0.4f
+                    && Mathf.Abs(floor.point.y - Centre.y) < 0.4f
                     && !Physics.CheckSphere(floor.point + Vector3.up, 0.25f, WallMask, QueryTriggerInteraction.Ignore))
                 {
                     spots.Add(floor.point);
@@ -323,7 +324,7 @@ namespace SS3D.Systems.Testing
 
             if (spots.Count == 0)
             {
-                spots.Add(_centre);
+                spots.Add(Centre);
             }
 
             for (int i = 0; spots.Count < count; i++)
@@ -372,12 +373,12 @@ namespace SS3D.Systems.Testing
         /// <summary>Moves the walking bodies round their circles; the procedural body reads the movement off the root.</summary>
         private static void Drive(float deltaTime)
         {
-            _aimDue -= deltaTime;
-            bool aim = _aimDue <= 0f;
+            AimDue -= deltaTime;
+            bool aim = AimDue <= 0f;
             if (aim)
             {
                 // A player's aim reaches the server a few times a second, not every frame.
-                _aimDue = AimInterval;
+                AimDue = AimInterval;
             }
 
             foreach (Member member in Crowd)
@@ -409,7 +410,7 @@ namespace SS3D.Systems.Testing
             }
 
             dragger.Centre = draggable.BodyPosition + new Vector3(0.9f, 0f, 0f);
-            dragger.Centre.y = _centre.y;
+            dragger.Centre.y = Centre.y;
             dragger.Angle = Mathf.PI;
             Drive(0f);
             Physics.SyncTransforms();
@@ -522,11 +523,11 @@ namespace SS3D.Systems.Testing
                 posedEveryFrame = animators.Count(a => a.UpdateInterval <= 0f),
                 withFingers = animators.Count(a => a.Fingers),
                 totalMemoryMb = recorders.TotalMemory.LastValue / (1024f * 1024f),
-                errors = _errors,
+                errors = Errors,
                 errorSamples = ErrorSamples.ToArray(),
             });
             Debug.Log($"[perf] {Result.role} bodies={Result.samples[^1].bodies} procedural={procedural} "
-                + $"frame p50={Result.samples[^1].frameMs.p50} scripts mean={Result.samples[^1].scriptsMs.mean} errors={_errors}");
+                + $"frame p50={Result.samples[^1].frameMs.p50} scripts mean={Result.samples[^1].scriptsMs.mean} errors={Errors}");
         }
 
         /// <summary>Frees what can be freed, then records what is still there.</summary>
@@ -551,7 +552,7 @@ namespace SS3D.Systems.Testing
 
         private static void BeginErrors()
         {
-            _errors = 0;
+            Errors = 0;
             ErrorSamples.Clear();
             UnityEngine.Application.logMessageReceived += CountError;
         }
@@ -565,7 +566,7 @@ namespace SS3D.Systems.Testing
                 return;
             }
 
-            _errors++;
+            Errors++;
             string first = $"{type}: {condition}\n{stackTrace}";
             if (ErrorSamples.Count < 8 && !ErrorSamples.Any(sample => sample.StartsWith($"{type}: {condition}", StringComparison.Ordinal)))
             {
@@ -575,10 +576,10 @@ namespace SS3D.Systems.Testing
 
         private static void Save()
         {
-            if (!string.IsNullOrEmpty(_outputPath))
+            if (!string.IsNullOrEmpty(OutputPath))
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(_outputPath) ?? ".");
-                File.WriteAllText(_outputPath, JsonUtility.ToJson(Result, true));
+                Directory.CreateDirectory(Path.GetDirectoryName(OutputPath) ?? ".");
+                File.WriteAllText(OutputPath, JsonUtility.ToJson(Result, true));
             }
         }
 

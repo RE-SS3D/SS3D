@@ -19,8 +19,8 @@ namespace SS3D.Systems.Health
         private const float RaycastHeight = 1.6f;
         private const float RaycastDistance = 4f;
 
-        private static GameObject _floorDecalPrefab;
-        private static Material _bloodDecalMaterialTemplate;
+        private static GameObject FloorDecalPrefab;
+        private static Material BloodDecalMaterialTemplate;
         private static int _surfaceMask = -1;
         private static readonly List<GameObject> ActiveDecals = new();
 
@@ -29,7 +29,7 @@ namespace SS3D.Systems.Health
             get
             {
                 EnsureAssetsLoaded();
-                return _bloodDecalMaterialTemplate;
+                return BloodDecalMaterialTemplate;
             }
         }
 
@@ -44,7 +44,7 @@ namespace SS3D.Systems.Health
                 }
 
                 EnsureAssetsLoaded();
-                return _bloodDecalMaterialTemplate != null;
+                return BloodDecalMaterialTemplate != null;
             }
         }
 
@@ -158,14 +158,14 @@ namespace SS3D.Systems.Health
         {
             EnsureAssetsLoaded();
 
-            if (_floorDecalPrefab != null)
+            if (FloorDecalPrefab != null)
             {
-                return Object.Instantiate(_floorDecalPrefab);
+                return Object.Instantiate(FloorDecalPrefab);
             }
 
             var go = new GameObject("BloodFloorDecal");
             DecalProjector projector = go.AddComponent<DecalProjector>();
-            projector.material = _bloodDecalMaterialTemplate;
+            projector.material = BloodDecalMaterialTemplate;
             projector.scaleMode = DecalScaleMode.ScaleInvariant;
             projector.size = new Vector3(0.45f, 0.45f, 0.15f);
             projector.pivot = new Vector3(0f, 0f, 0.08f);
@@ -188,7 +188,7 @@ namespace SS3D.Systems.Health
                 }
             }
 
-            return _bloodDecalMaterialTemplate != null ? new Material(_bloodDecalMaterialTemplate) : null;
+            return BloodDecalMaterialTemplate != null ? new Material(BloodDecalMaterialTemplate) : null;
         }
 
         public static Material CreateBodyDecalMaterial()
@@ -199,7 +199,7 @@ namespace SS3D.Systems.Health
 
         private static void EnsureAssetsLoaded()
         {
-            if (_bloodDecalMaterialTemplate != null)
+            if (BloodDecalMaterialTemplate != null)
             {
                 return;
             }
@@ -207,20 +207,20 @@ namespace SS3D.Systems.Health
             BleedingVfxCatalog catalog = BleedingVfxCatalog.Instance;
             if (catalog != null)
             {
-                _bloodDecalMaterialTemplate = catalog.BloodDecalMaterial;
-                _floorDecalPrefab = catalog.FloorDecalPrefab;
+                BloodDecalMaterialTemplate = catalog.BloodDecalMaterial;
+                FloorDecalPrefab = catalog.FloorDecalPrefab;
             }
 
-            if (_floorDecalPrefab == null)
+            if (FloorDecalPrefab == null)
             {
-                _floorDecalPrefab = Assets.Get<GameObject>(AssetDatabases.ParticlesEffects, ParticlesEffects.BloodFloorDecal);
+                FloorDecalPrefab = Assets.Get<GameObject>(AssetDatabases.ParticlesEffects, ParticlesEffects.BloodFloorDecal);
             }
 
-            if (_bloodDecalMaterialTemplate == null
-                && _floorDecalPrefab != null
-                && _floorDecalPrefab.TryGetComponent(out DecalProjector projector))
+            if (BloodDecalMaterialTemplate == null
+                && FloorDecalPrefab != null
+                && FloorDecalPrefab.TryGetComponent(out DecalProjector projector))
             {
-                _bloodDecalMaterialTemplate = projector.material;
+                BloodDecalMaterialTemplate = projector.material;
             }
         }
 
@@ -254,7 +254,7 @@ namespace SS3D.Systems.Health
 
             if (decal.TryGetComponent(out DecalProjector projector)
                 && projector.material != null
-                && projector.material != _bloodDecalMaterialTemplate)
+                && projector.material != BloodDecalMaterialTemplate)
             {
                 Object.Destroy(projector.material);
             }

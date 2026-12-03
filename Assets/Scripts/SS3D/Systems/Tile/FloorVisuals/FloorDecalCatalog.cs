@@ -19,7 +19,7 @@ namespace SS3D.Systems.Tile.FloorVisuals
         /// </summary>
         private List<FloorDecalDefinition> _all;
         private Dictionary<ushort, FloorDecalDefinition> _byId;
-        private static FloorDecalCatalog _runtimeFallback;
+        private static FloorDecalCatalog RuntimeFallback;
 
         public IReadOnlyList<FloorDecalDefinition> Definitions
         {
@@ -36,13 +36,13 @@ namespace SS3D.Systems.Tile.FloorVisuals
             if (catalog != null)
                 return catalog;
 
-            if (_runtimeFallback == null)
+            if (RuntimeFallback == null)
             {
-                _runtimeFallback = CreateInstance<FloorDecalCatalog>();
-                _runtimeFallback.hideFlags = HideFlags.HideAndDontSave;
+                RuntimeFallback = CreateInstance<FloorDecalCatalog>();
+                RuntimeFallback.hideFlags = HideFlags.HideAndDontSave;
             }
 
-            return _runtimeFallback;
+            return RuntimeFallback;
         }
 
         public bool TryGet(ushort id, out FloorDecalDefinition definition)

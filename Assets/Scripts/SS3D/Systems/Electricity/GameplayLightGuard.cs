@@ -10,6 +10,7 @@ namespace SS3D.Systems.Electricity
     /// </summary>
     public static class GameplayLightGuard
     {
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Light is a Unity type no SS3D code can register (TECH_DEBT 1.12).")]
         public static void DisableOrphanSceneLights()
         {
 #if UNITY_SERVER

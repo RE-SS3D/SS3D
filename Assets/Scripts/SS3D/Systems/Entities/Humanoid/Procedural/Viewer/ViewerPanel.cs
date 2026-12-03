@@ -15,7 +15,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private const float PanelWidth = 340f;
         private static readonly string[] ProgramNames = { "Manual", "Walk course", "Run course", "Strafe box", "Start/stop", "Turn in place", "Circle", "Aim sweep" };
         private static readonly string[] StanceNames = { "Peaceful", "Melee", "Rifle", "Pistol" };
-        private static readonly string[] AimNames = { "Off", "Mouse", "Sweep", "Fixed" };
+        private static readonly string[] AimNames = { "Off", "Mouse", "Sweep", "Fixed", "Dummy" };
         private static readonly string[] FocusNames = { "Both", "Procedural", "Twin" };
         private static readonly string[] TimeNames = { "0.1x", "0.25x", "0.5x", "1x" };
 
@@ -101,8 +101,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 GUILayout.Label("Aim drives a combat stance; Peaceful ignores it.", ViewerGui.SmallLabel());
             }
 
-            ViewerGui.Section("Floor and injuries");
-            DrawFloor();
+            ViewerGui.Section("Actions");
+            DrawActions();
 
             ViewerGui.Section("Key pose preview");
             DrawPosePicker();
@@ -156,13 +156,47 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             GUI.DragWindow(new Rect(0f, 0f, 10000f, 20f));
         }
 
-        private void DrawFloor()
+        private void DrawActions()
         {
             if (_viewer.ActionLibrary == null)
             {
                 GUILayout.Label("No action library on the viewer.", ViewerGui.SmallLabel());
             }
 
+            _viewer.Swings.DrawSection();
+            _viewer.Dummies.DrawSection();
+
+            GUILayout.Label("Throws", ViewerGui.SmallLabel());
+            _viewer.Throws.DrawSection();
+
+            GUILayout.Label("Interactions", ViewerGui.SmallLabel());
+            _viewer.Interactions.DrawSection();
+
+            GUILayout.Label("Guns", ViewerGui.SmallLabel());
+            _viewer.Guns.DrawSection();
+
+            GUILayout.Label("Hits", ViewerGui.SmallLabel());
+            _viewer.Hits.DrawSection();
+
+            GUILayout.Label("Floor", ViewerGui.SmallLabel());
+            DrawFloor();
+
+            string action = _viewer.ProceduralAnimator.ActionName;
+            if (action != null)
+            {
+                GUILayout.Label($"Playing {action}: {_viewer.ProceduralAnimator.ActionTime:F2} s (windup x{_viewer.ProceduralAnimator.ActionWindupRate:F2}), weight {_viewer.ProceduralAnimator.ActionWeight:F2}", ViewerGui.SmallLabel());
+            }
+
+            GUI.enabled = !_viewer.ActionCapture.IsCapturing && !_viewer.TimingCheck.IsRunning && _viewer.ActionLibrary != null;
+            _viewer.ActionCapture.DrawButtons();
+            _viewer.TimingCheck.DrawButton();
+            GUI.enabled = true;
+            _viewer.ActionCapture.DrawStatus();
+            _viewer.TimingCheck.DrawResults();
+        }
+
+        private void DrawFloor()
+        {
             _viewer.Downed.DrawSection();
             _viewer.Ragdoll.DrawSection();
             _viewer.Injuries.DrawSection();

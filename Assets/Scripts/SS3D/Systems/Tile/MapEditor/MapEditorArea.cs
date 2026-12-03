@@ -1,5 +1,6 @@
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Area;
 using SS3D.Systems.Audio;
@@ -26,6 +27,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private void OnAreaApplyRequested(Vector3 position, string roomName, string department, string ambience, ulong access) =>
             RpcApplyArea(_selectedPaintAreaId, roomName, department, ambience, access, LocalConnection);
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcInspectArea(Vector3 position, bool showEditor, bool useConstruct, NetworkConnection conn = null)
         {
@@ -41,6 +43,7 @@ namespace SS3D.Systems.Tile.MapEditor
             TargetAreaProperties(conn, room.Id.Value, position, room.DisplayName, room.ParentTag, room.AmbienceProfileId, room.DefaultRequiredAccess.Value, showEditor, useConstruct);
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcInspectSelectedArea(ushort areaId, bool showEditor, NetworkConnection conn = null)
         {
@@ -55,6 +58,7 @@ namespace SS3D.Systems.Tile.MapEditor
             TargetAreaProperties(conn, room.Id.Value, Vector3.zero, room.DisplayName, room.ParentTag, room.AmbienceProfileId, room.DefaultRequiredAccess.Value, showEditor);
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcApplyArea(ushort areaId, string roomName, string department, string ambience, ulong access,
             NetworkConnection conn = null)

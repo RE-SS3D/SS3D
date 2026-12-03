@@ -52,6 +52,7 @@ namespace SS3D.Systems.Testing
     /// Play Mode until the driver stops it.
     /// </para>
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Test automation, not gameplay; tech-debt P8.1 moves Systems/Testing out of SS3D.Systems (TECH_DEBT 1.12).")]
     public sealed class AutomationSubSystem : SubSystem
     {
         private const float DefaultWaitTimeoutSeconds = 30f;
@@ -505,6 +506,16 @@ namespace SS3D.Systems.Testing
                 // M15 drag and zero-g remote proof (mppm:drag, mppm:float, the drag smoke line).
                 case var dragStep when DragAutomation.Handles(dragStep):
                     yield return DragAutomation.Run(dragStep, _waitTimeoutSeconds);
+                    break;
+
+                // Trigger replication (mppm:oneshots): a run of one-shots reaches a client in order.
+                case var oneShotStep when OneShotAutomation.Handles(oneShotStep):
+                    yield return OneShotAutomation.Run(oneShotStep, _waitTimeoutSeconds);
+                    break;
+
+                // Ragdoll smoothness on other peers (mppm:ragdoll-observer): one client's body collapses, the server and another client time its fall.
+                case var ragdollStep when RagdollObserverAutomation.Handles(ragdollStep):
+                    yield return RagdollObserverAutomation.Run(ragdollStep, _waitTimeoutSeconds);
                     break;
 
                 // Server: shoots the first remote body Downed (mppm:downed); heal_clients undoes it.

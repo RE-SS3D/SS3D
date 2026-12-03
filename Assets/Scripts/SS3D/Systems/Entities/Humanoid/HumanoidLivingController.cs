@@ -39,10 +39,10 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Facing where it goes (Peaceful, not dragging), the body's movement turns with its heading, so it turns round in an
-        /// arc; strafing (a combat stance) or pulling a body, it does not (<see cref="MovementInertia"/>). A
+        /// arc; strafing (a combat stance, a throw's aim) or pulling a body, it does not (<see cref="MovementInertia"/>). A
         /// dragging body still turns to face its movement, at the same limited rate.
         /// </summary>
-        private bool TurnsWithHeading => !IsCombatMode() && !IsDragging;
+        private bool TurnsWithHeading => !FacesAim && !IsDragging;
 
         /// <summary>Let go of whatever this body drags: Drop on the dragging hand, or a click on its badge (Decision 10).</summary>
         [FishNet.Object.ServerRpc]
@@ -273,9 +273,9 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 MoveMovementTarget(Input, TurnsWithHeading);
                 // The rope trails whatever way the body faces (M15 Decision 12), so a drag no longer locks facing.
-                if (IsCombatMode())
+                if (FacesAim)
                 {
-                    RotatePlayerToCombatAim();
+                    RotatePlayerToAim();
                 }
                 else
                 {
@@ -292,9 +292,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 // The target first, as with input, so a released key slows the body this frame, not the next.
                 MoveMovementTarget(Vector2.zero, TurnsWithHeading);
                 MovePlayer();
-                if (IsCombatMode())
+                if (FacesAim)
                 {
-                    RotatePlayerToCombatAim();
+                    RotatePlayerToAim();
                 }
 
                 PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
@@ -376,9 +376,9 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             MoveMovementTarget(Vector2.zero);
-            if (IsCombatMode())
+            if (FacesAim)
             {
-                RotatePlayerToCombatAim();
+                RotatePlayerToAim();
             }
 
             PublishLocomotionVelocity(Vector3.zero, 0f);
@@ -394,9 +394,9 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 MoveMovementTarget(Input, TurnsWithHeading);
                 // The rope trails whatever way the body faces (M15 Decision 12), so a drag no longer locks facing.
-                if (IsCombatMode())
+                if (FacesAim)
                 {
-                    RotatePlayerToCombatAim();
+                    RotatePlayerToAim();
                 }
                 else
                 {
@@ -413,9 +413,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 // The target first, as with input, so a released key slows the body this frame, not the next.
                 MoveMovementTarget(Vector2.zero, TurnsWithHeading);
                 MovePlayer();
-                if (IsCombatMode())
+                if (FacesAim)
                 {
-                    RotatePlayerToCombatAim();
+                    RotatePlayerToAim();
                 }
 
                 PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
@@ -505,11 +505,12 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// World speed scale for the current stance and gait, so each matches its clips' cadence.
-        /// Combat walk/run clips share a cadence across melee and ranged; peaceful walk is unscaled.
+        /// Combat walk/run clips share a cadence across melee and ranged; peaceful walk is unscaled. A body aiming a throw
+        /// strafes, at the combat stance's speeds.
         /// </summary>
         private float GaitSpeedFactor()
         {
-            if (IsCombatMode())
+            if (FacesAim)
             {
                 return IsRunning ? _combatRunSpeedFactor : _combatWalkSpeedFactor;
             }

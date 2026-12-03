@@ -3,12 +3,90 @@ using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
+    /// <summary>A one-shot the body plays, as the snapshot's <see cref="AnimationTriggerId"/>.</summary>
+    public enum ProceduralAction
+    {
+        None = 0,
+        /// <summary>A melee swing; <see cref="ProceduralCombatState.ActionVariant"/> picks it (<see cref="MeleeSwingAnimation.Variants"/>).</summary>
+        Swing = 1,
+        /// <summary>A throw; <see cref="ProceduralCombatState.ActionVariant"/> picks it (<see cref="ThrowAnimation.Variants"/>).</summary>
+        Throw = 2,
+        /// <summary>
+        /// An interaction one-shot; <see cref="ProceduralCombatState.ActionVariant"/> picks its clip (<see cref="InteractionAnimation.All"/>,
+        /// after the moving fallback of <see cref="InteractionAnimation.ResolvePlayback"/>). The held loops (kneel, wall work) are
+        /// state instead: <see cref="ProceduralCombatState.Kneeling"/> and <see cref="ProceduralCombatState.WorkingAtWall"/>.
+        /// </summary>
+        Interact = 3,
+        /// <summary>
+        /// The rifle reload (<c>RifleReloadClipTiming</c>). Plays only in <see cref="HumanoidCombatMode.Ranged"/> with a rifle, as the
+        /// controller's transition requires (the pistol has no reload clip).
+        /// </summary>
+        Reload = 4,
+        /// <summary>The injured wave (<see cref="ProceduralBodyState.WaveSequence"/>, not this state): a whole-body one-shot while limping.</summary>
+        Wave = 5,
+    }
+
     /// <summary>
     /// What the body is doing with its hands and eyes, the procedural counterpart of the combat fields of
-    /// <see cref="BodyAnimationSnapshot"/>: the stance, the pistol hold, which hand holds the gun and where to aim.
+    /// <see cref="BodyAnimationSnapshot"/>: the stance, the pistol hold, which hand holds the gun, where to aim, and the
+    /// action it plays.
     /// </summary>
     public struct ProceduralCombatState
     {
+        /// <summary>The last action started. A new one starts each time <see cref="ActionSequence"/> changes.</summary>
+        public ProceduralAction Action;
+        public byte ActionVariant;
+        /// <summary>Changes for every new action, as the snapshot's trigger sequence does (a repeat restarts the action).</summary>
+        public int ActionSequence;
+        /// <summary>
+        /// Changes for every shot fired, as the game's muzzle flash reaches every peer: each change kicks the body's recoil once
+        /// (in <see cref="HumanoidCombatMode.Ranged"/> with a gun).
+        /// </summary>
+        public int ShotSequence;
+        /// <summary>
+        /// Changes for every hit reaction, as the game's Flinch trigger does (a stagger sends one too): each change jolts the
+        /// body once, by <see cref="FlinchStrength"/>, or as a stagger when <see cref="Staggered"/> is set with it.
+        /// </summary>
+        public int FlinchSequence;
+        /// <summary>The hit's flinch strength, 0 to 3 (the game's <c>HitReaction.FlinchStrength</c>; a stagger sends 3).</summary>
+        public byte FlinchStrength;
+        /// <summary>
+        /// The body is staggered (the game's <c>BodyState.Staggered</c>, for the server's stagger time): it stumbles one step
+        /// when this starts, the action playing is cut off, and no action or held loop starts until it ends.
+        /// </summary>
+        public bool Staggered;
+        /// <summary>The hit has a direction; without it a hit comes from the front.</summary>
+        public bool HasHitDirection;
+        /// <summary>Which way the hit travels, world space: it pushes the body this way.</summary>
+        public Vector3 HitDirection;
+        /// <summary>A swing's windup, seconds (the weapon's, scaled by exertion; 0 plays at natural speed).</summary>
+        public float ActionWindup;
+        /// <summary>
+        /// The action has a point to reach: a swing pulls the weapon's striking end toward it, a throw turns the torso
+        /// toward it, an interaction turns the torso toward it and puts the hand on it at contact.
+        /// </summary>
+        public bool HasActionTarget;
+        /// <summary>
+        /// World point the action reaches for: the aimed zone of a swing, where a throw lands, the item or surface an
+        /// interaction touches. The game's bridge fills what it knows (<c>ProceduralGameBody.Actions</c>).
+        /// </summary>
+        public Vector3 ActionTarget;
+        /// <summary>
+        /// The body readies a throw (throw mode) until it throws: toward <see cref="ThrowAimYaw"/> and
+        /// <see cref="ThrowAimPitch"/>, as the throw <see cref="ThrowReadyVariant"/>, wound back by <see cref="ThrowReach"/>.
+        /// </summary>
+        public bool ThrowReady;
+        public byte ThrowReadyVariant;
+        /// <summary>How far the target is, as a share of the item's range.</summary>
+        public float ThrowReach;
+        public float ThrowAimYaw;
+        public float ThrowAimPitch;
+        /// <summary>Down on one knee, working (the game's <c>InteractKneel</c>): the kneel loop holds the whole body.</summary>
+        public bool Kneeling;
+        /// <summary>Both hands working at a wall (the game's <c>InteractWork</c>): the wall-work loop holds the whole body.</summary>
+        public bool WorkingAtWall;
+        /// <summary>The held weapon's striking end (its far end), if any; fists strike with the knuckles.</summary>
+        public Transform StrikePoint;
         public HumanoidCombatMode Mode;
         /// <summary>What the active hand holds (the game's <c>ArmHold</c>): a melee <see cref="ArmHoldPose.Weapon"/> is raised ready.</summary>
         public ArmHoldPose ArmHold;

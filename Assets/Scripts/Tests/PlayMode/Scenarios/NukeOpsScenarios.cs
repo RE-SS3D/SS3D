@@ -40,7 +40,7 @@ namespace SS3D.Tests
     {
         private static readonly List<string> Briefings = new();
         private static readonly List<string> Announcements = new();
-        private static CommsSubSystem _briefingSource;
+        private static CommsSubSystem BriefingSource;
 
         protected override string Mode => "Nuclear Emergency";
 
@@ -52,21 +52,21 @@ namespace SS3D.Tests
             Briefings.Clear();
             Announcements.Clear();
             CommsSubSystem comms = SubSystems.Get<CommsSubSystem>();
-            if (_briefingSource != comms)
+            if (BriefingSource != comms)
             {
-                if (_briefingSource != null)
-                    _briefingSource.OnCommsMessageReceived -= RecordBriefing;
+                if (BriefingSource != null)
+                    BriefingSource.OnCommsMessageReceived -= RecordBriefing;
                 comms.OnCommsMessageReceived += RecordBriefing;
-                _briefingSource = comms;
+                BriefingSource = comms;
             }
         }
 
         [OneTimeTearDown]
         public void StopRecordingBriefings()
         {
-            if (_briefingSource != null)
-                _briefingSource.OnCommsMessageReceived -= RecordBriefing;
-            _briefingSource = null;
+            if (BriefingSource != null)
+                BriefingSource.OnCommsMessageReceived -= RecordBriefing;
+            BriefingSource = null;
         }
 
         private static void RecordBriefing(CommsMessage message)

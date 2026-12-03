@@ -16,8 +16,8 @@ namespace SS3D.Systems.Audio
     {
         // Must not call LayerMask.GetMask from a field initializer / static ctor — Unity forbids
         // NameToLayer during MonoBehaviour construction (same pitfall as VisionSubSystem).
-        private static LayerMask s_occlusionMask;
-        private static bool s_occlusionMaskReady;
+        private static LayerMask _occlusionMask;
+        private static bool OcclusionMaskReady;
 
         private const float SampleInterval = 0.15f;
         private const float LerpSpeed = 6f;
@@ -31,18 +31,18 @@ namespace SS3D.Systems.Audio
         /// </summary>
         private const float OcclusionSampleHeight = 1.2f;
 
-        private static Transform s_listener;
+        private static Transform Listener;
 
         /// <summary>With no listener in the scene (a dedicated server, a menu), search again only this often.</summary>
         private const float ListenerSearchIntervalSeconds = 0.5f;
 
-        private static float s_nextListenerSearch;
+        private static float NextListenerSearch;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetListenerCache()
         {
-            s_listener = null;
-            s_nextListenerSearch = 0f;
+            Listener = null;
+            NextListenerSearch = 0f;
         }
 
         /// <summary>How well the listener's air carries sound, 0..1. Driven by <see cref="AmbienceSubSystem"/>.</summary>
@@ -67,24 +67,25 @@ namespace SS3D.Systems.Audio
         {
             get
             {
-                if (!s_occlusionMaskReady)
+                if (!OcclusionMaskReady)
                 {
-                    s_occlusionMask = LayerMask.GetMask("Default");
-                    s_occlusionMaskReady = true;
+                    _occlusionMask = LayerMask.GetMask("Default");
+                    OcclusionMaskReady = true;
                 }
 
-                return s_occlusionMask;
+                return _occlusionMask;
             }
         }
 
         /// <summary>Where this client hears from, which is not always where its camera is.</summary>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "AudioListener is a Unity type no SS3D code can register (TECH_DEBT 1.12).")]
         public static bool TryGetListenerPosition(out Vector3 position)
         {
-            if (s_listener == null)
+            if (Listener == null)
             {
                 // A scene scan per sound per frame is what this cache is for; a missing listener is cached too.
                 float now = Time.unscaledTime;
-                if (now < s_nextListenerSearch)
+                if (now < NextListenerSearch)
                 {
                     position = default;
                     return false;
@@ -93,15 +94,15 @@ namespace SS3D.Systems.Audio
                 AudioListener listener = FindAnyObjectByType<AudioListener>();
                 if (listener == null)
                 {
-                    s_nextListenerSearch = now + ListenerSearchIntervalSeconds;
+                    NextListenerSearch = now + ListenerSearchIntervalSeconds;
                     position = default;
                     return false;
                 }
 
-                s_listener = listener.transform;
+                Listener = listener.transform;
             }
 
-            position = s_listener.position;
+            position = Listener.position;
             return true;
         }
 

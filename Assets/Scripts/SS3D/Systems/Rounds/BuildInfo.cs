@@ -51,6 +51,9 @@ namespace SS3D.Systems.Rounds
 
             public Entry[] entries = Array.Empty<Entry>();
 
+            /// <summary><c>Protocol-Bump</c> trailers since the protocol anchor; read by <c>SS3D.Networking.ProtocolVersion</c>.</summary>
+            public int protocolBumps;
+
             /// <summary>The repository's releases page, or null when the repository is unknown.</summary>
             public string ReleasesUrl => string.IsNullOrEmpty(repository) ? null : repository + "/releases";
         }
@@ -102,9 +105,9 @@ namespace SS3D.Systems.Rounds
             return null;
         }
 
-        private static Data _data;
+        private static Data _current;
 
-        public static Data Current => _data ??= Load();
+        public static Data Current => _current ??= Load();
 
         /// <summary>This process's game version; player builds also stamp it into <see cref="UnityEngine.Application.version"/>.</summary>
         public static string Version => string.IsNullOrEmpty(Current.version) ? UnityEngine.Application.version : Current.version;

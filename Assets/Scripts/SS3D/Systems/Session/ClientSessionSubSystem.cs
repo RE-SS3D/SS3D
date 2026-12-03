@@ -35,10 +35,7 @@ namespace SS3D.Systems.Session
         public bool LoggedIn => _loggedInAs != null;
 
         /// <summary>The local player is an administrator, as far as the replicated permissions say.</summary>
-        public static bool LocalPlayerIsAdmin() => SubSystems.TryGet(out PermissionSubSystem permissions)
-            && permissions.HasLoadedPermissions
-            && !string.IsNullOrEmpty(SS3D.Core.Settings.LocalPlayer.Ckey)
-            && permissions.IsAtLeast(SS3D.Core.Settings.LocalPlayer.Ckey, ServerRoleTypes.Administrator);
+        public static bool LocalPlayerIsAdmin() => LocalChatRole.IsAdmin();
 
         /// <summary>
         /// Logged in, not merely connected: a refused admin name stays connected through the disconnect
@@ -58,6 +55,12 @@ namespace SS3D.Systems.Session
         /// the next spawn. Null while there is none yet.
         /// </summary>
         public Func<CharacterAppearance?> AppearanceSource { get; set; }
+
+        /// <summary>
+        /// Client: sent instead when there is no saved character, if it yields one. Test automation sets it
+        /// (<c>AutomationCharacter</c>) so scripted players wear a styled character, as real players do.
+        /// </summary>
+        public static Func<CharacterAppearance?> FallbackAppearanceSource { get; set; }
 
         /// <summary>Client: the job preferences changed; sent now when logged in.</summary>
         public void JobPreferencesChanged()
@@ -119,7 +122,7 @@ namespace SS3D.Systems.Session
                 _preferencesSent = true;
             }
 
-            if (!_appearanceSent && AppearanceSource?.Invoke() is { } appearance)
+            if (!_appearanceSent && (AppearanceSource?.Invoke() ?? FallbackAppearanceSource?.Invoke()) is { } appearance)
             {
                 InstanceFinder.ClientManager.Broadcast(new CharacterAppearanceMessage { Appearance = appearance });
                 _appearanceSent = true;

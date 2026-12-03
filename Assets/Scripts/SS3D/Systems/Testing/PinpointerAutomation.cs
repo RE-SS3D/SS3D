@@ -16,10 +16,11 @@ namespace SS3D.Systems.Testing
     /// server puts a pinpointer in a remote player's hand and later takes it out; the remote client checks it gets a
     /// bearing and band toward the disk, then the stop.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Test automation, not gameplay; tech-debt P8.1 moves Systems/Testing out of SS3D.Systems (TECH_DEBT 1.12).")]
     public static class PinpointerAutomation
     {
         // Client: the pinpointer this process saw in its hand, so the stop can be checked after it leaves the hand.
-        private static Pinpointer _seen;
+        private static Pinpointer Seen;
 
         public static bool Handles(string opcode) => opcode is "give_client_pinpointer" or "take_client_pinpointer"
             or "assert_pinpointer" or "assert_pinpointer_stopped";
@@ -94,18 +95,18 @@ namespace SS3D.Systems.Testing
         {
             Entity body = OwnBody();
             Hands hands = body.GetComponent<Hands>();
-            yield return Wait(() => (_seen = HeldPinpointer(hands)) != null && hands.SelectedHand.ItemInHand == _seen.GetComponent<Item>(),
+            yield return Wait(() => (Seen = HeldPinpointer(hands)) != null && hands.SelectedHand.ItemInHand == Seen.GetComponent<Item>(),
                 timeoutSeconds, "assert_pinpointer: a pinpointer in the selected hand");
-            if (_seen.IsOn)
+            if (Seen.IsOn)
                 throw new InvalidOperationException("assert_pinpointer: it should spawn switched off");
 
             // Use (E) in hand switches it on through the server, the way the player does.
             if (!body.GetComponent<SS3D.Systems.Interactions.InteractionController>().TryUseHeldItem())
                 throw new InvalidOperationException("assert_pinpointer: Use in hand found no interaction");
-            yield return Wait(() => _seen.IsOn && _seen.ClientReading.Band is not (PinpointerBand.Unknown or PinpointerBand.Off),
+            yield return Wait(() => Seen.IsOn && Seen.ClientReading.Band is not (PinpointerBand.Unknown or PinpointerBand.Off),
                 timeoutSeconds, "assert_pinpointer reading");
 
-            PinpointerReading reading = _seen.ClientReading;
+            PinpointerReading reading = Seen.ClientReading;
             NukeCard disk = UnityEngine.Object.FindFirstObjectByType<NukeCard>();
             string detail = $"band {reading.Band}, bearing {reading.WorldYaw:F0}";
             if (disk == null)
@@ -125,13 +126,13 @@ namespace SS3D.Systems.Testing
         /// <summary>Client: once the pinpointer left the hand, the server's stop clears its reading.</summary>
         public static IEnumerator AssertStopped(float timeoutSeconds)
         {
-            if (_seen == null)
+            if (Seen == null)
                 throw new InvalidOperationException("assert_pinpointer_stopped: run assert_pinpointer first");
 
-            Pinpointer seen = _seen;
+            Pinpointer seen = Seen;
             yield return Wait(() => seen == null || seen.ClientReading.Band is PinpointerBand.Unknown or PinpointerBand.Off,
                 timeoutSeconds, "assert_pinpointer_stopped");
-            _seen = null;
+            Seen = null;
         }
 
         private static Pinpointer HeldPinpointer(Hands hands)

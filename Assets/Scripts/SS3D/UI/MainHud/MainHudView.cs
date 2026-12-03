@@ -278,6 +278,10 @@ namespace SS3D.UI.MainHud
 
         public void SetGearStackCount(HandsGearStrip.GearSlot slot, int count) => _handsGearStrip.SetGearStackCount(slot, count);
 
+        public void SetHandPending(HandsGearStrip.HandSlot slot, bool pending) => _handsGearStrip.SetHandPending(slot, pending);
+
+        public void SetGearPending(HandsGearStrip.GearSlot slot, bool pending) => _handsGearStrip.SetGearPending(slot, pending);
+
         public void SetHandReserved(HandsGearStrip.HandSlot slot, bool reserved)
         {
             _handsGearStrip.SetHandReserved(slot, reserved);

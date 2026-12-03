@@ -105,6 +105,7 @@ namespace SS3D.Editor.Bootstrap
             typeof(CommsSubSystem),
             typeof(LocalSpeechBubbleController),
             typeof(CommsFeedController),
+            typeof(OocColumnController),
             typeof(ExamineSubSystem),
             typeof(SelectionSubSystem),
             typeof(CameraSubSystem),

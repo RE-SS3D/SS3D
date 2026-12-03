@@ -3,6 +3,7 @@ using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
 using FishNet.Object;
 using System;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
@@ -312,6 +313,7 @@ namespace SS3D.Systems.Combat
             bool landed = false;
             if (resolved && hitLiving && health != null)
             {
+                health.ServerNoteHitFrom(firePosition);
                 ServerApplyLivingHit(weapon.Profile, health, zone);
                 if (weapon.Profile.VisualStyle != RangedVisualStyle.Ballistic)
                 {
@@ -392,7 +394,7 @@ namespace SS3D.Systems.Combat
                 Ragdoll targetRagdoll = health.GetComponentInParent<Ragdoll>();
                 if (targetRagdoll != null)
                 {
-                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds);
+                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom);
                 }
             }
         }
@@ -907,6 +909,7 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>The client sends only where it aims; the server supplies the origin (<see cref="TryGetMeleeAimRay"/>).</summary>
+        [AuthorityCheck(AuthorityKind.ServerDerived, "aim point only; origin is the server eye")]
         [ServerRpc(RequireOwnership = true)]
         private void CmdSyncMeleeAim(Vector3 aimPoint)
         {

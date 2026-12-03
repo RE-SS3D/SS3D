@@ -13,20 +13,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// </summary>
     /// <remarks>
     /// Keys: H debug panel; 1–8 programs (Manual, Walk course, Run course, Strafe box, Start/stop, Turn in place,
-    /// Circle, Aim sweep); C stance; V aim mode; N go down or stand up, B knock down; WASD move (Manual, crawls while
-    /// Downed), Shift run, Tab strafe; Space pause, period steps a paused frame, [ and ] time scale; G debug lines; F focus
-    /// (both, procedural, twin); R restart; right mouse orbits, wheel zooms.
+    /// Circle, Aim sweep); C stance; V aim mode; Q swing (Melee), T throw, E pick up, X fire (held, at the gun's rate), Z reload
+    /// (Rifle), J flinch, K stagger, N go down or stand up, B knock down; WASD move (Manual, crawls while Downed), Shift run, Tab strafe; Space pause, period steps a paused frame, [ and ] time scale; G debug
+    /// lines; F focus (both, procedural, twin); R restart; right mouse orbits, wheel zooms.
     /// <para>
     /// This component holds the scene's settings, builds the bodies and runs the frame in order. Each concern is a plain
-    /// class it owns, with its own state: the twin, the held items, the aim, the injuries, Downed and ragdoll, the captures
-    /// from the twin, item positioning and the panel.
+    /// class it owns, with its own state: the twin, the held items, the aim, the swings, throws, interactions, guns and hits,
+    /// the injuries, Downed and ragdoll, the captures from the twin, the timing check, item positioning and the panel.
     /// </para>
     /// </remarks>
     [DefaultExecutionOrder(100)]
     public sealed class ProceduralAnimationViewer : MonoBehaviour
     {
-        [Tooltip("Key-pose actions the procedural body plays (the falls, lying, crawl and get-ups), captured from the twin in the Floor section.")]
+        [Tooltip("Actions the procedural body plays (the swings, throws and interactions), captured from the twin in the Actions section.")]
         [SerializeField] private HumanoidActionLibrary _actionLibrary;
+        [Tooltip("Thrown when the throwing hand is empty (Peaceful, fists). The game throws whatever the hand holds.")]
+        [SerializeField] private GameObject _throwable;
         [SerializeField] private GameObject _humanPrefab;
         [SerializeField] private HumanoidKeyPoseLibrary _poseLibrary;
         [Tooltip("Procedural grips per item (where each hand holds it, finger shapes). Edited live in Item positioning mode.")]
@@ -50,13 +52,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public ViewerLoadout Loadout { get; private set; }
         public ViewerAim Aim { get; private set; }
         public ViewerItemPositioning ItemPositioning { get; private set; }
+        public ViewerSwings Swings { get; private set; }
+        public ViewerThrows Throws { get; private set; }
+        public ViewerInteractions Interactions { get; private set; }
+        public ViewerGuns Guns { get; private set; }
+        public ViewerHits Hits { get; private set; }
         public ViewerInjuries Injuries { get; private set; }
         public ViewerDowned Downed { get; private set; }
         public ViewerRagdoll Ragdoll { get; private set; }
         public ViewerTwinFloor TwinFloor { get; private set; }
+        public ViewerTwinTwist TwinTwist { get; private set; }
+        public ViewerActionCapture ActionCapture { get; private set; }
         public ViewerInjuryCapture InjuryCapture { get; private set; }
         public ViewerDownedCapture DownedCapture { get; private set; }
         public ViewerStanceCapture StanceCapture { get; private set; }
+        public ViewerTimingCheck TimingCheck { get; private set; }
         internal ViewerPanel Panel { get; private set; }
         internal ViewerControls Controls { get; private set; }
         internal ViewerView View { get; private set; }
@@ -64,6 +74,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal ViewerTwin Twin { get; private set; }
         internal ViewerTwinMarks TwinMarks { get; private set; }
         internal ViewerTwinRagdoll TwinRagdoll { get; private set; }
+        internal ViewerTargetDummies Dummies { get; private set; }
+        internal ViewerActionState Actions { get; private set; }
         internal ViewerClipCapture ClipCapture { get; private set; }
 
         public ProceduralHumanoidAnimator ProceduralAnimator => _proceduralAnimator;
@@ -108,6 +120,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal GameObject Procedural => _procedural;
         internal HumanoidKeyPoseLibrary PoseLibrary => _poseLibrary;
         internal IReadOnlyList<GameObject> HeldItems => _heldItems;
+        internal GameObject Throwable => _throwable;
         internal bool ShowTwin
         {
             get => _showTwin;
@@ -126,13 +139,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Loadout = new ViewerLoadout(this);
             Aim = new ViewerAim(this);
             ItemPositioning = new ViewerItemPositioning(this);
+            Swings = new ViewerSwings(this);
+            Throws = new ViewerThrows(this);
+            Interactions = new ViewerInteractions(this);
+            Guns = new ViewerGuns(this);
+            Hits = new ViewerHits(this);
             Injuries = new ViewerInjuries(this);
             Downed = new ViewerDowned(this);
             Ragdoll = new ViewerRagdoll(this);
             TwinFloor = new ViewerTwinFloor(this);
+            TwinTwist = new ViewerTwinTwist(this);
+            ActionCapture = new ViewerActionCapture(this);
             InjuryCapture = new ViewerInjuryCapture(this);
             DownedCapture = new ViewerDownedCapture(this);
             StanceCapture = new ViewerStanceCapture(this);
+            TimingCheck = new ViewerTimingCheck(this);
             Panel = new ViewerPanel(this);
             Controls = new ViewerControls(this);
             View = new ViewerView(this);
@@ -140,6 +161,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Twin = new ViewerTwin(this);
             TwinMarks = new ViewerTwinMarks(this);
             TwinRagdoll = new ViewerTwinRagdoll(this);
+            Dummies = new ViewerTargetDummies(this);
+            Actions = new ViewerActionState(this);
             ClipCapture = new ViewerClipCapture(this);
         }
 
@@ -153,6 +176,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             ViewerCourse.Build(transform, new[] { ViewerScene.ProceduralLaneX, ViewerScene.TwinLaneX });
+            Dummies.Build();
+            Interactions.BuildReachMarkers();
             View.CreateLight();
             View.CreateCamera();
             Aim.BuildMarkers();
@@ -201,19 +226,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             float dt = Time.deltaTime;
             Ragdoll.TickKnockdown(dt);
+            Throws.Tick();
+            Interactions.Tick();
+            Guns.Tick();
             Loadout.Update();
             ItemPositioning.Apply();
+            Dummies.Update();
             Aim.Update(dt);
             if (dt > 0f)
             {
                 TwinFloor.ApplyRootMotion();
-                // A Downed body cannot run (the game's capabilities); injuries slow it and Downed crawls (health's
+                // A staggered or Downed body cannot run (the game's capabilities); injuries slow it and Downed crawls (health's
                 // movement multiplier); the controller is off while the body falls, blends, rolls or gets up; a prone aim holds still.
                 _driver.SpeedMultiplier = Downed.MovementMultiplier;
                 _driver.Frozen = !_proceduralAnimator.BodyCanMove;
                 Vector2 input = Downed.ProneAiming ? Vector2.zero : Controls.ReadManualInput();
                 _driver.Tick(Downed.ProneAiming ? ViewerProgram.Manual : _program, input,
-                    (_run || ViewerControls.IsShiftHeld()) && CurrentPresentation == ProceduralPresentation.Standing,
+                    (_run || ViewerControls.IsShiftHeld()) && !Hits.Staggered && CurrentPresentation == ProceduralPresentation.Standing,
                     Controls.ManualStrafe, Controls.ManualStrafeYaw,
                     Aim.CombatFacingYaw(), dt);
                 if (!TwinFloor.TwinRagdolled)
@@ -241,6 +270,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void LateUpdate()
         {
             TwinMarks.Track();
+            Throws.Track();
+            Interactions.TrackContacts();
+            Guns.Track();
+            Hits.Track();
             ItemPositioning.DrawGizmos();
         }
 
@@ -322,6 +355,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 GripBaseLeft = ItemPositioning.FingerBaseFor(true),
                 GripBaseRight = ItemPositioning.FingerBaseFor(false),
             };
+            Actions.Drive(ref state);
             _proceduralAnimator.Combat = state;
             DriveProceduralBody();
         }
@@ -336,6 +370,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 InjuredLeg = Injuries.InjuredLeg,
                 InjuredArmLeft = Injuries.ArmLeft,
                 InjuredArmRight = Injuries.ArmRight,
+                WaveSequence = Injuries.WaveSequence,
                 HasIntent = true,
                 IntendedVelocity = _driver.IntendedVelocity,
             };
@@ -361,5 +396,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         Sweep,
         /// <summary>A fixed point down the lane.</summary>
         Fixed,
+        /// <summary>The selected zone of the target dummy (Actions; Manual program).</summary>
+        Dummy,
     }
 }

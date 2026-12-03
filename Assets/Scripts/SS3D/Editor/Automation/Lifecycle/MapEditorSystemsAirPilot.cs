@@ -24,9 +24,9 @@ namespace SS3D.Editor.Automation
     internal static class MapEditorSystemsAirPilot
     {
         private const float PuffMoles = 400f;
-        private static Vector2Int _puff;
-        private static int _ticks;
-        private static long _powerTicks;
+        private static Vector2Int Puff;
+        private static int Ticks;
+        private static long PowerTicksWhenPaused;
 
         /// <summary>Resumes what an aborted run paused.</summary>
         internal static void Reset()
@@ -89,8 +89,8 @@ namespace SS3D.Editor.Automation
                 {
                     Require(EditorRoot().Q("systems-sim-paused").resolvedStyle.display == DisplayStyle.Flex, "The bar says PAUSED");
                     Require(EditorRoot().Q<Button>("systems-sim-pause").text == "Resume", "Pause became Resume");
-                    _ticks = Atmos().TickCount;
-                    _powerTicks = PowerTicks();
+                    Ticks = Atmos().TickCount;
+                    PowerTicksWhenPaused = PowerTicks();
                     Settle(1);
                 },
             },
@@ -100,25 +100,25 @@ namespace SS3D.Editor.Automation
                 Until = Settled,
                 Verify = () =>
                 {
-                    Require(Atmos().TickCount == _ticks && PowerTicks() == _powerTicks, "Paused, neither atmos nor electricity ticks");
-                    _puff = PickPuffTile();
+                    Require(Atmos().TickCount == Ticks && PowerTicks() == PowerTicksWhenPaused, "Paused, neither atmos nor electricity ticks");
+                    Puff = PickPuffTile();
                     TileMap map = SubSystems.Get<TileSubSystem>().CurrentMap;
-                    Atmos().DebugAddGas(new TileCoord(map.MapId, _puff), AtmosConstants.Nitrogen, PuffMoles);
+                    Atmos().DebugAddGas(new TileCoord(map.MapId, Puff), AtmosConstants.Nitrogen, PuffMoles);
                     Submit(EditorRoot().Q<Button>("systems-sim-step"));
                 },
             },
             new Step
             {
                 Name = "The step is one tick, and Room air shows the puff",
-                Until = () => Atmos().TickCount > _ticks && Client().RoomAirOverlay.TryGetLevel(_puff, out int level)
+                Until = () => Atmos().TickCount > Ticks && Client().RoomAirOverlay.TryGetLevel(Puff, out int level)
                     && level > AtmosRoomAirPalette.LevelOf(130f),
                 Timeout = 5,
                 Verify = () =>
                 {
-                    Require(Atmos().TickCount == _ticks + 1, $"One Step is one atmos tick ({Atmos().TickCount - _ticks})");
-                    Require(PowerTicks() == _powerTicks + 1, $"and one electricity tick ({PowerTicks() - _powerTicks})");
+                    Require(Atmos().TickCount == Ticks + 1, $"One Step is one atmos tick ({Atmos().TickCount - Ticks})");
+                    Require(PowerTicks() == PowerTicksWhenPaused + 1, $"and one electricity tick ({PowerTicks() - PowerTicksWhenPaused})");
                     Require(ServerPaused(), "Still paused after the step");
-                    MapEditorSystemsPilot.Editor().AutomationCenterOn(new Vector3(_puff.x, 0f, _puff.y));
+                    MapEditorSystemsPilot.Editor().AutomationCenterOn(new Vector3(Puff.x, 0f, Puff.y));
                     Settle(1.2);
                 },
             },
@@ -128,8 +128,8 @@ namespace SS3D.Editor.Automation
                 Until = Settled,
                 Verify = () =>
                 {
-                    Client().RoomAirOverlay.TryGetLevel(_puff, out int level);
-                    AddMeasurement($"room air puff at {_puff}: step {level} of {AtmosRoomAirPalette.Levels}, "
+                    Client().RoomAirOverlay.TryGetLevel(Puff, out int level);
+                    AddMeasurement($"room air puff at {Puff}: step {level} of {AtmosRoomAirPalette.Levels}, "
                         + $"{Client().RoomAirOverlay.TintedTiles} tinted tiles");
                     Capture("30-atmos-room-air");
                 },
@@ -171,18 +171,18 @@ namespace SS3D.Editor.Automation
                 {
                     AddMeasurement("paused trace: " + string.Join(" | ", Client().Live.Value.Networks.Select(n => n.ValueOf("Pressure"))));
                     Capture("31-atmos-paused-trace");
-                    _ticks = Atmos().TickCount;
+                    Ticks = Atmos().TickCount;
                     Submit(EditorRoot().Q<Button>("systems-sim-step"));
                 },
             },
             new Step
             {
                 Name = "A step while tracing is one more tick, still paused",
-                Until = () => Atmos().TickCount > _ticks,
+                Until = () => Atmos().TickCount > Ticks,
                 Timeout = 5,
                 Verify = () =>
                 {
-                    Require(Atmos().TickCount == _ticks + 1, "A second Step is one more atmos tick");
+                    Require(Atmos().TickCount == Ticks + 1, "A second Step is one more atmos tick");
                     Require(Client().Live is { Paused: true }, "The trace still reads Paused");
                     Submit(EditorRoot().Q<Button>("systems-sim-pause"));
                 },

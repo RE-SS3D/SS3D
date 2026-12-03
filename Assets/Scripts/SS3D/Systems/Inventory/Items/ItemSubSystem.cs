@@ -1,5 +1,6 @@
 ﻿using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data;
@@ -24,6 +25,7 @@ namespace SS3D.Systems.Inventory.Items
         /// <param name="id">The item ID to spawn.</param>
         /// <param name="position">The desired position to spawn.</param>
         /// <param name="rotation">The desired rotation to apply.</param>
+        [AuthorityCheck(AuthorityKind.Admin)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdSpawnItem(string id, Vector3 position, Quaternion rotation, NetworkConnection conn = null)
         {
@@ -91,6 +93,7 @@ namespace SS3D.Systems.Inventory.Items
         /// <param name="id">The item ID to spawn.</param>
         /// <param name="position">The desired position to spawn.</param>
         /// <param name="rotation">The desired rotation to apply.</param>
+        [AuthorityCheck(AuthorityKind.Admin)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdSpawnItemInContainer(Item id, AttachedContainer attachedContainer, NetworkConnection conn = null)
         {

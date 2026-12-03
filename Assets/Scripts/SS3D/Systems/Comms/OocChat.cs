@@ -6,7 +6,10 @@ using SS3D.Permissions;
 
 namespace SS3D.Systems.Comms
 {
-    /// <summary>Non-diegetic chat channels (comms.md §7) shown in the lobby/Escape shell.</summary>
+    /// <summary>
+    /// Non-diegetic chat channels (comms.md §7), shown in the HUD's right-edge column in a round and in the
+    /// lobby/Escape Chat tab.
+    /// </summary>
     public enum OocChannel : byte
     {
         /// <summary>Every connected player.</summary>
@@ -15,6 +18,27 @@ namespace SS3D.Systems.Comms
         Looc = 1,
         /// <summary>Administrators only.</summary>
         Admin = 2,
+        /// <summary>Ghosts and observers, plus administrators (observer.md §4); not kept in history, so the living never get it replayed.</summary>
+        Dead = 3,
+        /// <summary>
+        /// Admin help (admin-tools.md §3): a player writes to every online admin (AHELP); an admin answers one player,
+        /// or writes to them first (PM, with <see cref="OocChatMessage.Recipient"/>). Never muted, never kept in history.
+        /// </summary>
+        Help = 4,
+    }
+
+    /// <summary>Why the server refuses a chat line; <see cref="None"/> lets it through.</summary>
+    public enum OocRefusal : byte
+    {
+        None = 0,
+        /// <summary>Admin chat from a non-admin.</summary>
+        NoAccess = 1,
+        /// <summary>OOC while an admin has muted it (round-config.md §2).</summary>
+        Muted = 2,
+        /// <summary>Dead chat from the living.</summary>
+        NotDead = 3,
+        /// <summary>LOOC from a ghost: the living around it would hear the dead.</summary>
+        DeadCannotLooc = 4,
     }
 
     /// <summary>Server → client chat line. <see cref="Id"/> is a per-server-session sequence used to dedupe history.</summary>
@@ -28,6 +52,23 @@ namespace SS3D.Systems.Comms
         public string Text;
         public long UnixSeconds;
         public bool IsSystem;
+        /// <summary>
+        /// The sender's character: on LOOC shown as "Character (account)", on dead chat alone (the character the ghost
+        /// joined as). Empty on every other channel, and for someone who only ever observed.
+        /// </summary>
+        public string Character;
+        /// <summary>
+        /// Stays in the HUD column until the player dismisses it, with the bwoink: an admin's message to this player
+        /// (comms.md §7). Set only on the copy the player gets.
+        /// </summary>
+        public bool Persistent;
+        /// <summary>Admin help: the player an admin wrote to (a PM). Empty for a player's AHELP and every other channel.</summary>
+        public string Recipient;
+        /// <summary>
+        /// Set by the server on history it replays to a joining player, so the HUD column files it in the log
+        /// instead of flashing it up. Marked here rather than told by timestamp, since the client's clock may be off.
+        /// </summary>
+        public bool Replay;
     }
 
     /// <summary>Client → server chat request; the server resolves the sender from the connection.</summary>
@@ -35,6 +76,8 @@ namespace SS3D.Systems.Comms
     {
         public OocChannel Channel;
         public string Text;
+        /// <summary>Admin help from an admin: the ckey of the player to answer. Ignored from anyone else.</summary>
+        public string Target;
     }
 
     /// <summary>Client → server: replay the OOC (and, for admins, Admin) history to the sender.</summary>
@@ -79,7 +122,112 @@ namespace SS3D.Systems.Comms
 
         public static bool IsValidChannel(OocChannel channel) => Enum.IsDefined(typeof(OocChannel), channel);
 
-        public static bool KeepsHistory(OocChannel channel) => channel != OocChannel.Looc;
+        public static bool KeepsHistory(OocChannel channel) => channel is OocChannel.Ooc or OocChannel.Admin;
+
+        public const string MutedNotice = "OOC is muted by an admin. LOOC and dead chat still work.";
+
+        /// <summary>
+        /// Server: may a player with <paramref name="role"/> post on <paramref name="channel"/>? Admins may post OOC
+        /// while it's muted, so they can say why. Dead chat is for whoever reads it (<see cref="ReadsDeadChat"/>).
+        /// </summary>
+        public static OocRefusal CanPost(OocChannel channel, ServerRoleTypes role, bool oocMuted, bool isDead, bool readsDeadChat)
+        {
+            bool admin = role >= ServerRoleTypes.Administrator;
+            return channel switch
+            {
+                OocChannel.Admin when !admin => OocRefusal.NoAccess,
+                OocChannel.Ooc when oocMuted && !admin => OocRefusal.Muted,
+                OocChannel.Dead when !readsDeadChat => OocRefusal.NotDead,
+                OocChannel.Looc when isDead => OocRefusal.DeadCannotLooc,
+                _ => OocRefusal.None,
+            };
+        }
+
+        /// <summary>
+        /// Who reads (and may write) dead chat (observer.md §4): ghosts and observers; and admins, except while they
+        /// play a living body, when it's off unless they turned it on for that body. A new body starts with it off.
+        /// </summary>
+        public static bool ReadsDeadChat(bool isDead, bool admin, bool playingLivingBody, bool turnedOnForThisBody) =>
+            isDead || (admin && (!playingLivingBody || turnedOnForThisBody));
+
+        /// <summary>What a living admin who tries dead chat with it off is told.</summary>
+        public const string AdminDeadChatOffNotice = "Dead chat is off while you're playing. Type deadchat in the console to turn it on for this life.";
+
+        /// <summary>The notice the sender gets for a refusal; null when nothing is said (an admin channel probe).</summary>
+        public static string RefusalNotice(OocRefusal refusal) => refusal switch
+        {
+            OocRefusal.Muted => MutedNotice,
+            OocRefusal.NotDead => "Dead chat is for ghosts and observers.",
+            OocRefusal.DeadCannotLooc => "Ghosts can't use LOOC; use dead chat.",
+            _ => null,
+        };
+    }
+
+    /// <summary>How a chat line reads, shared by the HUD column, the compose box and the lobby Chat tab (EditMode-tested).</summary>
+    public static class OocChatFormat
+    {
+        public static string Tag(OocChannel channel) => channel switch
+        {
+            OocChannel.Looc => "LOOC",
+            OocChannel.Admin => "ADMIN",
+            OocChannel.Dead => "DEAD",
+            OocChannel.Help => "AHELP",
+            _ => "OOC",
+        };
+
+        /// <summary>A line's tag: as its channel's, except an admin's message to one player reads PM.</summary>
+        public static string Tag(OocChatMessage message) =>
+            message.Channel == OocChannel.Help && !string.IsNullOrEmpty(message.Recipient) ? "PM" : Tag(message.Channel);
+
+        /// <summary>The lowercase name used in style classes: <c>ooc</c>, <c>looc</c>, <c>admin</c>, <c>dead</c>, <c>ahelp</c>.</summary>
+        public static string ClassSuffix(OocChannel channel) => Tag(channel).ToLowerInvariant();
+
+        /// <summary>
+        /// The account name for OOC and admin chat, so OOC can't casually tie a player to who they're playing;
+        /// "Character (account)" for LOOC, since it's about the people around you (comms.md §7); the character the
+        /// ghost joined as for dead chat (owner, 2026-12-01), the account if they only observed. Empty for a system line.
+        /// </summary>
+        public static string SenderName(OocChatMessage message)
+        {
+            if (message.IsSystem) return string.Empty;
+            string account = message.Sender ?? string.Empty;
+            if (message.Channel == OocChannel.Help && !string.IsNullOrEmpty(message.Recipient)) return $"{account} → {message.Recipient}";
+            if (message.Channel == OocChannel.Dead) return string.IsNullOrWhiteSpace(message.Character) ? account : message.Character;
+            return message.Channel == OocChannel.Looc && !string.IsNullOrWhiteSpace(message.Character)
+                ? $"{message.Character} ({account})"
+                : account;
+        }
+
+        /// <summary>
+        /// The slash word that sends one message to a channel from the compose box: /ooc, /looc, /dead, /admin, /ahelp.
+        /// An admin's /pm takes a ckey as well, so it's parsed by <see cref="TrySplitPm"/>.
+        /// </summary>
+        public static bool TryParseComposeWord(string token, out OocChannel channel)
+        {
+            channel = OocChannel.Ooc;
+            switch ((token ?? string.Empty).Trim().TrimStart('/').ToLowerInvariant())
+            {
+                case "ooc": channel = OocChannel.Ooc; return true;
+                case "looc": channel = OocChannel.Looc; return true;
+                case "dead": case "dsay": channel = OocChannel.Dead; return true;
+                case "admin": case "asay": channel = OocChannel.Admin; return true;
+                case "ahelp": case "adminhelp": channel = OocChannel.Help; return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>An admin's <c>/pm ckey message</c>: <paramref name="token"/> is the slash word, <paramref name="rest"/> what follows it.</summary>
+        public static bool TrySplitPm(string token, string rest, out string target, out string text)
+        {
+            target = null;
+            text = string.Empty;
+            if (!string.Equals((token ?? string.Empty).Trim().TrimStart('/'), "pm", StringComparison.OrdinalIgnoreCase)) return false;
+            string trimmed = (rest ?? string.Empty).Trim();
+            int space = trimmed.IndexOf(' ');
+            target = space < 0 ? trimmed : trimmed.Substring(0, space);
+            text = space < 0 ? string.Empty : trimmed.Substring(space + 1).Trim();
+            return true;
+        }
     }
 
     /// <summary>Per-sender sliding window: at most <see cref="MaxMessages"/> within <see cref="WindowSeconds"/>.</summary>

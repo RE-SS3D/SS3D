@@ -9,17 +9,17 @@ namespace SS3D.Engine.Utilities
         /// If set to true, rotates the object by 180 degrees
         /// </summary>
         public bool RotateAround = false;
-        private new Transform camera;
+        private new Transform _camera;
     
         void Start ()
         {
             Debug.Assert(Camera.main != null, "Camera.main != null");
-            camera = Camera.main.transform;
+            _camera = Camera.main.transform;
         }
     
         void Update()
         {
-            transform.LookAt(camera);
+            transform.LookAt(_camera);
             if (RotateAround)
             {
                 transform.Rotate(0, 180, 0);

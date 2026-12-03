@@ -1,0 +1,90 @@
+> Code paths: Tools/Analyzers/, Packages/com.ss3d.analyzers/, Assets/Scripts/SS3D/Attributes/AuthorityCheckAttribute.cs
+> Entry points: SS3D.Analyzers (Roslyn DLL), AnalyzerSuppressionRatchetTests, ServerRpcAuthorityAuditTests (G1)
+> Status: shipped
+> Verified: b7a294e72 — 2026-12-02
+
+# Analyzer gate
+
+## Overview
+
+One SS3D Roslyn analyzer whose rules are **compile errors**, so a violation fails the Unity compile and with it
+the required **EditMode** CI status. There is no warning tier. A grandfathered site carries a suppression at the
+site with its reason (`[System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D000N:…", Justification = "…")]`
+on the member or type, or `#pragma warning disable SS3D000N // reason`), and an EditMode ratchet stores the count
+per rule, which may only fall. Rules apply to SS3D code by path (`Assets/Scripts/SS3D/`, `Assets/Scripts/Tests/`);
+"runtime" rules skip editor code (a path with `/Editor/` or an assembly name containing `Editor`) and test code.
+
+#### SS3D0001
+No `?.` on `SubSystems.Get<T>()`: `Get` logs an error on a miss, so `?.` calls the miss both a bug and expected. Use
+`SubSystems.GetOrNull<T>()?.` where a miss is expected, else resolve once and branch.
+
+#### SS3D0002
+A ServerRpc with `RequireOwnership = false`, or a `Vector3`, `Quaternion`, `GameObject`, `NetworkObject` or
+`NetworkBehaviour` parameter (or array of one), carries `[AuthorityCheck(AuthorityKind.…, "reason")]` naming the
+server-side check. Same scope as guardrail G1, which re-checks it by reflection and allows `Unchecked` only for
+Phase 1 items.
+
+#### SS3D0003
+No `FindObjectOfType`/`FindObjectsOfType`/`FindObjectsByType`/`FindFirstObjectByType`/`FindAnyObjectByType` or
+`GameObject.Find*` in SS3D runtime code. Register in `SceneRegistry<T>`, use a SubSystem or a serialized reference.
+Reasoned exceptions: [TECH_DEBT §1.12](../TECH_DEBT.md#112-scene-wide-findobjectsbytype-calls-in-gameplay-code-not-just-editor-tooling).
+
+#### SS3D0004
+No `UnityEngine.UI` or `TMPro` types in SS3D runtime code; new UI is UI Toolkit ([AGENTS.md](../../../AGENTS.md)).
+
+#### SS3D0005
+Private instance fields `_camelCase` unless `[SerializeField]`/`[SerializeReference]`; private static fields and
+private constants PascalCase, except a private static `_camelCase` field backing a property of its PascalCase name;
+events PascalCase (no `On` prefix required). Protected and public fields are out of scope. Applies to tests too.
+`.editorconfig` encodes the same convention for Rider.
+
+## Start here
+
+- `Tools/Analyzers/SS3D.Analyzers/` — one `DiagnosticAnalyzer` per rule; `Descriptors.cs` (ids, messages), `Scope.cs` (path scope)
+- `Tools/Analyzers/SS3D.Analyzers.Tests/` — xunit, one valid/invalid/suppressed snippet set per rule against stubs (`Harness.cs`)
+- `Tools/Analyzers/SS3D.Analyzers.Runner/` — runs the rules outside Unity from `Library/Bee` rsp files (needs one Unity compile):
+  `dotnet run --project Tools/Analyzers/SS3D.Analyzers.Runner -c Release -- check [--suppressed] [--rule SS3D0005] [--external UNT0008] [--compile-errors]`;
+  `-- rename [--dry-run] [--kind static|instance|const|event] [--as Type.field=NewName]` renames SS3D0005 sites by symbol
+- `Tools/Analyzers/build.sh` — deterministic build, copies the DLL to `Packages/com.ss3d.analyzers/SS3D.Analyzers.dll`
+- `Assets/Scripts/SS3D/Attributes/AuthorityCheckAttribute.cs` — `AuthorityCheckAttribute`, `AuthorityKind`
+- `Assets/Scripts/Tests/AssetAudit/AnalyzerSuppressionRatchetTests.cs` — per-rule suppression counts; every suppression has a reason
+- `Assets/Scripts/Tests/AssetAudit/ServerRpcAuthorityAuditTests.cs` — G1, the reflection net under SS3D0002
+- `.github/workflows/analyzers.yml` — PRs touching the analyzer: tests, rebuild, fail if the committed DLL is stale
+
+## Extension points
+
+- **New rule:** add a descriptor (`SS3D000N`, Error) and an analyzer class, tests in `RuleTests.cs`, a `#### SS3D000N`
+  section here (the descriptor's help link points at it), a `AllowedSuppressions` entry, then `build.sh`, commit the DLL.
+  Measure first with the runner; fix or suppress every site in the same PR.
+- **Unity's analyzers:** `SS3DRules.ruleset` in each SS3D asmdef folder sets severities; UNT0007 and UNT0023 are Error.
+  Keep the copies identical (template: `Assets/Scripts/EditorTools/RuleSetTemplates/`, applied by `Tools/SS3D/RuleSetManager`).
+
+## Pitfalls
+
+- **An analyzer under `Assets/` reaches one assembly.** `Assets/Assembly-CSharp-Assets.asmdef` sits at the Assets root, so
+  any DLL below it is scoped to that asmdef; `Assets/Plugins/` is also git-ignored (Rider). The DLL lives in an embedded
+  package with no asmdef, which Unity applies to every assembly.
+- **Microsoft.CodeAnalysis newer than 4.3.0 makes Unity skip the analyzer silently** (Unity 6000.3's csc is Roslyn 4.3).
+- **The SDK stamps the git commit into the DLL's informational version**, so no commit matched its own DLL;
+  `IncludeSourceRevisionInInformationalVersion` is off. A rebuild from any path must be byte-identical.
+- **A new analyzer DLL is only picked up after an asset refresh and a script compile request**; the runner reads
+  rsp files, which go stale when files are added without a Unity compile (it warns).
+- **Assemblies without a ruleset** (`CargoEditorAssembly`, `VisionEditor`, …) run UNT rules at their default severity;
+  only the SS3D rules are errors there.
+- **Renaming a private field breaks reflection by name** (`GetField("…")`, test `SetPrivateField`) without a compile error.
+
+## Tests
+
+`dotnet test Tools/Analyzers/SS3D.Analyzers.Tests`; `Testing/ui/validate.sh --steps compile,editmode` (G1, ratchet).
+A planted violation of each rule must fail `--steps compile` with `SS3D000N`, file and line.
+
+## Depends on / Used by
+
+- Depends on: Unity's Roslyn 4.3 compiler; `SS3D.Attributes`; FishNet's weaver keeping custom attributes (G1 checks).
+- Used by: every SS3D assembly at compile time; [core-subsystems](core-subsystems.md) (`SubSystems`, `SceneRegistry<T>`).
+
+## Related docs
+
+- [TECH_DEBT §1.11](../TECH_DEBT.md#111-stylecop-disabled-repo-wide-with-no-replacement-gate) (resolved), §1.12
+- [tech-debt paydown](../2026-11_tech-debt-paydown.md) Decision 14, P9.1; [testing philosophy](../2026-11_testing-philosophy.md)
+- Plan (archived): [analyzer-gate.plan](../../archive/plans/analyzer-gate.plan.md)

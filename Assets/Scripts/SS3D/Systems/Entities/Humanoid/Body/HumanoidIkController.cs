@@ -114,6 +114,13 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A shot was fired from this body (every peer, rifle or pistol): the procedural body's recoil kicks once.</summary>
         public event System.Action OnShotKick;
 
+        /// <summary>The yaw a throw or a reach turns the torso toward (degrees, world) for two seconds after it starts; false after.</summary>
+        public bool TryGetThrowAimYaw(out float yaw)
+        {
+            yaw = _localThrowYaw;
+            return Time.time < _localThrowYawUntil;
+        }
+
         /// <summary>Ranged stance with a body that can pose: enables post-animation rifle aim correction.</summary>
         public void SetRangedAimActive(bool active)
         {

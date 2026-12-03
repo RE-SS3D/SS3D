@@ -9,7 +9,6 @@
         "DOTween.Modules",
         "Serilog.Sinks.Unity3D",
         "SerilogExternal",
-        "Analysers",
         "Coimbra",
         "Coimbra.Services.Events",
         "Coimbra.Services"

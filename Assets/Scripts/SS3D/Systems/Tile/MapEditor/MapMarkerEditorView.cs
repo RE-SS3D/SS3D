@@ -13,9 +13,10 @@ namespace SS3D.Systems.Tile.MapEditor
     /// Editor-only pin visuals for authored spawn and gas markers while the map editor is open.
     /// Gated by map-editor session and the Scripts layer-visibility toggle.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0004:Don't use uGUI or TextMeshPro", Justification = "Existing uGUI/TMP surface, grandfathered: replace it with UI Toolkit, don't extend it (AGENTS.md).")]
     public sealed class MapMarkerEditorView : MonoBehaviour
     {
-        private static MapMarkerEditorView _instance;
+        private static MapMarkerEditorView Instance;
         private readonly List<GameObject> _pins = new();
         private SpawnPointRegistry _boundSpawnPoints;
         private GasMarkerRegistry _boundGasMarkers;
@@ -24,19 +25,19 @@ namespace SS3D.Systems.Tile.MapEditor
 
         public static MapMarkerEditorView EnsureExists()
         {
-            if (_instance != null)
-                return _instance;
+            if (Instance != null)
+                return Instance;
 
             var go = new GameObject(nameof(MapMarkerEditorView));
             DontDestroyOnLoad(go);
-            _instance = go.AddComponent<MapMarkerEditorView>();
-            return _instance;
+            Instance = go.AddComponent<MapMarkerEditorView>();
+            return Instance;
         }
 
         public static void RefreshAll()
         {
-            if (_instance != null)
-                _instance.Rebuild();
+            if (Instance != null)
+                Instance.Rebuild();
         }
 
         /// <summary>Map editor session open/closed. Pins only draw while open and Scripts is visible.</summary>
@@ -66,8 +67,8 @@ namespace SS3D.Systems.Tile.MapEditor
         private void OnDestroy()
         {
             UnbindRegistry();
-            if (_instance == this)
-                _instance = null;
+            if (Instance == this)
+                Instance = null;
         }
 
         private bool ShouldShowPins => _editorOpen && _scriptsLayerVisible;

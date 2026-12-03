@@ -63,7 +63,7 @@ Only what differs from an object's normal default is recorded, so an object nobo
 
 **Keyed to a real player identity — which this doc doesn't invent.** Real authentication is designed in `player-accounts.md`; this doc treats "a stable per-player key exists" as a black box the same way crafting treats the material silo (`crafting.md` §3) or Area treats atmospherics (`area.md` §4) — an assumed dependency, not redesigned here. On a server that doesn't require the verification `player-accounts.md` §3 supplies, player meta is only as trustworthy as the connection claiming it — a known, stated limitation, not a silently-assumed one.
 
-**Moderation notes/bans are stored here, not designed here.** This layer is the substrate a note or a ban gets written to; the actual moderation workflow — who can issue one, what it restricts, any appeal process — is `admin-tools.md` §7's job, the same separation `round-config.md` §10 already drew around its own admin toolkit.
+**Moderation notes/bans are stored here, not designed here.** This layer is the substrate a note or a ban gets written to; the actual moderation workflow — who can issue one, what it restricts, any appeal process — is `admin-tools.md` §7's job, the same separation `round-config.md` §11 already drew around its own admin toolkit.
 
 **Distinct from the crew record.** `id-access.md` §2's crew record is an in-round, per-character, network-synced identity object that exists only for the round it's created in. Player meta is the thing that outlives any single round and keys off a real account, not a round-scoped character.
 

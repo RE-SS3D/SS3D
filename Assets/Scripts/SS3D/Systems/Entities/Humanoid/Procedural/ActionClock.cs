@@ -1,0 +1,49 @@
+using SS3D.Systems.Entities.Humanoid.Body;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural
+{
+    /// <summary>
+    /// An action's time as the game plays a swing (<c>AnimationOrchestrator.BeginSwingTempo</c>): the windup is stretched
+    /// so the strike lands when the server resolves the hit, within <see cref="MeleeSwingAnimation"/>'s clamp, and the
+    /// follow-through plays at natural speed.
+    /// </summary>
+    public static class ActionClock
+    {
+        /// <summary>
+        /// The windup's playback rate for a strike <paramref name="strikeTime"/> into the action and a weapon windup of
+        /// <paramref name="windupSeconds"/> (0 or less: natural speed).
+        /// </summary>
+        public static float WindupRate(float strikeTime, float windupSeconds)
+        {
+            if (windupSeconds <= 0f || strikeTime <= 0f)
+            {
+                return 1f;
+            }
+
+            return Mathf.Clamp(strikeTime / windupSeconds, MeleeSwingAnimation.MinWindupRate, MeleeSwingAnimation.MaxWindupRate);
+        }
+
+        /// <summary>
+        /// The action time after <paramref name="deltaTime"/> real seconds from <paramref name="time"/>: at
+        /// <paramref name="windupRate"/> until <paramref name="strikeTime"/>, at natural speed after (a frame that passes
+        /// the strike is split there).
+        /// </summary>
+        public static float Advance(float time, float deltaTime, float strikeTime, float windupRate)
+        {
+            if (time < strikeTime && windupRate > 0f)
+            {
+                float untilStrike = (strikeTime - time) / windupRate;
+                if (deltaTime < untilStrike)
+                {
+                    return time + (deltaTime * windupRate);
+                }
+
+                deltaTime -= untilStrike;
+                time = strikeTime;
+            }
+
+            return time + deltaTime;
+        }
+    }
+}

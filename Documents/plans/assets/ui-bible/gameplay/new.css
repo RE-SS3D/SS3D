@@ -498,28 +498,67 @@
 .gp .gn.n-prompt__title { --gp-fs: 14px; }
 .gp .gn.n-prompt__words { color: var(--ui-text-dim); }
 
-.gp .gn.n-ooccol { position: absolute; right: 12px; top: 0; bottom: 0; justify-content: center; align-items: flex-end; row-gap: 4px; width: 400px; }
-.gp .gn.n-ooc, .gp .gn.n-compose--ooc { --tone: var(--ui-info); align-items: flex-start; column-gap: 8px; padding: 5px 8px; border-right: 3px solid var(--tone); border-radius: 6px; background-color: var(--ui-hud-well); }
-.gp .gn.n-ooc { max-width: 100%; animation: n-slide-in 260ms ease-out both; }
-.gp .gn.n-ooc--info { --tone: var(--ui-info); }
-.gp .gn.n-ooc--ok { --tone: var(--ui-ok); }
+/* The OOC column. The panel hangs off the tab: docked, the tab's bottom edge sits at 60 % of the screen's height and
+   the lines grow up from it. Every outline is 2 px; open is a line (the tab's and the frame's), not a fill. */
+.gp .gn.n-ooccol { position: absolute; right: 0; bottom: 119px; flex-direction: row; align-items: flex-end; column-gap: 6px; }
+.gp .gn.n-ooccol--float { right: auto; bottom: auto; left: 264px; top: 97px; }
+.gp .gn.n-ooccol--top { align-items: flex-start; }
+.gp .gn.n-ooccol__body { align-items: flex-end; row-gap: 6px; max-width: 392px; padding: 0; border: 2px solid transparent; border-radius: 8px; }
+.gp .gn.n-ooccol--open .n-ooccol__body { padding: 6px; border-color: var(--ui-line-frame); }
+.gp .gn.n-ooccol__lines { align-items: flex-end; row-gap: 4px; }
+.gp .gn.n-ooccol--left .n-ooccol__body, .gp .gn.n-ooccol--left .n-ooccol__lines { align-items: flex-start; }
+.gp .gn.n-ooccol--top .n-ooccol__body { flex-direction: column-reverse; }
+.gp .gn.n-ooccol__options { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; column-gap: 4px; row-gap: 4px; }
+.gp .gn.n-ooccol--left .n-ooccol__options { justify-content: flex-start; }
+
+/* The tab: the one piece always on screen. Docked, its outer side is the screen edge; floating, it's framed all round. */
+.gp .gn.n-ooctab { align-items: center; justify-content: center; row-gap: 2px; width: 26px; height: 50px; flex: 0 0 auto;
+    border: 2px solid var(--ui-line-frame); border-right-width: 0; border-radius: 6px 0 0 6px; background-color: var(--ui-hud-well); }
+.gp .gn.n-ooctab .gp-icon { width: 12px; height: 12px; color: var(--ui-text-dim); }
+.gp .gn.n-ooctab .u-text { --gp-fs: 7px; color: var(--ui-text-dim); }
+.gp .gn.n-ooctab--float { border-right-width: 2px; border-radius: 6px; }
+.gp .gn.n-ooctab--open { border-color: var(--ui-line-active); background-color: var(--ui-hud-panel); }
+.gp .gn.n-ooctab--open .gp-icon, .gp .gn.n-ooctab--open .u-text { color: var(--ui-text); }
+
+/* Channel tones: the lobby Chat tab's (OOC white, LOOC info, admin warn), dead chat the ghost's access blue. */
+.gp .gn.n-ooc--ooc { --tone: var(--ui-text); }
+.gp .gn.n-ooc--looc { --tone: var(--ui-info); }
+.gp .gn.n-ooc--admin, .gp .gn.n-ooc--help { --tone: var(--ui-warn); }
 .gp .gn.n-ooc--dead { --tone: var(--ui-cat-access); }
-.gp .gn.n-ooc--danger { --tone: var(--ui-danger); }
-.gp .gn.n-ooc--dim { --tone: var(--ui-text-dim); }
-.gp .gn.n-ooc__tag { column-gap: 3px; width: 56px; flex: 0 0 auto; }
+.gp .gn.n-ooc--system { --tone: var(--ui-text-dim); }
+
+/* A line: the channel's colour on its outer edge, where every in-character surface puts its accent on the left or none. */
+.gp .gn.n-ooc { align-items: flex-start; column-gap: 8px; max-width: 380px; padding: 5px 8px; border-right: 2px solid var(--tone); border-radius: 6px;
+    background-color: var(--ui-hud-well); animation: n-slide-in 260ms ease-out both; }
+.gp .gn.n-ooccol--left .n-ooc { border-right-width: 0; border-left: 2px solid var(--tone); animation-name: n-slide-in-left; }
+.gp .gn.n-ooc__tag { column-gap: 3px; width: 58px; flex: 0 0 auto; }
 .gp .gn.n-ooc__tag .gp-icon { width: 12px; height: 12px; color: var(--tone); }
 .gp .gn.n-ooc__tag .u-text { --gp-fs: 9px; color: var(--tone); }
 .gp .gn.n-ooc .n-col { flex: 0 1 auto; row-gap: 0; }
 .gp .gn.n-ooc__who { --gp-fs: 10px; }
 .gp .gn.n-ooc__words { white-space: normal !important; }
-.gp .gn.n-ooc--dim .n-ooc__words { color: var(--ui-text-dim); }
+.gp .gn.n-ooc--system .n-ooc__words { color: var(--ui-text-dim); }
 .gp .gn.n-ooc--fading { opacity: 0.45; }
-.gp .gn.n-ooc--hold { width: 100%; border: 2px solid var(--ui-danger); background-color: var(--ui-hud-panel); animation: n-slide-in 260ms ease-out both, n-ring 1.6s ease-out 300ms infinite; }
-.gp .gn.n-ooc--hold .n-col { flex: 1 1 0; }
-.gp .gn.n-ooc__filters { column-gap: 4px; justify-content: flex-end; }
-.gp .gn.n-compose--ooc { align-self: stretch; align-items: center; margin-top: 4px; border: 2px solid var(--tone); border-right-width: 3px; background-color: var(--ui-hud-panel); }
-.gp .gn.n-compose--ooc .n-compose__text { flex: 0 0 auto; color: var(--ui-text); }
-.gp .gn.n-compose--ooc.n-ooc--dim .n-compose__text { color: var(--ui-text-faint); }
+.gp .gn.n-ooc__reply { column-gap: 4px; margin-top: 3px; }
+.gp .gn.n-ooc__reply .gp-icon { width: 11px; height: 11px; color: var(--tone); }
+.gp .gn.n-ooc__reply .u-text { --gp-fs: 10px; color: var(--tone); }
+/* An admin's message to you: framed in the tone, on the panel fill, and it rings once it lands (the bwoink's picture). */
+.gp .gn.n-ooc--hold { border: 2px solid var(--tone); background-color: var(--ui-hud-panel); animation: n-slide-in 260ms ease-out both, n-ring 1.6s ease-out 300ms 3; }
+/* Dismissed, it keeps a frame in the history: the outline at rest, the channel's edge as any line. */
+.gp .gn.n-ooc--kept { border: 2px solid var(--ui-line-frame); border-right-color: var(--tone); }
+
+/* Filter chips: on in the channel's colour, off at half strength with the resting outline. */
+.gp .gn.n-oocchip { column-gap: 4px; padding: 2px 7px; border: 2px solid var(--tone); border-radius: 4px; background-color: var(--ui-hud-well); }
+.gp .gn.n-oocchip .gp-icon { width: 11px; height: 11px; color: var(--tone); }
+.gp .gn.n-oocchip .u-text { --gp-fs: 9px; color: var(--tone); }
+.gp .gn.n-oocchip.n-ooc--system { --tone: var(--ui-text); }
+.gp .gn.n-oocchip.is-off { opacity: 0.45; border-color: var(--ui-line-frame); }
+
+/* The compose box over your character, in the channel's tone. */
+.gp .gn.n-oocdraft { align-items: center; column-gap: 8px; max-width: 420px; padding: 6px 10px; border: 2px solid var(--tone); border-radius: 8px; background-color: var(--ui-hud-panel); }
+.gp .gn.n-oocdraft .n-ooc__tag { width: auto; }
+.gp .gn.n-oocdraft__text { color: var(--ui-text); }
+.gp .gn.n-oocdraft.n-ooc--system .n-oocdraft__text { color: var(--ui-text-faint); }
 .gp .gn.n-caret { width: 2px; height: 13px; background-color: var(--ui-text); animation: n-blink 900ms steps(2) infinite; }
 
 .gp .gn.n-area { position: absolute; left: 50%; top: 40px; translate: -50% 0; column-gap: 10px; padding: 7px 18px; border-bottom: 2px solid var(--ui-line-frame); border-radius: 8px; background-color: var(--ui-hud-well); animation: n-toast 4s ease-in-out infinite; } /* web-only: translate in % */
@@ -622,6 +661,7 @@
 @keyframes n-rise { from { opacity: 0; translate: 0 6px; } }
 @keyframes n-drop { from { opacity: 0; translate: 0 -14px; } }
 @keyframes n-slide-in { from { opacity: 0; translate: 22px 0; } }
+@keyframes n-slide-in-left { from { opacity: 0; translate: -22px 0; } }
 @keyframes n-grow-x { from { scale: 0 1; } }
 @keyframes n-grow-y { from { scale: 1 0; } }
 @keyframes n-breathe { 50% { filter: brightness(1.35); } }

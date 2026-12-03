@@ -1,36 +1,56 @@
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Interactions;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
-    /// The game's actions (melee swings, throws, interactions, shots and the reload, flinches, staggers and the injured
-    /// wave) are not ported to the procedural body yet. While the Animator plays one, or a shot kicks the arms, its pose
-    /// shows instead, faded in over <see cref="ActionFadeSeconds"/>.
+    /// The game's one-shots and hit reactions as the procedural body's inputs (Phase 5 group 3). Each starts where the game's
+    /// Animator starts it, so the procedural action keeps the same clock: <see cref="AnimationOrchestrator.OnOneShotStarted"/>
+    /// (the owner's prediction, else the replicated trigger) for swings, throws, the rifle reload, flinches and staggers and the
+    /// injured wave; <see cref="InteractionController.OnInteractionAnimationPlayed"/> for an interaction clip and the point it
+    /// acts on; <see cref="HumanoidIkController.OnShotKick"/> for every shot. A pickup or a put-down plays no clip here: the
+    /// game's <see cref="HumanoidReachIk"/> reaches over the procedural pose (decision 44). A hit's push comes from the
+    /// replicated <see cref="HumanoidBodyStateMachine.HitDirection"/> (decision 51).
     /// </summary>
     public sealed partial class ProceduralGameBody
     {
-        /// <summary>Quicker than <see cref="CoverFadeSeconds"/>, so an action's start shows.</summary>
-        private const float ActionFadeSeconds = 0.1f;
+        /// <summary>How far out along the throw's yaw the torso turns toward, and at what height.</summary>
+        private const float ThrowTargetDistance = 10f;
+        private const float ThrowTargetHeight = 1.3f;
 
-        /// <summary>The Animator's action states, per layer: Base, Upper Body, Additive, Full Body Override.</summary>
-        private static readonly int[][] ActionStates =
-        {
-            Hashes("Attack Swing", "Fire Rifle", "Reload Rifle", "Flinch GettingHit", "Flinch Melee", "Flinch Ranged", "Injured Wave",
-                "Interact Floor Pickup", "Interact Floor Put Down", "Interact Kneel", "Interact Wall Work"),
-            Hashes("Attack Swing", "Attack Swing Backhand", "Attack Swing Downward", "Attack Stab", "Attack Downward", "Attack Kick",
-                "Throw", "Throw Grenade", "Fire Rifle", "Reload Rifle", "Interact Reach", "Interact Reach Return", "Interact Door Reach",
-                "Interact Door Reach Return", "Interact Locker Open", "Interact Locker Close", "Interact Locker Tap",
-                "Interact Locker Tap Return", "Interact Light Switch", "Interact Light Switch Return"),
-            Hashes("Flinch"),
-            Hashes(),
-        };
-
-        /// <summary>The last shot's kick shows until then (<see cref="Time.time"/>): a pistol's is no Animator state.</summary>
-        private float _shotUntil;
+        private AnimationOrchestrator _orchestrator;
+        private InteractionController _interactions;
+        private CombatInteractionNetwork _combatNetwork;
+        private ProceduralAction _action;
+        private byte _actionVariant;
+        private int _actionSequence;
+        private float _actionWindup;
+        private bool _hasActionTarget;
+        private Vector3 _actionTarget;
+        private bool _throwTargetsYaw;
+        private int _shotSequence;
+        private int _flinchSequence;
+        private byte _flinchStrength;
+        private byte _hitDirection;
+        private int _waveSequence;
 
         private void SubscribeActions()
         {
+            _orchestrator = GetComponent<AnimationOrchestrator>();
+            _interactions = GetComponent<InteractionController>();
+            _combatNetwork = GetComponent<CombatInteractionNetwork>();
+            if (_orchestrator != null)
+            {
+                _orchestrator.OnOneShotStarted += OnOneShotStarted;
+            }
+
+            if (_interactions != null)
+            {
+                _interactions.OnInteractionAnimationPlayed += OnInteractionPlayed;
+            }
+
             if (_ik != null)
             {
                 _ik.OnShotKick += OnShot;
@@ -39,14 +59,110 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void UnsubscribeActions()
         {
+            if (_orchestrator != null)
+            {
+                _orchestrator.OnOneShotStarted -= OnOneShotStarted;
+            }
+
+            if (_interactions != null)
+            {
+                _interactions.OnInteractionAnimationPlayed -= OnInteractionPlayed;
+            }
+
             if (_ik != null)
             {
                 _ik.OnShotKick -= OnShot;
             }
         }
 
-        private void OnShot() => _shotUntil = Time.time + PistolStanceAnimation.ShotKickTotalSeconds;
+        private void OnOneShotStarted(AnimationTriggerId trigger, byte variant, byte windup)
+        {
+            switch (trigger)
+            {
+                case AnimationTriggerId.AttackSwing:
+                    Begin(ProceduralAction.Swing, (byte)(variant & 0x3), MeleeSwingAnimation.DequantizeWindup(windup), false, default);
+                    break;
+                case AnimationTriggerId.Throw:
+                    Begin(ProceduralAction.Throw, (byte)(variant & 0x3), 0f, false, default);
+                    _throwTargetsYaw = true;
+                    break;
+                case AnimationTriggerId.Reload:
+                    // The pistol has no reload clip; the game skips its trigger too.
+                    if (_state == null || !_state.Snapshot.PistolHold)
+                    {
+                        Begin(ProceduralAction.Reload, 0, 0f, false, default);
+                    }
 
-        private bool PlaysAction() => Time.time < _shotUntil || (_gameAnimator.enabled && AnimatorPlays(ActionStates));
+                    break;
+                case AnimationTriggerId.Flinch:
+                    // A stagger sends one at strength 3; the replicated state says whether the body staggers.
+                    _flinchSequence++;
+                    _flinchStrength = (byte)(variant & 0x3);
+                    _hitDirection = _state != null ? _state.HitDirection : HitDirectionCode.Unknown;
+                    break;
+                case AnimationTriggerId.Emote:
+                    // Limping, the emote is the injured wave; otherwise the Animator's emote shows (not covered).
+                    if (_state != null && _state.Snapshot.LimpSide != LimpSide.None)
+                    {
+                        _waveSequence++;
+                    }
+
+                    break;
+            }
+        }
+
+        private void OnInteractionPlayed(int clip, Vector3 point) => Begin(ProceduralAction.Interact, (byte)clip, 0f, true, point);
+
+        private void OnShot() => _shotSequence++;
+
+        private void Begin(ProceduralAction action, byte variant, float windup, bool hasTarget, Vector3 target)
+        {
+            _action = action;
+            _actionVariant = variant;
+            _actionWindup = windup;
+            _hasActionTarget = hasTarget;
+            _actionTarget = target;
+            _throwTargetsYaw = false;
+            _actionSequence++;
+        }
+
+        /// <summary>The action, shot, hit and held-loop part of the procedural state.</summary>
+        private void FillActions(ref ProceduralCombatState state, BodyAnimationSnapshot snapshot)
+        {
+            state.Action = _action;
+            state.ActionVariant = _actionVariant;
+            state.ActionSequence = _actionSequence;
+            state.ActionWindup = _actionWindup;
+            state.ShotSequence = _shotSequence;
+            state.FlinchSequence = _flinchSequence;
+            state.FlinchStrength = _flinchStrength;
+            state.Staggered = snapshot.State == BodyState.Staggered;
+            state.HasHitDirection = HitDirectionCode.TryGetPush(_hitDirection, transform.rotation, out Vector3 push);
+            state.HitDirection = push;
+            state.Kneeling = snapshot.InteractKneel;
+            state.WorkingAtWall = snapshot.InteractWork;
+            if (_combatNetwork != null && _combatNetwork.TryGetThrowReady(out ThrowReadyState ready, out float aimYaw, out float aimPitch))
+            {
+                state.ThrowReady = true;
+                state.ThrowReadyVariant = ready.Variant;
+                state.ThrowReach = ready.Reach / 255f;
+                state.ThrowAimYaw = aimYaw;
+                state.ThrowAimPitch = aimPitch;
+            }
+
+            if (_throwTargetsYaw)
+            {
+                // As the game's throw twist: the owner's throw yaw while it lasts, else the synced aim yaw.
+                float yaw = _ik != null && _ik.TryGetThrowAimYaw(out float local) ? local : snapshot.AimYaw;
+                state.HasActionTarget = true;
+                state.ActionTarget = transform.position + (Vector3.up * ThrowTargetHeight)
+                    + (Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * ThrowTargetDistance);
+            }
+            else
+            {
+                state.HasActionTarget = _hasActionTarget;
+                state.ActionTarget = _actionTarget;
+            }
+        }
     }
 }

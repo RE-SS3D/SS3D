@@ -70,7 +70,7 @@ Run the **`update-system-docs`** skill (`.cursor/skills/update-system-docs/SKILL
 - Architecture effort doc status, if applicable, and archiving of the effort or plan once it ships (harvest its live items first; see [Documents/SKILL.md](Documents/SKILL.md) Archive)
 - Milestone slice status and hub current focus under `Documents/milestones/`, if the work advanced a playable gate
 
-**Versioning** — when a change breaks old saves or old clients, bump `PersistenceEnvelope.CurrentSchemaVersion` or `ProtocolVersion.Current`; when a commit completes a player-visible feature end to end, end its message with a `Version-Bump: minor` trailer. MAJOR is a team decision. Rules: [2026-10_game-versioning](Documents/architecture/2026-10_game-versioning.md).
+**Versioning** — when a change breaks old saves or old clients, bump `PersistenceEnvelope.CurrentSchemaVersion` for saves, and end a commit message with a `Protocol-Bump: yes` trailer for clients (never edit the protocol number); when a commit completes a player-visible feature end to end, end its message with a `Version-Bump: minor` trailer. MAJOR is a team decision. Rules: [2026-10_game-versioning](Documents/architecture/2026-10_game-versioning.md).
 
 **Testing** — run targeted checks, not the full suite: `Testing/ui/validate.sh --steps compile,editmode` plus the focused steps for the systems you touched. Add `visual` (and read its screenshots) only for visual changes. Never run `--nightly` or `--weekly` unless the owner asks; they take ~25 min and run on the self-hosted runner anyway. Which tier a test belongs in, and what expensive tests must justify: [2026-11_testing-philosophy.md](Documents/architecture/2026-11_testing-philosophy.md). Runbook: [Testing/ui/README.md](Testing/ui/README.md).
 
@@ -80,7 +80,7 @@ Before adding a SubSystem, entity behaviour, or UI surface, read [Documents/arch
 
 - **Do not** edit `Boot.unity` / `Game.unity` to register systems or UI hosts unless the task *is* the bootstrap effort.
 - **Do not** hand-edit mega-prefabs (especially `Human.prefab`) to add features — write a **tier-B PrefabUtility recipe** (static `SetupAll`/`Wire`, registered on a domain **Run All …** aggregator) or wait for the owning redesign’s Phase 0 rewire; never grow the component dump “just this once.” Do **not** add a permanent `SS3D/.../Setup …` MenuItem for one-shot wiring — see [2026-07_editor-tooling-tiers.md](Documents/architecture/2026-07_editor-tooling-tiers.md).
-- **Do not** add or extend uGUI / TMP gameplay UI; **do not** “migrate” condemned views to UI Toolkit as a bridge.
+- **Do not** add or extend uGUI / TMP gameplay UI; **do not** “migrate” condemned views to UI Toolkit as a bridge. Analyzer rule SS3D0004 fails the compile on new uGUI/TMP references; don't suppress it to get around this ([analyzer gate](Documents/architecture/systems/analyzer-gate.md)).
 - **Do not** “fix” or feature-extend system maps marked **condemned** — replace per the linked design doc with a Phase 0 purge.
 - New UI: UI Toolkit (UXML/USS) + catalog/path pattern. Interim reference until UiShell exists: [machine-interface](Documents/architecture/systems/machine-interface.md). Target shell: [ui-shell](Documents/architecture/systems/ui-shell.md). Do **not** add another per-surface `Rebuild Asset Catalog` MenuItem — extend `UiCatalogBuilderKit` / the umbrella rebuild.
 

@@ -370,6 +370,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e31a744c82a8ceb46a1e48519b860b29
+    m_Address: AdminHelp
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e3295dd9bef344db9b30b15847417c41
     m_Address: EnergyReady
     m_ReadOnly: 0

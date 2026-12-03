@@ -9,6 +9,8 @@ namespace SS3D.Systems.Rounds
     {
         public string serverName;
         public string motd;
+        /// <summary>Global OOC muted (<see cref="ServerSettings.OocMuted"/>); off in older files.</summary>
+        public bool oocMuted;
     }
 
     /// <summary>Pure validation for server name / MOTD text (EditMode-tested).</summary>

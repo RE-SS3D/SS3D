@@ -19,7 +19,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// <summary>
     /// What health and the ragdoll make of the body, the procedural counterpart of the body fields of
     /// <see cref="BodyAnimationSnapshot"/> plus the ragdoll's presentation (Phase 4, decision 30 of
-    /// Documents/architecture/2026-11_procedural-humanoid-animation.md): the limp and the injuries.
+    /// Documents/architecture/2026-11_procedural-humanoid-animation.md): the limp, the injuries and the wave.
     /// </summary>
     public struct ProceduralBodyState
     {
@@ -34,6 +34,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Each arm's damage fraction, 0 to 1 (the game's <c>InjuredArmLeft</c> and <c>InjuredArmRight</c>).</summary>
         public float InjuredArmLeft;
         public float InjuredArmRight;
+        /// <summary>Changes for every injured wave (the game's Emote trigger while limping): each change plays it once.</summary>
+        public int WaveSequence;
         /// <summary>
         /// How fast the body is going in gait units, as the Animator's Speed (walk 0.3, run 1): it picks the fall into Downed,
         /// as <see cref="DownedAnimation.FallFor"/> does in the game.

@@ -2,6 +2,7 @@ using FishNet.Connection;
 using FishNet.Managing.Server;
 using FishNet.Object;
 using FishNet.Transporting;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
@@ -94,6 +95,7 @@ namespace SS3D.UI.MachineInterface
             OpenInterfaceForViewer(conn);
         }
 
+        [AuthorityCheck(AuthorityKind.Viewer)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdSetControl(byte controlId, bool value, NetworkConnection conn = null)
         {
@@ -107,6 +109,7 @@ namespace SS3D.UI.MachineInterface
             LastControlConnection = null;
         }
 
+        [AuthorityCheck(AuthorityKind.Viewer)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdSetNumericControl(byte controlId, float delta, NetworkConnection conn = null)
         {
@@ -120,6 +123,7 @@ namespace SS3D.UI.MachineInterface
             LastControlConnection = null;
         }
 
+        [AuthorityCheck(AuthorityKind.Viewer)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdSetActionControl(byte controlId, int value, NetworkConnection conn = null)
         {
@@ -133,6 +137,7 @@ namespace SS3D.UI.MachineInterface
             LastControlConnection = null;
         }
 
+        [AuthorityCheck(AuthorityKind.Viewer)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdCloseInterface(NetworkConnection conn = null)
         {

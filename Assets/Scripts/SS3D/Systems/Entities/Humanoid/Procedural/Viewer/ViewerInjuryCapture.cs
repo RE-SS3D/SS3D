@@ -28,10 +28,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         public bool IsCapturing => _injuryCapture != null;
 
-        /// <summary>Starts capturing the Injured stance and the hurting overlay from the twin (about a minute).</summary>
+        /// <summary>Starts capturing the Injured stance, the injured wave and the hurting overlay from the twin (about a minute).</summary>
         public void CaptureInjuriesFromTwin()
         {
-            if (_injuryCapture != null || _viewer.PoseLibrary == null || _viewer.ActionLibrary == null || _viewer.Twin.Body == null
+            if (_injuryCapture != null || _viewer.ActionCapture.IsCapturing || _viewer.PoseLibrary == null || _viewer.ActionLibrary == null || _viewer.Twin.Body == null
                 || _viewer.ProceduralAnimator == null || _viewer.ProceduralAnimator.Rig == null)
             {
                 return;
@@ -44,8 +44,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// Limping on the right leg in Peaceful (the twin's injured clips limp on the right, whichever side the game asks for):
         /// the twin's standing pose at InjuredLeg 0.4 (the injured idle), its whole body averaged over a walk and a run cycle in
         /// place in each direction, and the standing pose at 0.75 (the stumble idle), as the armed stances are captured. Then
-        /// the hurting idle's offsets over the upper body as a loop: each moment of the Additive layer's state, with the layer
-        /// at full weight against at none. Saves both libraries.
+        /// the injured wave as a whole-body action, and the hurting idle's offsets over the upper body as a loop: each moment of
+        /// the Additive layer's state, with the layer at full weight against at none. Saves both libraries.
         /// </summary>
         private IEnumerator CaptureInjuries()
         {
@@ -57,6 +57,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             List<string> captured = new();
             try
             {
+                _viewer.Throws.DropUnreleasedThrow();
                 _viewer.Program = ViewerProgram.Manual;
                 _viewer.AimMode = ViewerAimMode.Off;
                 _viewer.Loadout.WeaponInLeftHand = false;
@@ -103,6 +104,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _viewer.ProceduralAnimator.RefreshPoses();
                 _viewer.Panel.ForgetPoseNames();
                 captured.Add($"the Injured stance ({poses.Count} poses)");
+
+                // The wave, on the Base Layer with the Upper Body at zero, still limping (the controller plays it only then).
+                _viewer.Injuries.LegRight = 0.8f;
+                _injuryCaptureStatus = "Capturing the injured wave...";
+                yield return null;
+                ViewerCaptureSpec wave = ViewerCaptureSpec.Whole(LimpModel.WaveActionName, _viewer.Twin.ClipLength("Mix_InjuredWaveIdle", 152f / 30f),
+                    0.05f, 0.85f, 0.1f);
+                HumanoidAction waveAction = _viewer.ClipCapture.CaptureAction(wave, hips, ViewerClipCapture.MiddleFingerEnd, out int waveKeys, out float waveWorst, out _);
+                _viewer.ActionLibrary.SetAction(waveAction);
+                captured.Add($"{wave.StateName} {waveKeys} keys (worst {waveWorst * 100f:F1} cm)");
 
                 _viewer.Injuries.LegRight = 0f;
                 _viewer.Twin.Reset();
@@ -258,8 +269,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal void DrawSection()
         {
-            GUI.enabled = !IsCapturing && _viewer.ActionLibrary != null && _viewer.PoseLibrary != null;
-            if (GUILayout.Button(IsCapturing ? "Capturing..." : "Capture the Injured stance and hurting overlay from the twin"))
+            GUI.enabled = !_viewer.ActionCapture.IsCapturing && !IsCapturing && !_viewer.TimingCheck.IsRunning && _viewer.ActionLibrary != null && _viewer.PoseLibrary != null;
+            if (GUILayout.Button(IsCapturing ? "Capturing..." : "Capture the Injured stance, wave and hurting overlay from the twin"))
             {
                 CaptureInjuriesFromTwin();
             }

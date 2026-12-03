@@ -72,7 +72,7 @@ Each channel can be **filtered** out of the column by a player who'd rather not 
 
 - **OOC** — out of character, server-wide. **Rate-limited**: a player can't post more than a few messages in a short window, so a playtest's OOC stays readable.
 - **LOOC** — local out of character: reaches players within about **10 m** of the speaker. For "sorry, lagged" and "how do I open this?" without breaking the scene for the whole server.
-- **Dead chat** — ghosts only (`observer.md` §4).
+- **Dead chat** — ghosts and observers, plus admins; off for an admin while they play a living body unless they turn it on (`observer.md` §4).
 - **Admin help** — a two-way conversation between one player and the admins (`admin-tools.md` §3). Admins also have an admin-only channel among themselves.
 
 - **Admins can mute OOC mid-round** from the server settings (`round-config.md` §2) — a common guard against out-of-character coordination. LOOC, dead chat and admin messages are never muted by it.

@@ -8,7 +8,7 @@ Defines what comes after death: field revival, cloning, and respawn. Builds on t
 
 Three reuses do most of the work in this doc:
 
-- **A cloning pod is an ordinary machine.** A material and power check before a job starts, a visible running state, and a visible stall on interruption — printing a body from a DNA record. When a fabricator exists (`crafting.md`, deferred), it shares the same shape; cloning doesn't wait for it.
+- **A cloning pod is an ordinary machine** (superseded with §5). A material and power check before a job starts, a visible running state, and a visible stall on interruption — printing a body from a DNA record. When a fabricator exists (`crafting.md`, deferred), it shares the same shape; cloning doesn't wait for it.
 - **Defibrillation reuses combat's zone/armor model.** Pad placement targets the chest zone like any other hit; armor covering that zone blocks contact the same way it blocks incoming damage. One coverage check, two consumers, not a device-specific special case.
 - **A DNA record is an identity record**, so it rides the same ID/access rail everything else already keys off, rather than becoming a second, parallel genetic database — the same "no parallel model" move Area made for permissions and the hacking interface made for ID/access.
 
@@ -48,6 +48,8 @@ Tied to the same crew identity record the ID/access system already maintains —
 Records live on the genetics console / crew records as a real, breakable database — destructible in an explosion or sabotage like any other physical station system, not an always-available save file sitting outside the simulation. That's a deliberate stake, not an oversight: protecting the records matters precisely because they're physical.
 
 ## 5. Cloning
+
+> **Superseded 2026-12-01.** Cloning is dropped, following SS13 as /tg/station plays it today, which removed it. After death, revival comes from the defibrillator (§3), and later from revival surgery (`surgery.md`) and cyborg conversion (`ai-cyborgs.md` §7). The text below is kept for reference; other docs that mention cloning or the clone-ready prompt read as referring to those paths until they're next revised.
 
 **The pod is a machine that grows a body.** It needs a valid DNA record and enough **biomass** — a stock loaded into the pod — plus power from its Area's APC. It does **not** need the actual corpse; once a record exists, the pod grows an entirely new body from biomass. The corpse (or a recovered head or brain) only matters upstream, as a source for a record (§4).
 
@@ -124,6 +126,6 @@ Records live on the genetics console / crew records as a real, breakable databas
 - Exact numeric values — biomass cost, pod build time, defib charge capacity/recharge rate, cloning fidelity-loss amount, respawn time threshold (a balancing pass, not a design decision)
 - Antagonist- or gamemode-specific permadeath rules (server/gamemode policy, not a base mechanic)
 - Corpse decomposition over time (not modeled; husk/destruction is the only disqualifying condition, not elapsed time)
-- Cryogenics/cryo storage as a holding state for logged-off characters — designed in `cryogenics.md`, a genuinely separate "pause" mechanic, not a revival path
+- Cryostorage as a holding state for logged-off characters — designed in `cryogenics.md`, a genuinely separate "pause" mechanic, not a revival path
 - Cybernetic revival paths beyond what `health.md` §9 already covers
 

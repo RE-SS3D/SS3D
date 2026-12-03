@@ -386,6 +386,7 @@ namespace SS3D.Systems.Inventory.Containers
                 if (HideItems)
                 {
                     item.SetVisibility(true);
+                    ItemStorageHistory.LeftStorage(item);
                 }
 
                 // Remove parent if child of this
@@ -430,6 +431,7 @@ namespace SS3D.Systems.Inventory.Containers
             if (HideItems)
             {
                 item.SetVisibility(false);
+                ItemStorageHistory.Stored(item);
             }
 
             if (AttachItems)

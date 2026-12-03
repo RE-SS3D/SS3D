@@ -213,14 +213,8 @@ selection/drop behavior or the Nuke Ops happy path.
 
 ### 1.11 StyleCop disabled repo-wide with no replacement gate
 
-**Blast radius: low today, compounding — trend: stable**
-
-StyleCop analyzers were disabled project-wide on 2026-07-14 "to reduce friction on AI-assisted
-edits" ([merge guide](../archive/architecture/2026-11_merge-guide.md#analyzer-tooling) § Analyzer tooling). `.editorconfig` still encodes the
-naming/formatting rules, but nothing enforces them in CI — conformance now depends entirely on
-reviewer attention (human or AI) at PR time, with no automated signal when a change drifts from
-convention. As the volume of AI-assisted PRs grows, this is the kind of gate that's cheap to skip
-early and expensive to reinstate once thousands of lines have drifted.
+**Resolved 2026-12-02** — see [§6 Resolved](#6-resolved). Open follow-up: `UNT0008` (`?.` on Unity objects) has
+321 sites in SS3D code and stays hidden in the rulesets; promote it to Error once they are fixed or suppressed.
 
 ### 1.12 Scene-wide `FindObjectsByType` calls in gameplay code, not just Editor tooling
 
@@ -242,7 +236,14 @@ What still scans, and why:
 - Bootstrap and lookup: `SystemsBootstrap`, `NetworkSystemsHub.EnsureSpawned`, `CameraSubSystem` (finds an
   inactive camera), the `SubSystems.Get` fallback (removed once no hits are logged for a while).
 - Debug and test code: `AreaDebugGizmoDrawer`, `ClientCanSeeContentOfAllContainers` (Hacks),
-  `AutomationSubSystem` (`UnauthorizedPlayer`, `CommandsController`; it leaves Systems in P8.1).
+  `AutomationSubSystem` (`UnauthorizedPlayer`, `CommandsController`; it leaves Systems in P8.1) and the other
+  `Systems/Testing` automation, `EntityDebugMenu` (finds the console per command).
+- `MapEditorGameplayHud` hides gameplay HUD roots by scene name (`GameObject.Find`).
+
+Analyzer rule SS3D0003 ([analyzer gate](systems/analyzer-gate.md#ss3d0003)) now fails the compile on any new scan;
+each site above carries a suppression with this reason, counted by `AnalyzerSuppressionRatchetTests`.
+`NetworkedCanvas` (server), `ContainerItemDisplay` and `LocalSpeechBubbleController` register too, for
+`PaperLogCommand`, `PaperForm` and the OOC column's reply.
 - `TileMap.ClearUntrackedItems` still `DestroyImmediate`s networked items (`TileMap.cs`); Phase 5 changes it
   to `ServerManager.Despawn`.
 
@@ -674,6 +675,16 @@ no longer pauses atmos and power for everyone; `DisposalSubSystem.CapsulesPaused
 - **Not in this close:** pausing channels instead of systems waits for the `SimulationClock` (P6.1); an admin
   "freeze world" control is the owner's call.
 - Related: [map-editor-creative-hooks.md](systems/map-editor-creative-hooks.md), [tile.md](systems/tile.md)
+
+### 1.11 Analyzer gate replaces StyleCop — 2026-12-02
+
+One SS3D Roslyn analyzer (`Packages/com.ss3d.analyzers`, source `Tools/Analyzers`) whose five rules are compile
+errors: no `SubSystems.Get<T>()?.`, `[AuthorityCheck]` on open ServerRpcs, no `FindObject*`, no uGUI/TMP, naming.
+Grandfathered sites carry a reasoned suppression whose count only falls; UNT0007 and UNT0023 are Error.
+
+- **Closed by:** `feature/analyzer-gate` ([plan](../archive/plans/analyzer-gate.plan.md)).
+- **Not in this close:** UNT0008 (321 sites, see §1.11 stub).
+- Related: [analyzer-gate](systems/analyzer-gate.md)
 
 ### 1.25 `SubSystems` registry lifecycle — 2026-11-10
 

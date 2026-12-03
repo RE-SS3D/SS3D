@@ -25,21 +25,17 @@ namespace SS3D.Systems.Interactions
         /// <summary>Server: the held loop (kneel, wall work) the body shows, or None.</summary>
         private int _serverHold = InteractionAnimation.None;
 
-        private float _pendingHandActionAt = -1f;
-        private Hand _pendingHandActionHand;
-        private Func<bool> _pendingHandActionValid;
-        private Action _pendingHandActionRun;
+        private readonly PendingHandAction _pendingHandAction = new();
 
-        /// <summary>Owner: Time.time until which a waiting hand action is in flight; further ones are ignored.</summary>
-        private float _ownerHandActionUntil = float.NegativeInfinity;
+        private readonly OwnerActionGate _ownerHandActions = new();
 
         /// <summary>Server: a pickup, drop or locker is waiting for the hand to make contact.</summary>
-        public bool HasPendingHandAction => _pendingHandActionAt >= 0f;
+        public bool HasPendingHandAction => _pendingHandAction.IsPending;
 
         /// <summary>The clip for <paramref name="interaction"/>, read before it runs (a locker door is as it was).</summary>
         private int ChooseInteractionClip(IInteraction interaction, InteractionEvent interactionEvent, out Vector3 targetPoint)
         {
-            targetPoint = InteractionFacing.ResolveTargetPoint(interaction, interactionEvent);
+            targetPoint = InteractionFacing.TargetPoint(interaction, interactionEvent);
             bool closesLocker = interaction is LockerDoorInteraction locker && !locker.OpensDoor;
             string name = interaction.GetGenericName();
             if (name == "Toggle" && interactionEvent.Target is LightSwitchController)
@@ -59,7 +55,12 @@ namespace SS3D.Systems.Interactions
         private bool BeginOwnerInteraction(IInteraction interaction, InteractionEvent interactionEvent)
         {
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
-            return BeginOwnerHandAction(clip, InteractionFacing.FacingPoint(transform.position, interactionEvent, clip, targetPoint));
+            if (clip == InteractionAnimation.None && InteractionFacing.ActsOnHeldItem(interactionEvent))
+            {
+                targetPoint = transform.position;
+            }
+
+            return BeginOwnerHandAction(clip, targetPoint);
         }
 
         /// <summary>Owner: <see cref="BeginOwnerInteraction"/> for a clip chosen by the caller (drop hotkey, inventory drag).</summary>
@@ -67,34 +68,69 @@ namespace SS3D.Systems.Interactions
         public bool BeginOwnerHandAction(int clip, Vector3 targetPoint)
         {
             float contact = InteractionAnimation.ContactSeconds(clip);
-            if (contact > 0f)
+            if (contact > 0f && !_ownerHandActions.TryBegin(contact, false))
             {
-                if (Time.time < _ownerHandActionUntil)
-                {
-                    return false;
-                }
-
-                _ownerHandActionUntil = Time.time + contact;
+                return false;
             }
 
             // Every interaction turns the body toward what it acts on, with a clip or without one (Eiko's character
             // controller port). Something in the body's own hands or on its own tile gives no direction to turn to.
-            float yaw = YawToward(targetPoint);
             if (clip != InteractionAnimation.None)
             {
-                PlayInteractionLocally(clip, yaw, targetPoint);
+                PlayInteractionLocally(clip, InteractionFacing.YawToward(transform, targetPoint), targetPoint);
             }
 
-            if (IsFarEnoughToFace(targetPoint) && TryGetComponent(out HumanoidController controller))
+            InteractionFacing.HoldToward(this, targetPoint, contact);
+            return true;
+        }
+
+        /// <summary>
+        /// Owner: starts a replaceable action reaching for <paramref name="contactSeconds"/> (moving items about the body),
+        /// turning toward <paramref name="worldPoint"/> when it is out in the world. False when another action that cannot
+        /// be replaced is in flight.
+        /// </summary>
+        [Client]
+        public bool BeginOwnerReplaceableAction(float contactSeconds, Vector3? worldPoint)
+        {
+            if (!_ownerHandActions.TryBegin(contactSeconds, true))
             {
-                bool combat = TryGetComponent(out HumanoidBodyStateMachine body) && body.CombatMode.IsCombat();
-                if (!controller.HasMovementInput || combat)
-                {
-                    controller.HoldFacing(yaw, contact + InteractionAnimation.FacingHoldSeconds);
-                }
+                return false;
+            }
+
+            if (worldPoint.HasValue)
+            {
+                InteractionFacing.HoldToward(this, worldPoint.Value, contactSeconds);
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Server: runs <paramref name="run"/> after <paramref name="contactSeconds"/> as the one pending hand action, which a
+        /// later replaceable action may land early. False when an action that cannot be replaced is pending.
+        /// </summary>
+        [Server]
+        public bool ServerRunReplaceableAction(float contactSeconds, Func<bool> stillValid, Action run, Action cancelled = null)
+        {
+            CompleteReplaceableAction();
+            if (HasPendingHandAction)
+            {
+                return false;
+            }
+
+            _pendingHandAction.Hold(Time.time + contactSeconds, GetSelectedHand(), stillValid, run, true, cancelled);
+            return true;
+        }
+
+        /// <summary>Server: lands a pending replaceable action now, with the same checks, so what comes next builds on it.</summary>
+        [Server]
+        public void CompleteReplaceableAction()
+        {
+            if (_pendingHandAction.IsPending && _pendingHandAction.Replaceable
+                && !_pendingHandAction.CompleteNow(BodyCanAct, GetSelectedHand) && Owner != null)
+            {
+                TargetRejectInteraction(Owner);
+            }
         }
 
         /// <summary>
@@ -127,7 +163,7 @@ namespace SS3D.Systems.Interactions
 
             if (clip != InteractionAnimation.None)
             {
-                RpcPlayInteractionAnimation((byte)clip, YawToward(targetPoint), targetPoint);
+                ShowToPeers(clip, targetPoint);
             }
 
             if (contact <= 0f)
@@ -136,68 +172,23 @@ namespace SS3D.Systems.Interactions
                 return true;
             }
 
-            _pendingHandActionAt = Time.time + contact;
-            _pendingHandActionHand = GetSelectedHand();
-            _pendingHandActionValid = stillValid;
-            _pendingHandActionRun = run;
+            _pendingHandAction.Hold(Time.time + contact, GetSelectedHand(), stillValid, run);
             return true;
-        }
-
-        [Server]
-        private void ClearPendingHandAction()
-        {
-            _pendingHandActionAt = -1f;
-            _pendingHandActionHand = null;
-            _pendingHandActionValid = null;
-            _pendingHandActionRun = null;
         }
 
         /// <summary>Server, every frame: runs the pending hand action at contact unless something interrupted it.</summary>
         [Server]
         private void TickPendingHandAction()
         {
-            if (!HasPendingHandAction || Time.time < _pendingHandActionAt)
+            if (!_pendingHandAction.Tick(Time.time, BodyCanAct, GetSelectedHand) && Owner != null)
             {
-                return;
+                TargetRejectInteraction(Owner);
             }
-
-            Hand hand = _pendingHandActionHand;
-            Func<bool> stillValid = _pendingHandActionValid;
-            Action run = _pendingHandActionRun;
-            ClearPendingHandAction();
-
-            // As for a throw (combat §2): knocked down, stunned, the hand unusable or swapped, nothing happens.
-            bool bodyCanAct = !TryGetComponent(out HumanoidBodyStateMachine body) || body.CanPerformAction();
-            bool sameHand = hand == null || (GetSelectedHand() == hand && hand.CanUseHand);
-            if (!bodyCanAct || !sameHand || (stillValid != null && !stillValid()))
-            {
-                if (Owner != null)
-                {
-                    TargetRejectInteraction(Owner);
-                }
-
-                return;
-            }
-
-            run?.Invoke();
         }
+
+        private bool BodyCanAct() => !TryGetComponent(out HumanoidBodyStateMachine body) || body.CanPerformAction();
 
         private Hand GetSelectedHand() => TryGetComponent(out Hands hands) ? hands.SelectedHand : null;
-
-        /// <summary>Targets closer than this (flat) to the body are its own hands or tile: no turn.</summary>
-        private const float MinFacingDistance = 0.15f;
-
-        private bool IsFarEnoughToFace(Vector3 targetPoint) =>
-            Vector3.ProjectOnPlane(targetPoint - transform.position, Vector3.up).sqrMagnitude > MinFacingDistance * MinFacingDistance;
-
-        private float YawToward(Vector3 targetPoint)
-        {
-            Vector3 heading = targetPoint - transform.position;
-            heading.y = 0f;
-            return heading.sqrMagnitude > 0.0001f
-                ? Quaternion.LookRotation(heading).eulerAngles.y
-                : transform.eulerAngles.y;
-        }
 
         /// <summary>Server: holds the kneel or wall-work loop while a delayed interaction that uses one runs.</summary>
         [Server]
@@ -226,7 +217,7 @@ namespace SS3D.Systems.Interactions
             }
             else if (clip != InteractionAnimation.None)
             {
-                RpcPlayInteractionAnimation((byte)clip, YawToward(targetPoint), targetPoint);
+                ShowToPeers(clip, targetPoint);
             }
         }
 
@@ -249,6 +240,25 @@ namespace SS3D.Systems.Interactions
                 body.SetInteractKneel(clip == InteractionAnimation.Kneel);
                 body.SetInteractWork(clip == InteractionAnimation.WallWork);
             }
+        }
+
+        /// <summary>An interaction clip (after the moving fallback) started on this peer, and the point it acts on.</summary>
+        public event System.Action<int, Vector3> OnInteractionAnimationPlayed;
+
+        /// <summary>
+        /// Server: the clip on the other peers, and on a dedicated server itself, whose hit tests must see the body move as
+        /// players do (an observers RPC does not run there).
+        /// </summary>
+        [Server]
+        private void ShowToPeers(int clip, Vector3 targetPoint)
+        {
+            float yaw = InteractionFacing.YawToward(transform, targetPoint);
+            if (!IsClient)
+            {
+                PlayInteractionLocally(clip, yaw, targetPoint);
+            }
+
+            RpcPlayInteractionAnimation((byte)clip, yaw, targetPoint);
         }
 
         /// <summary>Peers other than the owner (who played it at the click): the clip or reach, and the torso twist.</summary>
@@ -274,7 +284,11 @@ namespace SS3D.Systems.Interactions
             _ikController?.SetThrowAimYaw(yaw);
             if (!InteractionAnimation.UsesReachIk(clip))
             {
-                _animationOrchestrator?.PlayInteraction(clip);
+                int played = _animationOrchestrator != null ? _animationOrchestrator.PlayInteraction(clip) : InteractionAnimation.None;
+                if (played != InteractionAnimation.None)
+                {
+                    OnInteractionAnimationPlayed?.Invoke(played, point);
+                }
             }
             else if (TryGetComponent(out HumanoidReachIk reach))
             {

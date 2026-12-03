@@ -5,14 +5,16 @@ using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Permissions;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.PlayerControl;
 using UnityEngine;
 
 namespace SS3D.Systems.Comms
 {
     /// <summary>
-    /// OOC / LOOC / Admin chat (comms.md §7). Senders are resolved from the connection; the
-    /// server keeps a bounded OOC and Admin history for clients that join later.
+    /// OOC / LOOC / Admin / dead chat (comms.md §7). Senders are resolved from the connection; the
+    /// server keeps a bounded OOC and Admin history for clients that join later. Admins can mute OOC
+    /// mid-round (<see cref="ServerSetOocMuted"/>); the server refuses it, never a client-side hide.
     /// </summary>
     public partial class CommsSubSystem
     {
@@ -21,6 +23,7 @@ namespace SS3D.Systems.Comms
         private readonly OocChatHistory _serverOocHistory = new(OocHistoryCapacity);
         private readonly OocChatHistory _serverAdminHistory = new(OocHistoryCapacity);
         private readonly OocRateLimiter _oocRateLimiter = new();
+        private readonly AdminDeadChat _adminDeadChat = new();
         private long _nextOocId;
 
         private readonly OocChatHistory _clientOocLog = new(OocHistoryCapacity);
@@ -32,6 +35,17 @@ namespace SS3D.Systems.Comms
         public int OocLogVersion { get; private set; }
 
         public event Action<OocChatMessage> OocMessageReceived;
+
+        /// <summary>Server: global OOC is muted (round-config.md §2). LOOC, dead chat and admin chat are unaffected.</summary>
+        public bool OocMuted { get; private set; }
+
+        /// <summary>Server: mutes or unmutes OOC (Server Settings); <paramref name="announce"/> tells everyone in the OOC chat.</summary>
+        public void ServerSetOocMuted(bool muted, bool announce = true)
+        {
+            if (!IsServer || OocMuted == muted) return;
+            OocMuted = muted;
+            if (announce) PostOocSystem(OocChannel.Ooc, muted ? "An admin has muted OOC." : "An admin has turned OOC back on.");
+        }
 
         private void RegisterOocBroadcasts()
         {
@@ -54,15 +68,18 @@ namespace SS3D.Systems.Comms
             OocLogVersion++;
         }
 
-        /// <summary>Client: sends a chat line; the server validates channel access and rate.</summary>
-        public void SendOoc(OocChannel channel, string text)
+        /// <summary>
+        /// Client: sends a chat line; the server validates channel access and rate. <paramref name="target"/> is the
+        /// player an admin answers on admin help.
+        /// </summary>
+        public void SendOoc(OocChannel channel, string text, string target = null)
         {
             if (!OocChatRules.TryNormalize(text, out string normalized)) return;
             // A bare /bug opens the bug report dialog; /bug <note> still files from the server.
             if (BugReports.BugCommand.TryParse(normalized, out string bugNote) && bugNote.Length == 0
                 && BugReports.BugReportRequests.RequestOpen()) return;
             if (InstanceFinder.ClientManager == null || !InstanceFinder.ClientManager.Started) return;
-            InstanceFinder.ClientManager.Broadcast(new OocChatSendMessage { Channel = channel, Text = normalized });
+            InstanceFinder.ClientManager.Broadcast(new OocChatSendMessage { Channel = channel, Text = normalized, Target = target });
         }
 
         /// <summary>Client: asks for lines newer than the local log (once per connection, after the player record exists).</summary>
@@ -77,6 +94,25 @@ namespace SS3D.Systems.Comms
         {
             if (!IsServer || !OocChatRules.KeepsHistory(channel) || !OocChatRules.TryNormalize(text, out text)) return;
             DispatchOoc(NewOocMessage(channel, "", ServerRoleTypes.None, text, true));
+        }
+
+        /// <summary>
+        /// Server: an admin's message to one player (a PM), who may not have written first (comms.md §7,
+        /// admin-tools.md §3). The player's copy stays in their column until dismissed and bwoinks; the other admins
+        /// get a plain copy, so the thread is in front of all of them. History doesn't keep it.
+        /// </summary>
+        public bool SendAdminMessageTo(NetworkConnection target, string targetCkey, string adminCkey, string text)
+        {
+            if (!IsServer || target == null || !target.IsActive || !OocChatRules.TryNormalize(text, out text)) return false;
+            OocChatMessage message = NewOocMessage(OocChannel.Help, adminCkey, GetRole(adminCkey), text, false);
+            message.Recipient = targetCkey;
+            AppendServerLogLine($"[PM] [{adminCkey} -> {targetCkey}] {text}");
+            HashSet<NetworkConnection> admins = AdminConnections();
+            admins.Remove(target);
+            InstanceFinder.ServerManager.Broadcast(admins, message);
+            message.Persistent = true;
+            InstanceFinder.ServerManager.Broadcast(target, message);
+            return true;
         }
 
         /// <summary>Server: a system line in one player's OOC chat that nobody else sees and history doesn't keep.</summary>
@@ -102,7 +138,15 @@ namespace SS3D.Systems.Comms
             if (string.IsNullOrEmpty(ckey)) return;
 
             ServerRoleTypes role = GetRole(ckey);
-            if (request.Channel == OocChannel.Admin && role < ServerRoleTypes.Administrator) return;
+            OocRefusal refusal = OocChatRules.CanPost(request.Channel, role, OocMuted, IsDead(conn, players), ReadsDeadChat(conn, players));
+            if (refusal != OocRefusal.None)
+            {
+                string notice = refusal == OocRefusal.NotDead && role >= ServerRoleTypes.Administrator
+                    ? OocChatRules.AdminDeadChatOffNotice
+                    : OocChatRules.RefusalNotice(refusal);
+                if (notice != null) SendOocNotice(conn, request.Channel, notice);
+                return;
+            }
 
             if (!_oocRateLimiter.TryConsume(ckey, Time.unscaledTime))
             {
@@ -117,9 +161,21 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
+            if (request.Channel == OocChannel.Help)
+            {
+                SendHelp(conn, players, ckey, role, text, request.Target);
+                return;
+            }
+
             if (request.Channel == OocChannel.Looc)
             {
                 SendLooc(conn, ckey, role, text);
+                return;
+            }
+
+            if (request.Channel == OocChannel.Dead)
+            {
+                SendDead(conn, players, ckey, role, text);
                 return;
             }
 
@@ -141,7 +197,11 @@ namespace SS3D.Systems.Comms
 
             replay.Sort((a, b) => a.Id.CompareTo(b.Id));
             foreach (OocChatMessage message in replay)
-                InstanceFinder.ServerManager.Broadcast(conn, message);
+            {
+                OocChatMessage copy = message; // a struct: the kept line stays unmarked
+                copy.Replay = true;
+                InstanceFinder.ServerManager.Broadcast(conn, copy);
+            }
         }
 
         private void SendLooc(NetworkConnection conn, string ckey, ServerRoleTypes role, string text)
@@ -162,8 +222,107 @@ namespace SS3D.Systems.Comms
             }
 
             OocChatMessage message = NewOocMessage(OocChannel.Looc, ckey, role, text, false);
+            message.Character = sender.Mind != null ? sender.Mind.CharacterName : string.Empty; // not DisplayName: that falls back to the account
             AppendOocLog(message);
             InstanceFinder.ServerManager.Broadcast(recipients, message);
+        }
+
+        /// <summary>
+        /// Dead chat reaches ghosts, observers and admins; a living admin only if they turned it on for that body
+        /// (<see cref="TryToggleAdminDeadChat"/>, owner, 2026-12-01). It keeps no
+        /// history, so it can't be replayed to the living. Lines carry the character the sender joined as: the mind
+        /// moves to the ghost at death, so it still has the name.
+        /// </summary>
+        private void SendDead(NetworkConnection conn, PlayerSubSystem players, string ckey, ServerRoleTypes role, string text)
+        {
+            HashSet<NetworkConnection> recipients = new();
+            foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
+                if (ReadsDeadChat(client, players)) recipients.Add(client);
+
+            OocChatMessage message = NewOocMessage(OocChannel.Dead, ckey, role, text, false);
+            message.Character = CharacterOf(conn);
+            AppendOocLog(message);
+            InstanceFinder.ServerManager.Broadcast(recipients, message);
+        }
+
+        /// <summary>
+        /// Admin help (admin-tools.md §3): a player's line goes to every online admin and back to them; an admin's
+        /// answer goes to the one player named, as a PM. Never muted, never kept in history.
+        /// </summary>
+        private void SendHelp(NetworkConnection conn, PlayerSubSystem players, string ckey, ServerRoleTypes role, string text, string target)
+        {
+            if (role >= ServerRoleTypes.Administrator)
+            {
+                Player player = string.IsNullOrEmpty(target) ? null : players.GetPlayer(target);
+                if (player == null || player.Owner == null || !player.Owner.IsActive)
+                {
+                    SendOocNotice(conn, OocChannel.Help, string.IsNullOrEmpty(target)
+                        ? "Answer a player with /pm <ckey> <message>, or click their AHELP line."
+                        : $"No connected player '{target}'.");
+                    return;
+                }
+
+                SendAdminMessageTo(player.Owner, target, ckey, text);
+                return;
+            }
+
+            HashSet<NetworkConnection> recipients = AdminConnections();
+            bool anyAdmin = recipients.Count > 0;
+            recipients.Add(conn);
+            OocChatMessage message = NewOocMessage(OocChannel.Help, ckey, role, text, false);
+            AppendOocLog(message);
+            InstanceFinder.ServerManager.Broadcast(recipients, message);
+            if (!anyAdmin) SendOocNotice(conn, OocChannel.Help, "No admins are online right now; your message is in the server log.");
+        }
+
+        private HashSet<NetworkConnection> AdminConnections()
+        {
+            HashSet<NetworkConnection> admins = new();
+            if (SubSystems.TryGet(out PlayerSubSystem players))
+                foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
+                    if (GetRole(players.GetCkey(client)) >= ServerRoleTypes.Administrator) admins.Add(client);
+            return admins;
+        }
+
+        /// <summary>
+        /// Server: a living admin's dead chat, on or off for the body they're playing (the `deadchat` command).
+        /// False when they aren't playing a living body, since then they read it anyway.
+        /// </summary>
+        public bool TryToggleAdminDeadChat(NetworkConnection conn, string ckey, out bool on)
+        {
+            on = false;
+            if (!IsServer || !SubSystems.TryGet(out PlayerSubSystem players) || IsDead(conn, players) || !TryGetLivingBody(conn, out Entity body)) return false;
+            on = _adminDeadChat.Toggle(ckey, body);
+            return true;
+        }
+
+        private bool ReadsDeadChat(NetworkConnection conn, PlayerSubSystem players)
+        {
+            string ckey = players.GetCkey(conn);
+            bool playing = TryGetLivingBody(conn, out Entity body);
+            return OocChatRules.ReadsDeadChat(IsDead(conn, players), GetRole(ckey) >= ServerRoleTypes.Administrator, playing, playing && _adminDeadChat.IsOn(ckey, body));
+        }
+
+        private static bool TryGetLivingBody(NetworkConnection conn, out Entity body)
+        {
+            body = null;
+            return SubSystems.TryGet(out EntitySubSystem entities) && entities.TryGetSpawnedEntity(conn, out body) && body != null;
+        }
+
+        /// <summary>The character name on the mind of whatever the connection controls (a body or a ghost); empty if none.</summary>
+        private static string CharacterOf(NetworkConnection conn)
+        {
+            foreach (FishNet.Object.NetworkObject nob in conn.Objects)
+                if (nob != null && nob.TryGetComponent(out Entity entity) && entity.Mind != null && !string.IsNullOrEmpty(entity.Mind.CharacterName))
+                    return entity.Mind.CharacterName;
+            return string.Empty;
+        }
+
+        /// <summary>A ghost, or a player observing the round: who may read and write dead chat.</summary>
+        private static bool IsDead(NetworkConnection conn, PlayerSubSystem players)
+        {
+            if (GhostObserverCondition.ConnectionIsGhost(conn)) return true;
+            return SubSystems.TryGet(out EntitySubSystem entities) && entities.IsObserver(players.GetPlayer(conn));
         }
 
         private void DispatchOoc(OocChatMessage message)
@@ -172,11 +331,7 @@ namespace SS3D.Systems.Comms
             if (message.Channel == OocChannel.Admin)
             {
                 _serverAdminHistory.Add(message);
-                HashSet<NetworkConnection> admins = new();
-                if (SubSystems.TryGet(out PlayerSubSystem players))
-                    foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
-                        if (GetRole(players.GetCkey(client)) >= ServerRoleTypes.Administrator) admins.Add(client);
-                InstanceFinder.ServerManager.Broadcast(admins, message);
+                InstanceFinder.ServerManager.Broadcast(AdminConnections(), message);
                 return;
             }
 

@@ -14,29 +14,29 @@ using SS3D.Systems;
 [CustomEditor(typeof(AttachedContainer), true)]
 public class AttachedContainerEditor : Editor
 {
-    private AttachedContainer attachedContainer;
-    private GUIStyle TitleStyle;
-    private bool showIcon = false;
+    private AttachedContainer _attachedContainer;
+    private GUIStyle _titleStyle;
+    private bool _showIcon = false;
 
     // References to container related scripts to allow for automating set up and destroying.
-    private ContainerInteractive containerInteractive;
-    private ContainerItemDisplay containerItemDisplay;
+    private ContainerInteractive _containerInteractive;
+    private ContainerItemDisplay _containerItemDisplay;
 
     public void OnEnable()
     {
         // Set the container title in editor.
-        TitleStyle = new GUIStyle();
-        TitleStyle.fontSize = 13;
-        TitleStyle.fontStyle = FontStyle.Bold;
-        TitleStyle.normal.textColor = Color.white;
+        _titleStyle = new GUIStyle();
+        _titleStyle.fontSize = 13;
+        _titleStyle.fontStyle = FontStyle.Bold;
+        _titleStyle.normal.textColor = Color.white;
 
-        attachedContainer = (AttachedContainer)target;
+        _attachedContainer = (AttachedContainer)target;
         var SerializedAutomaticContainerSetUp = serializedObject.FindProperty("_automaticContainerSetUp");
         if (SerializedAutomaticContainerSetUp.boolValue)
         {
             AddBase();
-            containerInteractive = attachedContainer.ContainerInteractive;
-            containerItemDisplay = attachedContainer.ContainerItemDisplay;
+            _containerInteractive = _attachedContainer.ContainerInteractive;
+            _containerItemDisplay = _attachedContainer.ContainerItemDisplay;
         }
 
 
@@ -46,7 +46,7 @@ public class AttachedContainerEditor : Editor
     public override void OnInspectorGUI()
     {
 
-        EditorGUILayout.LabelField(attachedContainer.ContainerName, TitleStyle);
+        EditorGUILayout.LabelField(_attachedContainer.ContainerName, _titleStyle);
         serializedObject.Update();
 
         var SerializedAutomaticContainerSetUp = serializedObject.FindProperty("_automaticContainerSetUp");
@@ -59,8 +59,8 @@ public class AttachedContainerEditor : Editor
         else
         {
             AddBase();
-            containerInteractive = attachedContainer.ContainerInteractive;
-            containerItemDisplay = attachedContainer.ContainerItemDisplay;
+            _containerInteractive = _attachedContainer.ContainerInteractive;
+            _containerItemDisplay = _attachedContainer.ContainerItemDisplay;
         }
 
         bool automaticContainerSetUp = EditorGUILayout.Toggle(
@@ -70,69 +70,69 @@ public class AttachedContainerEditor : Editor
 
         bool isInteractive = EditorGUILayout.Toggle(
             new GUIContent("is Interactive", "Set if the container can be interacted with or not. Adds the ContainerInteractive file, which contains default interactions for the container"),
-            attachedContainer.IsInteractive);
+            _attachedContainer.IsInteractive);
         HandleIsInteractive(isInteractive);
 
         bool displayAsSlotInUI = EditorGUILayout.Toggle(
             new GUIContent("displayAsSlotInUI", "Set if the container should display as a slot in UI"),
-            attachedContainer.DisplayAsSlotInUI);
+            _attachedContainer.DisplayAsSlotInUI);
         HandleDisplayAsSlotInUI(displayAsSlotInUI);
 
-        if (attachedContainer.IsInteractive)
+        if (_attachedContainer.IsInteractive)
         {
             bool hasUi = EditorGUILayout.Toggle(
                 new GUIContent("has UI", "Set if the container has an UI"),
-                attachedContainer.HasUi);
+                _attachedContainer.HasUi);
             HandleHasUi(hasUi);
 
             bool isOpenable = EditorGUILayout.Toggle(
                 new GUIContent("is Openable", "Set if the container has an open/close interaction"),
-                attachedContainer.IsOpenable);
+                _attachedContainer.IsOpenable);
             HandleIsOpenable(isOpenable);
 
             bool hasCustomInteraction = EditorGUILayout.Toggle(
                 new GUIContent("has custom interaction", "Set if the container should use the default interaction of ContainerInteractive.cs, or custom ones in another script"),
-                attachedContainer.HasCustomInteraction);
+                _attachedContainer.HasCustomInteraction);
             HandleCustomInteraction(hasCustomInteraction);
         }
 
-        if (attachedContainer.IsOpenable)
+        if (_attachedContainer.IsOpenable)
         {
             bool onlyStoreWhenOpen = EditorGUILayout.Toggle(
                 new GUIContent("Only store when open", "Set if objects can be stored in the container without using the open interaction first"),
-                attachedContainer.OnlyStoreWhenOpen);
+                _attachedContainer.OnlyStoreWhenOpen);
             HandleOnlyStoreWhenOpen(onlyStoreWhenOpen);
         }
 
-        if(attachedContainer.HasUi)
+        if(_attachedContainer.HasUi)
         {
             // Check if there's an animation with an Open parameter before allowing the openWhenContainerViewed field.
-            var animator = attachedContainer.gameObject.GetComponent<Animator>();
+            var animator = _attachedContainer.gameObject.GetComponent<Animator>();
             if (animator != null)
             {
-                foreach (AnimatorControllerParameter controllerParameter in attachedContainer.gameObject.GetComponent<Animator>().parameters)
+                foreach (AnimatorControllerParameter controllerParameter in _attachedContainer.gameObject.GetComponent<Animator>().parameters)
                 {
                     if (controllerParameter.name != "Open") { continue; }
 
                     bool openWhenContainerViewed = EditorGUILayout.Toggle(
                         new GUIContent("open when container viewed", "Set if the open animation should run when the container UI is viewed"),
-                        attachedContainer.OpenWhenContainerViewed);
+                        _attachedContainer.OpenWhenContainerViewed);
                     HandleOpenWhenContainerViewed(openWhenContainerViewed);
                 }
             }
         }
 
-        if (attachedContainer.HasUi)
+        if (_attachedContainer.HasUi)
         {
             float maxDistance = EditorGUILayout.FloatField(
                 new GUIContent("Max distance", "max distance between the observer and the container before the UI closes on it's own"),
-                attachedContainer.MaxDistance);
+                _attachedContainer.MaxDistance);
             HandleMaxDistance(maxDistance);
         }
 
         Vector2Int size = EditorGUILayout.Vector2IntField(
             new GUIContent("Size", "Defines the size of the container, every item takes a defined place inside a container"),
-            attachedContainer.Size);
+            _attachedContainer.Size);
         HandleSize(size);
 
         var serializedHideItem = serializedObject.FindProperty("_hideItems");
@@ -145,19 +145,19 @@ public class AttachedContainerEditor : Editor
         {
             Vector3 attachmentOffset = EditorGUILayout.Vector3Field(
                 new GUIContent("Attachment Offset", "define the position of the items inside the container"),
-                attachedContainer.AttachmentOffset);
+                _attachedContainer.AttachmentOffset);
             HandleAttachmentOffset(attachmentOffset);
 
             bool hasCustomDisplay = EditorGUILayout.Toggle(
                 new GUIContent("Has custom display", "adds the container item display script, defines custom positions for items in the container"),
-                attachedContainer.HasCustomDisplay);
+                _attachedContainer.HasCustomDisplay);
             HandleHasCustomDisplay(hasCustomDisplay);
 
             if (hasCustomDisplay)
             {
                 int numberDisplay = EditorGUILayout.IntField(
                     new GUIContent("number of display", "the number of items to display in custom position"),
-                    attachedContainer.NumberDisplay);
+                    _attachedContainer.NumberDisplay);
                 HandleNumberDisplay(numberDisplay);
 
                 SerializedProperty sp = serializedObject.FindProperty("_displays");
@@ -172,17 +172,17 @@ public class AttachedContainerEditor : Editor
 
         bool attachItems = EditorGUILayout.Toggle(
             new GUIContent("Attach Items", "Set if items should be attached as children of the container game object"),
-            attachedContainer.AttachItems);
+            _attachedContainer.AttachItems);
         HandleAttachItems(attachItems);
 
         Filter startFilter = (Filter)EditorGUILayout.ObjectField(
             new GUIContent("Filter", "Filter on the container, controls what can go in the container"),
-            attachedContainer.StartFilter, typeof(Filter), true);
+            _attachedContainer.StartFilter, typeof(Filter), true);
         HandleStartFilter(startFilter);
 
         ContainerType containerType = (ContainerType) EditorGUILayout.EnumFlagsField(
     new GUIContent("Container type", "Container type mostly allow to discriminate between diffent containers on a single prefab."),
-     attachedContainer.Type);
+     _attachedContainer.Type);
         HandleContainerType(containerType);
 
         serializedObject.ApplyModifiedProperties();
@@ -230,11 +230,11 @@ public class AttachedContainerEditor : Editor
         SerializedProperty sp = serializedObject.FindProperty("_hasCustomDisplay");
         sp.boolValue = hasCustomDisplay;
         serializedObject.ApplyModifiedProperties();
-        if(hasCustomDisplay && attachedContainer.ContainerItemDisplay == null)
+        if(hasCustomDisplay && _attachedContainer.ContainerItemDisplay == null)
         {
             AddCustomDisplay();
         }
-        if(!hasCustomDisplay && attachedContainer.ContainerItemDisplay != null)
+        if(!hasCustomDisplay && _attachedContainer.ContainerItemDisplay != null)
         {
             RemoveCustomDisplay();
         }
@@ -297,11 +297,11 @@ public class AttachedContainerEditor : Editor
         SerializedProperty sp = serializedObject.FindProperty("_isInteractive");
         sp.boolValue = isInteractive;
         serializedObject.ApplyModifiedProperties();
-        if (isInteractive && attachedContainer.ContainerInteractive == null)
+        if (isInteractive && _attachedContainer.ContainerInteractive == null)
         {
             AddInteractive();
         }
-        else if (!isInteractive && attachedContainer.ContainerInteractive != null)
+        else if (!isInteractive && _attachedContainer.ContainerInteractive != null)
         {
             RemoveInteractive();
         }
@@ -342,15 +342,15 @@ public class AttachedContainerEditor : Editor
     private void AddInteractive()
     {
         SerializedProperty sp = serializedObject.FindProperty("ContainerInteractive");
-        GameObject networkedParent = GetParentNetworkIdentity(attachedContainer.gameObject);
-        sp.objectReferenceValue = networkedParent != null ? networkedParent.AddComponent<ContainerInteractive>() : attachedContainer.gameObject.AddComponent<ContainerInteractive>();
+        GameObject networkedParent = GetParentNetworkIdentity(_attachedContainer.gameObject);
+        sp.objectReferenceValue = networkedParent != null ? networkedParent.AddComponent<ContainerInteractive>() : _attachedContainer.gameObject.AddComponent<ContainerInteractive>();
         serializedObject.ApplyModifiedProperties();
-        attachedContainer.ContainerInteractive.attachedContainer = attachedContainer;
+        _attachedContainer.ContainerInteractive.attachedContainer = _attachedContainer;
     }
 
     private void RemoveInteractive()
     {
-        DestroyImmediate(containerInteractive, true);
+        DestroyImmediate(_containerInteractive, true);
 
         HandleIsInteractive(false);
         HandleIsOpenable(false);
@@ -362,14 +362,14 @@ public class AttachedContainerEditor : Editor
     private void AddCustomDisplay()
     {
         SerializedProperty sp = serializedObject.FindProperty("ContainerItemDisplay");
-        sp.objectReferenceValue = attachedContainer.gameObject.AddComponent<ContainerItemDisplay>();
+        sp.objectReferenceValue = _attachedContainer.gameObject.AddComponent<ContainerItemDisplay>();
         serializedObject.ApplyModifiedProperties();
-        attachedContainer.ContainerItemDisplay.attachedContainer = attachedContainer;
+        _attachedContainer.ContainerItemDisplay.attachedContainer = _attachedContainer;
     }
 
     private void RemoveCustomDisplay()
     {
-        DestroyImmediate(containerItemDisplay, true);
+        DestroyImmediate(_containerItemDisplay, true);
     }
 
     private GameObject GetParentNetworkIdentity(GameObject g)
@@ -380,9 +380,9 @@ public class AttachedContainerEditor : Editor
 
     private void OnDestroy()
     {
-        if(attachedContainer == null)
+        if(_attachedContainer == null)
         {
-            DestroyImmediate(containerInteractive, true);
+            DestroyImmediate(_containerInteractive, true);
         }
     }
 }

@@ -39,11 +39,11 @@ namespace SS3D.Tests
         /// <summary>Name the room is copied under for the run; deleted again afterwards.</summary>
         public const string RoomStation = "scenario-testroom";
 
-        private static bool _roomReady;
+        private static bool RoomReady;
         /// <summary>The mode the running round was booted in; a fixture that needs another one reboots.</summary>
-        private static string _bootedMode;
+        private static string BootedMode;
         /// <summary>The station the running round was booted on; a fixture that needs another one reboots.</summary>
-        private static string _bootedStation;
+        private static string BootedStation;
         private bool _setUpDone;
         private readonly HashSet<int> _objectsBeforeScenario = new();
         private readonly Stopwatch _scenarioClock = new();
@@ -90,14 +90,14 @@ namespace SS3D.Tests
             ChangesRoom = false;
             Body = null;
             _setUpDone = false;
-            if (!_roomReady || !RoundRunning() || _bootedMode != Mode || _bootedStation != StationFixture)
+            if (!RoomReady || !RoundRunning() || BootedMode != Mode || BootedStation != StationFixture)
             {
                 Stopwatch boot = Stopwatch.StartNew();
                 yield return BootIntoRoom();
                 Debug.Log($"[Scenario] booted into {RoomStation} in {boot.Elapsed.TotalSeconds:F1}s");
                 if (ChecksRoomAir)
                     ScenarioAtmos.AssertStationAir("after loading the room");
-                _roomReady = true;
+                RoomReady = true;
             }
 
             Stopwatch setUp = Stopwatch.StartNew();
@@ -116,13 +116,13 @@ namespace SS3D.Tests
         {
             if (!_setUpDone)
             {
-                _roomReady = false; // set-up failed part-way; boot again next time
+                RoomReady = false; // set-up failed part-way; boot again next time
                 yield break;
             }
 
             if (InstanceFinder.ServerManager == null || !InstanceFinder.ServerManager.Started)
             {
-                _roomReady = false; // the scenario ended the session (e.g. left to the main menu); boot again next time
+                RoomReady = false; // the scenario ended the session (e.g. left to the main menu); boot again next time
                 yield break;
             }
 
@@ -137,7 +137,7 @@ namespace SS3D.Tests
             if (ChangesRoom)
             {
                 yield return ServerHelpers.StopRound();
-                _roomReady = false;
+                RoomReady = false;
             }
 
             yield return null;
@@ -195,8 +195,8 @@ namespace SS3D.Tests
 
             BeforeRoundStart();
             ServerHelpers.SetPlayerReadiness(ServerHelpers.LocalCkey, true);
-            _bootedMode = Mode;
-            _bootedStation = StationFixture;
+            BootedMode = Mode;
+            BootedStation = StationFixture;
             ServerHelpers.ChangeRoundState(true);
             yield return ServerHelpers.WaitForRoundState(RoundState.WarmingUp, 60f);
             rounds.CmdRoundAdminAction(RoundAdminAction.ForceStart);

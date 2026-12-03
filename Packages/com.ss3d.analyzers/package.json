@@ -1,0 +1,8 @@
+{
+  "name": "com.ss3d.analyzers",
+  "displayName": "SS3D Analyzers",
+  "version": "1.0.0",
+  "unity": "6000.3",
+  "description": "SS3D's Roslyn analyzer (rules SS3D0001-SS3D0005). Built from Tools/Analyzers by Tools/Analyzers/build.sh; do not edit the DLL by hand. It sits in a package with no asmdef so Unity runs it on every assembly.",
+  "type": "tool"
+}

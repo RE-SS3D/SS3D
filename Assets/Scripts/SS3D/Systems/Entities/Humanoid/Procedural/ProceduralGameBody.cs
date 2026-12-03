@@ -23,10 +23,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// there), the left hand by the mirror of the right-hand grip, as the mirrored stances expect.
     /// </summary>
     /// <remarks>
-    /// Coverage: the procedural body draws every state it has (locomotion, stances and aim, injured movement, Downed and
-    /// the ragdoll). The few it has no clip for (floating, the jump and the quarter turns, sitting and the emote) show the
-    /// Animator's pose, fading over <see cref="CoverFadeSeconds"/> either way, and so does every action until the actions
-    /// are ported. Its floor states follow <c>Ragdoll</c>, which moves the root itself.
+    /// Coverage: the procedural body draws every state it has (locomotion, stances and aim, actions and reactions, injured
+    /// movement, dragging, Downed and the ragdoll). The few it has no clip for (floating, the jump and the quarter turns, the stab,
+    /// downward and kick swings nothing calls, sitting, and the emote while not limping) show the Animator's pose, fading over
+    /// <see cref="CoverFadeSeconds"/> either way. Its floor states follow <c>Ragdoll</c>, which moves the root itself.
     /// </remarks>
     [DefaultExecutionOrder(5)]
     public sealed partial class ProceduralGameBody : MonoBehaviour
@@ -171,6 +171,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             BodyAnimationSnapshot snapshot = _state != null ? _state.Snapshot : BodyAnimationSnapshot.Default;
             TrackHeldItem();
             ProceduralCombatState combat = BuildCombat(snapshot);
+            FillActions(ref combat, snapshot);
             _procedural.Combat = combat;
             bool hasIntent = MovementIntent(out Vector3 intended);
             _procedural.BodyState = new ProceduralBodyState
@@ -182,14 +183,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 InjuredLeg = snapshot.InjuredLeg,
                 InjuredArmLeft = snapshot.InjuredArmLeft,
                 InjuredArmRight = snapshot.InjuredArmRight,
+                WaveSequence = _waveSequence,
                 HasIntent = hasIntent,
                 IntendedVelocity = intended,
                 Dragged = snapshot.IsBeingDragged,
             };
-            bool acting = PlaysAction();
-            Covered = !acting && IsCovered(snapshot);
-            float fadeSeconds = acting ? ActionFadeSeconds : CoverFadeSeconds;
-            _procedural.CoverWeight = Mathf.MoveTowards(_procedural.CoverWeight, Covered ? 1f : 0f, waited / fadeSeconds);
+            Covered = IsCovered(snapshot);
+            _procedural.CoverWeight = Mathf.MoveTowards(_procedural.CoverWeight, Covered ? 1f : 0f, waited / CoverFadeSeconds);
             SetDetail();
         }
 
@@ -287,7 +287,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// Everything but floating and sitting, and the Animator states the procedural body has no clip for. A ragdoll is
-        /// covered with the Animator off: the procedural body shows the bones as the ragdoll leaves them.
+        /// covered with the Animator off: the procedural body shows the bones as the ragdoll leaves them. A dragging body is
+        /// covered too: <see cref="HumanoidDragHold"/> poses its grip on top.
         /// </summary>
         private bool IsCovered(BodyAnimationSnapshot snapshot)
         {
@@ -301,27 +302,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return true;
             }
 
-            return !AnimatorPlays(UncoveredStates);
-        }
-
-        /// <summary>Whether the Animator is in, or moving into, one of <paramref name="states"/> on a layer that shows.</summary>
-        private bool AnimatorPlays(int[][] states)
-        {
-            for (int layer = 0; layer < states.Length && layer < _gameAnimator.layerCount; layer++)
+            for (int layer = 0; layer < UncoveredStates.Length && layer < _gameAnimator.layerCount; layer++)
             {
                 if (layer > 0 && _gameAnimator.GetLayerWeight(layer) < 0.01f)
                 {
                     continue;
                 }
 
-                if (Contains(states[layer], _gameAnimator.GetCurrentAnimatorStateInfo(layer).shortNameHash)
-                    || (_gameAnimator.IsInTransition(layer) && Contains(states[layer], _gameAnimator.GetNextAnimatorStateInfo(layer).shortNameHash)))
+                if (Contains(UncoveredStates[layer], _gameAnimator.GetCurrentAnimatorStateInfo(layer).shortNameHash)
+                    || (_gameAnimator.IsInTransition(layer) && Contains(UncoveredStates[layer], _gameAnimator.GetNextAnimatorStateInfo(layer).shortNameHash)))
                 {
-                    return true;
+                    return false;
                 }
             }
 
-            return false;
+            return true;
         }
 
         private static bool Contains(int[] hashes, int hash) => System.Array.IndexOf(hashes, hash) >= 0;

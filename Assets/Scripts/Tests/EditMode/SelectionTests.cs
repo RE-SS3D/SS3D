@@ -215,6 +215,33 @@ namespace EditorTests
         }
 
         /// <summary>
+        /// Combat aim's pick: a ray past the highlighted wall (cursor already over the floor) must miss, not fall back to the
+        /// wall's point nearest the camera, which is its top edge and pitched the aim up at the sky.
+        /// </summary>
+        [Test]
+        public void TryRaycastSelectableMissesWithoutClosestPointFallback()
+        {
+            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.localScale = new Vector3(1f, 2.5f, 1f);
+            wall.transform.position = new Vector3(0f, 1.25f, 0f);
+            Selectable selectable = wall.AddComponent<Selectable>();
+            Physics.SyncTransforms();
+
+            Vector3 camera = new Vector3(0f, 12f, -6f);
+            Ray pastWall = new Ray(camera, (new Vector3(0f, 0f, -0.7f) - camera).normalized);
+            Ray onWall = new Ray(camera, (wall.transform.position - camera).normalized);
+
+            Assert.IsFalse(SelectionTargetUtility.TryRaycastSelectable(pastWall, selectable, out _, out _));
+            Assert.IsTrue(SelectionTargetUtility.TryResolveInteractionPoint(pastWall, selectable, out Vector3 fallback, out _),
+                "range checks keep the closest-point fallback");
+            Assert.Greater(fallback.y, 1.5f, "the fallback is the wall top, above eye height");
+            Assert.IsTrue(SelectionTargetUtility.TryRaycastSelectable(onWall, selectable, out Vector3 point, out _));
+            Assert.Less(Vector3.Distance(point, wall.GetComponent<BoxCollider>().ClosestPoint(point)), 0.01f);
+
+            Object.DestroyImmediate(wall);
+        }
+
+        /// <summary>
         /// Non-convex MeshColliders must not call ClosestPoint (Unity warns every hover frame).
         /// </summary>
         [Test]

@@ -17,7 +17,7 @@ namespace SS3D.UI.MainHud.Components
         /// <summary>Above the HUD, lobby and dev windows; the label never takes input.</summary>
         private const float SortingOrder = 3000f;
 
-        private static bool s_bootstrapped;
+        private static bool Bootstrapped;
 
         private UIDocument _document;
         private Label _label;
@@ -26,17 +26,17 @@ namespace SS3D.UI.MainHud.Components
         private float _lastTime;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => s_bootstrapped = false;
+        private static void ResetStatics() => Bootstrapped = false;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            if (s_bootstrapped || PlayerSettingsSubSystem.IsHeadless)
+            if (Bootstrapped || PlayerSettingsSubSystem.IsHeadless)
             {
                 return;
             }
 
-            s_bootstrapped = true;
+            Bootstrapped = true;
             GameObject host = new(nameof(FpsCounterView));
             DontDestroyOnLoad(host);
             host.AddComponent<FpsCounterView>();

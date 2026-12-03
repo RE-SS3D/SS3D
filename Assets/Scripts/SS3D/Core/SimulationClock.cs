@@ -18,7 +18,7 @@ namespace SS3D.Core
     {
         private static readonly Dictionary<string, SimulationChannel> Channels = new();
         private static readonly List<SimulationChannel> Order = new();
-        private static TimeManager _timeManager;
+        private static TimeManager CachedTimeManager;
 
         /// <summary>Every channel, in creation order (budget logs).</summary>
         public static IReadOnlyList<SimulationChannel> All => Order;
@@ -59,35 +59,35 @@ namespace SS3D.Core
         internal static void EnsureAttached()
         {
             TimeManager timeManager = InstanceFinder.TimeManager;
-            if (timeManager == _timeManager)
+            if (timeManager == CachedTimeManager)
             {
                 return;
             }
 
-            if (_timeManager != null)
+            if (CachedTimeManager != null)
             {
-                _timeManager.OnTick -= HandleTick;
+                CachedTimeManager.OnTick -= HandleTick;
             }
 
-            _timeManager = timeManager;
-            if (_timeManager != null)
+            CachedTimeManager = timeManager;
+            if (CachedTimeManager != null)
             {
-                _timeManager.OnTick += HandleTick;
+                CachedTimeManager.OnTick += HandleTick;
             }
         }
 
-        private static void HandleTick() => Advance(_timeManager.TickDelta);
+        private static void HandleTick() => Advance(CachedTimeManager.TickDelta);
 
         /// <summary>Enter Play Mode without a domain reload must not keep the last session's channels or subscribers.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         internal static void ResetForNewSession()
         {
-            if (_timeManager != null)
+            if (CachedTimeManager != null)
             {
-                _timeManager.OnTick -= HandleTick;
+                CachedTimeManager.OnTick -= HandleTick;
             }
 
-            _timeManager = null;
+            CachedTimeManager = null;
             Channels.Clear();
             Order.Clear();
         }

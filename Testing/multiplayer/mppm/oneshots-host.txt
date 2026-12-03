@@ -1,0 +1,13 @@
+# Guards: a run of one-shots on a body reaches its client in order, each as sent (the trigger sequence and the packed trigger arrive together), not the one before it again · Not cheaper because: a Play Mode host reads the server's own values; only a separate client process deserializes the two SyncVars
+# Main editor (host) side. Player2 runs scenarios/oneshots-client.txt.
+wait_timeout 90
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+oneshots_to_client
+wait_seconds 4

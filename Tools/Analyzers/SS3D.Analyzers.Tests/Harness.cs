@@ -1,0 +1,107 @@
+using System;
+using System.Collections.Immutable;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Xunit;
+
+namespace SS3D.Analyzers.Tests
+{
+    /// <summary>
+    /// Compiles a snippet against stubs of the Unity, FishNet and SS3D types the rules resolve by full name,
+    /// runs one analyzer, and returns "ID:line" for each diagnostic. Stubs keep the tests Unity-free.
+    /// </summary>
+    internal static class Harness
+    {
+        public const string RuntimePath = "Assets/Scripts/SS3D/Systems/Sample.cs";
+        public const string EditorPath = "Assets/Scripts/SS3D/Systems/Cargo/Editor/Sample.cs";
+        public const string TestPath = "Assets/Scripts/Tests/EditMode/Sample.cs";
+        public const string ExternalPath = "Assets/Scripts/External/Sample.cs";
+
+        private const string Stubs = @"
+namespace UnityEngine
+{
+    public class Object
+    {
+        public static T FindObjectOfType<T>() where T : Object => null;
+        public static T[] FindObjectsOfType<T>() where T : Object => null;
+        public static T FindFirstObjectByType<T>() where T : Object => null;
+        public static T FindAnyObjectByType<T>() where T : Object => null;
+    }
+    public class GameObject : Object
+    {
+        public static GameObject Find(string name) => null;
+        public static GameObject FindWithTag(string tag) => null;
+    }
+    public class Component : Object { }
+    public class Behaviour : Component { }
+    public class MonoBehaviour : Behaviour { }
+    public struct Vector3 { }
+    public struct Quaternion { }
+    [System.AttributeUsage(System.AttributeTargets.Field)]
+    public sealed class SerializeField : System.Attribute { }
+}
+namespace UnityEngine.UI { public class Image : UnityEngine.MonoBehaviour { } }
+namespace UnityEngine.UIElements { public class VisualElement { } }
+namespace TMPro { public class TMP_Text : UnityEngine.MonoBehaviour { public string text; } }
+namespace FishNet.Object
+{
+    public class NetworkObject : UnityEngine.MonoBehaviour { }
+    public class NetworkBehaviour : UnityEngine.MonoBehaviour { }
+    [System.AttributeUsage(System.AttributeTargets.Method)]
+    public class ServerRpcAttribute : System.Attribute { public bool RequireOwnership = true; }
+}
+namespace SS3D.Core
+{
+    public interface ISubSystem { }
+    public static class SubSystems { public static T Get<T>() where T : class, ISubSystem => null; }
+}
+namespace SS3D.Attributes
+{
+    public enum AuthorityKind { Admin, ServerDerived, Unchecked }
+    [System.AttributeUsage(System.AttributeTargets.Method)]
+    public sealed class AuthorityCheckAttribute : System.Attribute
+    {
+        public AuthorityCheckAttribute(AuthorityKind kind, string reason) { }
+    }
+}
+";
+
+        public static string[] Run(DiagnosticAnalyzer analyzer, string source, string path = RuntimePath, string assemblyName = "SS3D.Systems")
+        {
+            var parse = new CSharpParseOptions(LanguageVersion.CSharp9);
+            SyntaxTree[] trees =
+            {
+                CSharpSyntaxTree.ParseText(Stubs, parse, "Stubs/Stubs.cs"),
+                CSharpSyntaxTree.ParseText(source, parse, path),
+            };
+
+            MetadataReference[] references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))
+                .Split(System.IO.Path.PathSeparator)
+                .Where(p => p.EndsWith(".dll", StringComparison.Ordinal))
+                .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p))
+                .ToArray();
+
+            CSharpCompilation compilation = CSharpCompilation.Create(assemblyName, trees, references,
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+            Diagnostic[] errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
+            Assert.True(errors.Length == 0, "Snippet doesn't compile:\n" + string.Join("\n", errors.Select(e => e.ToString())));
+
+            ImmutableArray<Diagnostic> diagnostics = compilation
+                .WithAnalyzers(ImmutableArray.Create(analyzer))
+                .GetAnalyzerDiagnosticsAsync().Result;
+
+            foreach (Diagnostic d in diagnostics)
+            {
+                Assert.Equal(DiagnosticSeverity.Error, d.Severity);
+            }
+
+            return diagnostics
+                .OrderBy(d => d.Location.SourceSpan.Start)
+                .Select(d => $"{d.Id}:{d.Location.GetLineSpan().StartLinePosition.Line + 1}")
+                .ToArray();
+        }
+    }
+}
