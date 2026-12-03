@@ -39,6 +39,9 @@ namespace SS3D.Tests
 
         private static readonly Vector3 Epicenter = new(0f, 0f, -1f);
 
+        /// <summary>The west window three tiles from <see cref="Epicenter"/>, where a C4 still carries force 45.</summary>
+        private static readonly Vector3 WestWindow = new(-3f, 0f, -1f);
+
         /// <summary>The wall between the main room (x −2..2) and the side room (x 4..6).</summary>
         private const int DividingWallX = 3;
 
@@ -53,6 +56,7 @@ namespace SS3D.Tests
             try
             {
                 Teleport(Body, new Vector3(5f, Body.transform.position.y, 1f));
+                HoldWestWindow();
                 SubSystems.Get<StructuralDamageSubSystem>().ResolveBlast(Coord(Epicenter), C4Yield, C4Falloff);
                 yield return Hold(1f);
                 PlacedTileObject plating = Plenum(Epicenter);
@@ -95,6 +99,7 @@ namespace SS3D.Tests
                 StructuralDamageSubSystem damage = SubSystems.Get<StructuralDamageSubSystem>();
                 // One charge strips the floor and cracks the plating without breaking the walls; a second
                 // would hole the walls too, and this test is about the hull. Take the cracked cell out directly.
+                HoldWestWindow();
                 damage.ResolveBlast(epicenter, C4Yield, C4Falloff);
                 yield return Hold(1f);
                 Assert.IsTrue(Tiles.Construction.TryClearTile(Epicenter, TileLayer.Plenum, Direction.North).Success,
@@ -329,6 +334,16 @@ namespace SS3D.Tests
             AtmosAreaSampler.TrySampleTile(Coord(new Vector3(1f, 0f, 1f)), simulation, out AtmosAreaSample sample)
                 ? sample.AveragePressureKpa
                 : float.NaN;
+
+        /// <summary>
+        /// Glass breaks at 32, so a charge at <see cref="Epicenter"/> would shatter the west window and vent the room
+        /// through it. These scenarios are about the floor and hull: the window holds.
+        /// </summary>
+        private static void HoldWestWindow()
+        {
+            Assert.IsTrue(TryGetTurf(WestWindow, out PlacedTileObject window), "The room has its west window");
+            window.ServerSetIntegrity(1000f, StructuralIntegrityStage.Intact);
+        }
 
         private static TileCoord Coord(Vector3 position) => Tiles.QueryService.WorldToTile(position, Tiles.CurrentMap.MapId);
 
