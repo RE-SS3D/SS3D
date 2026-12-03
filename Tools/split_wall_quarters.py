@@ -1,9 +1,9 @@
 """Blender: run inside the wall kit (Scripting tab > Open > Run Script), or headless:
 blender -b <SteelWalsDualGrid.blend> --python Tools/split_wall_quarters.py [-- --save <out.blend>]
 
-Cuts the steel and glass wall kits into the quarter pieces a dual grid needs, and lays out a showcase built only
-from them, drawn the way the game draws it: three maps (all steel, all glass, steel mixed with glass), a row of
-airlock cases and rows of panelling cases, each labelled ('Dual Grid Showcase'). Each wall tile draws four quarters,
+Cuts the steel and glass wall kits, and their reinforced versions, into the quarter pieces a dual grid needs, and lays
+out a showcase built only from them, drawn the way the game draws it: maps of every kit alone and mixed, rows of run
+ends, airlock cases and panelling cases, each labelled ('Dual Grid Showcase'). Each wall tile draws four quarters,
 one per corner. A quarter sits in the tile's north-east quadrant (pivot at the tile centre) and is turned 90
 degrees clockwise per corner. It picks its piece from the two side neighbours, the diagonal between them,
 and for glass also the two far sides and whether a neighbour is steel:
@@ -33,6 +33,12 @@ post's profile is the steel wall's. Where glass turns a corner with steel on one
 Q_Inner_PostN), Wall I.001's steel margin crosses the mitre and leaves a small notch under the cap; a modelled
 glass T or X would close it.
 
+Reinforced steel is cut like steel, from its own L, I and X (the X turned by its object rotation: its mesh is stored
+upside down). Reinforced glass is the glass with bolts along its plinth (owner, 2026-12-03), so each of its quarters is
+the Glass kit's quarter, hand edits included, plus the bolts cut from the reinforced glass pieces; its padded end is
+reinforced steel's straight piece. The reinforced kits have no panels, like the classic reinforced walls. Frames get
+one material (FRAME_MATERIAL): the game draws a wall with one material and merges only a quarter's first submesh.
+
 Wall panels (the 'Wall Panels' and 'Wall Panels_Window' collections) are an attachment, not part of the wall: per
 kit and panel style (Steel, Wood), each quarter gets a panel shell cut into the half that faces its north side and the
 half that faces its east side (DG_<Kit>_Panel<Style>_<Quarter>_N / _E), so the game can panel each side of a wall on
@@ -46,8 +52,8 @@ from L2, each split along the diagonal; glass's padded end wears the steel face.
 Modifiers are applied, and loose edges, zero-area faces and custom normals are dropped. Glass panes are cut
 into their own meshes (DG_..._Pane) and objects, gathered in the 'Dual Grid Panes' collection, so they can be
 toggled apart from the frames. Your source pieces are only read.
-Running it again replaces what it made, except quarter meshes you edited by hand (faces, sharp edges or
-smoothing): those are kept and listed in the console, until the cut gives the same mesh. Delete one (Blender
+Running it again replaces what it made, except quarter meshes you edited by hand (faces, sharp edges,
+smoothing or UVs): those are kept and listed in the console, until the cut gives the same mesh. Delete one (Blender
 File view of the Outliner) to have it cut again.
 """
 import hashlib
@@ -59,7 +65,10 @@ import bpy
 from mathutils import Matrix, Vector
 
 # Rename here if the source objects are renamed. A piece lists the objects merged into its frame and pane;
-# ('name', degrees) turns that object about Z first.
+# ('name', degrees) turns that object about Z first, ('name', OBJECT_TURN) applies the object's own rotation and scale.
+# A kit with 'like' starts every quarter from that kit's and adds the faces in the 'add' material cut from its own
+# pieces; its 'whole' pieces replace the like kit's quarters instead.
+OBJECT_TURN = 'object'
 KITS = {
     'Steel': {
         'outer': {'frame': ['Wall L'], 'quadrant': (-1, 1)},
@@ -91,7 +100,34 @@ KITS = {
         },
         'pane_material': 'Palette05_Glass',
     },
+    # The owner's reinforced kit (2026-12-03): the steel row's copies with ribbed sheets and bolted plinths.
+    'ReinforcedSteel': {
+        'details': 'Palette05',
+        'outer': {'frame': ['Wall L.001'], 'quadrant': (-1, 1)},
+        'edge': {'frame': ['Wall I.004']},
+        'inner': {'frame': [('Wall X.001', OBJECT_TURN)], 'quadrant': (1, 1)},
+        'cap': {'frame': ['Wall End']},
+        'fill': 'Wall I.004',
+    },
+    # The glass row's copies with bolts (Palette05) along the plinth: Wall L.005/.006 + bolts L.007/.008, Wall I.003 /
+    # .010 (post), I.013 / .014 (run); Wall I.011 / .012 is the unused I.005 with bolts.
+    'ReinforcedGlass': {
+        'like': 'Glass',
+        'add': 'Palette05',
+        'outer': {'frame': ['Wall L.007', ('Wall L.008', 180.0)], 'quadrant': (1, 1)},
+        'edge': {'frame': ['Wall I.013']},
+        'post': {'frame': ['Wall I.003']},
+        'stop': {'frame': ['Wall I.003']},
+        'whole': {'details': 'Palette05', 'end': {'frame': ['Wall I.004']}},
+    },
 }
+# Every frame face takes this material (the palette); panes take their kit's pane material.
+FRAME_MATERIAL = 'Palette05.001'
+# A kit's 'details' material marks small separate parts (bolts) that a cut keeps or drops whole instead of slicing:
+# a part belongs to the quarter its centre lies in, and one centred on the line between two quarters to the quarter
+# whose own north axis that line is (each of a tile's four half-lines has exactly one such quarter), so a straight run
+# draws it once and no half nut is left where a run ends or meets another kind.
+DETAIL = 'dg_detail'
 KIT_COLLECTION = 'Dual Grid Quarters'
 PREVIEW_COLLECTION = 'Dual Grid Preview'
 PANES_COLLECTION = 'Dual Grid Panes'
@@ -108,9 +144,13 @@ WELD = 1e-4  # metres
 KEEP_CUSTOM_NORMALS = False
 KIT_ORIGIN = Vector((0.0, 7.0, 0.0))
 KIT_SPACING = Vector((0.0, 2.0, 0.0))
-PREVIEW_ORIGIN = Vector((0.0, 22.0, 0.0))
 PREVIEW_SPACING = Vector((21.0, 0.0, 0.0))
-SHOWCASE_ROWS = [30.0, 39.0, 48.0]  # top tile row of the airlock row and the two panel rows
+# Top tile row of each showcase band, south to north.
+CONNECTIONS_ROW = 26.0
+REINFORCED_ROW = 40.0
+ENDS_ROWS = [46.0, 51.0]
+AIRLOCK_ROW_TOP = 59.0
+PANEL_ROW_TOPS = [68.0, 77.0]
 VIGNETTE_GAP = 2.5
 SIDES = 'NESW'
 SIDE_OFFSETS = {'N': (0, 1), 'E': (1, 0), 'S': (0, -1), 'W': (-1, 0)}
@@ -154,14 +194,40 @@ MIXED_MAP = [
 ]
 
 
-# Showcase rows: (title, rows, panelling). '#' steel, 'G' glass, 'D' an airlock (a stand-in box: it joins the walls
-# beside it, which close themselves with Wall End there). Panelling is a list of (style, where): where is 'all' (every
-# face on open floor), 'inside' / 'outside' (faces looking into / out of the vignette's box), side letters ('NS'), or
-# a function of (x, y, side); a face takes the last rule that names it. Inside corners take the faces of the walls
-# they join, as in the game.
-LEGEND = {'#': 'Steel', 'G': 'Glass', 'D': DOOR, '-': 'Steel', '=': 'Glass'}
+# Showcase rows: (title, rows, panelling). '#' steel, 'G' glass, 'R' reinforced steel, 'W' reinforced glass, 'D' an
+# airlock (a stand-in box: it joins the walls beside it, which close themselves with Wall End there). Panelling is a
+# list of (style, where): where is 'all' (every face on open floor), 'inside' / 'outside' (faces looking into / out of
+# the vignette's box), side letters ('NS'), or a function of (x, y, side); a face takes the last rule that names it.
+# Inside corners take the faces of the walls they join, as in the game.
+LEGEND = {'#': 'Steel', 'G': 'Glass', 'R': 'ReinforcedSteel', 'W': 'ReinforcedGlass', 'D': DOOR,
+          '-': 'Steel', '=': 'Glass', '~': 'ReinforcedGlass'}
 # A lone wall runs along its facing: north-south by default, east-west for these.
-FACING_EAST = {'-', '='}
+FACING_EAST = {'-', '=', '~'}
+
+# How runs end and kinds meet (owner, 2026-12-03): caps only on a free end or an airlock side, never between walls;
+# glass pads its end with solid steel and stops at the tile's middle; glass against another kind stops at a post.
+ENDS_ROW = [
+    [
+        ('Steel end: straight, capped', ['####'], []),
+        ('Glass ends: padded, capped', ['GGGG'], []),
+        ('Glass between steel: posts', ['#GGG#'], []),
+        ('One glass between steel', ['#G#'], []),
+        ('Glass run ending, steel behind', ['#GGG'], []),
+        ('Glass end, steel behind', ['#G'], []),
+        ('Lone glass: north, east', ['G.='], []),
+        ('Glass turning, ends padded', ['GGG', '..G', '..G'], []),
+    ],
+    [
+        ('Reinforced steel end', ['RRRR'], []),
+        ('Reinforced glass ends', ['WWWW'], []),
+        ('Reinforced glass between', ['RWWWR'], []),
+        ('Reinforced glass end, steel behind', ['RW'], []),
+        ('Lone reinforced glass', ['W.~'], []),
+        ('Glass meets reinforced glass', ['GGGWWW'], []),
+        ('Every kind in a row', ['#RRR#GGG#WWW#'], []),
+        ('Reinforced meets steel', ['###RRR', '..#..R', '..#..R'], []),
+    ],
+]
 
 AIRLOCK_ROW = [
     ('Single airlock', ['##D##'], []),
@@ -171,6 +237,9 @@ AIRLOCK_ROW = [
     ('Corners beside a double airlock', ['#DD#', '#..#', '#..#'], []),
     ('T beside an airlock', ['###D##', '..#...', '..#...'], []),
     ('Airlock going north', ['#', '#', 'D', 'G', 'G'], []),
+    ('Airlock in reinforced', ['RRDRR'], []),
+    ('Reinforced glass, airlock', ['WWDWW'], []),
+    ('Reinforced, airlock, glass', ['RRDGG'], []),
 ]
 
 PANEL_ROWS = [
@@ -219,17 +288,21 @@ def append(bm, other):
     bpy.data.meshes.remove(mesh)
 
 
-def merged(names, materials, force=None):
+def merged(names, materials, force=None, only=None, details=None):
     """The objects' meshes with modifiers applied, in their local space (turned if asked), as one bmesh
-    sharing `materials`; `force` gives every face that material. Each object's doubled vertices are welded;
-    separate objects stay separate."""
+    sharing `materials`; `force` gives every face that material, `only` keeps just the faces in the material of that
+    name (a piece's bolts), `details` marks the faces in that material as whole parts (DETAIL). Each object's doubled
+    vertices are welded; separate objects stay separate."""
     depsgraph = bpy.context.evaluated_depsgraph_get()
     bm = bmesh.new()
+    if details is not None:
+        bm.faces.layers.int.new(DETAIL)
     for entry in names:
         name, turn = (entry, 0.0) if isinstance(entry, str) else entry
         obj = bpy.data.objects[name]
+        slots = [slot.material for slot in obj.material_slots] or [None]
         remap = []
-        for slot_material in [slot.material for slot in obj.material_slots] or [None]:
+        for slot_material in slots:
             material = force or slot_material
             if material not in materials:
                 materials.append(material)
@@ -238,9 +311,24 @@ def merged(names, materials, force=None):
         part = bmesh.new()
         part.from_mesh(evaluated.to_mesh())
         evaluated.to_mesh_clear()
+        def slot_name(face):
+            material = slots[face.material_index] if face.material_index < len(slots) else None
+            return material.name if material is not None else None
+
+        if only is not None:
+            bmesh.ops.delete(part, geom=[face for face in part.faces if slot_name(face) != only], context='FACES')
+        if details is not None:
+            layer = part.faces.layers.int.new(DETAIL)
+            for face in part.faces:
+                face[layer] = int(slot_name(face) == details)
         bmesh.ops.remove_doubles(part, verts=part.verts[:], dist=WELD)
         tidy(part)
-        if turn:
+        if turn == OBJECT_TURN:
+            matrix = obj.matrix_world.to_3x3()
+            part.transform(matrix.to_4x4())
+            if matrix.determinant() < 0.0:
+                bmesh.ops.reverse_faces(part, faces=part.faces[:])
+        elif turn:
             bmesh.ops.rotate(part, verts=part.verts[:], cent=(0.0, 0.0, 0.0),
                              matrix=Matrix.Rotation(math.radians(turn), 3, 'Z'))
         for face in part.faces:
@@ -249,14 +337,62 @@ def merged(names, materials, force=None):
     return bm
 
 
+def take_details(bm):
+    """Moves the faces marked DETAIL out of bm into a bmesh of their own (None when there are none)."""
+    layer = bm.faces.layers.int.get(DETAIL)
+    if layer is None or not any(face[layer] for face in bm.faces):
+        return None
+    details = bm.copy()
+    copied = details.faces.layers.int.get(DETAIL)
+    bmesh.ops.delete(details, geom=[face for face in details.faces if not face[copied]], context='FACES')
+    bmesh.ops.delete(bm, geom=[face for face in bm.faces if face[layer]], context='FACES')
+    tidy(details)
+    tidy(bm)
+    return details
+
+
+def keep_details(bm, details, transform, keep):
+    """Moves `details` by `transform` (4x4), drops each connected part whose centre fails `keep`, and adds the rest
+    back to bm."""
+    if details is None:
+        return
+    details.transform(transform)
+    left, drop = set(details.faces), []
+    while left:
+        part = [left.pop()]
+        stack = list(part)
+        while stack:
+            for vert in stack.pop().verts:
+                for face in vert.link_faces:
+                    if face in left:
+                        left.remove(face)
+                        part.append(face)
+                        stack.append(face)
+        verts = {vert for face in part for vert in face.verts}
+        if not keep(sum((vert.co for vert in verts), Vector()) / len(verts)):
+            drop.extend(part)
+    bmesh.ops.delete(details, geom=drop, context='FACES')
+    tidy(details)
+    append(bm, details)
+
+
+def owned(centre):
+    """Whether a detail centred here belongs to the north-east quarter: inside it, or on its north axis (x = 0)."""
+    eps = 1e-4
+    return -eps < centre.x < 0.5 - eps and eps < centre.y < 0.5 - eps
+
+
 def cut_quarter(bm, quadrant):
-    """Keeps one quadrant of the mesh and turns it onto the north-east one."""
+    """Keeps one quadrant of the mesh and turns it onto the north-east one; details (DETAIL) are kept or dropped
+    whole (owned)."""
+    details = take_details(bm)
     for normal, keep in (((1.0, 0.0, 0.0), quadrant[0]), ((0.0, 1.0, 0.0), quadrant[1])):
         bmesh.ops.bisect_plane(bm, geom=everything(bm), plane_co=(0.0, 0.0, 0.0), plane_no=normal,
                                clear_inner=keep > 0, clear_outer=keep < 0)
     tidy(bm)
     turn = Matrix.Rotation(math.radians(TO_NORTH_EAST[quadrant]), 3, 'Z')
     bmesh.ops.rotate(bm, verts=bm.verts[:], cent=(0.0, 0.0, 0.0), matrix=turn)
+    keep_details(bm, details, turn.to_4x4(), owned)
     return bm
 
 
@@ -264,6 +400,7 @@ def shifted_quarter(bm, side):
     """Keeps the west half of a straight piece on one side of its run (north for side 1, south for -1), slides it
     half a tile east and turns it as that side's east quarter, so the piece's west end (a glass post) stands at the
     tile's middle and its middle at the tile's edge."""
+    details = take_details(bm)
     for normal, keep in (((1.0, 0.0, 0.0), -1), ((0.0, 1.0, 0.0), side)):
         bmesh.ops.bisect_plane(bm, geom=everything(bm), plane_co=(0.0, 0.0, 0.0), plane_no=normal,
                                clear_inner=keep > 0, clear_outer=keep < 0)
@@ -271,20 +408,24 @@ def shifted_quarter(bm, side):
     bmesh.ops.translate(bm, verts=bm.verts[:], vec=(0.5, 0.0, 0.0))
     turn = Matrix.Rotation(math.radians(TO_NORTH_EAST[(1, side)]), 3, 'Z')
     bmesh.ops.rotate(bm, verts=bm.verts[:], cent=(0.0, 0.0, 0.0), matrix=turn)
+    keep_details(bm, details, turn.to_4x4() @ Matrix.Translation((0.5, 0.0, 0.0)), owned)
     return bm
 
 
 def mitre(edge_e, edge_n):
     """The inside corner from an east and a north edge quarter, each kept on its own side of the diagonal.
     Straight pieces are symmetric across their run, so the cuts meet exactly; the halves stay unwelded so
-    the fold keeps a hard edge."""
+    the fold keeps a hard edge. A detail stays whole on its piece's side of the diagonal."""
     diagonal = Vector((-1.0, 1.0, 0.0)).normalized()  # positive side is y > x
+    details_e, details_n = take_details(edge_e), take_details(edge_n)
     bmesh.ops.bisect_plane(edge_e, geom=everything(edge_e), plane_co=(0.0, 0.0, 0.0), plane_no=diagonal,
                            clear_outer=True)
     bmesh.ops.bisect_plane(edge_n, geom=everything(edge_n), plane_co=(0.0, 0.0, 0.0), plane_no=diagonal,
                            clear_inner=True)
     tidy(edge_e)
     tidy(edge_n)
+    keep_details(edge_e, details_e, Matrix.Identity(4), lambda centre: centre.y <= centre.x)
+    keep_details(edge_n, details_n, Matrix.Identity(4), lambda centre: centre.y > centre.x)
     append(edge_e, edge_n)
     return edge_e
 
@@ -313,14 +454,19 @@ def fill_quarter(source, materials):
     return bm
 
 
-def build_kit(spec):
-    """{quarter name: (frame bmesh, pane bmesh or None)} and the frame and pane material lists."""
-    frame_materials = []
+def build_kit(spec, only=None):
+    """{quarter name: (frame bmesh, pane bmesh or None)} and the frame and pane material lists, for the pieces the
+    spec has; `only` cuts just the frame faces in that material (see merged)."""
+    frame_material = bpy.data.materials.get(FRAME_MATERIAL)
+    frame_materials = [frame_material] if frame_material else []
     pane_material = bpy.data.materials.get(spec.get('pane_material', ''))
     pane_materials = [pane_material] if pane_material else []
 
+    def frame_of(piece):
+        return merged(piece['frame'], frame_materials, frame_material, only, spec.get('details'))
+
     def quarter(piece, quadrant):
-        frame = cut_quarter(merged(piece['frame'], frame_materials), quadrant)
+        frame = cut_quarter(frame_of(piece), quadrant)
         pane = None
         if piece.get('pane'):
             pane = cut_quarter(merged(piece['pane'], pane_materials, pane_material), quadrant)
@@ -330,12 +476,13 @@ def build_kit(spec):
         pane = mitre(east[1], north[1]) if east[1] and north[1] else None
         return mitre(east[0], north[0]), pane
 
-    edge, post = spec['edge'], spec.get('post')
-    quarters = {
-        'Q_Outer': quarter(spec['outer'], spec['outer']['quadrant']),
-        'Q_EdgeE': quarter(edge, (1, 1)),
-        'Q_EdgeN': quarter(edge, (1, -1)),
-    }
+    edge, post = spec.get('edge'), spec.get('post')
+    quarters = {}
+    if 'outer' in spec:
+        quarters['Q_Outer'] = quarter(spec['outer'], spec['outer']['quadrant'])
+    if edge:
+        quarters['Q_EdgeE'] = quarter(edge, (1, 1))
+        quarters['Q_EdgeN'] = quarter(edge, (1, -1))
     for kind, prefix in (('post', 'Q_Post'), ('end', 'Q_End'), ('cap', 'Q_Cap')):
         if kind in spec:
             quarters[prefix + 'E'] = quarter(spec[kind], (1, 1))
@@ -343,19 +490,52 @@ def build_kit(spec):
     if 'stop' in spec:
         stop = spec['stop']
         for name, side in (('Q_StopE', 1), ('Q_StopN', -1)):
-            frame = shifted_quarter(merged(stop['frame'], frame_materials), side)
+            frame = shifted_quarter(frame_of(stop), side)
             pane = shifted_quarter(merged(stop['pane'], pane_materials, pane_material), side) if stop.get('pane') else None
             quarters[name] = (frame, pane)
     if 'inner' in spec:
         quarters['Q_Inner'] = quarter(spec['inner'], spec['inner']['quadrant'])
-    else:
+    elif edge:
         quarters['Q_Inner'] = mitred(quarter(edge, (1, 1)), quarter(edge, (1, -1)))
         if post:
             quarters['Q_Inner_PostE'] = mitred(quarter(post, (1, 1)), quarter(edge, (1, -1)))
             quarters['Q_Inner_PostN'] = mitred(quarter(edge, (1, 1)), quarter(post, (1, -1)))
             quarters['Q_Inner_PostNE'] = mitred(quarter(post, (1, 1)), quarter(post, (1, -1)))
-    quarters['Q_Fill'] = (fill_quarter(bpy.data.objects[spec['fill']], frame_materials), None)
+    if 'fill' in spec:
+        quarters['Q_Fill'] = (fill_quarter(bpy.data.objects[spec['fill']], frame_materials), None)
     return quarters, frame_materials, pane_materials
+
+
+PIECES = ('outer', 'edge', 'post', 'end', 'stop', 'cap', 'inner', 'fill')
+
+
+def build_like(spec, base):
+    """{quarter name: (frame bmesh, pane bmesh or None)} for a kit made from another (spec['like']): `base` holds that
+    kit's current {quarter: (frame mesh, pane mesh or None)}, hand edits included. Each quarter is its base plus the
+    faces in spec['add'] cut the same way from this kit's pieces; spec['whole'] pieces replace their quarters."""
+    extras, _, _ = build_kit(dict({k: v for k, v in spec.items() if k in PIECES}, details=spec['add']), only=spec['add'])
+    whole, _, _ = build_kit(spec.get('whole', {}))
+    quarters = {}
+    for quarter, (frame_mesh, pane_mesh) in base.items():
+        if quarter in whole:
+            frame = whole.pop(quarter)[0]
+        else:
+            frame = bmesh.new()
+            frame.from_mesh(frame_mesh)
+            if quarter in extras:
+                append(frame, extras.pop(quarter)[0])
+        for face in frame.faces:
+            face.material_index = 0
+        pane = None
+        if pane_mesh is not None:
+            pane = bmesh.new()
+            pane.from_mesh(pane_mesh)
+        quarters[quarter] = (frame, pane)
+    for leftover in list(extras.values()) + list(whole.values()):
+        for bm in leftover:
+            if bm is not None:
+                bm.free()
+    return quarters
 
 
 def panel_piece(name, turn_degrees, materials, shift=None):
@@ -445,27 +625,38 @@ def finish_mesh(bm, name, materials):
     bm.free()
     if not KEEP_CUSTOM_NORMALS and 'custom_normal' in mesh.attributes:
         mesh.attributes.remove(mesh.attributes['custom_normal'])
+    if DETAIL in mesh.attributes:
+        mesh.attributes.remove(mesh.attributes[DETAIL])
     for material in materials:
         mesh.materials.append(material)
     return mesh
 
 
-def fingerprint(mesh):
-    """What a quarter looks like: its faces' corners, sharp edges, smoothing and custom normals. Loose
-    edges and vertices don't render, and neither does a point partway along a straight edge, so they don't
-    count."""
+def fingerprint(mesh, uvs=True):
+    """What a quarter looks like: its faces' corners and their UVs, sharp edges, smoothing and custom
+    normals. Loose edges and vertices don't render, and neither does a point partway along a straight edge,
+    so they don't count. Without uvs, the stamp from before UVs counted."""
+    layer = mesh.uv_layers.active if uvs else None
+
     def point(i):
         co = mesh.vertices[i].co
         return round(co.x, 4), round(co.y, 4), round(co.z, 4)
 
+    def uv(loop):
+        if layer is None:
+            return None
+        u = layer.data[loop].uv
+        return round(u.x, 4), round(u.y, 4)
+
     def corners(polygon):
         ring = list(polygon.vertices)
+        loops = list(polygon.loop_indices)
         kept = []
         for k, i in enumerate(ring):
             before = mesh.vertices[i].co - mesh.vertices[ring[k - 1]].co
             after = mesh.vertices[ring[(k + 1) % len(ring)]].co - mesh.vertices[i].co
             if before.length > WELD and after.length > WELD and before.normalized().cross(after.normalized()).length > 1e-4:
-                kept.append(point(i))
+                kept.append((point(i), uv(loops[k])) if uvs else point(i))
         return tuple(sorted(kept))
 
     faces = sorted(corners(p) for p in mesh.polygons)
@@ -491,7 +682,12 @@ def hand_edited(fresh):
         if mesh.get('dg_hand_edited'):
             kept.add(name)
         elif 'dg_cut' in mesh:
-            if mesh['dg_cut'] != fingerprint(mesh):
+            stamp = mesh['dg_cut']
+            if stamp == fingerprint(mesh):
+                continue
+            # A stamp from before UVs counted matches the shape alone. Such a mesh has its cut shape, so only
+            # its UVs can have been edited, which shows against a fresh cut of the same shape.
+            if stamp != fingerprint(mesh, uvs=False) or fingerprint(mesh, uvs=False) == fingerprint(new, uvs=False):
                 kept.add(name)
         elif 'dg_fingerprint' in mesh and mesh['dg_fingerprint'] != old_fingerprint(mesh):
             kept.add(name)
@@ -780,6 +976,8 @@ def main():
 
     fresh, kits = {}, {}
     for kit_name, spec in KITS.items():
+        if 'like' in spec:
+            continue
         quarters, frame_materials, pane_materials = build_kit(spec)
         kits[kit_name] = set(quarters)
         for quarter, (frame, pane) in quarters.items():
@@ -793,6 +991,29 @@ def main():
             fresh[name] = finish_mesh(bm, TEMP + name, panel_materials)
 
     kept = hand_edited(fresh)
+
+    # Kits made from another start from its quarters as they will be installed: your hand edits, else the fresh cut.
+    def current(name):
+        return bpy.data.meshes[name] if name in kept else fresh.get(name)
+
+    derived = {}
+    frame_material = bpy.data.materials.get(FRAME_MATERIAL)
+    for kit_name, spec in KITS.items():
+        if 'like' not in spec:
+            continue
+        like = spec['like']
+        base = {q: (current(f'{PREFIX}{like}_{q}'), current(f'{PREFIX}{like}_{q}_Pane')) for q in kits[like]}
+        pane_material = bpy.data.materials.get(KITS[like].get('pane_material', ''))
+        quarters = build_like(spec, base)
+        kits[kit_name] = set(quarters)
+        for quarter, (frame, pane) in quarters.items():
+            name = f'{PREFIX}{kit_name}_{quarter}'
+            derived[name] = finish_mesh(frame, TEMP + name, [frame_material])
+            if pane is not None:
+                derived[name + '_Pane'] = finish_mesh(pane, TEMP + name + '_Pane', [pane_material])
+    kept |= hand_edited(derived)
+    fresh.update(derived)
+
     clear_previous(kept)
     meshes = install(fresh, kept)
 
@@ -817,15 +1038,27 @@ def main():
     show_coll = new_collection(SHOWCASE_COLLECTION)
     preview_panel_coll = new_collection(PREVIEW_PANELS_COLLECTION)
     colls = (preview_coll, pane_coll, preview_panel_coll, show_coll)
-    glass_map = [line.replace('#', 'G') for line in PREVIEW_MAP]
-    maps = [('Steel shapes', PREVIEW_MAP), ('Glass shapes', glass_map), ('Steel and glass', MIXED_MAP)]
-    for m, (title, rows) in enumerate(maps):
-        counts = build_preview(title, rows, kits, meshes, PREVIEW_ORIGIN + m * PREVIEW_SPACING, colls)
-        print(f'Dual grid {title} map:', ', '.join(f'{n} x{c}' for n, c in sorted(counts.items())))
-    build_row(AIRLOCK_ROW, SHOWCASE_ROWS[0], kits, meshes, colls)
+    def swapped(rows, pairs):
+        return [''.join(pairs.get(ch, ch) for ch in line) for line in rows]
+
+    bands = [
+        (CONNECTIONS_ROW, [('Steel shapes', PREVIEW_MAP), ('Glass shapes', swapped(PREVIEW_MAP, {'#': 'G'})),
+                           ('Steel and glass', MIXED_MAP)]),
+        (REINFORCED_ROW, [('Reinforced steel shapes', swapped(PREVIEW_MAP, {'#': 'R'})),
+                          ('Reinforced glass shapes', swapped(PREVIEW_MAP, {'#': 'W'})),
+                          ('Reinforced steel and glass', swapped(MIXED_MAP, {'#': 'R', 'G': 'W'}))]),
+    ]
+    for top, maps in bands:
+        for m, (title, rows) in enumerate(maps):
+            counts = build_preview(title, rows, kits, meshes, Vector((0.0, top, 0.0)) + m * PREVIEW_SPACING, colls)
+            print(f'Dual grid {title} map:', ', '.join(f'{n} x{c}' for n, c in sorted(counts.items())))
+    for row, entries in enumerate(ENDS_ROW):
+        build_row(entries, ENDS_ROWS[row], kits, meshes, colls)
+    build_row(AIRLOCK_ROW, AIRLOCK_ROW_TOP, kits, meshes, colls)
     for row, entries in enumerate(PANEL_ROWS):
-        build_row(entries, SHOWCASE_ROWS[1 + row], kits, meshes, colls)
-    for title, top in (('CONNECTIONS', PREVIEW_ORIGIN.y), ('AIRLOCKS', SHOWCASE_ROWS[0]), ('PANELS', SHOWCASE_ROWS[1])):
+        build_row(entries, PANEL_ROW_TOPS[row], kits, meshes, colls)
+    for title, top in (('CONNECTIONS', CONNECTIONS_ROW), ('REINFORCED', REINFORCED_ROW), ('RUN ENDS', ENDS_ROWS[0]),
+                       ('AIRLOCKS', AIRLOCK_ROW_TOP), ('PANELS', PANEL_ROW_TOPS[0])):
         label(title, Vector((-9.0, top - 0.5, 0.0)), 1.0, show_coll)
     if kept:
         print('Kept your hand-edited quarters (delete a mesh to have it cut again):', ', '.join(sorted(kept)))
