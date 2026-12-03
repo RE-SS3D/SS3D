@@ -7,7 +7,7 @@ namespace EditorTests
     /// <summary>
     /// Slice 3 of the health GitBook parity plan: a brute hit that takes an arm into Severe drops what that hand
     /// holds, and either arm drops a two-handed weapon (health.md §5; plan decision 24). Burn never does, and a Downed
-    /// body keeps its items (health.md §4).
+    /// body keeps its items (health.md §4). An arm turning Disabled drops nothing by itself; a severed one always does.
     /// </summary>
     public class ArmDropTests
     {
@@ -70,6 +70,44 @@ namespace EditorTests
             Assert.AreEqual(0, Hit(ref state, BodyZone.RightArm, 1f, 1f, BruteType.Piercing));
         }
 
+        [Test]
+        public void BurnFromSevereIntoDisabledNeverDrops()
+        {
+            ZoneDamageState state = ZoneDamageState.Default;
+            Hit(ref state, BodyZone.LeftArm, 0f, HealthConstants.BurnSevereThreshold, BruteType.Blunt);
+            HealthSnapshot before = Snapshot(disabledMask: 0, severedMask: 0);
+
+            WoundSeverity severity = HealthSimulation.ApplyZoneHit(
+                ref state, BodyZone.LeftArm, 0f, HealthConstants.BurnDisabledThreshold, BruteType.Blunt);
+            HealthSnapshot after = Snapshot(disabledMask: 1 << (int)BodyZone.LeftArm, severedMask: 0);
+
+            Assert.IsTrue(state.IsDisabled);
+            Assert.AreEqual(0, HealthSimulation.HeldItemDropMask(before, after, (BodyZone.LeftArm, severity, state)));
+        }
+
+        [Test]
+        public void DownedBodyShotIntoDisabledKeepsWhatItHolds()
+        {
+            ZoneDamageState state = ZoneDamageState.Default;
+            HealthSnapshot before = Snapshot(disabledMask: 0, severedMask: 0, downed: true);
+
+            WoundSeverity severity = HealthSimulation.ApplyZoneHit(
+                ref state, BodyZone.RightArm, HealthConstants.DisabledThreshold, 0f, BruteType.Piercing);
+            HealthSnapshot after = Snapshot(disabledMask: 1 << (int)BodyZone.RightArm, severedMask: 0, downed: true);
+
+            Assert.AreEqual(0, HealthSimulation.HeldItemDropMask(before, after, (BodyZone.RightArm, severity, state)));
+        }
+
+        [Test]
+        public void ASeveredArmAlwaysDrops()
+        {
+            int arm = 1 << (int)BodyZone.RightArm;
+            HealthSnapshot before = Snapshot(disabledMask: arm, severedMask: 0, downed: true);
+            HealthSnapshot after = Snapshot(disabledMask: arm, severedMask: arm, downed: true);
+
+            Assert.AreEqual(arm, HealthSimulation.HeldItemDropMask(before, after, hit: null));
+        }
+
         [TestCase(BodyZone.Chest)]
         [TestCase(BodyZone.Head)]
         [TestCase(BodyZone.LeftLeg)]
@@ -90,6 +128,15 @@ namespace EditorTests
         public void EitherArmDropsATwoHandedWeapon(HandSide hand, bool twoHanded, BodyZone hurtArm, bool drops)
         {
             Assert.AreEqual(drops, HealthBodyPresentation.HandDrops(hand, twoHanded, 1 << (int)hurtArm));
+        }
+
+        private static HealthSnapshot Snapshot(int disabledMask, int severedMask, bool downed = false)
+        {
+            HealthSnapshot snapshot = HealthSnapshot.Default;
+            snapshot.DisabledZoneMask = disabledMask;
+            snapshot.SeveredZoneMask = severedMask;
+            snapshot.State = downed ? HealthState.Downed : snapshot.State;
+            return snapshot;
         }
 
         private static int Hit(

@@ -85,6 +85,9 @@
         /// </summary>
         public const float EnvironmentLungFunctionFloorPercent = 75f;
 
+        /// <summary>Average lung function with one lung gone: below it the breathing cue and examine turn to struggling.</summary>
+        public const float OneLungFunction = 0.5f;
+
         public const float GroinTorsoBandFraction = 0.35f;
 
         // Wound severity thresholds (brute damage per zone).

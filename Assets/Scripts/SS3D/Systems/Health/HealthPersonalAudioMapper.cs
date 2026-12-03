@@ -24,8 +24,6 @@ namespace SS3D.Systems.Health
         /// <summary>Lung function at/below this starts labored breathing on its own.</summary>
         public const float BreathingLungFunctionStart = 0.75f;
 
-        private const float OneLungFunction = 0.5f;
-
         /// <summary>Heartbeat while pending pain will carry shock past Downed.</summary>
         public const float ShockBuildUpHeartbeat = 0.6f;
 
@@ -97,8 +95,8 @@ namespace SS3D.Systems.Health
             // Damaged lungs labour even while compensating (health.md §3): silent above BreathingLungFunctionStart,
             // ramping to half intensity at one lung and full at none, so a grazed lung isn't audible all round.
             float lungs = snapshot.LungFunction01;
-            float fromLungs = lungs >= OneLungFunction
-                ? Mathf.InverseLerp(BreathingLungFunctionStart, OneLungFunction, lungs) * 0.5f
+            float fromLungs = lungs >= HealthConstants.OneLungFunction
+                ? Mathf.InverseLerp(BreathingLungFunctionStart, HealthConstants.OneLungFunction, lungs) * 0.5f
                 : 1f - lungs;
 
             return Mathf.Max(fromOxy, Mathf.Max(fromCritical, fromLungs));

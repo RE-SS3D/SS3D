@@ -23,7 +23,7 @@ namespace SS3D.Systems.Examine
         public const float FeelOrganHurtPercent = 80f;
         public const float FeelOrganSeverePercent = 50f;
         /// <summary>Average lung function at or below which breathing is short (one lung left, health.md §3).</summary>
-        public const float FeelShortOfBreathLungFunction = 0.5f;
+        public const float FeelShortOfBreathLungFunction = HealthConstants.OneLungFunction;
 
         private readonly struct AppearanceKeys
         {

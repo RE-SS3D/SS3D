@@ -27,7 +27,7 @@ Brute and burn, tracked per zone across the seven body zones. Crossing threshold
 
 - **Toxin** — poison concentration in the bloodstream. Liver and kidneys clear it over time; damage to either slows clearance, and losing both means it doesn't clear on its own at all.
 - **Oxy** — blood oxygen deficit. Lungs handle intake, heart handles delivery. Damage to either raises oxy debt even in a perfectly breathable atmosphere — this is what makes it possible to be suffocating while standing in clean air.
-- **Blood volume** — drained by open wounds. Low blood volume degrades oxygen delivery independent of lung/heart health (there's simply less of it to carry oxygen) and degrades organ function generally through poor perfusion. It shows in fixed bands, never by chance: below 80 % you feel light-headed and your vision narrows; below 60 % you feel faint and cold, can't sprint, move at most 85 % of your speed, and look pale to others. Critically low blood (40 %) is Critical (§4). Bleeding and transfusion move fixed amounts of blood, so a smaller body (§5, severing) drains and fills faster.
+- **Blood volume** — drained by open wounds. Low blood volume degrades oxygen delivery independent of lung/heart health (there's simply less of it to carry oxygen) and degrades organ function generally through poor perfusion. It shows in fixed bands, never by chance: below 85 % your vision starts to narrow, and below 80 % you feel light-headed; below 60 % you feel faint and cold, can't sprint, move at most 85 % of your speed, and look pale to others. Critically low blood (40 %) is Critical (§4). Bleeding and transfusion move fixed amounts of blood, so a smaller body (§5, severing) drains and fills faster.
 
 ### Environment
 

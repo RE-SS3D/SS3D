@@ -1047,11 +1047,7 @@ namespace SS3D.Systems.Health
             snapshot = HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil);
             snapshot.Environment = _environment;
             bool lostArmControl = _snapshot.CanUseArms && !snapshot.CanUseArms;
-            int dropArms = snapshot.DisabledZoneMask & ~_snapshot.DisabledZoneMask;
-            if (armDropHit is { } hit)
-            {
-                dropArms |= HealthSimulation.ArmDropMask(hit.Zone, hit.Before, hit.After, snapshot.IsDowned);
-            }
+            int dropArms = HealthSimulation.HeldItemDropMask(_snapshot, snapshot, armDropHit);
 
             _snapshot = snapshot;
             _debugDetail = HealthDebugDetail.FromStates(_zones, _organs);

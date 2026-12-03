@@ -550,6 +550,25 @@ namespace SS3D.Systems.Health
             return 1 << (int)zone;
         }
 
+        /// <summary>
+        /// The arms whose hands drop what they hold as <paramref name="before"/> becomes <paramref name="after"/>: a
+        /// newly severed arm always, plus the drop from <paramref name="hit"/> if one just landed. An arm turning
+        /// Disabled drops nothing by itself, so burn and a Downed body keep the item (health.md §5).
+        /// </summary>
+        public static int HeldItemDropMask(
+            HealthSnapshot before,
+            HealthSnapshot after,
+            (BodyZone Zone, WoundSeverity Before, ZoneDamageState After)? hit)
+        {
+            int mask = after.SeveredZoneMask & ~before.SeveredZoneMask;
+            if (hit is { } h)
+            {
+                mask |= ArmDropMask(h.Zone, h.Before, h.After, after.IsDowned);
+            }
+
+            return mask;
+        }
+
         public static DefibrillatorOutcome ApplyDefibrillation(
             BodyZone zone,
             List<OrganState> organs,
