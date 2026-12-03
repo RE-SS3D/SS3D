@@ -309,7 +309,7 @@ MonoBehaviour:
   _componentIndexCache: 3
   _addedNetworkObject: {fileID: -5633820156739102180}
   _networkObjectCache: {fileID: -5633820156739102180}
-  _maxIntegrity: 60
+  _maxIntegrity: 20
   _emissiveRenderers:
   - {fileID: 5864608339448331312}
   _damage: 0

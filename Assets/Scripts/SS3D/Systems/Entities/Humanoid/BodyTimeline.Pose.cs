@@ -66,7 +66,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// The body changed hands: a reconnected owner, or a new one, numbers its collapses from the start again, so the
         /// collapse this peer closed last may be its next (a body knocked down, reconnected and knocked down again froze
-        /// standing for everyone else). Its ticks may run on a different offset too.
+        /// standing for everyone else). Its ticks may run on a different offset too. The events still held apply now
+        /// (<see cref="EventsOwnerChanged"/>).
         /// </summary>
         private void PoseOwnerChanged()
         {
@@ -75,6 +76,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
+            EventsOwnerChanged();
             _poseBuffer.ForgetClosed();
             if (IsServer)
             {
