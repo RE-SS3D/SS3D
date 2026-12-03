@@ -181,4 +181,4 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [milestones/INDEX.md](../milestones/INDEX.md) | Deciding what to work on next |
 | [TECH_DEBT.md](TECH_DEBT.md) | Prioritizing structural cleanup |
 | [art-asset-index.md](../art-asset-index.md), [art-available-for-import.json](../art-available-for-import.json) | Finding or importing art from SS3D-Art |
-| [icon-index.md](../icon-index.md) | Finding UI icons |
+| [icon-index.md](../icon-index.md) | UI icon index |
