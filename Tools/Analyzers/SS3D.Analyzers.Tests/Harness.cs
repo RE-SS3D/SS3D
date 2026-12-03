@@ -17,6 +17,8 @@ namespace SS3D.Analyzers.Tests
         public const string RuntimePath = "Assets/Scripts/SS3D/Systems/Sample.cs";
         public const string EditorPath = "Assets/Scripts/SS3D/Systems/Cargo/Editor/Sample.cs";
         public const string TestPath = "Assets/Scripts/Tests/EditMode/Sample.cs";
+        public const string BodyPath = "Assets/Scripts/SS3D/Systems/Entities/Humanoid/Body/Sample.cs";
+        public const string BodyEditorPath = "Assets/Scripts/SS3D/Systems/Entities/Humanoid/Editor/Sample.cs";
         public const string ExternalPath = "Assets/Scripts/External/Sample.cs";
 
         private const string Stubs = @"
@@ -41,6 +43,8 @@ namespace UnityEngine
     public class Component : Object { }
     public class Behaviour : Component { }
     public class MonoBehaviour : Behaviour { }
+    [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true)]
+    public sealed class RequireComponent : System.Attribute { public RequireComponent(System.Type t) { } }
     public struct Vector3 { }
     public struct Quaternion { }
     [System.AttributeUsage(System.AttributeTargets.Field)]
@@ -56,6 +60,15 @@ namespace FishNet.Object
     [System.AttributeUsage(System.AttributeTargets.Method)]
     public class ServerRpcAttribute : System.Attribute { public bool RequireOwnership = true; }
 }
+namespace FishNet.Object.Synchronizing
+{
+    public class SyncVarAttribute : System.Attribute { public string OnChange; }
+    public class SyncObjectAttribute : System.Attribute { }
+    public class SyncVar<T> { }
+    public class SyncList<T> { }
+}
+namespace FishNet.Component.Transforming { public class NetworkTransform : FishNet.Object.NetworkBehaviour { } }
+namespace FishNet.Component.Animating { public class NetworkAnimator : FishNet.Object.NetworkBehaviour { } }
 namespace SS3D.Core
 {
     public interface ISubSystem { }

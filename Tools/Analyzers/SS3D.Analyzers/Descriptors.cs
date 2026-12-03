@@ -47,5 +47,13 @@ namespace SS3D.Analyzers
             Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
             description: "Private instance fields are _camelCase (unless [SerializeField]); private static fields, private constants and events are PascalCase.",
             helpLinkUri: HelpBase + "ss3d0005");
+
+        public static readonly DiagnosticDescriptor BodyChannel = new(
+            "SS3D0006",
+            "Body state goes through the body timeline",
+            "'{0}' {1} on a body component; send body state on the body's timeline instead",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "A humanoid body replicates its state through one tick-stamped timeline; a SyncVar, NetworkTransform or NetworkAnimator on body code is a second channel with its own clock (body network state, Decision 1).",
+            helpLinkUri: HelpBase + "ss3d0006");
     }
 }
