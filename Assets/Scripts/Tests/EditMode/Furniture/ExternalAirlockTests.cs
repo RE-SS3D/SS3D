@@ -7,7 +7,7 @@ using UnityEngine;
 namespace EditorTests
 {
     /// <summary>
-    /// The external airlock (<c>ExternalAirlockSetup</c>, from <c>Firelock.fbx</c>): it seals like any door, opens only
+    /// The external airlock (<c>ExternalAirlockSetup</c>, from <c>EmergencyAirlock.fbx</c>): it seals like any door, opens only
     /// by hand, and its solid collider rides the sinking door, blocking the doorway shut and leaving it walkable open.
     /// </summary>
     public sealed class ExternalAirlockTests
