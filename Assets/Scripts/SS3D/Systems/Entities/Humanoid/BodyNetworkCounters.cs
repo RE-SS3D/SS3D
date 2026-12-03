@@ -10,9 +10,10 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// Server counters a playtest's logs can be summed from (Documents/architecture/2026-12_body-network-state.md Decision 14):
-    /// every <see cref="IntervalSeconds"/>, one <c>BodyNet body</c> line per body with the bytes per second it sent on each
-    /// channel this effort owns and the milliseconds per second its body updates took, and one <c>BodyNet server</c> line with
-    /// the server's whole traffic and its physics time. Budgets come from these, never from reading code.
+    /// every <see cref="IntervalSeconds"/>, one <c>BodyNet</c> line: the bytes per second all bodies sent on each channel this
+    /// effort owns and the milliseconds per second their updates took, the busiest body's share, and the server's whole traffic
+    /// and physics time. One line a minute keeps the always-on server's log small (owner, 2026-12-03); a playtest's lines still
+    /// sum. Budgets come from these, never from reading code.
     /// </summary>
     /// <remarks>
     /// FishNet 3 can't split a body's root <c>NetworkTransform</c>, <c>NetworkAnimator</c> and SyncVars out of the server's
@@ -22,7 +23,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// </remarks>
     public static class BodyNetworkCounters
     {
-        public const float IntervalSeconds = 10f;
+        public const float IntervalSeconds = 60f;
 
         /// <summary>The per-body channels; Phase 2 adds the rest of the body's state.</summary>
         public enum Channel
@@ -39,26 +40,26 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private static readonly Dictionary<Object, Tally> Bodies = new();
         private static readonly List<Object> Gone = new();
-        private static float _windowStart = -1f;
-        private static int _lastFrame = -1;
-        private static ulong _serverBytesIn;
-        private static ulong _serverBytesOut;
-        private static NetworkTraficStatistics _traffic;
-        private static ProfilerRecorder _physics;
-        private static bool _physicsStarted;
-        private static double _physicsNs;
+        private static float WindowStart = -1f;
+        private static int LastFrame = -1;
+        private static ulong ServerBytesIn;
+        private static ulong ServerBytesOut;
+        private static NetworkTraficStatistics Traffic;
+        private static ProfilerRecorder PhysicsRecorder;
+        private static bool PhysicsStarted;
+        private static double PhysicsNs;
 
         /// <summary>Statics outlive a play session when domain reload is off.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             Bodies.Clear();
-            _windowStart = -1f;
-            _lastFrame = -1;
-            _serverBytesIn = 0;
-            _serverBytesOut = 0;
-            _traffic = null;
-            _physicsNs = 0;
+            WindowStart = -1f;
+            LastFrame = -1;
+            ServerBytesIn = 0;
+            ServerBytesOut = 0;
+            Traffic = null;
+            PhysicsNs = 0;
         }
 
         /// <summary>Server: <paramref name="bytes"/> sent for <paramref name="body"/> on <paramref name="channel"/>, all recipients together.</summary>
@@ -70,32 +71,32 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Server, once a frame from any body: samples physics time and logs when the window is up.</summary>
         public static void Tick(NetworkManager networkManager)
         {
-            if (Time.frameCount == _lastFrame)
+            if (Time.frameCount == LastFrame)
             {
                 return;
             }
 
-            _lastFrame = Time.frameCount;
+            LastFrame = Time.frameCount;
             EnsureSources(networkManager);
-            if (_physics.Valid)
+            if (PhysicsRecorder.Valid)
             {
-                _physicsNs += _physics.LastValue;
+                PhysicsNs += PhysicsRecorder.LastValue;
             }
 
-            if (_windowStart < 0f)
+            if (WindowStart < 0f)
             {
-                _windowStart = Time.unscaledTime;
+                WindowStart = Time.unscaledTime;
                 return;
             }
 
-            float seconds = Time.unscaledTime - _windowStart;
+            float seconds = Time.unscaledTime - WindowStart;
             if (seconds < IntervalSeconds)
             {
                 return;
             }
 
             Flush(seconds);
-            _windowStart = Time.unscaledTime;
+            WindowStart = Time.unscaledTime;
         }
 
         private static Tally TallyFor(Object body)
@@ -111,40 +112,59 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private static void EnsureSources(NetworkManager networkManager)
         {
-            if (_traffic == null && networkManager != null && networkManager.StatisticsManager != null)
+            if (Traffic == null && networkManager != null && networkManager.StatisticsManager != null)
             {
-                _traffic = networkManager.StatisticsManager.NetworkTraffic;
-                _traffic.SetUpdateServer(true);
-                _traffic.OnServerNetworkTraffic += args =>
+                Traffic = networkManager.StatisticsManager.NetworkTraffic;
+                Traffic.SetUpdateServer(true);
+                Traffic.OnServerNetworkTraffic += args =>
                 {
-                    _serverBytesIn += args.ToServerBytes;
-                    _serverBytesOut += args.FromServerBytes;
+                    ServerBytesIn += args.ToServerBytes;
+                    ServerBytesOut += args.FromServerBytes;
                 };
             }
 
-            if (!_physicsStarted)
+            if (!PhysicsStarted)
             {
-                _physicsStarted = true;
-                _physics = ProfilerRecorder.StartNew(ProfilerCategory.Physics, "Physics.Simulate");
+                PhysicsStarted = true;
+                PhysicsRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Physics, "Physics.Simulate");
             }
         }
 
         private static void Flush(float seconds)
         {
             double msPerTick = 1000.0 / Stopwatch.Frequency;
+            long poseBytes = 0;
+            long updateTicks = 0;
+            Tally busiest = null;
             Gone.Clear();
             foreach (KeyValuePair<Object, Tally> body in Bodies)
             {
                 Tally tally = body.Value;
-                Log.Information(body.Key, "BodyNet body={body} ragdollPoseBytesPerSec={pose} updateMsPerSec={update}", Logs.ServerOnly,
-                    tally.Name, Mathf.RoundToInt(tally.Bytes[(int)Channel.RagdollPose] / seconds),
-                    (tally.UpdateTicks * msPerTick / seconds).ToString("F3"));
-                System.Array.Clear(tally.Bytes, 0, tally.Bytes.Length);
-                tally.UpdateTicks = 0;
+                poseBytes += tally.Bytes[(int)Channel.RagdollPose];
+                updateTicks += tally.UpdateTicks;
+                if (busiest == null || tally.Bytes[(int)Channel.RagdollPose] > busiest.Bytes[(int)Channel.RagdollPose])
+                {
+                    busiest = tally;
+                }
+
                 if (body.Key == null)
                 {
                     Gone.Add(body.Key);
                 }
+            }
+
+            string physics = PhysicsRecorder.Valid ? (PhysicsNs / 1e6 / seconds).ToString("F3") : "n/a";
+            Log.Information(null, "BodyNet bodies={bodies} ragdollPoseBytesPerSec={pose} updateMsPerSec={update} busiest={busiest} "
+                + "busiestPoseBytesPerSec={busiestPose} bytesInPerSec={in} bytesOutPerSec={out} physicsMsPerSec={physics}",
+                Logs.ServerOnly, Bodies.Count, Mathf.RoundToInt(poseBytes / seconds), (updateTicks * msPerTick / seconds).ToString("F3"),
+                busiest != null ? busiest.Name : "-",
+                busiest != null ? Mathf.RoundToInt(busiest.Bytes[(int)Channel.RagdollPose] / seconds) : 0,
+                Mathf.RoundToInt(ServerBytesIn / seconds), Mathf.RoundToInt(ServerBytesOut / seconds), physics);
+
+            foreach (Tally tally in Bodies.Values)
+            {
+                System.Array.Clear(tally.Bytes, 0, tally.Bytes.Length);
+                tally.UpdateTicks = 0;
             }
 
             foreach (Object body in Gone)
@@ -152,12 +172,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 Bodies.Remove(body);
             }
 
-            string physics = _physics.Valid ? (_physicsNs / 1e6 / seconds).ToString("F3") : "n/a";
-            Log.Information(null, "BodyNet server bodies={bodies} bytesInPerSec={in} bytesOutPerSec={out} physicsMsPerSec={physics}",
-                Logs.ServerOnly, Bodies.Count, Mathf.RoundToInt(_serverBytesIn / seconds), Mathf.RoundToInt(_serverBytesOut / seconds), physics);
-            _serverBytesIn = 0;
-            _serverBytesOut = 0;
-            _physicsNs = 0;
+            ServerBytesIn = 0;
+            ServerBytesOut = 0;
+            PhysicsNs = 0;
         }
     }
 }

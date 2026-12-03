@@ -17,7 +17,9 @@ namespace SS3D.Systems.Testing
     /// frames between, and one whose root turns under its bones swings across the floor while the two interpolate apart.
     /// The server then rolls the body with a blast and drags it with the host's body, and both viewers check through
     /// the whole collapse that the hips they show sit where the pose data puts them at the tick they show
-    /// (<see cref="TrackHips"/>, Documents/architecture/2026-12_body-network-state.md Phase 1).
+    /// (<see cref="TrackHips"/>, Documents/architecture/2026-12_body-network-state.md Phase 1). Last, the victim reconnects
+    /// and takes its body back, and the server collapses it again: a reconnected owner numbers its collapses from the start
+    /// again, and both viewers must still show the new fall (<see cref="CollapseReclaimed"/>).
     /// </summary>
     public static class RagdollObserverAutomation
     {
@@ -47,8 +49,14 @@ namespace SS3D.Systems.Testing
         private const float DragDistance = 2.5f;
         private const float DragSpeed = 1f;
 
+        /// <summary>How soon a viewer must show a collapse from received snapshots (seconds).</summary>
+        private const float ShowWithinSeconds = 3f;
+
+        /// <summary>Server: the body <c>collapse_offered</c> collapsed, for <c>collapse_reclaimed</c>.</summary>
+        private static Ragdoll Victim;
+
         /// <summary>The running hips check on this peer, or its result; read by <c>assert_ragdoll_hips</c>.</summary>
-        private static HipsTrack _hips;
+        private static HipsTrack Hips;
 
         private sealed class HipsTrack
         {
@@ -61,7 +69,8 @@ namespace SS3D.Systems.Testing
 
         public static bool Handles(string opcode) =>
             opcode is "offer_ragdoll" or "watch_remote_ragdoll" or "collapse_offered" or "recover_offered"
-                or "roll_offered" or "drag_offered" or "assert_ragdoll_hips";
+                or "roll_offered" or "drag_offered" or "assert_ragdoll_hips" or "wait_own_recovered" or "collapse_reclaimed"
+                or "watch_remote_ragdoll_again";
 
         public static IEnumerator Run(string opcode, float timeoutSeconds) => opcode switch
         {
@@ -72,6 +81,9 @@ namespace SS3D.Systems.Testing
             "roll_offered" => RollOffered(),
             "drag_offered" => DragOffered(timeoutSeconds),
             "assert_ragdoll_hips" => AssertHips(timeoutSeconds),
+            "wait_own_recovered" => WaitOwnRecovered(timeoutSeconds),
+            "collapse_reclaimed" => CollapseReclaimed(timeoutSeconds),
+            "watch_remote_ragdoll_again" => WatchRemoteAgain(timeoutSeconds),
             _ => throw new InvalidOperationException($"RagdollObserverAutomation has no step {opcode}"),
         };
 
@@ -148,9 +160,97 @@ namespace SS3D.Systems.Testing
                 yield return null;
             }
 
+            Victim = victim;
             victim.ServerSetPresentation(BodyPresentationState.Collapsed);
             TrackHips(victim, "server");
             yield return MeasureFall(victim, "server", timeoutSeconds);
+        }
+
+        /// <summary>Client: waits for its own body to go down and get back up.</summary>
+        private static IEnumerator WaitOwnRecovered(float timeoutSeconds)
+        {
+            Ragdoll own = OwnBody().GetComponent<Ragdoll>();
+            float start = Time.time;
+            bool wasDown = false;
+            while (!wasDown || own.IsKnockedDown)
+            {
+                wasDown |= own.IsKnockedDown;
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException($"wait_own_recovered: down {wasDown}, still down {own.IsKnockedDown}");
+                }
+
+                yield return null;
+            }
+        }
+
+        /// <summary>
+        /// Server: waits for the collapsed body's owner to leave and take it back, collapses it again, and fails unless the
+        /// server shows the new fall from the owner's snapshots within <see cref="ShowWithinSeconds"/>. Then stands it up.
+        /// </summary>
+        private static IEnumerator CollapseReclaimed(float timeoutSeconds)
+        {
+            Ragdoll victim = Victim != null ? Victim : throw new InvalidOperationException("collapse_reclaimed: no collapse_offered first");
+            float start = Time.time;
+            bool left = false;
+            while (!left || !victim.Owner.IsValid)
+            {
+                left |= !victim.Owner.IsValid;
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException($"collapse_reclaimed: the owner left {left}, came back {victim.Owner.IsValid}");
+                }
+
+                yield return null;
+            }
+
+            // The reclaimed client spawns its copy of the body and starts its ticks.
+            yield return new WaitForSeconds(2f);
+            victim.ServerSetPresentation(BodyPresentationState.Collapsed);
+            yield return AssertShown(victim, "server");
+            yield return new WaitForSeconds(1f);
+            victim.ServerRecover();
+        }
+
+        /// <summary>Client: waits for another body to collapse again, and fails unless this peer shows it from snapshots.</summary>
+        private static IEnumerator WatchRemoteAgain(float timeoutSeconds)
+        {
+            Entity own = OwnBody();
+            float start = Time.time;
+            while (true)
+            {
+                foreach (Entity player in SubSystems.Get<EntitySubSystem>().SpawnedPlayers)
+                {
+                    if (player != null && player != own && player.TryGetComponent(out Ragdoll ragdoll) && ragdoll.IsKnockedDown)
+                    {
+                        yield return AssertShown(ragdoll, "client");
+                        yield break;
+                    }
+                }
+
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException("watch_remote_ragdoll_again: no other body collapsed again");
+                }
+
+                yield return null;
+            }
+        }
+
+        private static IEnumerator AssertShown(Ragdoll ragdoll, string viewer)
+        {
+            RagdollPoseSync sync = ragdoll.GetComponent<RagdollPoseSync>();
+            float start = Time.time;
+            while (!sync.IsShowingSnapshots)
+            {
+                if (Time.time - start > ShowWithinSeconds)
+                {
+                    throw new InvalidOperationException(
+                        $"ragdoll after a reconnect ({viewer}): the body collapsed but no snapshot showed in {ShowWithinSeconds:F0} s");
+                }
+
+                yield return null;
+            }
         }
 
         /// <summary>Server: stands the collapsed body back up.</summary>
@@ -229,7 +329,7 @@ namespace SS3D.Systems.Testing
         private static void TrackHips(Ragdoll ragdoll, string viewer)
         {
             HipsTrack track = new() { Viewer = viewer };
-            _hips = track;
+            Hips = track;
             RagdollPoseSync sync = ragdoll.GetComponent<RagdollPoseSync>();
             if (sync == null)
             {
@@ -266,7 +366,7 @@ namespace SS3D.Systems.Testing
         /// <summary>Waits for this peer's hips check to end with the collapse, then fails if the hips ever strayed.</summary>
         private static IEnumerator AssertHips(float timeoutSeconds)
         {
-            HipsTrack track = _hips;
+            HipsTrack track = Hips;
             if (track == null)
             {
                 throw new InvalidOperationException("assert_ragdoll_hips: no hips check ran here");

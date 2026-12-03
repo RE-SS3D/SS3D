@@ -188,6 +188,25 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
+        /// <summary>
+        /// Dedicated server: an owner who leaves mid-fall hands the ragdoll's physics to the server, which must stop holding
+        /// the bones kinematic (a host does this in <see cref="OnOwnershipClient"/>).
+        /// </summary>
+        public override void OnOwnershipServer(NetworkConnection prevOwner)
+        {
+            base.OnOwnershipServer(prevOwner);
+            if (IsClient)
+            {
+                return;
+            }
+
+            CacheRagdollParts();
+            if (_hips != null && _presentation.IsRagdolled())
+            {
+                ApplyPresentation(_presentation, applyImpulse: false);
+            }
+        }
+
         private void OnDisable()
         {
             // Do not Recover() here. Ownership transfer and NetworkBehaviour teardown during

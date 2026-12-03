@@ -129,6 +129,12 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
+        /// The body changed hands: its new owner numbers its collapses from the start again, so the one last closed may be the
+        /// new owner's next. Keeps what is held.
+        /// </summary>
+        public void ForgetClosed() => _hasClosed = false;
+
+        /// <summary>
         /// Moves the render clock on by <paramref name="deltaSeconds"/>: at real speed, a little faster or slower while it is
         /// off <see cref="DelayTicks"/> behind the newest snapshot, and never past the newest. False with nothing to show.
         /// </summary>
@@ -197,7 +203,10 @@ namespace SS3D.Systems.Entities.Humanoid
             return true;
         }
 
-        /// <summary>The newest snapshot held, for a late joiner. False with nothing held.</summary>
+        /// <summary>
+        /// The newest snapshot held, for a late joiner. Its bone array is the buffer's own: send or copy it at once, before the
+        /// next <see cref="Add"/>. False with nothing held.
+        /// </summary>
         public bool TryGetNewest(out RagdollPoseSnapshot newest)
         {
             newest = _count > 0 ? _slots[_count - 1] : default;

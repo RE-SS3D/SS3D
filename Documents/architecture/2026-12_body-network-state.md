@@ -2,7 +2,7 @@
 > Touches systems: entities, networking-session, combat, interactions-runtime, atmospherics, inventory, and every networked system in Phase 3
 > Status: in-progress
 
-**Progress:** Planned on 2026-12-02 from the ragdoll observer bugs fixed in `henkhooft/SS3D#1587` and on `fix/aim-snap-and-ragdoll-sync`. The owner settled the open questions the same day (Decisions 11–15); none remain. Phase 1 is on `feature/epic-einstein-1g9muz` (`RagdollPoseSync`, `BodyNetworkCounters`, the hips check in `mppm:ragdoll-observer`). It was validated in the editor on 2026-12-02: the Human prefab recipe has run, and `compile`, `editmode` and `mppm:ragdoll-observer` pass. The hips error was 0.6 cm on the server and 0.0 cm on the watching client. One ragdolled body sent at most about 2.2 kB/s of pose. The owner hand-tested it the same day and it looked right. Playtest `BodyNet` numbers come later.
+**Progress:** Planned on 2026-12-02 from the ragdoll observer bugs fixed in `henkhooft/SS3D#1587` and on `fix/aim-snap-and-ragdoll-sync`. The owner settled the open questions the same day (Decisions 11–15); none remain. Phase 1 is on `feature/epic-einstein-1g9muz` (`RagdollPoseSync`, `BodyNetworkCounters`, the hips check in `mppm:ragdoll-observer`). It was validated in the editor on 2026-12-02: the Human prefab recipe has run, and `compile`, `editmode` and `mppm:ragdoll-observer` pass. The hips error was 0.6 cm on the server and 0.0 cm on the watching client. One ragdolled body sent at most about 2.2 kB/s of pose. The owner hand-tested it the same day and it looked right. Playtest `BodyNet` numbers come later. The review of `RE-SS3D/SS3D#1599` (2026-12-03) found a reconnected owner's next knockdown frozen standing for everyone else: its new client numbered collapses from the start again, and every other peer ignored the number it had closed last. Every peer now forgets the closed collapse when the body changes hands (`RagdollPoseSync.OnOwnershipServer`/`OnOwnershipClient`), and `mppm:ragdoll-observer` reconnects the victim and collapses it again (it failed on both viewers without the fix). Decisions 16–18 came from the same review, as did a dedicated server taking a ragdoll's physics back when its owner leaves mid-fall (`Ragdoll.OnOwnershipServer`; not run on a dedicated server yet). The hips check compares each viewer with the data it received, not with the server's own pose: the server relays the owner's snapshots unchanged, so the watcher's data is the server's, but nothing measures the two peers against each other at one tick.
 
 # Body network state: one timeline per body, then FishNet 4, then server authority
 
@@ -75,6 +75,12 @@ Settled with the owner on 2026-12-02:
 14. **No budgets from guesses.** No bandwidth or CPU ceiling is set from reading code; nobody knows the bottlenecks yet. The effort adds counters that playtests read (Phase 1), and real playtest load sets any budget.
 15. **The Phase 4 spike decides Phases 4 and 5.** A no-go keeps Phases 1–3 shipped and closes the effort without 4 and 5.
 
+Settled with the owner on 2026-12-03, from Phase 1's review:
+
+16. **The counters log one line a minute.** One `BodyNet` line for all bodies together (bytes per second per channel, update time, the busiest body's share, the server's traffic and physics time), always on. Per body every 10 s was about 100k lines a day on the 24/7 server; playtest numbers still sum from the minute lines.
+17. **A swing on a highlighted body needs a real hit on its colliders.** `henkhooft/SS3D#1596` dropped the closest-point fallback that aimed swings at the sky; clicking just beside a lying body's limb now aims at the floor beside it although the body shows highlighted. The trade stays; revisit if playtesters miss lying bodies.
+18. **The server guards an owner's pose until Phase 5.** `PoseRelayGuard` relays at most two poses a tick on average (a burst of 8) and drops one stamped more than a second ahead of the server's tick, so a modified client can't flood watchers or hold their clock on its fall. Phase 5 removes owner poses.
+
 **Depends on the Roslyn analyzer gate** (tech-debt P9.1's analyzer, being built in a separate effort to land first). This effort assumes it runs in CI before any of its phases merge, and adds rules to it rather than writing source-scanning tests.
 
 ## Phase overview
@@ -95,7 +101,7 @@ Replace the 13 bone `NetworkTransform`s with one component that sends the ragdol
 - **Receive:** a short buffer of snapshots, interpolated as a whole at one render tick. Bones can no longer be from a different tick than the root, so `AlignToHips` moving the root under the body becomes harmless.
 - **Edges:** the first and last snapshot of a collapse line up with presentation changes (`Ragdoll.ApplyPresentation`, `BonesReset`), and the get-up blend starts from the last snapshot shown, not the newest one received. Late joiners get the current pose on spawn.
 - **Delete:** the 13 bone `NetworkTransform`s (through a tier-B recipe on `HumanPrefabRecipes`, never a hand edit of `Human.prefab`), `Ragdoll.ToggleSyncRagdoll`, and the Pitfalls entries the component makes impossible.
-- **Counters (Decision 14):** the server logs, per body, bytes sent per second by channel and the time its physics and body updates take, in a form a playtest's logs can be summed from. These are what later budgets come from; Phases 2, 4 and 5 report them before and after.
+- **Counters (Decisions 14 and 16):** the server logs, once a minute, bytes sent per second by channel and the time body updates and physics take, with the busiest body's share, in a form a playtest's logs can be summed from. These are what later budgets come from; Phases 2, 4 and 5 report them before and after.
 - **Done when:** `mppm:ragdoll-observer` passes, plus a new check that the hips seen by a watching client stay within a few centimetres of the server's at the same tick through a fall, a roll and a drag. The counters run in a playtest build.
 
 ## Phase 2 — One timeline per body

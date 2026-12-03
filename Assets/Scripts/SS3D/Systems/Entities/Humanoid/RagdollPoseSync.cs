@@ -55,6 +55,9 @@ namespace SS3D.Systems.Entities.Humanoid
         // Everyone else.
         private bool _receiving;
 
+        // Server, relaying an owner's pose.
+        private readonly PoseRelayGuard _relayGuard = new();
+
         /// <summary>Whether this peer shows the ragdoll from received snapshots this frame.</summary>
         public bool IsShowingSnapshots { get; private set; }
 
@@ -79,6 +82,30 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             base.OnStopNetwork();
+        }
+
+        /// <summary>
+        /// A reconnected owner, or a new one, numbers its collapses from the start again: the collapse this peer closed last
+        /// may be its next (a body knocked down, reconnected and knocked down again froze standing for everyone else).
+        /// </summary>
+        public override void OnOwnershipServer(NetworkConnection prevOwner)
+        {
+            base.OnOwnershipServer(prevOwner);
+            if (Cache())
+            {
+                _buffer.ForgetClosed();
+                _relayGuard.Reset();
+            }
+        }
+
+        /// <inheritdoc cref="OnOwnershipServer"/>
+        public override void OnOwnershipClient(NetworkConnection prevOwner)
+        {
+            base.OnOwnershipClient(prevOwner);
+            if (Cache())
+            {
+                _buffer.ForgetClosed();
+            }
         }
 
         /// <summary>Server: a joining peer gets the newest pose with the body, not up to a second later.</summary>
@@ -278,11 +305,15 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>The owner's pose: the server keeps it and passes it on. Dropped unless the owner simulates the ragdoll.</summary>
+        /// <summary>
+        /// The owner's pose: the server keeps it and passes it on. Dropped unless the owner simulates the ragdoll, and when
+        /// <see cref="PoseRelayGuard"/> finds it too frequent or too far ahead of the server's tick.
+        /// </summary>
         [ServerRpc]
         private void CmdPose(RagdollPoseSnapshot snapshot, Channel channel = Channel.Unreliable)
         {
-            if (!Cache() || !_ragdoll.IsRagdollPhase || _ragdoll.IsRagdollPhysicsAuthority())
+            if (!Cache() || !_ragdoll.IsRagdollPhase || _ragdoll.IsRagdollPhysicsAuthority()
+                || !_relayGuard.Accept(TimeManager.Tick, snapshot.Tick))
             {
                 return;
             }
