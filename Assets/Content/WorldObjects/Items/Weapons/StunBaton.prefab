@@ -283,7 +283,7 @@ MonoBehaviour:
     RecoverySeconds: 0.9
     StaminaCost: 10
     CanSever: 0
-    StructuralForce: 6
+    StructuralForce: 2.8
     StaminaDamage: 5
     KnockdownSeconds: 2.5
 --- !u!114 &4696141545573681775

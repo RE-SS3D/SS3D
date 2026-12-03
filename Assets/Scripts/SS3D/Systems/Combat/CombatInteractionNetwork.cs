@@ -325,7 +325,8 @@ namespace SS3D.Systems.Combat
                 && BreakableDeviceResolver.TryFind(shot, stop - start, out BreakableDevice device, out RaycastHit deviceHit))
             {
                 // A machine on the wall (an APC) takes the round instead of the wall behind it.
-                device.ServerApplyDamage(structuralForce, StructuralDamageSource.Ranged, deviceHit.point, deviceHit.normal);
+                device.ServerApplyDamage(structuralForce, StructuralDamageSource.Ranged, deviceHit.point, deviceHit.normal,
+                    weapon.Profile.StructuralKind);
                 impactPoint = deviceHit.point;
                 impactNormal = deviceHit.normal;
                 hasImpact = true;
@@ -337,7 +338,7 @@ namespace SS3D.Systems.Combat
                 if (structuralForce > 0f
                     && SubSystems.TryGet(out StructuralDamageSubSystem structural)
                     && structural.TryApplyStructuralDamage(structuralCoord, structuralForce, StructuralDamageSource.Ranged,
-                        impactPoint, impactNormal, weapon.Profile.IsPiercing))
+                        impactPoint, impactNormal, weapon.Profile.StructuralKind))
                 {
                     landed = true;
                 }

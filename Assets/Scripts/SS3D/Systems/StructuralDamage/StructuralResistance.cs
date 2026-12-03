@@ -2,30 +2,65 @@ using UnityEngine;
 
 namespace SS3D.Systems.StructuralDamage
 {
+    /// <summary>One damage type's line of an SS14 damage modifier set, in SS3D structural force.</summary>
+    public readonly struct StructuralDamageModifier
+    {
+        public static readonly StructuralDamageModifier None = new(0f, 1f);
+
+        /// <summary>Force every hit of this type loses before it lands.</summary>
+        public readonly float FlatReduction;
+
+        /// <summary>Share of what is left that lands.</summary>
+        public readonly float Coefficient;
+
+        public StructuralDamageModifier(float flatReduction, float coefficient)
+        {
+            FlatReduction = flatReduction;
+            Coefficient = coefficient;
+        }
+
+        /// <summary>SS14's order (<c>DamageSpecifier.ApplyModifierSet</c>): the flat reduction, then the coefficient.</summary>
+        public float Apply(float force) => Mathf.Max(0f, force - FlatReduction) * Coefficient;
+    }
+
     /// <summary>
-    /// A structure's resistance to weapon hits, after SS14's damage modifier sets: the flat reduction comes off first,
-    /// then a piercing hit is scaled by <see cref="PiercingCoefficient"/> (SS14 <c>DamageSpecifier.ApplyModifierSet</c>).
+    /// A structure's resistance to weapon hits: an SS14 damage modifier set, one modifier per
+    /// <see cref="StructuralDamageKind"/>. Sets live on <see cref="StructuralIntegrityRules"/>.
     /// </summary>
     public readonly struct StructuralResistance
     {
-        public static readonly StructuralResistance None = new(0f, 1f);
+        public static readonly StructuralResistance None = new(StructuralDamageModifier.None, StructuralDamageModifier.None,
+            StructuralDamageModifier.None, StructuralDamageModifier.None);
 
-        /// <summary>Structural force every hit loses before it lands.</summary>
-        public readonly float FlatReduction;
+        public readonly StructuralDamageModifier Blunt;
+        public readonly StructuralDamageModifier Slash;
+        public readonly StructuralDamageModifier Piercing;
+        public readonly StructuralDamageModifier Heat;
 
-        /// <summary>Share of a bullet's remaining force that lands.</summary>
-        public readonly float PiercingCoefficient;
-
-        public StructuralResistance(float flatReduction, float piercingCoefficient)
+        public StructuralResistance(StructuralDamageModifier blunt, StructuralDamageModifier slash,
+            StructuralDamageModifier piercing, StructuralDamageModifier heat)
         {
-            FlatReduction = flatReduction;
-            PiercingCoefficient = piercingCoefficient;
+            Blunt = blunt;
+            Slash = slash;
+            Piercing = piercing;
+            Heat = heat;
         }
 
-        public float Apply(float force, bool piercing)
+        public StructuralDamageModifier For(StructuralDamageKind kind)
         {
-            float landed = Mathf.Max(0f, force - FlatReduction);
-            return piercing ? landed * PiercingCoefficient : landed;
+            switch (kind)
+            {
+                case StructuralDamageKind.Slash:
+                    return Slash;
+                case StructuralDamageKind.Piercing:
+                    return Piercing;
+                case StructuralDamageKind.Heat:
+                    return Heat;
+                default:
+                    return Blunt;
+            }
         }
+
+        public float Apply(float force, StructuralDamageKind kind) => For(kind).Apply(force);
     }
 }

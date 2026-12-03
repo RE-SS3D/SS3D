@@ -38,10 +38,11 @@ namespace EditorTests
             TileCoord coord = context.Query.WorldToTile(position);
             var service = new StructuralDamageService(context.Query, context.Construction);
 
-            Assert.IsTrue(service.TryApplyStructuralDamage(coord, 30, StructuralDamageSource.Melee));
+            // A table holds DefaultTableMaxIntegrity (16): 6 leaves it Damaged, 5 more Cracked.
+            Assert.IsTrue(service.TryApplyStructuralDamage(coord, 6, StructuralDamageSource.Console));
             Assert.IsTrue(service.TryGetIntegrity(coord, out var stage, out _, out _));
             Assert.AreEqual(StructuralIntegrityStage.Damaged, stage);
-            Assert.IsTrue(service.TryApplyStructuralDamage(coord, 35, StructuralDamageSource.Ranged));
+            Assert.IsTrue(service.TryApplyStructuralDamage(coord, 5, StructuralDamageSource.Console));
             Assert.IsTrue(service.TryGetIntegrity(coord, out stage, out _, out _));
             Assert.AreEqual(StructuralIntegrityStage.Cracked, stage);
             Assert.IsTrue(service.TryApplyStructuralDamage(coord, 35, StructuralDamageSource.Blast));

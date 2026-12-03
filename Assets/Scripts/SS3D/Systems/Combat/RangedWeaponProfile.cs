@@ -114,8 +114,9 @@ namespace SS3D.Systems.Combat
 
         public MeleeDamagePacket ToDamagePacket() => new(BruteDamage, BurnDamage, CanSever);
 
-        /// <summary>A bullet: metal structures take only part of what's left after their flat reduction.</summary>
-        public bool IsPiercing => VisualStyle == RangedVisualStyle.Ballistic;
+        /// <summary>What a hit does to a structure's resistance: bullets pierce, energy and flame burn.</summary>
+        public StructuralDamageKind StructuralKind =>
+            VisualStyle == RangedVisualStyle.Ballistic ? StructuralDamageKind.Piercing : StructuralDamageKind.Heat;
 
         public float ResolveStructuralForce()
         {
