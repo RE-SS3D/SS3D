@@ -162,6 +162,13 @@ Removing the NetworkAnimator therefore needs the derived `Turn`, plus a late-joi
 
 Server-produced events are stamped with the body tick the server holds, so a watcher applies them at the root state the server saw. `mppm:body-timeline` measures exactly that.
 
+**Owner ticks are bounded (review of #1605, 2026-12-03).** The owner sends its own ticks (motion samples, pose snapshots, the packet tick its one-shots are stamped with), so `OwnerTickOffset` holds every one it maps to between 0 and `PoseRelayGuard.MaxLeadTicks` past the server's tick: a forged far-future one-shot would otherwise sit at the head of every watcher's event queue and hold the body's knockdown, death and drag behind it. A body changing owner applies the events it still holds at once, so one held from before can't land after a newer one.
+
+**Open for the owner (from the #1605 review):**
+
+- The motion stream has no flood guard: `CmdMotion` relays every sample it accepts, where the pose has `PoseRelayGuard` (Decision 18). On develop the same values went out as SyncVars, at most every 0.1 s.
+- Decision 3 says continuous state is quantized; the motion sample is raw floats (a `Vector3`, a 4-byte rotation, four floats and the intent, under 40 bytes). Quantizing it is a later wire change.
+
 ## Phase 3 — FishNet 4 port
 
 Upgrade the vendored FishNet to the current 4.x release, in one behaviour-neutral PR (Decision 12).

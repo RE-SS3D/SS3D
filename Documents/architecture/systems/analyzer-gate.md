@@ -47,6 +47,16 @@ FishNet 4's `SyncVar<T>` and synced collections) and names no `NetworkTransform`
 that effort's Phase 2 had moved every body channel onto `BodyTimeline`, so it has no suppressions and allows none. The rule reads code only: the components on `Human.prefab`
 are checked by that effort's EditMode prefab test (`BodyChannelPrefabTests`).
 
+To send new body state instead (Protocol-Bump: yes either way):
+
+- **A discrete change** (something that happens at a tick): a new `EventKind` in `BodyTimeline.Events.cs`, a `[Server]` method that calls
+  `ServerEvent`, its case in `ApplyEvent`, and a line in `EventsOnSpawn` if a late joiner needs the current value.
+- **Continuous state** (a value every tick while it changes): a field on `BodyMotionSample` (`BodyMotion.cs`) with its `Differs` check and
+  its line in `BodyMotionSampleSerializer`, captured in `HumanoidBodyStateMachine.MotionNow` and shown in `ShowMotion`/`ApplyMotion`.
+
+The rule's scope is the folder: a body-motion SyncVar on a `Human.prefab` component that lives outside `Entities/Humanoid/` gets past both
+checks.
+
 #### SS3D0007
 No FishNet 3 patterns in SS3D code (game, editor and tests): the project is on FishNet 4 ([body network state](../2026-12_body-network-state.md)
 Decision 12). Each diagnostic names the 4.x replacement, so code written from 3.x examples is turned around rather than shimmed. It flags

@@ -392,7 +392,7 @@ MonoBehaviour:
     FireCooldownSeconds: 0.3
     MagazineSize: 20
     ReloadSeconds: 2.7
-    StructuralForce: 6
+    StructuralForce: 6.8
     StaminaCost: 2
     ExhaustionSpreadDegrees: 1.6
     RequiresBothHands: 1

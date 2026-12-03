@@ -29,8 +29,9 @@ namespace SS3D.Systems.StructuralDamage
         /// <summary>Below this share of integrity the casing reads as dented on examine.</summary>
         public const float DentedFraction = 0.5f;
 
+        /// <summary>SS14 <c>BaseAPC</c> (50) in SS3D force; the casing resists as SS14 <c>SteelMod</c>.</summary>
         [SerializeField]
-        private float _maxIntegrity = 60f;
+        private float _maxIntegrity = 20f;
         [SerializeField]
         private Renderer[] _emissiveRenderers;
 
@@ -63,14 +64,17 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <summary>
         /// Server / EditMode: wear the casing down by <paramref name="force"/>. Returns true when the hit landed
-        /// on a working device (a broken one just takes the round).
+        /// on a working device (a broken one just takes the round), even when the casing shrugged it off.
         /// </summary>
-        public bool ServerApplyDamage(float force, StructuralDamageSource source, Vector3 point = default, Vector3 normal = default)
+        public bool ServerApplyDamage(float force, StructuralDamageSource source, Vector3 point = default, Vector3 normal = default,
+            StructuralDamageKind kind = StructuralDamageKind.Blunt)
         {
             if (_broken.Value || force <= 0f || !CanWrite())
             {
                 return false;
             }
+
+            force = StructuralIntegrityRules.ResolveLandedForce(StructuralIntegrityRules.Steel, force, source, kind);
 
             _damage.Value = Mathf.Min(_maxIntegrity, _damage.Value + force);
             bool broke = _damage.Value >= _maxIntegrity;

@@ -51,7 +51,7 @@ namespace SS3D.Systems.Audio
         public static AmbientLoopSettings Get(AmbientLoopKind kind) => kind switch
         {
             AmbientLoopKind.Vent => new AmbientLoopSettings(GasVent, 0.35f, 7f),
-            AmbientLoopKind.Scrubber => new AmbientLoopSettings(Scrubber, 0.3f, 7f),
+            AmbientLoopKind.Scrubber => new AmbientLoopSettings(Scrubber, 0.3f, 4f),
             AmbientLoopKind.GasPump => new AmbientLoopSettings(GasPump, 0.4f, 9f),
             AmbientLoopKind.Vendor => new AmbientLoopSettings(PowerHum, 0.2f, 5f),
             AmbientLoopKind.Apc => new AmbientLoopSettings(PowerHum, 0.12f, 4f),

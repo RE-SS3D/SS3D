@@ -12,8 +12,8 @@ namespace SS3D.Systems.Electricity.Editor
     {
         private const string ApcPath = "Assets/Content/WorldObjects/Structures/WallMounts/APC.prefab";
 
-        /// <summary>Five M4 rounds, ten laser shots, two crowbar swings or a dozen punches.</summary>
-        public const float ApcMaxIntegrity = 60f;
+        /// <summary>SS14 <c>BaseAPC</c> (50): six M4 rounds, five laser shots, 17 crowbar swings; fists bounce off.</summary>
+        public const float ApcMaxIntegrity = 20f;
 
         public static int SetupAll()
         {

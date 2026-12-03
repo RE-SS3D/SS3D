@@ -40,7 +40,7 @@ namespace UnityEngine
     {
         public static T[] FindObjectsOfTypeAll<T>() where T : Object => null;
     }
-    public class Component : Object { }
+    public class Component : Object { public T GetComponent<T>() => default; }
     public class Behaviour : Component { }
     public class MonoBehaviour : Behaviour { }
     [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true)]

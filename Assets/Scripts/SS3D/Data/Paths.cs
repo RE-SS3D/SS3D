@@ -22,7 +22,7 @@ namespace SS3D.Data
 #if UNITY_EDITOR
             Path.GetFullPath(".");
 #else
-            _executableFolder ??= ExecutableFolder();
+            CachedExecutableFolder ??= ExecutableFolder();
 #endif
 
 #if !UNITY_EDITOR
@@ -30,11 +30,11 @@ namespace SS3D.Data
 		/// The folder holding the executable. Config/ and Data/ ship beside it, so a player started from
 		/// another working directory (e.g. <c>./Game/SS3D-Client</c>) still finds its maps and permissions.
 		/// </summary>
-		private static string _executableFolder;
+		private static string CachedExecutableFolder;
 
 		/// <summary>Application.dataPath is main-thread only, so resolve it before any scene loads.</summary>
 		[UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-		private static void CacheExecutableFolder() => _executableFolder = ExecutableFolder();
+		private static void CacheExecutableFolder() => CachedExecutableFolder = ExecutableFolder();
 
 		// dataPath is <folder>/<product>_Data on Windows and Linux players.
 		private static string ExecutableFolder() =>

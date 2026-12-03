@@ -191,7 +191,7 @@ namespace SS3D.Systems.Combat.Interactions
             {
                 // A machine on the wall (an APC) takes the swing instead of the wall behind it.
                 landed = device.ServerApplyDamage(_profile.ResolveStructuralForce(), StructuralDamageSource.Melee,
-                    deviceHit.point, deviceHit.normal);
+                    deviceHit.point, deviceHit.normal, _profile.StructuralKind);
             }
             else if (TryResolveStructuralConnect(hand, out TileCoord structuralCoord, out RaycastHit? contact))
             {
@@ -199,7 +199,7 @@ namespace SS3D.Systems.Combat.Interactions
                 if (force > 0f
                     && SubSystems.TryGet(out StructuralDamageSubSystem structural)
                     && structural.TryApplyStructuralDamage(structuralCoord, force, StructuralDamageSource.Melee,
-                        contact?.point ?? default, contact?.normal ?? default))
+                        contact?.point ?? default, contact?.normal ?? default, _profile.StructuralKind))
                 {
                     landed = true;
                 }

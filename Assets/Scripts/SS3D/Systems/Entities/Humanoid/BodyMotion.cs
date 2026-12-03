@@ -149,7 +149,9 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <summary>
     /// Server: how far behind its own the owner's ticks run, so an owner's stream can join the server's timeline. The offset
     /// is the smallest of the last <see cref="Window"/> packets' (the quickest one's), so a slow packet doesn't move the
-    /// others, and the owner's tick drifting (FishNet adjusts it) moves the offset with it. Pure C#.
+    /// others, and the owner's tick drifting (FishNet adjusts it) moves the offset with it. The owner sends its own ticks, so a
+    /// mapped tick is held to between 0 and <see cref="PoseRelayGuard.MaxLeadTicks"/> past the server's: a far-future one
+    /// would hold every watcher's events or clock behind it. Pure C#.
     /// </summary>
     public sealed class OwnerTickOffset
     {
@@ -167,28 +169,37 @@ namespace SS3D.Systems.Entities.Humanoid
         public uint ToServerTick(uint ownerTick, uint serverTick)
         {
             _offsets[_count++ % Window] = (long)serverTick - ownerTick;
-            TryMap(ownerTick, out uint mapped);
+            TryMap(ownerTick, serverTick, out uint mapped);
             return mapped;
         }
 
-        /// <summary><paramref name="ownerTick"/> on the server's ticks at the offset learned so far, without learning from it.</summary>
-        public bool TryMap(uint ownerTick, out uint serverTick)
+        /// <summary>
+        /// <paramref name="ownerTick"/> on the server's ticks at the offset learned so far, without learning from it; false
+        /// before any, with <paramref name="mapped"/> the owner's tick as sent. Held to <paramref name="serverTick"/> plus
+        /// <see cref="PoseRelayGuard.MaxLeadTicks"/> either way.
+        /// </summary>
+        public bool TryMap(uint ownerTick, uint serverTick, out uint mapped)
         {
-            serverTick = ownerTick;
-            if (_count == 0)
+            long tick = ownerTick;
+            bool learned = _count > 0;
+            if (learned)
             {
-                return false;
+                long offset = long.MaxValue;
+                for (int i = 0; i < System.Math.Min(_count, Window); i++)
+                {
+                    offset = System.Math.Min(offset, _offsets[i]);
+                }
+
+                tick += offset;
             }
 
-            long offset = long.MaxValue;
-            for (int i = 0; i < System.Math.Min(_count, Window); i++)
-            {
-                offset = System.Math.Min(offset, _offsets[i]);
-            }
-
-            serverTick = (uint)(ownerTick + offset);
-            return true;
+            mapped = Bound(tick, serverTick);
+            return learned;
         }
+
+        /// <summary><paramref name="tick"/> held to between 0 and <see cref="PoseRelayGuard.MaxLeadTicks"/> past <paramref name="serverTick"/>.</summary>
+        public static uint Bound(long tick, uint serverTick) =>
+            (uint)System.Math.Clamp(tick, 0L, (long)serverTick + PoseRelayGuard.MaxLeadTicks);
     }
 
     /// <summary>

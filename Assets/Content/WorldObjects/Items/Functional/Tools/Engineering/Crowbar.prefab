@@ -328,7 +328,7 @@ MonoBehaviour:
     RecoverySeconds: 0.8
     StaminaCost: 12
     BruteType: 0
-    StructuralForce: 35
+    StructuralForce: 3.2
     StaminaDamage: 0
     KnockdownSeconds: 0
 --- !u!114 &4696141545573681775
