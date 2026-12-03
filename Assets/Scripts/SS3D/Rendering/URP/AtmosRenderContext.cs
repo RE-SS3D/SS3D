@@ -44,23 +44,23 @@ namespace SS3D.Rendering.URP
             public Vector4[] GasMisc;
         }
 
-        static Request? s_Request;
-        static Snapshot? s_Snapshot;
-        static bool s_DebugSnapshotOverride;
-        static bool s_RenderingSuppressed;
+        static Request? CurrentRequest;
+        static Snapshot? CurrentSnapshot;
+        static bool DebugSnapshotOverride;
+        static bool RenderingSuppressed;
 
         /// <summary>
         /// When true, the atmos fullscreen passes and wind streaks are not drawn. The map editor
         /// sets this while it is open so the authoring view stays clean; simulation is unaffected.
         /// </summary>
-        public static bool IsRenderingSuppressed => s_RenderingSuppressed;
+        public static bool IsRenderingSuppressed => RenderingSuppressed;
 
         public static void SetRenderingSuppressed(bool suppressed)
         {
-            s_RenderingSuppressed = suppressed;
+            RenderingSuppressed = suppressed;
         }
 
-        static bool s_FullAtlasRequested;
+        static bool _fullAtlasRequested;
 
         /// <summary>
         /// When true, the host fills its snapshot for the whole station rather than its player's area of interest. The map
@@ -68,28 +68,28 @@ namespace SS3D.Rendering.URP
         /// what the CPU copy (<see cref="Snapshot.PressureData"/>) covers; <see cref="IsRenderingSuppressed"/> still hides
         /// the fog, glow and wind.
         /// </summary>
-        public static bool FullAtlasRequested => s_FullAtlasRequested;
+        public static bool FullAtlasRequested => _fullAtlasRequested;
 
         public static void SetFullAtlasRequested(bool requested)
         {
-            s_FullAtlasRequested = requested;
+            _fullAtlasRequested = requested;
         }
 
         public static void SetRequest(Request request)
         {
-            s_Request = request.SourceCamera != null ? request : null;
+            CurrentRequest = request.SourceCamera != null ? request : null;
         }
 
         public static void ClearRequest()
         {
-            s_Request = null;
+            CurrentRequest = null;
         }
 
         public static bool TryGetRequest(out Request request)
         {
-            if (s_Request.HasValue && s_Request.Value.SourceCamera != null)
+            if (CurrentRequest.HasValue && CurrentRequest.Value.SourceCamera != null)
             {
-                request = s_Request.Value;
+                request = CurrentRequest.Value;
                 return true;
             }
 
@@ -99,19 +99,19 @@ namespace SS3D.Rendering.URP
 
         public static void SetSnapshot(Snapshot snapshot)
         {
-            s_Snapshot = snapshot.Valid ? snapshot : null;
+            CurrentSnapshot = snapshot.Valid ? snapshot : null;
         }
 
         public static void ClearSnapshot()
         {
-            s_Snapshot = null;
+            CurrentSnapshot = null;
         }
 
         public static bool TryGetSnapshot(out Snapshot snapshot)
         {
-            if (s_Snapshot.HasValue && s_Snapshot.Value.Valid)
+            if (CurrentSnapshot.HasValue && CurrentSnapshot.Value.Valid)
             {
-                snapshot = s_Snapshot.Value;
+                snapshot = CurrentSnapshot.Value;
                 return true;
             }
 
@@ -121,12 +121,12 @@ namespace SS3D.Rendering.URP
 
         public static void SetDebugSnapshotOverride(bool enabled)
         {
-            s_DebugSnapshotOverride = enabled;
+            DebugSnapshotOverride = enabled;
         }
 
         public static bool IsDebugSnapshotOverrideEnabled()
         {
-            return s_DebugSnapshotOverride;
+            return DebugSnapshotOverride;
         }
     }
 }

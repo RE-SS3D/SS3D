@@ -1,7 +1,7 @@
 > Parent map: [health.md](health.md)
 > Code paths: Assets/Scripts/SS3D/Systems/Health/
 > Status: partial
-> Verified: e2f86cf20 — 2026-11-05
+> Verified: d870bf98c — 2026-12-02
 
 # Health anatomy map
 
@@ -32,7 +32,7 @@ Each body-part prefab carries **`AnatomyNode`** (replaces legacy `HumanBodypart`
 
 Chest and Groin are not severable. Reattachment deferred to Phase 7c surgery.
 
-Trigger: zone at **Disabled** + sharp melee (`CanSever` on `MeleeDamagePacket`) or admin `sever` command (`force` skips the Disabled check).
+Trigger: zone at **Disabled** + a slash melee hit (`CanSever` on `MeleeDamagePacket`, derived from `BruteType.Slash`) or admin `sever` command (`force` skips the Disabled check). A severed arm or leg takes its share of blood capacity with it (arm 5 %, leg 16 %; `HealthSimulation.BloodCapacity`); the head is excluded.
 
 ### Skeleton colliders → `BodyZone`
 

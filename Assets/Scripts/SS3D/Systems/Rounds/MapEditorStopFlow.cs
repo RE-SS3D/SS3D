@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
@@ -71,6 +72,7 @@ namespace SS3D.Systems.Rounds
                 rounds.RequestRoundEnd(RoundEndRequest.Admin);
         }
 
+        [AuthorityCheck(AuthorityKind.Admin)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdResolveMapStop(int token, MapStopChoice choice, string saveName, NetworkConnection sender = null)
         {

@@ -113,7 +113,7 @@ namespace SS3D.Systems.Combat.Editor
             so.FindProperty("_profile.BurnDamage").floatValue = profile.BurnDamage;
             so.FindProperty("_profile.StaminaDamage").floatValue = profile.StaminaDamage;
             so.FindProperty("_profile.KnockdownSeconds").floatValue = profile.KnockdownSeconds;
-            so.FindProperty("_profile.CanSever").boolValue = profile.CanSever;
+            so.FindProperty("_profile.BruteType").enumValueIndex = (int)profile.BruteType;
             so.FindProperty("_profile.BaseSpreadDegrees").floatValue = profile.BaseSpreadDegrees;
             so.FindProperty("_profile.RecoilClimbDegrees").floatValue = profile.RecoilClimbDegrees;
             so.FindProperty("_profile.RecoilPerShot").floatValue = profile.RecoilPerShot;

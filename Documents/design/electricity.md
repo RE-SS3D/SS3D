@@ -19,19 +19,19 @@ Same test as always: is this genuinely good design, or a BYOND-era artifact? App
 
 ## 2. Generation
 
-**First pass: portable generators and solar.** A **portable generator** is a fuel-burning machine you can wheel into place and wire up: load it with fuel sheets, switch it on, and it feeds whatever cable it sits on until the fuel runs out. It's the station's baseline source in this pass, alongside solar below. The reactor described next is a later pass (§11).
+**First pass: portable generators and solar.** A **portable generator** is a fuel-burning machine you can wheel into place and wire up: load it with fuel sheets, switch it on, and it feeds whatever cable it sits on until the fuel runs out. It's the station's baseline source in this pass, alongside solar below. The supermatter engine described next is a later pass (§11).
 
-**Reactor (later pass).** Eventually a round starts with one station-standard reactor, physically installed in Engineering, sized to comfortably cover a normal station's baseline load. Three things are real, physical, and player-manipulable — no hidden math the player can't see:
+**Supermatter engine (later pass).** Eventually a round starts with the station's main engine dark: a **supermatter crystal** sealed in its own chamber in Engineering, as on SS13's stations. Starting and keeping it running is Engineering's job at the start of every shift, and three things about it are real, physical and readable:
 
-- **Throttle.** A physical control (lever or dial, not a slider in a menu) sets target output. Turning it up increases power output *and* heat generation together — the same lever drives both, not two independently tunable numbers.
-- **Fuel.** Consumes a real, countable fuel resource (rods or cells, sourced the same way any other material stock is — `crafting.md` §5's "real, countable physical stock" precedent, not an abstract fuel percentage). Running dry drops output to zero over a real depletion curve, not a cliff.
-- **Heat.** A visible gauge on the reactor housing itself (world-carries-the-information, same rule vitals and armor wear already follow) tracks core temperature. A safe operating band is marked on the gauge, not hidden in a tooltip. Sustained output above that band climbs toward meltdown.
+- **Feeding it.** Emitters fire beams into the crystal and energize it. The more energy it holds, the more it gives off: arcs of electricity that **tesla coils** around the chamber catch and feed into the cable network (§3), plus heat and waste gas into the chamber's air.
+- **Cooling it.** The chamber's gas is pumped out through a cooling loop and back in (`atmospherics.md` §6, §8), using the same pumps, filters and pipes as the rest of the station's air. The gas mix in the chamber changes how much power the crystal makes and how hot it runs, so tuning the loop is the skill.
+- **Integrity.** A gauge on the chamber's monitor shows the crystal's integrity, and the crystal itself glows and arcs harder as it heats. Too hot, or fed while the loop is broken, and integrity falls; it recovers once the chamber is safe again.
 
-**Meltdown is a physical consequence, not a percentage roll.** Push the throttle too far for too long and the core breaches — a real localized explosion plus a radiation hazard zone, reusing whatever hazard-zone mechanic already exists for fire/plasma (`rendering-lighting.md` §9's Effect-tier hazard lighting already assumes such a zone can exist and light itself). Not designed here: the exact radiation-damage mechanic. This doc only establishes that overdriving the reactor has a real, telegraphed, physical cost.
+**A delamination is a physical consequence, not a percentage roll.** When integrity runs out, the crystal delaminates: a station-wide warning, then a large explosion at the engine (`explosives-destruction.md` §2) and a radiation hazard around it. Not designed here: the exact radiation-damage mechanic. Neglect and sabotage both get there, which is why a traitor in Engineering is dangerous.
 
 **Solar arrays.** A supplemental, zero-risk source. Physical panels that must be aimed at the sun to produce anything — either a manual rotation control or an automated tracker device, both diegetic objects in the world, not a menu toggle. Output follows a real physical cause: station rotation and eclipse periods block the sun on a predictable cycle, so solar output visibly rises and falls rather than sitting at a flat abstracted number. Solar feeds the same cable network as every other source (§3) — no separate "solar grid."
 
-**Out of scope for this pass, flagged deliberately:** exotic/volatile engine types (singularity, supermatter, tesla) that SS13 uses as their own antag-adjacent minigames. The baseline reactor above is what a station runs by default; a more dangerous, higher-ceiling engine as an optional round-config variant is a plausible future extension of this section, not something this pass invents.
+**Out of scope for this pass, flagged deliberately:** the other SS13 engines (singularity, tesla, thermoelectric generator). The supermatter above is what a station runs by default, as on SS13's current stations; another engine as a map or round-config variant is a plausible future extension of this section, not something this pass invents.
 
 ## 3. The network — physical distribution
 
@@ -54,7 +54,7 @@ The object every other doc already assumes exists (`APC-ENG-03` in the lighting 
 - **Equipment** — powers machines, fabricators, and anything else drawing from the Area per `area.md` §5 and `crafting.md` §3.
 - **Environment** — atmospherics-adjacent hardware (heaters, coolers, air pumps) — treated here exactly the way Area treats atmospherics generally: a real consumer of this system, not redesigned by it (`area.md` §4).
 
-**Own internal cell.** Charges from the network when supply exceeds local demand, discharges to cover the gap when it doesn't. This is the literal mechanism behind the lighting doc's existing worked example step 3 ("Backup battery kicks in") — that battery was always the APC's own cell, this doc just names it. Cell capacity is finite and visible on the APC's own gauge, same diegetic-readout rule as the reactor.
+**Own internal cell.** Charges from the network when supply exceeds local demand, discharges to cover the gap when it doesn't. This is the literal mechanism behind the lighting doc's existing worked example step 3 ("Backup battery kicks in") — that battery was always the APC's own cell, this doc just names it. Cell capacity is finite and visible on the APC's own gauge, same diegetic-readout rule as the supermatter monitor.
 
 **Priority shedding order under insufficient supply:** Equipment sheds first, Environment second, Lighting last — an engineer with a specific room to keep equipment-heavy can override this per-channel from the panel, but the default protects light before anything else, consistent with darkness already being the load-bearing diegetic signal `rendering-lighting.md` builds its entire Normal/Emergency/Dark model around.
 
@@ -93,7 +93,7 @@ A live, exposed, or damaged cable (or a device with a compromised ground, e.g. a
 
 No new permanent chrome, same discipline as every doc in this project.
 
-- Reactor, SMES, and APC interaction use machine screens, which replace the HUD while open (`main-hud.md` §4).
+- The supermatter monitor, SMES, and APC interaction use machine screens, which replace the HUD while open (`main-hud.md` §4).
 - Gauges (heat, charge, output) are physical readouts on the object itself, per §2 and §4 — nothing duplicated into a UI panel.
 - A player losing local power gets no special power-specific alert icon; the existing lighting-state transition (`rendering-lighting.md` §10) and any equipment simply failing to respond are the feedback. Consistent with "if the world can carry the information, it should" rather than adding a fourth alert to the existing stack (`main-hud.md` §9).
 
@@ -110,7 +110,7 @@ No new permanent chrome, same discipline as every doc in this project.
 | Electrocution | `health.md` §2 (per-limb burn damage, reused not redesigned) |
 | Shuttle power | `shuttles.md` §7 (shuttle's own generator/APC — a small-scale instance of §2 and §4 here) |
 | Borg recharge dock | `ai-cyborgs.md` (dock wired to its Area's APC) |
-| Reactor meltdown hazard zone | Whatever fire/radiation hazard propagation already exists (not designed here) |
+| Supermatter delamination hazard zone | Whatever fire/radiation hazard propagation already exists (not designed here) |
 
 ## 10. Worked examples
 
@@ -137,9 +137,9 @@ No new permanent chrome, same discipline as every doc in this project.
 
 ## 11. Out of scope for this pass
 
-- The reactor (§2) — throttle, fuel, heat and meltdown; portable generators and solar carry this pass
-- Exotic/volatile engine types (singularity, supermatter, tesla) as an optional higher-ceiling replacement for the reactor (§2)
-- The radiation-damage mechanic itself for reactor meltdown (assumed to exist or be designed elsewhere, reused here)
+- The supermatter engine (§2) — emitters, tesla coils, the cooling loop and delamination; portable generators and solar carry this pass
+- Other engine types (singularity, tesla, thermoelectric generator) as map or round-config variants of the supermatter
+- The radiation-damage mechanic itself for a delamination (assumed to exist or be designed elsewhere, reused here)
 - Exact numeric values — output curves, heat thresholds, cell capacities, breaker ratings (a balancing pass, not a design decision)
 - Station logging/camera integration for the sabotage detection trail in §6 (cross-cutting infra, not designed here)
 - Handheld battery cells for portable tools/weapons — a small item-economy question, not grid-relevant

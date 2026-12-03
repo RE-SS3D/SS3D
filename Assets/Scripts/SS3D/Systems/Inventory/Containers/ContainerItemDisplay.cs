@@ -1,4 +1,5 @@
 ﻿using Coimbra;
+using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -39,6 +40,10 @@ namespace SS3D.Systems.Inventory.Containers
             attachedContainer.OnItemAttached += ContainerOnItemAttached;
             attachedContainer.OnItemDetached += ContainerOnItemDetached;
         }
+
+        private void OnEnable() => SceneRegistry<ContainerItemDisplay>.Register(this);
+
+        private void OnDisable() => SceneRegistry<ContainerItemDisplay>.Unregister(this);
 
         public void OnDestroy()
         {

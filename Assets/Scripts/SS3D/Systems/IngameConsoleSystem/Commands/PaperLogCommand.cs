@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using SS3D.Core;
 using SS3D.Permissions;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
@@ -67,8 +68,8 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         /// <summary>The nearest page with anything on it (or any log), so a blank sheet doesn't hide the note behind it.</summary>
         private static NetworkedCanvas Nearest(Vector3 position)
         {
-            IEnumerable<NetworkedCanvas> pages = Object.FindObjectsByType<NetworkedCanvas>(FindObjectsSortMode.None)
-                .Where(page => page.IsServer && page.ServerLog.Entries.Count > 0)
+            IEnumerable<NetworkedCanvas> pages = SceneRegistry<NetworkedCanvas>.All
+                .Where(page => page != null && page.ServerLog.Entries.Count > 0)
                 .Where(page => Vector3.Distance(page.transform.position, position) <= MaxDistance);
             return pages.OrderBy(page => Vector3.Distance(page.transform.position, position)).FirstOrDefault();
         }

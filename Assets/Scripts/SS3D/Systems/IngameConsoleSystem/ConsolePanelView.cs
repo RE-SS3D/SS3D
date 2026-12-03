@@ -16,6 +16,7 @@ using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
 
 namespace SS3D.Systems.IngameConsoleSystem
 {
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0004:Don't use uGUI or TextMeshPro", Justification = "Existing uGUI/TMP surface, grandfathered: replace it with UI Toolkit, don't extend it (AGENTS.md).")]
     public class ConsolePanelView : Actor
     {
         [SerializeField] private RectTransform _consolePanel;

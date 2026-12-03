@@ -73,5 +73,95 @@ namespace EditorTests
             sut.ConsumeStamina(10f);
             Assert.AreEqual(1f, sut.ExertionPenalty, 0.001f);
         }
+
+        [Test]
+        [TestCase(false, false, false, 1f)]
+        [TestCase(false, false, true, StaminaPosture.StillRegenScale)]
+        [TestCase(true, false, false, StaminaPosture.DownedRegenScale)]
+        [TestCase(true, false, true, StaminaPosture.DownedRegenScale)]
+        [TestCase(false, true, true, 1f)]
+        [TestCase(true, true, true, 1f)]
+        public void PostureRegenScale(bool downed, bool timedKnockdown, bool still, float expected)
+        {
+            Assert.AreEqual(expected, StaminaPosture.RegenScale(downed, timedKnockdown, still), 1e-6f);
+        }
+
+        [Test]
+        public void DownedRegainsFastestThenStillThenMoving()
+        {
+            float moving = RegainedOverOneSecond(StaminaPosture.RegenScale(false, false, false));
+            float still = RegainedOverOneSecond(StaminaPosture.RegenScale(false, false, true));
+            float downed = RegainedOverOneSecond(StaminaPosture.RegenScale(true, false, false));
+            float knockedDown = RegainedOverOneSecond(StaminaPosture.RegenScale(false, true, true));
+
+            Assert.Greater(still, moving);
+            Assert.Greater(downed, still);
+            Assert.AreEqual(moving, knockedDown, 1e-6f);
+        }
+
+        [Test]
+        public void StillnessTrackerStartsMovingAndSettlesWhenStill()
+        {
+            var tracker = new StillnessTracker();
+            Vector3 position = new(3f, 0f, 4f);
+
+            tracker.Sample(position, 0.02f);
+            Assert.IsFalse(tracker.IsStill, "no window yet");
+
+            Feed(tracker, position, Vector3.zero, StaminaPosture.StillnessWindow + 0.05f);
+            Assert.IsTrue(tracker.IsStill);
+        }
+
+        [Test]
+        public void StillnessTrackerSeesWalkingAndIgnoresVerticalDrift()
+        {
+            var tracker = new StillnessTracker();
+            Vector3 position = Vector3.zero;
+            tracker.Sample(position, 0.02f);
+
+            position = Feed(tracker, position, new Vector3(1f, 0f, 0f), StaminaPosture.StillnessWindow + 0.05f);
+            Assert.IsFalse(tracker.IsStill, "walking at 1 m/s");
+
+            // Two windows: the first still holds the tail of the walk.
+            Feed(tracker, position, new Vector3(0f, 1f, 0f), 2f * StaminaPosture.StillnessWindow + 0.05f);
+            Assert.IsTrue(tracker.IsStill, "vertical only");
+        }
+
+        [Test]
+        public void StillnessTrackerCountsPacingBackAndForth()
+        {
+            var tracker = new StillnessTracker();
+            Vector3 position = Vector3.zero;
+            tracker.Sample(position, 0.02f);
+
+            for (int i = 0; i < 30; i++)
+            {
+                position.x = i % 2 == 0 ? 0.02f : 0f;
+                tracker.Sample(position, 0.02f);
+            }
+
+            Assert.IsFalse(tracker.IsStill);
+        }
+
+        private static float RegainedOverOneSecond(float regenScale)
+        {
+            IStamina sut = StaminaFactory.Create(10f, 0.1f);
+            sut.ConsumeStamina(10f);
+            sut.ApplyModifiers(1f, regenScale);
+            sut.RechargeStamina(1f);
+            return sut.CurrentAbsolute;
+        }
+
+        private static Vector3 Feed(StillnessTracker tracker, Vector3 position, Vector3 velocity, float seconds)
+        {
+            const float step = 0.02f;
+            for (float t = 0f; t < seconds; t += step)
+            {
+                position += velocity * step;
+                tracker.Sample(position, step);
+            }
+
+            return position;
+        }
     }
 }

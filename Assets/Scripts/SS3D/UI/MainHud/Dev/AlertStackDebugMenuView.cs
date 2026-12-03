@@ -32,17 +32,17 @@ namespace SS3D.UI.MainHud.Dev
         private static readonly Color ButtonCritActive = new(0.75f, 0.2f, 0.2f, 1f);
         private static readonly Color ClearBg = new(0.45f, 0.15f, 0.15f, 1f);
 
-        private static bool s_bootstrapped;
+        private static bool Bootstrapped;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            if (s_bootstrapped)
+            if (Bootstrapped)
             {
                 return;
             }
 
-            s_bootstrapped = true;
+            Bootstrapped = true;
 
             GameObject host = new(nameof(AlertStackDebugMenuView));
             DontDestroyOnLoad(host);

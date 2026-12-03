@@ -89,7 +89,7 @@ namespace SS3D.Systems.Paper
         [SerializeField]
         private List<PaperStampEntry> _stamps = new();
 
-        private static PaperSettings _runtimeFallback;
+        private static PaperSettings RuntimeFallback;
 
         public IReadOnlyList<PaperFontEntry> Fonts => _fonts;
 
@@ -110,13 +110,13 @@ namespace SS3D.Systems.Paper
                 return settings;
             }
 
-            if (_runtimeFallback == null)
+            if (RuntimeFallback == null)
             {
-                _runtimeFallback = CreateInstance<PaperSettings>();
-                _runtimeFallback.hideFlags = HideFlags.HideAndDontSave;
+                RuntimeFallback = CreateInstance<PaperSettings>();
+                RuntimeFallback.hideFlags = HideFlags.HideAndDontSave;
             }
 
-            return _runtimeFallback;
+            return RuntimeFallback;
         }
 
         public bool TryGetFont(byte id, out PaperFontEntry font)

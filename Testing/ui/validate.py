@@ -68,6 +68,7 @@ MPPM_SCENARIOS = {
     "drag": ("drag-host", ["drag-client"]),
     "float": ("float-host", ["float-client"]),
     "pinpointer": ("pinpointer-host", ["pinpointer-client"]),
+    "bloodloss": ("bloodloss-host", ["bloodloss-client"]),
     "oneshots": ("oneshots-host", ["oneshots-client"]),
     "ragdoll-observer": ("ragdoll-observer-host", ["ragdoll-observer-victim", "ragdoll-observer-watcher"]),
 }

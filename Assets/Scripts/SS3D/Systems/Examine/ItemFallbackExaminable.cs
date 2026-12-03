@@ -11,7 +11,7 @@ namespace SS3D.Systems.Examine
     /// </summary>
     public sealed class ItemFallbackExaminable : IExaminable
     {
-        private static ExamineData _sharedData;
+        private static ExamineData SharedData;
 
         public ItemFallbackExaminable(Item item)
         {
@@ -23,14 +23,14 @@ namespace SS3D.Systems.Examine
         /// <summary>A shared text-type data asset so callers that gate on GetData() treat it as examinable.</summary>
         public ExamineData GetData()
         {
-            if (_sharedData == null)
+            if (SharedData == null)
             {
-                _sharedData = ScriptableObject.CreateInstance<ExamineData>();
-                _sharedData.name = nameof(ItemFallbackExaminable);
-                _sharedData.hideFlags = HideFlags.HideAndDontSave;
+                SharedData = ScriptableObject.CreateInstance<ExamineData>();
+                SharedData.name = nameof(ItemFallbackExaminable);
+                SharedData.hideFlags = HideFlags.HideAndDontSave;
             }
 
-            return _sharedData;
+            return SharedData;
         }
     }
 }

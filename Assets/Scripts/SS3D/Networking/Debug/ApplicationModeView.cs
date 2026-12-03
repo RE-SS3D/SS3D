@@ -8,6 +8,7 @@ using UnityEngine;
 
 namespace SS3D.Networking.Debug
 {
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0004:Don't use uGUI or TextMeshPro", Justification = "Existing uGUI/TMP surface, grandfathered: replace it with UI Toolkit, don't extend it (AGENTS.md).")]
     public class ApplicationModeView : Actor
     {
         [SerializeField] private TMP_Text _text;

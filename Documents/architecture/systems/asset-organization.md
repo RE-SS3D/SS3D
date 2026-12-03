@@ -36,7 +36,7 @@ Decision table for "where does a new file go" (full version + rationale in the t
 | UI panel / system-internal composition prefab | `Content/Systems/<Domain>/` |
 | First-party C# (incl. Editor tooling) | `Assets/Scripts/SS3D/<Area>/` under an `SS3D.*` asmdef |
 
-Also see [AGENTS.md](../../../AGENTS.md) § Finding art assets / Finding UI icons, and the generated indexes
+Also see [AGENTS.md](../../../AGENTS.md) § Art and icons, and the generated indexes
 [art-asset-index.md](../../art-asset-index.md) / [icon-index.md](../../icon-index.md).
 
 ## Extension points

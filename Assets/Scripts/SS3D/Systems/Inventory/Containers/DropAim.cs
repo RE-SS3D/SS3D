@@ -26,7 +26,7 @@ namespace SS3D.Systems.Inventory.Containers
         private const float SendSeconds = 0.1f;
         private const float SendMoved = 0.1f;
 
-        private static DropAim _current;
+        private static DropAim Current;
 
         private readonly Hands _hands;
         private readonly InputAction _key;
@@ -49,7 +49,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// A drop is under way on this client, so Escape is its to take (it calls the drop off, and must not open the menu as
         /// well).
         /// </summary>
-        public static bool ClaimsEscape => _current?._hand != null && _current._hands != null;
+        public static bool ClaimsEscape => Current?._hand != null && Current._hands != null;
 
         /// <summary>The drop key went down.</summary>
         public void Press()
@@ -60,7 +60,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            _current = this;
+            Current = this;
             _hand = hand;
             _item = hand.ItemInHand;
             _pressedAt = Time.time;

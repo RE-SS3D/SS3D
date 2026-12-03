@@ -50,12 +50,12 @@ namespace SS3D.Networking
         /// <summary>Whether the server accepted the login of this connection.</summary>
         public static bool LoginWasAccepted { get; private set; }
 
-        private static string _lastText;
+        private static string LastText;
 
         public static bool HasReason => LastCode != DisconnectCode.None;
 
         /// <summary>What to show for the last reason received.</summary>
-        public static string LastReason => Describe(LastCode, _lastText);
+        public static string LastReason => Describe(LastCode, LastText);
 
         public static string Describe(DisconnectCode code, string text)
         {
@@ -108,14 +108,14 @@ namespace SS3D.Networking
         public static void Clear()
         {
             LastCode = DisconnectCode.None;
-            _lastText = null;
+            LastText = null;
             LoginWasAccepted = false;
         }
 
         internal static void Record(DisconnectCode code, string text)
         {
             LastCode = code;
-            _lastText = text;
+            LastText = text;
         }
 
         internal static void RaiseLoginAccepted()

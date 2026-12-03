@@ -20,8 +20,8 @@ namespace SS3D.Systems.Rounds
     public sealed class ServerStatusPublisher : SubSystem
     {
         private const float RefreshSeconds = 1f;
-        private static volatile byte[] _reply;
-        private static volatile byte[] _probeReply;
+        private static volatile byte[] Reply;
+        private static volatile byte[] ProbeReply;
         private float _nextRefresh;
 
         protected override void OnAwake()
@@ -37,8 +37,8 @@ namespace SS3D.Systems.Rounds
                 ServerSocket.UnconnectedRequestHandler = null;
             }
 
-            _reply = null;
-            _probeReply = null;
+            Reply = null;
+            ProbeReply = null;
             base.OnDestroyed();
         }
 
@@ -53,13 +53,13 @@ namespace SS3D.Systems.Rounds
             if (NetworkManager.Instances.Count > 0 && InstanceFinder.IsServer)
             {
                 ServerStatus status = CurrentStatus();
-                _reply = ServerStatusPacket.EncodeReply(status);
-                _probeReply = ServerStatusPacket.EncodeReply(status, 0);
+                Reply = ServerStatusPacket.EncodeReply(status);
+                ProbeReply = ServerStatusPacket.EncodeReply(status, 0);
             }
             else
             {
-                _reply = null;
-                _probeReply = null;
+                Reply = null;
+                ProbeReply = null;
             }
         }
 
@@ -87,11 +87,11 @@ namespace SS3D.Systems.Rounds
         {
             if (ServerStatusPacket.TryReadRequestNonce(request, out uint nonce))
             {
-                byte[] template = _probeReply;
+                byte[] template = ProbeReply;
                 return template == null ? null : ServerStatusPacket.WithNonce(template, nonce);
             }
 
-            return ServerStatusPacket.IsRequest(request) ? _reply : null;
+            return ServerStatusPacket.IsRequest(request) ? Reply : null;
         }
     }
 }

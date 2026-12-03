@@ -18,26 +18,26 @@ namespace SS3D.Systems.Paper
     {
         private const float CloseDistance = 2.5f;
 
-        private static PaperEditorController _instance;
+        private static PaperEditorController Instance;
 
         private PaperEditorView _view;
         private bool _saving;
         private IInputHandle _inputHandle;
 
         /// <summary>The canvas the page window is open on, if any.</summary>
-        public static NetworkedCanvas OpenCanvas => _instance != null && _instance._view != null ? _instance._view.Canvas : null;
+        public static NetworkedCanvas OpenCanvas => Instance != null && Instance._view != null ? Instance._view.Canvas : null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            if (_instance != null)
+            if (Instance != null)
             {
                 return;
             }
 
             GameObject host = new(nameof(PaperEditorController));
             DontDestroyOnLoad(host);
-            _instance = host.AddComponent<PaperEditorController>();
+            Instance = host.AddComponent<PaperEditorController>();
         }
 
         private void OnEnable()

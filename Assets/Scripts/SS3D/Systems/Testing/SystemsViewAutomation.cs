@@ -25,6 +25,7 @@ namespace SS3D.Systems.Testing
     /// different network on each side, lowest tile first (Classic MiniStation has one, on Waste, open at round start,
     /// so the host shuts it first).
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Test automation, not gameplay; tech-debt P8.1 moves Systems/Testing out of SS3D.Systems (TECH_DEBT 1.12).")]
     public static class SystemsViewAutomation
     {
         // The pressures the host gives each side of the valve, far enough apart that only the valve closes the gap.
@@ -115,24 +116,24 @@ namespace SS3D.Systems.Testing
             }
         }
 
-        private static AtmosValveController _primed;
-        private static bool _editorOpenedToClients;
-        private static string _savedLastTab;
-        private static bool _hadLastTab;
+        private static AtmosValveController Primed;
+        private static bool EditorOpenedToClients;
+        private static string SavedLastTab;
+        private static bool HadLastTab;
 
         /// <summary>Host: every non-Restricted player may open the editor, as on <c>-sandbox</c>, until <see cref="RestoreEditorAccess"/>.</summary>
         public static void OpenEditorToClients()
         {
             MapEditorPermissions.SetAuthorizer(new OpenBuildMapEditorAuthorizer());
-            _editorOpenedToClients = true;
+            EditorOpenedToClients = true;
         }
 
         /// <summary>Host: back to the server's own rule (domain reload on leaving Play Mode resets it anyway).</summary>
         public static void RestoreEditorAccess()
         {
-            if (_editorOpenedToClients)
+            if (EditorOpenedToClients)
                 MapEditorPermissions.SetAuthorizer(null);
-            _editorOpenedToClients = false;
+            EditorOpenedToClients = false;
         }
 
         /// <summary>
@@ -142,7 +143,7 @@ namespace SS3D.Systems.Testing
         public static void Reset()
         {
             RestoreEditorAccess();
-            _primed = null;
+            Primed = null;
             // A run never leaves the server's simulations paused (map-editor-systems-views, Pause and step).
             if (InstanceFinder.IsServer && SubSystems.TryGet(out MapEditorSubSystem editor))
                 editor.SimulationPause.ResumeAll();
@@ -278,7 +279,7 @@ namespace SS3D.Systems.Testing
                 valve.ServerSetEnabled(false);
                 Fill(backRecord, BackKpa);
                 Fill(frontRecord, FrontKpa);
-                _primed = valve;
+                Primed = valve;
                 return $"{valve.OriginTile.Grid} back {BackKpa} kPa, front {FrontKpa} kPa";
             }
 
@@ -302,9 +303,9 @@ namespace SS3D.Systems.Testing
 
         public static void OpenPrimedValve()
         {
-            if (_primed == null)
+            if (Primed == null)
                 throw new InvalidOperationException("open_primed_valve: run prime_valve first");
-            _primed.ServerSetEnabled(true);
+            Primed.ServerSetEnabled(true);
         }
 
         /// <summary>
@@ -314,8 +315,8 @@ namespace SS3D.Systems.Testing
         public static IEnumerator OpenMapEditor(float timeoutSeconds)
         {
             MapEditorSubSystem editor = SubSystems.Get<MapEditorSubSystem>();
-            _hadLastTab = PlayerPrefs.HasKey(MapEditorLastTab.PrefsKey);
-            _savedLastTab = PlayerPrefs.GetString(MapEditorLastTab.PrefsKey, null);
+            HadLastTab = PlayerPrefs.HasKey(MapEditorLastTab.PrefsKey);
+            SavedLastTab = PlayerPrefs.GetString(MapEditorLastTab.PrefsKey, null);
             editor.AutomationToggleOpen();
             yield return Wait(() => editor.IsActive, timeoutSeconds, "open_map_editor");
             RestoreLastTab();
@@ -332,8 +333,8 @@ namespace SS3D.Systems.Testing
 
         private static void RestoreLastTab()
         {
-            if (_hadLastTab)
-                PlayerPrefs.SetString(MapEditorLastTab.PrefsKey, _savedLastTab);
+            if (HadLastTab)
+                PlayerPrefs.SetString(MapEditorLastTab.PrefsKey, SavedLastTab);
             else
                 PlayerPrefs.DeleteKey(MapEditorLastTab.PrefsKey);
             PlayerPrefs.Save();

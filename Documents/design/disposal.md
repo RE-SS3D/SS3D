@@ -18,7 +18,7 @@ Two rules fall out:
 
 ## 2. The disposal unit (chute)
 
-A physical hopper/funnel machine, placed in departments and public areas. Dropping an item in is a plain interaction: drag it onto the chute, or use it on the chute.
+A physical hopper/funnel machine, placed in departments and public areas. Dropping an item in is a plain interaction: drag it onto the chute, or use it on the chute. A trash bag used on the chute empties into it in one go (`cleaning.md` §5).
 
 **Sized by size class, not by an "item" flag.** The chute's accept check keys off inventory's five-tier size-class field (`inventory-storage.md` §4) rather than a type tag. This is entirely for §8's benefit: when player-sized transit lands later, a body just needs to pass the same size check an oversized item would, rather than the entry point being redesigned around it.
 

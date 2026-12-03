@@ -27,18 +27,18 @@ namespace SS3D.Systems.StructuralDamage
         private static readonly Vector3[] Epicenters = new Vector3[Slots];
         private static readonly float[] Reaches = new float[Slots];
         private static readonly int[] Ids = new int[Slots];
-        private static int _lastId;
+        private static int LastId;
         private static readonly float[] Times = { float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity };
-        private static int _next;
+        private static int Next;
 
         /// <summary>Records a blast about to land. <paramref name="reach"/> is how far its force carries, in metres.</summary>
         public static void Begin(Vector3 epicenter, float reach)
         {
-            Epicenters[_next] = epicenter;
-            Reaches[_next] = Mathf.Max(1f, reach);
-            Times[_next] = Time.time;
-            Ids[_next] = ++_lastId;
-            _next = (_next + 1) % Slots;
+            Epicenters[Next] = epicenter;
+            Reaches[Next] = Mathf.Max(1f, reach);
+            Times[Next] = Time.time;
+            Ids[Next] = ++LastId;
+            Next = (Next + 1) % Slots;
         }
 
         /// <summary>

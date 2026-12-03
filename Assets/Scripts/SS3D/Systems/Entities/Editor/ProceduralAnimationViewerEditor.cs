@@ -23,7 +23,7 @@ namespace SS3D.Systems.Entities.Editor
         private bool _secondaryFingersOpen = true;
         private bool _settingsOpen;
 
-        private static ProceduralAnimationViewer _sceneViewer;
+        private static ProceduralAnimationViewer SceneViewer;
 
         static ProceduralAnimationViewerEditor()
         {
@@ -208,20 +208,20 @@ namespace SS3D.Systems.Entities.Editor
         {
             if (!Application.isPlaying)
             {
-                _sceneViewer = null;
+                SceneViewer = null;
                 return;
             }
 
-            if (_sceneViewer == null)
+            if (SceneViewer == null)
             {
-                _sceneViewer = Object.FindFirstObjectByType<ProceduralAnimationViewer>();
-                if (_sceneViewer == null)
+                SceneViewer = Object.FindFirstObjectByType<ProceduralAnimationViewer>();
+                if (SceneViewer == null)
                 {
                     return;
                 }
             }
 
-            ProceduralAnimationViewer viewer = _sceneViewer;
+            ProceduralAnimationViewer viewer = SceneViewer;
             ViewerItemPositioning positioning = viewer.ItemPositioning;
             if (positioning == null)
             {

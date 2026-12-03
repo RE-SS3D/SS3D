@@ -14,13 +14,13 @@ The two have to stay genuinely separate, though. Oxy debt in the health doc mean
 
 - Fast-draining, fast-recovering. Depletes over seconds of exertion, refills over seconds of rest — this is the layer that makes momentary sprints, swings, and blocks feel weighty without being a health mechanic.
 - **Regeneration rate is modulated by heart/lung function and blood volume**, per the health doc's organ model. This isn't a new rule — it's the existing organ system doing more work. The direct consequence: a character who's already bleeding from an earlier hit tires out faster for the rest of a fight, entirely as a result of systems already defined, no extra bookkeeping required.
+- **Posture changes regen.** Lying Downed recovers fastest, standing still next, moving slowest: catching your breath is something you do by stopping. A timed knockdown (a stun, `combat.md` §5) doesn't count as resting, so it doesn't refill the stamina its attacker is about to exploit.
 - **Shock lowers the cap** (`health.md` §4). A badly hurt body tires faster and can't sprint as long, which is part of why a target who has been shot can't simply outrun the shooter.
 - **Weight lowers both the cap and the regen.** Everything you carry counts — worn armor (`armor.md` §4), what's in your hands, and what's in your backpack. Full protection and a full bag cost mobility, exactly the way they would physically. Nothing about weight decides whether an item fits in a container (`inventory-storage.md` §4); weight's only job is this one.
 - **Drivers of drain:**
   - Sprinting — continuous drain while moving above walking speed
   - Melee swings — each swing costs stamina on top of the existing windup/recovery timing (`combat.md` §2), discouraging spam-clicking beyond what the timing gate alone does
   - Sustained ranged fire — an additional modifier on top of the existing recoil-climb mechanic (`combat.md` §3): firing while winded widens the accuracy cone further than recoil alone would
-  - Grab struggle — both the grabber and the grabbed spend stamina contesting a grab, giving escalation (`main-hud.md` §7) a real physical stake rather than a pure click-race
   - Blocking with equipment returns with blocking itself in a later combat pass (`combat.md` §11)
 
 ## 3. Pushing past empty
@@ -52,7 +52,6 @@ Same rule as vitals (`main-hud.md` §5): minimal permanent chrome, diegetic feed
 | Melee drain | Windup/recovery timing — `combat.md` §2 |
 | Ranged drain | Accuracy cone and reticle bloom — `combat.md` §3 |
 | Collapse | Knockdown — `combat.md` §5 |
-| Grab struggle | Grab escalation — `main-hud.md` §7 |
 | HUD | Vitals cluster's diegetic-feedback pattern — `main-hud.md` §5 |
 
 ## 6. Worked example

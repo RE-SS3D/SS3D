@@ -11,7 +11,7 @@ namespace SS3D.Systems.Audio
     /// </summary>
     public sealed class AmbientLoopSource : MonoBehaviour
     {
-        private static readonly List<AmbientLoopSource> s_sources = new();
+        private static readonly List<AmbientLoopSource> _sources = new();
 
         [SerializeField]
         private AmbientLoopKind _kind;
@@ -20,7 +20,7 @@ namespace SS3D.Systems.Audio
         private IAmbientLoopArea _area;
 
         /// <summary>Every enabled source on this machine.</summary>
-        public static IReadOnlyList<AmbientLoopSource> Sources => s_sources;
+        public static IReadOnlyList<AmbientLoopSource> Sources => _sources;
 
         public AmbientLoopKind Kind => _kind;
 
@@ -37,12 +37,12 @@ namespace SS3D.Systems.Audio
         {
             _state ??= GetComponentInParent<IAmbientLoopState>();
             _area ??= GetComponentInParent<IAmbientLoopArea>();
-            s_sources.Add(this);
+            _sources.Add(this);
         }
 
         private void OnDisable()
         {
-            s_sources.Remove(this);
+            _sources.Remove(this);
         }
     }
 }

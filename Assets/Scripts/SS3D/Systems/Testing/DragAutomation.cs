@@ -19,6 +19,7 @@ namespace SS3D.Systems.Testing
     /// and mppm:float floats a remote body and blows wind at it. The dragger is a server-side combat dummy, so the
     /// same server steps run on an MPPM host and on a dedicated server.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Test automation, not gameplay; tech-debt P8.1 moves Systems/Testing out of SS3D.Systems (TECH_DEBT 1.12).")]
     public static class DragAutomation
     {
         /// <summary>Walking pace of the dummy dragger.</summary>
@@ -217,7 +218,7 @@ namespace SS3D.Systems.Testing
         private static readonly BodyZone[] TopUpZones =
             { BodyZone.LeftArm, BodyZone.RightArm, BodyZone.LeftLeg, BodyZone.RightLeg, BodyZone.Groin, BodyZone.Chest };
 
-        private static int _topUps;
+        private static int TopUps;
 
         /// <summary>
         /// Holds a Downed body down for the test: down_client stops at the Downed line, and shock decays to the stand line
@@ -233,7 +234,7 @@ namespace SS3D.Systems.Testing
             HealthSnapshot snapshot = health.Snapshot;
             if (snapshot.State == HealthState.Downed && snapshot.Shock + snapshot.IncomingPain < HealthConstants.ShockDownedThreshold - 2f)
             {
-                CombatInteractionNetwork.ServerApplyLivingHit(RangedWeaponProfile.M4, health, TopUpZones[_topUps++ % TopUpZones.Length]);
+                CombatInteractionNetwork.ServerApplyLivingHit(RangedWeaponProfile.M4, health, TopUpZones[TopUps++ % TopUpZones.Length]);
             }
         }
 

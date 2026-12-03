@@ -25,7 +25,7 @@ namespace SS3D.Systems.Paper
             public RenderTexture Target;
         }
 
-        private static CanvasBaker _instance;
+        private static CanvasBaker Instance;
 
         private readonly List<Request> _queue = new();
         private UIDocument _document;
@@ -60,16 +60,16 @@ namespace SS3D.Systems.Paper
 
         private static CanvasBaker Ensure()
         {
-            if (_instance != null)
+            if (Instance != null)
             {
-                return _instance;
+                return Instance;
             }
 
             GameObject host = new(nameof(CanvasBaker));
             DontDestroyOnLoad(host);
             host.hideFlags = HideFlags.DontSave;
-            _instance = host.AddComponent<CanvasBaker>();
-            return _instance;
+            Instance = host.AddComponent<CanvasBaker>();
+            return Instance;
         }
 
         private void Update()
@@ -183,9 +183,9 @@ namespace SS3D.Systems.Paper
                 Destroy(_panelSettings);
             }
 
-            if (_instance == this)
+            if (Instance == this)
             {
-                _instance = null;
+                Instance = null;
             }
         }
     }

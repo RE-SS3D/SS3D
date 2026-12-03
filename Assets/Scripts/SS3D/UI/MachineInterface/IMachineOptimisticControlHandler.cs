@@ -36,11 +36,11 @@ namespace SS3D.UI.MachineInterface
     {
         private static readonly System.Collections.Generic.Dictionary<Type, IMachineOptimisticControlHandler> Handlers = new();
 
-        private static bool _registered;
+        private static bool Registered;
 
         public static void EnsureRegistered()
         {
-            if (_registered)
+            if (Registered)
             {
                 return;
             }
@@ -54,7 +54,7 @@ namespace SS3D.UI.MachineInterface
             Register(new FilterOptimisticControlHandler());
             Register(new MixerOptimisticControlHandler());
             Register(new AirAlarmOptimisticControlHandler());
-            _registered = true;
+            Registered = true;
         }
 
         public static void Register(IMachineOptimisticControlHandler handler)

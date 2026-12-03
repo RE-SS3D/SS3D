@@ -1,0 +1,100 @@
+# Cleaning & Slipping — design document
+
+> Status: draft
+
+Gives the station a mess that stays where it was made, and a Janitor whose work changes the station for everyone. Several docs already make mess without saying what happens to it: wounds bleed (`health.md` §5), a blast or a gunfight breaks windows and bulbs (`explosives-destruction.md` §3), and a spilled container has to land somewhere (`chemistry.md` §3). This doc says what that mess is, who sees it, how it's cleaned up, and the one hazard cleaning brings with it: a wet floor you can slip on.
+
+## 1. Design philosophy
+
+**Mess is part of the world, not a private effect.** A blood trail is evidence. A security officer follows it, a doctor reads it, a Janitor cleans it, and all three have to be looking at the same trail. So mess is shared world state: everyone sees the same stain on the same tile, a player who joins late sees what's already there, and it stays until someone cleans it. A splatter that only exists on one player's screen can't be followed, argued about or mopped.
+
+**Cleaning trades one hazard for a shorter one.** This is the smallest version of SS13's janitor loop, and the reason the Janitor's tools mean anything. A spill is slippery and stays slippery. Mopping it takes the spill away and leaves the tile wet for a while, so the floor is safe again sooner, but not at once. The wet floor sign and galoshes exist because of that window. Without slipping, mopping would be purely cosmetic.
+
+**The safe way is always available and always visible.** You never slip by bad luck. A wet tile looks wet, slipping only happens when you run onto one, and walking across is always safe. A player who slips chose to run across a shiny floor, often past a yellow sign.
+
+## 2. Mess
+
+Two kinds of mess, cleaned two ways:
+
+- **Stains** lie on a tile's floor: **blood** and **puddles**. They're mopped (§3).
+  - **Blood** lands where a bleeding body is hit, lies or walks (`health.md` §5): splatter on a hit, drips along a trail, a pool where someone lay. More blood on a bloody tile makes it bloodier rather than adding another stain, so a long fight leaves a red room, not a pile of overlapping decals.
+  - **Puddles** come from liquid that lands on the floor: a container poured out onto it, a full glass or beaker broken, or **froth** spilled from backed-up scrubbers (`round-config.md` §8). A puddle holds what was spilled, so examine reads its colour and roughly what it is (`examine.md` §5), the same as a container's contents before analysis (`chemistry.md` §7).
+- **Debris** is small loose items lying on a tile: **glass shards** from a broken window, bulb or glass, plus anything else dropped and left behind. Debris is ordinary items (`inventory-storage.md` §9): picked up by hand or swept into a trash bag (§5).
+
+**Mess is shared and stays.** Every stain and every piece of debris is the same for every player, including one who joins after it was made, and it lasts until someone cleans it or the round ends. It never fades out on its own, except that water dries (§3).
+
+**Mess isn't hidden information.** A bloody floor tells everyone that something happened here. It doesn't say who bled; working that out from a trail is the players' job.
+
+## 3. Mopping and wet floors
+
+**The mop.** Dip a mop in a **bucket** of water to wet it, then use it on a dirty tile. After a moment's work, the tile's stains are gone. A wet mop cleans a handful of tiles before it needs dipping again, and the bucket's water runs out with use; refill it at a sink. Mopping takes stains only; debris stays for the bag.
+
+**A wet tile slips.** A tile becomes wet when it's mopped, when water is spilled on it, or when it's sprayed with an extinguisher (`atmospherics.md` §5). It looks wet, with a visible sheen, and examine says so. The sheen is lit like any other surface, so in a dark room it's as hard to see as the floor under it; a player who can't see the floor walks. It dries on its own after a short while, tens of seconds, longer the more water landed on it. A puddle is the same: water, froth and other thin liquids are slippery for as long as they lie there, and mopping one leaves the tile only briefly wet. Blood, however much there is, doesn't slip.
+
+**The slip rule.** Moving onto a wet tile **faster than a walk** slips you:
+
+- **You fall.** A slip is a short knockdown (`combat.md` §5): you drop to the floor the same way a Downed body does (`health.md` §4), lie there a couple of seconds, and get up. It isn't Downed: no shock, no crawling, nothing a medic needs to fix.
+- **Walking is always safe.** Cross a wet floor at a walk and nothing happens.
+- **Galoshes are always safe.** Worn in the shoes slot (`inventory-storage.md` §3), they stop wet-floor slips at any speed. They're the Janitor's shoes.
+- **Everyone else falls the same way.** Armor, magboots and job don't help; only walking and galoshes do.
+
+**The wet floor sign** is an item you set down on the floor. It does nothing mechanical. It's a warning that reads from across a corridor, and examine names it. Putting one out is the Janitor's courtesy, and walking past one at a run is the runner's choice.
+
+## 4. The janitorial cart
+
+A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a mop, a trash bag and a few wet floor signs. It's moved by dragging it like any other heavy object (`main-hud.md` §7), and taking a tool from it or putting one back is an ordinary interaction. It's the Janitor's base of operations, parked at the edge of whatever they're cleaning, not a storage panel with a new rule.
+
+## 5. Trash bags and the disposal chute
+
+**A trash bag** is a container (`inventory-storage.md` §2) for small loose items. Used on a tile, it scoops every tiny or small item lying there into the bag in one go, as long as there's room; that's what makes clearing a field of shards and empty magazines quick. It doesn't take stains, and nothing too big for it.
+
+**Emptying it** is done at a **disposal chute** (`disposal.md` §2): use the bag on the chute and the contents go down in one action, sent wherever that chute's pipes lead. The bag stays in your hand for the next round of sweeping.
+
+## 6. Worked examples
+
+**A — After a gunfight:**
+
+| Step | What happens | Mess state |
+|---|---|---|
+| 1 | A firefight in a corridor leaves a wounded officer bleeding and two windows shot out | Blood splatter and a trail on several tiles; glass shards on the floor; every player sees the same |
+| 2 | A crew member joins mid-round and walks through | They see the same blood and shards |
+| 3 | The Janitor arrives with the cart, sets a wet floor sign at each end | Signs visible from down the corridor |
+| 4 | Sweeps the shards into a trash bag, mops the blood | Debris gone; stains gone; the mopped tiles are wet |
+| 5 | An assistant sprints through past the sign | Slips on a wet tile: on the floor for a couple of seconds, then up |
+| 6 | The tiles dry; the Janitor empties the bag into the nearest disposal chute | The corridor is clean and safe again |
+
+**B — A spill nobody cleaned:**
+
+| Step | What happens | Mess state |
+|---|---|---|
+| 1 | A beaker of water is dropped and breaks in the medbay doorway | A water puddle and glass shards on the tile; the puddle is slippery |
+| 2 | Doctors walk around it; a medic runs in dragging a patient | The medic slips and goes down for a moment |
+| 3 | The Janitor mops it | The puddle is gone; the tile is wet for a little while, then dry |
+
+## 7. Integration notes
+
+| Cleaning element | Touches existing / needed system |
+|---|---|
+| Blood source | Bleeding (`health.md` §5) |
+| Puddle source | Container transfer (`chemistry.md` §3), unknown liquids read by colour (`chemistry.md` §7) |
+| Shards from broken windows and bulbs | Structural damage (`explosives-destruction.md` §3) |
+| Slip as a fall | Knockdown (`combat.md` §5); the fall looks like Downed (`health.md` §4) |
+| Wet floor from an extinguisher | `atmospherics.md` §5 |
+| Galoshes in the shoes slot; trash bag as a container | `inventory-storage.md` §2, §3 |
+| Shards and loose items as ordinary items | `inventory-storage.md` §9 |
+| Dragging the cart | `main-hud.md` §7 |
+| Emptying a bag into a chute | `disposal.md` §2 |
+| Reading a stain or a wet tile | `examine.md` §5 |
+| Froth from a scrubber overflow | `round-config.md` §8 |
+
+## 8. Out of scope for this pass
+
+- **Soap, banana peels and lube** — they come with the Clown's slipping kit, which needs this doc's slip rule first.
+- **Space cleaner spray** — cleaning a tile from a distance; it needs chemistry to refill it.
+- **Holographic wet floor signs** — a projector that puts up signs from range.
+- **Shards that cut** someone who steps on them barefoot.
+- **Vomit, gibs, food waste and litter** — nothing produces them yet; they'd be stains or debris under §2 when something does.
+- **Bullet holes and scorch marks on walls** — wall damage (`explosives-destruction.md` §3), not mess, so a mop doesn't take them.
+- **Floor drains**, and emptying a bucket anywhere but a sink.
+- **Mess that outlives the round** — every round starts from a clean station.
+- **Exact numbers** — drying times, slip duration, mop and bucket charges, bag capacity (a balancing pass).

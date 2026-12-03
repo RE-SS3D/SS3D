@@ -49,6 +49,8 @@ namespace SS3D.Systems.Health
         private EvaGearController _evaGear;
         private bool _deathTriggered;
         private HealthBodyPresentation _presentation;
+        private Collider _chestZoneCollider;
+        private bool _chestZoneColliderResolved;
 
         private HealthBodyPresentation Presentation => _presentation ??= new HealthBodyPresentation(GetComponent<Ragdoll>());
         private bool _drivingLocalPresentation;
@@ -77,6 +79,38 @@ namespace SS3D.Systems.Health
         public HealthSnapshot Snapshot => _snapshot;
 
         public HealthDebugDetail DebugDetail => _debugDetail;
+
+        /// <summary>
+        /// The chest zone's collider, found once: the chest is never severed, and hit resolution reads it on every
+        /// round (<see cref="ZoneTargetResolver.LateralSide(HumanHealthController, Vector3)"/>). Null if the body has none.
+        /// </summary>
+        public Collider ChestZoneCollider
+        {
+            get
+            {
+                if (!_chestZoneColliderResolved)
+                {
+                    _chestZoneCollider = FindChestZoneCollider();
+                    _chestZoneColliderResolved = true;
+                }
+
+                return _chestZoneCollider;
+            }
+        }
+
+        private Collider FindChestZoneCollider()
+        {
+            ZoneTargetCollider[] colliders = GetComponentsInChildren<ZoneTargetCollider>(true);
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                if (colliders[i].Zone == BodyZone.Chest && colliders[i].TryGetComponent(out Collider physicsCollider))
+                {
+                    return physicsCollider;
+                }
+            }
+
+            return null;
+        }
 
         public float GetStoredOrganFunction(OrganType type)
         {
@@ -269,7 +303,7 @@ namespace SS3D.Systems.Health
         [Server]
         public void ApplyDamage(BodyZone zone, MeleeDamagePacket packet)
         {
-            ApplyDamage(zone, packet.Brute, packet.Burn);
+            ApplyDamage(zone, packet.Brute, packet.Burn, packet.Side, packet.BruteType);
 
             if (packet.CanSever)
             {
@@ -278,7 +312,12 @@ namespace SS3D.Systems.Health
         }
 
         [Server]
-        public void ApplyDamage(BodyZone zone, float brute, float burn)
+        public void ApplyDamage(
+            BodyZone zone,
+            float brute,
+            float burn,
+            HitSide side = HitSide.Center,
+            BruteType bruteType = BruteType.Blunt)
         {
             if (EntityInvincibility.IsInvincible(this))
             {
@@ -296,13 +335,13 @@ namespace SS3D.Systems.Health
             (brute, burn) = ApplyArmorAbsorption(zone, brute, burn);
 
             ZoneDamageState state = _zones[index];
-            WoundSeverity before = HealthSimulation.ApplyZoneHit(ref state, brute, burn);
+            WoundSeverity before = HealthSimulation.ApplyZoneHit(ref state, zone, brute, burn, bruteType);
             _zones[index] = state;
             _shock = ShockSimulation.AddPain(_shock, ShockSimulation.HitPain(
                 zone, brute, burn, incomingBrute - brute, incomingBurn - burn, before, state.Severity));
-            OrganSimulation.ApplyZoneDamageToOrgans(zone, brute, burn, _organs);
+            OrganSimulation.ApplyZoneDamageToOrgans(zone, brute, burn, _organs, side);
 
-            PublishSnapshot();
+            PublishSnapshot((zone, before, state));
 
             // Only a heavy hit cancels what the victim is doing; an ordinary one only flinches (combat.md §5).
             float preArmor = incomingBrute + incomingBurn;
@@ -480,10 +519,10 @@ namespace SS3D.Systems.Health
                 state.IsSplinted = true;
             }
 
-            HealthSimulation.RefreshZoneDerivedState(ref state);
-            if (!stopBleeding && !state.IsSevered)
+            HealthSimulation.RefreshZoneDerivedState(ref state, zone);
+            if (!stopBleeding)
             {
-                state.BleedingRate = HealthSimulation.BleedingRateForSeverity(state.Severity);
+                HealthSimulation.RefreshBleeding(ref state, zone);
             }
 
             _zones[index] = state;
@@ -512,8 +551,25 @@ namespace SS3D.Systems.Health
         [Server]
         public void ApplyBloodTransfusion(float bloodRestore = HealthConstants.TransfusionBloodRestore)
         {
-            _pools = HealthSimulation.ApplyBloodTransfusion(_pools, bloodRestore);
+            _pools = HealthSimulation.ApplyBloodTransfusion(_pools, bloodRestore, HealthSimulation.BloodCapacity(_zones));
             PublishSnapshot();
+        }
+
+        /// <summary>
+        /// Sets the blood ratio outright (0–1). Testing tool: the <c>blood</c> console command. Returns false, changing
+        /// nothing, on an invincible body.
+        /// </summary>
+        [Server]
+        public bool SetBloodVolumeRatio(float ratio)
+        {
+            if (EntityInvincibility.IsInvincible(this))
+            {
+                return false;
+            }
+
+            _pools.BloodVolumeRatio = Mathf.Clamp01(ratio);
+            PublishSnapshot();
+            return true;
         }
 
         [Server]
@@ -593,7 +649,7 @@ namespace SS3D.Systems.Health
             {
                 int chestIndex = (int)BodyZone.Chest;
                 ZoneDamageState chest = _zones[chestIndex];
-                chest.BleedingRate = HealthSimulation.BleedingRateForSeverity(chest.Severity);
+                HealthSimulation.RefreshBleeding(ref chest, BodyZone.Chest);
                 _zones[chestIndex] = chest;
             }
 
@@ -783,9 +839,7 @@ namespace SS3D.Systems.Health
 
         private float LungFunction01()
         {
-            return (HealthSimulation.GetOrganFunction(_organs, OrganType.LeftLung, _pools.BloodVolumeRatio)
-                    + HealthSimulation.GetOrganFunction(_organs, OrganType.RightLung, _pools.BloodVolumeRatio))
-                * 0.005f;
+            return HealthSimulation.StoredLungFunction01(_organs);
         }
 
         private SealedGearItemExtension FindWornSeal(ContainerType slot)
@@ -910,8 +964,8 @@ namespace SS3D.Systems.Health
             }
 
             state.Burn += burn;
-            HealthSimulation.RefreshZoneDerivedState(ref state);
-            state.BleedingRate = HealthSimulation.BleedingRateForSeverity(state.Severity);
+            HealthSimulation.RefreshZoneDerivedState(ref state, zone);
+            HealthSimulation.RefreshBleeding(ref state, zone);
 
             _zones[index] = state;
             // Temp/fire burn is dermal — do not cascade chest burn into heart/lung organ
@@ -982,15 +1036,23 @@ namespace SS3D.Systems.Health
         [Server]
         private void PublishSnapshot()
         {
+            PublishSnapshot(armDropHit: null);
+        }
+
+        /// <param name="armDropHit">The hit just landed, if any: it may drop what that arm's hand holds.</param>
+        [Server]
+        private void PublishSnapshot((BodyZone Zone, WoundSeverity Before, ZoneDamageState After)? armDropHit)
+        {
             HealthSnapshot snapshot = HealthSimulation.BuildSnapshot(_pools, _zones, _organs, _shock, _snapshot.State);
             snapshot = HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil);
             snapshot.Environment = _environment;
             bool lostArmControl = _snapshot.CanUseArms && !snapshot.CanUseArms;
-            int newlyDisabled = snapshot.DisabledZoneMask & ~_snapshot.DisabledZoneMask;
+            int dropArms = HealthSimulation.HeldItemDropMask(_snapshot, snapshot, armDropHit);
+
             _snapshot = snapshot;
             _debugDetail = HealthDebugDetail.FromStates(_zones, _organs);
 
-            HealthBodyPresentation.DropHeldItems(this, lostArmControl, newlyDisabled);
+            HealthBodyPresentation.DropHeldItems(this, lostArmControl, dropArms);
 
             // Do not rely on SyncVar OnChange for this — FishNet may not invoke it on the
             // server when assigning the snapshot, which left unconscious players walking.

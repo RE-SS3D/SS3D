@@ -1,3 +1,4 @@
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
@@ -78,12 +79,13 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>
-        /// Losing all arm control empties both hands; an arm newly crossing into Disabled empties its own hand
-        /// (health.md §5).
+        /// Losing all arm control empties both hands; an arm in <paramref name="dropArmZones"/> (newly severed, or
+        /// taken to Severe by a brute hit, <see cref="HealthSimulation.HeldItemDropMask"/>) empties its own hand, and
+        /// either arm drops a two-handed weapon (health.md §5; plan decision 24).
         /// </summary>
-        public static void DropHeldItems(Component body, bool lostArmControl, int newlyDisabledZones)
+        public static void DropHeldItems(Component body, bool lostArmControl, int dropArmZones)
         {
-            if ((!lostArmControl && newlyDisabledZones == 0) || !body.TryGetComponent(out Hands hands))
+            if ((!lostArmControl && dropArmZones == 0) || !body.TryGetComponent(out Hands hands))
             {
                 return;
             }
@@ -95,8 +97,8 @@ namespace SS3D.Systems.Health
                     continue;
                 }
 
-                BodyZone arm = hand.Side == HandSide.Left ? BodyZone.LeftArm : BodyZone.RightArm;
-                if (!lostArmControl && (newlyDisabledZones & (1 << (int)arm)) == 0)
+                bool twoHanded = TwoHandedWeaponRules.RequiresBothHands(hand.ItemInHand, out _);
+                if (!lostArmControl && !HandDrops(hand.Side, twoHanded, dropArmZones))
                 {
                     continue;
                 }
@@ -104,6 +106,15 @@ namespace SS3D.Systems.Health
                 hand.ItemInHand.GiveOwnership(null);
                 hand.Container.Dump();
             }
+        }
+
+        /// <summary>Whether a hand's item falls for the arms in <paramref name="dropArmZones"/>.</summary>
+        public static bool HandDrops(HandSide side, bool twoHanded, int dropArmZones)
+        {
+            const int bothArms = (1 << (int)BodyZone.LeftArm) | (1 << (int)BodyZone.RightArm);
+            BodyZone arm = side == HandSide.Left ? BodyZone.LeftArm : BodyZone.RightArm;
+            int arms = twoHanded ? bothArms : 1 << (int)arm;
+            return (dropArmZones & arms) != 0;
         }
     }
 }

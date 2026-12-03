@@ -105,7 +105,7 @@ namespace EditorTests
                 sections);
 
             Assert.IsTrue(sections.Any(s => s.Text == "I feel dizzy."));
-            Assert.IsTrue(sections.Any(s => s.Text == "I feel weak and lightheaded."));
+            Assert.IsTrue(sections.Any(s => s.Text == "I feel light-headed."));
             Assert.IsFalse(sections.Any(s => s.Text.Contains("Brain")));
             Assert.IsFalse(sections.Any(s => s.Text.StartsWith("He ")));
         }

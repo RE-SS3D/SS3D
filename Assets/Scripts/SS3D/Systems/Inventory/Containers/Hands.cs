@@ -6,6 +6,7 @@ using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
@@ -245,6 +246,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// Do nothing if the parameter is the already active parameter.
         /// </summary>
         /// <param name="selectedContainer">This AttachedContainer should only be a hand.</param>
+        [AuthorityCheck(AuthorityKind.OwnerOfArgument)]
         [ServerRpc]
         public void CmdSetActiveHand(AttachedContainer selectedContainer)
         {
@@ -294,6 +296,7 @@ namespace SS3D.Systems.Inventory.Containers
         private void HandleDropAimUpdate(ref EventContext context, in UpdateEvent updateEvent) => _drop?.Tick();
 
         /// <summary>The owner is aiming a drop with that side's hand: the others are shown it pointing.</summary>
+        [AuthorityCheck(AuthorityKind.ServerDerived, "the caller's own selected hand; the point only poses its aim for others")]
         [ServerRpc]
         public void CmdAimDrop(HandSide side, Vector3 point)
         {
@@ -313,6 +316,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// The drop key let go while aiming: the selected hand's item is tossed toward <paramref name="point"/> from
         /// <paramref name="from"/>, where the owner sees it held.
         /// </summary>
+        [AuthorityCheck(AuthorityKind.Revalidated, "CanDropHeldItem; DropRules clamps the target and the release point")]
         [ServerRpc]
         public void CmdDropToward(HandSide side, Vector3 point, Vector3 from)
         {

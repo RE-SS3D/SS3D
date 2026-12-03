@@ -160,6 +160,7 @@ namespace SS3D.Systems.Area
 #endif
         }
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Debug gizmos, not gameplay (TECH_DEBT 1.12).")]
         private static Dictionary<AreaId, List<DeviceDebugInfo>> CollectDevicesByArea(
             AreaSubSystem areaSubSystem,
             ITileQueryService query)
@@ -190,6 +191,7 @@ namespace SS3D.Systems.Area
             return devicesByArea;
         }
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Debug gizmos, not gameplay (TECH_DEBT 1.12).")]
         private static List<DeviceDebugInfo> CollectUnassignedDevices(AreaSubSystem areaSubSystem, ITileQueryService query)
         {
             var unassigned = new List<DeviceDebugInfo>();

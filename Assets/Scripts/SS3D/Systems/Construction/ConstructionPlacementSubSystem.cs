@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data;
@@ -463,6 +464,7 @@ namespace SS3D.Systems.Construction
 
         #region Server
 
+        [AuthorityCheck(AuthorityKind.Revalidated, "caller's own hand; reach, rule, materials, BuildChecker")]
         [ServerRpc(RequireOwnership = false)]
         private void CmdRequestCellAction(byte step, Vector3 grid, NetworkConnection conn = null)
         {
@@ -529,6 +531,7 @@ namespace SS3D.Systems.Construction
             TargetCellActionStarted(conn, action.Id);
         }
 
+        [AuthorityCheck(AuthorityKind.ServerDerived, "cancels only the caller's own pending step")]
         [ServerRpc(RequireOwnership = false)]
         private void CmdCancelCellAction(NetworkConnection conn = null)
         {

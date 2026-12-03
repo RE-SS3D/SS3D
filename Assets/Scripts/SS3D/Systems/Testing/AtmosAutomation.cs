@@ -30,7 +30,7 @@ namespace SS3D.Systems.Testing
         private const float MaxHeardAir = 0.95f;
 
         /// <summary>Server: where the last <c>breach_hull</c> opened, so <c>scatter_items</c> spawns beside it.</summary>
-        private static Vector3 _lastBreach;
+        private static Vector3 LastBreach;
 
         public static bool Handles(string opcode) => opcode is "breach_beside_client" or "blast_on_client" or "breach_hull"
             or "scatter_items" or "atmos_budget" or "client_traffic" or "assert_wind_felt" or "assert_blast_felt"
@@ -153,7 +153,7 @@ namespace SS3D.Systems.Testing
                 if (IsAir(simulation.CellMeta[index]))
                     open.Add(tiles.QueryService.TileToWorld(coord));
             });
-            open.Sort((a, b) => (a - _lastBreach).sqrMagnitude.CompareTo((b - _lastBreach).sqrMagnitude));
+            open.Sort((a, b) => (a - LastBreach).sqrMagnitude.CompareTo((b - LastBreach).sqrMagnitude));
             for (int i = 0; i < count; i++)
                 items.SpawnItemAtRest(Items.Wrench, open[i % open.Count] + Vector3.up * 0.2f);
         }
@@ -171,7 +171,7 @@ namespace SS3D.Systems.Testing
                 Vector3 world = tiles.QueryService.TileToWorld(coord);
                 if (!tiles.Construction.TryClearTile(world, TileLayer.Turf, Direction.North).Success) return;
                 hole = world.ToString();
-                _lastBreach = world;
+                LastBreach = world;
             });
             return hole ?? throw new InvalidOperationException($"breach_hull: {candidates} hull walls between air and space, none cleared");
         }

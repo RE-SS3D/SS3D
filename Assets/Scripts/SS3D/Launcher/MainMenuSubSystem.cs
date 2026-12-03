@@ -998,6 +998,7 @@ namespace SS3D.Launcher
         }
 
         /// <summary>A failed join swaps the Launcher scene (and its camera's listener) for Empty; keep the music audible.</summary>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "AudioListener is a Unity type no SS3D code can register (TECH_DEBT 1.12).")]
         private void EnsureListener()
         {
             if (_listener == null && FindAnyObjectByType<AudioListener>() == null)
