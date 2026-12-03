@@ -277,6 +277,14 @@ class Sample : NetworkBehaviour
                 Run("private NetworkAnimator _animator;\nprivate System.Type T => typeof(NetworkTransform);"));
 
         [Fact]
+        public void FlagsGetComponentOfAChannel() =>
+            Assert.Equal(new[] { "SS3D0006:8" }, Run("private void Awake() => GetComponent<NetworkAnimator>();"));
+
+        [Fact]
+        public void FlagsAFullyQualifiedChannel() =>
+            Assert.Equal(new[] { "SS3D0006:8" }, Run("private FishNet.Component.Transforming.NetworkTransform _root;"));
+
+        [Fact]
         public void AllowsPlainFieldsAndRpcs() =>
             Assert.Empty(Run("private float _aim;\n[ServerRpc] private void CmdPose(float aim) { }"));
 

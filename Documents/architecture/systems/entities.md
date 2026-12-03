@@ -57,6 +57,8 @@ Humanoid/silicon entity spawning, minds, and join/round ordering with [rounds-lo
 
 ## Extension points
 
+- **New replicated body state:** goes on the body's timeline, not a SyncVar ([SS3D0006](analyzer-gate.md#ss3d0006) fails the compile): an
+  event kind for a discrete change, a `BodyMotionSample` field for continuous state; the steps are in that rule's section.
 - **Hand-keyed animation (Eiko's character controller port, 2026-11):** wherever SS3D has a hand-keyed clip, it plays instead of Mixamo.
   - Peaceful idle, walk and run are SS3D's own `HumanIdle/Walk/Run.anim` (the clips Space Station 3D Deluxe plays). They are generic clips on the old rig, so `HumanoidLocomotionBlendSetup.HandKeyed.cs` copies them into `Art/Animations/Hand Keyed/` and bakes the copies to humanoid (`HumanoidClipBakeUtility.BakeClips`, which remaps their `Armature/` paths onto the model's `HumanArmature`). They're in place, so playback is set from the ground speed each covers (walk 1.48, run 2.84 m/s). Peaceful has no Mixamo left: its sideways samples reuse the hand-keyed walk and run (a Peaceful body turns to face where it goes; Mixamo strafes there blended a different style in on every turn, a sideways lurch in the run).
   - Throws play the `ThrowItem` take of `Probably Not/HumanActionSetDEF.fbx` (release frame 8). Probably Not takes are already humanoid on SS3D's own avatar, so `ThrowAnimation.Clip.HandKeyed` keeps the rebuild off their import.
