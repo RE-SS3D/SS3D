@@ -21,6 +21,7 @@ MonoBehaviour:
   height: 1
   isLarge: 0
   placementYOffset: 0
+  freeRotation: 1
   structuralDamageEnabled: 1
   indestructible: 0
   structuralMaxIntegrity: 0

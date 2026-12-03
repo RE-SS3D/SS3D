@@ -476,10 +476,16 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
             int blocked = 0;
             string firstReason = null;
+            // A line of booths faces across itself, so they join.
+            Direction? across = !deleteMode && !_lastSquareDrag && MapEditorPlacementRules.JoinsByFacing(_selectedObject as TileObjectSo)
+                ? MapEditorPlacementRules.FacingAcrossLine(_lastRegisteredDirection, _dragStartTile, _lastDragEndTile)
+                : null;
             for (int i = 0; i < tiles.Count; i++)
             {
                 ConstructionHologram hologram = _holograms[i];
                 Vector3 tile = tiles[i];
+                if (across.HasValue)
+                    hologram.TrySetDirection(across.Value, acceptOpposite: false);
                 if (hologram.TargetPosition != tile || !hologram.ActiveSelf)
                 {
                     hologram.TargetPosition = tile;
@@ -590,6 +596,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
                                                    && !InputInterface.IsCapturingText;
             if ((mouse.rightButton.wasPressedThisFrame || escape) && (_placePressActive || _isDragging))
             {
+                if (mouse.rightButton.wasPressedThisFrame)
+                    _mapEditor.ConsumeRightPress();
                 CancelPlacementGesture(resetHolograms: true);
                 return;
             }
@@ -618,10 +626,11 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 _pressStartedOverUi = false;
                 _placePressActive = true;
 
-                // Items are not on the grid: placing and deleting them are single clicks, never drags.
+                // Items are not on the grid: placing and deleting them are single clicks, never drags. Furniture that
+                // stands alone goes down one at a time too: dragging turns it.
                 if (!_isPlacingItem && !IsItemDeleteMode())
                 {
-                    _isDragging = true;
+                    _isDragging = !CanTurnSelection();
                     _dragStartPostion = GetPlacementPoint(forceTileSnap: true);
                     _dragStartTile = ToTile(_dragStartPostion);
                     _lastDragEndTile = _dragStartTile;
@@ -714,25 +723,22 @@ namespace SS3D.Systems.Tile.TileMapCreator
             CreateHologram(_selectedObject.PrefabAsset, GetPlacementPoint());
         }
 
-        /// <summary>Whether what is held may be turned off the grid by click and hold: any item, and furniture or machines that stand alone.</summary>
+        /// <summary>Whether what is held turns off the grid when dragged: any item, and furniture or machines that stand alone.</summary>
         private bool CanTurnSelection() =>
             !_roomMode && !IsDeleting && _selectedFloorDecal == null && _selectedMarkerAssetName == null
             && (_selectedObject is ItemObjectSo
                 || (_selectedObject is TileObjectSo tile && MapEditorPlacementRules.AllowsFreeRotation(tile)));
 
-        /// <summary>The click just went down: start watching whether it turns into a hold.</summary>
+        /// <summary>The click just went down: start watching whether it turns into a drag.</summary>
         private void WatchForTurn()
         {
             _turn.End();
-            if (_holograms.Count != 1 || !CanTurnSelection())
-                return;
-
             // The ghost stays where the click put it: it is the object the turn is about.
-            ConstructionHologram ghost = _holograms[0];
-            _turn.Watch(ghost, _isPlacingItem ? ghost.TargetPosition : _dragStartPostion, _isPlacingItem);
+            if (_holograms.Count == 1 && CanTurnSelection())
+                _turn.Watch(_holograms[0], TileHelper.GetPointedPosition(false, _mapEditor.PickCamera));
         }
 
-        /// <summary>While the button is held: starts the turn when the hold qualifies, then points the ghost at the cursor.</summary>
+        /// <summary>While the button is held: once the cursor leaves the click, points the ghost at it.</summary>
         private void UpdateTurn()
         {
             Mouse mouse = Mouse.current;
@@ -741,14 +747,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
             Keyboard keyboard = Keyboard.current;
             Vector3 cursor = TileHelper.GetPointedPosition(false, _mapEditor.PickCamera);
-            if (!_turn.Track(cursor, keyboard != null && keyboard.shiftKey.isPressed, out bool started))
+            if (!_turn.Track(cursor, keyboard != null && keyboard.shiftKey.isPressed))
                 return;
-
-            if (started)
-            {
-                _isDragging = false;
-                _hasDragEndTile = false;
-            }
 
             if (_holograms.Count == 1)
             {

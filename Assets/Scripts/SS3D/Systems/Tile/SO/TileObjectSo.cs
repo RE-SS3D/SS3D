@@ -27,6 +27,9 @@ namespace SS3D.Systems.Tile
         [Tooltip("Extra height applied when the object is placed on the tile grid. Used for inset floor furniture such as vents.")]
         public float placementYOffset;
 
+        [Tooltip("The map editor may set it at any angle (drag to turn): one-off furniture and small machines such as chairs, lockers, plants and consoles. Leave off for fixed or big structures (sinks, beds, tubes, tanks), atmos machines and anything that joins its neighbours.")]
+        public bool freeRotation;
+
         [Tooltip("FurnitureBase objects take structural damage. Set for every non-indestructible furniture asset by SS3D → Structural Damage → Run Content Prefab Recipes; tables use their material automatically.")]
         public bool structuralDamageEnabled;
 

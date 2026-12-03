@@ -79,6 +79,9 @@ namespace SS3D.Systems.Tile.MapEditor
                                                    && !InputInterface.IsCapturingText;
             if (mouse.rightButton.wasPressedThisFrame || escape)
             {
+                // The press cancels the drag; its release must not also let go of the selection.
+                if (mouse.rightButton.wasPressedThisFrame)
+                    _editor.ConsumeRightPress();
                 Cancel();
                 return;
             }
