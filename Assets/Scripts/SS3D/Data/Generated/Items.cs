@@ -155,6 +155,8 @@ namespace SS3D.Data.Generated
         public const string ScrewdriverBlue = "9c8363ee7f934bd4b8ee5a2e30da1269";
         public const string Scrubber = "be5174cd6c3daf64a9739aff0f747a91";
         public const string ScrubberIntake = "8612d44a1543bec729e78a0ec8d626c0";
+        public const string SecureAirlock = "54bf211ec01518046b7031dda299a827";
+        public const string SecureMaintenanceAirlock = "47faad209e7f53247aa358e4e15d2fa5";
         public const string SecurityAirlock = "d25b39d1e2379b64cba47629530ada78";
         public const string SecurityAirlockGlass = "26603097dba0a9e92b72e280fdfef336";
         public const string SecurityIDCard = "ff95abc9c2b779340a1b50f1a128a934";

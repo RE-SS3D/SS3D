@@ -5,6 +5,7 @@ using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Engineering;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture
@@ -45,7 +46,9 @@ namespace SS3D.Systems.Furniture
                 return false;
             }
 
-            if (!_airLock.IsOpen && !_airLock.IsPowered)
+            // No power, no motors: the door neither opens nor closes by hand (a crowbar still forces it), and a
+            // welded door doesn't move at all.
+            if (!_airLock.IsPowered || _airLock.IsWelded)
             {
                 return false;
             }
@@ -57,6 +60,14 @@ namespace SS3D.Systems.Furniture
         {
             Entity entity = interactionEvent.Source.GetComponentInParent<Entity>();
             HumanInventory inventory = entity != null ? entity.GetComponent<HumanInventory>() : null;
+
+            // An electrified door shocks the hand that works it (/tg/ airlock shock on touch); insulated gloves don't.
+            if (_airLock.TryGetComponent(out MachineWiring wiring) && wiring.IsLive
+                && Electrocution.ServerShock(entity, Electrocution.SelectedSide(entity), _airLock.NetworkObject) == ShockOutcome.Shocked)
+            {
+                return false;
+            }
+
             if (_airLock.IsOpen)
             {
                 _airLock.ServerCloseFromInteraction(inventory);

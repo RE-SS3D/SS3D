@@ -9,6 +9,9 @@ using SS3D.Systems.Selection;
 using System.Collections;
 using System.Collections.Generic;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Engineering;
+using SS3D.Systems.Entities;
+using SS3D.Interactions;
 using UnityEngine;
 using UnityEngine.Serialization;
 using AudioType = SS3D.Systems.Audio.AudioType;
@@ -18,7 +21,7 @@ namespace SS3D.UI.MachineInterface
 {
     [RequireComponent(typeof(Selectable))]
     [RequireComponent(typeof(MachinePowerConsumer))]
-    public sealed class VendingMachineController : MachineInterfaceBehaviour, IAmbientLoopState
+    public sealed class VendingMachineController : MachineInterfaceBehaviour, IAmbientLoopState, IWiredVendor
     {
         private readonly struct TrayEntry
         {
@@ -75,7 +78,62 @@ namespace SS3D.UI.MachineInterface
 
         private int _logSequence;
 
+        /// <summary>The wires behind the maintenance panel (ID check, shock, feed); null on a vendor without them.</summary>
+        private MachineWiring _wiring;
+
         public override string InterfaceId => MachineInterfaceIds.Vending;
+
+        bool IWiredMachine.WiringPowered => IsPowered();
+
+        /// <summary>Looked up on first use: the map spawns placed machines before their Awake has run.</summary>
+        private MachineWiring Wiring => _wiring != null ? _wiring : _wiring = GetComponent<MachineWiring>();
+
+        /// <summary>An electrified vendor shocks whoever reaches for its buttons (/tg/ vending shock on interact).</summary>
+        protected override bool ServerAllowOpen(InteractionEvent interactionEvent)
+        {
+            if (Wiring == null || !Wiring.IsLive)
+            {
+                return true;
+            }
+
+            Entity entity = interactionEvent.Source is Component source ? source.GetComponentInParent<Entity>() : null;
+            return Electrocution.ServerShock(entity, Electrocution.SelectedSide(entity), NetworkObject) != ShockOutcome.Shocked;
+        }
+
+        /// <summary>The feed wire cut or pulsed: throws one item of stock at <paramref name="target"/> (/tg/ throw_item).</summary>
+        [Server]
+        public bool ServerFlingAt(Vector3 target)
+        {
+            List<int> stocked = new();
+            for (int i = 0; i < _productsToDispense.Length; i++)
+            {
+                if (_productsToDispense[i].Product != null && _productsToDispense[i].Stock > 0)
+                {
+                    stocked.Add(i);
+                }
+            }
+
+            if (stocked.Count == 0 || _dispensingTransform == null)
+            {
+                return false;
+            }
+
+            VendingMachineProductStock stock = _productsToDispense[stocked[Random.Range(0, stocked.Count)]];
+            stock.Stock--;
+            Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(stock.Product.PrefabAsset.Id, _dispensingTransform.position, Random.rotation);
+            if (item != null && item.TryGetComponent(out Rigidbody body))
+            {
+                body.isKinematic = false;
+                Vector3 gravity = body.useGravity ? Physics.gravity : Vector3.zero;
+                float flight = Mathf.Max(0.25f, ThrowRules.FlightSeconds(item.transform.position, target));
+                body.linearVelocity = ThrowRules.LaunchVelocity(item.transform.position, target, gravity, flight);
+                body.angularVelocity = Random.insideUnitSphere * 8f;
+            }
+
+            PushLog($"{stock.Product.NameString} flung from the slot");
+            RefreshAllViewers();
+            return true;
+        }
 
         protected override void OnDestroyed()
         {
@@ -349,7 +407,9 @@ namespace SS3D.UI.MachineInterface
                 return false;
             }
 
-            if (productStock.RequiresId && !_idScanned)
+            // The ID-check wire cut (or pulsed off): restricted stock vends to anyone (/tg/ WIRE_IDSCAN).
+            bool idChecked = Wiring == null || Wiring.IdScanEnabled;
+            if (productStock.RequiresId && !_idScanned && idChecked)
             {
                 return false;
             }
@@ -500,6 +560,11 @@ namespace SS3D.UI.MachineInterface
 
         private void PlayVendSound()
         {
+            if (Wiring != null && Wiring.SpeakerMuted)
+            {
+                return;
+            }
+
             SubSystems.Get<AudioSubSystem>().PlayAudioSource(
                 AudioType.Sfx,
                 VendorAudioTrackIds.VendingMachine,

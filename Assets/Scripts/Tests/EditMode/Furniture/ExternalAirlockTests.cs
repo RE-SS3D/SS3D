@@ -52,7 +52,7 @@ namespace EditorTests
             GameObject door = Object.Instantiate(prefab);
             try
             {
-                BoxCollider blocker = door.transform.Find("Model/FirelockArmature/Bottom2/Bottom/Top/Blocker").GetComponent<BoxCollider>();
+                BoxCollider blocker = door.transform.Find("Model/emergency airlock armature/bottom segment2/bottom segment/top segment/Blocker").GetComponent<BoxCollider>();
                 Assert.That(blocker.isTrigger, Is.False);
 
                 opening.SampleAnimation(door, 0f);

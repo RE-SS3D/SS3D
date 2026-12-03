@@ -111,6 +111,9 @@ namespace SS3D.Editor
             StyleSheet cargoConsoleStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.CargoConsoleTemplateStyle, missing);
             StyleSheet[] cargoConsoleComponents = LoadStyleSheets(MachineUiAssetPaths.CargoConsoleComponentStyles, missing);
 
+            VisualTreeAsset wirePanelTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.WirePanelTemplate, missing);
+            StyleSheet wirePanelStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.WirePanelTemplateStyle, missing);
+
             if (missing.Count > 0)
             {
                 error = "Machine UI asset catalog rebuild failed. Missing assets:\n- "
@@ -180,7 +183,9 @@ namespace SS3D.Editor
                 healthScannerComponents,
                 cargoConsoleTemplate,
                 cargoConsoleStyle,
-                cargoConsoleComponents);
+                cargoConsoleComponents,
+                wirePanelTemplate,
+                wirePanelStyle);
 
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
