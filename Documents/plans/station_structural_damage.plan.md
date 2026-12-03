@@ -42,7 +42,7 @@ isProject: false
 
 **Scope for this effort:** Turf-layer structural objects (`TileObjectGenericType.Wall` / `Door`, including windows via existing `IsWindow`). Steel/wood/glass tables and recipe-opted-in lockers/machines additionally use this integrity/presentation path; other furniture remains out.
 
-**Explicitly deferred:** staged build ladder (Open→Framed→Plated→Sealed), deconstruction, hull rebuilding, remaining furniture, ceiling/z-level, balance numbers, explosive crafting recipes. Repair (Phase 6) is in-plan but **blocked** until construction/crafting freeform ships.
+**Explicitly deferred:** staged build ladder (Open→Framed→Plated→Sealed), deconstruction, hull rebuilding, remaining furniture, ceiling/z-level, balance numbers (except weapon-versus-wall resistance, taken from SS14 on 2026-12-03; see the [structural-destruction map](../architecture/systems/structural-destruction.md#overview)), explosive crafting recipes. Repair (Phase 6) is in-plan but **blocked** until construction/crafting freeform ships.
 
 ---
 

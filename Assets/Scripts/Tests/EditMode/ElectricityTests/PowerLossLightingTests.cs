@@ -63,7 +63,7 @@ namespace EditorTests
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ApcPath);
             BreakableDevice device = prefab.GetComponent<BreakableDevice>();
             Assert.IsNotNull(device, "Run SS3D → Electricity → Run Content Prefab Recipes");
-            Assert.AreEqual(60f, device.MaxIntegrity);
+            Assert.AreEqual(20f, device.MaxIntegrity, "SS14 BaseAPC");
             Assert.IsFalse(device.IsBroken);
         }
 
@@ -78,11 +78,12 @@ namespace EditorTests
 
             bool broke = false;
             device.OnBrokenChanged += broken => broke = broken;
-            Assert.IsTrue(device.ServerApplyDamage(35f, StructuralDamageSource.Melee));
-            Assert.IsFalse(device.IsBroken, "a crowbar swing dents it");
-            Assert.IsTrue(device.ServerApplyDamage(35f, StructuralDamageSource.Melee));
+            // The casing takes 2 off every swing (SS14 SteelMod), so a 12-force swing lands 10.
+            Assert.IsTrue(device.ServerApplyDamage(12f, StructuralDamageSource.Melee));
+            Assert.IsFalse(device.IsBroken, "a heavy swing dents it");
+            Assert.IsTrue(device.ServerApplyDamage(12f, StructuralDamageSource.Melee));
             Assert.IsTrue(device.IsBroken && broke, "the second swing breaks it");
-            Assert.IsFalse(device.ServerApplyDamage(35f, StructuralDamageSource.Melee), "a dead APC can't break again");
+            Assert.IsFalse(device.ServerApplyDamage(12f, StructuralDamageSource.Melee), "a dead APC can't break again");
 
             Assert.AreEqual(ApcControlFlags.None, apc.Channels, "every channel is off");
             Assert.AreEqual(0f, apc.MaxDeliverableKw(0.2f), "its cell can't discharge");
