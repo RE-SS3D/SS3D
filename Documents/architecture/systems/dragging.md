@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Entities/Dragging/, Assets/Scripts/SS3D/Systems/Entities/Humanoid/BodyDraggable.cs, Assets/Scripts/SS3D/Systems/Furniture/Draggable.cs
 > Entry points: DragInteraction, BodyDraggable, Draggable, DragRegistry
 > Status: partial
-> Verified: c5e48c62d — 2026-11-30
+> Verified: b0d94d4d8 — 2026-12-03
 
 # Dragging
 
@@ -13,7 +13,7 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 - **Bodies move on their physics authority** (`BodyPhysicsAuthority`): the owner while alive, the server for corpses and unowned bodies (SSD, combat dummies). That peer works out the tether point (`DragRules.TetherPoint`) every time it moves the body, from where it sees the dragger; the server never teleports it. A standing or Downed body steps its `CharacterController` toward the tether (walls and doors stop it). A ragdoll (Critical, dead, knocked down) is led by its held wrist or ankle (`DragLimbLift`: a damped pull on that limb's two bones takes it to the grip, and the hips' and spine's planar velocity takes the body toward the dragger, never away or around, and only beyond the rope's rest distance; the limbs get a smaller share, a larger one while it turns). The pull eases on over a second, and the trunk gets angular damping so it slides instead of rolling.
 - **Breaking free:** a standing player's move input sends `BodyDraggable.CmdBreakFree`, and the server ends the drag when `DragRules.MayBreakFree` holds (standing, and health agrees). SSD bodies get no input, so they stay dragged (`networking.md` §2). A dragged Downed body holds still and can't crawl or break free.
 - **Furniture moves on the server** with a swept box cast (Default + Walls layers) that stops 2 cm short of what it hits. Bodies and items don't stop it. A dragged object or corpse in a doorway holds the airlock open (`AirLockOpener`).
-- **Who drags what** is replicated through each target's dragger `SyncVar`, fed into `DragRegistry` on every peer. One drag per dragger.
+- **Who drags what** reaches every peer's `DragRegistry`: for furniture through the `Draggable`'s dragger `SyncVar`, for a body as a drag event on its timeline (`BodyTimeline.ServerDrag` → `BodyDraggable.ApplyDragEvent`, the current drag with a late joiner's spawn). A body drag whose dragger a peer hasn't spawned yet shows once it has. One drag per dragger.
 
 **The grip.** A dragged body is held by hand (`HumanoidDragHold`, every client, from the replicated drag). The dragger turns that shoulder back, leans into the pull and reaches the dragging hand to the held limb (`DragRules.GripPoint`, `ChooseLimb`). Standing and Downed bodies pose the arm on the dragger's side up to the grip, changing arms as the dragger walks round; a Downed body's other limbs and head trail loose (`LooseLimbs`); a ragdoll's wrist or ankle, whichever is nearer, is lifted by physics. **Furniture has no drag pose**: pulling clips are listed in [humanoid-animation-pass](../2026-11_humanoid-animation-pass.md#notes-for-the-drag-pass).
 
@@ -57,7 +57,7 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 - **A dead body stayed spread-eagled for seconds:** every bone driven at the rope's speed from the grab locked its pose. Drive the trunk, give the limbs a share, ease the pull on. The Human's tight joint limits keep a corpse firm regardless. Hit 2026-11-30.
 - **Dragged ragdolls rolled over and over:** floor friction turned the pull into spin. The trunk gets angular damping 8 only while the rope pulls it. Hit 2026-11-20 (owner hand test).
 - **The server's controller toggle on an unowned body:** `BodyDraggable.StepController` turns the `CharacterController` on just for the move when nobody owns the body. It must restore the previous state, not force it off, or a standing SSD body loses its controller.
-- **A host gets every SyncVar change twice** (as server and as client), so `DragRegistry.OnDraggerChanged` is idempotent, and a late clear from an old target must not drop a newer drag.
+- **A host gets every furniture dragger SyncVar change twice** (as server and as client), so `DragRegistry.OnDraggerChanged` is idempotent, and a late clear from an old target must not drop a newer drag.
 - **The drag contract lives in `Systems/Entities/Dragging`, not Furniture:** Furniture already depends on Entities, so the other way round is a G4 folder cycle (`SystemsFolderCycleTests`).
 - **Applying `BodyDraggablePrefabSetup`:** run it on its own through `execute_code`. Run All re-serialises other prefabs and can open a modal.
 - **Known issue, accepted for Playtest 1:** a modified client that ignores the tether drifts off and snags, ending the drag. Dragger-side lag on a living ragdoll (the owner round trip) is left as is; server authority over a dragged ragdoll is the fallback.
