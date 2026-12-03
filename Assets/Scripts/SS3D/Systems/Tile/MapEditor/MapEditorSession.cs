@@ -56,6 +56,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private bool _rightHeld;
         private bool _rightDragged;
+        private int _consumedPressFrame = -1;
         private bool _panning;
         private Vector2 _rightPressAt;
         private Vector3 _grabbed;
@@ -75,6 +76,16 @@ namespace SS3D.Systems.Tile.MapEditor
         /// </summary>
         public bool RightClicked =>
             _active && Mouse.current != null && Mouse.current.rightButton.wasReleasedThisFrame && !_rightDragged;
+
+        /// <summary>
+        /// The right press in progress has done its job (it cancelled a drag): its release is no click. Works whichever
+        /// of the session and the caller updates first in the press frame.
+        /// </summary>
+        public void ConsumeRightPress()
+        {
+            _rightDragged = true;
+            _consumedPressFrame = Time.frameCount;
+        }
 
         public void Enter(Camera camera, Vector3 entryPosition)
         {
@@ -207,7 +218,7 @@ namespace SS3D.Systems.Tile.MapEditor
             if (mouse.rightButton.wasPressedThisFrame)
             {
                 _rightHeld = !InputInterface.IsPointerOverInterface() && TryGroundAt(pointer, out _grabbed);
-                _rightDragged = false;
+                _rightDragged = _consumedPressFrame == Time.frameCount;
                 _panning = false;
                 _rightPressAt = pointer;
             }

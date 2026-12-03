@@ -537,7 +537,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 return "Drag a line — Shift-drag a rectangle — right-click deletes";
 
             return MapEditorPlacementRules.AllowsFreeRotation(SelectedAsset as TileObjectSo)
-                ? "Drag a line — Shift-drag a rectangle — R turns — hold to turn — right-click deletes"
+                ? "Click to place — drag to turn — R turns — right-click deletes"
                 : "Drag a line — Shift-drag a rectangle — R turns — right-click deletes";
         }
 

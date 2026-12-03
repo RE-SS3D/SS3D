@@ -126,6 +126,9 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>A right click that didn't drag (a drag pans the camera): deletes on the open sub-tab, lets go of a selection.</summary>
         public bool RightClicked => _session.RightClicked;
 
+        /// <summary>The right press cancelled something: its release must not delete or let go as well.</summary>
+        public void ConsumeRightPress() => _session.ConsumeRightPress();
+
         /// <summary>True for the Delete tool, which erases whatever the open sub-tab's delete scope covers.</summary>
         public bool IsDeleting => _viewModel.CurrentTool == MapEditorTool.Delete;
         public MapEditorTool CurrentTool => _viewModel.CurrentTool;

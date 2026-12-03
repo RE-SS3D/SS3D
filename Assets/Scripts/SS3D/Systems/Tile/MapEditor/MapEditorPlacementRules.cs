@@ -3,6 +3,7 @@ using SS3D.Systems.Tile.Connections;
 using SS3D.Systems.Tile.TileMapCreator;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.MapEditor
@@ -126,15 +127,18 @@ namespace SS3D.Systems.Tile.MapEditor
         public const float MaxYawOffset = 45f;
 
         private static readonly Dictionary<string, bool> FreeRotation = new(StringComparer.Ordinal);
+        private static readonly Dictionary<string, bool> FacingJoins = new(StringComparer.Ordinal);
 
         /// <summary>
-        /// Whether the map editor may turn <paramref name="tile"/> off the grid (click and hold): furniture and machines that
-        /// stand alone. Not tiles that connect to their neighbours, face only some ways, carry pipe ports, or span cells, and
-        /// not walls, floors, doors, mounts, pipes or cables, whose places depend on the side they face.
+        /// Whether the map editor may turn <paramref name="tile"/> off the grid (drag to turn): one-off furniture and small
+        /// machines marked <see cref="TileObjectSo.freeRotation"/>. Never a tile that spans cells, faces only some ways,
+        /// carries pipe ports or joins its neighbours (a power connector only links the cable under it, so it may), nor
+        /// walls, floors, doors, mounts, pipes or cables, whose places depend on the side they face.
         /// </summary>
         public static bool AllowsFreeRotation(TileObjectSo tile)
         {
-            if (tile == null || tile.layer is not (TileLayer.FurnitureBase or TileLayer.FurnitureTop) || tile.IsMultiTile)
+            if (tile == null || !tile.freeRotation || tile.layer is not (TileLayer.FurnitureBase or TileLayer.FurnitureTop)
+                || tile.IsMultiTile)
                 return false;
 
             if (FreeRotation.TryGetValue(tile.NameString, out bool known))
@@ -142,11 +146,42 @@ namespace SS3D.Systems.Tile.MapEditor
 
             GameObject prefab = tile.PrefabAsset ? Assets.Get<GameObject>(tile.PrefabAsset) : null;
             bool allowed = prefab != null
-                           && prefab.GetComponentInChildren<IAdjacencyConnector>(true) == null
+                           && prefab.GetComponentsInChildren<IAdjacencyConnector>(true).All(c => c is ElectricAdjacencyConnector)
                            && prefab.GetComponentInChildren<ICustomGhostRotation>(true) == null
                            && prefab.GetComponentInChildren<IPipePortDevice>(true) == null;
             FreeRotation[tile.NameString] = allowed;
             return allowed;
+        }
+
+        /// <summary>Whether <paramref name="tile"/> joins its neighbours by the way they face (booths, benches).</summary>
+        public static bool JoinsByFacing(TileObjectSo tile)
+        {
+            if (tile == null || tile.IsMultiTile || tile.PrefabAsset == null)
+                return false;
+
+            if (FacingJoins.TryGetValue(tile.NameString, out bool known))
+                return known;
+
+            GameObject prefab = Assets.Get<GameObject>(tile.PrefabAsset);
+            bool joins = prefab != null && prefab.GetComponentInChildren<DirectionalAdjacencyConnector>(true) != null;
+            FacingJoins[tile.NameString] = joins;
+            return joins;
+        }
+
+        /// <summary>
+        /// The way a dragged line of booths faces. Booths join side by side facing the same way, so the line faces across
+        /// itself: <paramref name="held"/> when it already does, else a quarter turn clockwise from it. A one-cell drag,
+        /// a square diagonal or a diagonal facing keeps <paramref name="held"/>.
+        /// </summary>
+        public static Direction FacingAcrossLine(Direction held, Vector2Int start, Vector2Int end)
+        {
+            int dx = Mathf.Abs(end.x - start.x);
+            int dz = Mathf.Abs(end.y - start.y);
+            if (dx == dz || !TileHelper.IsCardinal(held))
+                return held;
+
+            bool heldAlongX = held is Direction.East or Direction.West;
+            return heldAlongX == dx > dz ? TileHelper.GetNextCardinalDir(held) : held;
         }
 
         /// <summary>A placement's yaw as the server takes it: none for a tile that may not turn, else within <see cref="MaxYawOffset"/>.</summary>

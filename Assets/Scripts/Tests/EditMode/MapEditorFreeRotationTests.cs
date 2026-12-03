@@ -7,8 +7,9 @@ using UnityEngine;
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// Click and hold turns items, furniture and machines off the grid: a heading splits into the nearest side and the
-    /// turn off it, the server only takes the turn where it makes sense, and the turn is saved. The palette's variant
+    /// Dragging turns items, and furniture marked to turn, off the grid: a heading splits into the nearest side and the
+    /// turn off it, the server only takes the turn where it makes sense, and the turn is saved. A dragged line of booths
+    /// faces across itself so they join. The palette's variant
     /// sub-grid (even counts in a grid, odd counts round a circle) lives here too: pure arithmetic.
     /// </summary>
     public sealed class MapEditorFreeRotationTests
@@ -48,6 +49,58 @@ namespace SS3D.Tests.EditMode
         public void ATileThatMayNotTurn_IsPlacedSquare()
         {
             Assert.AreEqual(0f, MapEditorPlacementRules.SanitizeYaw(null, 30f));
+        }
+
+        [Test]
+        public void FurnitureNotMarkedToTurn_IsPlacedSquare()
+        {
+            TileObjectSo tile = ScriptableObject.CreateInstance<TileObjectSo>();
+            tile.layer = TileLayer.FurnitureBase;
+            try
+            {
+                Assert.IsFalse(MapEditorPlacementRules.AllowsFreeRotation(tile));
+                Assert.AreEqual(0f, MapEditorPlacementRules.SanitizeYaw(tile, 30f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(tile);
+            }
+        }
+
+        // The owner's calls (2026-12-02): one-offs such as consoles turn; fixed or big structures and atmos machines don't.
+        [TestCase("Generic/Seats/Chairs/OfficeChairVariants/OfficeChair", true)]
+        [TestCase("Storage/Lockers/Locker", true)]
+        [TestCase("Machines/Supply/CargoOrderingConsole", true)]
+        [TestCase("Generic/Sink", false)]
+        [TestCase("Machines/Medical/SleeperBed", false)]
+        [TestCase("Machines/Medical/Cryotube", false)]
+        [TestCase("Machines/Atmos/AtmosInjector", false)]
+        [TestCase("Machines/Atmos/Scrubber", false)]
+        [TestCase("Machines/General/Tanks/WaterTank", false)]
+        [TestCase("Generic/Seats/DinnerBooth", false)]
+        public void FreeRotationFlag_FollowsWhatTheFurnitureIs(string path, bool turns)
+        {
+            TileObjectSo tile = UnityEditor.AssetDatabase.LoadAssetAtPath<TileObjectSo>(
+                $"Assets/Content/Data/TileMap/Resources/Furniture/{path}.asset");
+
+            Assert.IsNotNull(tile, path);
+            Assert.AreEqual(turns, tile.freeRotation, path);
+        }
+
+        // A line of booths faces across itself; a facing that already does is kept, else it turns a quarter clockwise.
+        [TestCase(Direction.North, 0, 4, Direction.East)]
+        [TestCase(Direction.South, 0, -3, Direction.West)]
+        [TestCase(Direction.East, 0, 4, Direction.East)]
+        [TestCase(Direction.North, 5, 1, Direction.North)]
+        [TestCase(Direction.East, -5, 0, Direction.South)]
+        [TestCase(Direction.West, 3, 0, Direction.North)]
+        [TestCase(Direction.North, 0, 0, Direction.North)]
+        [TestCase(Direction.North, 2, 2, Direction.North)]
+        [TestCase(Direction.NorthEast, 0, 4, Direction.NorthEast)]
+        public void BoothLine_FacesAcrossItself(Direction held, int dx, int dz, Direction expected)
+        {
+            Vector2Int start = new(2, 3);
+            Assert.AreEqual(expected, MapEditorPlacementRules.FacingAcrossLine(held, start, start + new Vector2Int(dx, dz)));
         }
 
         [TestCase(float.NaN, 0f)]
