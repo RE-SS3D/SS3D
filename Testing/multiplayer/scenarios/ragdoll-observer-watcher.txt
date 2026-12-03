@@ -1,4 +1,4 @@
-# Client side of mppm:ragdoll-observer: joins the running round and times the other client's ragdoll fall as it sees it.
+# Client side of mppm:ragdoll-observer: joins the running round, times the other client's ragdoll fall as it sees it, and checks its hips against the pose data until it gets up, then checks it still shows that body's next fall after its owner reconnected.
 wait_timeout 60
 wait_connected
 wait_round Ongoing
@@ -7,5 +7,7 @@ ready
 embark
 assert_embarked
 watch_remote_ragdoll
-wait_seconds 6
+assert_ragdoll_hips
+watch_remote_ragdoll_again
+wait_seconds 2
 disconnect
