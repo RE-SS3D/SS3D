@@ -14,10 +14,12 @@ namespace SS3D.Tests.EditMode
         {
             { DualGridMapConversion.SteelWall, "steel-id" },
             { DualGridMapConversion.GlassWall, "glass-id" },
+            { DualGridMapConversion.ReinforcedSteelWall, "reinforced-steel-id" },
+            { DualGridMapConversion.ReinforcedGlassWall, "reinforced-glass-id" },
         };
 
         [Test]
-        public void ClassicWalls_BecomeDualGrid_WindowsGlass_EverythingElseSteel()
+        public void ClassicWalls_BecomeDualGrid_WindowsGlass_ReinforcedStayReinforced()
         {
             PersistenceEnvelope source = Template(
                 Placed("SteelWall", Direction.West, "classic-steel", new SavedSetupEntry("wallPanels", "{\"sides\":256}")),
@@ -29,9 +31,13 @@ namespace SS3D.Tests.EditMode
             PersistenceEnvelope copy = DualGridMapConversion.Convert(source, "station-dualgrid", Ids, out Dictionary<string, int> converted);
             SavedPlacedTileObject[] placed = Placed(copy);
 
-            Assert.AreEqual(new[] { "DualGridSteelWall", "DualGridSteelWall", "DualGridSteelWindow", "DualGridSteelWindow", "Airlock" },
+            Assert.AreEqual(new[]
+                {
+                    "DualGridSteelWall", "DualGridSteelWallReinforced", "DualGridSteelWindow", "DualGridSteelWindowReinforced", "Airlock",
+                },
                 placed.Select(record => record.tileObjectSOName).ToArray());
-            Assert.AreEqual(new[] { "steel-id", "steel-id", "glass-id", "glass-id", "airlock" }, placed.Select(record => record.id).ToArray());
+            Assert.AreEqual(new[] { "steel-id", "reinforced-steel-id", "glass-id", "reinforced-glass-id", "airlock" },
+                placed.Select(record => record.id).ToArray());
             Assert.AreEqual(new[] { Direction.East, Direction.North, Direction.East, Direction.North, Direction.East },
                 placed.Select(record => record.dir).ToArray(), "Dual-grid walls face North or East; others keep their facing");
             Assert.AreEqual("wallPanels", placed[0].setup.Single().key, "Wall panels carry over");

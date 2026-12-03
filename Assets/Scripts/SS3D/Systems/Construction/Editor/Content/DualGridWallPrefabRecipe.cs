@@ -18,9 +18,10 @@ namespace SS3D.Systems.Construction.Editor
     /// <summary>
     /// Tier-B recipe for the experimental dual-grid walls (<see cref="DualGridWallConnector"/>, owner 2026-12-02). From
     /// <c>DualGridWalls.fbx</c> (<c>Tools/export_dual_grid_walls.py</c>) it fills a <see cref="DualGridWallKit"/> per kind,
-    /// copies the classic prefab (SteelWall for steel, SteelWindow for glass) and swaps its connector for the dual-grid
-    /// one, gives glass a <c>Pane</c> child and every kind a <c>PanelShell</c> child for its panelling
-    /// (<see cref="WallPanels"/>, drawn as shells over the quarters), and registers each as a tile: reference, tile asset, Addressables entry,
+    /// copies the classic prefab (SteelWall, SteelWindow and their reinforced versions) and swaps its connector for the
+    /// dual-grid one, gives glass a <c>Pane</c> child and the panelled kinds a <c>PanelShell</c> child for their panelling
+    /// (<see cref="WallPanels"/>, drawn as shells over the quarters; the reinforced kinds take no panels, like the classic
+    /// ones), and registers each as a tile: reference, tile asset, Addressables entry,
     /// Items database row and FishNet prefab. Then it sizes the steel wall's sight blocker (<see cref="VisionOccluderRecipe"/>)
     /// and regenerates the map editor catalog. Only maps tagged <see cref="ExperimentalWallRules.MapTag"/> take them.
     /// Idempotent; runs from <b>SS3D → Construction → Run Content Prefab Recipes</b>.
@@ -40,8 +41,10 @@ namespace SS3D.Systems.Construction.Editor
 
         private static readonly Kind[] Kinds =
         {
-            new("DualGridSteelWall", "Steel_", "SteelWall", false),
-            new("DualGridSteelWindow", "Glass_", "SteelWindow", true),
+            new("DualGridSteelWall", "Steel_", "SteelWall", false, true),
+            new("DualGridSteelWindow", "Glass_", "SteelWindow", true, true),
+            new("DualGridSteelWallReinforced", "ReinforcedSteel_", "SteelWallReinforced", false, false),
+            new("DualGridSteelWindowReinforced", "ReinforcedGlass_", "SteelWindowReinforced", true, false),
         };
 
         public static int SetupAll()
@@ -145,8 +148,14 @@ namespace SS3D.Systems.Construction.Editor
                 {
                     DualGridQuarter quarter = (DualGridQuarter)i;
                     string name = $"{kind.MeshPrefix}Panel{style}_Q_{MeshName(quarter)}";
-                    meshes.TryGetValue(name + "_N", out Mesh north);
-                    meshes.TryGetValue(name + "_E", out Mesh east);
+                    Mesh north = null;
+                    Mesh east = null;
+                    if (kind.HasPanels)
+                    {
+                        meshes.TryGetValue(name + "_N", out north);
+                        meshes.TryGetValue(name + "_E", out east);
+                    }
+
                     kit.EditorSetPanel(style, quarter, north, east);
                 }
             }
@@ -255,23 +264,30 @@ namespace SS3D.Systems.Construction.Editor
                 changed |= Remove<ClassicWallHeight>(root);
 
                 // The panelling gameplay stays (fit, pry, sync, save per side); the shells come from the kit, so it
-                // gets no classic pieces.
-                if (!root.TryGetComponent(out WallPanels panelling))
+                // gets no classic pieces. Kinds without panels (reinforced) have none, like their classic prefabs.
+                if (kind.HasPanels)
                 {
-                    panelling = root.AddComponent<WallPanels>();
-                    changed = true;
-                }
+                    if (!root.TryGetComponent(out WallPanels panelling))
+                    {
+                        panelling = root.AddComponent<WallPanels>();
+                        changed = true;
+                    }
 
-                SerializedObject panellingSo = new(panelling);
-                changed |= SetReference(panellingSo, "_pieces", null);
-                SerializedProperty window = panellingSo.FindProperty("_window");
-                if (window.boolValue != kind.HasPane)
+                    SerializedObject panellingSo = new(panelling);
+                    changed |= SetReference(panellingSo, "_pieces", null);
+                    SerializedProperty window = panellingSo.FindProperty("_window");
+                    if (window.boolValue != kind.HasPane)
+                    {
+                        window.boolValue = kind.HasPane;
+                        changed = true;
+                    }
+
+                    panellingSo.ApplyModifiedPropertiesWithoutUndo();
+                }
+                else
                 {
-                    window.boolValue = kind.HasPane;
-                    changed = true;
+                    changed |= Remove<WallPanels>(root);
                 }
-
-                panellingSo.ApplyModifiedPropertiesWithoutUndo();
 
                 if (!root.TryGetComponent(out DualGridWallConnector connector))
                 {
@@ -280,13 +296,9 @@ namespace SS3D.Systems.Construction.Editor
                 }
 
                 MeshFilter pane = kind.HasPane ? EnsureChild(root, PaneChild, kit.LonePane, PaletteGlass, ref changed) : null;
-                MeshFilter shell = EnsureChild(root, PanelChild, null, Palette, ref changed);
-                Transform stray = kind.HasPane ? null : root.transform.Find(PaneChild);
-                if (stray != null)
-                {
-                    Object.DestroyImmediate(stray.gameObject);
-                    changed = true;
-                }
+                MeshFilter shell = kind.HasPanels ? EnsureChild(root, PanelChild, null, Palette, ref changed) : null;
+                changed |= RemoveStrayChild(root, PaneChild, kind.HasPane);
+                changed |= RemoveStrayChild(root, PanelChild, kind.HasPanels);
 
                 // A lone wall runs along its facing, so walls turn between north–south and east–west.
                 if (root.TryGetComponent(out SS3D.Systems.Tile.TileMapCreator.CustomGhostTileObjectRotation turning))
@@ -434,6 +446,17 @@ namespace SS3D.Systems.Construction.Editor
             return true;
         }
 
+        /// <summary>Removes the child named <paramref name="name"/> unless the kind <paramref name="wanted"/> it.</summary>
+        private static bool RemoveStrayChild(GameObject root, string name, bool wanted)
+        {
+            Transform stray = wanted ? null : root.transform.Find(name);
+            if (stray == null)
+                return false;
+
+            Object.DestroyImmediate(stray.gameObject);
+            return true;
+        }
+
         private static bool Remove<T>(GameObject root) where T : Component
         {
             bool removed = false;
@@ -530,13 +553,15 @@ namespace SS3D.Systems.Construction.Editor
             public readonly string MeshPrefix;
             public readonly string Source;
             public readonly bool HasPane;
+            public readonly bool HasPanels;
 
-            public Kind(string name, string meshPrefix, string source, bool hasPane)
+            public Kind(string name, string meshPrefix, string source, bool hasPane, bool hasPanels)
             {
                 Name = name;
                 MeshPrefix = meshPrefix;
                 Source = source;
                 HasPane = hasPane;
+                HasPanels = hasPanels;
             }
 
             public string PrefabPath => PrefabFolder + Name + ".prefab";

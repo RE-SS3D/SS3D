@@ -567,7 +567,23 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - walls & windows
+  - AssetName: DualGridSteelWallReinforced
+    Mode: 0
+    Subcategory: 101
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - walls & windows
   - AssetName: DualGridSteelWindow
+    Mode: 0
+    Subcategory: 101
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - walls & windows
+  - AssetName: DualGridSteelWindowReinforced
     Mode: 0
     Subcategory: 101
     Heading: 
