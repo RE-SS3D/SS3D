@@ -195,6 +195,7 @@ FishNet 3.10.7 → **4.7.4**, stacked on the SS3D0006 guard. FishNet ships no co
 - **Client start order:** a pure client starts the station's tile objects before `TileSubSystem.Start`, so `TileSubSystem.Loader` resolves on first use; `Mind.SyncPlayer` sees a `Player` the client hasn't spawned as null.
 - **Ban rule:** SS3D0007 ([analyzer gate](systems/analyzer-gate.md#ss3d0007)), no suppressions.
 - **Assets:** FishNet reserialized every NetworkObject prefab (new fields, renamed ones, new prefab ids). The NetworkTransform LOD flag reads off in 4.x; it was off in 3.x too, since no ObserverManager enabled network LOD.
+- **Validated (2026-12-04, local):** compile, EditMode (one local-only failure, the stale pre-analyzer player build), and 16 of 17 `mppm` scenarios. `mppm:blast` ("a weak blast floored the body") already failed on 3.x, from Phase 2 S2a, unbisected. `mppm:body-timeline` missed once in six by one sample (one-shot 53 ms early against a 50 ms limit, load average 9); the 3.x port's steady 130 ms one-shot lead went with the client start-order fixes. The `sandbox` pilot stops at "Treatment restores hand control", exactly as it did on 3.x on 2026-11-14: pre-existing, not the port. Left: the playtest build compared with the last 3.x build, and a dedicated-server run.
 
 ## Phase 4 — Server-authoritative walking
 
