@@ -1,5 +1,6 @@
 using FishNet.Connection;
 using FishNet.Object;
+using FishNet.Serializing;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 
@@ -38,6 +39,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private readonly BodyEventQueue<(EventKind Kind, uint Code, byte Detail)> _events = new();
         private readonly ServerTickStream _serverTick = new();
+        private readonly BodySpawnCopy _spawnCopy = new();
 
         private HumanoidBodyStateMachine _body;
         private BodyDraggable _draggable;
@@ -128,7 +130,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Server: a joining peer gets the body's current state with its spawn, before the pose that shows it: what a new
         /// timeline starts from. Only what differs from a fresh body's state is sent.
         /// </summary>
-        private void EventsOnSpawn(NetworkConnection connection)
+        private void EventsOnSpawn(NetworkConnection connection, Writer writer)
         {
             if (connection.IsLocalClient)
             {
@@ -137,23 +139,23 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (_body.ProceduralBodyOn)
             {
-                TargetEvent(connection, (byte)EventKind.Procedural, 1, 0);
+                BodySpawnCopy.WriteEvent(writer, (byte)EventKind.Procedural, 1, 0);
             }
 
-            TargetEvent(connection, (byte)EventKind.BodyState, _body.PackedState, 0);
+            BodySpawnCopy.WriteEvent(writer, (byte)EventKind.BodyState, _body.PackedState, 0);
             if (_body.InjuryCode != 0)
             {
-                TargetEvent(connection, (byte)EventKind.Injury, _body.InjuryCode, 0);
+                BodySpawnCopy.WriteEvent(writer, (byte)EventKind.Injury, _body.InjuryCode, 0);
             }
 
             if (_ragdoll.Presentation != BodyPresentationState.Locomotion)
             {
-                TargetEvent(connection, (byte)EventKind.Presentation, (uint)_ragdoll.Presentation, _ragdoll.KnockdownPushCode);
+                BodySpawnCopy.WriteEvent(writer, (byte)EventKind.Presentation, (uint)_ragdoll.Presentation, _ragdoll.KnockdownPushCode);
             }
 
             if (_draggable != null && _draggable.Dragged)
             {
-                TargetEvent(connection, (byte)EventKind.Drag, (uint)_draggable.DraggerObject.ObjectId, (byte)_draggable.DraggerHand);
+                BodySpawnCopy.WriteEvent(writer, (byte)EventKind.Drag, (uint)_draggable.DraggerObject.ObjectId, (byte)_draggable.DraggerHand);
             }
         }
 
@@ -173,16 +175,6 @@ namespace SS3D.Systems.Entities.Humanoid
             else
             {
                 _events.Add(tick, (kind, code, detail));
-            }
-        }
-
-        /// <summary>A joining peer's copy of the body's current state: applied at once, a ragdoll already lying.</summary>
-        [TargetRpc]
-        private void TargetEvent(NetworkConnection connection, byte kind, uint code, byte detail)
-        {
-            if (Cache())
-            {
-                ApplyEvent((EventKind)kind, code, detail, snap: true);
             }
         }
 

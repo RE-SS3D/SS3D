@@ -90,30 +90,45 @@ namespace SS3D.Systems.Entities.Humanoid
             PoseOwnerChanged();
         }
 
-        /// <summary>Server: a joining peer gets the newest pose with the body, not up to a second later.</summary>
-        public override void OnSpawnServer(NetworkConnection connection)
+        /// <summary>Server: a joining peer gets the body's state, newest motion and pose with the spawn (<see cref="BodySpawnCopy"/>).</summary>
+        public override void WritePayload(NetworkConnection connection, Writer writer)
         {
-            base.OnSpawnServer(connection);
-            if (!Cache())
+            base.WritePayload(connection, writer);
+            if (IsServerInitialized && connection.IsValid && Cache())
             {
-                return;
+                EventsOnSpawn(connection, writer);
+                MotionOnSpawn(connection, writer);
+                if (_ragdoll.IsRagdollPhase && (connection != Owner || _ragdoll.IsRagdollPhysicsAuthority()))
+                {
+                    if (_ragdoll.IsRagdollPhysicsAuthority())
+                    {
+                        Capture(ref _probe, _sending ? _collapse : (byte)(_collapse | ServerCollapseBit));
+                        BodySpawnCopy.WritePose(writer, _probe);
+                    }
+                    else if (_poseBuffer.TryGetNewest(out RagdollPoseSnapshot newest))
+                    {
+                        BodySpawnCopy.WritePose(writer, newest);
+                    }
+                }
             }
 
-            EventsOnSpawn(connection);
-            MotionOnSpawn(connection);
-            if (!_ragdoll.IsRagdollPhase || (connection == Owner && !_ragdoll.IsRagdollPhysicsAuthority()))
-            {
-                return;
-            }
+            BodySpawnCopy.WriteEnd(writer);
+        }
 
-            if (_ragdoll.IsRagdollPhysicsAuthority())
+        public override void ReadPayload(NetworkConnection connection, Reader reader)
+        {
+            base.ReadPayload(connection, reader);
+            _spawnCopy.Read(reader);
+        }
+
+        /// <summary>A joining peer applies its copy once every component of the body has started (a ragdoll already lying).</summary>
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            if (Cache())
             {
-                Capture(ref _probe, _sending ? _collapse : (byte)(_collapse | ServerCollapseBit));
-                TargetPose(connection, _probe);
-            }
-            else if (_poseBuffer.TryGetNewest(out RagdollPoseSnapshot newest))
-            {
-                TargetPose(connection, newest);
+                _spawnCopy.Apply((kind, code, detail) => ApplyEvent((EventKind)kind, code, detail, snap: true), ReceiveMotion,
+                    ReceivePose);
             }
         }
 
@@ -300,9 +315,6 @@ namespace SS3D.Systems.Entities.Humanoid
 
         [ObserversRpc(ExcludeOwner = true, ExcludeServer = true)]
         private void RpcRelayPose(RagdollPoseSnapshot snapshot, Channel channel = Channel.Unreliable) => ReceivePose(snapshot);
-
-        [TargetRpc]
-        private void TargetPose(NetworkConnection connection, RagdollPoseSnapshot snapshot) => ReceivePose(snapshot);
 
         /// <summary>Server: tallies the payload once for each peer it went to (<see cref="BodyNetworkCounters"/>).</summary>
         private void CountPoseSent(in RagdollPoseSnapshot snapshot, bool excludeOwner)

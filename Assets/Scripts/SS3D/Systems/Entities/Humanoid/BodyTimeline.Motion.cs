@@ -1,5 +1,6 @@
 using FishNet.Connection;
 using FishNet.Object;
+using FishNet.Serializing;
 using FishNet.Transporting;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -135,9 +136,6 @@ namespace SS3D.Systems.Entities.Humanoid
         [ObserversRpc(ExcludeOwner = true, ExcludeServer = true)]
         private void RpcRelayMotion(BodyMotionSample sample, Channel channel = Channel.Unreliable) => ReceiveMotion(sample);
 
-        [TargetRpc]
-        private void TargetMotion(NetworkConnection connection, BodyMotionSample sample) => ReceiveMotion(sample);
-
         private void ReceiveMotion(BodyMotionSample sample)
         {
             if (this != null && Cache() && !ProducesMotion)
@@ -147,7 +145,7 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>Server: a joining peer gets the newest motion with the body.</summary>
-        private void MotionOnSpawn(NetworkConnection connection)
+        private void MotionOnSpawn(NetworkConnection connection, Writer writer)
         {
             if (connection.IsLocalClient || connection == Owner)
             {
@@ -160,7 +158,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _motionBuffer.Sample(_motionBuffer.NewestTick, out newest);
             }
 
-            TargetMotion(connection, newest);
+            BodySpawnCopy.WriteMotion(writer, newest);
         }
 
         /// <summary>
