@@ -9,20 +9,25 @@ degrees clockwise per corner. It picks its piece from the two side neighbours, t
 and for glass also the two far sides and whether a neighbour is steel:
 
     Q_Outer    neither side is a wall: the outside of a corner (a lone wall is a short straight wall instead,
-               closed at both ends along its facing: its corners take Q_EndE / Q_EndN)
-    Q_EndE     neither side is, west is and south isn't: the end of a straight run, closed by Wall End (glass;
-               Q_EndN turned; steel has none and draws Q_EdgeE with Q_CapE on top, which looks the same)
+               closed at both ends along its facing)
     Q_EdgeE    east is a wall, north is not (Q_EdgeN: north is, east is not)
-    Q_PostE    as Q_EdgeE against a steel neighbour: the glass stops at a post (glass; Q_PostN turned)
+    Q_PostE    as Q_EdgeE where east is steel or an airlock: the glass stops at a post with the steel profile at the
+               tile's edge (glass; Q_PostN turned)
+    Q_EndE     the half tile at the end of a glass run, free or at an airlock: solid steel (Wall I) under Wall End,
+               padding for the cap (glass; Q_EndN turned; owner, 2026-12-03)
+    Q_StopE    the other half of that tile: the glass stops at the tile's middle on a post, Wall I.001's west half
+               slid half a tile east (glass; Q_StopN turned)
     Q_Inner    both sides are walls, the diagonal is not (glass: _PostE, _PostN, _PostNE against steel)
     Q_Fill     both sides and the diagonal are walls: a flat top at the cap height
-    Q_CapE     Wall End alone: added on top of a quarter whose east side is an airlock, which then adds no cap of
-               its own (Q_CapN turned); the wall keeps its shape (an L beside a double door) and closes at the door
+    Q_CapE     Wall End alone: added on top of a quarter whose east side is a run's free end or an airlock, which
+               then adds no cap of its own (Q_CapN turned); the wall keeps its shape (an L beside a double door)
+
+A run's free end is capped alike in both kits (steel: its straight piece; glass: the padded end, or its posts when
+steel or nothing lies behind it, as on a lone glass wall). Walls meeting each other are never capped: glass
+against steel stops at a post.
 
 Q_Outer is both a lone wall and the outside of a corner, so it has to look the same from north and east:
-steel takes it from Wall L's outer corner, glass from the glass pillar. Glass run ends come from Wall I.005
-with Wall End closing it, glass next to steel or an airlock from Wall I.001's posts. Steel's Q_Inner is the
-corner of Wall X;
+steel takes it from Wall L's outer corner, glass from the glass pillar. Steel's Q_Inner is the corner of Wall X;
 glass has no X, so its edge quarters are mitred along the diagonal instead. Steel needs no posts: the glass
 post's profile is the steel wall's. Where glass turns a corner with steel on one arm only (Q_Inner_PostE,
 Q_Inner_PostN), Wall I.001's steel margin crosses the mitre and leaves a small notch under the cap; a modelled
@@ -36,7 +41,7 @@ pressed back onto the edge). The source panels are the classic pieces, Y-up with
 half turn put them in the walls' frame, where an I panel covers the west face, L1 wraps the outside of a corner whose
 arms go north and east, and L2 fills the inside corner between them. Straight faces come from I (glass posts and run
 ends from the window I with its post at that end), outside corners from L1 (glass: the pillar's O), inside corners
-from L2, each split along the diagonal. Wood has straight faces only. Panels are gathered in 'Dual Grid Panels'.
+from L2, each split along the diagonal; glass's padded end wears the steel face. Wood has straight faces only. Panels are gathered in 'Dual Grid Panels'.
 
 Modifiers are applied, and loose edges, zero-area faces and custom normals are dropped. Glass panes are cut
 into their own meshes (DG_..._Pane) and objects, gathered in the 'Dual Grid Panes' collection, so they can be
@@ -71,14 +76,18 @@ KITS = {
         'outer': {'frame': ['Wall L.002'], 'pane': ['Wall L.003'], 'quadrant': (1, 1)},
         'edge': {'frame': ['Wall I.007'], 'pane': ['Wall I.008']},
         'post': {'frame': ['Wall I.001'], 'pane': ['Wall I.002']},
-        'end': {'frame': [('Wall I.005', 180.0), 'Wall End'], 'pane': [('Wall I.006', 180.0)]},
+        # A run's end is half a tile of solid steel under the Wall End cap (owner, 2026-12-03: padding for the cap); the
+        # glass before it stops at the tile's middle on Wall I.001's post, shifted there (Q_StopE / Q_StopN).
+        'end': {'frame': ['Wall I']},
+        'stop': {'frame': ['Wall I.001'], 'pane': ['Wall I.002']},
         'cap': {'frame': ['Wall End']},
         'fill': 'Wall I.007',
         'panels': {
-            # I3 has its post at the face's north end, I2 at the south end (on the classic west face).
+            # I3 has its post at the face's north end, I2 at the south end (on the classic west face). A run's solid
+            # end takes the steel wall's face.
             'Steel': {'face': 'WindowPanelI1', 'post_north': 'WindowPanelI3', 'post_south': 'WindowPanelI2',
-                      'outer': 'WindowPanelO', 'inner': 'WindowPanelL2'},
-            'Wood': {'face': 'WoodWindowPanelI1'},
+                      'outer': 'WindowPanelO', 'inner': 'WindowPanelL2', 'end_face': 'WallPanelIb'},
+            'Wood': {'face': 'WoodWindowPanelI1', 'end_face': 'WoodWallPanelI1'},
         },
         'pane_material': 'Palette05_Glass',
     },
@@ -105,7 +114,7 @@ SHOWCASE_ROWS = [30.0, 39.0, 48.0]  # top tile row of the airlock row and the tw
 VIGNETTE_GAP = 2.5
 SIDES = 'NESW'
 SIDE_OFFSETS = {'N': (0, 1), 'E': (1, 0), 'S': (0, -1), 'W': (-1, 0)}
-ORDER = ['Q_Outer', 'Q_EndN', 'Q_EndE', 'Q_EdgeN', 'Q_EdgeE', 'Q_PostN', 'Q_PostE',
+ORDER = ['Q_Outer', 'Q_EndN', 'Q_EndE', 'Q_EdgeN', 'Q_EdgeE', 'Q_PostN', 'Q_PostE', 'Q_StopN', 'Q_StopE',
          'Q_Inner', 'Q_Inner_PostE', 'Q_Inner_PostN', 'Q_Inner_PostNE', 'Q_Fill', 'Q_CapN', 'Q_CapE']
 
 # Degrees about +Z (counter-clockwise from above) that move a quadrant onto the north-east one.
@@ -251,6 +260,20 @@ def cut_quarter(bm, quadrant):
     return bm
 
 
+def shifted_quarter(bm, side):
+    """Keeps the west half of a straight piece on one side of its run (north for side 1, south for -1), slides it
+    half a tile east and turns it as that side's east quarter, so the piece's west end (a glass post) stands at the
+    tile's middle and its middle at the tile's edge."""
+    for normal, keep in (((1.0, 0.0, 0.0), -1), ((0.0, 1.0, 0.0), side)):
+        bmesh.ops.bisect_plane(bm, geom=everything(bm), plane_co=(0.0, 0.0, 0.0), plane_no=normal,
+                               clear_inner=keep > 0, clear_outer=keep < 0)
+    tidy(bm)
+    bmesh.ops.translate(bm, verts=bm.verts[:], vec=(0.5, 0.0, 0.0))
+    turn = Matrix.Rotation(math.radians(TO_NORTH_EAST[(1, side)]), 3, 'Z')
+    bmesh.ops.rotate(bm, verts=bm.verts[:], cent=(0.0, 0.0, 0.0), matrix=turn)
+    return bm
+
+
 def mitre(edge_e, edge_n):
     """The inside corner from an east and a north edge quarter, each kept on its own side of the diagonal.
     Straight pieces are symmetric across their run, so the cuts meet exactly; the halves stay unwelded so
@@ -317,6 +340,12 @@ def build_kit(spec):
         if kind in spec:
             quarters[prefix + 'E'] = quarter(spec[kind], (1, 1))
             quarters[prefix + 'N'] = quarter(spec[kind], (1, -1))
+    if 'stop' in spec:
+        stop = spec['stop']
+        for name, side in (('Q_StopE', 1), ('Q_StopN', -1)):
+            frame = shifted_quarter(merged(stop['frame'], frame_materials), side)
+            pane = shifted_quarter(merged(stop['pane'], pane_materials, pane_material), side) if stop.get('pane') else None
+            quarters[name] = (frame, pane)
     if 'inner' in spec:
         quarters['Q_Inner'] = quarter(spec['inner'], spec['inner']['quadrant'])
     else:
@@ -329,19 +358,32 @@ def build_kit(spec):
     return quarters, frame_materials, pane_materials
 
 
-def panel_piece(name, turn_degrees, materials):
+def panel_piece(name, turn_degrees, materials, shift=None):
     """A classic panel in the walls' frame, turned by `turn_degrees` about Z (counter-clockwise from above), cut to
     the north-east quadrant. The source is Y-up with the classic north toward -Y: its object rotation and a half turn
-    bring it to +Y north, where an I panel covers the west face."""
+    bring it to +Y north, where an I panel covers the west face. `shift` 'x' or 'y' takes the half before the tile's
+    middle along that axis instead and slides it half a tile on, as the stop quarters are."""
     bm = merged([name], materials)
     obj = bpy.data.objects[name]
     bm.transform(Matrix.Rotation(math.radians(180.0 + turn_degrees), 4, 'Z') @ obj.rotation_euler.to_matrix().to_4x4())
-    bm = cut_quarter(bm, (1, 1))
+    if shift is None:
+        bm = cut_quarter(bm, (1, 1))
+    else:
+        keep = (-1, 1) if shift == 'x' else (1, -1)
+        for normal, side in (((1.0, 0.0, 0.0), keep[0]), ((0.0, 1.0, 0.0), keep[1])):
+            bmesh.ops.bisect_plane(bm, geom=everything(bm), plane_co=(0.0, 0.0, 0.0), plane_no=normal,
+                                   clear_inner=side > 0, clear_outer=side < 0)
+        tidy(bm)
+        bmesh.ops.translate(bm, verts=bm.verts[:], vec=(0.5, 0.0, 0.0) if shift == 'x' else (0.0, 0.5, 0.0))
     # The classic panels are a few millimetres wider than a tile; one stopping past the tile's edge overlaps its
     # neighbour's, so the overhang is pressed back onto the edge (owner, 2026-12-02, on the steel face in V8).
     for vert in bm.verts:
         vert.co.x = min(vert.co.x, 0.5)
         vert.co.y = min(vert.co.y, 0.5)
+        if shift == 'x':
+            vert.co.x = max(vert.co.x, 0.0)
+        elif shift == 'y':
+            vert.co.y = max(vert.co.y, 0.0)
     return bm
 
 
@@ -364,10 +406,14 @@ def build_panels(spec):
         parts[(style, 'Q_EdgeE', 'N')] = panel_piece(src['face'], -90.0, materials)
         parts[(style, 'Q_EdgeN', 'E')] = panel_piece(src['face'], 180.0, materials)
         if 'post_north' in src:
-            for quarter in ('Q_PostE', 'Q_EndE'):
-                parts[(style, quarter, 'N')] = panel_piece(src['post_north'], -90.0, materials)
-            for quarter in ('Q_PostN', 'Q_EndN'):
-                parts[(style, quarter, 'E')] = panel_piece(src['post_south'], 180.0, materials)
+            parts[(style, 'Q_PostE', 'N')] = panel_piece(src['post_north'], -90.0, materials)
+            parts[(style, 'Q_PostN', 'E')] = panel_piece(src['post_south'], 180.0, materials)
+            # The glass stopping at the tile's middle: the panel with its post at the far end, shifted like the frame.
+            parts[(style, 'Q_StopE', 'N')] = panel_piece(src['post_south'], -90.0, materials, shift='x')
+            parts[(style, 'Q_StopN', 'E')] = panel_piece(src['post_north'], 180.0, materials, shift='y')
+        if 'end_face' in src:
+            parts[(style, 'Q_EndE', 'N')] = panel_piece(src['end_face'], -90.0, materials)
+            parts[(style, 'Q_EndN', 'E')] = panel_piece(src['end_face'], 180.0, materials)
         if 'outer' in src:
             # Turned so the corner it wraps is the north-east one; its north face lies above the diagonal.
             parts[(style, 'Q_Outer', 'N')] = diagonal_half(panel_piece(src['outer'], 180.0, materials), True)
@@ -386,7 +432,8 @@ def panel_name(kit_name, style, quarter, part):
 def panel_for(meshes, kit_name, style, quarter, part):
     """The panel mesh a quarter shows, falling back as the game does."""
     for candidate in (quarter, 'Q_Inner' if quarter.startswith('Q_Inner') else None,
-                      {'Q_PostE': 'Q_EdgeE', 'Q_EndE': 'Q_EdgeE', 'Q_PostN': 'Q_EdgeN', 'Q_EndN': 'Q_EdgeN'}.get(quarter)):
+                      {'Q_PostE': 'Q_EdgeE', 'Q_EndE': 'Q_EdgeE', 'Q_StopE': 'Q_EdgeE', 'Q_PostN': 'Q_EdgeN',
+                       'Q_EndN': 'Q_EdgeN', 'Q_StopN': 'Q_EdgeN'}.get(quarter)):
         if candidate and panel_name(kit_name, style, candidate, part) in meshes:
             return meshes[panel_name(kit_name, style, candidate, part)]
     return None
@@ -505,49 +552,93 @@ def place(meshes, name, pane_name, label, location, turn, coll, pane_coll):
     return obj
 
 
-def pick(available, tile, around):
-    """The quarter a corner draws, and whether Wall End goes on top of its east and north side, as the game picks
-    them (DualGridQuarterPicker, DualGridWallMeshes.ShapeOf). `around` holds the kit name, DOOR or None north,
-    east, diagonal, west and south, in the quarter's frame. An airlock counts as a wall of another kind (glass stops
-    at a post) and the side facing it is capped; a kit without end pieces (steel) ends a run with its edge and a cap."""
+def meaning(tile, around):
+    """What a corner's quarter means, as DualGridQuarterPicker.Pick reads it. `around` holds the kit name, DOOR or
+    None north, east, diagonal, west and south, in the quarter's frame. An airlock counts as a wall of another kind.
+    Q_EndE / Q_EndN are a run that stops at the quarter's east / north side; shape_of picks the pieces."""
     north, east, diagonal, west, south = (around[k] for k in 'nedws')
-    caps = 'Q_CapE' in available
     if not north and not east:
         if west and not south:
-            if 'Q_EndE' in available:
-                return 'Q_EndE', False, False
-            if caps:
-                return 'Q_EdgeE', True, False
+            return 'Q_EndE'
         if south and not west:
-            if 'Q_EndN' in available:
-                return 'Q_EndN', False, False
-            if caps:
-                return 'Q_EdgeN', False, True
-        return 'Q_Outer', False, False
-    cap_e, cap_n = caps and east == DOOR, caps and north == DOOR
-    post_n = north is not None and north != tile and 'Q_PostN' in available
-    post_e = east is not None and east != tile and 'Q_PostE' in available
-    if north and not east:
-        return ('Q_PostN' if post_n else 'Q_EdgeN'), cap_e, cap_n
-    if east and not north:
-        return ('Q_PostE' if post_e else 'Q_EdgeE'), cap_e, cap_n
+            return 'Q_EndN'
+        return 'Q_Outer'
+    post_n = north is not None and north != tile
+    post_e = east is not None and east != tile
+    if not east:
+        return 'Q_PostN' if post_n else 'Q_EdgeN'
+    if not north:
+        return 'Q_PostE' if post_e else 'Q_EdgeE'
     if diagonal:
-        return 'Q_Fill', cap_e, cap_n
-    suffix = '_PostNE' if post_n and post_e else '_PostN' if post_n else '_PostE' if post_e else ''
-    return 'Q_Inner' + suffix, cap_e, cap_n
+        return 'Q_Fill'
+    return 'Q_Inner' + ('_PostNE' if post_n and post_e else '_PostN' if post_n else '_PostE' if post_e else '')
 
 
-def lone_end(available, east_west, corner):
+def lone_meaning(east_west, corner):
     """A wall with no side neighbour is a short straight wall closed at both ends, along its facing (owner,
     2026-12-02): every corner is the end of a run, at its east side where that lies on the axis, else at its north
-    side (DualGridQuarterPicker.LoneEnd). Steel draws its edge with Wall End on top, as at a run's end."""
-    ends_east = (corner % 2 == 0) == east_west
-    end = 'Q_EndE' if ends_east else 'Q_EndN'
-    if end in available:
-        return end, False, False
-    if 'Q_CapE' in available:
-        return ('Q_EdgeE' if ends_east else 'Q_EdgeN'), ends_east, not ends_east
-    return 'Q_Outer', False, False
+    side (DualGridQuarterPicker.LoneEnd)."""
+    return 'Q_EndE' if (corner % 2 == 0) == east_west else 'Q_EndN'
+
+
+def local_sides(corner):
+    """The tile sides a corner calls north, east, south and west."""
+    return tuple(SIDES[(corner + k) % 4] for k in range(4))
+
+
+FALLBACK = {'Q_EndE': 'Q_Outer', 'Q_EndN': 'Q_Outer', 'Q_PostE': 'Q_EdgeE', 'Q_PostN': 'Q_EdgeN',
+            'Q_StopE': 'Q_EdgeE', 'Q_StopN': 'Q_EdgeN', 'Q_Inner_PostE': 'Q_Inner', 'Q_Inner_PostN': 'Q_Inner',
+            'Q_Inner_PostNE': 'Q_Inner'}
+
+
+def shape_of(available, tile, arounds, lone, east_west):
+    """Each corner's (quarter, cap east, cap north), as the game draws them (DualGridWallMeshes.ShapeOf). The side
+    facing an airlock is capped with Wall End. A run's free end is capped too, in both kits alike (owner, 2026-12-02).
+    Glass pads the half tile at a run's end, free or at an airlock (owner, 2026-12-03): that half is solid steel under
+    the cap (Q_End), and the glass before it stops at the tile's middle on a post (Q_Stop). A glass end with steel or
+    nothing behind it, like a lone glass wall, draws its posts with the cap instead; glass meeting steel stops at a
+    post with no cap. Steel has no posts, so its free end is its straight piece with the cap."""
+    picks = [lone_meaning(east_west, c) if lone else meaning(tile, arounds[c]) for c in range(4)]
+    connected, posts, doors, ends = set(), set(), set(), set()
+    for c in range(4):
+        n_side, e_side = local_sides(c)[:2]
+        for side, key in ((n_side, 'n'), (e_side, 'e')):
+            neighbour = arounds[c][key]
+            if neighbour is not None:
+                connected.add(side)
+                if neighbour != tile:
+                    posts.add(side)
+                if neighbour == DOOR:
+                    doors.add(side)
+        if picks[c] in ('Q_EndE', 'Q_EndN'):
+            ends.add(e_side if picks[c] == 'Q_EndE' else n_side)
+    ends |= doors
+
+    caps = 'Q_CapE' in available
+    padded = caps and {'Q_StopE', 'Q_EndE', 'Q_PostE'} <= available
+    cap_free_ends = caps and ('Q_PostE' in available or 'Q_EndE' not in available)
+    shape = []
+    for c, picked in enumerate(picks):
+        n_side, e_side, s_side, w_side = local_sides(c)
+        east = picked in ('Q_EndE', 'Q_PostE', 'Q_EdgeE')
+        north = picked in ('Q_EndN', 'Q_PostN', 'Q_EdgeN')
+        quarter = picked
+        if padded and (east or north):
+            side, opposite, axis = (e_side, w_side, 'E') if east else (n_side, s_side, 'N')
+            if side in ends:
+                glass_beyond = opposite in connected and opposite not in posts
+                quarter = ('Q_End' if glass_beyond else 'Q_Post') + axis
+            elif opposite in ends and picked.startswith('Q_Edge'):
+                quarter = 'Q_Stop' + axis
+        elif cap_free_ends and picked in ('Q_EndE', 'Q_EndN'):
+            axis = picked[-1]
+            quarter = ('Q_Post' if 'Q_PostE' in available else 'Q_Edge') + axis
+        while quarter not in available and quarter in FALLBACK:
+            quarter = FALLBACK[quarter]
+        cap_e = caps and (e_side in doors or (cap_free_ends and picked == 'Q_EndE'))
+        cap_n = caps and (n_side in doors or (cap_free_ends and picked == 'Q_EndN'))
+        shape.append((quarter, cap_e, cap_n))
+    return shape
 
 
 def turn_clockwise(offset, times):
@@ -643,16 +734,16 @@ def build_preview(label_text, rows, kits, meshes, origin, colls, rules=()):
             door.rotation_euler = (0.0, 0.0, 0.0 if along_x else math.radians(90.0))
             show_coll.objects.link(door)
             continue
+        arounds = []
         for corner in range(4):  # north-east, south-east, south-west, north-west
             nx, ny = turn_clockwise((0, 1), corner)
             ex, ey = turn_clockwise((1, 0), corner)
             around = {'n': (x + nx, y + ny), 'e': (x + ex, y + ey), 'd': (x + nx + ex, y + ny + ey),
                       'w': (x - ex, y - ey), 's': (x - nx, y - ny)}
-            lone = not any((x + dx, y + dy) in walls for dx, dy in SIDE_OFFSETS.values())
-            if lone:
-                name, cap_e, cap_n = lone_end(kits[tile], (x, y) in facing_east, corner)
-            else:
-                name, cap_e, cap_n = pick(kits[tile], tile, {k: walls.get(p) for k, p in around.items()})
+            arounds.append({k: walls.get(p) for k, p in around.items()})
+        lone = not any((x + dx, y + dy) in walls for dx, dy in SIDE_OFFSETS.values())
+        shape = shape_of(kits[tile], tile, arounds, lone, (x, y) in facing_east)
+        for corner, (name, cap_e, cap_n) in enumerate(shape):
             counts[f'{tile} {name}'] = counts.get(f'{tile} {name}', 0) + 1
             mesh = f'{PREFIX}{tile}_{name}'
             turn = -math.radians(90.0 * corner)

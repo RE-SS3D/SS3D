@@ -190,8 +190,12 @@ namespace SS3D.Tests.EditMode
                     glass.EditorSet(quarter, piece, null);
                 }
 
-                glass.EditorSet(DualGridQuarter.EndE, piece, null);
-                glass.EditorSet(DualGridQuarter.EndN, piece, null);
+                foreach (DualGridQuarter quarter in new DualGridQuarter[]
+                         {
+                             DualGridQuarter.EndE, DualGridQuarter.EndN, DualGridQuarter.PostE, DualGridQuarter.PostN,
+                             DualGridQuarter.StopE, DualGridQuarter.StopN,
+                         })
+                    glass.EditorSet(quarter, piece, null);
 
                 // Only a diagonal neighbour: still lone.
                 byte diagonal = Bits(Direction.NorthEast);
@@ -199,11 +203,16 @@ namespace SS3D.Tests.EditMode
                 uint glassShape = DualGridWallMeshes.ShapeOf(glass, diagonal, None, None, eastWest);
                 for (int corner = 0; corner < DualGridQuarterPicker.Corners; corner++)
                 {
+                    // Both kits close an end with Wall End: glass on its post (no glass behind to pad), steel on its
+                    // straight piece.
                     bool endsEast = (corner % 2 == 0) == eastWest;
-                    Assert.AreEqual(endsEast ? DualGridQuarter.EndE : DualGridQuarter.EndN, DualGridQuarterPicker.At(glassShape, corner));
+                    Assert.AreEqual(endsEast ? DualGridQuarter.PostE : DualGridQuarter.PostN, DualGridQuarterPicker.At(glassShape, corner));
                     Assert.AreEqual(endsEast ? DualGridQuarter.EdgeE : DualGridQuarter.EdgeN, DualGridQuarterPicker.At(steelShape, corner));
-                    Assert.AreEqual(endsEast, DualGridQuarterPicker.HasCapEast(steelShape, corner));
-                    Assert.AreEqual(!endsEast, DualGridQuarterPicker.HasCapNorth(steelShape, corner));
+                    foreach (uint shape in new[] { steelShape, glassShape })
+                    {
+                        Assert.AreEqual(endsEast, DualGridQuarterPicker.HasCapEast(shape, corner));
+                        Assert.AreEqual(!endsEast, DualGridQuarterPicker.HasCapNorth(shape, corner));
+                    }
                 }
             }
             finally
@@ -211,6 +220,73 @@ namespace SS3D.Tests.EditMode
                 Object.DestroyImmediate(steel);
                 Object.DestroyImmediate(glass);
                 Object.DestroyImmediate(piece);
+            }
+        }
+
+        [Test]
+        public void GlassRunEnds_ArePadded_GlassMeetingSteelStopsAtAPost()
+        {
+            DualGridWallKit glass = GlassKit(out Mesh piece);
+            try
+            {
+                // A glass run going east into steel: posts, and no cap between walls (owner, 2026-12-03).
+                byte run = Bits(Direction.West, Direction.East);
+                uint intoSteel = DualGridWallMeshes.ShapeOf(glass, run, Bits(Direction.East), None);
+                AssertQuarters(intoSteel, DualGridQuarter.PostE, DualGridQuarter.PostN, DualGridQuarter.EdgeE, DualGridQuarter.EdgeN);
+                AssertCaps(intoSteel);
+
+                // A run that just stops: the end's half tile is solid under Wall End, the glass stops at the middle.
+                uint freeEnd = DualGridWallMeshes.ShapeOf(glass, Bits(Direction.West), None, None);
+                AssertQuarters(freeEnd, DualGridQuarter.EndE, DualGridQuarter.EndN, DualGridQuarter.StopE, DualGridQuarter.StopN);
+                AssertCaps(freeEnd, (0, true), (1, false));
+
+                // The same at an airlock.
+                uint intoDoor = DualGridWallMeshes.ShapeOf(glass, run, None, Bits(Direction.East));
+                AssertQuarters(intoDoor, DualGridQuarter.EndE, DualGridQuarter.EndN, DualGridQuarter.StopE, DualGridQuarter.StopN);
+                AssertCaps(intoDoor, (0, true), (1, false));
+
+                // A glass tile between steel and a free end has no glass to pad: posts at both ends, capped at the free one.
+                uint steelBehind = DualGridWallMeshes.ShapeOf(glass, Bits(Direction.West), Bits(Direction.West), None);
+                AssertQuarters(steelBehind, DualGridQuarter.PostE, DualGridQuarter.PostN, DualGridQuarter.PostE, DualGridQuarter.PostN);
+                AssertCaps(steelBehind, (0, true), (1, false));
+            }
+            finally
+            {
+                Object.DestroyImmediate(glass);
+                Object.DestroyImmediate(piece);
+            }
+        }
+
+        /// <summary>A kit with every piece the glass kit has.</summary>
+        private static DualGridWallKit GlassKit(out Mesh piece)
+        {
+            DualGridWallKit glass = ScriptableObject.CreateInstance<DualGridWallKit>();
+            piece = new Mesh();
+            foreach (DualGridQuarter quarter in new DualGridQuarter[]
+                     {
+                         DualGridQuarter.Outer, DualGridQuarter.EdgeE, DualGridQuarter.EdgeN, DualGridQuarter.Inner,
+                         DualGridQuarter.Fill, DualGridQuarter.CapE, DualGridQuarter.CapN, DualGridQuarter.EndE,
+                         DualGridQuarter.EndN, DualGridQuarter.PostE, DualGridQuarter.PostN, DualGridQuarter.StopE,
+                         DualGridQuarter.StopN, DualGridQuarter.InnerPostE, DualGridQuarter.InnerPostN, DualGridQuarter.InnerPostNE,
+                     })
+                glass.EditorSet(quarter, piece, null);
+
+            return glass;
+        }
+
+        private static void AssertQuarters(uint shape, params DualGridQuarter[] corners)
+        {
+            for (int corner = 0; corner < DualGridQuarterPicker.Corners; corner++)
+                Assert.AreEqual(corners[corner], DualGridQuarterPicker.At(shape, corner), $"corner {corner}");
+        }
+
+        /// <summary>Asserts the caps <paramref name="shape"/> has: (corner, east or north), and none else.</summary>
+        private static void AssertCaps(uint shape, params (int Corner, bool East)[] caps)
+        {
+            for (int corner = 0; corner < DualGridQuarterPicker.Corners; corner++)
+            {
+                Assert.AreEqual(System.Array.IndexOf(caps, (corner, true)) >= 0, DualGridQuarterPicker.HasCapEast(shape, corner), $"corner {corner} east cap");
+                Assert.AreEqual(System.Array.IndexOf(caps, (corner, false)) >= 0, DualGridQuarterPicker.HasCapNorth(shape, corner), $"corner {corner} north cap");
             }
         }
 
@@ -239,6 +315,7 @@ namespace SS3D.Tests.EditMode
 
                 Assert.AreSame(face, kit.PanelOf(DualGridPanelStyle.Steel, DualGridQuarter.PostE).North);
                 Assert.AreSame(face, kit.PanelOf(DualGridPanelStyle.Steel, DualGridQuarter.EndE).North);
+                Assert.AreSame(face, kit.PanelOf(DualGridPanelStyle.Steel, DualGridQuarter.StopE).North);
                 Assert.AreSame(innerEast, kit.PanelOf(DualGridPanelStyle.Steel, DualGridQuarter.InnerPostNE).East);
                 Assert.IsNull(kit.PanelOf(DualGridPanelStyle.Steel, DualGridQuarter.Outer).North);
                 Assert.IsNull(kit.PanelOf(DualGridPanelStyle.Wood, DualGridQuarter.EdgeE).North);
