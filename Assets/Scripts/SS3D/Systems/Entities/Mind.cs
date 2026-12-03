@@ -44,7 +44,8 @@ namespace SS3D.Systems.Entities
 
         public void SyncPlayer(Player oldPlayer, Player newPlayer, bool asServer)
         {
-            if (!IsServerInitialized && IsHostInitialized)
+            // FishNet 4 reads a Player this client hasn't spawned (yet) as null.
+            if ((!IsServerInitialized && IsHostInitialized) || newPlayer == null)
             {
                 return;
             }

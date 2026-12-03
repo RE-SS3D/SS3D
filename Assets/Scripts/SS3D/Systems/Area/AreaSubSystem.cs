@@ -225,7 +225,9 @@ namespace SS3D.Systems.Area
         public bool TryGetAreaForDevice(PlacedTileObject tileObject, out AreaRecord record)
         {
             record = null;
-            if (tileObject == null)
+            // A pure client can ask before the device's synced identity has arrived (FishNet 4 ticks it first): no
+            // area yet, and nothing cached, so the next ask resolves it.
+            if (tileObject == null || tileObject.tileObjectSO == null)
             {
                 return false;
             }

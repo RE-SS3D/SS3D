@@ -34,7 +34,13 @@ namespace SS3D.Systems.Tile
 
 	    public const string unnamedMapName = "UnnamedMap";
 
-        public TileResourceLoader Loader { get; private set; }
+        private TileResourceLoader _loader;
+
+        /// <summary>
+        /// The asset catalog (loaded in its own Awake). Resolved on first use: FishNet 4 starts a pure client's tile
+        /// objects before this subsystem's Start, and they look up their synced asset id here.
+        /// </summary>
+        public TileResourceLoader Loader => _loader != null ? _loader : _loader = GetComponent<TileResourceLoader>();
  
         private TileMap _currentMap;
         private TileQueryService _queryService;
@@ -63,7 +69,6 @@ namespace SS3D.Systems.Tile
         [ServerOrClient]
         private void Setup()
         {
-            Loader = GetComponent<TileResourceLoader>();
             // Keep an empty map container for authoring and client AOI registration. A station is
             // restored only by Start Round (or an explicit Map Editor load), never by session boot.
             CreateMap(unnamedMapName);
