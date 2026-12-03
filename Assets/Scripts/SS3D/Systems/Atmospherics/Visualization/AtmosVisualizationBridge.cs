@@ -35,7 +35,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 return;
 
             // Dedicated server has no local atmos VFX consumer.
-            if (!InstanceFinder.IsClient)
+            if (!InstanceFinder.IsClientStarted)
                 return;
 
             if (_uploader == null || _atmos?.Simulation == null)

@@ -116,7 +116,7 @@ namespace SS3D.Systems.Tile.FloorVisuals
             if (catalog == null)
                 return;
 
-            if (_map != null && FishNet.InstanceFinder.IsServer)
+            if (_map != null && FishNet.InstanceFinder.IsServerStarted)
             {
                 foreach (TileChunk chunk in _map.GetAllChunks())
                 {

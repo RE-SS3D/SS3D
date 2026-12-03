@@ -43,7 +43,6 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 ## Pitfalls
 
 - **Catalog names are reference names, not asset file names.** `GenericObjectSo.NameString` is the prefab's `ObjectAssetReference` name: the carpet floor is `FancyCarpetRed`, dirt is `TileDirt1`, the grey floor's asset is `TIleGrey` but its name is `TileGrey`. A table keyed on file names silently matches nothing; `ConstructionCoverageTests` catches floors and walls.
-- **A copied networked prefab keeps the source's FishNet prefab id.** Recipes that copy a prefab (`GirderStageRecipe`, `FloorTileItemRecipe`) call `ManagedObjects.InitializePrefab(networkObject, -1)` on the copy, or the client spawns the wrong prefab.
 - **Hidden child renderers come back.** `PlacedTileObject.EnableAllChildRenderers` re-enables every child renderer on the in-AOI host path, so stage prefabs contain only the meshes they show.
 - **A non-airtight wall must also clear its edges.** Atmos flow reads `BlockedEdges`, so a girder gets `BlockedEdges = 0`, not only `IsAirtight = false`; `TileUnderfloorVisibility` treats only airtight walls as covering, or plating disappears under an open girder.
 - **Wreckage is not a target.** It has no collider or `Selectable`; "Clear wreckage" is offered on the plating or floor under it, and placement goes through `TileSubSystem.KeepWreckage()` so construction does not delete it (the Map Editor still does).

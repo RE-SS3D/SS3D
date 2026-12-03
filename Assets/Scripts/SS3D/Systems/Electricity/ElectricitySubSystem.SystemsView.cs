@@ -46,7 +46,7 @@ namespace SS3D.Systems.Electricity
         /// </summary>
         public void StepOnce()
         {
-            if (IsServer && _channel != null)
+            if (IsServerInitialized && _channel != null)
                 _channel.Step();
         }
 
@@ -60,7 +60,7 @@ namespace SS3D.Systems.Electricity
 
         private void EnsureSystemsViewRegistered()
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
                 return;
 
             _systemsViewSource ??= CreateSystemsViewSource();

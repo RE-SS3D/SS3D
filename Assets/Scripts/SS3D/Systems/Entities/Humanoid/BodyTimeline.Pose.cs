@@ -76,7 +76,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             _poseBuffer.ForgetClosed();
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 _ownerPose.Reset();
             }
@@ -170,7 +170,7 @@ namespace SS3D.Systems.Entities.Humanoid
             if (simulating && !_sending)
             {
                 // A new collapse: a new number, so receivers start a new timeline.
-                _collapse = (byte)(((_collapse + 1) & ~ServerCollapseBit) | (IsServer ? ServerCollapseBit : 0));
+                _collapse = (byte)(((_collapse + 1) & ~ServerCollapseBit) | (IsServerInitialized ? ServerCollapseBit : 0));
                 _hasPrevious = false;
                 _hasLastSent = false;
                 _skipped = false;
@@ -254,7 +254,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void SendPose(in RagdollPoseSnapshot snapshot)
         {
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 RpcPose(snapshot);
                 CountPoseSent(snapshot, excludeOwner: false);
@@ -308,7 +308,7 @@ namespace SS3D.Systems.Entities.Humanoid
             int recipients = BodyNetworkCounters.Recipients(this, excludeOwner);
             if (recipients > 0)
             {
-                PooledWriter writer = WriterPool.GetWriter();
+                PooledWriter writer = WriterPool.Retrieve();
                 writer.WriteRagdollPoseSnapshot(snapshot);
                 BodyNetworkCounters.AddBytes(this, BodyNetworkCounters.Channel.RagdollPose, writer.Length * recipients);
                 writer.Store();
@@ -321,7 +321,7 @@ namespace SS3D.Systems.Entities.Humanoid
             int recipients = BodyNetworkCounters.Recipients(this, excludeOwner);
             if (recipients > 0)
             {
-                PooledWriter writer = WriterPool.GetWriter();
+                PooledWriter writer = WriterPool.Retrieve();
                 writer.WriteBodyMotionSample(sample);
                 BodyNetworkCounters.AddBytes(this, BodyNetworkCounters.Channel.Motion, writer.Length * recipients);
                 writer.Store();

@@ -36,11 +36,9 @@ namespace SS3D.UI.MachineInterface
         [SerializeField]
         private float _maxChargeRateKw = 10f;
 
-        [SyncVar(OnChange = nameof(OnChannelsChanged))]
-        private ApcControlFlags _channels = ApcControlFlags.All;
+        private readonly SyncVar<ApcControlFlags> _channels = new(ApcControlFlags.All);
 
-        [SyncVar]
-        private float _storedEnergyKwh;
+        private readonly SyncVar<float> _storedEnergyKwh = new();
 
         private bool _multipleApcsInArea;
 
@@ -51,7 +49,7 @@ namespace SS3D.UI.MachineInterface
         protected override byte ReadIdControlId => MachineInterfaceControlIds.Apc.ReadId;
 
         /// <summary>A broken APC feeds nothing: every channel reads off, whatever its breakers say.</summary>
-        public ApcControlFlags Channels => IsBroken ? ApcControlFlags.None : _channels;
+        public ApcControlFlags Channels => IsBroken ? ApcControlFlags.None : _channels.Value;
 
         /// <summary>Smashed by rounds, swings or a blast (<see cref="BreakableDevice"/>); it stays on the wall, dead.</summary>
         public bool IsBroken => Breakable != null && Breakable.IsBroken;
@@ -78,13 +76,13 @@ namespace SS3D.UI.MachineInterface
 
         public float StoredEnergyKwh
         {
-            get => _storedEnergyKwh;
-            set => _storedEnergyKwh = Mathf.Clamp(value, 0f, MaxCapacityKwh);
+            get => _storedEnergyKwh.Value;
+            set => _storedEnergyKwh.Value = Mathf.Clamp(value, 0f, MaxCapacityKwh);
         }
 
         public float MaxCapacityKwh => _maxCapacityKwh;
 
-        public float RemainingCapacityKwh => Mathf.Max(0f, _maxCapacityKwh - _storedEnergyKwh);
+        public float RemainingCapacityKwh => Mathf.Max(0f, _maxCapacityKwh - _storedEnergyKwh.Value);
 
         public float MaxDischargeRateKw => _maxDischargeRateKw;
 
@@ -92,11 +90,11 @@ namespace SS3D.UI.MachineInterface
 
         public bool IsOn => true;
 
-        public bool IsLoopRunning => !IsBroken && _storedEnergyKwh > 0f;
+        public bool IsLoopRunning => !IsBroken && _storedEnergyKwh.Value > 0f;
 
         public float MaxDeliverableKw(float tickSeconds) => IsBroken
             ? 0f
-            : PowerStorageMath.MaxDeliverableKw(_storedEnergyKwh, _maxDischargeRateKw, tickSeconds);
+            : PowerStorageMath.MaxDeliverableKw(_storedEnergyKwh.Value, _maxDischargeRateKw, tickSeconds);
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
@@ -107,6 +105,7 @@ namespace SS3D.UI.MachineInterface
         protected override void OnAwake()
         {
             base.OnAwake();
+            _channels.OnChange += OnChannelsChanged;
             if (TryGetComponent(out _breakable))
             {
                 _breakable.OnBrokenChanged += HandleBrokenChanged;
@@ -122,7 +121,7 @@ namespace SS3D.UI.MachineInterface
         {
             base.OnStartServer();
 
-            _storedEnergyKwh = _maxCapacityKwh;
+            _storedEnergyKwh.Value = _maxCapacityKwh;
 
             ElectricitySubSystem electricitySystem = SubSystems.Get<ElectricitySubSystem>();
             if (electricitySystem.IsReady)
@@ -147,22 +146,36 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
-        public float AddPowerKw(float requestedKw, float tickSeconds) => IsBroken
-            ? 0f
-            : PowerStorageMath.AddPowerKw(
-                ref _storedEnergyKwh,
+        public float AddPowerKw(float requestedKw, float tickSeconds)
+        {
+            if (IsBroken)
+                return 0f;
+
+            float stored = _storedEnergyKwh.Value;
+            float added = PowerStorageMath.AddPowerKw(
+                ref stored,
                 _maxCapacityKwh,
                 _maxChargeRateKw,
                 requestedKw,
                 tickSeconds);
+            _storedEnergyKwh.Value = stored;
+            return added;
+        }
 
-        public float RemovePowerKw(float requestedKw, float tickSeconds) => IsBroken
-            ? 0f
-            : PowerStorageMath.RemovePowerKw(
-                ref _storedEnergyKwh,
+        public float RemovePowerKw(float requestedKw, float tickSeconds)
+        {
+            if (IsBroken)
+                return 0f;
+
+            float stored = _storedEnergyKwh.Value;
+            float removed = PowerStorageMath.RemovePowerKw(
+                ref stored,
                 _maxDischargeRateKw,
                 requestedKw,
                 tickSeconds);
+            _storedEnergyKwh.Value = stored;
+            return removed;
+        }
 
         protected override void SendOpenToViewer(NetworkConnection conn)
         {
@@ -194,7 +207,7 @@ namespace SS3D.UI.MachineInterface
                 return false;
             }
 
-            _channels = value ? _channels | flag : _channels & ~flag;
+            _channels.Value = value ? _channels.Value | flag : _channels.Value & ~flag;
             RefreshAllViewers();
             return true;
         }
@@ -436,7 +449,7 @@ namespace SS3D.UI.MachineInterface
 
         private void HandleBrokenChanged(bool broken)
         {
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 RefreshAfterChannelsChange();
             }

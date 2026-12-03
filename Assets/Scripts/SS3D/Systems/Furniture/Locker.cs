@@ -1,5 +1,6 @@
 using Coimbra;
 using DG.Tweening;
+using FishNet.CodeGenerating;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using JetBrains.Annotations;
@@ -27,22 +28,20 @@ namespace SS3D.Systems.Furniture
         private static readonly int ColorPropertyIndex = Shader.PropertyToID("_Color");
 
         [FormerlySerializedAs("Locked")]
-        [SyncVar(OnChange = nameof(OnLocked))]
-        public bool IsLocked;
+        public readonly SyncVar<bool> IsLocked = new();
 
-        [SyncVar(OnChange = nameof(SyncIsOpen))]
-        public bool IsOpen;
+        public readonly SyncVar<bool> IsOpen = new();
 
         [FormerlySerializedAs("_lockable")]
         [SerializeField]
-        [SyncVar]
+        [AllowMutableSyncType]
         [Header("Define if the locker is lockable")]
-        public bool Lockable;
+        public SyncVar<bool> Lockable = new();
 
         [SerializeField]
-        [SyncVar]
+        [AllowMutableSyncType]
         [Header("Optional")]
-        private IDPermission permissionToUnlock;
+        private SyncVar<IDPermission> permissionToUnlock = new();
 
         [SerializeField]
         private GameObject _door;
@@ -61,13 +60,15 @@ namespace SS3D.Systems.Furniture
         private bool _defaultLocked;
 
         /// <inheritdoc />
-        public bool AllowsStorageAccess => IsOpen;
+        public bool AllowsStorageAccess => IsOpen.Value;
 
         protected override void OnAwake()
         {
             base.OnAwake();
-            _defaultOpen = IsOpen;
-            _defaultLocked = IsLocked;
+            IsLocked.OnChange += OnLocked;
+            IsOpen.OnChange += SyncIsOpen;
+            _defaultOpen = IsOpen.Value;
+            _defaultLocked = IsLocked.Value;
         }
 
         public string SetupKey => "locker";
@@ -80,9 +81,9 @@ namespace SS3D.Systems.Furniture
         }
 
         public string CaptureSetup() =>
-            IsOpen == _defaultOpen && IsLocked == _defaultLocked
+            IsOpen.Value == _defaultOpen && IsLocked.Value == _defaultLocked
                 ? null
-                : JsonUtility.ToJson(new LockerSetup { isOpen = IsOpen, isLocked = IsLocked });
+                : JsonUtility.ToJson(new LockerSetup { isOpen = IsOpen.Value, isLocked = IsLocked.Value });
 
         /// <summary>Opens or closes the door and sets the lock, as the locker's own interactions would.</summary>
         [Server]
@@ -92,10 +93,10 @@ namespace SS3D.Systems.Furniture
             if (!string.IsNullOrEmpty(json))
                 JsonUtility.FromJsonOverwrite(json, setup);
 
-            bool wasOpen = IsOpen;
-            IsOpen = setup.isOpen;
-            IsLocked = Lockable && setup.isLocked;
-            if (wasOpen && !IsOpen)
+            bool wasOpen = IsOpen.Value;
+            IsOpen.Value = setup.isOpen;
+            IsLocked.Value = Lockable.Value && setup.isLocked;
+            if (wasOpen && !IsOpen.Value)
                 CloseStorageUIs();
         }
 
@@ -178,12 +179,12 @@ namespace SS3D.Systems.Furniture
         {
             List<IInteraction> interactions = ListPool.Pop<IInteraction>();
 
-            LockLockerInteraction lockLockerInteraction = new(this, permissionToUnlock);
-            UnlockLockerInteraction unlockLockerInteraction = new(this, permissionToUnlock);
+            LockLockerInteraction lockLockerInteraction = new(this, permissionToUnlock.Value);
+            UnlockLockerInteraction unlockLockerInteraction = new(this, permissionToUnlock.Value);
 
             LockerDoorInteraction lockerDoorInteraction = new(this)
             {
-                Name = IsOpen ? "Close Locker" : "Open Locker",
+                Name = IsOpen.Value ? "Close Locker" : "Open Locker",
             };
 
             interactions.Add(lockLockerInteraction);

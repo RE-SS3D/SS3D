@@ -105,8 +105,9 @@ namespace EditorTests
 
             Assert.IsTrue(prefab.TryGetComponent(out SS3D.Systems.Entities.Humanoid.BodyDraggable drag),
                 "Human.prefab must have BodyDraggable on its root (Run All Human Prefab Recipes).");
-            FishNet.Object.NetworkObject root = prefab.GetComponent<FishNet.Object.NetworkObject>();
-            Assert.IsTrue(root.NetworkBehaviours.Contains(drag), "The root NetworkObject must list BodyDraggable.");
+            // FishNet 4 lists a NetworkObject's behaviours at runtime: those on its own object always count.
+            Assert.AreSame(prefab.GetComponent<FishNet.Object.NetworkObject>(), drag.GetComponentInParent<FishNet.Object.NetworkObject>(true),
+                "BodyDraggable must sit on the root NetworkObject.");
         }
     }
 }

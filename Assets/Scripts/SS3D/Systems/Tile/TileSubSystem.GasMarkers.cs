@@ -31,7 +31,7 @@ namespace SS3D.Systems.Tile
         [ObserversRpc(BufferLast = true)]
         private void RpcSyncGasMarkers(GasMarkerRecord[] records)
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
                 _gasMarkers.ReplaceAll(records);
         }
     }

@@ -1,3 +1,4 @@
+using FishNet.Transporting;
 using System;
 using System.Collections;
 using System.IO;
@@ -312,7 +313,7 @@ namespace SS3D.Systems.BugReports
         }
 
         /// <summary>The dialog stays open until the server answers, so a refused report keeps its text.</summary>
-        private void HandleResult(BugReportResultMessage result)
+        private void HandleResult(BugReportResultMessage result, Channel channel)
         {
             float now = Time.unscaledTime;
             _resultDueAt = -1f;

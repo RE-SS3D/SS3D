@@ -68,7 +68,7 @@ namespace SS3D.Systems.Tile
             // restored only by Start Round (or an explicit Map Editor load), never by session boot.
             CreateMap(unnamedMapName);
             FlushPendingClientPlaced();
-            if (IsServer && SubSystems.TryGet(out WorldReadiness.WorldReadinessSubSystem readiness))
+            if (IsServerInitialized && SubSystems.TryGet(out WorldReadiness.WorldReadinessSubSystem readiness))
                 readiness.NotifyStationTemplateRestoreBeginning();
         }
 
@@ -231,7 +231,7 @@ namespace SS3D.Systems.Tile
         {
             await UniTask.Yield(PlayerLoopTiming.LastPostLateUpdate);
             _floorVisualsSyncQueued = false;
-            if (IsServer)
+            if (IsServerInitialized)
                 SyncFloorDecalsToClients();
         }
 
@@ -304,7 +304,7 @@ namespace SS3D.Systems.Tile
         [ObserversRpc(RunLocally = true)]
         private void RpcBlastStarted(Vector3 worldPosition, float reach)
         {
-            if (IsClient)
+            if (IsClientInitialized)
                 BlastDebrisPush.Begin(worldPosition, reach);
         }
 
@@ -323,7 +323,7 @@ namespace SS3D.Systems.Tile
         private void RpcBlastDetonated(Vector3 worldPosition, float yield, bool smallSound, byte[] flameTiles)
         {
             BlastVfxPresenter.Play(worldPosition, yield, flameTiles);
-            if (IsClient && _structuralAudio != null)
+            if (IsClientInitialized && _structuralAudio != null)
                 _structuralAudio.OnBlast(worldPosition, yield, smallSound);
         }
 
@@ -338,7 +338,7 @@ namespace SS3D.Systems.Tile
         private void RpcStructuralImpact(Vector3 point, Vector3 normal, StructuralMaterial material,
             StructuralImpactCue cue)
         {
-            if (!IsClient)
+            if (!IsClientInitialized)
                 return;
 
             // A zero normal means no measured surface: no contact particles. A break without a surface is a
@@ -549,7 +549,7 @@ namespace SS3D.Systems.Tile
         {
             _spawnPoints.Clear();
             _gasMarkers.Clear();
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 _steelWreckage.Clear();
                 if (SubSystems.TryGet(out SS3D.Systems.Combat.NapalmSubSystem napalm)) napalm.ClearFuel();

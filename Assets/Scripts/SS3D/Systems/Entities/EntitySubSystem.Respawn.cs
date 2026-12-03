@@ -88,7 +88,7 @@ namespace SS3D.Systems.Entities
             if (corpse != null)
                 _corpses.Add(corpse);
 
-            Player player = ghost != null && ghost.Mind != null ? ghost.Mind.player : null;
+            Player player = ghost != null && ghost.Mind != null ? ghost.Mind.player.Value : null;
             if (player == null)
                 return;
 

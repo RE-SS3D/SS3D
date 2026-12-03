@@ -54,17 +54,22 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// The selected hand, should be part of PlayerHands list.
         /// </summary>
-        [SyncVar(OnChange = nameof(SyncSelectedHand))]
-        private Hand _selectedHand;
+        private readonly SyncVar<Hand> _selectedHand = new();
 
         /// <summary>
         /// The currently active hand
         /// </summary>
-        public Hand SelectedHand => _selectedHand;
+        public Hand SelectedHand => _selectedHand.Value;
 
         /// <summary>Where this body is aiming a drop (the drop key held), for the other clients.</summary>
-        [SyncVar(OnChange = nameof(SyncDropAim))]
-        private DropAimState _dropAimState;
+        private readonly SyncVar<DropAimState> _dropAimState = new();
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _selectedHand.OnChange += SyncSelectedHand;
+            _dropAimState.OnChange += SyncDropAim;
+        }
 
         /// <summary>
         /// A list of all containers linked to all hands on player.
@@ -84,7 +89,7 @@ namespace SS3D.Systems.Inventory.Containers
                 }
             }
             // Set the selected hand to be the first available one.
-            _selectedHand = PlayerHands.FirstOrDefault();
+            _selectedHand.Value = PlayerHands.FirstOrDefault();
         }
 
         public override void OnStartClient()
@@ -108,9 +113,9 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             // A body already aiming a drop when this client first sees it.
-            if (_dropAimState.Active && !IsOwner)
+            if (_dropAimState.Value.Active && !IsOwner)
             {
-                pose.Aim(_dropAimState.Side, _dropAimState.Point);
+                pose.Aim(_dropAimState.Value.Side, _dropAimState.Value.Point);
             }
         }
 
@@ -118,7 +123,7 @@ namespace SS3D.Systems.Inventory.Containers
         {
             base.OnOwnershipServer(prevOwner);
             // Whoever had the body is not aiming with it any more.
-            _dropAimState = default;
+            _dropAimState.Value = default;
         }
 
         /// <summary>
@@ -139,7 +144,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            _selectedHand = grip;
+            _selectedHand.Value = grip;
         }
 
         [Server]
@@ -150,7 +155,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            _selectedHand = hand;
+            _selectedHand.Value = hand;
         }
 
         /// <summary>
@@ -169,7 +174,7 @@ namespace SS3D.Systems.Inventory.Containers
         public void SetInventory(HumanInventory inventory)
         {
             Inventory = inventory;
-            if (!IsClient || inventory == null)
+            if (!IsClientInitialized || inventory == null)
             {
                 return;
             }
@@ -272,7 +277,7 @@ namespace SS3D.Systems.Inventory.Containers
                     return;
                 }
 
-                _selectedHand = hand;
+                _selectedHand.Value = hand;
             }
             else
             {
@@ -305,12 +310,12 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            _dropAimState = new DropAimState { Active = true, Side = side, Point = point };
+            _dropAimState.Value = new DropAimState { Active = true, Side = side, Point = point };
         }
 
         /// <summary>The owner called the drop off.</summary>
         [ServerRpc]
-        public void CmdStopDropAim() => _dropAimState = default;
+        public void CmdStopDropAim() => _dropAimState.Value = default;
 
         /// <summary>
         /// The drop key let go while aiming: the selected hand's item is tossed toward <paramref name="point"/> from
@@ -320,7 +325,7 @@ namespace SS3D.Systems.Inventory.Containers
         [ServerRpc]
         public void CmdDropToward(HandSide side, Vector3 point, Vector3 from)
         {
-            _dropAimState = default;
+            _dropAimState.Value = default;
             Hand hand = SelectedHand;
             if (hand == null || hand.Side != side || !RpcInput.IsFinite(point) || !hand.CanDropHeldItem())
             {
@@ -407,7 +412,7 @@ namespace SS3D.Systems.Inventory.Containers
                 Hand candidate = PlayerHands[(index + step) % PlayerHands.Count];
                 if (CanSelectHand(candidate))
                 {
-                    _selectedHand = candidate;
+                    _selectedHand.Value = candidate;
                     return;
                 }
             }
@@ -458,7 +463,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             if(PlayerHands.Count == 0)
             {
-                _selectedHand = null;
+                _selectedHand.Value = null;
                 return;
             }
 
@@ -482,7 +487,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             if(PlayerHands.Count == 1)
             {
-                _selectedHand = hand;
+                _selectedHand.Value = hand;
             }
         }
 

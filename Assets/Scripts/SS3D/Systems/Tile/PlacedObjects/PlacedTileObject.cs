@@ -104,36 +104,26 @@ namespace SS3D.Systems.Tile
         private Direction _dir;
         private int _mapId;
 
-        [SyncVar(OnChange = nameof(SyncAssetId))]
-        private ushort _syncAssetId = TileAssetCatalog.InvalidAssetId;
+        private readonly SyncVar<ushort> _syncAssetId = new(TileAssetCatalog.InvalidAssetId);
 
-        [SyncVar(OnChange = nameof(SyncOriginX))]
-        private int _syncOriginX;
+        private readonly SyncVar<int> _syncOriginX = new();
 
-        [SyncVar(OnChange = nameof(SyncOriginY))]
-        private int _syncOriginY;
+        private readonly SyncVar<int> _syncOriginY = new();
 
-        [SyncVar(OnChange = nameof(SyncWorldOriginX))]
-        private int _syncWorldOriginX;
+        private readonly SyncVar<int> _syncWorldOriginX = new();
 
-        [SyncVar(OnChange = nameof(SyncWorldOriginY))]
-        private int _syncWorldOriginY;
+        private readonly SyncVar<int> _syncWorldOriginY = new();
 
-        [SyncVar(OnChange = nameof(SyncDirectionValue))]
-        private Direction _syncDirection;
+        private readonly SyncVar<Direction> _syncDirection = new();
 
-        [SyncVar(OnChange = nameof(SyncLayerValue))]
-        private TileLayer _syncLayer;
+        private readonly SyncVar<TileLayer> _syncLayer = new();
 
-        [SyncVar(OnChange = nameof(SyncMapIdValue))]
-        private int _syncMapId;
+        private readonly SyncVar<int> _syncMapId = new();
 
         /// <summary>Remaining structural HP. Negative means uninitialized (treated as max on first damage).</summary>
-        [SyncVar]
-        private float _syncIntegrityRemaining = -1f;
+        private readonly SyncVar<float> _syncIntegrityRemaining = new(-1f);
 
-        [SyncVar(OnChange = nameof(SyncIntegrityStage))]
-        private StructuralIntegrityStage _syncIntegrityStage = StructuralIntegrityStage.Intact;
+        private readonly SyncVar<StructuralIntegrityStage> _syncIntegrityStage = new(StructuralIntegrityStage.Intact);
 
         private IAdjacencyConnector _connector;
         private Vector2Int _worldOrigin;
@@ -191,11 +181,24 @@ namespace SS3D.Systems.Tile
         private StructuralIntegrityStage _localIntegrityStage = StructuralIntegrityStage.Intact;
         private bool _integrityUsesLocal;
 
+        private void Awake()
+        {
+            _syncAssetId.OnChange += SyncAssetId;
+            _syncOriginX.OnChange += SyncOriginX;
+            _syncOriginY.OnChange += SyncOriginY;
+            _syncWorldOriginX.OnChange += SyncWorldOriginX;
+            _syncWorldOriginY.OnChange += SyncWorldOriginY;
+            _syncDirection.OnChange += SyncDirectionValue;
+            _syncLayer.OnChange += SyncLayerValue;
+            _syncMapId.OnChange += SyncMapIdValue;
+            _syncIntegrityStage.OnChange += SyncIntegrityStage;
+        }
+
         /// <summary>Remaining structural HP. Negative when not yet initialized.</summary>
-        public float IntegrityRemaining => _integrityUsesLocal ? _localIntegrityRemaining : _syncIntegrityRemaining;
+        public float IntegrityRemaining => _integrityUsesLocal ? _localIntegrityRemaining : _syncIntegrityRemaining.Value;
 
         public StructuralIntegrityStage IntegrityStage =>
-            _integrityUsesLocal ? _localIntegrityStage : _syncIntegrityStage;
+            _integrityUsesLocal ? _localIntegrityStage : _syncIntegrityStage.Value;
 
         public string NameString => _tileObjectSo.NameString;
 
@@ -239,7 +242,7 @@ namespace SS3D.Systems.Tile
                 ClientWallMounts.Add(this);
             NotifyIntegrityPresentation(IntegrityStage);
             // Pure clients never hit OnStartServer; apply cover hide once identity/map are ready.
-            if (!IsServer)
+            if (!IsServerInitialized)
                 RefreshHostVisibility();
         }
 
@@ -339,7 +342,7 @@ namespace SS3D.Systems.Tile
                 return;
             }
 
-            if (!IsClient || NetworkManager?.ClientManager == null)
+            if (!IsClientInitialized || NetworkManager?.ClientManager == null)
             {
                 ApplyUnderfloorPresentationOnly();
                 return;
@@ -357,7 +360,7 @@ namespace SS3D.Systems.Tile
             if (!inAoi)
             {
                 // Client-host: FishNet Observers gate MeshRenderers. Pure client: spawn itself is AOI.
-                inAoi = !IsServer || NetworkObject.Observers.Contains(localConnection);
+                inAoi = !IsServerInitialized || NetworkObject.Observers.Contains(localConnection);
             }
 
             bool shouldHide = ShouldHideUnderfloorMeshes();
@@ -487,14 +490,14 @@ namespace SS3D.Systems.Tile
                 Log.Warning(this, "Could not resolve compact asset id for {tileName}", Logs.Generic, _tileObjectSo.NameString);
             }
 
-            _syncAssetId = assetId;
-            _syncOriginX = _origin.x;
-            _syncOriginY = _origin.y;
-            _syncWorldOriginX = _worldOrigin.x;
-            _syncWorldOriginY = _worldOrigin.y;
-            _syncDirection = _dir;
-            _syncLayer = _tileObjectSo.layer;
-            _syncMapId = _mapId;
+            _syncAssetId.Value = assetId;
+            _syncOriginX.Value = _origin.x;
+            _syncOriginY.Value = _origin.y;
+            _syncWorldOriginX.Value = _worldOrigin.x;
+            _syncWorldOriginY.Value = _worldOrigin.y;
+            _syncDirection.Value = _dir;
+            _syncLayer.Value = _tileObjectSo.layer;
+            _syncMapId.Value = _mapId;
         }
 
         private void SyncAssetId(ushort _, ushort __, bool asServer) => ApplySyncedIdentityIfClient(asServer);
@@ -523,22 +526,22 @@ namespace SS3D.Systems.Tile
 
         private void ApplySyncedIdentity()
         {
-            if (_syncAssetId == TileAssetCatalog.InvalidAssetId)
+            if (_syncAssetId.Value == TileAssetCatalog.InvalidAssetId)
                 return;
 
             TileSubSystem tileSystem = SubSystems.Get<TileSubSystem>();
             if (tileSystem == null)
                 return;
 
-            GenericObjectSo asset = tileSystem.GetAsset(_syncAssetId);
+            GenericObjectSo asset = tileSystem.GetAsset(_syncAssetId.Value);
             if (asset is not TileObjectSo tileObjectSo)
                 return;
 
             _tileObjectSo = tileObjectSo;
-            _origin = new Vector2Int(_syncOriginX, _syncOriginY);
-            _worldOrigin = new Vector2Int(_syncWorldOriginX, _syncWorldOriginY);
-            _dir = _syncDirection;
-            _mapId = _syncMapId;
+            _origin = new Vector2Int(_syncOriginX.Value, _syncOriginY.Value);
+            _worldOrigin = new Vector2Int(_syncWorldOriginX.Value, _syncWorldOriginY.Value);
+            _dir = _syncDirection.Value;
+            _mapId = _syncMapId.Value;
             _asset = tileObjectSo.PrefabAsset;
             _connector ??= GetComponent<IAdjacencyConnector>();
 
@@ -560,7 +563,7 @@ namespace SS3D.Systems.Tile
             if (_clientRegistered
                 || NetworkObject == null
                 || !NetworkObject.IsSpawned
-                || IsServer)
+                || IsServerInitialized)
                 return;
 
             _clientRegistered = true;
@@ -575,7 +578,7 @@ namespace SS3D.Systems.Tile
             if (!_clientRegistered
                 || NetworkObject == null
                 || !NetworkObject.IsSpawned
-                || IsServer)
+                || IsServerInitialized)
                 return;
 
             _clientRegistered = false;
@@ -599,8 +602,8 @@ namespace SS3D.Systems.Tile
             }
 
             _integrityUsesLocal = false;
-            _syncIntegrityRemaining = remaining;
-            _syncIntegrityStage = stage;
+            _syncIntegrityRemaining.Value = remaining;
+            _syncIntegrityStage.Value = stage;
             // Host/server: SyncVar OnChange may not fire on assign — apply presentation explicitly.
             NotifyIntegrityPresentation(stage);
         }
@@ -631,7 +634,7 @@ namespace SS3D.Systems.Tile
             // NetworkObject here is NetworkBehaviour's cached ref — null when PlacedTileObject was
             // AddComponent'd at runtime (doors/floors) and never SerializeComponents'd. Writing SyncVars
             // then NREs inside FishNet SyncBase.IsNetworkInitialized.
-            return NetworkObject != null && NetworkObject.IsSpawned && IsServer;
+            return NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized;
         }
 
         /// <summary>
@@ -640,7 +643,7 @@ namespace SS3D.Systems.Tile
         [Server]
         public void DestroySelf()
         {
-            if (InstanceFinder.ServerManager != null && InstanceFinder.IsServer)
+            if (InstanceFinder.ServerManager != null && InstanceFinder.IsServerStarted)
                 ContainerContentsSetup.DeleteAllContents(gameObject);
 
             if (InstanceFinder.ServerManager != null)
@@ -677,8 +680,8 @@ namespace SS3D.Systems.Tile
         {
             _dir = dir;
 
-            if (NetworkObject != null && NetworkObject.IsSpawned && IsServer)
-                _syncDirection = dir;
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
+                _syncDirection.Value = dir;
         }
 
         /// <summary>

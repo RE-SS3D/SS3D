@@ -14,14 +14,8 @@ namespace SS3D.Systems.Entities.Editor
     /// Individual MenuItems removed — run via <see cref="HumanPrefabRecipes"/> (tier B).
     /// </summary>
     /// <remarks>
-    /// <c>Human.prefab</c>'s root <see cref="NetworkObject"/> flattens NetworkBehaviours across nested
-    /// PrefabInstance boundaries (HumanTorso, HumanHead, each limb — every body part carries its own
-    /// <see cref="NetworkObject"/> with <see cref="NetworkObject.IsNested"/> set, not a separate spawn root).
-    /// <see cref="StorageContainerPrefabSetup"/>'s collection helper stops at the first child with a
-    /// <see cref="NetworkObject"/>, which is correct for flat prefabs (backpacks, lockers) but would silently
-    /// drop every nested body-part behaviour if reused here. <see cref="CollectNetworkBehaviours"/> below only
-    /// stops at a child Nob when it is <b>not</b> nested (a genuine separate spawn root) — see
-    /// entities.md § Pitfalls.
+    /// The recipes only add or remove components: FishNet 4 builds each NetworkObject's behaviour list at
+    /// runtime (each nested body-part NetworkObject lists its own), so no serialized list needs rewriting.
     /// </remarks>
     public static class HumanPrefabHygiene
     {
@@ -72,7 +66,6 @@ namespace SS3D.Systems.Entities.Editor
 
                 if (hacks.Count > 0)
                 {
-                    RebuildNetworkBehaviours(rootNetworkObject);
                     PrefabUtility.SaveAsPrefabAsset(prefabRoot, HumanPrefabPath);
                 }
 
@@ -86,7 +79,7 @@ namespace SS3D.Systems.Entities.Editor
 
         /// <summary>
         /// Strips components whose script was deleted (e.g. <c>HumanoidPredictedMovement</c>, tech-debt P3.2) from
-        /// <c>Human.prefab</c> and rebuilds the root behaviour list, so a retired script is removed by rerunning the
+        /// <c>Human.prefab</c>, so a retired script is removed by rerunning the
         /// recipes rather than by hand-editing YAML. Returns how many were removed.
         /// </summary>
         public static int RemoveMissingScripts()
@@ -114,7 +107,6 @@ namespace SS3D.Systems.Entities.Editor
 
                 if (removed > 0)
                 {
-                    RebuildNetworkBehaviours(rootNetworkObject);
                     PrefabUtility.SaveAsPrefabAsset(prefabRoot, HumanPrefabPath);
                 }
 
@@ -132,7 +124,7 @@ namespace SS3D.Systems.Entities.Editor
 
         /// <summary>
         /// Reloads <c>Human.prefab</c> against the current on-disk state of its nested body-part prefabs
-        /// and rewrites the root <see cref="NetworkObject"/>'s behaviour list to match, then resaves.
+        /// and resaves it.
         /// Needed because destroying a <see cref="NetworkBehaviour"/> directly on a nested prefab asset
         /// (e.g. <c>BodyPartContainerInteractiveStrip</c> editing <c>HumanHead.prefab</c>/`HumanTorso.prefab`
         /// on their own) does not retroactively update <c>Human.prefab</c>'s own stripped mirror of that
@@ -151,13 +143,6 @@ namespace SS3D.Systems.Entities.Editor
 
             try
             {
-                if (!prefabRoot.TryGetComponent(out NetworkObject rootNetworkObject))
-                {
-                    UnityEngine.Debug.LogError($"[HumanPrefabHygiene] No root NetworkObject on {HumanPrefabPath}");
-                    return;
-                }
-
-                RebuildNetworkBehaviours(rootNetworkObject);
                 PrefabUtility.SaveAsPrefabAsset(prefabRoot, HumanPrefabPath);
             }
             finally
@@ -192,7 +177,6 @@ namespace SS3D.Systems.Entities.Editor
                 }
 
                 prefabRoot.AddComponent<LocalSpeechEmitter>();
-                RebuildNetworkBehaviours(rootNetworkObject);
                 PrefabUtility.SaveAsPrefabAsset(prefabRoot, HumanPrefabPath);
                 UnityEngine.Debug.Log($"[HumanPrefabHygiene] Added LocalSpeechEmitter to {HumanPrefabPath}");
                 return true;
@@ -203,51 +187,6 @@ namespace SS3D.Systems.Entities.Editor
             }
         }
 
-        /// <summary>
-        /// Rewrites the root <see cref="NetworkObject"/>'s <c>_networkBehaviours</c> list and each
-        /// behaviour's <c>_componentIndexCache</c> after adding/removing a component, mirroring FishNet's
-        /// prefab-processing step. Unlike <c>StorageContainerPrefabSetup.RebuildNetworkBehaviours</c>, this
-        /// walk does not stop at a nested body-part's own <see cref="NetworkObject"/> — see class remarks.
-        /// </summary>
-        public static void RebuildNetworkBehaviours(NetworkObject rootNetworkObject)
-        {
-            List<NetworkBehaviour> behaviours = new();
-            CollectNetworkBehaviours(rootNetworkObject.transform, behaviours);
-
-            SerializedObject nobSo = new(rootNetworkObject);
-            SerializedProperty listProp = nobSo.FindProperty("_networkBehaviours");
-            listProp.arraySize = behaviours.Count;
-            for (int i = 0; i < behaviours.Count; i++)
-            {
-                listProp.GetArrayElementAtIndex(i).objectReferenceValue = behaviours[i];
-
-                SerializedObject behaviourSo = new(behaviours[i]);
-                behaviourSo.FindProperty("_componentIndexCache").intValue = i;
-                behaviourSo.ApplyModifiedPropertiesWithoutUndo();
-                EditorUtility.SetDirty(behaviours[i]);
-            }
-
-            nobSo.ApplyModifiedPropertiesWithoutUndo();
-            EditorUtility.SetDirty(rootNetworkObject);
-        }
-
-        private static void CollectNetworkBehaviours(Transform transform, List<NetworkBehaviour> behaviours)
-        {
-            behaviours.AddRange(transform.GetComponents<NetworkBehaviour>());
-            for (int i = 0; i < transform.childCount; i++)
-            {
-                Transform child = transform.GetChild(i);
-
-                // Only a non-nested NetworkObject marks a genuine separate spawn root; every body-part
-                // Nob under Human.prefab is nested and must still be walked into.
-                if (child.TryGetComponent(out NetworkObject childNob) && !childNob.IsNested)
-                {
-                    continue;
-                }
-
-                CollectNetworkBehaviours(child, behaviours);
-            }
-        }
     }
 }
 #endif

@@ -28,8 +28,8 @@ namespace SS3D.Systems.Stamina
         [SerializeField] private HumanoidController _player;
         [SerializeField] private Entity _entity;
 
-        [SyncVar(OnChange = nameof(SyncCurrentStamina))] private float _currentStamina;
-        [SyncVar] private float _exertionPenalty;
+        private readonly SyncVar<float> _currentStamina = new();
+        private readonly SyncVar<float> _exertionPenalty = new();
 
         private IStamina _stamina;
         private HumanHealthController _health;
@@ -46,13 +46,19 @@ namespace SS3D.Systems.Stamina
         /// <summary>Server: seconds since the last sprint drain arrived; regen waits <see cref="SprintExertion.RegenDelayAfterSprint"/>.</summary>
         private float _secondsSinceSprintDrain = float.MaxValue;
 
-        public float CurrentStamina => _currentStamina;
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _currentStamina.OnChange += SyncCurrentStamina;
+        }
+
+        public float CurrentStamina => _currentStamina.Value;
 
         /// <summary>Server: stamina left in the units <see cref="ServerDepleteStamina"/> takes (CurrentStamina is 0..1).</summary>
         public float ServerCurrentStaminaAbsolute => _stamina?.CurrentAbsolute ?? 0f;
 
         /// <summary>0 rested .. 1 exhausted. Synced for client movement.</summary>
-        public float ExertionPenalty => IsServerOnly && _stamina != null ? _stamina.ExertionPenalty : _exertionPenalty;
+        public float ExertionPenalty => IsServerOnlyInitialized && _stamina != null ? _stamina.ExertionPenalty : _exertionPenalty.Value;
 
         public bool CanCommenceInteraction => _stamina?.CanCommenceInteraction ?? true;
 
@@ -86,8 +92,8 @@ namespace SS3D.Systems.Stamina
             base.OnStartServer();
             _stamina = StaminaFactory.Create();
             RefreshModifiers();
-            _currentStamina = _stamina.Current;
-            _exertionPenalty = _stamina.ExertionPenalty;
+            _currentStamina.Value = _stamina.Current;
+            _exertionPenalty.Value = _stamina.ExertionPenalty;
             _health?.RegisterModifier(this);
         }
 
@@ -100,7 +106,7 @@ namespace SS3D.Systems.Stamina
 
         private void HandleUpdate(ref EventContext context, in UpdateEvent updateEvent)
         {
-            if (!IsServer || _stamina == null)
+            if (!IsServerInitialized || _stamina == null)
             {
                 return;
             }
@@ -256,8 +262,8 @@ namespace SS3D.Systems.Stamina
         [Server]
         private void PublishState()
         {
-            _currentStamina = _stamina.Current;
-            _exertionPenalty = _stamina.ExertionPenalty;
+            _currentStamina.Value = _stamina.Current;
+            _exertionPenalty.Value = _stamina.ExertionPenalty;
         }
 
         private void SyncCurrentStamina(float old, float value, bool asServer)

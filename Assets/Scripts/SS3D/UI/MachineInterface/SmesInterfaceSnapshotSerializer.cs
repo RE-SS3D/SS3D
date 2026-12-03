@@ -10,9 +10,9 @@ namespace SS3D.UI.MachineInterface
             writer.WriteString(snapshot.InterfaceId);
             writer.WriteString(snapshot.Title);
             writer.WriteString(snapshot.Subtitle);
-            writer.WriteByte(snapshot.PowerState);
+            writer.WriteUInt8Unpacked(snapshot.PowerState);
             writer.WriteSingle(snapshot.ChargePct);
-            writer.WriteByte(snapshot.ChargeTrend);
+            writer.WriteUInt8Unpacked(snapshot.ChargeTrend);
             writer.WriteSingle(snapshot.InputCurrentKw);
             writer.WriteSingle(snapshot.OutputCurrentKw);
             writer.WriteSingle(snapshot.InputMaxKw);
@@ -32,12 +32,12 @@ namespace SS3D.UI.MachineInterface
             return new SmesInterfaceSnapshot
             {
                 MachineObjectId = reader.ReadInt32(),
-                InterfaceId = reader.ReadString(),
-                Title = reader.ReadString(),
-                Subtitle = reader.ReadString(),
-                PowerState = reader.ReadByte(),
+                InterfaceId = reader.ReadStringAllocated(),
+                Title = reader.ReadStringAllocated(),
+                Subtitle = reader.ReadStringAllocated(),
+                PowerState = reader.ReadUInt8Unpacked(),
                 ChargePct = reader.ReadSingle(),
-                ChargeTrend = reader.ReadByte(),
+                ChargeTrend = reader.ReadUInt8Unpacked(),
                 InputCurrentKw = reader.ReadSingle(),
                 OutputCurrentKw = reader.ReadSingle(),
                 InputMaxKw = reader.ReadSingle(),
@@ -46,7 +46,7 @@ namespace SS3D.UI.MachineInterface
                 OutputEnabled = reader.ReadBoolean(),
                 InputActive = reader.ReadBoolean(),
                 OutputActive = reader.ReadBoolean(),
-                ConnectionStateText = reader.ReadString(),
+                ConnectionStateText = reader.ReadStringAllocated(),
                 AccessGranted = reader.ReadBoolean(),
                 AccessScanning = reader.ReadBoolean(),
                 AccessDenied = reader.ReadBoolean(),

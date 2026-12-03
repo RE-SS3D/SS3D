@@ -50,7 +50,6 @@ namespace SS3D.Systems.Cargo.Editor
                     root.AddComponent<CargoPad>();
                 }
 
-                StorageContainerPrefabSetup.RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             finally

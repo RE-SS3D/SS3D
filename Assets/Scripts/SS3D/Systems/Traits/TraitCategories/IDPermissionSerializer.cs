@@ -19,7 +19,7 @@ namespace SS3D.Systems.Roles
         /// </summary>
         public static IDPermission ReadIDPermission(this Reader reader)
         {
-            string name = reader.ReadString();
+            string name = reader.ReadStringAllocated();
             int hash = reader.ReadInt32();
 
             IDPermission permission = ScriptableObject.CreateInstance<IDPermission>();

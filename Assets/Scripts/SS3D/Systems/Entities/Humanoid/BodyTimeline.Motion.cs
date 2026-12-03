@@ -34,7 +34,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private uint _serverMotionTick;
 
         /// <summary>Whether this peer produces the body's motion: its owner, or the server for a body no one owns.</summary>
-        private bool ProducesMotion => IsOwner || (IsServer && !Owner.IsValid);
+        private bool ProducesMotion => IsOwner || (IsServerInitialized && !Owner.IsValid);
 
         /// <summary>Server: the owner changed, so its ticks may run on a different offset, and it counts collapses afresh.</summary>
         public override void OnOwnershipServer(NetworkConnection previousOwner)
@@ -70,7 +70,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _motionSent = _motionCapture;
                 _hasMotionSent = true;
                 _motionSkipped = false;
-                if (changed && !IsServer)
+                if (changed && !IsServerInitialized)
                 {
                     // The owner's own body shows what it sends: what the server's echo used to bring back.
                     _body.ApplyMotion(_motionCapture);
@@ -95,7 +95,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void SendMotion(in BodyMotionSample sample)
         {
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 RpcMotion(sample);
                 CountMotionSent(sample, excludeOwner: false);
@@ -180,7 +180,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 transform.SetPositionAndRotation(shown.RootPosition, shown.RootRotation);
             }
 
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 _body.ShowMotion(shown);
             }

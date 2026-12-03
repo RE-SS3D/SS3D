@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using FishNet.Transporting;
+using System.Collections.Generic;
 using System.Linq;
 using Coimbra.Services.Events;
 using FishNet.Connection;
@@ -24,7 +25,7 @@ namespace SS3D.Systems.Rounds
     /// </summary>
     public class ReadyPlayersSubSystem : NetworkSubSystem
     {
-        [SyncObject] private readonly SyncList<Player> _readyPlayers = new();
+        private readonly SyncList<Player> _readyPlayers = new();
 
         public override void OnStartServer()
         {
@@ -119,7 +120,7 @@ namespace SS3D.Systems.Rounds
         }
 
         [Server]
-        private void HandleChangePlayerReady(NetworkConnection sender, ChangePlayerReadyMessage m)
+        private void HandleChangePlayerReady(NetworkConnection sender, ChangePlayerReadyMessage m, Channel channel)
         {
             RoundState roundState = SubSystems.Get<RoundSubSystem>().CurrentRoundState;
             if (roundState is RoundState.Ongoing or RoundState.Ending)
@@ -188,7 +189,7 @@ namespace SS3D.Systems.Rounds
         [Server]
         public void ChangePlayerReadyMessageStubBroadcast(NetworkConnection sender, ChangePlayerReadyMessage m)
         {
-            HandleChangePlayerReady(sender, m);
+            HandleChangePlayerReady(sender, m, Channel.Reliable);
         }
 #endif
     }

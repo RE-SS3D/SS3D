@@ -24,7 +24,7 @@ namespace SS3D.UI.MachineInterface
                 logCount = IdConsoleInterfaceSnapshot.MaxLogEntries;
             }
 
-            writer.WriteByte((byte)logCount);
+            writer.WriteUInt8Unpacked((byte)logCount);
             for (int i = 0; i < logCount; i++)
             {
                 writer.WriteString(GetLogEntry(snapshot, i));
@@ -36,17 +36,17 @@ namespace SS3D.UI.MachineInterface
             IdConsoleInterfaceSnapshot snapshot = new()
             {
                 MachineObjectId = reader.ReadInt32(),
-                InterfaceId = reader.ReadString(),
-                Title = reader.ReadString(),
-                Subtitle = reader.ReadString(),
-                ModelLabel = reader.ReadString(),
-                PromptText = reader.ReadString(),
+                InterfaceId = reader.ReadStringAllocated(),
+                Title = reader.ReadStringAllocated(),
+                Subtitle = reader.ReadStringAllocated(),
+                ModelLabel = reader.ReadStringAllocated(),
+                PromptText = reader.ReadStringAllocated(),
                 EditorUnlocked = reader.ReadBoolean(),
                 HasTargetCard = reader.ReadBoolean(),
-                TargetName = reader.ReadString(),
-                TargetJob = reader.ReadString(),
+                TargetName = reader.ReadStringAllocated(),
+                TargetJob = reader.ReadStringAllocated(),
                 TargetAccessMask = reader.ReadUInt64(),
-                LogEntryCount = reader.ReadByte(),
+                LogEntryCount = reader.ReadUInt8Unpacked(),
             };
 
             if (snapshot.LogEntryCount > IdConsoleInterfaceSnapshot.MaxLogEntries)
@@ -56,7 +56,7 @@ namespace SS3D.UI.MachineInterface
 
             for (int i = 0; i < snapshot.LogEntryCount; i++)
             {
-                string logEntry = reader.ReadString();
+                string logEntry = reader.ReadStringAllocated();
                 SetLogEntry(ref snapshot, i, logEntry);
             }
 

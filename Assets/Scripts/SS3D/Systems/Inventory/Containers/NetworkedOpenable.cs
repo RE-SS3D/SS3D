@@ -17,10 +17,15 @@ namespace SS3D.Systems.Inventory.Containers
         protected Animator Animator;
         private static readonly int OpenAnimation = Animator.StringToHash("Open");
 
-        [SyncVar(OnChange = nameof(SyncOpenState))]
-        private bool _openState;
+        private readonly SyncVar<bool> _openState = new();
 
         [FormerlySerializedAs("OpenIcon")] [SerializeField] protected Sprite OverrideOpenIcon;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _openState.OnChange += SyncOpenState;
+        }
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
             OpenInteraction openInteraction = new()
@@ -34,7 +39,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         public bool IsOpen()
         {
-            return _openState;
+            return _openState.Value;
         }
 
         protected override void OnStart()
@@ -49,9 +54,9 @@ namespace SS3D.Systems.Inventory.Containers
 
             // SyncVar is server-authoritative; clients apply via SyncOpenState OnChange.
             // NetworkObject first — IsServer NREs when _networkObjectCache is null (EditMode).
-            if (NetworkObject == null || !NetworkObject.IsSpawned || IsServer)
+            if (NetworkObject == null || !NetworkObject.IsSpawned || IsServerInitialized)
             {
-                _openState = e;
+                _openState.Value = e;
             }
 
             if (Animator != null)
@@ -83,7 +88,7 @@ namespace SS3D.Systems.Inventory.Containers
         [Server]
         public void SetOpenState(bool e)
         {
-            _openState = e;
+            _openState.Value = e;
             UpdateAnimator();
         }
 
@@ -94,7 +99,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         private void UpdateAnimator()
         {
-            Animator.SetBool(OpenAnimation, _openState);
+            Animator.SetBool(OpenAnimation, _openState.Value);
         }
     }
 }

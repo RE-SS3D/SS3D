@@ -79,12 +79,12 @@ namespace EditorTests
                 IInteraction defuse = charge.CreateTargetInteractions(good).Single(i => i.GetGenericName() == "DefuseC4");
                 Assert.That(defuse.Priority, Is.EqualTo(40), "Defuse must outrank pickup through IInteraction dispatch");
                 Assert.False(defuse.CanInteract(good), "An unarmed charge cannot be defused");
-                typeof(TimedCharge).GetField("_armed", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).SetValue(charge, true);
-                typeof(TimedCharge).GetField("_deadline", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).SetValue(charge, double.MaxValue);
+                SS3D.Tests.PrivateFields.Set(charge, "_armed", true);
+                SS3D.Tests.PrivateFields.Set(charge, "_deadline", double.MaxValue);
                 Assert.True(defuse.CanInteract(good));
                 Assert.False(defuse.CanInteract(wrong));
                 Assert.That(((DelayedInteraction)defuse).ClientDelay, Is.EqualTo(3f));
-                typeof(TimedCharge).GetField("_deadline", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).SetValue(charge, -1d);
+                SS3D.Tests.PrivateFields.Set(charge, "_deadline", -1d);
                 Assert.False(defuse.CanInteract(good), "Expiry wins a defuse finishing on the deadline");
             }
             finally { Object.DestroyImmediate(chargeObject); Object.DestroyImmediate(cutters); Object.DestroyImmediate(crowbar); }

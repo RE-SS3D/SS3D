@@ -15,14 +15,14 @@ namespace SS3D.UI.MachineInterface
             writer.WriteInt32(snapshot.StartingBalance);
 
             int categoryCount = Math.Min(snapshot.Categories?.Length ?? 0, OperativeUplinkSnapshot.MaxCategories);
-            writer.WriteByte((byte)categoryCount);
+            writer.WriteUInt8Unpacked((byte)categoryCount);
             for (int i = 0; i < categoryCount; i++)
             {
                 writer.WriteString(snapshot.Categories[i]);
             }
 
             int listingCount = Math.Min(snapshot.Listings?.Length ?? 0, OperativeUplinkSnapshot.MaxListings);
-            writer.WriteByte((byte)listingCount);
+            writer.WriteUInt8Unpacked((byte)listingCount);
             for (int i = 0; i < listingCount; i++)
             {
                 UplinkListingSnapshot listing = snapshot.Listings[i];
@@ -41,7 +41,7 @@ namespace SS3D.UI.MachineInterface
             int ledgerLength = snapshot.Ledger?.Length ?? 0;
             int ledgerCount = Math.Min(ledgerLength, OperativeUplinkSnapshot.MaxLedgerEntries);
             int ledgerStart = ledgerLength - ledgerCount;
-            writer.WriteByte((byte)ledgerCount);
+            writer.WriteUInt8Unpacked((byte)ledgerCount);
             for (int i = ledgerStart; i < ledgerLength; i++)
             {
                 UplinkLedgerSnapshot entry = snapshot.Ledger[i];
@@ -65,54 +65,54 @@ namespace SS3D.UI.MachineInterface
             OperativeUplinkSnapshot snapshot = new()
             {
                 MachineObjectId = reader.ReadInt32(),
-                InterfaceId = reader.ReadString(),
-                ModelLabel = reader.ReadString(),
-                OwnerLine = reader.ReadString(),
+                InterfaceId = reader.ReadStringAllocated(),
+                ModelLabel = reader.ReadStringAllocated(),
+                OwnerLine = reader.ReadStringAllocated(),
                 Balance = reader.ReadInt32(),
                 StartingBalance = reader.ReadInt32(),
             };
 
-            snapshot.Categories = new string[Math.Min((int)reader.ReadByte(), OperativeUplinkSnapshot.MaxCategories)];
+            snapshot.Categories = new string[Math.Min((int)reader.ReadUInt8Unpacked(), OperativeUplinkSnapshot.MaxCategories)];
             for (int i = 0; i < snapshot.Categories.Length; i++)
             {
-                snapshot.Categories[i] = reader.ReadString();
+                snapshot.Categories[i] = reader.ReadStringAllocated();
             }
 
-            snapshot.Listings = new UplinkListingSnapshot[Math.Min((int)reader.ReadByte(), OperativeUplinkSnapshot.MaxListings)];
+            snapshot.Listings = new UplinkListingSnapshot[Math.Min((int)reader.ReadUInt8Unpacked(), OperativeUplinkSnapshot.MaxListings)];
             for (int i = 0; i < snapshot.Listings.Length; i++)
             {
                 snapshot.Listings[i] = new UplinkListingSnapshot
                 {
-                    Name = reader.ReadString(),
-                    Category = reader.ReadString(),
+                    Name = reader.ReadStringAllocated(),
+                    Category = reader.ReadStringAllocated(),
                     Price = reader.ReadInt32(),
-                    Kind = reader.ReadString(),
-                    Description = reader.ReadString(),
-                    Includes = reader.ReadString(),
-                    Restriction = reader.ReadString(),
+                    Kind = reader.ReadStringAllocated(),
+                    Description = reader.ReadStringAllocated(),
+                    Includes = reader.ReadStringAllocated(),
+                    Restriction = reader.ReadStringAllocated(),
                     Remaining = reader.ReadInt32(),
                     Bundle = reader.ReadBoolean(),
-                    IconItemId = reader.ReadString(),
+                    IconItemId = reader.ReadStringAllocated(),
                 };
             }
 
-            snapshot.Ledger = new UplinkLedgerSnapshot[reader.ReadByte()];
+            snapshot.Ledger = new UplinkLedgerSnapshot[reader.ReadUInt8Unpacked()];
             for (int i = 0; i < snapshot.Ledger.Length; i++)
             {
                 snapshot.Ledger[i] = new UplinkLedgerSnapshot
                 {
                     Number = reader.ReadInt32(),
                     RoundSeconds = reader.ReadInt32(),
-                    ItemName = reader.ReadString(),
+                    ItemName = reader.ReadStringAllocated(),
                     Cost = reader.ReadInt32(),
                     BalanceAfter = reader.ReadInt32(),
                 };
             }
 
             snapshot.RefusalSequence = reader.ReadInt32();
-            snapshot.RefusalText = reader.ReadString();
+            snapshot.RefusalText = reader.ReadStringAllocated();
             snapshot.DeliverySequence = reader.ReadInt32();
-            snapshot.DeliveryName = reader.ReadString();
+            snapshot.DeliveryName = reader.ReadStringAllocated();
             snapshot.DeliveryListingIndex = reader.ReadInt32();
             snapshot.DeliveredToHand = reader.ReadBoolean();
             return snapshot;

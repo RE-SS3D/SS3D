@@ -28,9 +28,7 @@ namespace SS3D.Systems.PlayerControl
         [SerializeField]
         private Player _playerPrefab;
 
-        [SyncObject]
         private readonly SyncDictionary<string, Player> _serverPlayers = new();
-        [SyncObject]
         private readonly SyncDictionary<string, Player> _onlinePlayers = new();
 
         // SyncDictionary can briefly contain a null value on a late-joining client before the
@@ -191,7 +189,7 @@ namespace SS3D.Systems.PlayerControl
         /// <param name="conn">Network connection</param>
         /// <param name="userAuthorizationMessage">struct containing the ckey and the connection that sent it</param>
         [Server]
-        private void ProcessAuthorizePlayer(NetworkConnection conn, UserAuthorizationMessage userAuthorizationMessage)
+        private void ProcessAuthorizePlayer(NetworkConnection conn, UserAuthorizationMessage userAuthorizationMessage, Channel channel)
         {
             if (SubSystems.TryGet(out SS3D.Systems.Rounds.ServerSettingsService settings)
                 && _onlinePlayers.Count >= settings.PlayerCap
@@ -205,7 +203,7 @@ namespace SS3D.Systems.PlayerControl
             if (!conn.IsHost
                 && SubSystems.TryGet(out PermissionSubSystem permissions)
                 && permissions.TryGetUserRole(ckey, out ServerRoleTypes role)
-                && !AdminTokens.IsAdmitted(role, ckey, userAuthorizationMessage.Token, IsServerOnly, out string reason))
+                && !AdminTokens.IsAdmitted(role, ckey, userAuthorizationMessage.Token, IsServerOnlyInitialized, out string reason))
             {
                 Log.Warning(this, "Rejected login from client {clientId}: {reason}", Logs.Important, conn.ClientId, reason);
                 ConnectionNotices.Disconnect(conn, DisconnectCode.AdminToken);

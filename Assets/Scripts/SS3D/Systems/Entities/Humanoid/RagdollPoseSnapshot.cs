@@ -120,15 +120,15 @@ namespace SS3D.Systems.Entities.Humanoid
         public static void WriteRagdollPoseSnapshot(this Writer writer, RagdollPoseSnapshot snapshot)
         {
             writer.WriteUInt32(snapshot.Tick);
-            writer.WriteByte(snapshot.Collapse);
+            writer.WriteUInt8Unpacked(snapshot.Collapse);
             writer.WriteVector3(snapshot.RootPosition);
-            writer.WriteQuaternion(snapshot.RootRotation);
+            writer.WriteQuaternion32(snapshot.RootRotation);
             writer.WriteVector3(snapshot.HipsLocalPosition);
             int count = Mathf.Min(snapshot.BoneCount, MaxBones);
-            writer.WriteByte((byte)count);
+            writer.WriteUInt8Unpacked((byte)count);
             for (int i = 0; i < count; i++)
             {
-                writer.WriteQuaternion(snapshot.BoneRotations[i]);
+                writer.WriteQuaternion32(snapshot.BoneRotations[i]);
             }
         }
 
@@ -137,17 +137,17 @@ namespace SS3D.Systems.Entities.Humanoid
             RagdollPoseSnapshot snapshot = new()
             {
                 Tick = reader.ReadUInt32(),
-                Collapse = reader.ReadByte(),
+                Collapse = reader.ReadUInt8Unpacked(),
                 RootPosition = reader.ReadVector3(),
-                RootRotation = reader.ReadQuaternion(),
+                RootRotation = reader.ReadQuaternion32(),
                 HipsLocalPosition = reader.ReadVector3(),
             };
 
-            int count = Mathf.Min(reader.ReadByte(), MaxBones);
+            int count = Mathf.Min(reader.ReadUInt8Unpacked(), MaxBones);
             snapshot.BoneRotations = ReadBones[count] ??= new Quaternion[count];
             for (int i = 0; i < count; i++)
             {
-                snapshot.BoneRotations[i] = reader.ReadQuaternion();
+                snapshot.BoneRotations[i] = reader.ReadQuaternion32();
             }
 
             return snapshot;

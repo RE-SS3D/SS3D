@@ -13,12 +13,12 @@ namespace EditorTests.Atmospherics
         {
             AtmosChunkPatch original = CreatePatch();
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteAtmosChunkPatch(original);
 
             ArraySegment<byte> segment = writer.GetArraySegment();
             Assert.That(segment.Count, Is.LessThanOrEqualTo(AtmosChunkPatch.WireBytes), "the traffic budget is counted in WireBytes");
-            using PooledReader reader = ReaderPool.Retrieve(segment, null);
+            PooledReader reader = ReaderPool.Retrieve(segment, null);
             AtmosChunkPatch roundTripped = reader.ReadAtmosChunkPatch();
 
             Assert.AreEqual(original.MapId, roundTripped.MapId);

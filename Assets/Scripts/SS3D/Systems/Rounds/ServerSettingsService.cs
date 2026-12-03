@@ -41,15 +41,15 @@ namespace SS3D.Systems.Rounds
 
         // Public lobby metadata. Name/MOTD persist under ServerMeta; the rest describe this server process.
         // Only the public join policy is replicated; admin configuration stays behind a TargetRpc.
-        [SyncVar] private bool _allowLateJoin = true;
-        [SyncVar] private string _serverName = ServerInfoText.DefaultName;
-        [SyncVar] private string _motd = ServerInfoText.DefaultMotd;
-        [SyncVar] private string _publicMode = ServerSettings.Default.Mode;
-        [SyncVar] private string _serverBuild = "";
-        [SyncVar] private long _serverStartedUnix;
-        [SyncVar] private bool _antagonistOptInDefault;
-        [SyncVar] private int _publicPlayerCap = ServerSettings.Default.PlayerCap;
-        [SyncVar] private int _publicMinimumConnected = ServerSettings.Default.MinimumConnected;
+        private readonly SyncVar<bool> _allowLateJoin = new(true);
+        private readonly SyncVar<string> _serverName = new(ServerInfoText.DefaultName);
+        private readonly SyncVar<string> _motd = new(ServerInfoText.DefaultMotd);
+        private readonly SyncVar<string> _publicMode = new(ServerSettings.Default.Mode);
+        private readonly SyncVar<string> _serverBuild = new("");
+        private readonly SyncVar<long> _serverStartedUnix = new();
+        private readonly SyncVar<bool> _antagonistOptInDefault = new();
+        private readonly SyncVar<int> _publicPlayerCap = new(ServerSettings.Default.PlayerCap);
+        private readonly SyncVar<int> _publicMinimumConnected = new(ServerSettings.Default.MinimumConnected);
 
         /// <summary>
         /// Server: an admin save replaced the round configuration (previous, current). Name/MOTD and auto start
@@ -65,20 +65,20 @@ namespace SS3D.Systems.Rounds
         public int PlayerCap => _settings.PlayerCap;
 
         /// <summary>Public: the player cap, for the lobby header's player count.</summary>
-        public int PublicPlayerCap => _publicPlayerCap;
+        public int PublicPlayerCap => _publicPlayerCap.Value;
 
         /// <summary>Public: connected players the lobby countdown waits for (<see cref="ServerSettings.MinimumConnected"/>).</summary>
-        public int PublicMinimumConnected => _publicMinimumConnected;
+        public int PublicMinimumConnected => _publicMinimumConnected.Value;
 
-        public bool AllowLateJoin => _allowLateJoin;
-        public string ServerName => _serverName;
-        public string Motd => _motd;
+        public bool AllowLateJoin => _allowLateJoin.Value;
+        public string ServerName => _serverName.Value;
+        public string Motd => _motd.Value;
         /// <summary>The configured mode (Secret stays secret: it only resolves at round start).</summary>
-        public string PublicMode => _publicMode;
-        public string ServerBuild => _serverBuild;
+        public string PublicMode => _publicMode.Value;
+        public string ServerBuild => _serverBuild.Value;
         /// <summary>Public: whether an antagonist category a character never set counts as opted in (<see cref="ServerSettings.AntagonistOptInDefault"/>).</summary>
-        public bool AntagonistOptInDefault => _antagonistOptInDefault;
-        public DateTimeOffset ServerStarted => DateTimeOffset.FromUnixTimeSeconds(_serverStartedUnix);
+        public bool AntagonistOptInDefault => _antagonistOptInDefault.Value;
+        public DateTimeOffset ServerStarted => DateTimeOffset.FromUnixTimeSeconds(_serverStartedUnix.Value);
 
         public ServerSettings AdminSettings { get; private set; } = ServerSettings.Default;
         public string[] AdminMaps { get; private set; } = Array.Empty<string>();
@@ -123,8 +123,8 @@ namespace SS3D.Systems.Rounds
             }
             ApplyServerRules();
             PublishPublicSettings();
-            _serverBuild = BuildInfo.Label;
-            _serverStartedUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            _serverBuild.Value = BuildInfo.Label;
+            _serverStartedUnix.Value = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         }
 
         public override void OnStopServer()
@@ -161,7 +161,7 @@ namespace SS3D.Systems.Rounds
         /// <summary>Server: sends pending changes, and a changed saved-map list, to every admin.</summary>
         private void Update()
         {
-            if (!IsServer) return;
+            if (!IsServerInitialized) return;
             // Chat starts after this service on a fresh server: hand it the saved mute quietly, without an announcement.
             if (SubSystems.TryGet(out CommsSubSystem comms) && comms.OocMuted != _settings.OocMuted)
                 comms.ServerSetOocMuted(_settings.OocMuted, announce: false);
@@ -288,8 +288,8 @@ namespace SS3D.Systems.Rounds
         {
             if (field == ServerSetting.ServerName) _settings.ServerName = ServerInfoText.SanitizeName(value.ServerName);
             else _settings.Motd = ServerInfoText.SanitizeMotd(value.Motd);
-            _serverName = _settings.ServerName;
-            _motd = _settings.Motd;
+            _serverName.Value = _settings.ServerName;
+            _motd.Value = _settings.Motd;
             _pushPending = true;
             WriteServerInfo();
         }
@@ -307,13 +307,13 @@ namespace SS3D.Systems.Rounds
         [Server]
         private void PublishPublicSettings()
         {
-            _allowLateJoin = _settings.AllowLateJoin;
-            _publicMode = _settings.Mode;
-            _antagonistOptInDefault = _settings.AntagonistOptInDefault;
-            _publicPlayerCap = _settings.PlayerCap;
-            _publicMinimumConnected = _settings.MinimumConnected;
-            _serverName = _settings.ServerName;
-            _motd = _settings.Motd;
+            _allowLateJoin.Value = _settings.AllowLateJoin;
+            _publicMode.Value = _settings.Mode;
+            _antagonistOptInDefault.Value = _settings.AntagonistOptInDefault;
+            _publicPlayerCap.Value = _settings.PlayerCap;
+            _publicMinimumConnected.Value = _settings.MinimumConnected;
+            _serverName.Value = _settings.ServerName;
+            _motd.Value = _settings.Motd;
         }
 
         /// <summary>Pushes the server rules other systems enforce outside the round subsystem.</summary>

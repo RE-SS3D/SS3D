@@ -11,8 +11,7 @@ namespace SS3D.Interactions
     /// </summary>
     public class GenericToggleInteractionTarget : InteractionTargetNetworkBehaviour, IToggleable
     {
-        [SyncVar]
-        private bool _on;
+        private readonly SyncVar<bool> _on = new();
         public Action<bool> OnToggle;
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
@@ -27,15 +26,15 @@ namespace SS3D.Interactions
 
         public bool GetState()
         {
-            return _on;
+            return _on.Value;
         }
 
         [Server]
         public void Toggle()
         {
-            _on = !_on;
+            _on.Value = !_on.Value;
 
-            OnToggle?.Invoke(_on);
+            OnToggle?.Invoke(_on.Value);
         }
     }
 }

@@ -27,7 +27,7 @@ namespace SS3D.Systems.Atmospherics
 
         private void EnsureSystemsViewRegistered()
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
                 return;
 
             _systemsViewSource ??= new AtmosSystemsViewSource(
@@ -55,7 +55,7 @@ namespace SS3D.Systems.Atmospherics
         /// </summary>
         public void BeginChunkResync(NetworkConnection conn)
         {
-            if (!IsServer || conn == null || conn.IsLocalClient || _simulation == null || _chunkResync.IsStarted(conn.ClientId))
+            if (!IsServerInitialized || conn == null || conn.IsLocalClient || _simulation == null || _chunkResync.IsStarted(conn.ClientId))
                 return;
 
             _chunkResync.Begin(conn.ClientId, AllChunkKeys());
@@ -78,7 +78,7 @@ namespace SS3D.Systems.Atmospherics
         /// </summary>
         public void SendChunkResync()
         {
-            if (!IsServer || _simulation == null || _patchBuilder == null)
+            if (!IsServerInitialized || _simulation == null || _patchBuilder == null)
                 return;
 
             // After a station template restore, the clients that had Room air on get the new station.
@@ -108,7 +108,7 @@ namespace SS3D.Systems.Atmospherics
         public static void SetRoomAirRequested(bool requested)
         {
             AtmosRenderContext.SetFullAtlasRequested(requested);
-            if (requested && SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.IsServer && atmos._simulation != null)
+            if (requested && SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.IsServerInitialized && atmos._simulation != null)
                 atmos._visualizationBridge?.PublishSnapshot();
         }
 

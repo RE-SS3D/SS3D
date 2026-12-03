@@ -64,7 +64,7 @@ namespace SS3D.Systems.Construction
         [ObserversRpc(RunLocally = true)]
         private void RpcBeginWorkCue(int id, Vector3 point, Vector3 normal, byte input, float seconds)
         {
-            if (!IsClient)
+            if (!IsClientInitialized)
             {
                 return;
             }

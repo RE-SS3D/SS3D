@@ -34,7 +34,7 @@ PrefabInstance:
       objectReference: {fileID: 11400000, guid: 6f6e80ff9f87f7e4d810b2e9dcb013df, type: 2}
     - target: {fileID: 3346295071430447723, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: <AssetPathHash>k__BackingField
-      value: 5198510698861928048
+      value: 6866996790567252425
       objectReference: {fileID: 0}
     - target: {fileID: 4111475043132229960, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: _clothMeshes._list.Array.data[0]._value

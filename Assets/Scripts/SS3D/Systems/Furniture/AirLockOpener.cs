@@ -124,8 +124,7 @@ namespace SS3D.Systems.Furniture
         [SerializeField]
         private string _closeSoundId;
 
-        [SyncVar(OnChange = nameof(OnOpenChanged))]
-        private bool _isOpen;
+        private readonly SyncVar<bool> _isOpen = new();
 
         private readonly HashSet<HumanInventory> _authorizedOccupants = new();
         private readonly HashSet<HumanInventory> _deniedOccupants = new();
@@ -157,7 +156,7 @@ namespace SS3D.Systems.Furniture
 
         public ReadOnlyCollection<SkinnedMeshRenderer> SkinnedMeshesToColor => _skinnedMeshesToColor.AsReadOnly();
 
-        public bool IsOpen => _isOpen;
+        public bool IsOpen => _isOpen.Value;
 
         public string OpenSoundId => string.IsNullOrEmpty(_openSoundId) ? Sounds.AirlockOpen : _openSoundId;
 
@@ -181,6 +180,7 @@ namespace SS3D.Systems.Furniture
 
         private void Awake()
         {
+            _isOpen.OnChange += OnOpenChanged;
             // Every peer needs it, not only the server: the door light reads IsPowered on clients too.
             if (_powerConsumer == null)
             {
@@ -445,7 +445,7 @@ namespace SS3D.Systems.Furniture
 
             CancelCloseTimer();
             _closeHeldOccupants.Clear();
-            SetOpen(!_isOpen, ignorePower: true);
+            SetOpen(!_isOpen.Value, ignorePower: true);
             return true;
         }
 
@@ -557,7 +557,7 @@ namespace SS3D.Systems.Furniture
                 // or keeps it open if the close is still waiting for the doorway to clear.
                 if (!_closeHeldOccupants.IsSupersetOf(_authorizedOccupants))
                 {
-                    if (!_isOpen)
+                    if (!_isOpen.Value)
                     {
                         _closeHeldOccupants.Clear();
                         SetOpen(true);
@@ -642,7 +642,7 @@ namespace SS3D.Systems.Furniture
             {
                 CancelBlockedClose();
             }
-            else if (_isOpen && IsDoorwayBlocked())
+            else if (_isOpen.Value && IsDoorwayBlocked())
             {
                 // The panels' colliders slide across the doorway. Closing them on a body made the
                 // character controller push it out sideways, into the wall beside the door, where it
@@ -651,7 +651,7 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            _isOpen = open;
+            _isOpen.Value = open;
             UpdateAnimator();
         }
 
@@ -665,7 +665,7 @@ namespace SS3D.Systems.Furniture
             while (IsDoorwayBlocked());
 
             _blockedCloseTimer = null;
-            _isOpen = false;
+            _isOpen.Value = false;
             UpdateAnimator();
         }
 
@@ -747,10 +747,10 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            _animator.SetBool(OpenId, _isOpen);
-            if (_animatedOpen != _isOpen)
+            _animator.SetBool(OpenId, _isOpen.Value);
+            if (_animatedOpen != _isOpen.Value)
             {
-                _animatedOpen = _isOpen;
+                _animatedOpen = _isOpen.Value;
                 AnimatePanelMotion();
             }
         }
@@ -814,7 +814,7 @@ namespace SS3D.Systems.Furniture
 
         private void HandlePowerStatusUpdated(object sender, PowerStatus newStatus)
         {
-            if (!IsServer || newStatus == PowerStatus.Powered)
+            if (!IsServerInitialized || newStatus == PowerStatus.Powered)
             {
                 return;
             }

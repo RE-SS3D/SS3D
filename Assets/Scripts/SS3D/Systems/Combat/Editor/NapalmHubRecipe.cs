@@ -17,7 +17,6 @@ namespace SS3D.Systems.Combat.Editor
                 if (root.GetComponent<NapalmSubSystem>() != null) return false;
                 root.AddComponent<NapalmSubSystem>();
                 NetworkObject networkObject = root.GetComponent<NetworkObject>();
-                CombatInteractionNetworkPrefabSetup.RebuildNetworkBehaviours(networkObject);
                 SerializedObject serialized = new(networkObject);
                 serialized.FindProperty("_scenePathHash").longValue = 0;
                 serialized.ApplyModifiedPropertiesWithoutUndo();

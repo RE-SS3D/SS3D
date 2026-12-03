@@ -56,15 +56,33 @@ namespace TMPro { public class TMP_Text : UnityEngine.MonoBehaviour { public str
 namespace FishNet.Object
 {
     public class NetworkObject : UnityEngine.MonoBehaviour { }
-    public class NetworkBehaviour : UnityEngine.MonoBehaviour { }
+    public class NetworkBehaviour : UnityEngine.MonoBehaviour
+    {
+        [System.Obsolete(""Use IsServerInitialized. Note the difference between IsServerInitialized and IsServerStarted."")]
+        public bool IsServer => IsServerInitialized;
+        public bool IsServerInitialized => false;
+    }
     [System.AttributeUsage(System.AttributeTargets.Method)]
     public class ServerRpcAttribute : System.Attribute { public bool RequireOwnership = true; }
+    [System.AttributeUsage(System.AttributeTargets.Method)]
+    public class ReplicateAttribute : System.Attribute { }
+}
+namespace FishNet.Serializing
+{
+    public class PooledWriter : System.IDisposable { public void Dispose() { } }
+    public static class WriterPool { public static PooledWriter Retrieve() => null; }
 }
 namespace FishNet.Object.Synchronizing
 {
     public class SyncVarAttribute : System.Attribute { public string OnChange; }
     public class SyncObjectAttribute : System.Attribute { }
-    public class SyncVar<T> { }
+    public class SyncVar<T>
+    {
+        public SyncVar() { }
+        public SyncVar(T initial) { }
+        public T Value { get; set; }
+        public event System.Action<T, T, bool> OnChange;
+    }
     public class SyncList<T> { }
 }
 namespace FishNet.Component.Transforming { public class NetworkTransform : FishNet.Object.NetworkBehaviour { } }

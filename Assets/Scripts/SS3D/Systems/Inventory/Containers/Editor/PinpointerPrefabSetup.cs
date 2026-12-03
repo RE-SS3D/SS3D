@@ -78,7 +78,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     Object.DestroyImmediate(scanner, true);
                 if (!root.TryGetComponent(out Pinpointer _))
                     root.AddComponent<Pinpointer>();
-                StorageContainerPrefabSetup.RebuildNetworkBehaviours(root.GetComponent<FishNet.Object.NetworkObject>());
                 ImportedItemPrefab.WireExamine(root, "items.tools.pinpointer", ExaminePath, Name, Description);
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }

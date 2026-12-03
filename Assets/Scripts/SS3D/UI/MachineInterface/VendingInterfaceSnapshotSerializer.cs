@@ -16,7 +16,7 @@ namespace SS3D.UI.MachineInterface
             writer.WriteBoolean(snapshot.PowerOk);
             writer.WriteBoolean(snapshot.IdScanned);
             writer.WriteBoolean(snapshot.Scanning);
-            writer.WriteByte(snapshot.VendingProductIndex);
+            writer.WriteUInt8Unpacked(snapshot.VendingProductIndex);
 
             int productCount = snapshot.ProductCount;
             if (productCount > VendingInterfaceSnapshot.MaxProducts)
@@ -24,7 +24,7 @@ namespace SS3D.UI.MachineInterface
                 productCount = VendingInterfaceSnapshot.MaxProducts;
             }
 
-            writer.WriteByte((byte)productCount);
+            writer.WriteUInt8Unpacked((byte)productCount);
             for (int i = 0; i < productCount; i++)
             {
                 WriteProduct(writer, GetProduct(snapshot, i));
@@ -36,7 +36,7 @@ namespace SS3D.UI.MachineInterface
                 trayCount = VendingInterfaceSnapshot.MaxTrayItems;
             }
 
-            writer.WriteByte((byte)trayCount);
+            writer.WriteUInt8Unpacked((byte)trayCount);
             for (int i = 0; i < trayCount; i++)
             {
                 WriteTrayItem(writer, GetTrayItem(snapshot, i));
@@ -48,7 +48,7 @@ namespace SS3D.UI.MachineInterface
                 logCount = VendingInterfaceSnapshot.MaxLogEntries;
             }
 
-            writer.WriteByte((byte)logCount);
+            writer.WriteUInt8Unpacked((byte)logCount);
             for (int i = 0; i < logCount; i++)
             {
                 writer.WriteString(GetLogEntry(snapshot, i));
@@ -60,17 +60,17 @@ namespace SS3D.UI.MachineInterface
             VendingInterfaceSnapshot snapshot = new()
             {
                 MachineObjectId = reader.ReadInt32(),
-                InterfaceId = reader.ReadString(),
-                Title = reader.ReadString(),
-                Subtitle = reader.ReadString(),
-                ModelLabel = reader.ReadString(),
-                ConnectionStatus = reader.ReadString(),
-                StockedReadout = reader.ReadString(),
+                InterfaceId = reader.ReadStringAllocated(),
+                Title = reader.ReadStringAllocated(),
+                Subtitle = reader.ReadStringAllocated(),
+                ModelLabel = reader.ReadStringAllocated(),
+                ConnectionStatus = reader.ReadStringAllocated(),
+                StockedReadout = reader.ReadStringAllocated(),
                 PowerOk = reader.ReadBoolean(),
                 IdScanned = reader.ReadBoolean(),
                 Scanning = reader.ReadBoolean(),
-                VendingProductIndex = reader.ReadByte(),
-                ProductCount = reader.ReadByte(),
+                VendingProductIndex = reader.ReadUInt8Unpacked(),
+                ProductCount = reader.ReadUInt8Unpacked(),
             };
 
             if (snapshot.ProductCount > VendingInterfaceSnapshot.MaxProducts)
@@ -84,7 +84,7 @@ namespace SS3D.UI.MachineInterface
                 SetProduct(ref snapshot, i, product);
             }
 
-            snapshot.TrayItemCount = reader.ReadByte();
+            snapshot.TrayItemCount = reader.ReadUInt8Unpacked();
             if (snapshot.TrayItemCount > VendingInterfaceSnapshot.MaxTrayItems)
             {
                 snapshot.TrayItemCount = VendingInterfaceSnapshot.MaxTrayItems;
@@ -96,7 +96,7 @@ namespace SS3D.UI.MachineInterface
                 SetTrayItem(ref snapshot, i, trayItem);
             }
 
-            snapshot.LogEntryCount = reader.ReadByte();
+            snapshot.LogEntryCount = reader.ReadUInt8Unpacked();
             if (snapshot.LogEntryCount > VendingInterfaceSnapshot.MaxLogEntries)
             {
                 snapshot.LogEntryCount = VendingInterfaceSnapshot.MaxLogEntries;
@@ -104,7 +104,7 @@ namespace SS3D.UI.MachineInterface
 
             for (int i = 0; i < snapshot.LogEntryCount; i++)
             {
-                string logEntry = reader.ReadString();
+                string logEntry = reader.ReadStringAllocated();
                 SetLogEntry(ref snapshot, i, logEntry);
             }
 
@@ -122,7 +122,7 @@ namespace SS3D.UI.MachineInterface
         {
             return new VendingProductSnapshot
             {
-                Name = reader.ReadString(),
+                Name = reader.ReadStringAllocated(),
                 Stock = reader.ReadInt32(),
                 RequiresId = reader.ReadBoolean(),
             };
@@ -137,7 +137,7 @@ namespace SS3D.UI.MachineInterface
         {
             return new VendingTrayItemSnapshot
             {
-                Name = reader.ReadString(),
+                Name = reader.ReadStringAllocated(),
             };
         }
 

@@ -20,13 +20,18 @@ namespace SS3D.Systems.Electricity
         [SerializeField]
         private Transform _aimVisual;
 
-        [SyncVar(OnChange = nameof(OnAimChanged))]
-        private Direction _aim = Direction.North;
+        private readonly SyncVar<Direction> _aim = new(Direction.North);
 
         private Quaternion _restRotationNoYaw;
         private bool _hasRestPose;
 
-        public Direction Aim => _aim;
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _aim.OnChange += OnAimChanged;
+        }
+
+        public Direction Aim => _aim.Value;
 
         public float PeakPowerKw
         {
@@ -42,7 +47,7 @@ namespace SS3D.Systems.Electricity
             get
             {
                 float intensity = SolarCycle.GetSunIntensity();
-                float aimFactor = SolarCycle.ComputeAimFactor(_aim, SolarCycle.GetSunAzimuthDegrees());
+                float aimFactor = SolarCycle.ComputeAimFactor(_aim.Value, SolarCycle.GetSunAzimuthDegrees());
                 return _peakPowerKw * intensity * aimFactor;
             }
         }
@@ -63,14 +68,14 @@ namespace SS3D.Systems.Electricity
         {
             base.OnStartClient();
             CaptureRestPose();
-            ApplyAimVisual(_aim);
+            ApplyAimVisual(_aim.Value);
         }
 
         public override void OnStartServer()
         {
             base.OnStartServer();
             CaptureRestPose();
-            ApplyAimVisual(_aim);
+            ApplyAimVisual(_aim.Value);
         }
 
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
@@ -81,24 +86,24 @@ namespace SS3D.Systems.Electricity
         /// <summary>Server / EditMode: set absolute aim direction and refresh visuals.</summary>
         public void SetAim(Direction aim)
         {
-            if (NetworkObject != null && NetworkObject.IsSpawned && !IsServer)
+            if (NetworkObject != null && NetworkObject.IsSpawned && !IsServerInitialized)
             {
                 return;
             }
 
-            _aim = aim;
-            ApplyAimVisual(_aim);
+            _aim.Value = aim;
+            ApplyAimVisual(_aim.Value);
         }
 
         /// <summary>Server: advance aim by one 45° step (manual Rotate interaction).</summary>
         public void RotateAimStep()
         {
-            if (NetworkObject != null && NetworkObject.IsSpawned && !IsServer)
+            if (NetworkObject != null && NetworkObject.IsSpawned && !IsServerInitialized)
             {
                 return;
             }
 
-            SetAim(TileHelper.GetNextDir(_aim));
+            SetAim(TileHelper.GetNextDir(_aim.Value));
         }
 
         private void OnAimChanged(Direction oldValue, Direction newValue, bool asServer)

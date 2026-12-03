@@ -1,4 +1,5 @@
 ﻿using FishNet.Object;
+using FishNet.Transporting;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.PlayerControl;
 using UnityEngine;
@@ -35,10 +36,10 @@ namespace SS3D.Systems.Roles
         [SerializeField] private RolesAvailable _rolesAvailable;
         [SerializeField] private string _fallbackRole = "Assistant";
 
-        [SyncObject] private readonly SyncList<JobSlotInfo> _jobs = new();
+        private readonly SyncList<JobSlotInfo> _jobs = new();
 
         /// <summary>The round's crew manifest, sent to every client: names and crew jobs only (Decision 10).</summary>
-        [SyncObject] private readonly SyncList<CrewManifestEntry> _manifest = new();
+        private readonly SyncList<CrewManifestEntry> _manifest = new();
         private readonly CrewManifest _manifestBook = new();
 
         private readonly Dictionary<string, RoleData> _roleData = new();
@@ -134,7 +135,7 @@ namespace SS3D.Systems.Roles
 
         #region Preferences
         [Server]
-        private void HandleJobPreferences(NetworkConnection sender, JobPreferencesMessage message)
+        private void HandleJobPreferences(NetworkConnection sender, JobPreferencesMessage message, Channel channel)
         {
             Player player = SubSystems.Get<PlayerSubSystem>().GetPlayer(sender);
             if (player == null)
@@ -521,7 +522,7 @@ namespace SS3D.Systems.Roles
         [Server]
         public void GiveRoleLoadoutToPlayer(Entity entity)
         {
-            Player player = entity.Mind?.player;
+            Player player = entity.Mind?.player.Value;
             if (player == null)
             {
                 return;

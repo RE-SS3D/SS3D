@@ -50,11 +50,11 @@ namespace SS3D.Systems.Furniture
 
         private static int? CountdownOverride;
 
-        [SyncVar] private bool _diskLoaded;
-        [SyncVar] private bool _armed;
-        [SyncVar] private bool _panelOpen;
-        [SyncVar] private bool _spent;
-        [SyncVar] private double _deadline;
+        private readonly SyncVar<bool> _diskLoaded = new();
+        private readonly SyncVar<bool> _armed = new();
+        private readonly SyncVar<bool> _panelOpen = new();
+        private readonly SyncVar<bool> _spent = new();
+        private readonly SyncVar<double> _deadline = new();
 
         // Server only.
         private NukeCard _disk;
@@ -72,7 +72,7 @@ namespace SS3D.Systems.Furniture
         /// <summary>Tests: shortens the countdown; null restores the default.</summary>
         public static void SetCountdownSecondsForTesting(int? seconds) => CountdownOverride = seconds;
 
-        public NukeDeviceState State => new(_diskLoaded, _armed, _panelOpen, _spent, _deadline);
+        public NukeDeviceState State => new(_diskLoaded.Value, _armed.Value, _panelOpen.Value, _spent.Value, _deadline.Value);
 
         /// <summary>Server: the disk sitting in the slot, if any.</summary>
         public NukeCard LoadedDisk => _disk;
@@ -108,12 +108,12 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            if (IsClient)
+            if (IsClientInitialized)
             {
                 TickCountdownBeep();
             }
 
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }
@@ -161,7 +161,7 @@ namespace SS3D.Systems.Furniture
         /// <summary>Server: a clip at the device for everyone within <paramref name="maxRange"/>.</summary>
         private void PlayAtDevice(string clipId, float maxRange, float volume = 0.7f)
         {
-            if (IsServer && SubSystems.TryGet(out AudioSubSystem audio))
+            if (IsServerInitialized && SubSystems.TryGet(out AudioSubSystem audio))
             {
                 audio.PlayAudioSource(AudioType.Sfx, clipId, transform.position, NetworkObject,
                     volume: volume, minRange: 1f, maxRange: maxRange);
@@ -176,7 +176,7 @@ namespace SS3D.Systems.Furniture
         [Server]
         public void Detonate()
         {
-            if (_spent)
+            if (_spent.Value)
             {
                 return;
             }
@@ -320,11 +320,11 @@ namespace SS3D.Systems.Furniture
 
         private void Apply(NukeDeviceState state)
         {
-            _diskLoaded = state.DiskLoaded;
-            _armed = state.Armed;
-            _panelOpen = state.PanelOpen;
-            _spent = state.Spent;
-            _deadline = state.Deadline;
+            _diskLoaded.Value = state.DiskLoaded;
+            _armed.Value = state.Armed;
+            _panelOpen.Value = state.PanelOpen;
+            _spent.Value = state.Spent;
+            _deadline.Value = state.Deadline;
         }
 
         /// <summary>Server: clears the slot once the disk leaves it (picked up, teleported, despawned).</summary>
@@ -332,7 +332,7 @@ namespace SS3D.Systems.Furniture
         {
             if (_disk == null)
             {
-                if (_diskLoaded)
+                if (_diskLoaded.Value)
                 {
                     Apply(State.WithDisk(false));
                 }

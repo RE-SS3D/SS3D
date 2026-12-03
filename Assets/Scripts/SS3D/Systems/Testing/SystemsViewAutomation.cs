@@ -145,7 +145,7 @@ namespace SS3D.Systems.Testing
             RestoreEditorAccess();
             Primed = null;
             // A run never leaves the server's simulations paused (map-editor-systems-views, Pause and step).
-            if (InstanceFinder.IsServer && SubSystems.TryGet(out MapEditorSubSystem editor))
+            if (InstanceFinder.IsServerStarted && SubSystems.TryGet(out MapEditorSubSystem editor))
                 editor.SimulationPause.ResumeAll();
         }
 

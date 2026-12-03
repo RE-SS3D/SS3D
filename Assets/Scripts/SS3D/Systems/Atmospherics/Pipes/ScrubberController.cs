@@ -14,8 +14,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
     {
         private static readonly int ScrubActiveId = Animator.StringToHash("scrubActive");
 
-        [SyncVar]
-        private int _flowRate = AtmosPortConstants.ScrubberNormalFlowRate;
+        private readonly SyncVar<int> _flowRate = new(AtmosPortConstants.ScrubberNormalFlowRate);
 
         // A chamber intake takes every gas (a chamber's whole contents), where a room scrubber must leave air alone.
         [SerializeField]
@@ -26,7 +25,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         private bool _filterCo2 = true;
         private bool _filterToxins;
 
-        public int FlowRate => _flowRate;
+        public int FlowRate => _flowRate.Value;
 
         /// <summary>A chamber intake: takes every gas, so it belongs on a gas chamber, never in a room.</summary>
         public bool IsAirIntake => _isAirIntake;
@@ -53,7 +52,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         protected override PortSetup CurrentSetup() => new ScrubberSetup
         {
             enabled = IsEnabled,
-            flowRate = _flowRate,
+            flowRate = _flowRate.Value,
             filterO2 = _filterO2,
             filterN2 = _filterN2,
             filterCo2 = _filterCo2,
@@ -82,7 +81,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Server]
         public void ServerApplyNormalSettings()
         {
-            _flowRate = AtmosPortConstants.ScrubberNormalFlowRate;
+            _flowRate.Value = AtmosPortConstants.ScrubberNormalFlowRate;
             ServerSetFilters(o2: _isAirIntake, n2: _isAirIntake, co2: true, toxins: _isAirIntake);
         }
 
@@ -92,7 +91,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Server]
         public void ServerApplyPanicSettings()
         {
-            _flowRate = AtmosPortConstants.ScrubberMaxFlowRate;
+            _flowRate.Value = AtmosPortConstants.ScrubberMaxFlowRate;
             ServerSetFilters(o2: true, n2: true, co2: true, toxins: true);
         }
 
@@ -117,7 +116,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Server]
         public void ServerSetFlowRate(int flowRate)
         {
-            _flowRate = Mathf.Clamp(flowRate, 1, AtmosPortConstants.ScrubberMaxFlowRate);
+            _flowRate.Value = Mathf.Clamp(flowRate, 1, AtmosPortConstants.ScrubberMaxFlowRate);
         }
 
         [Server]
@@ -183,7 +182,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             }
 
             float pressureFactor = Mathf.Clamp01((differential + maxDiff) / maxDiff);
-            float ratedFlow = _isAirIntake ? AtmosPortConstants.AirIntakeRatedFlowMolesPerSecond : GetRatedFlowMolesPerSecond(_flowRate);
+            float ratedFlow = _isAirIntake ? AtmosPortConstants.AirIntakeRatedFlowMolesPerSecond : GetRatedFlowMolesPerSecond(_flowRate.Value);
             float budgetMoles = ratedFlow * pressureFactor * deltaTime;
 
             if (budgetMoles <= 0f)

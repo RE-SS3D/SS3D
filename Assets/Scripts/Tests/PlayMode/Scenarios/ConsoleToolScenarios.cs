@@ -57,7 +57,7 @@ namespace SS3D.Tests
             yield return Console.Expect($"kill {ServerHelpers.LocalCkey}", "Player killed");
             yield return WaitFor(() => HostEntity != null && HostEntity.GetComponent<HumanoidGhostController>() != null, "the player becomes a ghost");
             Entity ghost = HostEntity;
-            yield return WaitFor(() => ghost.IsOwner && ghost.NetworkObject.ClientInitialized, "the host's client has the ghost");
+            yield return WaitFor(() => ghost.IsOwner && ghost.NetworkObject.IsClientInitialized, "the host's client has the ghost");
             yield return Hold(0.5f);
 
             Teleport(ghost, corpse + new Vector3(40f, 3f, 40f));

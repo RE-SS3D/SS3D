@@ -62,8 +62,7 @@ namespace SS3D.Systems.Tile.Connections
         /// <summary>
         /// A byte, representing the 8 possible connections with neighbours.
         /// </summary>
-        [SyncVar(OnChange = nameof(SyncAdjacencies))]
-        private byte _syncedConnections;
+        private readonly SyncVar<byte> _syncedConnections = new();
 
         /// <summary>
         /// Upon Setup, this should stay true.
@@ -76,6 +75,12 @@ namespace SS3D.Systems.Tile.Connections
         public abstract bool IsConnected(PlacedTileObject neighbourObject);
 
         public EventHandler<MeshDirectionInfo> OnMeshUpdate;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _syncedConnections.OnChange += SyncAdjacencies;
+        }
 
 
         public override void OnStartClient()
@@ -152,9 +157,9 @@ namespace SS3D.Systems.Tile.Connections
                 // SyncVar is server-authoritative — writing on a pure client logs FishNet
                 // "Cannot complete operation as server when server is not active".
                 // NetworkObject first — IsServer NREs when _networkObjectCache is null (EditMode).
-                if (NetworkObject == null || !NetworkObject.IsSpawned || IsServer)
+                if (NetworkObject == null || !NetworkObject.IsSpawned || IsServerInitialized)
                 {
-                    _syncedConnections = _adjacencyMap.SerializeToByte();
+                    _syncedConnections.Value = _adjacencyMap.SerializeToByte();
                 }
 
                 UpdateMeshAndDirection();
@@ -183,7 +188,7 @@ namespace SS3D.Systems.Tile.Connections
             if (_adjacencyMap == null)
                 return;
 
-            _adjacencyMap.DeserializeFromByte(_syncedConnections);
+            _adjacencyMap.DeserializeFromByte(_syncedConnections.Value);
             UpdateMeshAndDirection();
         }
 

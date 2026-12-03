@@ -136,7 +136,7 @@ namespace SS3D.Systems.Tile
 
         private static void RefreshPlaced(PlacedTileObject placed)
         {
-            if (InstanceFinder.IsServer
+            if (InstanceFinder.IsServerStarted
                 && placed.NetworkObject != null
                 && placed.NetworkObject.IsSpawned
                 && InstanceFinder.ServerManager?.Objects != null)

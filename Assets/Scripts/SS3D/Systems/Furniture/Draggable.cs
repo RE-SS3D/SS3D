@@ -28,17 +28,15 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     private Transform _dragger;
 
     /// <summary>The dragging body. Replicated so every peer's <see cref="DragRegistry"/> knows who drags what.</summary>
-    [SyncVar(OnChange = nameof(OnDraggerObjectChanged))]
-    private NetworkObject _draggerObject;
+    private readonly SyncVar<NetworkObject> _draggerObject = new();
 
-    public bool Dragged => _draggerObject != null;
+    public bool Dragged => _draggerObject.Value != null;
 
-    [SyncVar]
-    private HandSide _draggerHand;
+    private readonly SyncVar<HandSide> _draggerHand = new();
 
-    public HandSide DraggerHand => _draggerHand;
+    public HandSide DraggerHand => _draggerHand.Value;
 
-    public NetworkObject DraggerObject => _draggerObject;
+    public NetworkObject DraggerObject => _draggerObject.Value;
 
     public GameObject GetGameObject() => gameObject;
 
@@ -66,7 +64,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     public void ServerSetDrag(bool drag, Transform dragger, HandSide hand = HandSide.Right)
     {
         if (drag && !Dragged)
-            _draggerHand = hand;
+            _draggerHand.Value = hand;
 
         if (drag && !Dragged && IsLocked)
             return;
@@ -113,6 +111,12 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     private static readonly RaycastHit[] SweepHits = new RaycastHit[16];
     private static int SweepMask = -1;
 
+    protected override void OnAwake()
+    {
+        base.OnAwake();
+        _draggerObject.OnChange += OnDraggerObjectChanged;
+    }
+
     /// <summary>
     /// The object trails on the rope (Decision 12) and never passes through walls, windows or closed door leaves: each
     /// step sweeps its colliders' box along the move and stops at the first hit (furniture map Pitfalls). The server runs
@@ -120,7 +124,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     /// </summary>
     private void HandleUpdate(ref EventContext context, in UpdateEvent e)
     {
-        if (!IsServer || !Dragged)
+        if (!IsServerInitialized || !Dragged)
             return;
 
         DragEndReason reason = EvaluateEnd(Time.deltaTime);
@@ -221,7 +225,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
     public void SetDrag(bool drag, Transform dragger)
     {
-        if (IsServer)
+        if (IsServerInitialized)
         {
             ServerSetDrag(drag, dragger);
             return;
@@ -267,7 +271,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     private void ApplyDrag(bool drag, Transform dragger)
     {
         _dragger = drag ? dragger : null;
-        _draggerObject = _dragger != null ? _dragger.GetComponent<NetworkObject>() : null;
+        _draggerObject.Value = _dragger != null ? _dragger.GetComponent<NetworkObject>() : null;
         _breakOverSeconds = 0f;
 
         if (_dragger == null)

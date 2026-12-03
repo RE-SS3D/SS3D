@@ -26,15 +26,20 @@ namespace SS3D.Systems.Tile.Connections
         private PlacedTileObject _firstNeighbour;
         private PlacedTileObject _secondNeighbour;
 
-        [SyncVar(OnChange = nameof(SyncRotation))]
-        private float _syncedRotation;
+        private readonly SyncVar<float> _syncedRotation = new();
 
-        [SyncVar(OnChange = nameof(SyncShape))]
-        private AdjacencyShape _syncedShape;
+        private readonly SyncVar<AdjacencyShape> _syncedShape = new();
 
         private float _pendingRotation;
         private AdjacencyShape _pendingShape;
         private bool _hasPendingVisual;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _syncedRotation.OnChange += SyncRotation;
+            _syncedShape.OnChange += SyncShape;
+        }
 
         public IConnectionRule ConnectionRule => null;
 
@@ -55,8 +60,8 @@ namespace SS3D.Systems.Tile.Connections
             base.OnStartClient();
             Setup();
 
-            if (!IsServer)
-                ApplyVisualState(_syncedRotation, _syncedShape);
+            if (!IsServerInitialized)
+                ApplyVisualState(_syncedRotation.Value, _syncedShape.Value);
         }
 
         public void RecomputeAdjacency(TileMap map)
@@ -211,10 +216,10 @@ namespace SS3D.Systems.Tile.Connections
             _hasPendingVisual = true;
 
             // NetworkObject first — IsServer NREs when _networkObjectCache is null (EditMode).
-            if (NetworkObject != null && NetworkObject.IsSpawned && IsServer)
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
             {
-                _syncedRotation = rotation;
-                _syncedShape = shape;
+                _syncedRotation.Value = rotation;
+                _syncedShape.Value = shape;
                 _hasPendingVisual = false;
             }
         }
@@ -222,13 +227,13 @@ namespace SS3D.Systems.Tile.Connections
         private void SyncRotation(float _, float __, bool asServer)
         {
             if (!asServer)
-                ApplyVisualState(_syncedRotation, _syncedShape);
+                ApplyVisualState(_syncedRotation.Value, _syncedShape.Value);
         }
 
         private void SyncShape(AdjacencyShape _, AdjacencyShape __, bool asServer)
         {
             if (!asServer)
-                ApplyVisualState(_syncedRotation, _syncedShape);
+                ApplyVisualState(_syncedRotation.Value, _syncedShape.Value);
         }
 
         private void ApplyVisualState(float rotation, AdjacencyShape shape)

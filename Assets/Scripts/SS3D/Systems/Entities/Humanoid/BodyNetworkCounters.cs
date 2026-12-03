@@ -47,7 +47,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private static int LastFrame = -1;
         private static ulong ServerBytesIn;
         private static ulong ServerBytesOut;
-        private static NetworkTraficStatistics Traffic;
+        private static NetworkTrafficStatistics Traffic;
         private static ProfilerRecorder PhysicsRecorder;
         private static bool PhysicsStarted;
         private static double PhysicsNs;
@@ -130,14 +130,15 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private static void EnsureSources(NetworkManager networkManager)
         {
-            if (Traffic == null && networkManager != null && networkManager.StatisticsManager != null)
+            // Boot.unity's StatisticsManager enables traffic statistics in every build (FishNet 4 turns them off by default).
+            if (Traffic == null && networkManager != null && networkManager.StatisticsManager != null
+                && networkManager.StatisticsManager.TryGetNetworkTrafficStatistics(out Traffic))
             {
-                Traffic = networkManager.StatisticsManager.NetworkTraffic;
                 Traffic.SetUpdateServer(true);
-                Traffic.OnServerNetworkTraffic += args =>
+                Traffic.OnNetworkTraffic += (_, server, _) =>
                 {
-                    ServerBytesIn += args.ToServerBytes;
-                    ServerBytesOut += args.FromServerBytes;
+                    ServerBytesIn += server.InboundBytes;
+                    ServerBytesOut += server.OutboundBytes;
                 };
             }
 

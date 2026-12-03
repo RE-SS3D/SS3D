@@ -12,7 +12,7 @@ namespace SS3D.Systems.Entities
         /// <summary>Server: bodies above the ceiling or below the deck go back into the station (items check themselves).</summary>
         private void Update()
         {
-            if (!IsServer || Time.time < _nextStationBoundsCheck)
+            if (!IsServerInitialized || Time.time < _nextStationBoundsCheck)
             {
                 return;
             }
@@ -20,7 +20,7 @@ namespace SS3D.Systems.Entities
             _nextStationBoundsCheck = Time.time + StationBoundsCheckInterval;
             foreach (Ragdoll body in Ragdoll.All)
             {
-                if (body != null && body.IsServer)
+                if (body != null && body.IsServerInitialized)
                 {
                     body.ServerKeepInStation();
                 }

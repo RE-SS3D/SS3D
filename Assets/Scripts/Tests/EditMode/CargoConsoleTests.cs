@@ -15,10 +15,10 @@ namespace EditorTests
     {
         private static CargoConsoleSnapshot RoundTrip(CargoConsoleSnapshot original)
         {
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteCargoConsoleSnapshot(original);
             ArraySegment<byte> segment = writer.GetArraySegment();
-            using PooledReader reader = ReaderPool.Retrieve(segment, null);
+            PooledReader reader = ReaderPool.Retrieve(segment, null);
             return reader.ReadCargoConsoleSnapshot();
         }
 

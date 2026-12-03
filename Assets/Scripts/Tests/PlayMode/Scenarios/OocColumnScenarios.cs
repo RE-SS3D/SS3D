@@ -22,7 +22,7 @@ namespace SS3D.Tests
             CommsSubSystem comms = SubSystems.Get<CommsSubSystem>();
             // The test host is the server owner, so it may post admin chat. It's playing a body, so dead chat starts
             // off for it (observer.md §4) until the deadchat command turns it on.
-            Assert.IsTrue(comms.TryToggleAdminDeadChat(Body.Mind.player.Owner, Body.Mind.player.Ckey, out bool deadChatOn) && deadChatOn,
+            Assert.IsTrue(comms.TryToggleAdminDeadChat(Body.Mind.player.Value.Owner, Body.Mind.player.Value.Ckey, out bool deadChatOn) && deadChatOn,
                 "a playing admin can turn dead chat on for this body");
             comms.SendOoc(OocChannel.Ooc, "anyone know where the disk is kept on this map?");
             comms.SendOoc(OocChannel.Looc, "sorry, lagged");
@@ -30,7 +30,7 @@ namespace SS3D.Tests
             comms.SendOoc(OocChannel.Dead, "they're about to blow the vault");
             comms.PostOocSystem(OocChannel.Ooc, "The round ends in 5 minutes.");
             // An admin's message to this player, as the admin `pm` command sends it.
-            Assert.IsTrue(comms.SendAdminMessageTo(Body.Mind.player.Owner, Body.Mind.player.Ckey, "henk", "Please stop bolting the bridge doors."));
+            Assert.IsTrue(comms.SendAdminMessageTo(Body.Mind.player.Value.Owner, Body.Mind.player.Value.Ckey, "henk", "Please stop bolting the bridge doors."));
 
             VisualElement lines = null;
             yield return WaitFor(() => (lines = ColumnLines()) != null && lines.childCount >= 6, "six lines in the column");
@@ -47,8 +47,8 @@ namespace SS3D.Tests
             Assert.IsNotNull(lines[0].Q(className: "ooc-line__reply"), "and offers a reply");
             Assert.IsNotNull(lines[0].Q(className: "ooc-icon--send"), "with the PM's icon");
             VisualElement looc = lines.Children().First(row => row.ClassListContains("ooc-line--looc"));
-            string character = Body.Mind.CharacterName;
-            string expected = string.IsNullOrEmpty(character) ? Body.Mind.player.Ckey : $"{character} ({Body.Mind.player.Ckey})";
+            string character = Body.Mind.CharacterName.Value;
+            string expected = string.IsNullOrEmpty(character) ? Body.Mind.player.Value.Ckey : $"{character} ({Body.Mind.player.Value.Ckey})";
             Assert.AreEqual(expected, looc.Q<Label>(className: "ooc-line__name").text, "LOOC names the character and the account");
 
             // The compose box on OOC, for the same picture.

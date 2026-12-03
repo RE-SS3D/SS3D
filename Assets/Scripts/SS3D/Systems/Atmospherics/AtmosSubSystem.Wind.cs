@@ -14,7 +14,7 @@ namespace SS3D.Systems.Atmospherics
             {
                 // Wind a body already felt fades by itself within AtmosWind.HoldSeconds.
                 if (AtmosWind.BodiesIgnoreWind) break;
-                if (body == null || !body.IsServer) continue;
+                if (body == null || !body.IsServerInitialized) continue;
                 body.ServerApplyWind(AtmosWind.SampleAt(_simulation, body.WindSamplePosition));
             }
 

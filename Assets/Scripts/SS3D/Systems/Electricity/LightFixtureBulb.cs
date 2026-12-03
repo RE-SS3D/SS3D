@@ -54,19 +54,24 @@ namespace SS3D.Systems.Electricity
         [SerializeField]
         private ObjectAssetReference _brokenItem;
 
-        [SyncVar(OnChange = nameof(SyncState))]
-        private LightBulbState _state;
+        private readonly SyncVar<LightBulbState> _state = new();
 
         private Renderer _intactRenderer;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _state.OnChange += SyncState;
+        }
 
         /// <summary>Every enabled fixture, for hitscan tests against the glass.</summary>
         public static IReadOnlyList<LightFixtureBulb> All => Registered;
 
         public LightBulbKind Kind => _kind;
 
-        public LightBulbState State => _state;
+        public LightBulbState State => _state.Value;
 
-        public bool IsIntact => _state == LightBulbState.Intact;
+        public bool IsIntact => _state.Value == LightBulbState.Intact;
 
         protected override void OnEnabled()
         {
@@ -173,7 +178,7 @@ namespace SS3D.Systems.Electricity
         [Server]
         public bool ServerRemoveInto(Hand hand)
         {
-            if (_state == LightBulbState.Empty || hand == null || !hand.IsEmpty())
+            if (_state.Value == LightBulbState.Empty || hand == null || !hand.IsEmpty())
             {
                 return false;
             }
@@ -204,7 +209,7 @@ namespace SS3D.Systems.Electricity
                 return false;
             }
 
-            if (_state == LightBulbState.Broken)
+            if (_state.Value == LightBulbState.Broken)
             {
                 DropBrokenBulb();
             }
@@ -219,12 +224,12 @@ namespace SS3D.Systems.Electricity
         public void SetState(LightBulbState state)
         {
             // Never assign the SyncVar on a pure client, nor before the NetworkObject exists (EditMode).
-            if (NetworkObject != null && NetworkObject.IsSpawned && !IsServer)
+            if (NetworkObject != null && NetworkObject.IsSpawned && !IsServerInitialized)
             {
                 return;
             }
 
-            _state = state;
+            _state.Value = state;
             ApplyVisual();
             ResolveLightPower()?.RefreshVisuals();
         }
@@ -244,12 +249,12 @@ namespace SS3D.Systems.Electricity
         {
             if (_intactBulb != null)
             {
-                _intactBulb.SetActive(_state == LightBulbState.Intact);
+                _intactBulb.SetActive(_state.Value == LightBulbState.Intact);
             }
 
             if (_brokenBulb != null)
             {
-                _brokenBulb.SetActive(_state == LightBulbState.Broken);
+                _brokenBulb.SetActive(_state.Value == LightBulbState.Broken);
             }
         }
 

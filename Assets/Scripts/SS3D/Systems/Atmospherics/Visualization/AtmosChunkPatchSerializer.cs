@@ -27,13 +27,13 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 writer.WriteColor32(patch.Composition[i]);
 
             for (int i = 0; i < AtmosChunkPatch.CellCount * 2; i++)
-                writer.WriteByte(PackUnit(patch.Flow[i]));
+                writer.WriteUInt8Unpacked(PackUnit(patch.Flow[i]));
 
             for (int i = 0; i < AtmosChunkPatch.CellCount; i++)
-                writer.WriteByte(PackUnit(patch.FireIntensity[i]));
+                writer.WriteUInt8Unpacked(PackUnit(patch.FireIntensity[i]));
 
             for (int i = 0; i < AtmosChunkPatch.CellCount; i++)
-                writer.WriteByte(patch.Mask[i]);
+                writer.WriteUInt8Unpacked(patch.Mask[i]);
         }
 
         public static AtmosChunkPatch ReadAtmosChunkPatch(this Reader reader)
@@ -60,13 +60,13 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 patch.Composition[i] = reader.ReadColor32();
 
             for (int i = 0; i < AtmosChunkPatch.CellCount * 2; i++)
-                patch.Flow[i] = UnpackUnit(reader.ReadByte());
+                patch.Flow[i] = UnpackUnit(reader.ReadUInt8Unpacked());
 
             for (int i = 0; i < AtmosChunkPatch.CellCount; i++)
-                patch.FireIntensity[i] = UnpackUnit(reader.ReadByte());
+                patch.FireIntensity[i] = UnpackUnit(reader.ReadUInt8Unpacked());
 
             for (int i = 0; i < AtmosChunkPatch.CellCount; i++)
-                patch.Mask[i] = reader.ReadByte();
+                patch.Mask[i] = reader.ReadUInt8Unpacked();
 
             return patch;
         }

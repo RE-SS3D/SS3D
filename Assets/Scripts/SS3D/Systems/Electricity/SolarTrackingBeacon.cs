@@ -52,7 +52,7 @@ namespace SS3D.Systems.Electricity
 
         private void Update()
         {
-            if (!IsServer || !_enabled)
+            if (!IsServerInitialized || !_enabled)
             {
                 return;
             }

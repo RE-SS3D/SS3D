@@ -224,7 +224,7 @@ namespace SS3D.Tests
             if (_invincibilityRestore == null)
             {
                 int clientId = Body.Owner.ClientId;
-                bool server = EntityInvincibility.IsInvincible(Body) && InstanceFinder.IsServer;
+                bool server = EntityInvincibility.IsInvincible(Body) && InstanceFinder.IsServerStarted;
                 bool local = EntityInvincibility.LocalPlayerInvincible;
                 _invincibilityRestore = () =>
                 {

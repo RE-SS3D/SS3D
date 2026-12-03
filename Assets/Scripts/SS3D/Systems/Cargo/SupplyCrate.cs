@@ -97,37 +97,27 @@ namespace SS3D.Systems.Cargo
         [SerializeField]
         private Material _redDark;
 
-        [SyncVar(OnChange = nameof(OnOpenChanged))]
-        private bool _open;
+        private readonly SyncVar<bool> _open = new();
 
-        [SyncVar(OnChange = nameof(OnLookChanged))]
-        private int _style;
+        private readonly SyncVar<int> _style = new();
 
-        [SyncVar(OnChange = nameof(OnSecureChanged))]
-        private bool _secure;
+        private readonly SyncVar<bool> _secure = new();
 
-        [SyncVar(OnChange = nameof(OnLockedChanged))]
-        private bool _locked;
+        private readonly SyncVar<bool> _locked = new();
 
         // AccessLevel's bits; 0 is no department. An int because every level fits and SyncVar needs no enum writer.
-        [SyncVar]
-        private int _lockAccess;
+        private readonly SyncVar<int> _lockAccess = new();
 
         // CrewRecordId.Value of the orderer's ID; 0 when they carried none.
-        [SyncVar]
-        private uint _ownerRecord;
+        private readonly SyncVar<uint> _ownerRecord = new();
 
-        [SyncVar]
-        private string _orderedBy = string.Empty;
+        private readonly SyncVar<string> _orderedBy = new(string.Empty);
 
-        [SyncVar]
-        private int _orderId;
+        private readonly SyncVar<int> _orderId = new();
 
-        [SyncVar]
-        private string _packName = string.Empty;
+        private readonly SyncVar<string> _packName = new(string.Empty);
 
-        [SyncVar]
-        private string _manifest = string.Empty;
+        private readonly SyncVar<string> _manifest = new(string.Empty);
 
         private Vector3 _lidBase;
         private Vector2Int _lights = new(-1, -1);
@@ -135,31 +125,31 @@ namespace SS3D.Systems.Cargo
         private int _previewCount = -1;
         private IInteraction[] _interactions;
 
-        public bool IsOpen => _open;
+        public bool IsOpen => _open.Value;
 
-        public SupplyCrateStyle Style => (SupplyCrateStyle)_style;
+        public SupplyCrateStyle Style => (SupplyCrateStyle)_style.Value;
 
         /// <summary>True for a crate with the ID lock topper, locked or not.</summary>
-        public bool IsSecure => _secure;
+        public bool IsSecure => _secure.Value;
 
         /// <summary>True while a secure crate's lock holds its lid shut.</summary>
-        public bool IsLocked => _secure && _locked;
+        public bool IsLocked => _secure.Value && _locked.Value;
 
         /// <summary>A wooden crate: pried open with a crowbar rather than opened by hand.</summary>
         public bool NeedsCrowbar => SupplyCrateStyles.NeedsCrowbar(Style);
 
-        public AccessLevel LockAccess => (AccessLevel)(ulong)_lockAccess;
+        public AccessLevel LockAccess => (AccessLevel)(ulong)_lockAccess.Value;
 
-        public CrewRecordId OrdererRecord => new(_ownerRecord);
+        public CrewRecordId OrdererRecord => new(_ownerRecord.Value);
 
-        public string OrderedBy => _orderedBy;
+        public string OrderedBy => _orderedBy.Value;
 
-        public int OrderId => _orderId;
+        public int OrderId => _orderId.Value;
 
-        public string PackName => _packName;
+        public string PackName => _packName.Value;
 
         /// <summary>The printed manifest ("2× Medkit, 1× Health Scanner"); empty until the crate is packed.</summary>
-        public string Manifest => _manifest;
+        public string Manifest => _manifest.Value;
 
         /// <summary>How many items the open crate shows inside it (client presentation).</summary>
         public int PreviewCount => SupplyCrateContentsPreview.ItemCount(_preview);
@@ -177,11 +167,15 @@ namespace SS3D.Systems.Cargo
         public Material[] LidMaterials => _lidRenderer != null ? _lidRenderer.sharedMaterials : System.Array.Empty<Material>();
 
         /// <inheritdoc />
-        public bool AllowsStorageAccess => _open;
+        public bool AllowsStorageAccess => _open.Value;
 
         protected override void OnAwake()
         {
             base.OnAwake();
+            _open.OnChange += OnOpenChanged;
+            _style.OnChange += OnLookChanged;
+            _secure.OnChange += OnSecureChanged;
+            _locked.OnChange += OnLockedChanged;
             if (_storage == null)
             {
                 _storage = GetComponentInChildren<AttachedContainer>(true);
@@ -216,16 +210,16 @@ namespace SS3D.Systems.Cargo
                 return;
             }
 
-            _orderId = orderId;
-            _packName = pack.Name ?? string.Empty;
-            _manifest = SupplyManifest.Describe(pack);
-            _orderedBy = string.IsNullOrWhiteSpace(orderedBy) ? string.Empty : orderedBy.Trim();
-            _ownerRecord = orderer.Value;
-            _lockAccess = (int)(ulong)pack.LockAccess;
-            _style = (int)pack.CrateStyle;
-            _secure = pack.IsSecure;
-            _locked = _secure;
-            _open = false;
+            _orderId.Value = orderId;
+            _packName.Value = pack.Name ?? string.Empty;
+            _manifest.Value = SupplyManifest.Describe(pack);
+            _orderedBy.Value = string.IsNullOrWhiteSpace(orderedBy) ? string.Empty : orderedBy.Trim();
+            _ownerRecord.Value = orderer.Value;
+            _lockAccess.Value = (int)(ulong)pack.LockAccess;
+            _style.Value = (int)pack.CrateStyle;
+            _secure.Value = pack.IsSecure;
+            _locked.Value = _secure.Value;
+            _open.Value = false;
 
             if (!SubSystems.TryGet(out ItemSubSystem items))
             {
@@ -279,7 +273,7 @@ namespace SS3D.Systems.Cargo
                 possible.Add(ManifestError.MissingItem);
             }
 
-            if (!string.IsNullOrEmpty(_orderedBy))
+            if (!string.IsNullOrEmpty(_orderedBy.Value))
             {
                 possible.Add(ManifestError.WrongOrderer);
             }
@@ -324,7 +318,7 @@ namespace SS3D.Systems.Cargo
                 OrderId = orderId,
                 PackName = error == ManifestError.WrongPack ? Decoy(PackingSlipAudit.DecoyPacks, pack.Name) : pack.Name,
                 Cost = pack.Cost,
-                OrderedBy = error == ManifestError.WrongOrderer ? Decoy(PackingSlipAudit.DecoyNames, _orderedBy) : _orderedBy,
+                OrderedBy = error == ManifestError.WrongOrderer ? Decoy(PackingSlipAudit.DecoyNames, _orderedBy.Value) : _orderedBy.Value,
                 ApprovedBy = approvedBy,
                 Crate = SupplyManifest.Readable(pack.CrateStyle.ToString()),
                 Secure = pack.IsSecure,
@@ -338,7 +332,7 @@ namespace SS3D.Systems.Cargo
             {
                 OrderId = orderId,
                 Cost = pack.Cost,
-                OrderedBy = _orderedBy,
+                OrderedBy = _orderedBy.Value,
                 Error = error,
             });
         }
@@ -347,12 +341,12 @@ namespace SS3D.Systems.Cargo
         [Server]
         public bool ServerOpen()
         {
-            if (_open || IsLocked)
+            if (_open.Value || IsLocked)
             {
                 return false;
             }
 
-            _open = true;
+            _open.Value = true;
             return true;
         }
 
@@ -368,12 +362,12 @@ namespace SS3D.Systems.Cargo
         [Server]
         public bool ServerClose()
         {
-            if (!_open)
+            if (!_open.Value)
             {
                 return false;
             }
 
-            _open = false;
+            _open.Value = false;
             CloseStorageUIs();
             return true;
         }
@@ -392,18 +386,18 @@ namespace SS3D.Systems.Cargo
             }
 
             bool hasId = AccessCredentialResolver.TryResolveBoundRecord(inventory, out CrewRecordId record, out _);
-            if (hasId && _ownerRecord != CrewRecordId.None && record.Value == _ownerRecord)
+            if (hasId && _ownerRecord.Value != CrewRecordId.None && record.Value == _ownerRecord.Value)
             {
                 return true;
             }
 
-            if (_lockAccess != 0)
+            if (_lockAccess.Value != 0)
             {
                 return SubSystems.TryGet(out IdAccessSubSystem idAccess)
                     && idAccess.CheckAccess(inventory, new AccessMask(LockAccess), GetComponent<IAuthLogDevice>()).Passed;
             }
 
-            return hasId && _ownerRecord == CrewRecordId.None;
+            return hasId && _ownerRecord.Value == CrewRecordId.None;
         }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
@@ -416,7 +410,7 @@ namespace SS3D.Systems.Cargo
         /// <summary>"A medical crate. Too heavy to pick up.": the description names the crate's style.</summary>
         public string Describe(string staticDescription)
         {
-            int style = Mathf.Clamp(_style, 0, ExamineCargoKeys.Styles.Length - 1);
+            int style = Mathf.Clamp(_style.Value, 0, ExamineCargoKeys.Styles.Length - 1);
             (string key, string english) = ExamineCargoKeys.Styles[style];
             return ExamineText.Get(ExamineCargoKeys.Description, ExamineCargoKeys.DescriptionFallback, ExamineText.Get(key, english));
         }
@@ -425,14 +419,14 @@ namespace SS3D.Systems.Cargo
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
             // The label: what was ordered and by whom. The contents are on the packing slip inside, and can change.
-            if (!string.IsNullOrEmpty(_packName))
+            if (!string.IsNullOrEmpty(_packName.Value))
             {
-                sections.Add(new ExamineSection(string.IsNullOrEmpty(_orderedBy)
-                    ? ExamineText.Get(ExamineCargoKeys.Pack, ExamineCargoKeys.PackFallback, _packName)
-                    : ExamineText.Get(ExamineCargoKeys.PackOrderer, ExamineCargoKeys.PackOrdererFallback, _packName, _orderedBy)));
+                sections.Add(new ExamineSection(string.IsNullOrEmpty(_orderedBy.Value)
+                    ? ExamineText.Get(ExamineCargoKeys.Pack, ExamineCargoKeys.PackFallback, _packName.Value)
+                    : ExamineText.Get(ExamineCargoKeys.PackOrderer, ExamineCargoKeys.PackOrdererFallback, _packName.Value, _orderedBy.Value)));
             }
 
-            if (_open)
+            if (_open.Value)
             {
                 sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Open, ExamineCargoKeys.OpenFallback)));
             }
@@ -444,7 +438,7 @@ namespace SS3D.Systems.Cargo
             {
                 sections.Add(LockedSection());
             }
-            else if (_secure)
+            else if (_secure.Value)
             {
                 sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Unlocked, ExamineCargoKeys.UnlockedFallback)));
             }
@@ -457,16 +451,16 @@ namespace SS3D.Systems.Cargo
 
         private ExamineSection LockedSection()
         {
-            bool owner = _ownerRecord != CrewRecordId.None && !string.IsNullOrEmpty(_orderedBy);
-            bool access = _lockAccess != 0;
+            bool owner = _ownerRecord.Value != CrewRecordId.None && !string.IsNullOrEmpty(_orderedBy.Value);
+            bool access = _lockAccess.Value != 0;
             if (owner && access)
             {
-                return new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedBoth, ExamineCargoKeys.LockedBothFallback, _orderedBy, LockAccess));
+                return new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedBoth, ExamineCargoKeys.LockedBothFallback, _orderedBy.Value, LockAccess));
             }
 
             if (owner)
             {
-                return new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedOrderer, ExamineCargoKeys.LockedOrdererFallback, _orderedBy));
+                return new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedOrderer, ExamineCargoKeys.LockedOrdererFallback, _orderedBy.Value));
             }
 
             return access
@@ -477,12 +471,12 @@ namespace SS3D.Systems.Cargo
         [Server]
         private bool ServerTrySetLocked(HumanInventory inventory, bool locked)
         {
-            if (!_secure || _open || _locked == locked || !ServerAcceptsId(inventory))
+            if (!_secure.Value || _open.Value || _locked.Value == locked || !ServerAcceptsId(inventory))
             {
                 return false;
             }
 
-            _locked = locked;
+            _locked.Value = locked;
             return true;
         }
 
@@ -532,7 +526,7 @@ namespace SS3D.Systems.Cargo
         // it is open: keep the preview in step with the count.
         private void LateUpdate()
         {
-            if (_open && _storage != null && _previewCount != _storage.ItemCount && IsClient)
+            if (_open.Value && _storage != null && _previewCount != _storage.ItemCount && IsClientInitialized)
             {
                 RefreshPreview();
             }
@@ -559,7 +553,7 @@ namespace SS3D.Systems.Cargo
                 }
             }
 
-            bool secureLid = _secure && look.SecureLid != null;
+            bool secureLid = _secure.Value && look.SecureLid != null;
             Mesh lid = secureLid ? look.SecureLid : look.Lid;
             _lights = secureLid ? look.SecureLidLights : look.LidLights;
             _lidBase = look.LidBase;
@@ -641,7 +635,7 @@ namespace SS3D.Systems.Cargo
             {
                 _lid.localPosition = _lidBase;
                 _lid.localScale = Vector3.one;
-                _lid.gameObject.SetActive(!_open);
+                _lid.gameObject.SetActive(!_open.Value);
                 RefreshPreview();
                 return;
             }
@@ -649,7 +643,7 @@ namespace SS3D.Systems.Cargo
             _lid.gameObject.SetActive(true);
             Sequence sequence = DOTween.Sequence().SetTarget(_lid).SetLink(gameObject);
             Sequence crate = body != null ? DOTween.Sequence().SetTarget(body).SetLink(gameObject) : null;
-            if (_open)
+            if (_open.Value)
             {
                 _lid.localPosition = _lidBase;
                 _lid.localScale = Vector3.one;
@@ -692,10 +686,10 @@ namespace SS3D.Systems.Cargo
             if (_packing != null)
             {
                 // An empty crate has nothing packed in it.
-                _packing.gameObject.SetActive(_open && _storage != null && SupplyCrateContentsPreview.GoodsCount(_storage) > 0);
+                _packing.gameObject.SetActive(_open.Value && _storage != null && SupplyCrateContentsPreview.GoodsCount(_storage) > 0);
             }
 
-            if (!_open || _storage == null)
+            if (!_open.Value || _storage == null)
             {
                 return;
             }

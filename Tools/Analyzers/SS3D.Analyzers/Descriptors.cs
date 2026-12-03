@@ -55,5 +55,13 @@ namespace SS3D.Analyzers
             Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
             description: "A humanoid body replicates its state through one tick-stamped timeline; a SyncVar, NetworkTransform or NetworkAnimator on body code is a second channel with its own clock (body network state, Decision 1).",
             helpLinkUri: HelpBase + "ss3d0006");
+
+        public static readonly DiagnosticDescriptor FishNet3 = new(
+            "SS3D0007",
+            "No FishNet 3 patterns",
+            "{0} is FishNet 3; use {1}",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "The project is on FishNet 4. Code written from FishNet 3 examples or docs is turned to the 4.x API rather than shimmed (body network state, Decision 12).",
+            helpLinkUri: HelpBase + "ss3d0007");
     }
 }

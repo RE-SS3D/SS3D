@@ -22,7 +22,7 @@ namespace SS3D.Systems.PlayerControl
         {
             string ckey = LocalPlayer.Ckey;
 
-            bool testingServerOnlyInEditor = IsServer && !IsHost && UnityEngine.Application.isEditor;
+            bool testingServerOnlyInEditor = IsServerInitialized && !IsHostInitialized && UnityEngine.Application.isEditor;
             if (testingServerOnlyInEditor)
             {
                 return;

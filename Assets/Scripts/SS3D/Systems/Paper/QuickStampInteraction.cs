@@ -41,7 +41,7 @@ namespace SS3D.Systems.Paper
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             Paper sheet = _sheet();
-            if (!CanInteract(interactionEvent) || !sheet.Canvas.IsServer)
+            if (!CanInteract(interactionEvent) || !sheet.Canvas.IsServerInitialized)
             {
                 return false;
             }

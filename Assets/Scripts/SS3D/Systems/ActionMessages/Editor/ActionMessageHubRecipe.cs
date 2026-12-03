@@ -31,7 +31,6 @@ namespace SS3D.Systems.ActionMessages.Editor
                 }
 
                 root.AddComponent<ActionMessageSubSystem>();
-                SS3D.Systems.Construction.Editor.ConstructionHubRecipe.RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
                 PrefabUtility.SaveAsPrefabAsset(root, HubPath);
                 return true;
             }

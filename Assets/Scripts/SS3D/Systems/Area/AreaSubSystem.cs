@@ -78,7 +78,7 @@ namespace SS3D.Systems.Area
         {
             base.OnStartClient();
 
-            if (!IsServer)
+            if (!IsServerInitialized)
                 FloorVisualCache.OnDirty += HandleFloorVisualCacheDirty;
         }
 
@@ -176,7 +176,7 @@ namespace SS3D.Systems.Area
                 return true;
             }
 
-            if (IsServer && _registry.TryGet(areaId, out AreaRecord record))
+            if (IsServerInitialized && _registry.TryGet(areaId, out AreaRecord record))
             {
                 on = record.LightingSwitchOn;
                 return true;
@@ -304,7 +304,7 @@ namespace SS3D.Systems.Area
                 return false;
             }
 
-            if (_map != null && IsServer)
+            if (_map != null && IsServerInitialized)
             {
                 if (TryGetAreaForDevice(tileObject, out AreaRecord record))
                 {
@@ -723,7 +723,7 @@ namespace SS3D.Systems.Area
 
             record.HasDepartmentalLightTint = false;
             record.DepartmentalLightTint = default;
-            if (IsServer)
+            if (IsServerInitialized)
                 NotifyAreaVisualsChanged();
         }
 
@@ -950,7 +950,7 @@ namespace SS3D.Systems.Area
             foreach (IAreaApcOrigin apc in _registeredApcs)
                 apc.SetMultipleApcsInArea(_overlapFlaggedApcs.Contains(apc));
 
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 UpdateAreaLightingStates();
             }
@@ -980,7 +980,7 @@ namespace SS3D.Systems.Area
 
         private void HandleElectricityTick()
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }
@@ -1026,7 +1026,7 @@ namespace SS3D.Systems.Area
                 }
             }
 
-            if (pushObservers && anyChanged && IsServer)
+            if (pushObservers && anyChanged && IsServerInitialized)
             {
                 PushLightingSnapshotToObservers();
             }
@@ -1105,7 +1105,7 @@ namespace SS3D.Systems.Area
         [ObserversRpc(BufferLast = true)]
         private void RpcSyncAreaLighting(SyncedAreaLighting[] entries)
         {
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 return;
             }
@@ -1281,13 +1281,13 @@ namespace SS3D.Systems.Area
         [ObserversRpc(BufferLast = true)]
         private void RpcSyncAreaNames(ushort[] ids, string[] names)
         {
-            if (!IsServer) FloorVisualCache.ReplaceNames(ids, names);
+            if (!IsServerInitialized) FloorVisualCache.ReplaceNames(ids, names);
         }
 
         [ObserversRpc(BufferLast = true)]
         private void RpcSyncAreaAmbience(SyncedAreaAmbience[] profiles)
         {
-            if (IsServer)
+            if (IsServerInitialized)
                 return;
 
             var profileList = new List<(ushort areaId, string profileId)>();
@@ -1303,7 +1303,7 @@ namespace SS3D.Systems.Area
         [ObserversRpc(BufferLast = true)]
         private void RpcSyncAreaFloorVisuals(SyncedAreaTint[] tints, SyncedChunkAreaIds[] chunks)
         {
-            if (IsServer)
+            if (IsServerInitialized)
                 return;
 
             var tintList = new List<(ushort areaId, bool hasTint, Color tint)>();

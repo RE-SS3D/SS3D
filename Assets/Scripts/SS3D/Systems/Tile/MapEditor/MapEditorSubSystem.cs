@@ -235,7 +235,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private void EnsureCommandServiceBound()
         {
-            if (!IsServer || _tileSystem?.CurrentMap == null || _tileSystem.Loader == null)
+            if (!IsServerInitialized || _tileSystem?.CurrentMap == null || _tileSystem.Loader == null)
                 return;
 
             _commandService.Bind(
@@ -428,7 +428,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>Re-asks the server while open, so losing admin closes the editor.</summary>
         private void HandleUserPermissionsChanged(ref EventContext context, in UserPermissionsChangedEvent e)
         {
-            if (_active && IsClient)
+            if (_active && IsClientInitialized)
                 RpcRequestOpen(LocalConnection);
         }
 
@@ -1176,7 +1176,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private void OnOpenMapsFolderRequested()
         {
             // Maps live on the server's disk; a remote client has no local folder to open.
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 _viewModel.ShowToast("Maps are stored on the server. Ask the host to add shared maps.");
                 _toastTimer = 3f;
@@ -1194,7 +1194,7 @@ namespace SS3D.Systems.Tile.MapEditor
             _viewModel.ShowToast($"Loading {name}…");
             _toastTimer = 1.6f;
 
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 ApplyLoadMap(name, LocalConnection);
                 return;
@@ -1514,7 +1514,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private void TargetMapExported(NetworkConnection conn, string mapName, string zipPath)
         {
             // The zip lives on the server's disk. Only a host can open it on this machine.
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 GUIUtility.systemCopyBuffer = zipPath;
                 SS3D.Data.Persistence.MapFileSharing.Reveal(zipPath);

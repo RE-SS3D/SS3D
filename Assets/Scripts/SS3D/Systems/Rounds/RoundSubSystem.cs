@@ -21,10 +21,10 @@ namespace SS3D.Systems.Rounds
     public sealed partial class RoundSubSystem : RoundSubSystemBase
     {
         /// <summary>Synced so a client's bug report names the round its player saw.</summary>
-        [SyncVar] private int _roundId;
+        private readonly SyncVar<int> _roundId = new();
 
         /// <summary>Counts round starts in this server process; 0 before the first. Replicated to clients.</summary>
-        public int RoundId => _roundId;
+        public int RoundId => _roundId.Value;
 
         public override void OnStartServer()
         {
@@ -45,8 +45,8 @@ namespace SS3D.Systems.Rounds
         [Server]
         private void BeginRoundId()
         {
-            _roundId++;
-            Log.Information(this, "Round {roundId} preparing on {map}", Logs.ServerOnly, _roundId, Settings.Map);
+            _roundId.Value++;
+            Log.Information(this, "Round {roundId} preparing on {map}", Logs.ServerOnly, _roundId.Value, Settings.Map);
         }
 
         /// <summary>
@@ -55,7 +55,7 @@ namespace SS3D.Systems.Rounds
         [Server]
         protected override async UniTask ProcessChangeRoundState(ChangeRoundStateMessage m, CancellationToken cancellationToken)
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }
@@ -80,7 +80,7 @@ namespace SS3D.Systems.Rounds
             if (string.IsNullOrEmpty(SettingsService.EnsureMap(persistence.ListStationTemplates().ToArray())))
             {
                 SettingsService.SetStatusNotice("No saved maps available. Import or save a station before starting a round.");
-                _stationLoadState = StationLoadState.Failed;
+                _stationLoadState.Value = StationLoadState.Failed;
                 SetAutoStartHeld(true, "no saved maps");
                 return;
             }
@@ -91,8 +91,8 @@ namespace SS3D.Systems.Rounds
             _roundFellBackToExtended = false;
             _pendingOutcome = null;
             ServerSettings settings = Settings;
-            _stationName = settings.Map;
-            _stationLoadState = StationLoadState.Loading;
+            _stationName.Value = settings.Map;
+            _stationLoadState.Value = StationLoadState.Loading;
             try
             {
                 // Let the loading state reach the UI before disk parsing / object restoration.
@@ -126,10 +126,10 @@ namespace SS3D.Systems.Rounds
                         + "it runs as Extended, and anyone without a spawn marker starts on the nearest deck.");
                 }
                 tiles.SyncFloorDecalsToClients();
-                _stationLoadState = StationLoadState.Initializing;
+                _stationLoadState.Value = StationLoadState.Initializing;
                 await PrepareRound(cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
-                _stationLoadState = StationLoadState.Ready;
+                _stationLoadState.Value = StationLoadState.Ready;
             }
             catch (OperationCanceledException)
             {
@@ -151,7 +151,7 @@ namespace SS3D.Systems.Rounds
             // Also log it: a dedicated server has no lobby UI to show the reason, and the round just drops to Stopped.
             Log.Warning(this, "Round start aborted: {reason}", Logs.ServerOnly, message);
             SettingsService.SetStatusNotice(message);
-            _stationLoadState = state;
+            _stationLoadState.Value = state;
             // Retrying the same broken map every countdown would only spam the log.
             SetAutoStartHeld(true, "the station failed to load");
             RoundState = RoundState.Stopped;
@@ -199,9 +199,9 @@ namespace SS3D.Systems.Rounds
         [Server]
         protected override async UniTask ProcessRoundTick(CancellationToken cancellationToken)
         {
-            Log.Information(this, "Starting {seconds} seconds warmup tick", Logs.ServerOnly, _warmupSeconds);
+            Log.Information(this, "Starting {seconds} seconds warmup tick", Logs.ServerOnly, _warmupSeconds.Value);
 
-            RoundSeconds = _warmupSeconds;
+            RoundSeconds = _warmupSeconds.Value;
             _forceStart = false;
             CancelTick();
             TickCancellationToken = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -219,7 +219,7 @@ namespace SS3D.Systems.Rounds
 
             RoundSeconds = 0;
             RoundState = RoundState.Ongoing;
-            Log.Information(this, "Round {roundId} started", Logs.ServerOnly, _roundId);
+            Log.Information(this, "Round {roundId} started", Logs.ServerOnly, _roundId.Value);
             SubSystems.GetOrNull<CommsSubSystem>()?.SendAnnouncement(
                 "Welcome to the station crew, enjoy your stay.",
                 CommsAudioTrackIds.StationWelcome);
@@ -253,7 +253,7 @@ namespace SS3D.Systems.Rounds
             RoundState = RoundState.Ending;
             CancelTick();
             Log.Information(this, "Round {roundId} ended after {seconds} s: {trigger}, winner {winner}", Logs.ServerOnly,
-                _roundId, RoundSeconds, outcome.Trigger, outcome.Winner);
+                _roundId.Value, RoundSeconds, outcome.Trigger, outcome.Winner);
             if (SubSystems.TryGet(out CommsSubSystem comms))
                 comms.PostOocSystem(OocChannel.Ooc, $"The round has ended. {RoundOutcomeText.Title(outcome.Winner)}: {outcome.Reason}");
 
@@ -301,7 +301,7 @@ namespace SS3D.Systems.Rounds
             UnloadStation();
 
             await UniTask.Delay(System.TimeSpan.FromMilliseconds(500), cancellationToken: cancellationToken);
-            RoundObservability.AppendResetHealth(this, _roundId, ServerManager);
+            RoundObservability.AppendResetHealth(this, _roundId.Value, ServerManager);
             ExitIfRoundLimitReached();
         }
 
@@ -321,7 +321,7 @@ namespace SS3D.Systems.Rounds
                 tiles.SyncFloorDecalsToClients();
             }
 
-            _stationLoadState = StationLoadState.NotLoaded;
+            _stationLoadState.Value = StationLoadState.NotLoaded;
         }
 
 #if UNITY_EDITOR

@@ -247,7 +247,7 @@ namespace SS3D.Systems.Entities.Humanoid
 	        }
 
             // Dedicated server never owns the body — still pack Floating from full-map support.
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 ServerReconcileSpaceSupport();
             }

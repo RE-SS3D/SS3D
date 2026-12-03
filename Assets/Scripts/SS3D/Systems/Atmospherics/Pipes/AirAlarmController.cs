@@ -51,35 +51,25 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [SerializeField]
         private Renderer[] _emissiveRenderers;
 
-        [SyncVar]
-        private AirAlarmState _alarmState;
+        private readonly SyncVar<AirAlarmState> _alarmState = new();
 
-        [SyncVar(OnChange = nameof(HandleIndicatorChanged))]
-        private AirAlarmIndicator _indicator;
+        private readonly SyncVar<AirAlarmIndicator> _indicator = new();
 
-        [SyncVar]
-        private float _samplePressureKpa;
+        private readonly SyncVar<float> _samplePressureKpa = new();
 
-        [SyncVar]
-        private float _sampleOxygenFraction;
+        private readonly SyncVar<float> _sampleOxygenFraction = new();
 
-        [SyncVar]
-        private float _sampleCarbonDioxideFraction;
+        private readonly SyncVar<float> _sampleCarbonDioxideFraction = new();
 
-        [SyncVar]
-        private float _sampleNitrogenFraction;
+        private readonly SyncVar<float> _sampleNitrogenFraction = new();
 
-        [SyncVar]
-        private float _samplePlasmaFraction;
+        private readonly SyncVar<float> _samplePlasmaFraction = new();
 
-        [SyncVar]
-        private float _sampleTemperatureKelvin;
+        private readonly SyncVar<float> _sampleTemperatureKelvin = new();
 
-        [SyncVar]
-        private bool _hasSample;
+        private readonly SyncVar<bool> _hasSample = new();
 
-        [SyncVar]
-        private byte _activeMode = (byte)AirAlarmPresetMode.Filtering;
+        private readonly SyncVar<byte> _activeMode = new((byte)AirAlarmPresetMode.Filtering);
 
         private PlacedTileObject _tileObject;
         private AreaId _areaId;
@@ -94,16 +84,21 @@ namespace SS3D.Systems.Atmospherics.Pipes
         private float _smoothedRateKpaPerSecond;
         private AirAlarmPressureTrend _trend;
 
-        public AirAlarmState AlarmState => _alarmState;
+        private void Awake()
+        {
+            _indicator.OnChange += HandleIndicatorChanged;
+        }
+
+        public AirAlarmState AlarmState => _alarmState.Value;
 
         /// <summary>The face's state, which also tells the panel whether the room is filling or draining.</summary>
-        public AirAlarmIndicator Indicator => _indicator;
+        public AirAlarmIndicator Indicator => _indicator.Value;
 
         /// <summary>The siren sounds for danger and leaks, not while vents refill a room.</summary>
         public bool IsLoopRunning =>
-            (_indicator == AirAlarmIndicator.Danger || _indicator == AirAlarmIndicator.Depressurizing) && IsPowered();
+            (_indicator.Value == AirAlarmIndicator.Danger || _indicator.Value == AirAlarmIndicator.Depressurizing) && IsPowered();
 
-        public AirAlarmPresetMode ActiveMode => (AirAlarmPresetMode)_activeMode;
+        public AirAlarmPresetMode ActiveMode => (AirAlarmPresetMode)_activeMode.Value;
 
         public AreaId AreaId => _areaId;
 
@@ -124,19 +119,19 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 && areaSubSystem.TryResolveAreaIdForDevice(_tileObject, out areaId);
         }
 
-        public float SamplePressureKpa => _samplePressureKpa;
+        public float SamplePressureKpa => _samplePressureKpa.Value;
 
-        public float SampleOxygenFraction => _sampleOxygenFraction;
+        public float SampleOxygenFraction => _sampleOxygenFraction.Value;
 
-        public float SampleCarbonDioxideFraction => _sampleCarbonDioxideFraction;
+        public float SampleCarbonDioxideFraction => _sampleCarbonDioxideFraction.Value;
 
-        public float SampleNitrogenFraction => _sampleNitrogenFraction;
+        public float SampleNitrogenFraction => _sampleNitrogenFraction.Value;
 
-        public float SamplePlasmaFraction => _samplePlasmaFraction;
+        public float SamplePlasmaFraction => _samplePlasmaFraction.Value;
 
-        public float SampleTemperatureKelvin => _sampleTemperatureKelvin;
+        public float SampleTemperatureKelvin => _sampleTemperatureKelvin.Value;
 
-        public bool HasSample => _hasSample;
+        public bool HasSample => _hasSample.Value;
 
         public override void OnStartServer()
         {
@@ -175,7 +170,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         /// <summary>The preset is the alarm's own setup; the vents and scrubbers it switched save their own settings.</summary>
         public string CaptureSetup() =>
-            _activeMode == (byte)AirAlarmPresetMode.Filtering ? null : JsonUtility.ToJson(new AirAlarmSetup { preset = _activeMode });
+            _activeMode.Value == (byte)AirAlarmPresetMode.Filtering ? null : JsonUtility.ToJson(new AirAlarmSetup { preset = _activeMode.Value });
 
         /// <summary>Sets the preset without dispatching it: the room's devices restore their own saved settings.</summary>
         public void RestoreSetup(string json)
@@ -184,7 +179,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             if (!string.IsNullOrEmpty(json))
                 JsonUtility.FromJsonOverwrite(json, setup);
 
-            _activeMode = System.Enum.IsDefined(typeof(AirAlarmPresetMode), setup.preset)
+            _activeMode.Value = System.Enum.IsDefined(typeof(AirAlarmPresetMode), setup.preset)
                 ? setup.preset
                 : (byte)AirAlarmPresetMode.Filtering;
         }
@@ -200,7 +195,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Server]
         public void ServerSetPresetMode(AirAlarmPresetMode mode)
         {
-            _activeMode = (byte)mode;
+            _activeMode.Value = (byte)mode;
             ResolveArea();
             if (_hasArea)
             {
@@ -291,13 +286,13 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 return;
             }
 
-            _hasSample = true;
-            _samplePressureKpa = sample.AveragePressureKpa;
-            _sampleOxygenFraction = sample.OxygenMoleFraction;
-            _sampleNitrogenFraction = sample.NitrogenMoleFraction;
-            _sampleCarbonDioxideFraction = sample.CarbonDioxideMoleFraction;
-            _samplePlasmaFraction = sample.PlasmaMoleFraction;
-            _sampleTemperatureKelvin = sample.TemperatureKelvin;
+            _hasSample.Value = true;
+            _samplePressureKpa.Value = sample.AveragePressureKpa;
+            _sampleOxygenFraction.Value = sample.OxygenMoleFraction;
+            _sampleNitrogenFraction.Value = sample.NitrogenMoleFraction;
+            _sampleCarbonDioxideFraction.Value = sample.CarbonDioxideMoleFraction;
+            _samplePlasmaFraction.Value = sample.PlasmaMoleFraction;
+            _sampleTemperatureKelvin.Value = sample.TemperatureKelvin;
 
             AirAlarmState next = AirAlarmState.None;
             if (sample.OxygenMoleFraction < AirAlarmConstants.LowOxygenMoleFraction)
@@ -313,21 +308,21 @@ namespace SS3D.Systems.Atmospherics.Pipes
             if (sample.TemperatureKelvin > AirAlarmConstants.HighTemperatureKelvin)
                 next |= AirAlarmState.HighTemperature;
 
-            _alarmState = next;
+            _alarmState.Value = next;
             UpdateTrend(sample.AveragePressureKpa);
-            _indicator = AirAlarmIndicatorRules.Resolve(powered: true, next, _trend);
+            _indicator.Value = AirAlarmIndicatorRules.Resolve(powered: true, next, _trend);
         }
 
         /// <summary>No reading: no flags, no trend. A powered alarm with nothing to read shows plain green.</summary>
         [Server]
         private void ClearSample(bool powered)
         {
-            _alarmState = AirAlarmState.None;
-            _hasSample = false;
+            _alarmState.Value = AirAlarmState.None;
+            _hasSample.Value = false;
             _hasTrendSample = false;
             _smoothedRateKpaPerSecond = 0f;
             _trend = AirAlarmPressureTrend.Steady;
-            _indicator = powered ? AirAlarmIndicator.Nominal : AirAlarmIndicator.Off;
+            _indicator.Value = powered ? AirAlarmIndicator.Nominal : AirAlarmIndicator.Off;
         }
 
         [Server]
@@ -362,7 +357,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             }
 
             // Alarm state reads at range (coarse device state); the readings are fine print.
-            AirAlarmStatus described = AirAlarmStatusText.Describe(true, _hasSample, _alarmState, _indicator);
+            AirAlarmStatus described = AirAlarmStatusText.Describe(true, _hasSample.Value, _alarmState.Value, _indicator.Value);
             string key = described.Severity switch
             {
                 AirAlarmSeverity.Danger => "danger",
@@ -370,12 +365,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 _ => "good",
             };
             string status = $"<k={key}>{described.Headline.ToLowerInvariant().Replace("co2", "CO₂")}</k>";
-            float temperatureC = _sampleTemperatureKelvin - 273.15f;
+            float temperatureC = _sampleTemperatureKelvin.Value - 273.15f;
             sections.Add(new ExamineSection($"Air alarm: {status}."));
             sections.Add(new ExamineSection(
-                $"Pressure {_samplePressureKpa:F1} kPa. " +
-                $"Temp {temperatureC:F1}°C. O₂ {_sampleOxygenFraction:P1}. " +
-                $"CO₂ {_sampleCarbonDioxideFraction:P2}. Plasma {_samplePlasmaFraction:P2}.",
+                $"Pressure {_samplePressureKpa.Value:F1} kPa. " +
+                $"Temp {temperatureC:F1}°C. O₂ {_sampleOxygenFraction.Value:P1}. " +
+                $"CO₂ {_sampleCarbonDioxideFraction.Value:P2}. Plasma {_samplePlasmaFraction.Value:P2}.",
                 ExamineBand.Close));
         }
 
@@ -466,7 +461,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 CacheEmissiveMaterials();
 
             // Power reaches the client before the server's next sample, so an unpowered alarm goes dark at once.
-            AirAlarmIndicator indicator = IsPowered() ? _indicator : AirAlarmIndicator.Off;
+            AirAlarmIndicator indicator = IsPowered() ? _indicator.Value : AirAlarmIndicator.Off;
             switch (indicator)
             {
                 case AirAlarmIndicator.Nominal:

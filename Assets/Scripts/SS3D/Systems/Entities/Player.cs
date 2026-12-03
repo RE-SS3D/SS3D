@@ -11,13 +11,18 @@ namespace SS3D.Systems.Entities
     /// </summary>
     public sealed class Player : NetworkActor
     {
-        [SyncVar(OnChange = nameof(SyncCkey))]
-        private string _ckey = string.Empty;
+        private readonly SyncVar<string> _ckey = new(string.Empty);
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _ckey.OnChange += SyncCkey;
+        }
 
         /// <summary>
         /// Unique client key, originally used in BYOND's user management, nostalgically used.
         /// </summary>
-        public string Ckey => _ckey;
+        public string Ckey => _ckey.Value;
 
         /// <summary>
         /// This the owner of this object is the local connection.
@@ -27,7 +32,7 @@ namespace SS3D.Systems.Entities
         [Server]
         public void SetCkey(string ckey)
         {
-            _ckey = ckey;
+            _ckey.Value = ckey;
         }
 
         /// <summary>
@@ -36,7 +41,7 @@ namespace SS3D.Systems.Entities
         /// </summary>
         public void SyncCkey(string oldCkey, string newCkey, bool asServer)
         {
-            gameObject.name = "Player - " + _ckey;
+            gameObject.name = "Player - " + _ckey.Value;
         }
     }
 }

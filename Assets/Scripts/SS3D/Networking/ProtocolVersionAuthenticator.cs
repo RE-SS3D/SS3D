@@ -93,9 +93,9 @@ namespace SS3D.Networking
             });
         }
 
-        private void HandleHello(NetworkConnection conn, ProtocolHelloBroadcast hello)
+        private void HandleHello(NetworkConnection conn, ProtocolHelloBroadcast hello, Channel channel)
         {
-            if (conn.Authenticated)
+            if (conn.IsAuthenticated)
             {
                 ConnectionNotices.Disconnect(conn, DisconnectCode.Kicked, "duplicate protocol hello");
                 return;
@@ -118,7 +118,7 @@ namespace SS3D.Networking
             OnAuthenticationResult?.Invoke(conn, accepted);
         }
 
-        private void HandleResult(ProtocolResultBroadcast result)
+        private void HandleResult(ProtocolResultBroadcast result, Channel channel)
         {
             if (result.Accepted)
             {
@@ -130,7 +130,7 @@ namespace SS3D.Networking
             Log.Error(this, "{reason}", Logs.Important, reason);
         }
 
-        private void HandleDisconnect(DisconnectBroadcast notice)
+        private void HandleDisconnect(DisconnectBroadcast notice, Channel channel)
         {
             ConnectionNotices.Record(notice.Code, notice.Text);
             Log.Information(this, "Server is disconnecting us: {reason}", Logs.Important, ConnectionNotices.LastReason);
@@ -149,6 +149,6 @@ namespace SS3D.Networking
             }
         }
 
-        private void HandleLoginAccepted(LoginAcceptedBroadcast accepted) => ConnectionNotices.RaiseLoginAccepted();
+        private void HandleLoginAccepted(LoginAcceptedBroadcast accepted, Channel channel) => ConnectionNotices.RaiseLoginAccepted();
     }
 }

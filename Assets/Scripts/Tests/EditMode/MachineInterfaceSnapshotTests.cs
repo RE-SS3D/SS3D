@@ -16,11 +16,11 @@ namespace EditorTests
         {
             ApcInterfaceSnapshot original = CreateApcSnapshot();
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteApcInterfaceSnapshot(original);
 
             ArraySegment<byte> segment = writer.GetArraySegment();
-            using PooledReader reader = ReaderPool.Retrieve(segment, null);
+            PooledReader reader = ReaderPool.Retrieve(segment, null);
             ApcInterfaceSnapshot roundTripped = reader.ReadApcInterfaceSnapshot();
 
             Assert.AreEqual(original.MachineObjectId, roundTripped.MachineObjectId);
@@ -51,11 +51,11 @@ namespace EditorTests
         {
             SmesInterfaceSnapshot original = CreateSmesSnapshot();
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteSmesInterfaceSnapshot(original);
 
             ArraySegment<byte> segment = writer.GetArraySegment();
-            using PooledReader reader = ReaderPool.Retrieve(segment, null);
+            PooledReader reader = ReaderPool.Retrieve(segment, null);
             SmesInterfaceSnapshot roundTripped = reader.ReadSmesInterfaceSnapshot();
 
             Assert.AreEqual(original.MachineObjectId, roundTripped.MachineObjectId);
@@ -113,11 +113,11 @@ namespace EditorTests
         {
             VendingInterfaceSnapshot original = CreateVendingSnapshot();
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteVendingInterfaceSnapshot(original);
 
             ArraySegment<byte> segment = writer.GetArraySegment();
-            using PooledReader reader = ReaderPool.Retrieve(segment, null);
+            PooledReader reader = ReaderPool.Retrieve(segment, null);
             VendingInterfaceSnapshot roundTripped = reader.ReadVendingInterfaceSnapshot();
 
             Assert.AreEqual(original.MachineObjectId, roundTripped.MachineObjectId);
@@ -168,11 +168,11 @@ namespace EditorTests
                 Log0 = "Granted Engineering on Alice.",
             };
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteIdConsoleInterfaceSnapshot(original);
 
             ArraySegment<byte> segment = writer.GetArraySegment();
-            using PooledReader reader = ReaderPool.Retrieve(segment, null);
+            PooledReader reader = ReaderPool.Retrieve(segment, null);
             IdConsoleInterfaceSnapshot roundTripped = reader.ReadIdConsoleInterfaceSnapshot();
 
             Assert.AreEqual(original.TargetName, roundTripped.TargetName);
@@ -220,11 +220,11 @@ namespace EditorTests
                 },
             };
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteAirAlarmInterfaceSnapshot(original);
 
             ArraySegment<byte> segment = writer.GetArraySegment();
-            using PooledReader reader = ReaderPool.Retrieve(segment, null);
+            PooledReader reader = ReaderPool.Retrieve(segment, null);
             AirAlarmInterfaceSnapshot roundTripped = reader.ReadAirAlarmInterfaceSnapshot();
 
             Assert.AreEqual(original.MachineObjectId, roundTripped.MachineObjectId);
@@ -281,11 +281,11 @@ namespace EditorTests
                 FilterToxins = false,
             };
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteScrubberInterfaceSnapshot(original);
 
             ArraySegment<byte> segment = writer.GetArraySegment();
-            using PooledReader reader = ReaderPool.Retrieve(segment, null);
+            PooledReader reader = ReaderPool.Retrieve(segment, null);
             ScrubberInterfaceSnapshot roundTripped = reader.ReadScrubberInterfaceSnapshot();
 
             Assert.AreEqual(original.FilterO2, roundTripped.FilterO2);
@@ -357,11 +357,11 @@ namespace EditorTests
             original.Regulation = (byte)PumpRegulation.Volume;
             original.TargetLitresPerSecond = 750;
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WritePumpInterfaceSnapshot(original);
 
             ArraySegment<byte> segment = writer.GetArraySegment();
-            using PooledReader reader = ReaderPool.Retrieve(segment, null);
+            PooledReader reader = ReaderPool.Retrieve(segment, null);
             PumpInterfaceSnapshot roundTripped = reader.ReadPumpInterfaceSnapshot();
             Assert.AreEqual(original.Regulation, roundTripped.Regulation);
             Assert.AreEqual(original.TargetLitresPerSecond, roundTripped.TargetLitresPerSecond);

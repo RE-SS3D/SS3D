@@ -27,9 +27,9 @@ namespace SS3D.Systems.Gamemodes
         public static GamemodeObjective ReadGamemodeObjective(this Reader reader)
         {
             int id = reader.ReadInt32();
-            string title = reader.ReadString();
+            string title = reader.ReadStringAllocated();
             ObjectiveStatus objectiveStatus = (ObjectiveStatus)reader.ReadInt16();
-            string assigneeCkey = reader.ReadString();
+            string assigneeCkey = reader.ReadStringAllocated();
 
             GamemodeObjective objective = ScriptableObject.CreateInstance<GamemodeObjective>();
             

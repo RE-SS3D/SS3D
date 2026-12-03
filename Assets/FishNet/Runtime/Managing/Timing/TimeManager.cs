@@ -1,21 +1,23 @@
-﻿using FishNet.Connection;
-using FishNet.Documenting;
-using FishNet.Managing.Transporting;
-using FishNet.Object;
+﻿#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#define DEVELOPMENT
+#endif
+using FishNet.Connection;
 using FishNet.Serializing;
-using FishNet.Serializing.Helping;
 using FishNet.Transporting;
-using FishNet.Utility;
-using FishNet.Utility.Extension;
-using GameKit.Utilities;
+using GameKit.Dependencies.Utilities;
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using FishNet.Managing.Observing;
+using FishNet.Managing.Predicting;
+using FishNet.Managing.Statistic;
+using FishNet.Object;
+using Unity.Profiling;
 using UnityEngine;
 using SystemStopwatch = System.Diagnostics.Stopwatch;
 
 namespace FishNet.Managing.Timing
 {
-
     /// <summary>
     /// Provides data and actions for network time and tick based systems.
     /// </summary>
@@ -38,14 +40,22 @@ namespace FishNet.Managing.Timing
             /// </summary>
             Variable = 1
         }
+
+        /// <summary>
+        /// When OnUpdate is performed.
+        /// </summary>
         private enum UpdateOrder : byte
         {
             BeforeTick = 0,
-            AfterTick = 1,
+            AfterTick = 1
         }
         #endregion
 
         #region Public.
+        /// <summary>
+        /// NetworkManager used with this.
+        /// </summary>
+        public NetworkManager NetworkManager { get; private set; }
         /// <summary>
         /// Called when the local clients ping is updated.
         /// </summary>
@@ -55,7 +65,7 @@ namespace FishNet.Managing.Timing
         /// </summary>
         public event Action OnPreTick;
         /// <summary>
-        /// Called when a tick occurs.
+        /// Called after PreTick and before OnPostTick, most similar to FixedUpdate. This is commonly where you run replicate or other network.
         /// </summary>
         public event Action OnTick;
         /// <summary>
@@ -87,32 +97,30 @@ namespace FishNet.Managing.Timing
         /// </summary>
         public event Action OnFixedUpdate;
         /// <summary>
+        /// How many ticks must pass to update timing.
+        /// </summary>
+        internal uint TimingTickInterval => _tickRate;
+        /// <summary>
         /// RoundTripTime in milliseconds. This value includes latency from the tick rate.
         /// </summary>
         public long RoundTripTime { get; private set; }
         /// <summary>
-        /// True if the number of frames per second are less than the number of expected ticks per second.
+        /// Returns half value of RoundTripTime rounded to nearest whole.
         /// </summary>
-        internal bool LowFrameRate => ((Time.unscaledTime - _lastMultipleTicksTime) < 1f);
+        public long HalfRoundTripTime => (long)Math.Round((double)RoundTripTime / 2d);
+
+        /// <summary>
+        /// True if multiple ticks had occured within the past specified time.
+        /// </summary>
+        internal bool HasMultipleTicksOccurred(float timeSinceMultipleTicks)
+        {
+            return Time.unscaledTime - _lastMultipleTicksTime < timeSinceMultipleTicks;
+        }
+
         /// <summary>
         /// Tick on the last received packet, be it from server or client.
         /// </summary>
-        public uint LastPacketTick { get; private set; }
-        /// <summary>
-        /// Last packet tick which did not arrive out of order.
-        /// </summary>
-        internal uint LastOrderedPacketTick;
-        /// <summary>
-        /// Sets LastPacketTick and LastOrderedPacketTick.
-        /// </summary>
-        /// <param name="tick"></param>
-        internal void SetLastPacketTick(uint tick)
-        {
-            if (tick > LastPacketTick)
-                LastOrderedPacketTick = tick;
-
-            LastPacketTick = tick;
-        }
+        public EstimatedTick LastPacketTick { get; internal set; } = new();
         /// <summary>
         /// Current approximate network tick as it is on server.
         /// When running as client only this is an approximation to what the server tick is.
@@ -131,6 +139,19 @@ namespace FishNet.Managing.Timing
         /// True if the TimeManager will or has ticked this frame.
         /// </summary>
         public bool FrameTicked { get; private set; }
+        /// <summary>
+        /// Seconds to move per-frame work by this frame, used in place of Time.deltaTime so movement covers the same distance every tick.
+        /// This only works for movement done in the OnUpdate callback of this TimeManager, and follows its update order.
+        /// </summary>
+        /// <remarks>
+        /// With the update order BeforeTick, the default, OnUpdate movement is read by the same frame's tick, and every tick covers exactly one tick of movement.
+        /// With AfterTick, OnUpdate movement is only read at the next frame's tick, so whether the next frame ticks is predicted by assuming it lasts as long as this one.
+        /// When that prediction misses, the difference moves into the following tick.
+        /// MonoBehaviour Update is not tied to the update order and gains nothing over Time.deltaTime.
+        /// No time is lost: time held back on one frame is made up on a later one, so movement speed is unchanged. A frame which runs several ticks moves for all of them before the first tick reads it.
+        /// The value may be zero on a frame where movement has already reached the next tick. It is scaled by Time.timeScale, as Time.deltaTime is.
+        /// </remarks>
+        public float NormalizedDeltaTime { get; private set; }
         /// <summary>
         /// How long the local server has been connected.
         /// </summary>
@@ -160,16 +181,15 @@ namespace FishNet.Managing.Timing
         /// </summary>
         [Tooltip("While true clients may drop local ticks if their devices are unable to maintain the tick rate. This could result in a temporary desynchronization but will prevent the client falling further behind on ticks by repeatedly running the logic cycle multiple times per frame.")]
         [SerializeField]
-        private bool _allowTickDropping;
+        private bool _allowTickDropping = true;
         /// <summary>
         /// Maximum number of ticks which may occur in a single frame before remainder are dropped for the frame.
         /// </summary>
         [Tooltip("Maximum number of ticks which may occur in a single frame before remainder are dropped for the frame.")]
         [Range(1, 25)]
         [SerializeField]
-        private byte _maximumFrameTicks = 2;
+        private byte _maximumFrameTicks = 3;
         /// <summary>
-        /// 
         /// </summary>
         [Tooltip("How many times per second the server will simulate. This does not limit server frame rate.")]
         [Range(1, 240)]
@@ -178,10 +198,13 @@ namespace FishNet.Managing.Timing
         /// <summary>
         /// How many times per second the server will simulate. This does not limit server frame rate.
         /// </summary>
-        public ushort TickRate { get => _tickRate; private set => _tickRate = value; }
+        public ushort TickRate
+        {
+            get => _tickRate;
+            private set => _tickRate = value;
+        }
         /// <summary>
-        /// 
-        /// </summary>        
+        /// </summary>
         [Tooltip("How often in seconds to a connections ping. This is also responsible for approximating server tick. This value does not affect prediction.")]
         [Range(1, 15)]
         [SerializeField]
@@ -189,16 +212,8 @@ namespace FishNet.Managing.Timing
         /// <summary>
         /// How often in seconds to a connections ping. This is also responsible for approximating server tick. This value does not affect prediction.
         /// </summary>
-        internal byte PingInterval => _pingInterval;
-        ///// <summary>
-        ///// How often in seconds to update prediction timing. Lower values will result in marginally more accurate timings at the cost of bandwidth.
-        ///// </summary>        
-        //[Tooltip("How often in seconds to update prediction timing. Lower values will result in marginally more accurate timings at the cost of bandwidth.")]
-        //[Range(1, 15)]
-        //[SerializeField]
-        //private byte _timingInterval = 2;
+        public byte PingInterval => _pingInterval;
         /// <summary>
-        /// 
         /// </summary>
         [Tooltip("How to perform physics.")]
         [SerializeField]
@@ -211,15 +226,6 @@ namespace FishNet.Managing.Timing
 
         #region Private.
         /// <summary>
-        /// Ticks that have passed on client since the last time server sent an UpdateTicksBroadcast.
-        /// </summary>
-        private uint _clientTicks = 0;
-        /// <summary>
-        /// Last Tick the server sent out UpdateTicksBroadcast.
-        /// </summary>
-        private uint _lastUpdateTicks = 0;
-        /// <summary>
-        /// 
         /// </summary>
         private uint _localTick;
         /// <summary>
@@ -229,13 +235,13 @@ namespace FishNet.Managing.Timing
         /// </summary>
         public uint LocalTick
         {
-            get => (_networkManager.IsServer) ? Tick : _localTick;
+            get => NetworkManager.IsServerStarted ? Tick : _localTick;
             private set => _localTick = value;
         }
         /// <summary>
         /// Stopwatch used for pings.
         /// </summary>
-        SystemStopwatch _pingStopwatch = new SystemStopwatch();
+        private SystemStopwatch _pingStopwatch = new();
         /// <summary>
         /// Ticks passed since last ping.
         /// </summary>
@@ -243,23 +249,19 @@ namespace FishNet.Managing.Timing
         /// <summary>
         /// MovingAverage instance used to calculate mean ping.
         /// </summary>
-        private MovingAverage _pingAverage = new MovingAverage(5);
+        private MovingAverage _pingAverage = new(5);
         /// <summary>
         /// Accumulating frame time to determine when to increase tick.
         /// </summary>
         private double _elapsedTickTime;
         /// <summary>
-        /// NetworkManager used with this.
+        /// Unscaled seconds movement using NormalizedDeltaTime is behind the time of the ticks run so far.
         /// </summary>
-        private NetworkManager _networkManager;
+        private double _normalizedDeltaLag;
         /// <summary>
         /// Internal deltaTime for clients. Controlled by the server.
         /// </summary>
         private double _adjustedTickDelta;
-        /// <summary>
-        /// Range which client timing may reside within.
-        /// </summary>
-        private double[] _clientTimingRange;
         /// <summary>
         /// Last frame an iteration occurred for incoming.
         /// </summary>
@@ -277,50 +279,64 @@ namespace FishNet.Managing.Timing
         /// </summary>
         private static uint _manualPhysics;
         /// <summary>
-        /// Number of times the client had sent too fast in a row.
-        /// </summary>
-        private float _timingTooFastCount;
-        /// <summary>
         /// True if FixedUpdate called this frame and using Unity physics mode.
         /// </summary>
         private bool _fixedUpdateTimeStep;
+        /// <summary>
+        /// </summary>
+        private float _physicsTimeScale = 1f;
+
+        /// <summary>
+        /// Gets the current physics time scale.
+        /// </summary>
+        /// <returns></returns>
+        public float GetPhysicsTimeScale() => _physicsTimeScale;
+
+        /// <summary>
+        /// Sets the physics time scale.
+        /// This is not automatically synchronized.
+        /// </summary>
+        /// <param name = "value">New value.</param>
+        public void SetPhysicsTimeScale(float value)
+        {
+            value = Mathf.Clamp(value, 0f, float.PositiveInfinity);
+            _physicsTimeScale = value;
+        }
+
+        /// <summary>
+        /// </summary>
+        private NetworkTrafficStatistics _networkTrafficStatistics;
+        #endregion
+
+        #region Private Profiler Markers
+        private static readonly ProfilerMarker _pm_OnFixedUpdate = new("TimeManager.OnFixedUpdate()");
+        private static readonly ProfilerMarker _pm_OnPostPhysicsSimulation = new("TimeManager.OnPostPhysicsSimulation(float)");
+        private static readonly ProfilerMarker _pm_OnPrePhysicsSimulation = new("TimeManager.OnPrePhysicsSimulation(float)");
+        private static readonly ProfilerMarker _pm_OnUpdate = new("TimeManager.OnUpdate()");
+        private static readonly ProfilerMarker _pm_OnLateUpdate = new("TimeManager.OnLateUpdate(float)");
+        private static readonly ProfilerMarker _pm_OnRoundTripTimeUpdated = new("TimeManager.OnRoundTripTimeUpdated(float)");
+        private static readonly ProfilerMarker _pm_OnPreTick = new("TimeManager.OnPreTick()");
+        private static readonly ProfilerMarker _pm_OnTick = new("TimeManager.OnTick()");
+        private static readonly ProfilerMarker _pm_OnPostTick = new("TimeManager.OnPostTick()");
+        private static readonly ProfilerMarker _pm_PhysicsSimulate = new("TimeManager.Physics.Simulate(float)");
+        private static readonly ProfilerMarker _pm_Physics2DSimulate = new("TimeManager.Physics2D.Simulate(float)");
         #endregion
 
         #region Const.
         /// <summary>
-        /// How often to send timing updates to clients.
-        /// </summary>
-        internal const float TIMING_INTERVAL = 1f;
-        /// <summary>
         /// Value for a tick that is invalid.
         /// </summary>
         public const uint UNSET_TICK = 0;
-        /// <summary>
-        /// Maximum percentage timing may vary from TickDelta for clients.
-        /// </summary>
-        private const float CLIENT_TIMING_PERCENT_RANGE = 0.5f;
-        /// <summary>
-        /// Percentage of TickDelta client will adjust when needing to speed up.
-        /// </summary>
-        private const double CLIENT_SPEEDUP_VALUE = 0.035d;
-        /// <summary>
-        /// Percentage of TickDelta client will adjust when needing to slow down.
-        /// </summary>
-        private const double CLIENT_SLOWDOWN_VALUE = 0.02d;
-        /// <summary>
-        /// When steps to be sent to clients are equal to or higher than this value in either direction a reset steps will be sent.
-        /// </summary>
-        private byte RESET_ADJUSTMENT_THRESHOLD => (byte)Mathf.Max(3, TickRate / 3);
         /// <summary>
         /// Playerprefs string to load and save user fixed time.
         /// </summary>
         private const string SAVED_FIXED_TIME_TEXT = "SavedFixedTimeFN";
         #endregion
 
-#if UNITY_EDITOR
+        #if UNITY_EDITOR
         private void OnDisable()
         {
-            //If closing/stopping.
+            // If closing/stopping.
             if (ApplicationState.IsQuitting())
             {
                 _manualPhysics = 0;
@@ -331,14 +347,16 @@ namespace FishNet.Managing.Timing
                 _manualPhysics = Math.Max(0, _manualPhysics - 1);
             }
         }
-#endif
+        #endif
 
         /// <summary>
         /// Called when FixedUpdate ticks. This is called before any other script.
         /// </summary>
         internal void TickFixedUpdate()
         {
-            OnFixedUpdate?.Invoke();
+            using (_pm_OnFixedUpdate.Auto())
+                OnFixedUpdate?.Invoke();
+
             /* Invoke onsimulation if using Unity time.
              * Otherwise let the tick cycling part invoke. */
             if (PhysicsMode == PhysicsMode.Unity)
@@ -349,10 +367,15 @@ namespace FishNet.Managing.Timing
                  * This can only happen if a FixedUpdate occurs
                  * multiple times per frame. */
                 if (_fixedUpdateTimeStep)
-                    OnPostPhysicsSimulation?.Invoke(Time.fixedDeltaTime);
+                {
+                    using (_pm_OnPostPhysicsSimulation.Auto())
+                        OnPostPhysicsSimulation?.Invoke(Time.fixedDeltaTime);
+                }
 
                 _fixedUpdateTimeStep = true;
-                OnPrePhysicsSimulation?.Invoke(Time.fixedDeltaTime);
+
+                using (_pm_OnPrePhysicsSimulation.Auto())
+                    OnPrePhysicsSimulation?.Invoke(Time.fixedDeltaTime);
             }
         }
 
@@ -361,32 +384,41 @@ namespace FishNet.Managing.Timing
         /// </summary>
         internal void TickUpdate()
         {
-            if (_networkManager.IsServer)
+            if (NetworkManager.IsServerStarted)
                 ServerUptime += Time.deltaTime;
-            if (_networkManager.IsClient)
+            if (NetworkManager.IsClientStarted)
                 ClientUptime += Time.deltaTime;
 
-            bool beforeTick = (_updateOrder == UpdateOrder.BeforeTick);
+            //Set before OnUpdate so it is ready regardless of update order.
+            UpdateNormalizedDeltaTime();
+
+            bool beforeTick = _updateOrder == UpdateOrder.BeforeTick;
             if (beforeTick)
             {
-                OnUpdate?.Invoke();
+                using (_pm_OnUpdate.Auto())
+                    OnUpdate?.Invoke();
+
                 MethodLogic();
             }
             else
             {
                 MethodLogic();
-                OnUpdate?.Invoke();
+
+                using (_pm_OnUpdate.Auto())
+                    OnUpdate?.Invoke();
             }
 
             void MethodLogic()
             {
                 IncreaseTick();
                 /* Invoke onsimulation if using Unity time.
-                * Otherwise let the tick cycling part invoke. */
+                 * Otherwise let the tick cycling part invoke. */
                 if (PhysicsMode == PhysicsMode.Unity && _fixedUpdateTimeStep)
                 {
                     _fixedUpdateTimeStep = false;
-                    OnPostPhysicsSimulation?.Invoke(Time.fixedDeltaTime);
+
+                    using (_pm_OnPostPhysicsSimulation.Auto())
+                        OnPostPhysicsSimulation?.Invoke(Time.fixedDeltaTime);
                 }
             }
         }
@@ -396,19 +428,22 @@ namespace FishNet.Managing.Timing
         /// </summary>
         internal void TickLateUpdate()
         {
-            OnLateUpdate?.Invoke();
+            using (_pm_OnLateUpdate.Auto())
+                OnLateUpdate?.Invoke();
         }
-
 
         /// <summary>
         /// Initializes this script for use.
         /// </summary>
         internal void InitializeOnce_Internal(NetworkManager networkManager)
         {
-            _networkManager = networkManager;
+            NetworkManager = networkManager;
+            LastPacketTick.Initialize(networkManager.TimeManager);
             SetInitialValues();
-            _networkManager.ServerManager.OnServerConnectionState += ServerManager_OnServerConnectionState;
-            _networkManager.ClientManager.OnClientConnectionState += ClientManager_OnClientConnectionState;
+
+            networkManager.StatisticsManager.TryGetNetworkTrafficStatistics(out _networkTrafficStatistics);
+            networkManager.ServerManager.OnServerConnectionState += ServerManager_OnServerConnectionState;
+            networkManager.ClientManager.OnClientConnectionState += ClientManager_OnClientConnectionState;
 
             AddNetworkLoops();
         }
@@ -418,14 +453,13 @@ namespace FishNet.Managing.Timing
         /// </summary>
         private void AddNetworkLoops()
         {
-            //Writer.
+            // Writer.
             if (!gameObject.TryGetComponent<NetworkWriterLoop>(out _))
                 gameObject.AddComponent<NetworkWriterLoop>();
-            //Reader.
+            // Reader.
             if (!gameObject.TryGetComponent<NetworkReaderLoop>(out _))
                 gameObject.AddComponent<NetworkReaderLoop>();
         }
-
 
         /// <summary>
         /// Called after the local client connection state changes.
@@ -434,19 +468,20 @@ namespace FishNet.Managing.Timing
         {
             if (obj.ConnectionState != LocalConnectionState.Started)
             {
+                if (!NetworkManager.IsServerStarted)
+                    LastPacketTick.ResetTicks();
                 _pingStopwatch.Stop();
                 ClientUptime = 0f;
 
-                //Only reset ticks if also not server.
-                if (!_networkManager.IsServer)
+                // Only reset ticks if also not server.
+                if (!NetworkManager.IsServerStarted)
                 {
                     LocalTick = 0;
                     Tick = 0;
                     SetTickRate(TickRate);
-                    _timingTooFastCount = 0f;
                 }
             }
-            //Started.
+            // Started.
             else
             {
                 _pingStopwatch.Restart();
@@ -458,9 +493,10 @@ namespace FishNet.Managing.Timing
         /// </summary>
         private void ServerManager_OnServerConnectionState(ServerConnectionStateArgs obj)
         {
-            //If no servers are running.
-            if (!_networkManager.ServerManager.AnyServerStarted())
+            // If no servers are running.
+            if (!NetworkManager.ServerManager.IsAnyServerStarted())
             {
+                LastPacketTick.ResetTicks();
                 ServerUptime = 0f;
                 Tick = 0;
             }
@@ -490,10 +526,10 @@ namespace FishNet.Managing.Timing
         /// <summary>
         /// Sets automatic physics simulation mode.
         /// </summary>
-        /// <param name="automatic"></param>
+        /// <param name = "automatic"></param>
         private void SetAutomaticPhysicsSimulation(bool automatic)
         {
-#if UNITY_2022_1_OR_NEWER
+            #if UNITY_2022_1_OR_NEWER
             if (automatic)
             {
                 Physics.simulationMode = SimulationMode.FixedUpdate;
@@ -504,58 +540,55 @@ namespace FishNet.Managing.Timing
                 Physics.simulationMode = SimulationMode.Script;
                 Physics2D.simulationMode = SimulationMode2D.Script;
             }
-#elif UNITY_2020_1_OR_NEWER
+            #else
             Physics.autoSimulation = automatic;
             if (automatic)
                 Physics2D.simulationMode = SimulationMode2D.FixedUpdate;
             else
                 Physics2D.simulationMode = SimulationMode2D.Script;
-#elif UNITY_2019_1_OR_NEWER
-            Physics.autoSimulation = automatic;
-            Physics2D.autoSimulation = automatic;
-#endif
+            #endif
         }
 
         /// <summary>
         /// Initializes physics mode when starting.
         /// </summary>
-        /// <param name="automatic"></param>
+        /// <param name = "automatic"></param>
         private void InitializePhysicsMode(PhysicsMode mode)
         {
-            //Disable.
+            // Disable.
             if (mode == PhysicsMode.Disabled)
             {
                 SetPhysicsMode(mode);
             }
-            //Do not automatically simulate.
+            // Do not automatically simulate.
             else if (mode == PhysicsMode.TimeManager)
             {
-#if UNITY_EDITOR
-                //Preserve user tick rate.
+                #if UNITY_EDITOR
+                // Preserve user tick rate.
                 PlayerPrefs.SetFloat(SAVED_FIXED_TIME_TEXT, Time.fixedDeltaTime);
-                //Let the player know.
-                if (Time.fixedDeltaTime != (float)TickDelta)
-                    Debug.LogWarning("Time.fixedDeltaTime is being overriden with TimeManager.TickDelta");
-#endif
+                // Let the player know.
+                // if (Time.fixedDeltaTime != (float)TickDelta)
+                //    Debug.LogWarning("Time.fixedDeltaTime is being overriden with TimeManager.TickDelta");
+                #endif
                 Time.fixedDeltaTime = (float)TickDelta;
                 /* Only check this if network manager
                  * is not null. It would be null via
                  * OnValidate. */
-                if (_networkManager != null)
+                if (NetworkManager != null)
                 {
-                    //If at least one time manager is already running manual physics.
+                    // If at least one time manager is already running manual physics.
                     if (_manualPhysics > 0)
-                        _networkManager.LogError($"There are multiple TimeManagers instantiated which are using manual physics. Manual physics with multiple TimeManagers is not supported.");
+                        NetworkManager.LogError($"There are multiple TimeManagers instantiated which are using manual physics. Manual physics with multiple TimeManagers is not supported.");
 
                     _manualPhysics++;
                 }
 
                 SetPhysicsMode(mode);
             }
-            //Automatically simulate.
+            // Automatically simulate.
             else
             {
-#if UNITY_EDITOR
+                #if UNITY_EDITOR
                 float savedTime = PlayerPrefs.GetFloat(SAVED_FIXED_TIME_TEXT, float.MinValue);
                 if (savedTime != float.MinValue && Time.fixedDeltaTime != savedTime)
                 {
@@ -564,7 +597,7 @@ namespace FishNet.Managing.Timing
                 }
 
                 PlayerPrefs.DeleteKey(SAVED_FIXED_TIME_TEXT);
-#endif
+                #endif
                 SetPhysicsMode(mode);
             }
         }
@@ -572,15 +605,15 @@ namespace FishNet.Managing.Timing
         /// <summary>
         /// Updates physics based on which physics mode to use.
         /// </summary>
-        /// <param name="enabled"></param>
+        /// <param name = "enabled"></param>
         public void SetPhysicsMode(PhysicsMode mode)
         {
             _physicsMode = mode;
 
-            //Disable.
+            // Disable.
             if (mode == PhysicsMode.Disabled || mode == PhysicsMode.TimeManager)
                 SetAutomaticPhysicsSimulation(false);
-            //Automatically simulate.
+            // Automatically simulate.
             else
                 SetAutomaticPhysicsSimulation(true);
         }
@@ -589,16 +622,17 @@ namespace FishNet.Managing.Timing
         /// <summary>
         /// Modifies client ping based on LocalTick and clientTIck.
         /// </summary>
-        /// <param name="clientTick"></param>
+        /// <param name = "clientTick"></param>
         internal void ModifyPing(uint clientTick)
         {
-            uint tickDifference = (LocalTick - clientTick);
+            uint tickDifference = LocalTick - clientTick;
             _pingAverage.ComputeAverage(tickDifference);
-            double averageInTime = (_pingAverage.Average * TickDelta * 1000);
+            double averageInTime = _pingAverage.Average * TickDelta * 1000;
             RoundTripTime = (long)Math.Round(averageInTime);
             _receivedPong = true;
 
-            OnRoundTripTimeUpdated?.Invoke(RoundTripTime);
+            using (_pm_OnRoundTripTimeUpdated.Auto())
+                OnRoundTripTimeUpdated?.Invoke(RoundTripTime);
         }
 
         /// <summary>
@@ -611,10 +645,10 @@ namespace FishNet.Managing.Timing
             /* How often client may send ping is based on if
              * the server responded to the last ping.
              * A response may not be received if the server
-             * believes the client is pinging too fast, or if the 
+             * believes the client is pinging too fast, or if the
              * client is having difficulties reaching the server. */
-            long requiredTime = (pingInterval * 1000);
-            float multiplier = (_receivedPong) ? 1f : 1.5f;
+            long requiredTime = pingInterval * 1000;
+            float multiplier = _receivedPong ? 1f : 1.5f;
 
             requiredTime = (long)(requiredTime * multiplier);
             uint requiredTicks = TimeToTicks(pingInterval * multiplier);
@@ -629,14 +663,20 @@ namespace FishNet.Managing.Timing
 
             _pingTicks = 0;
             _pingStopwatch.Restart();
-            //Unset receivedPong, wait for new response.
+            // Unset receivedPong, wait for new response.
             _receivedPong = false;
 
-            uint tick = (tickOverride == null) ? LocalTick : tickOverride.Value;
+            uint tick = tickOverride == null ? LocalTick : tickOverride.Value;
             PooledWriter writer = WriterPool.Retrieve();
-            writer.WritePacketId(PacketId.PingPong);
+            writer.WritePacketIdUnpacked(PacketId.PingPong);
             writer.WriteTickUnpacked(tick);
-            _networkManager.TransportManager.SendToServer((byte)Channel.Unreliable, writer.GetArraySegment());
+
+            #if DEVELOPMENT && !UNITY_SERVER
+            if (_networkTrafficStatistics != null)
+                _networkTrafficStatistics.AddOutboundPacketIdData(PacketId.PingPong, string.Empty, writer.Length, gameObject: null, asServer: false);
+            #endif
+
+            NetworkManager.TransportManager.SendToServer((byte)Channel.Unreliable, writer.GetArraySegment());
             writer.Store();
         }
 
@@ -645,59 +685,112 @@ namespace FishNet.Managing.Timing
         /// </summary>
         internal void SendPong(NetworkConnection conn, uint clientTick)
         {
-            if (!conn.IsActive || !conn.Authenticated)
+            if (!conn.IsActive || !conn.IsAuthenticated)
                 return;
 
             PooledWriter writer = WriterPool.Retrieve();
-            writer.WritePacketId(PacketId.PingPong);
+            writer.WritePacketIdUnpacked(PacketId.PingPong);
             writer.WriteTickUnpacked(clientTick);
+
+            #if DEVELOPMENT && !UNITY_SERVER
+            if (_networkTrafficStatistics != null)
+                _networkTrafficStatistics.AddOutboundPacketIdData(PacketId.PingPong, string.Empty, writer.Length, gameObject: null, asServer: true);
+            #endif
+
             conn.SendToClient((byte)Channel.Unreliable, writer.GetArraySegment());
             writer.Store();
         }
         #endregion
 
         /// <summary>
+        /// Sets NormalizedDeltaTime for this frame, working out this frame's ticks with the same test IncreaseTick uses.
+        /// </summary>
+        private void UpdateNormalizedDeltaTime()
+        {
+            double timePerSimulation = NetworkManager.IsServerStarted ? TickDelta : _adjustedTickDelta;
+            double frameDelta = Time.unscaledDeltaTime;
+            if (timePerSimulation <= 0d)
+            {
+                NormalizedDeltaTime = (float)frameDelta * Time.timeScale;
+                return;
+            }
+
+            //Ticks this frame will run, and the time left over after them.
+            double elapsed = _elapsedTickTime + frameDelta;
+            int ticks = (int)Math.Floor(elapsed / timePerSimulation);
+            if (_allowTickDropping && ticks > _maximumFrameTicks)
+            {
+                ticks = _maximumFrameTicks;
+                elapsed = timePerSimulation * _maximumFrameTicks;
+            }
+
+            _normalizedDeltaLag += ticks * timePerSimulation;
+            double untilNextTick = _normalizedDeltaLag + timePerSimulation;
+            double delta;
+            /* Before tick: movement this frame is read by this frame's ticks, so a ticking frame reaches
+             * the time of its last tick exactly, and other frames never pass the next tick's time. */
+            if (_updateOrder == UpdateOrder.BeforeTick)
+            {
+                delta = ticks > 0 ? _normalizedDeltaLag : Math.Min(frameDelta, untilNextTick);
+            }
+            /* After tick: movement this frame is read at the next frame's tick, so it reaches that tick's
+             * time exactly when the next frame ticks, and never passes it otherwise. Whether the next
+             * frame ticks is unknown, so it is assumed to last as long as this one. */
+            else
+            {
+                double remainder = elapsed - ticks * timePerSimulation;
+                bool nextFrameTicks = remainder + frameDelta >= timePerSimulation;
+                delta = nextFrameTicks ? untilNextTick : Math.Min(frameDelta, untilNextTick);
+            }
+            if (delta < 0d)
+                delta = 0d;
+            _normalizedDeltaLag -= delta;
+
+            NormalizedDeltaTime = (float)(delta * Time.timeScale);
+        }
+
+        /// <summary>
         /// Increases the tick based on simulation rate.
         /// </summary>
         private void IncreaseTick()
         {
-            bool isClient = _networkManager.IsClient;
-            bool isServer = _networkManager.IsServer;
+            bool isClient = NetworkManager.IsClientStarted;
+            bool isServer = NetworkManager.IsServerStarted;
 
-            double tickDelta = TickDelta;
-            double timePerSimulation = (isServer) ? tickDelta : _adjustedTickDelta;
+            double timePerSimulation = isServer ? TickDelta : _adjustedTickDelta;
             if (timePerSimulation == 0d)
             {
-                Debug.LogWarning($"Simulation delta cannot be 0. Network timing will not continue.");
+                NetworkManager.LogWarning($"Simulation delta cannot be 0. Network timing will not continue.");
                 return;
             }
 
             double time = Time.unscaledDeltaTime;
 
             _elapsedTickTime += time;
-            FrameTicked = (_elapsedTickTime >= timePerSimulation);
+            FrameTicked = _elapsedTickTime >= timePerSimulation;
 
-            //Number of ticks to occur this frame.
+            // Number of ticks to occur this frame.
             int ticksCount = Mathf.FloorToInt((float)(_elapsedTickTime / timePerSimulation));
             if (ticksCount > 1)
-                _lastMultipleTicksTime = Time.unscaledDeltaTime;
+                _lastMultipleTicksTime = Time.unscaledTime;
 
-            if (_allowTickDropping && !_networkManager.IsServer)
+            if (_allowTickDropping)
             {
-                //If ticks require dropping. Set exactly to maximum ticks.
+                // If ticks require dropping. Set exactly to maximum ticks.
                 if (ticksCount > _maximumFrameTicks)
-                    _elapsedTickTime = (timePerSimulation * (double)_maximumFrameTicks);
+                    _elapsedTickTime = timePerSimulation * (double)_maximumFrameTicks;
             }
 
-            bool variableTiming = (_timingType == TimingType.Variable);
+            bool variableTiming = _timingType == TimingType.Variable;
             bool frameTicked = FrameTicked;
+            float tickDelta = (float)TickDelta * GetPhysicsTimeScale();
 
             do
             {
                 if (frameTicked)
                 {
-                    _elapsedTickTime -= timePerSimulation;
-                    OnPreTick?.Invoke();
+                    using (_pm_OnPreTick.Auto())
+                        OnPreTick?.Invoke();
                 }
 
                 /* This has to be called inside the loop because
@@ -709,102 +802,113 @@ namespace FishNet.Managing.Timing
 
                 if (frameTicked)
                 {
-#if PREDICTION_V2
-                    //Tell predicted objecs to reconcile before OnTick.
-                    _networkManager.PredictionManager.ReconcileToStates();
-#endif
-                    OnTick?.Invoke();
+                    // Tell predicted objecs to reconcile before OnTick.
+                    NetworkManager.PredictionManager.ReconcileToStates();
 
-                    if (PhysicsMode == PhysicsMode.TimeManager)
+                    using (_pm_OnTick.Auto())
+                        OnTick?.Invoke();
+
+                    if (PhysicsMode == PhysicsMode.TimeManager && tickDelta > 0f)
                     {
-                        float tick = (float)TickDelta;
-                        OnPrePhysicsSimulation?.Invoke(tick);
-                        Physics.Simulate(tick);
-                        Physics2D.Simulate(tick);
-                        OnPostPhysicsSimulation?.Invoke(tick);
+                        InvokeOnPhysicsSimulation(preSimulation: true, tickDelta);
+                        SimulatePhysics(tickDelta);
+                        InvokeOnPhysicsSimulation(preSimulation: false, tickDelta);
                     }
 
-                    OnPostTick?.Invoke();
-#if PREDICTION_V2
-                    //After post tick send states.
-                    _networkManager.PredictionManager.SendStates();
-#endif
+                    using (_pm_OnPostTick.Auto())
+                        OnPostTick?.Invoke();
+                    // After post tick send states.
+                    NetworkManager.PredictionManager.SendStateUpdate();
 
                     /* If isClient this is the
                      * last tick during this loop. */
-                    if (isClient && (_elapsedTickTime < timePerSimulation))
-                    {
-                        _networkManager.ClientManager.TrySendLodUpdate(LocalTick, false);
+                    bool lastTick = _elapsedTickTime < timePerSimulation * 2d;
+                    if (isClient && lastTick)
                         TrySendPing(LocalTick + 1);
-                    }
-
-                    if (_networkManager.IsServer)
+                    if (NetworkManager.IsServerStarted)
                         SendTimingAdjustment();
                 }
 
-                //Send out data.
+                // Send out data.
                 if (frameTicked || variableTiming)
                     TryIterateData(false);
 
                 if (frameTicked)
                 {
-                    if (_networkManager.IsClient)
-                        _clientTicks++;
-
+                    _elapsedTickTime -= timePerSimulation;
                     Tick++;
                     LocalTick++;
-
-#if PREDICTION_V2
-                    if (isClient)
-                    {
-                        _networkManager.PredictionManager.StateClientTick = 0;
-                        _networkManager.PredictionManager.StateServerTick = 0;
-                    }
-#endif
-                    _networkManager.ObserverManager.CalculateLevelOfDetail(LocalTick);
+                    
+                    //Cache localTick to ObserverManager for performance.
+                    NetworkManager.ObserverManager.LocalTick = LocalTick;
                 }
             } while (_elapsedTickTime >= timePerSimulation);
         }
 
-
-
         #region Tick conversions.
         /// <summary>
-        /// Returns the percentage of how far the TimeManager is into the next tick.
+        /// Returns the percentage of how far the TimeManager is into the next tick as a double.
+        /// Value will return between 0d and 1d.
         /// </summary>
         /// <returns></returns>
-        public double GetTickPercent()
+        public double GetTickPercentAsDouble()
         {
-            if (_networkManager == null)
-                return default;
+            if (NetworkManager == null)
+                return 0d;
 
-            double delta = (_networkManager.IsServer) ? TickDelta : _adjustedTickDelta;
-            double percent = (_elapsedTickTime / delta) * 100d;
+            double percent = _elapsedTickTime / TickDelta;
             return percent;
         }
+
+        /// <summary>
+        /// Returns the current elapsed amount for the next tick.
+        /// </summary>
+        /// <returns></returns>
+        public double GetTickElapsedAsDouble() => _elapsedTickTime;
+
+        /// <summary>
+        /// Returns the percentage of how far the TimeManager is into the next tick.
+        /// Value will return between 0 and 100.
+        /// </summary>
+        public byte GetTickPercentAsByte()
+        {
+            double result = GetTickPercentAsDouble();
+            return (byte)(result * 100d);
+        }
+
+        /// <summary>
+        /// Converts a 0 to 100 byte value to a 0d to 1d percent value.
+        /// This does not check for excessive byte values, such as anything over 100.
+        /// </summary>
+        public static double GetTickPercentAsDouble(byte value)
+        {
+            return value / 100d;
+        }
+
         /// <summary>
         /// Returns a PreciseTick.
         /// </summary>
-        /// <param name="tick">Tick to set within the returned PreciseTick.</param>
+        /// <param name = "tick">Tick to set within the returned PreciseTick.</param>
         /// <returns></returns>
         public PreciseTick GetPreciseTick(uint tick)
         {
-            if (_networkManager == null)
+            if (NetworkManager == null)
                 return default;
 
-            double delta = (_networkManager.IsServer) ? TickDelta : _adjustedTickDelta;
-            double percent = (_elapsedTickTime / delta) * 100;
+            double delta = NetworkManager.IsServerStarted ? TickDelta : _adjustedTickDelta;
+            double percent = _elapsedTickTime / delta;
 
-            return new PreciseTick(tick, percent);
+            return new(tick, percent);
         }
+
         /// <summary>
         /// Returns a PreciseTick.
         /// </summary>
-        /// <param name="tickType">Tick to use within PreciseTick.</param>
+        /// <param name = "tickType">Tick to use within PreciseTick.</param>
         /// <returns></returns>
         public PreciseTick GetPreciseTick(TickType tickType)
         {
-            if (_networkManager == null)
+            if (NetworkManager == null)
                 return default;
 
             if (tickType == TickType.Tick)
@@ -817,22 +921,20 @@ namespace FishNet.Managing.Timing
             }
             else if (tickType == TickType.LastPacketTick)
             {
-                return GetPreciseTick(LastPacketTick);
+                return GetPreciseTick(LastPacketTick.LastRemoteTick);
             }
             else
             {
-                _networkManager.LogError($"TickType {tickType.ToString()} is unhandled.");
+                NetworkManager.LogError($"TickType {tickType.ToString()} is unhandled.");
                 return default;
             }
         }
 
-
         /// <summary>
         /// Converts current ticks to time.
         /// </summary>
-        /// <param name="tickType">TickType to compare against.</param>
+        /// <param name = "tickType">TickType to compare against.</param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double TicksToTime(TickType tickType = TickType.LocalTick)
         {
             if (tickType == TickType.LocalTick)
@@ -845,11 +947,11 @@ namespace FishNet.Managing.Timing
             }
             else if (tickType == TickType.LastPacketTick)
             {
-                return TicksToTime(LastPacketTick);
+                return TicksToTime(LastPacketTick.LastRemoteTick);
             }
             else
             {
-                _networkManager.LogError($"TickType {tickType} is unhandled.");
+                NetworkManager.LogError($"TickType {tickType} is unhandled.");
                 return 0d;
             }
         }
@@ -857,33 +959,31 @@ namespace FishNet.Managing.Timing
         /// <summary>
         /// Converts a PreciseTick to time.
         /// </summary>
-        /// <param name="pt">PreciseTick to convert.</param>
+        /// <param name = "pt">PreciseTick to convert.</param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double TicksToTime(PreciseTick pt)
         {
             double tickTime = TicksToTime(pt.Tick);
-            double percentTime = (pt.Percent * TickDelta);
-            return (tickTime + percentTime);
+            double percentTime = pt.PercentAsDouble * TickDelta;
+            return tickTime + percentTime;
         }
 
         /// <summary>
         /// Converts a number ticks to time.
         /// </summary>
-        /// <param name="ticks">Ticks to convert.</param>
+        /// <param name = "ticks">Ticks to convert.</param>
         /// <returns></returns>
         public double TicksToTime(uint ticks)
         {
-            return (TickDelta * (double)ticks);
+            return TickDelta * (double)ticks;
         }
 
         /// <summary>
         /// Gets time passed from currentTick to previousTick.
         /// </summary>
-        /// <param name="currentTick">The current tick.</param>
-        /// <param name="previousTick">The previous tick.</param>
+        /// <param name = "currentTick">The current tick.</param>
+        /// <param name = "previousTick">The previous tick.</param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double TimePassed(uint currentTick, uint previousTick)
         {
             double multiplier;
@@ -899,52 +999,50 @@ namespace FishNet.Managing.Timing
                 result = TicksToTime(previousTick - currentTick);
             }
 
-            return (result * multiplier);
+            return result * multiplier;
         }
 
         /// <summary>
         /// Gets time passed from Tick to preciseTick.
         /// </summary>
-        /// <param name="preciseTick">PreciseTick value to compare against.</param>
-        /// <param name="allowNegative">True to allow negative values. When false and value would be negative 0 is returned.</param>
+        /// <param name = "preciseTick">PreciseTick value to compare against.</param>
+        /// <param name = "allowNegative">True to allow negative values. When false and value would be negative 0 is returned.</param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double TimePassed(PreciseTick preciseTick, bool allowNegative = false)
         {
             PreciseTick currentPt = GetPreciseTick(TickType.Tick);
 
-            long tickDifference = (currentPt.Tick - preciseTick.Tick);
-            double percentDifference = (currentPt.Percent - preciseTick.Percent);
+            long tickDifference = (long)currentPt.Tick - (long)preciseTick.Tick;
+            double percentDifference = currentPt.PercentAsDouble - preciseTick.PercentAsDouble;
 
             /* If tickDifference is less than 0 or tickDifference and percentDifference are 0 or less
              * then the result would be negative. */
-            bool negativeValue = (tickDifference < 0 || (tickDifference <= 0 && percentDifference <= 0));
+            bool negativeValue = tickDifference < 0 || (tickDifference <= 0 && percentDifference <= 0);
 
             if (!allowNegative && negativeValue)
                 return 0d;
 
             double tickTime = TimePassed(preciseTick.Tick, true);
-            double percent = (percentDifference / 100);
-            double percentTime = (percent * TickDelta);
+            double percentTime = percentDifference * TickDelta;
 
-            return (tickTime + percentTime);
+            return tickTime + percentTime;
         }
+
         /// <summary>
         /// Gets time passed from Tick to previousTick.
         /// </summary>
-        /// <param name="previousTick">The previous tick.</param>
-        /// <param name="allowNegative">True to allow negative values. When false and value would be negative 0 is returned.</param>
+        /// <param name = "previousTick">The previous tick.</param>
+        /// <param name = "allowNegative">True to allow negative values. When false and value would be negative 0 is returned.</param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double TimePassed(uint previousTick, bool allowNegative = false)
         {
             uint currentTick = Tick;
-            //Difference will be positive.
+            // Difference will be positive.
             if (currentTick >= previousTick)
             {
                 return TicksToTime(currentTick - previousTick);
             }
-            //Difference would be negative.
+            // Difference would be negative.
             else
             {
                 if (!allowNegative)
@@ -954,7 +1052,7 @@ namespace FishNet.Managing.Timing
                 else
                 {
                     double difference = TicksToTime(previousTick - currentTick);
-                    return (difference * -1d);
+                    return difference * -1d;
                 }
             }
         }
@@ -962,12 +1060,11 @@ namespace FishNet.Managing.Timing
         /// <summary>
         /// Converts time to ticks.
         /// </summary>
-        /// <param name="time">Time to convert.</param>
+        /// <param name = "time">Time to convert as decimal.</param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public uint TimeToTicks(double time, TickRounding rounding = TickRounding.RoundNearest)
         {
-            double result = (time / TickDelta);
+            double result = time / TickDelta;
 
             if (rounding == TickRounding.RoundNearest)
                 return (uint)Math.Round(result);
@@ -978,57 +1075,93 @@ namespace FishNet.Managing.Timing
         }
 
         /// <summary>
+        /// Converts time to ticks.
+        /// </summary>
+        /// <param name = "time">Time to convert as whole (milliseconds)</param>
+        /// <returns></returns>
+        public uint TimeToTicks(long time, TickRounding rounding = TickRounding.RoundNearest)
+        {
+            double dTime = (double)time / 1000d;
+            return TimeToTicks(dTime, rounding);
+        }
+
+        /// <summary>
+        /// Converts time to a PreciseTick.
+        /// </summary>
+        /// <param name = "time">Time to convert.</param>
+        /// <returns></returns>
+        public PreciseTick TimeToPreciseTick(double time) => time.AsPreciseTick(TickDelta);
+
+        /// <summary>
         /// Estimatedly converts a synchronized tick to what it would be for the local tick.
         /// </summary>
-        /// <param name="tick">Synchronized tick to convert.</param>
+        /// <param name = "tick">Synchronized tick to convert.</param>
         /// <returns></returns>
         public uint TickToLocalTick(uint tick)
         {
-            //Server will always have local and tick aligned.
-            if (_networkManager.IsServer)
+            // Server will always have local and tick aligned.
+            if (NetworkManager.IsServerStarted)
                 return tick;
 
-            long difference = (Tick - tick);
-            //If no ticks have passed then return current local tick.
-            if (difference <= 0)
-                return LocalTick;
+            long difference = Tick - tick;
 
-            long result = (LocalTick - difference);
+            long result = LocalTick - difference;
             if (result <= 0)
                 result = 0;
 
             return (uint)result;
         }
+
         /// <summary>
         /// Estimatedly converts a local tick to what it would be for the synchronized tick.
         /// </summary>
-        /// <param name="localTick">Local tick to convert.</param>
+        /// <param name = "localTick">Local tick to convert.</param>
         /// <returns></returns>
         public uint LocalTickToTick(uint localTick)
         {
-            //Server will always have local and tick aligned.
-            if (_networkManager.IsServer)
+            // Server will always have local and tick aligned.
+            if (NetworkManager.IsServerStarted)
                 return localTick;
 
-            long difference = (LocalTick - localTick);
-            //If no ticks have passed then return current local tick.
-            if (difference <= 0)
-                return Tick;
+            long difference = LocalTick - localTick;
 
-            long result = (Tick - difference);
+            long result = Tick - difference;
             if (result <= 0)
                 result = 0;
 
             return (uint)result;
-
         }
         #endregion
 
+        /// <summary>
+        /// Invokes OnPreSimulation or OnPostSimulation.
+        /// </summary>
+        internal void InvokeOnPhysicsSimulation(bool preSimulation, float delta)
+        {
+            if (preSimulation)
+            {
+                using (_pm_OnPrePhysicsSimulation.Auto())
+                    OnPrePhysicsSimulation?.Invoke(delta);
+            }
+            else
+            {
+                using (_pm_OnPostPhysicsSimulation.Auto())
+                    OnPostPhysicsSimulation?.Invoke(delta);
+            }
+        }
+
+        internal void SimulatePhysics(float delta)
+        {
+            using (_pm_PhysicsSimulate.Auto())
+                Physics.Simulate(delta);
+            using (_pm_Physics2DSimulate.Auto())
+                Physics2D.Simulate(delta);
+        }
 
         /// <summary>
         /// Tries to iterate incoming or outgoing data.
         /// </summary>
-        /// <param name="incoming">True to iterate incoming.</param>
+        /// <param name = "incoming">True to iterate incoming.</param>
         private void TryIterateData(bool incoming)
         {
             if (incoming)
@@ -1038,183 +1171,126 @@ namespace FishNet.Managing.Timing
                  * be new data going out each tick, since
                  * movement is often based off the tick system.
                  * Because of this don't iterate incoming if
-                 * it's the same frame but the outgoing
-                 * may iterate multiple times per frame. */
+                 * it's the same frame, but the outgoing
+                 * may iterate multiple times per frame due to
+                 * there possibly being multiple ticks per frame. */
                 int frameCount = Time.frameCount;
                 if (frameCount == _lastIncomingIterationFrame)
                     return;
                 _lastIncomingIterationFrame = frameCount;
 
-                _networkManager.TransportManager.IterateIncoming(true);
-                _networkManager.TransportManager.IterateIncoming(false);
+                NetworkManager.TransportManager.IterateIncoming(asServer: true);
+                NetworkManager.TransportManager.IterateIncoming(asServer: false);
             }
             else
             {
-                _networkManager.TransportManager.IterateOutgoing(true);
-                _networkManager.TransportManager.IterateOutgoing(false);
+                NetworkManager.TransportManager.IterateOutgoing(asServer: true);
+                NetworkManager.TransportManager.IterateOutgoing(asServer: false);
             }
         }
 
+        #region Timing adjusting.
+        /// <summary>
+        /// Changes the adjustedTickDelta, increasing or decreasing it.
+        /// </summary>
+        /// <param name = "additionalMultiplier">Amount to multiply expected change by. This can be used to make larger or smaller changes.</param>
+        internal void ChangeAdjustedTickDelta(bool speedUp, double additionalMultiplier = 1d)
+        {
+            double share = TickDelta * 0.01d * additionalMultiplier;
+            if (speedUp)
+                _adjustedTickDelta -= share;
+            else
+                _adjustedTickDelta += share;
+        }
 
-        #region Timing adjusting.    
         /// <summary>
         /// Sends a TimingUpdate packet to clients.
         /// </summary>
         private void SendTimingAdjustment()
         {
-            uint requiredTicks = TimeToTicks(TIMING_INTERVAL);
-            uint tick = Tick;
-            if (tick - _lastUpdateTicks >= requiredTicks)
+            // Send every second.
+            if (LocalTick % TimingTickInterval == 0)
             {
-                //Now send using a packetId.
                 PooledWriter writer = WriterPool.Retrieve();
-                foreach (NetworkConnection item in _networkManager.ServerManager.Clients.Values)
+
+                foreach (NetworkConnection item in NetworkManager.ServerManager.Clients.Values)
                 {
-                    if (!item.Authenticated)
+                    if (!item.IsAuthenticated)
                         continue;
 
-                    writer.Reset();
-                    writer.WritePacketId(PacketId.TimingUpdate);
-                    //Write the highest number of replicates the client had for the latest tick.
-                    ushort highestQueueCount = item.GetAndResetAverageQueueCount();
-                    writer.WriteUInt16(highestQueueCount);
-
+                    writer.WritePacketIdUnpacked(PacketId.TimingUpdate);
+                    writer.WriteTickUnpacked(item.PacketTick.Value());
                     item.SendToClient((byte)Channel.Unreliable, writer.GetArraySegment());
+                    writer.Clear();
                 }
-                //writer.WritePacketId(PacketId.TimingUpdate);
-                //_networkManager.TransportManager.SendToClients((byte)Channel.Unreliable, writer.GetArraySegment());
+
                 writer.Store();
 
-                _lastUpdateTicks = tick;
+                #if DEVELOPMENT && !UNITY_SERVER
+                if (_networkTrafficStatistics != null)
+                {
+                    // Timing updates are always a flat amount of data.
+                    int written = 6 * NetworkManager.ServerManager.Clients.Count;
+                    _networkTrafficStatistics.AddOutboundPacketIdData(PacketId.TimingUpdate, string.Empty, written, gameObject: null, asServer: true);
+                }
+                #endif
             }
         }
-
-        private enum TimingUpdateChange : int
-        {
-            JustRight = 0,
-            TooFast = 1,
-            TooSlow = -1,
-        }
-        private TimingUpdateChange _timingUpdateChange = TimingUpdateChange.JustRight;
-        private float _updateChangeMultiplier = 1f;
 
         /// <summary>
         /// Called on client when server sends a timing update.
         /// </summary>
-        /// <param name="ta"></param>
-        internal void ParseTimingUpdate(PooledReader reader)
+        /// <param name = "ta"></param>
+        internal void ParseTimingUpdate(Reader reader)
         {
-            ushort targetQueuedInputs = _networkManager.PredictionManager.QueuedInputs;
-            /* The amount of inputs which are over or below
-             * the targeted queued inputs. If over target the
-             * difference will be positive. Negative values
-             * are ignored because the client may not send
-             * inputs if idle but values over the target
-             * need to slow down the client. */
-            ushort queuedInputs = reader.ReadUInt16();
-            //Don't adjust timing on server.
-            if (_networkManager.IsServer)
+            #if DEVELOPMENT && !UNITY_SERVER
+            if (_networkTrafficStatistics != null)
+            {
+                // Timing updates are always a flat amount of data.
+                int written = 6;
+                _networkTrafficStatistics.AddInboundPacketIdData(PacketId.TimingUpdate, string.Empty, written, gameObject: null, asServer: false);
+            }
+            #endif
+            uint clientTick = reader.ReadTickUnpacked();
+            // Don't adjust timing on server.
+            if (NetworkManager.IsServerStarted)
+                return;
+            /* This should never be possible since the server is sending a tick back
+             * that the client previously sent. In other words, the value returned should
+             * always be in the past. */
+            if (LocalTick < clientTick)
                 return;
 
-            UpdateTick();
+            /* Use the last ordered remote tick rather than
+             * lastPacketTick. This will help with out of order
+             * packets where the timing update sent before
+             * the remote tick but arrived after. By using ordered
+             * remote tick we are comparing against however many
+             * ticks really passed rather than the difference
+             * between the out of order/late packet. */
+            uint lastPacketTick = LastPacketTick.RemoteTick;
+            // Set Tick based on difference between localTick and clientTick, added onto lastPacketTick.
+            uint prevTick = Tick;
+            // Added ticks for delay in reading packet.
+            const uint socketReadDelay = 1;
+            uint nextTick = (LocalTick - clientTick) / 2 + lastPacketTick + socketReadDelay;
+            long difference = (long)nextTick - (long)prevTick;
+            Tick = nextTick;
 
-            //If over target set to overage. Otherwise set to 0.
-            ushort inputsOverTargetQueued = (queuedInputs > targetQueuedInputs) ? (ushort)(queuedInputs - targetQueuedInputs) : (ushort)0;
-            //Number of ticks expected for the tick rate.
-            uint expectedClientTicks = (uint)(TickRate * TIMING_INTERVAL);
-            //Ticks iterated since last update.
-            uint clientTicks = _clientTicks;
-            //Reset client ticks.
-            _clientTicks = 0;
-            /* Multiplier to apply towards tickrate to
-             * adjust for misaligned timing. */
-            double adjustment;
-            /* Number of ticks which exceed expected
-             * ticks. If positive the client is sending too fast,
-             * if negative too slow. If the value is 0, juuuust right. */
-            long tickDifference;
-            /* If queuedInputDifference is 0 then no replicates were
-             * performed for the tick or there were not enough to meet
-             * the target queue count. If that is the case then the client
-             * could not be sending replicates, such as idle, or not
-             * sending fast enough. We do not really know unless we sent
-             * packets every tick to keep track but that's a bit wasteful.
-             * When this occurs calculate based off local ticks vs expected. */
-            if (inputsOverTargetQueued == 0)
+            // Maximum difference allowed before resetting values.
+            const int maximumDifference = 4;
+            // Difference is extreme, reset to default timings. Client probably had an issue.
+            if (Mathf.Abs(difference) > maximumDifference)
             {
-                /* If no replicates were in queue at the time of the update
-                 * then base timing on local ticks. This can happen due to the
-                 * idle/not replicating mentioned above. */
-                if (queuedInputs == 0)
-                    tickDifference = ((long)clientTicks - (long)expectedClientTicks);
-                ////If there were queued inputs then assume the client is behind target queue.
-                else
-                tickDifference = -(targetQueuedInputs - queuedInputs);
+                _adjustedTickDelta = TickDelta;
             }
-            //If the server confirmed client is sending too fast.
-            else
+            // Otherwise adjust the delta marginally.
+            else if (difference != 0)
             {
-                tickDifference = inputsOverTargetQueued;
-            }
-
-            TimingUpdateChange timingUpdateChange;
-            if (tickDifference == 0)
-                timingUpdateChange = TimingUpdateChange.JustRight;
-            else if (tickDifference > 0)
-                timingUpdateChange = TimingUpdateChange.TooFast;
-            else
-                timingUpdateChange = TimingUpdateChange.TooSlow;
-
-            const float updateChangeModifier = 0.1f;
-            if (timingUpdateChange != _timingUpdateChange)
-            {                
-                if (_updateChangeMultiplier > updateChangeModifier)
-                    _updateChangeMultiplier -= updateChangeModifier;
-            }
-            else
-            {
-                if (_updateChangeMultiplier < 1)
-                    _updateChangeMultiplier += (updateChangeModifier * 0.25f);
-            }
-            _timingUpdateChange = timingUpdateChange;
-
-            float newTickDifference = ((float)tickDifference * _updateChangeMultiplier);
-            tickDifference = (int)newTickDifference;
-
-            //Debug.Log($"ChangeMultiplier {_updateChangeMultiplier}. ClientTicks {clientTicks}. Queued {queuedInputs}. Over target queued {inputsOverTargetQueued}. Difference {tickDifference}. TooFastCount {_timingTooFastCount}.");
-
-            //If over the reset limitation then set difference to 0 forcing use of normal tickdelta.
-            if (Mathf.Abs(tickDifference) >= RESET_ADJUSTMENT_THRESHOLD)
-                tickDifference = 0;
-
-            double multiplierValue = (tickDifference > 0) ? CLIENT_SLOWDOWN_VALUE : CLIENT_SPEEDUP_VALUE;
-            adjustment = TickDelta * ((double)tickDifference * multiplierValue);
-
-            //Set adjustedTickValue to contain adjustment.
-            _adjustedTickDelta = TickDelta + adjustment;
-            /* If client was sending too fast last update
-             * then add more slowdown to the adjusted delta based on
-             * number of times client was too fast. */
-            _adjustedTickDelta += (TickDelta * (CLIENT_SLOWDOWN_VALUE * _timingTooFastCount));
-            //Lerp between new and old adjusted value to blend them so the change isn't sudden.
-            //Clamp adjusted tick delta so it cannot be unreasonably fast or slow.
-            _adjustedTickDelta = Maths.ClampDouble(_adjustedTickDelta, _clientTimingRange[0], _clientTimingRange[1]);
-
-            const float tooFastModifier = 0.5f;
-            //Increase too fast count if needed.
-            if (tickDifference > 0)
-                _timingTooFastCount += tooFastModifier;
-            //Otherwise reduce it by 1 but not below 0.
-            else if (_timingTooFastCount >= tooFastModifier)
-                _timingTooFastCount -= tooFastModifier;
-            else
-                _timingTooFastCount = 0f;
-
-            //Updates synchronized tick.
-            void UpdateTick()
-            {
-                uint rttTicks = TimeToTicks((RoundTripTime / 2) / 1000f);
-                Tick = LastPacketTick + rttTicks;
+                /* A negative tickDifference indicates the client is
+                 * moving too fast, while positive indicates too slow. */
+                bool speedUp = difference > 0;
+                ChangeAdjustedTickDelta(speedUp);
             }
         }
         #endregion
@@ -1222,26 +1298,25 @@ namespace FishNet.Managing.Timing
         /// <summary>
         /// Sets the TickRate to use. This value is not synchronized, it must be set on client and server independently.
         /// </summary>
-        /// <param name="value">New TickRate to use.</param>
+        /// <param name = "value">New TickRate to use.</param>
         public void SetTickRate(ushort value)
         {
             TickRate = value;
-            TickDelta = (1d / TickRate);
+            TickDelta = 1d / TickRate;
             _adjustedTickDelta = TickDelta;
-            _clientTimingRange = new double[]
-            {
-                TickDelta * (1f - CLIENT_TIMING_PERCENT_RANGE),
-                TickDelta * (1f + CLIENT_TIMING_PERCENT_RANGE)
-            };
         }
 
         #region UNITY_EDITOR
         private void OnValidate()
         {
+            /* Physics mode sets Physics.simulationMode and Time.fixedDeltaTime, which outside play mode are the
+             * project settings: they were saved with the project, applied to every scene, and baked into builds.
+             * At runtime the same values are applied on initialization, and Unity reverts them when play mode exits. */
+            if (!Application.isPlaying)
+                return;
+
             SetInitialValues();
         }
         #endregion
-
     }
-
 }

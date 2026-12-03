@@ -20,33 +20,38 @@ namespace SS3D.Systems.Electricity
         [SerializeField]
         private PowerChannel _channel = PowerChannel.Equipment;
 
-        [SyncVar(OnChange = nameof(SyncPowerStatus))]
-        private PowerStatus _powerStatus;
+        private readonly SyncVar<PowerStatus> _powerStatus = new();
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _powerStatus.OnChange += SyncPowerStatus;
+        }
         public float PowerNeeded => _powerConsumption;
         public PowerChannel Channel => _channel;
         public event EventHandler<PowerStatus> OnPowerStatusUpdated;
         public PowerStatus PowerStatus
         {
-            get => _powerStatus;
+            get => _powerStatus.Value;
             set
             {
                 // SyncVar is server-authoritative — client assigns spam FishNet
                 // "Cannot complete operation as server when server is not active".
                 // Allow EditMode/offline (null or unspawned NetworkObject); block pure clients only.
                 // NetworkObject first — IsServer NREs when _networkObjectCache is null.
-                if (NetworkObject != null && NetworkObject.IsSpawned && !IsServer)
+                if (NetworkObject != null && NetworkObject.IsSpawned && !IsServerInitialized)
                 {
                     return;
                 }
 
-                _powerStatus = value;
+                _powerStatus.Value = value;
             }
         }
 
         public override void OnStartClient()
         {
             base.OnStartClient();
-            OnPowerStatusUpdated?.Invoke(this, _powerStatus);
+            OnPowerStatusUpdated?.Invoke(this, _powerStatus.Value);
         }
 
         public void Init(float powerConsumption, PowerChannel channel = PowerChannel.Equipment)

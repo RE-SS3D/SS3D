@@ -219,6 +219,7 @@ MonoBehaviour:
   _componentIndexCache: 5
   _addedNetworkObject: {fileID: 2476156726743200981}
   _networkObjectCache: {fileID: 2476156726743200981}
+  _saveContents: 1
   _automaticContainerSetUp: 0
   ContainerInteractive: {fileID: 0}
   ContainerItemDisplay: {fileID: 8086055567448001268}
@@ -257,6 +258,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerItemDisplay
   attachedContainer: {fileID: 5710763886749793310}
   Mirrored: 0
+  ItemPoint: 
 --- !u!114 &2985711453121155264
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -364,33 +366,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26b716c41e9b56b4baafaf13a523ba2e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _localLevelOfDetailCalculationType: 0
+  _useLevelOfDetail: 0
+  _useRootLevelOfDetail: 1
   NetworkObserver: {fileID: 0}
+  _enablePrediction: 0
+  _predictionType: 0
+  _localReconcileCorrectionType: 2
+  _graphicalObject: {fileID: 0}
+  _detachGraphicalObject: 0
+  _enableStateForwarding: 1
+  _networkTransform: {fileID: 0}
+  _ownerInterpolation: 1
+  _ownerSmoothedProperties: 255
+  _adaptiveInterpolation: 3
+  _spectatorSmoothedProperties: 255
+  _spectatorInterpolation: 2
+  _enableTeleport: 0
+  _teleportThreshold: 1
   <PrefabId>k__BackingField: 81
   <SpawnableCollectionId>k__BackingField: 0
-  _scenePathHash: 0
-  <SceneId>k__BackingField: 0
-  <AssetPathHash>k__BackingField: 17206973938058106655
-  <IsNested>k__BackingField: 0
-  <ComponentIndex>k__BackingField: 0
-  <PredictedSpawn>k__BackingField: {fileID: 0}
-  _networkBehaviours:
-  - {fileID: 1113941136083040107}
-  - {fileID: 7172778181115275061}
-  - {fileID: 8156889685148086818}
-  - {fileID: 1694400212007589607}
-  - {fileID: 7005888040207672733}
-  - {fileID: 5710763886749793310}
-  - {fileID: 9151573619424349985}
-  <ParentNetworkObject>k__BackingField: {fileID: 0}
-  <ChildNetworkObjects>k__BackingField: []
+  <AssetPathHash>k__BackingField: 12278248249400023960
+  SceneId: 0
   SerializedTransformProperties:
     Position: {x: 0, y: 0, z: 0}
     Rotation: {x: 0, y: 1, z: 0, w: 0}
-    LocalScale: {x: 1, y: 1, z: 1}
+    Scale: {x: 0, y: 0, z: 0}
+    IsValid: 0
+  <IsNested>k__BackingField: 0
+  WasActiveDuringEdit: 0
+  WasActiveDuringEdit_Set1: 1
+  <ComponentIndex>k__BackingField: 0
+  <PredictedSpawn>k__BackingField: {fileID: 0}
+  <PredictedOwner>k__BackingField: {fileID: 0}
+  NetworkBehaviours: []
+  InitializedParentNetworkBehaviour: {fileID: 0}
+  InitializedNestedNetworkObjects: []
+  RuntimeParentNetworkBehaviour: {fileID: 0}
+  RuntimeChildNetworkBehaviours: []
   _isNetworked: 1
+  _isSpawnable: 1
   _isGlobal: 0
   _initializeOrder: 0
+  _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
+  _initializedTimestamp: 0
 --- !u!114 &1113941136083040107
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -406,13 +426,9 @@ MonoBehaviour:
   _componentIndexCache: 0
   _addedNetworkObject: {fileID: 2476156726743200981}
   _networkObjectCache: {fileID: 2476156726743200981}
-  _syncedConnections: 0
-  _syncedEngineConnections: 0
   wallCapPrefab: {fileID: 3591147544166670882, guid: 9682b163cae64f74a93b6e84ce84ae5b, type: 3}
   doorType: 0
   floorPrefab: {fileID: 6767447678079105841, guid: 778e6f90a9ad89d4b856955961745b56, type: 3}
-  _frontFloorId: 65535
-  _backFloorId: 65535
 --- !u!95 &9142330237747485116
 Animator:
   serializedVersion: 7
@@ -467,7 +483,6 @@ MonoBehaviour:
   _autoCloseDelay: 2
   _openSoundId: 
   _closeSoundId: 
-  _isOpen: 0
 --- !u!65 &5491412698052314946
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -548,7 +563,6 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 2476156726743200981}
   _powerConsumption: 0.3
   _channel: 2
-  _powerStatus: 0
 --- !u!114 &1694400212007589607
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -630,16 +644,6 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 2476156726743200981}
   _asset: {fileID: 0}
   _tileObjectSo: {fileID: 0}
-  _syncAssetId: 65535
-  _syncOriginX: 0
-  _syncOriginY: 0
-  _syncWorldOriginX: 0
-  _syncWorldOriginY: 0
-  _syncDirection: 0
-  _syncLayer: 0
-  _syncMapId: 0
-  _syncIntegrityRemaining: -1
-  _syncIntegrityStage: 0
 --- !u!114 &6574013051932395174
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -683,6 +687,7 @@ MonoBehaviour:
   - {fileID: 83807023584546760}
   - {fileID: 2985711453121155264}
   _noun: a note
+  _clickTakesOff: 0
 --- !u!1 &5425414395259686172
 GameObject:
   m_ObjectHideFlags: 0
@@ -880,6 +885,7 @@ MonoBehaviour:
   _componentIndexCache: 6
   _addedNetworkObject: {fileID: 2476156726743200981}
   _networkObjectCache: {fileID: 2476156726743200981}
+  _saveContents: 1
   _automaticContainerSetUp: 0
   ContainerInteractive: {fileID: 0}
   ContainerItemDisplay: {fileID: 4982121379174074281}
@@ -918,6 +924,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerItemDisplay
   attachedContainer: {fileID: 9151573619424349985}
   Mirrored: 0
+  ItemPoint: 
 --- !u!114 &83807023584546760
 MonoBehaviour:
   m_ObjectHideFlags: 0

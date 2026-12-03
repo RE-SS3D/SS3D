@@ -19,10 +19,10 @@ namespace SS3D.Systems.Rounds
         private bool _forceStart;
         /// <summary>The next start skips the round-start check (<see cref="RoundAdminAction.EditMapAnyway"/>).</summary>
         private bool _editMapAnyway;
-        [SyncVar] private StationLoadState _stationLoadState;
-        [SyncVar] private string _stationName = "";
-        public StationLoadState CurrentStationLoadState => _stationLoadState;
-        public string StationName => _stationName;
+        private readonly SyncVar<StationLoadState> _stationLoadState = new();
+        private readonly SyncVar<string> _stationName = new("");
+        public StationLoadState CurrentStationLoadState => _stationLoadState.Value;
+        public string StationName => _stationName.Value;
 
         /// <summary>Both live on the systems hub, so the service is there whenever the round is.</summary>
         private ServerSettingsService SettingsService
@@ -58,8 +58,8 @@ namespace SS3D.Systems.Rounds
         {
             // The last start's verdict was about the old map or mode; don't keep offering to fix it.
             if ((current.Map != previous.Map || current.Mode != previous.Mode)
-                && _stationLoadState is StationLoadState.Failed or StationLoadState.Unplayable)
-                _stationLoadState = StationLoadState.NotLoaded;
+                && _stationLoadState.Value is StationLoadState.Failed or StationLoadState.Unplayable)
+                _stationLoadState.Value = StationLoadState.NotLoaded;
         }
 
         private void HandleAutoStartSet() => _autoStart.Held = false;
@@ -87,7 +87,7 @@ namespace SS3D.Systems.Rounds
                     RequestRoundStateChange(new ChangeRoundStateMessage(true));
                     return true;
                 case RoundAdminAction.EditMapAnyway when CurrentRoundState is RoundState.Stopped or RoundState.Ended
-                    && _stationLoadState == StationLoadState.Unplayable:
+                    && _stationLoadState.Value == StationLoadState.Unplayable:
                     _editMapAnyway = true;
                     SetAutoStartHeld(false, "an admin started a round to fix the map");
                     RequestRoundStateChange(new ChangeRoundStateMessage(true));
@@ -124,9 +124,9 @@ namespace SS3D.Systems.Rounds
         protected override void CancelCountdown()
         {
             base.CancelCountdown();
-            if (_stationLoadState is StationLoadState.Loading or StationLoadState.Initializing)
+            if (_stationLoadState.Value is StationLoadState.Loading or StationLoadState.Initializing)
             {
-                _stationLoadState = StationLoadState.NotLoaded;
+                _stationLoadState.Value = StationLoadState.NotLoaded;
             }
         }
 

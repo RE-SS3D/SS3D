@@ -197,7 +197,7 @@ namespace SS3D.Systems.Entities.Humanoid
         public override void OnOwnershipServer(NetworkConnection prevOwner)
         {
             base.OnOwnershipServer(prevOwner);
-            if (!IsClient)
+            if (!IsClientInitialized)
             {
                 ReapplyRagdollAuthority();
             }
@@ -221,7 +221,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private void Update()
 		{
             long started = Stopwatch.GetTimestamp();
-            if (IsServer && _isKnockdownTimed && IsKnockedDown && !_deathRagdoll)
+            if (IsServerInitialized && _isKnockdownTimed && IsKnockedDown && !_deathRagdoll)
             {
                 _knockdownTimer -= Time.deltaTime;
                 if (_knockdownTimer <= 0 && MayRecoverFromKnockdown())
@@ -249,7 +249,7 @@ namespace SS3D.Systems.Entities.Humanoid
                     break;
             }
 
-            if (IsServer) BodyNetworkCounters.AddUpdateTime(this, Stopwatch.GetTimestamp() - started);
+            if (IsServerInitialized) BodyNetworkCounters.AddUpdateTime(this, Stopwatch.GetTimestamp() - started);
         }
 
         private void WalkingBehavior() => TickDownedPose();
@@ -526,7 +526,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// fall back to the server, or their bones stay kinematic and freeze; observers stay kinematic.
         /// </summary>
         public bool IsRagdollPhysicsAuthority() =>
-            BodyPhysicsAuthority.IsAuthority(_deathRagdoll, Owner.IsValid, IsOwner, IsServer);
+            BodyPhysicsAuthority.IsAuthority(_deathRagdoll, Owner.IsValid, IsOwner, IsServerInitialized);
 
         /// <summary>True while the bones are a ragdoll on this peer: from the collapse until the get-up's blend starts.</summary>
         public bool IsRagdollPhase => _currentState == RagdollState.Ragdoll;

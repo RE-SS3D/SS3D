@@ -63,7 +63,7 @@ namespace SS3D.Systems.Combat
         [Server]
         public void Ignite(HumanHealthController health, BodyZone zone, Collider limb)
         {
-            if (health == null || !health.IsServer || EntityInvincibility.IsInvincible(health)) return;
+            if (health == null || !health.IsServerInitialized || EntityInvincibility.IsInvincible(health)) return;
             foreach (BurningBody burning in _burning)
             {
                 if (burning.Health != health) continue;
@@ -113,7 +113,7 @@ namespace SS3D.Systems.Combat
 
         private void TickServer()
         {
-            if (!IsServer) return;
+            if (!IsServerInitialized) return;
             _dirty |= _fuel.Step(TickSeconds);
             bool surfaceBurning = false;
             foreach (NapalmPatchSet.Patch patch in _fuel.Patches)
@@ -123,7 +123,7 @@ namespace SS3D.Systems.Combat
                 SceneRegistry<HumanHealthController>.CopyTo(_bodies);
                 foreach (HumanHealthController health in _bodies)
                 {
-                    if (health == null || !health.IsServer || EntityInvincibility.IsInvincible(health)) continue;
+                    if (health == null || !health.IsServerInitialized || EntityInvincibility.IsInvincible(health)) continue;
                     _limbs.Clear();
                     health.GetComponentsInChildren(true, _limbs);
                     foreach (NapalmPatchSet.Patch patch in _fuel.Patches)
@@ -145,7 +145,7 @@ namespace SS3D.Systems.Combat
             for (int i = _burning.Count - 1; i >= 0; i--)
             {
                 BurningBody burning = _burning[i];
-                if (burning.Health == null || !burning.Health.IsServer || !burning.Health.gameObject.activeInHierarchy)
+                if (burning.Health == null || !burning.Health.IsServerInitialized || !burning.Health.gameObject.activeInHierarchy)
                 {
                     _burning.RemoveAt(i);
                     _dirty = true;

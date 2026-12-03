@@ -1,5 +1,6 @@
 ﻿using System;
 using Coimbra;
+using FishNet.CodeGenerating;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -27,16 +28,16 @@ namespace SS3D.Systems.Entities
         public event Action<Mind> OnMindChanged;
 
         [SerializeField]
-        [SyncVar(OnChange = nameof(SyncMind))]
-        private Mind _mind = Mind.Empty;
+        [AllowMutableSyncType]
+        private SyncVar<Mind> _mind = new(Mind.Empty);
 
         public Mind Mind
         {
-            get => _mind;
-            set => _mind = value;
+            get => _mind.Value;
+            set => _mind.Value = value;
         }
 
-        public string Ckey => _mind.player.Ckey;
+        public string Ckey => _mind.Value.player.Value.Ckey;
 
         private HumanInventory _cachedHumanInventory;
 
@@ -58,6 +59,12 @@ namespace SS3D.Systems.Entities
         private Vector2Int? _lastObserverGridCell;
         private float _nextObserverGridCheckTime;
 
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _mind.OnChange += SyncMind;
+        }
+
         protected override void OnStart()
         {
             base.OnStart();
@@ -67,7 +74,7 @@ namespace SS3D.Systems.Entities
 
         private void Update()
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
                 return;
 
             NetworkConnection owner = Owner;
@@ -136,7 +143,7 @@ namespace SS3D.Systems.Entities
         private void InvokeLocalPlayerObjectChanged()
         {
             bool isLocal = IsOwner
-                || (Mind?.player != null && Mind.player.IsLocalConnection);
+                || (Mind?.player.Value != null && Mind.player.Value.IsLocalConnection);
             if (!isLocal)
             {
                 return;
@@ -154,12 +161,12 @@ namespace SS3D.Systems.Entities
         /// <param name="asServer">Is the sync is being called as the server (host and server only)</param>
         public void SyncMind(Mind oldMind, Mind newMind, bool asServer)
         {
-            if (!asServer && IsHost)
+            if (!asServer && IsHostInitialized)
             {
                 return;
             }
 
-            OnMindChanged?.Invoke(_mind);
+            OnMindChanged?.Invoke(_mind.Value);
             InvokeLocalPlayerObjectChanged();
         }
 
@@ -170,7 +177,7 @@ namespace SS3D.Systems.Entities
         [Server]
         public void SetMind(Mind mind)
         {
-            _mind = mind;
+            _mind.Value = mind;
             // Ghosts ship with a null mind; SwapMinds assigns that to the corpse. Must clear FishNet
             // ownership or the dead player keeps Owner and still receives corpse TargetRpcs (hit flash).
             if (mind == null || mind == Mind.Empty)

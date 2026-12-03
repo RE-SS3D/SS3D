@@ -78,12 +78,20 @@ PrefabInstance:
       objectReference: {fileID: 6295007783518057475, guid: 76ba5420c179bb841858ed042df97ba2, type: 3}
     - target: {fileID: 2527334834019670621, guid: 236b51ddc6f9aa94ca92579082370c06, type: 3}
       propertyPath: <PrefabId>k__BackingField
-      value: 62
+      value: 231
+      objectReference: {fileID: 0}
+    - target: {fileID: 2527334834019670621, guid: 236b51ddc6f9aa94ca92579082370c06, type: 3}
+      propertyPath: NetworkBehaviours.Array.size
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 2527334834019670621, guid: 236b51ddc6f9aa94ca92579082370c06, type: 3}
       propertyPath: <AssetPathHash>k__BackingField
-      value: 5199498103544181230
+      value: 11434323942121987213
       objectReference: {fileID: 0}
+    - target: {fileID: 2527334834019670621, guid: 236b51ddc6f9aa94ca92579082370c06, type: 3}
+      propertyPath: 'NetworkBehaviours.Array.data[2]'
+      value: 
+      objectReference: {fileID: 8092712358832284336}
     - target: {fileID: 7201402233169256053, guid: 236b51ddc6f9aa94ca92579082370c06, type: 3}
       propertyPath: _clothMeshes._list.Array.data[0]._value
       value: 
@@ -113,15 +121,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4a93a3addb5d41ba882f675db9939647, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Combat.ArmorItemExtension
-  _componentIndexCache: 255
+  _componentIndexCache: 2
   _addedNetworkObject: {fileID: 8962699864590013468}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 8962699864590013468}
   _profile:
     BruteAbsorption: 5
     BurnAbsorption: 3
     MaxIntegrity: 80
     CoveredZones: 126
-  _integrity: 0
+    BlocksStun: 0
 --- !u!114 &8962699864590013468 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2527334834019670621, guid: 236b51ddc6f9aa94ca92579082370c06, type: 3}

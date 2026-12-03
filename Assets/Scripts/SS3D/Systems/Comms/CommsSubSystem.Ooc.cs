@@ -1,3 +1,4 @@
+using FishNet.Transporting;
 using System;
 using System.Collections.Generic;
 using FishNet;
@@ -42,7 +43,7 @@ namespace SS3D.Systems.Comms
         /// <summary>Server: mutes or unmutes OOC (Server Settings); <paramref name="announce"/> tells everyone in the OOC chat.</summary>
         public void ServerSetOocMuted(bool muted, bool announce = true)
         {
-            if (!IsServer || OocMuted == muted) return;
+            if (!IsServerInitialized || OocMuted == muted) return;
             OocMuted = muted;
             if (announce) PostOocSystem(OocChannel.Ooc, muted ? "An admin has muted OOC." : "An admin has turned OOC back on.");
         }
@@ -92,7 +93,7 @@ namespace SS3D.Systems.Comms
         /// <summary>Server: a system line (round state, notices) on a history-keeping channel.</summary>
         public void PostOocSystem(OocChannel channel, string text)
         {
-            if (!IsServer || !OocChatRules.KeepsHistory(channel) || !OocChatRules.TryNormalize(text, out text)) return;
+            if (!IsServerInitialized || !OocChatRules.KeepsHistory(channel) || !OocChatRules.TryNormalize(text, out text)) return;
             DispatchOoc(NewOocMessage(channel, "", ServerRoleTypes.None, text, true));
         }
 
@@ -103,7 +104,7 @@ namespace SS3D.Systems.Comms
         /// </summary>
         public bool SendAdminMessageTo(NetworkConnection target, string targetCkey, string adminCkey, string text)
         {
-            if (!IsServer || target == null || !target.IsActive || !OocChatRules.TryNormalize(text, out text)) return false;
+            if (!IsServerInitialized || target == null || !target.IsActive || !OocChatRules.TryNormalize(text, out text)) return false;
             OocChatMessage message = NewOocMessage(OocChannel.Help, adminCkey, GetRole(adminCkey), text, false);
             message.Recipient = targetCkey;
             AppendServerLogLine($"[PM] [{adminCkey} -> {targetCkey}] {text}");
@@ -118,18 +119,18 @@ namespace SS3D.Systems.Comms
         /// <summary>Server: a system line in one player's OOC chat that nobody else sees and history doesn't keep.</summary>
         public void SendOocNoticeTo(NetworkConnection target, string text)
         {
-            if (!IsServer || target == null || !target.IsActive || !OocChatRules.TryNormalize(text, out text)) return;
+            if (!IsServerInitialized || target == null || !target.IsActive || !OocChatRules.TryNormalize(text, out text)) return;
             SendOocNotice(target, OocChannel.Ooc, text);
         }
 
-        private void OnClientReceiveOoc(OocChatMessage message)
+        private void OnClientReceiveOoc(OocChatMessage message, Channel channel)
         {
             if (!_clientOocLog.Add(message)) return;
             OocLogVersion++;
             OocMessageReceived?.Invoke(message);
         }
 
-        private void OnServerReceiveOocSend(NetworkConnection conn, OocChatSendMessage request)
+        private void OnServerReceiveOocSend(NetworkConnection conn, OocChatSendMessage request, Channel channel)
         {
             if (!OocChatRules.IsValidChannel(request.Channel)) return;
             if (!OocChatRules.TryNormalize(request.Text, out string text)) return;
@@ -182,7 +183,7 @@ namespace SS3D.Systems.Comms
             DispatchOoc(NewOocMessage(request.Channel, ckey, role, text, false));
         }
 
-        private void OnServerReceiveOocHistoryRequest(NetworkConnection conn, OocChatHistoryRequest request)
+        private void OnServerReceiveOocHistoryRequest(NetworkConnection conn, OocChatHistoryRequest request, Channel channel)
         {
             if (!SubSystems.TryGet(out PlayerSubSystem players)) return;
             string ckey = players.GetCkey(conn);
@@ -222,7 +223,7 @@ namespace SS3D.Systems.Comms
             }
 
             OocChatMessage message = NewOocMessage(OocChannel.Looc, ckey, role, text, false);
-            message.Character = sender.Mind != null ? sender.Mind.CharacterName : string.Empty; // not DisplayName: that falls back to the account
+            message.Character = sender.Mind != null ? sender.Mind.CharacterName.Value : string.Empty; // not DisplayName: that falls back to the account
             AppendOocLog(message);
             InstanceFinder.ServerManager.Broadcast(recipients, message);
         }
@@ -291,7 +292,7 @@ namespace SS3D.Systems.Comms
         public bool TryToggleAdminDeadChat(NetworkConnection conn, string ckey, out bool on)
         {
             on = false;
-            if (!IsServer || !SubSystems.TryGet(out PlayerSubSystem players) || IsDead(conn, players) || !TryGetLivingBody(conn, out Entity body)) return false;
+            if (!IsServerInitialized || !SubSystems.TryGet(out PlayerSubSystem players) || IsDead(conn, players) || !TryGetLivingBody(conn, out Entity body)) return false;
             on = _adminDeadChat.Toggle(ckey, body);
             return true;
         }
@@ -313,8 +314,8 @@ namespace SS3D.Systems.Comms
         private static string CharacterOf(NetworkConnection conn)
         {
             foreach (FishNet.Object.NetworkObject nob in conn.Objects)
-                if (nob != null && nob.TryGetComponent(out Entity entity) && entity.Mind != null && !string.IsNullOrEmpty(entity.Mind.CharacterName))
-                    return entity.Mind.CharacterName;
+                if (nob != null && nob.TryGetComponent(out Entity entity) && entity.Mind != null && !string.IsNullOrEmpty(entity.Mind.CharacterName.Value))
+                    return entity.Mind.CharacterName.Value;
             return string.Empty;
         }
 

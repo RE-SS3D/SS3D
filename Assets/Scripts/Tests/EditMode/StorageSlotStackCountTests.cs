@@ -49,19 +49,7 @@ namespace EditorTests
             return item;
         }
 
-        /// <summary>FishNet's weaver wraps the SyncVar; use its generated setter, as TileMapPhase1Tests does.</summary>
-        private static void SetStackCount(Item item, int count)
-        {
-            MethodInfo setter = typeof(Item).GetMethod("sync___set_value__stackCount",
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (setter != null)
-            {
-                setter.Invoke(item, new object[] { count, true });
-                return;
-            }
-
-            SetField(item, "_stackCount", count);
-        }
+        private static void SetStackCount(Item item, int count) => SS3D.Tests.PrivateFields.Set(item, "_stackCount", count);
 
         private static Label StackLabel(StorageSlot slot) => slot.Q<Label>(className: "storage-slot__stack-count");
 

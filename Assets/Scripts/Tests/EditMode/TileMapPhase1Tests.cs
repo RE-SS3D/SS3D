@@ -190,18 +190,8 @@ namespace EditorTests
             return placed;
         }
 
-        private static void SetSyncField(PlacedTileObject placed, string fieldName, object value)
-        {
-            MethodInfo setter = typeof(PlacedTileObject).GetMethod($"sync___set_value_{fieldName}",
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (setter != null)
-            {
-                setter.Invoke(placed, new[] { value, true });
-                return;
-            }
-
-            SetPrivateField(placed, fieldName, value);
-        }
+        private static void SetSyncField(PlacedTileObject placed, string fieldName, object value) =>
+            SS3D.Tests.PrivateFields.Set(placed, fieldName, value);
 
         private static void SetLoader(TileSubSystem subsystem, TileResourceLoader loader)
         {

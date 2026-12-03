@@ -10,7 +10,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 354436423397270740, guid: 7a895b269e3f67241af148d25331f5af, type: 3}
       propertyPath: <AssetPathHash>k__BackingField
-      value: 7285811144484477856
+      value: 16640937409831573216
       objectReference: {fileID: 0}
     - target: {fileID: 4549835337802878503, guid: 7a895b269e3f67241af148d25331f5af, type: 3}
       propertyPath: m_Mesh

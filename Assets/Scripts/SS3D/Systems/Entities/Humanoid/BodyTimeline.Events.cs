@@ -215,7 +215,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             int id = (int)code;
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 return NetworkManager.ServerManager.Objects.Spawned.TryGetValue(id, out NetworkObject onServer) ? onServer : null;
             }
@@ -238,7 +238,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private void EventsBeforeClock()
         {
-            uint heard = IsServer ? TimeManager.Tick : TimeManager.LastPacketTick;
+            uint heard = IsServerInitialized ? TimeManager.Tick : TimeManager.LastPacketTick.LastRemoteTick;
             _serverTick.Hear(System.Math.Min(HeldTo(heard, _poseBuffer), HeldTo(heard, _motionBuffer)));
         }
 

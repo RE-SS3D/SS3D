@@ -253,7 +253,7 @@ namespace SS3D.Systems.Interactions
         private void ShowToPeers(int clip, Vector3 targetPoint)
         {
             float yaw = InteractionFacing.YawToward(transform, targetPoint);
-            if (!IsClient)
+            if (!IsClientInitialized)
             {
                 PlayInteractionLocally(clip, yaw, targetPoint);
             }

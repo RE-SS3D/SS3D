@@ -20,7 +20,8 @@ namespace EditorTests
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             Assert.IsNotNull(prefab, path);
             Assert.IsTrue(prefab.TryGetComponent(out Draggable draggable), $"{path} has Draggable on its root (Run Inventory Content Prefab Recipes)");
-            Assert.IsTrue(prefab.GetComponent<NetworkObject>().NetworkBehaviours.Contains(draggable), "Its NetworkObject lists the Draggable");
+            // FishNet 4 lists a NetworkObject's behaviours at runtime: those on its own object always count.
+            Assert.AreSame(prefab.GetComponent<NetworkObject>(), draggable.GetComponentInParent<NetworkObject>(true), "The Draggable sits on the root NetworkObject");
         }
     }
 }

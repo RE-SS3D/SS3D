@@ -8,22 +8,26 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 808270407970017625, guid: 852d57bdb0508494fb6047f36e813c69, type: 3}
-      propertyPath: key
-      value: 
-      objectReference: {fileID: 11400000, guid: 399184e97f6018b48b78956da1731cb8, type: 2}
+    - target: {fileID: -5414623717715724467, guid: 852d57bdb0508494fb6047f36e813c69, type: 3}
+      propertyPath: <PrefabId>k__BackingField
+      value: 179
+      objectReference: {fileID: 0}
     - target: {fileID: -5414623717715724467, guid: 852d57bdb0508494fb6047f36e813c69, type: 3}
       propertyPath: _networkBehaviours.Array.size
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: -5414623717715724467, guid: 852d57bdb0508494fb6047f36e813c69, type: 3}
       propertyPath: <AssetPathHash>k__BackingField
-      value: 2477242480858721136
+      value: 9094603004993139729
       objectReference: {fileID: 0}
     - target: {fileID: -5414623717715724467, guid: 852d57bdb0508494fb6047f36e813c69, type: 3}
       propertyPath: '_networkBehaviours.Array.data[0]'
       value: 
       objectReference: {fileID: 2434301885240263179}
+    - target: {fileID: 808270407970017625, guid: 852d57bdb0508494fb6047f36e813c69, type: 3}
+      propertyPath: key
+      value: 
+      objectReference: {fileID: 11400000, guid: 399184e97f6018b48b78956da1731cb8, type: 2}
     - target: {fileID: 1698900335226549537, guid: 852d57bdb0508494fb6047f36e813c69, type: 3}
       propertyPath: m_Mesh
       value: 

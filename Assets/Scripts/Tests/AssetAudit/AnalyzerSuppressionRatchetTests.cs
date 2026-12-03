@@ -8,7 +8,7 @@ using UnityEngine;
 namespace SS3D.Tests.AssetAudit
 {
     /// <summary>
-    /// Ratchet for the SS3D analyzer (Tools/Analyzers, rules SS3D0001-SS3D0006; Documents/architecture/systems/analyzer-gate.md).
+    /// Ratchet for the SS3D analyzer (Tools/Analyzers, rules SS3D0001-SS3D0007; Documents/architecture/systems/analyzer-gate.md).
     /// Its rules are compile errors, so a grandfathered site carries a suppression at the site with its reason. This test
     /// reads source and counts the suppressions per rule: a count may only fall (tech-debt paydown Decision 8). When it
     /// falls, lower the stored number in the same PR so it can't creep back up.
@@ -20,6 +20,7 @@ namespace SS3D.Tests.AssetAudit
         /// SS3D0003: TECH_DEBT §1.12's reasoned scans, plus Systems/Testing until P8.1 moves it out. SS3D0004: the uGUI/TMP
         /// files. SS3D0005: third-party RuntimePreviewGenerator.
         /// SS3D0006 has no entry, so it allows none: body network state Phase 2 left no body channel to grandfather.
+        /// SS3D0007 has no entry either: the FishNet 4 port left no FishNet 3 pattern behind.
         /// </summary>
         private static readonly Dictionary<string, int> AllowedSuppressions = new()
         {

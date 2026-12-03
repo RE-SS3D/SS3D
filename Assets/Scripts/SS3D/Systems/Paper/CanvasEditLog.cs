@@ -55,7 +55,7 @@ namespace SS3D.Systems.Paper
 
         public void Clear() => _entries.Clear();
 
-        public static string CkeyOf(Entity who) => who != null && who.Mind != null && who.Mind.player != null ? who.Mind.player.Ckey : null;
+        public static string CkeyOf(Entity who) => who != null && who.Mind != null && who.Mind.player.Value != null ? who.Mind.player.Value.Ckey : null;
 
         public static string CharacterOf(Entity who) => who != null && who.Mind != null ? who.Mind.DisplayName : null;
 

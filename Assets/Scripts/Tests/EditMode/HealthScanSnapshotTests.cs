@@ -151,9 +151,9 @@ namespace EditorTests
             original.InterfaceId = MachineInterfaceIds.HealthScanner;
             original.DeviceTitle = "VSU-5R";
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteHealthScanSnapshot(original);
-            using PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
             HealthScanSnapshot read = reader.ReadHealthScanSnapshot();
 
             Assert.AreEqual(original.InterfaceId, read.InterfaceId);

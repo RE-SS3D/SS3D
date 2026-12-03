@@ -27,34 +27,28 @@ namespace SS3D.Systems.Substances
         [SerializeField]
         private float _defaultVolumeMl = 100f;
 
-        [SyncVar]
-        private float _capacityMl;
+        private readonly SyncVar<float> _capacityMl = new();
 
-        [SyncVar]
-        private float _currentVolumeMl;
+        private readonly SyncVar<float> _currentVolumeMl = new();
 
-        [SyncVar]
-        private float _temperatureKelvin = SubstanceConstants.DefaultAmbientKelvin;
+        private readonly SyncVar<float> _temperatureKelvin = new(SubstanceConstants.DefaultAmbientKelvin);
 
-        [SyncVar]
-        private bool _locked;
+        private readonly SyncVar<bool> _locked = new();
 
-        [SyncVar]
-        private bool _initialised;
+        private readonly SyncVar<bool> _initialised = new();
 
-        [SyncObject]
         private readonly SyncList<MixtureEntry> _entries = new();
         private readonly List<MixtureEntry> _working = new();
         private ReadOnlyCollection<MixtureEntry> _workingView;
         private bool _temperatureTickRegistered;
 
-        public float CapacityMl => _capacityMl;
-        public float CurrentVolumeMl => _currentVolumeMl;
-        public float RemainingVolumeMl => Mathf.Max(0f, _capacityMl - _currentVolumeMl);
-        public float TemperatureKelvin => _temperatureKelvin;
-        public bool Locked => _locked;
-        public bool CanTransfer => !_locked;
-        public bool IsEmpty => _currentVolumeMl <= SubstanceConstants.VolumeEpsilonMl;
+        public float CapacityMl => _capacityMl.Value;
+        public float CurrentVolumeMl => _currentVolumeMl.Value;
+        public float RemainingVolumeMl => Mathf.Max(0f, _capacityMl.Value - _currentVolumeMl.Value);
+        public float TemperatureKelvin => _temperatureKelvin.Value;
+        public bool Locked => _locked.Value;
+        public bool CanTransfer => !_locked.Value;
+        public bool IsEmpty => _currentVolumeMl.Value <= SubstanceConstants.VolumeEpsilonMl;
 
         /// <summary>
         /// Live read of mixture. Prefer iterating once; do not call hot paths that allocate.
@@ -91,14 +85,14 @@ namespace SS3D.Systems.Substances
         {
             base.OnStartServer();
 
-            if (!_initialised)
+            if (!_initialised.Value)
             {
-                if (_capacityMl <= 0f)
+                if (_capacityMl.Value <= 0f)
                 {
-                    _capacityMl = _defaultVolumeMl;
+                    _capacityMl.Value = _defaultVolumeMl;
                 }
 
-                _temperatureKelvin = SampleAmbientKelvin();
+                _temperatureKelvin.Value = SampleAmbientKelvin();
                 if (_initialMixture != null)
                 {
                     for (int i = 0; i < _initialMixture.Count; i++)
@@ -113,7 +107,7 @@ namespace SS3D.Systems.Substances
                     }
                 }
 
-                _initialised = true;
+                _initialised.Value = true;
             }
 
             RegisterTemperatureTick();
@@ -128,23 +122,23 @@ namespace SS3D.Systems.Substances
         [Server]
         public void Init(float capacityMl, bool locked)
         {
-            if (_initialised)
+            if (_initialised.Value)
             {
                 Log.Warning(this, "already initialised, returning");
                 return;
             }
 
-            _capacityMl = capacityMl;
-            _locked = locked;
-            _temperatureKelvin = SubstanceConstants.DefaultAmbientKelvin;
-            _initialised = true;
+            _capacityMl.Value = capacityMl;
+            _locked.Value = locked;
+            _temperatureKelvin.Value = SubstanceConstants.DefaultAmbientKelvin;
+            _initialised.Value = true;
         }
 
         [Server]
-        public void SetLocked(bool locked) => _locked = locked;
+        public void SetLocked(bool locked) => _locked.Value = locked;
 
         [Server]
-        public void ChangeCapacity(float newCapacityMl) => _capacityMl = Mathf.Max(0f, newCapacityMl);
+        public void ChangeCapacity(float newCapacityMl) => _capacityMl.Value = Mathf.Max(0f, newCapacityMl);
 
         [Server]
         public float Add(string reagentId, float volumeMl)
@@ -232,12 +226,12 @@ namespace SS3D.Systems.Substances
             }
 
             SyncWorkingFromNetworked();
-            ReactionResult result = substances.Resolver.Resolve(_working, _temperatureKelvin);
+            ReactionResult result = substances.Resolver.Resolve(_working, _temperatureKelvin.Value);
             if (result.Outcome == ReactionOutcome.Success)
             {
                 PushWorkingToNetworked();
                 RecalculateVolume();
-                _temperatureKelvin += result.TemperatureDeltaKelvin;
+                _temperatureKelvin.Value += result.TemperatureDeltaKelvin;
                 OnContentsChanged();
                 MaybeIgniteFromFlash();
             }
@@ -283,7 +277,7 @@ namespace SS3D.Systems.Substances
 
             SyncWorkingFromNetworked();
             float flash = MixtureOperations.LowestFlashPointKelvin(_working, substances.Registry);
-            if (_temperatureKelvin >= flash && !float.IsInfinity(flash))
+            if (_temperatureKelvin.Value >= flash && !float.IsInfinity(flash))
             {
                 RaiseHazard(HazardKind.Ignition);
             }
@@ -335,7 +329,7 @@ namespace SS3D.Systems.Substances
 
         private void RecalculateVolume()
         {
-            _currentVolumeMl = MixtureOperations.TotalVolumeMl(_working);
+            _currentVolumeMl.Value = MixtureOperations.TotalVolumeMl(_working);
         }
 
         private void OnContentsChanged()
@@ -345,7 +339,7 @@ namespace SS3D.Systems.Substances
 
         private void RegisterTemperatureTick()
         {
-            if (_temperatureTickRegistered || !IsServer)
+            if (_temperatureTickRegistered || !IsServerInitialized)
             {
                 return;
             }
@@ -376,8 +370,8 @@ namespace SS3D.Systems.Substances
         internal void TickTemperature(float deltaTime)
         {
             float ambient = SampleAmbientKelvin();
-            _temperatureKelvin = Mathf.Lerp(
-                _temperatureKelvin,
+            _temperatureKelvin.Value = Mathf.Lerp(
+                _temperatureKelvin.Value,
                 ambient,
                 1f - Mathf.Exp(-SubstanceConstants.TemperatureDecayPerSecond * deltaTime));
             MaybeIgniteFromFlash();

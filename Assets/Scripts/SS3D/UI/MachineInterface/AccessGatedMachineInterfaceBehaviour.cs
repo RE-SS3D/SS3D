@@ -17,24 +17,21 @@ namespace SS3D.UI.MachineInterface
     {
         private const float IdScanDelaySeconds = 0.8f;
 
-        [SyncVar(OnChange = nameof(OnAccessStateChanged))]
-        private bool _accessGranted;
+        private readonly SyncVar<bool> _accessGranted = new();
 
-        [SyncVar(OnChange = nameof(OnAccessStateChanged))]
-        private bool _accessScanning;
+        private readonly SyncVar<bool> _accessScanning = new();
 
-        [SyncVar(OnChange = nameof(OnAccessStateChanged))]
-        private bool _accessDenied;
+        private readonly SyncVar<bool> _accessDenied = new();
 
         private Coroutine _scanCoroutine;
         private NetworkConnection _scanConnection;
         private AuthLogDeviceBehaviour _authLogDevice;
 
-        protected bool AccessGranted => _accessGranted;
+        protected bool AccessGranted => _accessGranted.Value;
 
-        protected bool AccessScanning => _accessScanning;
+        protected bool AccessScanning => _accessScanning.Value;
 
-        protected bool AccessDenied => _accessDenied;
+        protected bool AccessDenied => _accessDenied.Value;
 
         protected virtual AccessMask RequiredAccess =>
             AccessMask.FromLevels(AccessLevel.Engineering);
@@ -44,6 +41,9 @@ namespace SS3D.UI.MachineInterface
         protected override void OnAwake()
         {
             base.OnAwake();
+            _accessGranted.OnChange += OnAccessStateChanged;
+            _accessScanning.OnChange += OnAccessStateChanged;
+            _accessDenied.OnChange += OnAccessStateChanged;
             _authLogDevice = GetComponent<AuthLogDeviceBehaviour>();
         }
 
@@ -54,7 +54,7 @@ namespace SS3D.UI.MachineInterface
                 return false;
             }
 
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return true;
             }
@@ -66,21 +66,21 @@ namespace SS3D.UI.MachineInterface
         [Server]
         private void HandleReadIdAction(NetworkConnection conn)
         {
-            if (_accessScanning)
+            if (_accessScanning.Value)
             {
                 return;
             }
 
-            if (_accessGranted)
+            if (_accessGranted.Value)
             {
-                _accessGranted = false;
-                _accessDenied = false;
+                _accessGranted.Value = false;
+                _accessDenied.Value = false;
                 RefreshAllViewers();
                 return;
             }
 
-            _accessScanning = true;
-            _accessDenied = false;
+            _accessScanning.Value = true;
+            _accessDenied.Value = false;
             _scanConnection = conn;
             RefreshAllViewers();
 
@@ -96,25 +96,25 @@ namespace SS3D.UI.MachineInterface
         {
             yield return new WaitForSeconds(IdScanDelaySeconds);
 
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 yield break;
             }
 
             _scanCoroutine = null;
-            _accessScanning = false;
+            _accessScanning.Value = false;
 
             if (MachineInterfaceOperatorResolver.TryResolveInventory(_scanConnection, out HumanInventory inventory)
                 && SubSystems.TryGet(out IdAccessSubSystem idAccess))
             {
-                _accessGranted = idAccess.CheckAccess(inventory, RequiredAccess, _authLogDevice).Passed;
+                _accessGranted.Value = idAccess.CheckAccess(inventory, RequiredAccess, _authLogDevice).Passed;
             }
             else
             {
-                _accessGranted = false;
+                _accessGranted.Value = false;
             }
 
-            _accessDenied = !_accessGranted;
+            _accessDenied.Value = !_accessGranted.Value;
             _scanConnection = null;
             RefreshAllViewers();
         }

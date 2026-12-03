@@ -13,10 +13,10 @@ namespace SS3D.UI.MachineInterface
             writer.WriteString(snapshot.DeviceTitle);
             writer.WriteString(snapshot.SubjectName);
             writer.WriteBoolean(snapshot.Live);
-            writer.WriteByte((byte)snapshot.State);
+            writer.WriteUInt8Unpacked((byte)snapshot.State);
             writer.WriteBoolean(snapshot.IsConscious);
             writer.WriteBoolean(snapshot.IsCardiacArrest);
-            writer.WriteByte((byte)snapshot.CriticalFlags);
+            writer.WriteUInt8Unpacked((byte)snapshot.CriticalFlags);
             writer.WriteSingle(snapshot.BloodVolumeRatio);
             writer.WriteSingle(snapshot.OxyDebt);
             writer.WriteSingle(snapshot.Toxin);
@@ -27,19 +27,19 @@ namespace SS3D.UI.MachineInterface
             WriteFloats(writer, snapshot.ZoneBurn);
 
             int flagCount = snapshot.ZoneFlags?.Length ?? 0;
-            writer.WriteByte((byte)flagCount);
+            writer.WriteUInt8Unpacked((byte)flagCount);
             for (int i = 0; i < flagCount; i++)
             {
-                writer.WriteByte((byte)snapshot.ZoneFlags[i]);
+                writer.WriteUInt8Unpacked((byte)snapshot.ZoneFlags[i]);
             }
 
             WriteFloats(writer, snapshot.OrganFunction);
 
             int severityCount = snapshot.ZoneSeverity?.Length ?? 0;
-            writer.WriteByte((byte)severityCount);
+            writer.WriteUInt8Unpacked((byte)severityCount);
             for (int i = 0; i < severityCount; i++)
             {
-                writer.WriteByte((byte)snapshot.ZoneSeverity[i]);
+                writer.WriteUInt8Unpacked((byte)snapshot.ZoneSeverity[i]);
             }
         }
 
@@ -48,15 +48,15 @@ namespace SS3D.UI.MachineInterface
             var snapshot = new HealthScanSnapshot
             {
                 MachineObjectId = reader.ReadInt32(),
-                InterfaceId = reader.ReadString(),
-                ModelLabel = reader.ReadString(),
-                DeviceTitle = reader.ReadString(),
-                SubjectName = reader.ReadString(),
+                InterfaceId = reader.ReadStringAllocated(),
+                ModelLabel = reader.ReadStringAllocated(),
+                DeviceTitle = reader.ReadStringAllocated(),
+                SubjectName = reader.ReadStringAllocated(),
                 Live = reader.ReadBoolean(),
-                State = (HealthState)reader.ReadByte(),
+                State = (HealthState)reader.ReadUInt8Unpacked(),
                 IsConscious = reader.ReadBoolean(),
                 IsCardiacArrest = reader.ReadBoolean(),
-                CriticalFlags = (HealthCriticalFlags)reader.ReadByte(),
+                CriticalFlags = (HealthCriticalFlags)reader.ReadUInt8Unpacked(),
                 BloodVolumeRatio = reader.ReadSingle(),
                 OxyDebt = reader.ReadSingle(),
                 Toxin = reader.ReadSingle(),
@@ -67,18 +67,18 @@ namespace SS3D.UI.MachineInterface
                 ZoneBurn = ReadFloats(reader),
             };
 
-            snapshot.ZoneFlags = new HealthScanZoneFlags[reader.ReadByte()];
+            snapshot.ZoneFlags = new HealthScanZoneFlags[reader.ReadUInt8Unpacked()];
             for (int i = 0; i < snapshot.ZoneFlags.Length; i++)
             {
-                snapshot.ZoneFlags[i] = (HealthScanZoneFlags)reader.ReadByte();
+                snapshot.ZoneFlags[i] = (HealthScanZoneFlags)reader.ReadUInt8Unpacked();
             }
 
             snapshot.OrganFunction = ReadFloats(reader);
 
-            snapshot.ZoneSeverity = new WoundSeverity[reader.ReadByte()];
+            snapshot.ZoneSeverity = new WoundSeverity[reader.ReadUInt8Unpacked()];
             for (int i = 0; i < snapshot.ZoneSeverity.Length; i++)
             {
-                snapshot.ZoneSeverity[i] = (WoundSeverity)reader.ReadByte();
+                snapshot.ZoneSeverity[i] = (WoundSeverity)reader.ReadUInt8Unpacked();
             }
 
             return snapshot;
@@ -87,7 +87,7 @@ namespace SS3D.UI.MachineInterface
         private static void WriteFloats(Writer writer, float[] values)
         {
             int count = values?.Length ?? 0;
-            writer.WriteByte((byte)count);
+            writer.WriteUInt8Unpacked((byte)count);
             for (int i = 0; i < count; i++)
             {
                 writer.WriteSingle(values[i]);
@@ -96,7 +96,7 @@ namespace SS3D.UI.MachineInterface
 
         private static float[] ReadFloats(Reader reader)
         {
-            float[] values = new float[reader.ReadByte()];
+            float[] values = new float[reader.ReadUInt8Unpacked()];
             for (int i = 0; i < values.Length; i++)
             {
                 values[i] = reader.ReadSingle();

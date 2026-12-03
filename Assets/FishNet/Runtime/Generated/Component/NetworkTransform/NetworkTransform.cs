@@ -1,19 +1,23 @@
-﻿#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 #define DEVELOPMENT
 #endif
 using FishNet.Connection;
 using FishNet.Documenting;
+using FishNet.Managing;
 using FishNet.Managing.Logging;
+using FishNet.Managing.Observing;
 using FishNet.Managing.Server;
 using FishNet.Object;
 using FishNet.Serializing;
 using FishNet.Transporting;
-using GameKit.Utilities;
+using GameKit.Dependencies.Utilities;
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
+using FishNet.Managing.Timing;
+using Unity.Profiling;
 using UnityEngine;
-using UnityEngine.Serialization;
+using UnityEngine.Scripting;
+using static FishNet.Object.NetworkObject;
 
 namespace FishNet.Component.Transforming
 {
@@ -22,20 +26,21 @@ namespace FishNet.Component.Transforming
     public sealed class NetworkTransform : NetworkBehaviour
     {
         #region Types.
-        [System.Serializable]
+        [Serializable]
         public enum ComponentConfigurationType
         {
             Disabled = 0,
             CharacterController = 1,
             Rigidbody = 2,
-            Rigidbody2D = 3,
+            Rigidbody2D = 3
         }
+
         private struct ReceivedClientData
         {
             /// <summary>
             /// Level of detail indexes which have data.
             /// </summary>
-            public List<bool> HasData;
+            public bool HasData;
             /// <summary>
             /// Most recent data.
             /// </summary>
@@ -44,55 +49,55 @@ namespace FishNet.Component.Transforming
             /// Channel the current data arrived on.
             /// </summary>
             public Channel Channel;
+            /// <summary>
+            /// LocalTick of the side receiving this update, typically the server.
+            /// </summary>
+            public uint LocalTick;
 
             /// <summary>
             /// Updates current values.
             /// </summary>
-            /// <param name="updateHasData">True to set all HasData to true.</param>
-            public void Update(ArraySegment<byte> data, Channel channel, bool updateHasData)
+            /// <param name = "updateHasData">True to set all HasData to true.</param>
+            public void Update(ArraySegment<byte> data, Channel channel, bool updateHasData, uint localTick)
             {
-//#if FISHNET_RELEASE_MODE
                 if (Writer == null)
                     Writer = WriterPool.Retrieve();
 
-                Writer.Reset();
+                Writer.Clear();
                 Writer.WriteArraySegment(data);
                 Channel = channel;
+                LocalTick = localTick;
 
                 if (updateHasData)
-                    SetHasData(true);
-//#endif
+                    HasData = true;
             }
 
             /// <summary>
-            /// Sets has data value for all LODs.
+            /// Will cause this data to send on the reliable channel once even if data is unchanged.
             /// </summary>
-            public void SetHasData(bool value)
+            public void SendReliably()
             {
-                for (int i = 0; i < HasData.Count; i++)
-                    HasData[i] = value;
+                HasData = true;
+                Channel = Channel.Reliable;
             }
-            /// <summary>
-            /// Sets the data is available for a single LOD.
-            /// </summary>
-            /// <param name="index"></param>
-            public void SetHasData(bool value, byte index)
-            {
-                if (index >= HasData.Count)
-                    return;
 
-                HasData[index] = value;
+            public void ResetState()
+            {
+                HasData = false;
+                WriterPool.StoreAndDefault(ref Writer);
             }
         }
 
-        [System.Serializable]
+        [Serializable]
         public struct SnappedAxes
         {
             public bool X;
             public bool Y;
             public bool Z;
         }
-        private enum ChangedDelta
+
+        [Flags]
+        private enum ChangedDelta : uint
         {
             Unset = 0,
             PositionX = 1,
@@ -103,17 +108,22 @@ namespace FishNet.Component.Transforming
             ScaleX = 32,
             ScaleY = 64,
             ScaleZ = 128,
-            Nested = 256
+            Nested = 256,
+            All = ~0u
         }
+
+        [Flags]
         private enum ChangedFull
         {
             Unset = 0,
             Position = 1,
             Rotation = 2,
             Scale = 4,
-            Nested = 8
+            Childed = 8,
+            Teleport = 16
         }
 
+        [Flags]
         private enum UpdateFlagA : byte
         {
             Unset = 0,
@@ -126,6 +136,8 @@ namespace FishNet.Component.Transforming
             Rotation = 64,
             Extended = 128
         }
+
+        [Flags]
         private enum UpdateFlagB : byte
         {
             Unset = 0,
@@ -135,14 +147,17 @@ namespace FishNet.Component.Transforming
             Y4 = 8,
             Z2 = 16,
             Z4 = 32,
-            Nested = 64
+            Child = 64,
+            Teleport = 128
         }
+
         public class GoalData : IResettable
         {
             public uint ReceivedTick;
-            public RateData Rates = new RateData();
-            public TransformData Transforms = new TransformData();
+            public RateData Rates = new();
+            public TransformData Transforms = new();
 
+            [Preserve]
             public GoalData() { }
 
             public void ResetState()
@@ -153,8 +168,8 @@ namespace FishNet.Component.Transforming
             }
 
             public void InitializeState() { }
-
         }
+
         public class RateData : IResettable
         {
             /// <summary>
@@ -179,34 +194,28 @@ namespace FishNet.Component.Transforming
             /// </summary>
             public uint TickSpan;
             /// <summary>
-            /// True if the rate is believed to be fluctuating unusually.
-            /// </summary>
-            internal bool AbnormalRateDetected;
-            /// <summary>
             /// Time remaining until transform is expected to reach it's goal.
             /// </summary>
             internal float TimeRemaining;
 
+            [Preserve]
             public RateData() { }
 
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public void Update(RateData rd)
             {
-                Update(rd.Position, rd.Rotation, rd.Scale, rd.LastUnalteredPositionRate, rd.TickSpan, rd.AbnormalRateDetected, rd.TimeRemaining);
+                Update(rd.Position, rd.Rotation, rd.Scale, rd.LastUnalteredPositionRate, rd.TickSpan, rd.TimeRemaining);
             }
 
             /// <summary>
             /// Updates rates.
             /// </summary>
-            public void Update(float position, float rotation, float scale, float unalteredPositionRate, uint tickSpan, bool abnormalRateDetected, float timeRemaining)
+            public void Update(float position, float rotation, float scale, float unalteredPositionRate, uint tickSpan, float timeRemaining)
             {
                 Position = position;
                 Rotation = rotation;
                 Scale = scale;
                 LastUnalteredPositionRate = unalteredPositionRate;
                 TickSpan = tickSpan;
-                AbnormalRateDetected = abnormalRateDetected;
                 TimeRemaining = timeRemaining;
             }
 
@@ -217,7 +226,6 @@ namespace FishNet.Component.Transforming
                 Scale = 0f;
                 LastUnalteredPositionRate = 0f;
                 TickSpan = 0;
-                AbnormalRateDetected = false;
                 TimeRemaining = 0f;
             }
 
@@ -232,22 +240,59 @@ namespace FishNet.Component.Transforming
                 Available = 1,
                 Active = 2
             }
+
+            /// <summary>
+            /// True if default state. This becomes false during an update and true when resetting state.
+            /// </summary>
+            public bool IsDefault { get; private set; } = true;
+            /// <summary>
+            /// Tick this data was received or created.
+            /// </summary>
             public uint Tick;
-            public bool Snapped;
+            /// <summary>
+            /// True if this data has already been checked for snapping.
+            /// Snapping calls may occur multiple times when data is received, depending why or how it came in.
+            /// This check prevents excessive work.
+            /// </summary>
+            public bool SnappingChecked;
+            /// <summary>
+            /// Local position in the data.
+            /// </summary>
             public Vector3 Position;
+            /// <summary>
+            /// Local rotation in the data.
+            /// </summary>
             public Quaternion Rotation;
+            /// <summary>
+            /// Local scale in the data.
+            /// </summary>
             public Vector3 Scale;
+            /// <summary>
+            /// Position to extrapolate towards.
+            /// </summary>
             public Vector3 ExtrapolatedPosition;
+            /// <summary>
+            /// Current state of extrapolation.
+            /// </summary>
             public ExtrapolateState ExtrapolationState;
+            /// <summary>
+            /// NetworkBehaviour which is the parent of this object for Tick.
+            /// </summary>
             public NetworkBehaviour ParentBehaviour;
+
+            [Preserve]
             public TransformData() { }
+
+            internal void SetIsDefaultToFalse() => IsDefault = false;
 
             internal void Update(TransformData copy)
             {
                 Update(copy.Tick, copy.Position, copy.Rotation, copy.Scale, copy.ExtrapolatedPosition, copy.ParentBehaviour);
             }
+
             internal void Update(uint tick, Vector3 position, Quaternion rotation, Vector3 scale, Vector3 extrapolatedPosition, NetworkBehaviour parentBehaviour)
             {
+                IsDefault = false;
                 Tick = tick;
                 Position = position;
                 Rotation = rotation;
@@ -258,8 +303,9 @@ namespace FishNet.Component.Transforming
 
             public void ResetState()
             {
+                IsDefault = true;
                 Tick = 0;
-                Snapped = false;
+                SnappingChecked = false;
                 Position = Vector3.zero;
                 Rotation = Quaternion.identity;
                 Scale = Vector3.zero;
@@ -270,17 +316,16 @@ namespace FishNet.Component.Transforming
 
             public void InitializeState() { }
         }
-
         #endregion
 
         #region Public.
         /// <summary>
-        /// 
         /// </summary>
-        /// <param name="prev"></param>
-        /// <param name="next"></param>
+        /// <param name = "prev"></param>
+        /// <param name = "next"></param>
         [APIExclude]
         public delegate void DataReceivedChanged(TransformData prev, TransformData next);
+
         /// <summary>
         /// Called when new data is received. Previous and next data are provided. Next data may be manipulated.
         /// </summary>
@@ -297,6 +342,10 @@ namespace FishNet.Component.Transforming
         /// True if the local client used TakeOwnership and is awaiting an ownership change.
         /// </summary>
         public bool TakenOwnership { get; private set; }
+        /// <summary>
+        /// NetworkBehaviour this transform is a child of.
+        /// </summary>
+        public NetworkBehaviour ParentBehaviour { get; private set; }
         #endregion
 
         #region Serialized.
@@ -317,12 +366,18 @@ namespace FishNet.Component.Transforming
         /// </summary>
         [Tooltip("How much to compress each transform property.")]
         [SerializeField]
-        private TransformPackingData _packing = new TransformPackingData()
+        private TransformPackingData _packing = new()
         {
             Position = AutoPackType.Packed,
             Rotation = AutoPackType.Packed,
             Scale = AutoPackType.Unpacked
         };
+        /// <summary>
+        /// True to use scaled deltaTime when smoothing.
+        /// </summary>
+        [Tooltip("True to use scaled deltaTime when smoothing.")]
+        [SerializeField]
+        private bool _useScaledTime = true;
         /// <summary>
         /// How many ticks to interpolate.
         /// </summary>
@@ -336,9 +391,9 @@ namespace FishNet.Component.Transforming
         [Tooltip("How many ticks to extrapolate.")]
         [Range(0, 1024)]
         [SerializeField]
-#pragma warning disable CS0414 //Not in use.
+        #pragma warning disable CS0414 // Not in use.
         private ushort _extrapolation = 2;
-#pragma warning restore CS0414 //Not in use.
+        #pragma warning restore CS0414 // Not in use.
         /// <summary>
         /// True to enable teleport threshhold.
         /// </summary>
@@ -353,12 +408,6 @@ namespace FishNet.Component.Transforming
         [SerializeField]
         private float _teleportThreshold = 1f;
         /// <summary>
-        /// True to increase the teleport threshhold based on LOD of the object.
-        /// </summary>
-        [Tooltip("True to increase the teleport threshhold based on LOD of the object.")]
-        [SerializeField]
-        private bool _scaleThreshold = true;
-        /// <summary>
         /// True if owner controls how the object is synchronized.
         /// </summary>
         [Tooltip("True if owner controls how the object is synchronized.")]
@@ -370,27 +419,30 @@ namespace FishNet.Component.Transforming
         [Tooltip("True to synchronize movements on server to owner when not using client authoritative movement.")]
         [SerializeField]
         private bool _sendToOwner = true;
+
         /// <summary>
         /// Gets SendToOwner.
         /// </summary>
         public bool GetSendToOwner() => _sendToOwner;
+
         /// <summary>
         /// Sets SendToOwner. Only the server may call this method.
         /// </summary>
-        /// <param name="value">New value.</param>
+        /// <param name = "value">New value.</param>
         public void SetSendToOwner(bool value)
         {
             _sendToOwner = value;
-            if (base.IsServer)
+            if (IsServerInitialized)
                 ObserversSetSendToOwner(value);
         }
+
         /// <summary>
-        /// True to use Network Level of Detail when the feature is enabled.
+        /// True to send using the level of detail of the NetworkObject. While enabled the send interval is not used. Level of detail must also be enabled on the NetworkObject and ObserverManager.
         /// </summary>
-        [Tooltip("True to use Network Level of Detail when the feature is enabled.")]
-        [FormerlySerializedAs("_useNetworkLod")]//Remove on 2024/01/01
+        internal bool UseLevelOfDetail => _useLevelOfDetail;
+        [Tooltip("True to send using the level of detail of the NetworkObject. While enabled the send interval is not used. Level of detail must also be enabled on the NetworkObject and ObserverManager.")]
         [SerializeField]
-        private bool _enableNetworkLod = true;
+        private bool _useLevelOfDetail;
         /// <summary>
         /// How often in ticks to synchronize. This is default to 1 but can be set longer to send less often. This value may also be changed at runtime. Enabling Network level of detail for this NetworkTransform disables manual control of this feature as it will be handled internally.
         /// </summary>
@@ -404,44 +456,59 @@ namespace FishNet.Component.Transforming
         [Tooltip("True to synchronize position. Even while checked only changed values are sent.")]
         [SerializeField]
         private bool _synchronizePosition = true;
+
         /// <summary>
         /// Sets if to synchronize position.
         /// </summary>
-        /// <param name="value">New value.</param>
+        /// <param name = "value">New value.</param>
         public void SetSynchronizePosition(bool value) => _synchronizePosition = value;
+
+        /// <summary>
+        /// Distance sensitivity on position checks.
+        /// </summary>
+        [Tooltip("Distance sensitivity on position checks.")]
+        [Range(0.00001f, 1.25f)]
+        [SerializeField]
+        private float _positionSensitivity = 0.001f;
         /// <summary>
         /// Axes to snap on position.
         /// </summary>
         [Tooltip("Axes to snap on position.")]
         [SerializeField]
-        private SnappedAxes _positionSnapping = new SnappedAxes();
+        private SnappedAxes _positionSnapping = new();
+
         /// <summary>
         /// Sets which Position axes to snap.
         /// </summary>
-        /// <param name="axes">Axes to snap.</param>
+        /// <param name = "axes">Axes to snap.</param>
         public void SetPositionSnapping(SnappedAxes axes) => _positionSnapping = axes;
+
         /// <summary>
         /// True to synchronize rotation. Even while checked only changed values are sent.
         /// </summary>
         [Tooltip("True to synchronize rotation. Even while checked only changed values are sent.")]
         [SerializeField]
         private bool _synchronizeRotation = true;
+
         /// <summary>
         /// Sets if to synchronize rotation.
         /// </summary>
-        /// <param name="value">New value.</param>
+        /// <param name = "value">New value.</param>
         public void SetSynchronizeRotation(bool value) => _synchronizeRotation = value;
+
         /// <summary>
         /// Axes to snap on rotation.
         /// </summary>
         [Tooltip("Axes to snap on rotation.")]
         [SerializeField]
-        private SnappedAxes _rotationSnapping = new SnappedAxes();
+        private SnappedAxes _rotationSnapping = new();
+
         /// <summary>
         /// Sets which Scale axes to snap.
         /// </summary>
-        /// <param name="axes">Axes to snap.</param>
+        /// <param name = "axes">Axes to snap.</param>
         public void SetRotationSnapping(SnappedAxes axes) => _rotationSnapping = axes;
+
         /// <summary>
         /// True to synchronize scale. Even while checked only changed values are sent.
         /// </summary>
@@ -449,20 +516,30 @@ namespace FishNet.Component.Transforming
         [SerializeField]
         private bool _synchronizeScale = true;
         /// <summary>
+        /// Distance sensitivity on scale checks.
+        /// </summary>
+        [Tooltip("Distance sensitivity on scale checks.")]
+        [Range(0.00001f, 1.25f)]
+        [SerializeField]
+        private float _scaleSensitivity = 0.001f;
+
+        /// <summary>
         /// Sets if to synchronize scale.
         /// </summary>
-        /// <param name="value">New value.</param>
+        /// <param name = "value">New value.</param>
         public void SetSynchronizeScale(bool value) => _synchronizeScale = value;
+
         /// <summary>
         /// Axes to snap on scale.
         /// </summary>
         [Tooltip("Axes to snap on scale.")]
         [SerializeField]
-        private SnappedAxes _scaleSnapping = new SnappedAxes();
+        private SnappedAxes _scaleSnapping = new();
+
         /// <summary>
         /// Sets which Scale axes to snap.
         /// </summary>
-        /// <param name="axes">Axes to snap.</param>
+        /// <param name = "axes">Axes to snap.</param>
         public void SetScaleSnapping(SnappedAxes axes) => _scaleSnapping = axes;
         #endregion
 
@@ -470,7 +547,7 @@ namespace FishNet.Component.Transforming
         /// <summary>
         /// Packing data with all values set to uncompressed.
         /// </summary>
-        private TransformPackingData _unpacked = new TransformPackingData()
+        private TransformPackingData _unpacked = new()
         {
             Position = AutoPackType.Unpacked,
             Rotation = AutoPackType.Unpacked,
@@ -481,17 +558,13 @@ namespace FishNet.Component.Transforming
         /// </summary>
         private bool _lastReceiveReliable = true;
         /// <summary>
-        /// NetworkBehaviour this transform is a child of.
-        /// </summary>
-        private NetworkBehaviour _parentBehaviour;
-        /// <summary>
         /// Last transform which this object was a child of.
         /// </summary>
         private Transform _parentTransform;
         /// <summary>
         /// Values changed over time that server has sent to clients since last reliable has been sent.
         /// </summary>
-        private List<ChangedDelta> _serverChangedSinceReliable = new List<ChangedDelta>();
+        private ChangedDelta _serverChangedSinceReliable;
         /// <summary>
         /// Values changed over time that client has sent to server since last reliable has been sent.
         /// </summary>
@@ -507,11 +580,23 @@ namespace FishNet.Component.Transforming
         /// <summary>
         /// Last received data from an authoritative client.
         /// </summary>
-        private ReceivedClientData _authoritativeClientData = new ReceivedClientData();
+        private ReceivedClientData _authoritativeClientData = new();
         /// <summary>
         /// True if subscribed to TimeManager for ticks.
         /// </summary>
         private bool _subscribedToTicks;
+        /// <summary>
+        /// True if subscribed to TimeManager for update.
+        /// </summary>
+        private bool _subscribedToUpdate;
+        /// <summary>
+        /// Starting interpolation on the rigidbody.
+        /// </summary>
+        private RigidbodyInterpolation? _initializedRigidbodyInterpolation;
+        /// <summary>
+        /// Starting interpolation on the rigidbody2d.
+        /// </summary>
+        private RigidbodyInterpolation2D? _initializedRigidbodyInterpolation2d;
         /// <summary>
         /// Last TransformData to be received from the server.
         /// </summary>
@@ -523,19 +608,15 @@ namespace FishNet.Component.Transforming
         /// <summary>
         /// Last RateData to be calculated from LastReceivedTransformData.
         /// </summary>
-        private RateData _lastCalculatedRateData = new RateData();
+        private readonly RateData _lastCalculatedRateData = new();
         /// <summary>
         /// GoalDatas to move towards.
         /// </summary>
-        private Queue<GoalData> _goalDataQueue = new Queue<GoalData>();
+        private readonly Queue<GoalData> _goalDataQueue = new();
         /// <summary>
         /// Current GoalData being used.
         /// </summary>
-        private GoalData _currentGoalData = new GoalData();
-        /// <summary>
-        /// True if queue can be read. While true objects will move to CurrentGoalData.
-        /// </summary>
-        private bool _queueReady = false;
+        private GoalData _currentGoalData;
         /// <summary>
         /// True if the transform has changed since it started.
         /// </summary>
@@ -545,13 +626,44 @@ namespace FishNet.Component.Transforming
         /// </summary>
         private short _intervalsRemaining;
         /// <summary>
-        /// Last sent transform data for every LOD.
+        /// Last sent transform data.
         /// </summary>
-        private List<TransformData> _lastSentTransformDatas = new List<TransformData>();
+        private TransformData _lastSentTransformData;
         /// <summary>
-        /// Writers for changed data for each level of detail.
+        /// Writers for changed data.
         /// </summary>
-        private List<PooledWriter> _toClientChangedWriters = new List<PooledWriter>();
+        private PooledWriter _toClientChangedWriter;
+        /// <summary>
+        /// If not unset a force send will occur on or after this tick.
+        /// </summary>
+        private uint _forceSendTick = TimeManager.UNSET_TICK;
+        /// <summary>
+        /// Returns all properties as changed.
+        /// </summary>
+        private ChangedDelta _fullChanged => ChangedDelta.All;
+        /// <summary>
+        /// When true teleport will be sent with the next changed data.
+        /// </summary>
+        private bool _teleport;
+        /// <summary>
+        /// Cached transform
+        /// </summary>
+        private Transform _cachedTransform;
+        /// <summary>
+        /// Cached TimeManager reference for performance.
+        /// </summary>
+        private TimeManager _timeManager;
+        #endregion
+
+        #region Private Profiler Markers
+        private static readonly ProfilerMarker _pm_OnUpdate = new("NetworkTransform.TimeManager_OnUpdate()");
+        private static readonly ProfilerMarker _pm_OnPostTick = new("NetworkTransform.TimeManager_OnPostTick()");
+        private static readonly ProfilerMarker _pm_MoveToTarget = new("NetworkTransform.MoveToTarget(float)");
+        private static readonly ProfilerMarker _pm_UpdateTransformData = new("NetworkTransform.UpdateTransformData(ArraySegment<byte>, TransformData, TransformData, ref ChangedFull)");
+        private static readonly ProfilerMarker _pm_ForceSend0 = new("NetworkTransform.ForceSend()");
+        private static readonly ProfilerMarker _pm_ForceSend1 = new("NetworkTransform.ForceSend(uint)");
+        private static readonly ProfilerMarker _pm_SendToClients = new("NetworkTransform.SendToClients()");
+        private static readonly ProfilerMarker _pm_SendToServer = new("NetworkTransform.SendToServer(TransformData)");
         #endregion
 
         #region Const.
@@ -564,35 +676,27 @@ namespace FishNet.Component.Transforming
         private void Awake()
         {
             _interval = Math.Max(_interval, (byte)1);
-        }
+            }
 
         private void OnDestroy()
         {
-            if (_authoritativeClientData.Writer != null)
-            {
-                _authoritativeClientData.Writer.Store();
-                _authoritativeClientData.Writer = null;
-            }
+            base.ResetState(true);
+            ResetState_OnDestroy();
         }
 
         public override void OnStartNetwork()
         {
-            //Untick UseLOD if the observermanager does not have LOD enabled.
-            if (_enableNetworkLod && !base.ObserverManager.GetEnableNetworkLod())
-                _enableNetworkLod = false;
+            _cachedTransform = transform;
+            _timeManager = TimeManager;
+
+            ChangeTickSubscription(true);
         }
 
         public override void OnStartServer()
         {
             _lastReceivedClientTransformData = ObjectCaches<TransformData>.Retrieve();
-            ConfigureComponents();
-            AddCollections(true);
+            InitializeFields(true);
             SetDefaultGoalData();
-            /* Server must always subscribe.
-             * Server needs to relay client auth in
-             * ticks or send non-auth/non-owner to
-             * clients in tick. */
-            ChangeTickSubscription(true);
         }
 
         public override void OnSpawnServer(NetworkConnection connection)
@@ -601,262 +705,222 @@ namespace FishNet.Component.Transforming
             /* If not on the root then the initial properties may need to be synchronized
              * since the spawn message only sends root information. If initial
              * properties have changed update spawning connection. */
-            if (base.NetworkObject.gameObject != gameObject && _changedSinceStart)
+            if (NetworkObject.gameObject != gameObject && _changedSinceStart)
             {
-                //Send latest.
+                // Send latest.
                 PooledWriter writer = WriterPool.Retrieve();
-                ChangedDelta fullTransform = (ChangedDelta.PositionX | ChangedDelta.PositionY | ChangedDelta.PositionZ | ChangedDelta.Extended | ChangedDelta.ScaleX | ChangedDelta.ScaleY | ChangedDelta.ScaleZ | ChangedDelta.Rotation);
-                SerializeChanged(fullTransform, writer, 0);
+                SerializeChanged(_fullChanged, writer);
                 TargetUpdateTransform(connection, writer.GetArraySegment(), Channel.Reliable);
                 writer.Store();
-            }
-
-            if (_synchronizeParent)
-            {
-                /* Can send under the following conditions.
-                 *  Client auth and not owner. No need to send parent changes to owner when client auth.
-                 *  
-                 *  Not client auth and send to owner. Everyone will get changes in this scenario.
-                 * 
-                 *  Not client auth, not send to owner, and not owner.
-                 *      This should send to everyone but owner.
-                 */
-                bool canSend = (_clientAuthoritative && connection != base.Owner) ||
-                    (!_clientAuthoritative && _sendToOwner) ||
-                    (!_clientAuthoritative && !_sendToOwner && connection != Owner);
-                if (canSend)
-                    TargetSetParent(connection, _parentBehaviour);
             }
         }
 
         public override void OnStartClient()
         {
             _lastReceivedServerTransformData = ObjectCaches<TransformData>.Retrieve();
+            ChangeUpdateSubscription(subscribe: true);
             ConfigureComponents();
-            AddCollections(false);
+            InitializeFields(false);
             SetDefaultGoalData();
         }
 
         public override void OnOwnershipServer(NetworkConnection prevOwner)
         {
+            ConfigureComponents();
             _intervalsRemaining = 0;
-            //Reset last tick since each client sends their own ticks.
+            // Reset last tick since each client sends their own ticks.
             _lastServerRpcTick = 0;
+
+            TryClearGoalDatas_OwnershipChange(prevOwner, true);
         }
 
         public override void OnOwnershipClient(NetworkConnection prevOwner)
         {
+            ConfigureComponents();
             _intervalsRemaining = 0;
 
-            /* If newOwner is self then client
-             * must subscribe to ticks. Client can also
-             * unsubscribe from ticks if not owner,
-             * long as the server is also not active. */
-            if (base.IsOwner)
-            {
-                ChangeTickSubscription(true);
-            }
-            //Not new owner.
-            else
+            // Not new owner.
+            if (!IsOwner)
             {
                 /* If client authoritative and ownership was lost
                  * then default goals must be set to force the
                  * object to it's last transform. */
                 if (_clientAuthoritative)
                     SetDefaultGoalData();
-
-                if (!base.IsServer)
-                    ChangeTickSubscription(false);
             }
+
+            TryClearGoalDatas_OwnershipChange(prevOwner, false);
         }
 
-        public override void OnStopServer()
+        public override void OnStopNetwork()
         {
-            //Always unsubscribe; if the server stopped so did client.
-            ChangeTickSubscription(false);
-
-            ResetForObjectPool(true);
+            ResetState();
+            ChangeUpdateSubscription(subscribe: false);
         }
 
-        public override void OnStopClient()
+        /// <summary>
+        /// Tries to clear the GoalDatas queue during an ownership change.
+        /// </summary>
+        private void TryClearGoalDatas_OwnershipChange(NetworkConnection prevOwner, bool asServer)
         {
-            /* If not also server unsubscribe from ticks.
-             * Cannot unsubscribe if server because
-             * the server side will still need the ticks.
-             * This is why this is also done inside
-             * OnStopServer. */
-            if (!base.IsServer)
-                ChangeTickSubscription(false);
-
-            ResetForObjectPool(false);
+            if (_clientAuthoritative)
+            {
+                // If not server
+                if (!asServer)
+                {
+                    // If owner now then clear as the owner controls the object now and shouldnt use past datas.
+                    if (IsOwner)
+                        _goalDataQueue.Clear();
+                }
+                // as Server.
+                else
+                {
+                    // If new owner is valid then clear to allow new owner datas.
+                    if (Owner.IsValid)
+                        _goalDataQueue.Clear();
+                }
+            }
+            /* Server authoritative never clears because the
+             * clients do not control this object thus should always
+             * follow the queue. */
         }
 
-        private void Update()
+        private void TimeManager_OnUpdate()
         {
-            MoveToTarget();
+            using (_pm_OnUpdate.Auto())
+            {
+                float deltaTime = _useScaledTime ? Time.deltaTime : Time.unscaledDeltaTime;
+                MoveToTarget(deltaTime);
+            }
         }
 
         /// <summary>
         /// Adds collections required.
         /// </summary>
-        private void AddCollections(bool asServer)
+        private void InitializeFields(bool asServer)
         {
-            //Do not add for client if also server, as server would have already added.
-            if (!asServer && base.IsServer)
-                return;
+            bool asClientAndNotHost = !asServer && !IsServerStarted;
 
-
-            if (_toClientChangedWriters.Count > 0)
+            /* Even though these collections are nullified on clean up
+             * they could still exist on the reinitialization for clientHost if
+             * an object is despawned to a pool then very quickly respawned
+             * before the clientHost side has not processed the despawn yet.
+             * Because of this check count rather than null. */
+            if (asClientAndNotHost || asServer)
             {
-                base.NetworkManager.LogWarning($"ChangedWriters collection contains values. This should not be possible.");
-                _toClientChangedWriters.Clear();
+                // Prefer to reset existing.
+                if (_lastSentTransformData != null)
+                    _lastSentTransformData.ResetState();
+                else
+                    _lastSentTransformData = ResettableObjectCaches<TransformData>.Retrieve();
             }
-            if (_lastSentTransformDatas.Count > 0)
-            {
-                base.NetworkManager.LogWarning($"LastSentTransformDatas collection contains values. This should not be possible.");
-                _lastSentTransformDatas.Clear();
-            }
-
-            int lodCount = base.ObserverManager.GetLevelOfDetailDistances().Count;
 
             if (asServer)
             {
-                _authoritativeClientData.HasData = CollectionCaches<bool>.RetrieveList();
-                if (_serverChangedSinceReliable.Count > 0)
-                {
-                    base.NetworkManager.LogWarning($"ServerChangedSinceReliable collection contains values. This should not be possible.");
-                    _serverChangedSinceReliable.Clear();
-                }
-
-                //Initialize for LODs.
-                for (int i = 0; i < lodCount; i++)
-                {
-                    _toClientChangedWriters.Add(WriterPool.Retrieve());
-
-                    /* If asServer then also add multiple lastSent, one for
-                     * each LOD. */
-                    TransformData td = ResettableObjectCaches<TransformData>.Retrieve();
-                    _lastSentTransformDatas.Add(td);
-                    if (asServer)
-                    {
-                        _authoritativeClientData.HasData.Add(false);
-                        _serverChangedSinceReliable.Add(ChangedDelta.Unset);
-                    }
-                }
-            }
-            //As client.
-            else
-            {
-                //Add one last sent.
-                TransformData td = ResettableObjectCaches<TransformData>.Retrieve();
-                _lastSentTransformDatas.Add(td);
-            }
-        }
-
-        /// <summary>
-        /// Resets values as if this were a new object.
-        /// </summary>
-        private void ResetForObjectPool(bool asServer)
-        {
-            //If a full reset.
-            if (asServer)
-            {
-                //Reset writers.
-                foreach (PooledWriter writer in _toClientChangedWriters)
-                    WriterPool.Store(writer);
-                _toClientChangedWriters.Clear();
-
-                if (_authoritativeClientData.HasData != null)
-                    CollectionCaches<bool>.Store(_authoritativeClientData.HasData);
-                _authoritativeClientData.HasData = null;
-                _serverChangedSinceReliable.Clear();
-                ResettableObjectCaches<TransformData>.Store(_lastReceivedClientTransformData);
-                ResettableObjectCaches<GoalData>.Store(_currentGoalData);
-            }
-            //Client only.
-            else
-            {
-                ResettableObjectCaches<TransformData>.Store(_lastReceivedServerTransformData);
-            }
-
-            //As server or as client and not server (full reset).
-            if (asServer || (!asServer && !base.IsServer))
-            {
-                //Goaldatas. Would only exist if client or clientHost.
-                while (_goalDataQueue.Count > 0)
-                    ResettableObjectCaches<GoalData>.Store(_goalDataQueue.Dequeue());
-                //Reset LastSentTransformDatas.
-                foreach (TransformData td in _lastSentTransformDatas)
-                    ResettableObjectCaches<TransformData>.Store(td);
-                _lastSentTransformDatas.Clear();
-
+                if (_toClientChangedWriter != null)
+                    _toClientChangedWriter.Clear();
+                else
+                    _toClientChangedWriter = WriterPool.Retrieve();
             }
         }
 
         /// <summary>
         /// Configures components automatically.
         /// </summary>
+        /// <summary>
+        /// Configures components automatically.
+        /// </summary>
         private void ConfigureComponents()
         {
-            //Disabled.
+            // Disabled.
             if (_componentConfiguration == ComponentConfigurationType.Disabled)
-            {
                 return;
-            }
-            //RB.
-            else if (_componentConfiguration == ComponentConfigurationType.Rigidbody)
-            {
 
-                if (TryGetComponent<Rigidbody>(out Rigidbody c))
+            // RB.
+            if (_componentConfiguration == ComponentConfigurationType.Rigidbody)
+            {
+                if (TryGetComponent(out Rigidbody c))
                 {
+                    //If first time set starting interpolation.
+                    if (_initializedRigidbodyInterpolation == null)
+                        _initializedRigidbodyInterpolation = c.interpolation;
+
                     bool isKinematic = CanMakeKinematic();
                     c.isKinematic = isKinematic;
-                    c.interpolation = RigidbodyInterpolation.None;
+
+                    if (isKinematic)
+                        c.interpolation = RigidbodyInterpolation.None;
+                    else
+                        c.interpolation = _initializedRigidbodyInterpolation.Value;
                 }
             }
             //RB2D
             else if (_componentConfiguration == ComponentConfigurationType.Rigidbody2D)
             {
-                //Only client authoritative needs to be configured.
-                if (!_clientAuthoritative)
-                    return;
-                if (TryGetComponent<Rigidbody2D>(out Rigidbody2D c))
+                if (TryGetComponent(out Rigidbody2D c))
                 {
+                    //If first time set starting interpolation.
+                    if (_initializedRigidbodyInterpolation2d == null)
+                        _initializedRigidbodyInterpolation2d = c.interpolation;
+
                     bool isKinematic = CanMakeKinematic();
+
+                    #if UNITY_6000_1_OR_NEWER
+                    c.bodyType = isKinematic ? RigidbodyType2D.Kinematic : RigidbodyType2D.Dynamic;
+                    #else
                     c.isKinematic = isKinematic;
+                    #endif
+
                     c.simulated = !isKinematic;
-                    c.interpolation = RigidbodyInterpolation2D.None;
+
+                    if (isKinematic)
+                        c.interpolation = RigidbodyInterpolation2D.None;
+                    else
+                        c.interpolation = _initializedRigidbodyInterpolation2d.Value;
                 }
             }
             //CC
             else if (_componentConfiguration == ComponentConfigurationType.CharacterController)
             {
-                if (TryGetComponent<CharacterController>(out CharacterController c))
+                if (TryGetComponent(out CharacterController c))
                 {
                     //Client auth.
                     if (_clientAuthoritative)
                     {
-                        c.enabled = base.IsOwner;
+                        c.enabled = IsController;
                     }
                     //Server auth.
                     else
                     {
                         //Not CSP.
                         if (_sendToOwner)
-                            c.enabled = base.IsServer;
+                            c.enabled = IsServerInitialized;
                         //Most likely CSP.
                         else
-                            c.enabled = (base.IsServer || base.IsOwner);
+                            c.enabled = IsServerInitialized || IsOwner;
                     }
                 }
             }
 
             bool CanMakeKinematic()
             {
-                if (_clientAuthoritative)
-                    return (!base.IsOwner || base.IsServerOnly);
-                else
-                    return !base.IsServer;
+                bool isServerStarted = IsServerStarted;
+
+                //When not client auth, kinematic is always true if not server.
+                if (!_clientAuthoritative)
+                    return !isServerStarted;
+
+                /* If here then is client-auth. */
+
+                //Owner shouldn't be kinematic as they are controller.
+                if (IsOwner)
+                    return false;
+
+                //Is server, and there is no owner.
+                if (isServerStarted && !Owner.IsActive)
+                    return false;
+
+                return true;
             }
         }
 
@@ -865,44 +929,62 @@ namespace FishNet.Component.Transforming
         /// </summary>
         private void TimeManager_OnPostTick()
         {
-            UpdateParentBehaviour();
-
-            /* Intervals remaining is only used when the interval value
-             * is set higher than 1. An interval of 1 indicates to send
-             * every tick. Only check to wait more ticks if interval
-             * is larger than 1. */
-            if (!_enableNetworkLod && _interval > 1)
+            using (_pm_OnPostTick.Auto())
             {
-                /* If intervalsRemaining is unset then that means the transform
-                 * did not change last tick. See if transform changed and if so then
-                 * update remaining to _interval. */
-                if (_intervalsRemaining == -1)
+                //If to force send via tick delay do so and reset force send tick.
+                if (_forceSendTick != TimeManager.UNSET_TICK && _timeManager.LocalTick > _forceSendTick)
                 {
-                    //Transform didn't change, no reason to start remaining.
-                    if (!transform.hasChanged)
-                        return;
-
-                    _intervalsRemaining = _interval;
+                    _forceSendTick = TimeManager.UNSET_TICK;
+                    ForceSend();
                 }
 
-                //If here then intervalsRemaining can be deducted.
-                _intervalsRemaining--;
-                //Interval not met yet.
-                if (_intervalsRemaining > 0)
-                    return;
-                //Intervals remainin is met. Reset to -1 to await new change.
-                else
+                UpdateParentBehaviour();
+
+                /* Intervals remaining is only used when the interval value
+                 * is set higher than 1. An interval of 1 indicates to send
+                 * every tick. Only check to wait more ticks if interval
+                 * is larger than 1. */
+                if (_interval > 1)
+                {
+                    /* If intervalsRemaining is unset then that means the transform
+                     * did not change last tick. See if transform changed and if so then
+                     * update remaining to _interval. */
+                    if (_intervalsRemaining == -1)
+                    {
+                        //Transform didn't change, no reason to start remaining.
+                        if (!_cachedTransform.hasChanged)
+                            return;
+
+                        _intervalsRemaining = _interval;
+                    }
+
+                    //If here then intervalsRemaining can be deducted.
+                    _intervalsRemaining--;
+                    //Interval not met yet.
+                    if (_intervalsRemaining > 0)
+                        return;
+
+                    //Intervals remainin is met. Reset to -1 to await new change.
                     _intervalsRemaining = -1;
-            }
+                }
 
-            if (base.IsServer)
-            {
-                byte lodIndex = (_enableNetworkLod) ? base.ObserverManager.LevelOfDetailIndex : (byte)0;
-                SendToClients(lodIndex);
-            }
+                bool isServerInitialized = IsServerInitialized;
+                bool isClientInitialized = IsClientInitialized;
 
-            if (base.IsClient)
-                SendToServer(_lastSentTransformDatas[0]);
+                if (isServerInitialized)
+                {
+                    /* If client is not initialized then
+                     * call a move to targe ton post tick to ensure
+                     * anything with instant rates gets moved. */
+                    if (!isClientInitialized)
+                        MoveToTarget((float)_timeManager.TickDelta);
+                    //
+                    SendToClients();
+                }
+
+                if (isClientInitialized)
+                    SendToServer(_lastSentTransformData);
+            }
         }
 
         /// <summary>
@@ -910,14 +992,45 @@ namespace FishNet.Component.Transforming
         /// </summary>
         private void ChangeTickSubscription(bool subscribe)
         {
-            if (subscribe == _subscribedToTicks || base.NetworkManager == null)
+            if (subscribe == _subscribedToTicks || NetworkManager == null)
                 return;
 
             _subscribedToTicks = subscribe;
             if (subscribe)
-                base.NetworkManager.TimeManager.OnPostTick += TimeManager_OnPostTick;
+                NetworkManager.TimeManager.OnPostTick += TimeManager_OnPostTick;
             else
-                base.NetworkManager.TimeManager.OnPostTick -= TimeManager_OnPostTick;
+                NetworkManager.TimeManager.OnPostTick -= TimeManager_OnPostTick;
+        }
+
+        private void ChangeUpdateSubscription(bool subscribe)
+        {
+            if (subscribe == _subscribedToUpdate || _timeManager == null)
+                return;
+
+            _subscribedToUpdate = subscribe;
+            if (subscribe)
+                _timeManager.OnUpdate += TimeManager_OnUpdate;
+            else
+                _timeManager.OnUpdate -= TimeManager_OnUpdate;
+        }
+
+        /// <summary>
+        /// Sets the interpolation value.
+        /// </summary>
+        public void SetInterpolation(ushort value)
+        {
+            if (value < 1)
+                value = 1;
+
+            _interpolation = value;
+        }
+
+        /// <summary>
+        /// Sets the extrapolation value.
+        /// </summary>
+        public void SetExtrapolation(ushort value)
+        {
+            _extrapolation = value;
         }
 
         /// <summary>
@@ -926,35 +1039,32 @@ namespace FishNet.Component.Transforming
         /// <returns></returns>
         private bool CanControl()
         {
-            bool isServer = base.IsServer;
-
             //Client auth.
             if (_clientAuthoritative)
-            {
-                //Is owner.
-                if (base.IsOwner)
-                    return true;
-                //No owner but server.
-                if (!base.Owner.IsValid && isServer)
-                    return true;
-            }
+                return IsController;
+
+
             //Server auth.
-            else
-            {
-                //Only server can control.
-                if (isServer)
-                    return true;
-            }
+            if (IsServerInitialized)
+                return true;
 
             //Fall through.
             return false;
         }
 
+        /// <summary>
+        /// When called by the controller of this object the next changed data will be teleported to by spectators.
+        /// </summary>
+        public void Teleport()
+        {
+            if (CanControl())
+                _teleport = true;
+        }
 
         /// <summary>
         /// Sets SendToOwner value.
         /// </summary>
-        /// <param name="value"></param>
+        /// <param name = "value"></param>
         [ObserversRpc(BufferLast = true, ExcludeServer = true)]
         private void ObserversSetSendToOwner(bool value)
         {
@@ -962,30 +1072,45 @@ namespace FishNet.Component.Transforming
         }
 
         /// <summary>
+        /// Resets last sent information to force a resend of current values after a number of ticks.
+        /// </summary>
+        public void ForceSend(uint ticks)
+        {
+            using (_pm_ForceSend1.Auto())
+            {
+                /* If there is a pending delayed force send then queue it
+                 * immediately and set a new delay tick. */
+                if (_forceSendTick != TimeManager.UNSET_TICK)
+                    ForceSend();
+                _forceSendTick = _timeManager.LocalTick + ticks;
+            }
+        }
+
+        /// <summary>
         /// Resets last sent information to force a resend of current values.
         /// </summary>
         public void ForceSend()
         {
-            for (int i = 0; i < _lastSentTransformDatas.Count; i++)
-                _lastSentTransformDatas[i].ResetState();
-            if (_authoritativeClientData.Writer != null)
-                _authoritativeClientData.SetHasData(true);
+            using (_pm_ForceSend0.Auto())
+            {
+                _lastSentTransformData.ResetState();
+                if (_authoritativeClientData.Writer != null)
+                    _authoritativeClientData.SendReliably();
+            }
         }
 
         /// <summary>
         /// Updates the interval value over the network.
         /// </summary>
-        /// <param name="value">New interval.</param>
+        /// <param name = "value">New interval.</param>
         public void SetInterval(byte value)
         {
-            bool canSet = (base.IsServer && !_clientAuthoritative)
-                || (base.IsServer && _clientAuthoritative && !base.Owner.IsValid)
-                || (_clientAuthoritative && base.IsOwner);
+            bool canSet = (IsServerInitialized && !_clientAuthoritative) || (IsServerInitialized && _clientAuthoritative && !Owner.IsValid) || (_clientAuthoritative && IsOwner);
 
             if (!canSet)
                 return;
 
-            if (base.IsServer)
+            if (IsServerInitialized)
                 ObserversSetInterval(value);
             else
                 ServerSetInterval(value);
@@ -994,7 +1119,7 @@ namespace FishNet.Component.Transforming
         /// <summary>
         /// Updates the interval value.
         /// </summary>
-        /// <param name="value"></param>
+        /// <param name = "value"></param>
         private void SetIntervalInternal(byte value)
         {
             value = (byte)Mathf.Max(value, 1);
@@ -1009,13 +1134,13 @@ namespace FishNet.Component.Transforming
         {
             if (!_clientAuthoritative)
             {
-
-                base.Owner.Kick(KickReason.ExploitAttempt, LoggingType.Common, $"Connection Id {base.Owner.ClientId} has been kicked for trying to update this object without client authority.");
+                Owner.Kick(KickReason.ExploitAttempt, LoggingType.Common, $"Connection Id {Owner.ClientId} has been kicked for trying to update this object without client authority.");
                 return;
             }
 
             SetIntervalInternal(value);
         }
+
         /// <summary>
         /// Sets interval over the network.
         /// </summary>
@@ -1025,38 +1150,42 @@ namespace FishNet.Component.Transforming
             SetIntervalInternal(value);
         }
 
-
         /// <summary>
         /// Creates goal data using current position.
         /// </summary>
         private void SetDefaultGoalData()
         {
-            Transform t = transform;
+            Transform t = _cachedTransform;
             NetworkBehaviour parentBehaviour = null;
             //If there is a parent try to output the behaviour on it.
-            if (_synchronizeParent && transform.parent != null)
+            if (_synchronizeParent)
             {
-                transform.parent.TryGetComponent<NetworkBehaviour>(out parentBehaviour);
-                if (parentBehaviour == null)
+                if (NetworkObject.CurrentParentNetworkBehaviour != null)
                 {
-                    LogInvalidParent();
-                }
-                else
-                {
-                    _parentTransform = transform.parent;
-                    _parentBehaviour = parentBehaviour;
+                    t.parent.TryGetComponent(out parentBehaviour);
+                    if (parentBehaviour == null)
+                    {
+                        LogInvalidParent();
+                    }
+                    else
+                    {
+                        _parentTransform = t.parent;
+                        ParentBehaviour = parentBehaviour;
+                    }
                 }
             }
 
+            _teleport = false;
             SetLastReceived(_lastReceivedServerTransformData);
             SetLastReceived(_lastReceivedClientTransformData);
-            SetInstantRates(_currentGoalData.Rates, 0, -1f);
+            //SetInstantRates(_currentGoalData.Rates, 0, -1f);
 
             void SetLastReceived(TransformData td)
             {
                 //Could be null if not initialized due to server or client side not being used.
                 if (td == null)
                     return;
+
                 td.Update(0, t.localPosition, t.localRotation, t.localScale, t.localPosition, parentBehaviour);
             }
         }
@@ -1066,46 +1195,38 @@ namespace FishNet.Component.Transforming
         /// </summary>
         private void LogInvalidParent()
         {
-            Debug.LogWarning($"{gameObject.name} [Id {base.ObjectId}] is nested but the parent {transform.parent.name} does not contain a NetworkBehaviour component. To synchronize parents the parent object must have a NetworkBehaviour component, even if empty.");
+            NetworkManager.LogWarning($"{gameObject.name} [Id {ObjectId}] is childed but the parent {_cachedTransform.parent.name} does not contain a NetworkBehaviour component. To synchronize parents the parent object must have a NetworkBehaviour component, even if empty.");
         }
 
         /// <summary>
         /// Serializes only changed data into writer.
         /// </summary>
-        /// <param name="changed"></param>
-        /// <param name="writer"></param>
-        private void SerializeChanged(ChangedDelta changed, PooledWriter writer, byte lodIndex)
+        private void SerializeChanged(ChangedDelta changed, PooledWriter writer, TransformData dataToUpdate = null, byte levelOfDetailIndex = 0)
         {
+            bool canUpdateData = dataToUpdate != null;
+            if (canUpdateData && changed != ChangedDelta.Unset)
+                dataToUpdate.SetIsDefaultToFalse();
+
             UpdateFlagA flagsA = UpdateFlagA.Unset;
             UpdateFlagB flagsB = UpdateFlagB.Unset;
-            /* Do not use compression when nested. Depending
+            /* Do not use compression when childed. Depending
              * on the scale of the parent compression may
              * not be accurate enough. */
             TransformPackingData packing = ChangedContains(changed, ChangedDelta.Nested) ? _unpacked : _packing;
 
-            /* If using LOD then write the current LOD value.
-             * While the clients would have a local setting for
-             * the LOD value on this object this is still required
-             * because when transitioning from a smaller LOD to larger
-             * several updates are sent at the smaller LOD until the larger
-             * LOD can take it's place. Without knowing what LOD was being
-             * sent the client cannot calculate rates properly. */
-            if (_enableNetworkLod)
-                writer.WriteByte(lodIndex);
-
             int startIndexA = writer.Position;
-            writer.Reserve(1);
+            writer.Skip(1);
             //Original axis value.
             float original;
             //Compressed axis value.
             float compressed;
             //Multiplier for compression.
             float multiplier = 100f;
-            /* Maximum value compressed may be 
+            /* Maximum value compressed may be
              * to send as compressed. */
-            float maxValue = (short.MaxValue - 1);
+            float maxValue = short.MaxValue - 1;
 
-            Transform t = transform;
+            Transform t = _cachedTransform;
             /* Position. */
             if (_synchronizePosition)
             {
@@ -1114,6 +1235,10 @@ namespace FishNet.Component.Transforming
                 if (ChangedContains(changed, ChangedDelta.PositionX))
                 {
                     original = t.localPosition.x;
+
+                    if (canUpdateData)
+                        dataToUpdate.Position.x = original;
+
                     compressed = original * multiplier;
                     if (localPacking != AutoPackType.Unpacked && Math.Abs(compressed) <= maxValue)
                     {
@@ -1126,10 +1251,15 @@ namespace FishNet.Component.Transforming
                         writer.WriteSingle(original);
                     }
                 }
+
                 //PositionY
                 if (ChangedContains(changed, ChangedDelta.PositionY))
                 {
                     original = t.localPosition.y;
+
+                    if (canUpdateData)
+                        dataToUpdate.Position.y = original;
+
                     compressed = original * multiplier;
                     if (localPacking != AutoPackType.Unpacked && Math.Abs(compressed) <= maxValue)
                     {
@@ -1142,10 +1272,15 @@ namespace FishNet.Component.Transforming
                         writer.WriteSingle(original);
                     }
                 }
+
                 //PositionZ
                 if (ChangedContains(changed, ChangedDelta.PositionZ))
                 {
                     original = t.localPosition.z;
+
+                    if (canUpdateData)
+                        dataToUpdate.Position.z = original;
+
                     compressed = original * multiplier;
                     if (localPacking != AutoPackType.Unpacked && Math.Abs(compressed) <= maxValue)
                     {
@@ -1165,19 +1300,38 @@ namespace FishNet.Component.Transforming
             {
                 if (ChangedContains(changed, ChangedDelta.Rotation))
                 {
+                    if (canUpdateData)
+                        dataToUpdate.Rotation = t.localRotation;
+
                     flagsA |= UpdateFlagA.Rotation;
                     /* Rotation can always use pack settings even
-                     * if nested. Unsual transform scale shouldn't affect rotation. */
+                     * if childed. Unsual transform scale shouldn't affect rotation. */
                     writer.WriteQuaternion(t.localRotation, _packing.Rotation);
                 }
             }
+
+            /* If there is a teleport pending then apply
+             * extended flag since thats where teleport resides. */
+            bool teleport = _teleport;
+            if (teleport)
+                changed |= ChangedDelta.Extended;
 
             if (ChangedContains(changed, ChangedDelta.Extended))
             {
                 AutoPackType localPacking = packing.Scale;
                 flagsA |= UpdateFlagA.Extended;
                 int startIndexB = writer.Position;
-                writer.Reserve(1);
+                writer.Skip(1);
+
+                /* Redundant to do the teleport check here since it was done
+                 * just above, but for code consistency the teleport updateflag
+                 * is set within this conditional with rest of the extended
+                 * data. */
+                if (teleport)
+                {
+                    flagsB |= UpdateFlagB.Teleport;
+                    _teleport = false;
+                }
 
                 /* Scale. */
                 if (_synchronizeScale)
@@ -1186,6 +1340,10 @@ namespace FishNet.Component.Transforming
                     if (ChangedContains(changed, ChangedDelta.ScaleX))
                     {
                         original = t.localScale.x;
+
+                        if (canUpdateData)
+                            dataToUpdate.Scale.x = original;
+
                         compressed = original * multiplier;
                         if (localPacking != AutoPackType.Unpacked && Math.Abs(compressed) <= maxValue)
                         {
@@ -1198,10 +1356,15 @@ namespace FishNet.Component.Transforming
                             writer.WriteSingle(original);
                         }
                     }
+
                     //ScaleY
                     if (ChangedContains(changed, ChangedDelta.ScaleY))
                     {
                         original = t.localScale.y;
+
+                        if (canUpdateData)
+                            dataToUpdate.Scale.y = original;
+
                         compressed = original * multiplier;
                         if (localPacking != AutoPackType.Unpacked && Math.Abs(compressed) <= maxValue)
                         {
@@ -1214,10 +1377,15 @@ namespace FishNet.Component.Transforming
                             writer.WriteSingle(original);
                         }
                     }
+
                     //ScaleZ
                     if (ChangedContains(changed, ChangedDelta.ScaleZ))
                     {
                         original = t.localScale.z;
+
+                        if (canUpdateData)
+                            dataToUpdate.Scale.z = original;
+
                         compressed = original * multiplier;
                         if (localPacking != AutoPackType.Unpacked && Math.Abs(compressed) <= maxValue)
                         {
@@ -1232,18 +1400,22 @@ namespace FishNet.Component.Transforming
                     }
                 }
 
-                //Nested.
-                if (ChangedContains(changed, ChangedDelta.Nested) && _parentBehaviour != null)
+                //Childed.
+                if (ChangedContains(changed, ChangedDelta.Nested) && ParentBehaviour != null)
                 {
-                    flagsB |= UpdateFlagB.Nested;
-                    writer.WriteNetworkBehaviour(_parentBehaviour);
+                    if (canUpdateData)
+                        dataToUpdate.ParentBehaviour = ParentBehaviour;
+
+                    flagsB |= UpdateFlagB.Child;
+                    writer.WriteNetworkBehaviour(ParentBehaviour);
                 }
 
-                writer.FastInsertByte((byte)flagsB, startIndexB);
+                writer.InsertUInt8Unpacked((byte)flagsB, startIndexB);
             }
 
             //Insert flags.
-            writer.FastInsertByte((byte)flagsA, startIndexA);
+            writer.InsertUInt8Unpacked((byte)flagsA, startIndexA);
+
             bool ChangedContains(ChangedDelta whole, ChangedDelta part)
             {
                 return (whole & part) == part;
@@ -1253,17 +1425,10 @@ namespace FishNet.Component.Transforming
         /// <summary>
         /// Deerializes a received packet.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void DeserializePacket(ArraySegment<byte> data, TransformData prevTransformData, TransformData nextTransformData, ref ChangedFull changedFull, out byte lodIndex)
+        private void DeserializePacket(ArraySegment<byte> data, TransformData prevTransformData, TransformData nextTransformData, ref ChangedFull changedFull)
         {
-            PooledReader reader = ReaderPool.Retrieve(data, base.NetworkManager);
-
-            if (_enableNetworkLod)
-                lodIndex = reader.ReadByte();
-            else
-                lodIndex = 0;
-
-            UpdateFlagA flagsA = (UpdateFlagA)reader.ReadByte();
+            PooledReader reader = ReaderPool.Retrieve(data, NetworkManager);
+            UpdateFlagA flagsA = (UpdateFlagA)reader.ReadUInt8Unpacked();
 
             int readerRemaining;
             readerRemaining = reader.Remaining;
@@ -1295,7 +1460,7 @@ namespace FishNet.Component.Transforming
             //Rotation.
             if (UpdateFlagAContains(flagsA, UpdateFlagA.Rotation))
             {
-                //Always use _packing value even if nested.
+                //Always use _packing value even if childed.
                 nextTransformData.Rotation = reader.ReadQuaternion(_packing.Rotation);
                 changedFull |= ChangedFull.Rotation;
             }
@@ -1307,7 +1472,7 @@ namespace FishNet.Component.Transforming
             //Extended settings.
             if (UpdateFlagAContains(flagsA, UpdateFlagA.Extended))
             {
-                UpdateFlagB flagsB = (UpdateFlagB)reader.ReadByte();
+                UpdateFlagB flagsB = (UpdateFlagB)reader.ReadUInt8Unpacked();
                 readerRemaining = reader.Remaining;
 
                 //X
@@ -1337,10 +1502,13 @@ namespace FishNet.Component.Transforming
                 else
                     nextTransformData.Scale = prevTransformData.Scale;
 
-                if (UpdateFlagBContains(flagsB, UpdateFlagB.Nested))
+                if (UpdateFlagBContains(flagsB, UpdateFlagB.Teleport))
+                    changedFull |= ChangedFull.Teleport;
+
+                if (UpdateFlagBContains(flagsB, UpdateFlagB.Child))
                 {
                     nextTransformData.ParentBehaviour = reader.ReadNetworkBehaviour();
-                    changedFull |= ChangedFull.Nested;
+                    changedFull |= ChangedFull.Childed;
                 }
                 else
                 {
@@ -1364,6 +1532,7 @@ namespace FishNet.Component.Transforming
             {
                 return (whole & part) == part;
             }
+
             //Returns if whole contains part.
             bool UpdateFlagBContains(UpdateFlagB whole, UpdateFlagB part)
             {
@@ -1376,7 +1545,6 @@ namespace FishNet.Component.Transforming
         /// <summary>
         /// Updates the ParentBehaviour field when able to.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void UpdateParentBehaviour()
         {
             if (!_synchronizeParent)
@@ -1384,18 +1552,18 @@ namespace FishNet.Component.Transforming
             //No permissions to set.
             if (!CanControl())
                 return;
+            Transform parent = _cachedTransform.parent;
 
-            Transform parent = transform.parent;
             //No parent.
             if (parent == null)
             {
                 /* Check for being set without using nob.SetParent.
                  * Only check if was previously set inside this component; otherwise
                  * this would spam anytime the parent was null. */
-                if (_parentTransform != null && base.NetworkObject.RuntimeParentTransform != null)
-                    Debug.LogWarning($"{gameObject.name} parent object was removed without calling UnsetParent. Use networkObject.UnsetParent() to remove a NetworkObject from it's parent. This is being made a requirement in Fish-Networking v4.");
+                if (NetworkObject.RuntimeParentNetworkBehaviour != null)
+                    NetworkManager.LogWarning($"{gameObject.name} parent object was removed without calling UnsetParent. Use networkObject.UnsetParent() to remove a NetworkObject from it's parent. This is being made a requirement in Fish-Networking v4.");
 
-                _parentBehaviour = null;
+                ParentBehaviour = null;
                 _parentTransform = null;
             }
             //Has a parent, see if eligible.
@@ -1406,16 +1574,19 @@ namespace FishNet.Component.Transforming
                     return;
 
                 _parentTransform = parent;
-                parent.TryGetComponent<NetworkBehaviour>(out _parentBehaviour);
-                if (_parentBehaviour == null)
+                NetworkBehaviour outParentBehaviour;
+
+                if (!parent.TryGetComponent(out outParentBehaviour))
                 {
+                    ParentBehaviour = null;
                     LogInvalidParent();
                 }
                 else
                 {
+                    ParentBehaviour = outParentBehaviour;
                     //Check for being set without using nob.SetParent.
-                    if (base.NetworkObject.RuntimeParentTransform != parent)
-                        Debug.LogWarning($"{gameObject.name} parent was set without calling SetParent. Use networkObject.SetParent(obj) to assign a NetworkObject a new parent. This is being made a requirement in Fish-Networking v4.");
+                    if (NetworkObject.CurrentParentNetworkBehaviour != ParentBehaviour)
+                        NetworkManager.LogWarning($"{gameObject.name} parent was set without calling SetParent. Use networkObject.SetParent(obj) to assign a NetworkObject a new parent. This is being made a requirement in Fish-Networking v4.");
                 }
             }
         }
@@ -1423,264 +1594,260 @@ namespace FishNet.Component.Transforming
         /// <summary>
         /// Sets the transforms parent if it's changed.
         /// </summary>
-        /// <param name="parent"></param>
+        /// <param name = "parent"></param>
         private void SetParent(NetworkBehaviour parent, RateData rd)
         {
-            Transform target = (parent == null) ? null : parent.transform;
+            Transform target = parent == null ? null : parent.transform;
+            Transform t = _cachedTransform;
             //Unchanged.
-            if (target == transform.parent)
+            if (target == t.parent)
                 return;
 
-            Vector3 scale = transform.localScale;
-            transform.SetParent(target);
-            transform.localScale = scale;
+            Vector3 scale = t.localScale;
+            //Set parent after scale is cached so scale can be maintained after changing parent.
+            if (target != null)
+                NetworkObject.SetParent(parent);
+            else
+                NetworkObject.UnsetParent();
+
+            t.localScale = scale;
 
             /* Set ratedata to immediate so there's no blending between transform values when
              * getting on or off platforms. */
             if (rd != null)
-                rd.Update(-1f, -1f, -1f, rd.LastUnalteredPositionRate, rd.TickSpan, rd.AbnormalRateDetected, rd.TimeRemaining);
+                rd.Update(-1f, -1f, -1f, rd.LastUnalteredPositionRate, rd.TickSpan, rd.TimeRemaining);
         }
 
         /// <summary>
         /// Moves to a GoalData. Automatically determins if to use data from server or client.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void MoveToTarget(float deltaOverride = -1f)
+        private void MoveToTarget(float delta)
         {
-            if (!_queueReady)
-                return;
-            //Cannot move if neither is active.
-            if (!base.IsServer && !base.IsClient)
-                return;
+            using (_pm_MoveToTarget.Auto())
+            {
+                if (_currentGoalData == null)
+                    return;
+
+                //Cannot move if neither is active.
+                if (!IsServerInitialized && !IsClientInitialized)
+                    return;
+
+                if (!DoSettingsAllowSmoothing())
+                    return;
+
+                /* Once here it's safe to assume the object will be moving.
+                 * Any checks which would stop it from moving be it client
+                 * auth and owner, or server controlled and server, ect,
+                 * would have already been run. */
+                TransformData td = _currentGoalData.Transforms;
+                RateData rd = _currentGoalData.Rates;
+
+                //Set parent.
+                if (_synchronizeParent)
+                    SetParent(td.ParentBehaviour, rd);
+
+                float multiplier = 1f;
+                int queueCount = _goalDataQueue.Count;
+                //Increase move rate slightly if over queue count.
+                if (queueCount > _interpolation + 1)
+                    multiplier += 0.05f;
+
+                //Rate to update. Changes per property.
+                float rate;
+                Transform t = _cachedTransform;
+
+                //Snap any bits of the transform that should be.
+                SnapProperties(td);
+
+                //Position.
+                if (_synchronizePosition)
+                {
+                    rate = rd.Position;
+                    Vector3 posGoal = td.ExtrapolationState == TransformData.ExtrapolateState.Active && !_lastReceiveReliable ? td.ExtrapolatedPosition : td.Position;
+                    // ReSharper disable once CompareOfFloatsByEqualityOperator
+                    if (rate == -1f)
+                        t.localPosition = td.Position;
+                    else
+                        t.localPosition = Vector3.MoveTowards(t.localPosition, posGoal, rate * delta * multiplier);
+                }
+
+                //Rotation.
+                if (_synchronizeRotation)
+                {
+                    rate = rd.Rotation;
+                    // ReSharper disable once CompareOfFloatsByEqualityOperator
+                    if (rate == -1f)
+                        t.localRotation = td.Rotation;
+                    else
+                        t.localRotation = Quaternion.RotateTowards(t.localRotation, td.Rotation, rate * delta);
+                }
+
+                //Scale.
+                if (_synchronizeScale)
+                {
+                    rate = rd.Scale;
+                    // ReSharper disable once CompareOfFloatsByEqualityOperator
+                    if (rate == -1f)
+                        t.localScale = td.Scale;
+                    else
+                        t.localScale = Vector3.MoveTowards(t.localScale, td.Scale, rate * delta);
+                }
+
+                float timeRemaining = rd.TimeRemaining - delta * multiplier;
+                if (timeRemaining < -delta)
+                    timeRemaining = -delta;
+                rd.TimeRemaining = timeRemaining;
+
+                if (rd.TimeRemaining <= 0f)
+                {
+                    float leftOver = Mathf.Abs(rd.TimeRemaining);
+                    //If more in buffer then run next buffer.
+                    if (queueCount > 0)
+                    {
+                        SetCurrentGoalData(_goalDataQueue.Dequeue());
+                        if (leftOver > 0f)
+                            MoveToTarget(leftOver);
+                    }
+                    //No more in buffer, see if can extrapolate.
+                    else
+                    {
+                        /* If everything matches up then end queue.
+                             * Otherwise let it play out until stuff
+                             * aligns. Generally the time remaining is enough
+                             * but every once in awhile something goes funky
+                             * and it's thrown off. */
+                            if (!HasChanged(td))
+                                _currentGoalData = null;
+                            OnInterpolationComplete?.Invoke();
+                            }
+                }
+            }
+        }
+
+        /// <summary>
+        /// True if settings are configured to smooth with the current network state.
+        /// </summary>
+        /// <returns></returns>
+        public bool DoSettingsAllowSmoothing() 
+        {
             //If client auth and the owner don't move towards target.
             if (_clientAuthoritative)
             {
-                if (base.IsOwner || TakenOwnership)
-                    return;
+                if (IsOwner || TakenOwnership)
+                    return false;
             }
             else
             {
                 //If not client authoritative, is owner, and don't sync to owner.
-                if (base.IsOwner && !_sendToOwner)
-                    return;
+                if (IsOwner && !_sendToOwner)
+                    return false;
             }
 
             //True if not client controlled.
-            bool controlledByClient = (_clientAuthoritative && base.Owner.IsActive);
+            bool controlledByClient = _clientAuthoritative && Owner.IsActive;
             //If not controlled by client and is server then no reason to move.
-            if (!controlledByClient && base.IsServer)
-                return;
+            if (!controlledByClient && IsServerInitialized)
+                return false;
 
-            float delta = (deltaOverride != -1f) ? deltaOverride : Time.deltaTime;
-            /* Once here it's safe to assume the object will be moving.
-             * Any checks which would stop it from moving be it client
-             * auth and owner, or server controlled and server, ect,
-             * would have already been run. */
-            TransformData td = _currentGoalData.Transforms;
-            RateData rd = _currentGoalData.Rates;
-
-            //Set parent.
-            if (_synchronizeParent)
-                SetParent(td.ParentBehaviour, rd);
-
-            float multiplier = 1f;
-            int queueCount = _goalDataQueue.Count;
-            //For every entry past interpolation increase move rate.
-            if (queueCount > (_interpolation + 1))
-                multiplier += (0.05f * queueCount);
-
-            //Rate to update. Changes per property.
-            float rate;
-            Transform t = transform;
-
-            //Snap any positions that should be.
-            SnapProperties(td);
-
-            //Position.
-            if (_synchronizePosition)
-            {
-                rate = rd.Position;
-                Vector3 posGoal = (td.ExtrapolationState == TransformData.ExtrapolateState.Active && !_lastReceiveReliable) ? td.ExtrapolatedPosition : td.Position;
-                if (rate == -1f)
-                    t.localPosition = td.Position;
-                else
-                    t.localPosition = Vector3.MoveTowards(t.localPosition, posGoal, rate * delta * multiplier);
-            }
-
-            //Rotation.
-            if (_synchronizeRotation)
-            {
-                rate = rd.Rotation;
-                if (rate == -1f)
-                    t.localRotation = td.Rotation;
-                else
-                    t.localRotation = Quaternion.RotateTowards(t.localRotation, td.Rotation, rate * delta);
-            }
-
-            //Scale.
-            if (_synchronizeScale)
-            {
-                rate = rd.Scale;
-                if (rate == -1f)
-                    t.localScale = td.Scale;
-                else
-                    t.localScale = Vector3.MoveTowards(t.localScale, td.Scale, rate * delta);
-            }
-
-            float timeRemaining = rd.TimeRemaining - (delta * multiplier);
-            if (timeRemaining < -delta)
-                timeRemaining = -delta;
-            rd.TimeRemaining = timeRemaining;
-
-            if (rd.TimeRemaining <= 0f)
-            {
-                float leftOver = Mathf.Abs(rd.TimeRemaining);
-                //If more in buffer then run next buffer.
-                if (queueCount > 0)
-                {
-                    SetCurrentGoalData(_goalDataQueue.Dequeue());
-                    if (leftOver > 0f)
-                        MoveToTarget(leftOver);
-                }
-                //No more in buffer, see if can extrapolate.
-                else
-                {
-                    
-                        /* If everything matches up then end queue.
-                        * Otherwise let it play out until stuff
-                        * aligns. Generally the time remaining is enough
-                        * but every once in awhile something goes funky
-                        * and it's thrown off. */
-                        if (!HasChanged(td))
-                            _queueReady = false;
-                        OnInterpolationComplete?.Invoke();
-                        
-                }
-            }
-
+            return true;
         }
 
         /// <summary>
         /// Sends transform data to clients if needed.
         /// </summary>
-        private void SendToClients(byte lodIndex)
+        private void SendToClients()
         {
-            //True if clientAuthoritative and there is an owner.
-            bool clientAuthoritativeWithOwner = (_clientAuthoritative && base.Owner.IsValid);
-            //Channel to send rpc on.
-            Channel channel = Channel.Unreliable;
-            /* If relaying from client and owner isnt clientHost.
-             * If owner is clientHost just send current server values. */
-//#if FISHNET_RELEASE_MODE
-            if (clientAuthoritativeWithOwner && !base.Owner.IsLocalClient)
+            using (_pm_SendToClients.Auto())
             {
-                if (_authoritativeClientData.HasData[lodIndex])
+                //True if clientAuthoritative and there is an owner.
+                bool clientAuthoritativeWithOwner = _clientAuthoritative && Owner.IsValid;
+                //Channel to send rpc on.
+                Channel channel = Channel.Unreliable;
+                /* If relaying from client and owner isnt clientHost.
+                 * If owner is clientHost just send current server values. */
+                if (clientAuthoritativeWithOwner && !Owner.IsLocalClient)
                 {
-                    _changedSinceStart = true;
+                    /* If there is not new data yet and the last received was not reliable
+                     * then a packet maybe did not arrive when expected. See if we need
+                     * to force a reliable with the last data based on ticks passed since
+                     * last update.*/
+                    if (!_authoritativeClientData.HasData && _authoritativeClientData.Channel != Channel.Reliable && _authoritativeClientData.Writer != null)
+                    {
+                        /* If ticks have passed beyond interpolation then force
+                         * to send reliably. */
+                        uint maxPassedTicks = (uint)(1 + _interpolation + _extrapolation);
+                        uint localTick = _timeManager.LocalTick;
+                        /* Otherwise not enough time to send reliably, and
+                         * HasData remains false so nothing is relayed. */
+                        if (localTick - _authoritativeClientData.LocalTick > maxPassedTicks)
+                            _authoritativeClientData.SendReliably();
+                    }
+
+                    bool hasData = _authoritativeClientData.HasData;
+                    if (hasData)
+                    {
+                        _changedSinceStart = true;
+                        //Now being sent data can unset.
+                        _authoritativeClientData.HasData = false;
+                    }
+
                     //Resend data from clients.
-                    ObserversUpdateClientAuthoritativeTransform(_authoritativeClientData.Writer.GetArraySegment(), _authoritativeClientData.Channel);
-                    _authoritativeClientData.SetHasData(false, lodIndex);
+                    if (hasData)
+                        ObserversUpdateClientAuthoritativeTransform(_authoritativeClientData.Writer.GetArraySegment(), _authoritativeClientData.Channel);
+                }
+                //Sending server transform state.
+                else
+                {
+                    bool hasPacket = TryWriteServerChanged(_lastSentTransformData, ref _serverChangedSinceReliable, _toClientChangedWriter, levelOfDetailIndex: 0, out channel);
+
+                    if (hasPacket)
+                        ObserversUpdateClientAuthoritativeTransform(_toClientChangedWriter.GetArraySegment(), channel);
                 }
             }
-            //Sending server transform state.
-            else
-//#endif
+        }
+
+        /// <summary>
+        /// Writes server transform changes since lastSent into writer.
+        /// </summary>
+        /// <param name = "lastSent">Values last sent on this stream. These are updated to the written values.</param>
+        /// <param name = "changedSinceReliable">Values changed on this stream since its last reliable send.</param>
+        /// <param name = "writer">Writer for this stream. When settling, its previous contents are sent again reliably.</param>
+        /// <param name = "levelOfDetailIndex">Level of detail index written ahead of the header flags.</param>
+        /// <param name = "channel">Channel to send writer on.</param>
+        /// <returns>True if writer holds a packet to send.</returns>
+        private bool TryWriteServerChanged(TransformData lastSent, ref ChangedDelta changedSinceReliable, PooledWriter writer, byte levelOfDetailIndex, out Channel channel)
+        {
+            channel = Channel.Unreliable;
+            ChangedDelta changed = GetChanged(lastSent);
+
+            //If no change.
+            if (changed == ChangedDelta.Unset)
             {
-                //Becomes true when any lod changes.
-                bool dataChanged = false;
-                //Check changes for every lod at and below passed in index.
-                for (int i = lodIndex; i >= 0; i--)
-                {
-                    /* Reset writer. If does not have value 
-                     * after these checks then we know
-                     * there's nothing to send for this lod. */
-                    PooledWriter writer = _toClientChangedWriters[i];
-                    writer.Reset();
+                //No changes since last reliable; transform is up to date.
+                if (changedSinceReliable == ChangedDelta.Unset)
+                    return false;
 
-                    TransformData lastSentData = _lastSentTransformDatas[i];
-                    ChangedDelta changed = GetChanged(lastSentData);
-                    //If no change.
-                    if (changed == ChangedDelta.Unset)
-                    {
-                        //No changes since last reliable; transform is up to date.
-                        if (_serverChangedSinceReliable[i] == ChangedDelta.Unset)
-                            continue;
-
-                        //Set changed to all changes over time and unset changes over time.
-                        changed = _serverChangedSinceReliable[lodIndex];
-                        _serverChangedSinceReliable[i] = ChangedDelta.Unset;
-                        channel = Channel.Reliable;
-                    }
-                    //There is change.
-                    else
-                    {
-                        _serverChangedSinceReliable[i] |= changed;
-                    }
-
-                    dataChanged = true;
-                    _changedSinceStart = true;
-                    Transform t = transform;
-                    /* If here a send for transform values will occur. Update last values.
-                     * Tick doesn't need to be set for whoever controls transform. */
-                    lastSentData.Update(0, t.localPosition, t.localRotation, t.localScale, t.localPosition, _parentBehaviour);
-
-                    SerializeChanged(changed, writer, lodIndex);
-                }
-
-                //Send out changes.
-                if (dataChanged)
-                {
-                    ArraySegment<byte> dataSegment = _toClientChangedWriters[lodIndex].GetArraySegment();
-                    //Retest this, probably not an issue anymore.
-                    if (dataSegment.Count > 0)
-                    {
-                        bool useLod = _enableNetworkLod;
-                        foreach (NetworkConnection nc in base.Observers)
-                        {
-                            //If to not send to owner.
-                            if (!_sendToOwner && nc == base.Owner)
-                                continue;
-
-                            if (useLod)
-                            {
-                                NetworkConnection.LevelOfDetailData cachedLod;
-                                //LOD not found.
-                                if (!nc.LevelOfDetails.TryGetValue(base.NetworkObject, out cachedLod))
-                                {
-                                    /* If not found do not check skips. This means LOD
-                                     * has not been set. When LOD is not set the client
-                                     * is to receive updates at regular intervals. */
-                                }
-                                //If LOD was found check if lodIndex has been met.
-                                else
-                                {
-                                    /* If neither current nor previous LOD meet
-                                     * the index then skip sending data. When index
-                                     * is current reset previous lod. This ensures that when
-                                     * LODs increase the previous LOD will send until on
-                                     * the increased index. By doing so there will be no unexpected
-                                     * receive delays. When going down in index this is not required
-                                     * because the new index will send faster than the old and the
-                                     * client will receive data before the buffer runs out. */
-                                    if (cachedLod.PreviousLevelOfDetail > lodIndex && cachedLod.CurrentLevelOfDetail > lodIndex)
-                                        continue;
-                                    /* If currentLevelOfDetail is the same as index then a full cycle
-                                     * has been met and previousLod can be updated to current. */
-                                    if (lodIndex >= cachedLod.CurrentLevelOfDetail)
-                                        cachedLod.PreviousLevelOfDetail = cachedLod.CurrentLevelOfDetail;
-                                }
-                            }
-                            //No need for server to send to local client (clientHost).
-                            //Still send if development for stat tracking.
-#if !DEVELOPMENT
-                        if (!nc.IsLocalClient)
-#endif
-                            TargetUpdateTransform(nc, dataSegment, channel);
-                        }
-                    }
-                }
+                changedSinceReliable = ChangedDelta.Unset;
+                /* If here then current is unset but last was not.
+                 * Send last as reliable so clients have the latest sent through. */
+                channel = Channel.Reliable;
+                return true;
             }
 
+            //Since this is writing new data, reset the writer.
+            writer.Clear();
+
+            changedSinceReliable |= changed;
+
+            _changedSinceStart = true;
+
+            /* If here a send for transform values will occur. Update last values.
+             * Tick doesn't need to be set for whoever controls transform. */
+            lastSent.Tick = 0;
+
+            SerializeChanged(changed, writer, lastSent, levelOfDetailIndex);
+
+            return true;
         }
 
         /// <summary>
@@ -1688,53 +1855,59 @@ namespace FishNet.Component.Transforming
         /// </summary>
         private void SendToServer(TransformData lastSentTransformData)
         {
-            /* ClientHost does not need to send to the server.
-             * Ideally this would still occur and the data be ignored
-             * for statistics tracking but to keep the code more simple
-             * we won't be doing that. Server out however still is tracked,
-             * which is generally considered more important data. */
-            if (base.IsServer)
-                return;
-
-            //Not client auth or not owner.
-            if (!_clientAuthoritative || !base.IsOwner)
-                return;
-
-            //Channel to send on.
-            Channel channel = Channel.Unreliable;
-            //Values changed since last check.
-            ChangedDelta changed = GetChanged(lastSentTransformData);
-
-            //If no change.
-            if (changed == ChangedDelta.Unset)
+            using (_pm_SendToServer.Auto())
             {
-                //No changes since last reliable; transform is up to date.
-                if (_clientChangedSinceReliable == ChangedDelta.Unset)
+                /* ClientHost does not need to send to the server.
+                 * Ideally this would still occur and the data be ignored
+                 * for statistics tracking but to keep the code more simple
+                 * we won't be doing that. Server out however still is tracked,
+                 * which is generally considered more important data. */
+                if (IsServerInitialized)
                     return;
 
-                //Set changed to all changes over time and unset changes over time.
-                changed = _clientChangedSinceReliable;
-                _clientChangedSinceReliable = ChangedDelta.Unset;
-                channel = Channel.Reliable;
-            }
-            //There is change.
-            else
-            {
-                _clientChangedSinceReliable |= changed;
-            }
+                //Not client auth or not owner.
+                if (!_clientAuthoritative || !IsOwner)
+                    return;
 
-            /* If here a send for transform values will occur. Update last values.
-            * Tick doesn't need to be set for whoever controls transform. */
-            Transform t = transform;
-            lastSentTransformData.Update(0, t.localPosition, t.localRotation, t.localScale, t.localPosition, _parentBehaviour);
+                //Channel to send on.
+                Channel channel = Channel.Unreliable;
+                //Values changed since last check.
+                ChangedDelta changed = GetChanged(lastSentTransformData);
 
-            //Send latest.
-            PooledWriter writer = WriterPool.Retrieve();
-            SerializeChanged(changed, writer, 0);
-            ServerUpdateTransform(writer.GetArraySegment(), channel);
-            writer.Store();
+                //If no change.
+                if (changed == ChangedDelta.Unset)
+                {
+                    //No changes since last reliable; transform is up to date.
+                    if (_clientChangedSinceReliable == ChangedDelta.Unset)
+                        return;
+
+                    //Set changed to all changes over time and unset changes over time.
+                    changed = _clientChangedSinceReliable;
+                    _clientChangedSinceReliable = ChangedDelta.Unset;
+                    channel = Channel.Reliable;
+                }
+                //There is change.
+                else
+                {
+                    _clientChangedSinceReliable |= changed;
+                }
+
+                /* If here a send for transform values will occur. Update last values.
+                 * Tick doesn't need to be set for whoever controls transform. */
+                Transform t = _cachedTransform;
+
+                //lastSentData.Update(0, t.localPosition, t.localRotation, t.localScale, t.localPosition, ParentBehaviour);
+                lastSentTransformData.Tick = 0;
+
+                //Send latest.
+                PooledWriter writer = WriterPool.Retrieve();
+                SerializeChanged(changed, writer, lastSentTransformData);
+
+                ServerUpdateTransform(writer.GetArraySegment(), channel);
+
+                writer.Store();
+            }
         }
-
 
         #region GetChanged.
         /// <summary>
@@ -1742,103 +1915,109 @@ namespace FishNet.Component.Transforming
         /// </summary>
         private bool HasChanged(TransformData td)
         {
-            bool changed = (td.Position != transform.localPosition ||
-                td.Rotation != transform.localRotation ||
-                td.Scale != transform.localScale);
+            Transform t = _cachedTransform;
+            bool changed = td.Position != t.localPosition || td.Rotation != t.localRotation || td.Scale != t.localScale;
 
             return changed;
         }
+
         /// <summary>
         /// Returns if there is any change between two datas.
         /// </summary>
         private bool HasChanged(TransformData a, TransformData b)
         {
-            return (a.Position != b.Position) ||
-                (a.Rotation != b.Rotation) ||
-                (a.Scale != b.Scale) ||
-                (a.ParentBehaviour != b.ParentBehaviour);
+            return a.Position != b.Position || a.Rotation != b.Rotation || a.Scale != b.Scale || a.ParentBehaviour != b.ParentBehaviour;
         }
-        /// <summary>
-        /// Returns if there is any change between two datas and outputs what has changed.
-        /// </summary>
-        private bool HasChanged(TransformData a, TransformData b, ref ChangedFull changedFull)
-        {
-            bool hasChanged = false;
+        ///// <summary>
+        ///// Returns if there is any change between two datas and outputs what has changed.
+        ///// </summary>
+        //private bool HasChanged(TransformData a, TransformData b, ref ChangedFull changedFull)
+        //{
+        //    bool hasChanged = false;
 
-            if (a.Position != b.Position)
-            {
-                hasChanged = true;
-                changedFull |= ChangedFull.Position;
-            }
-            if (a.Rotation != b.Rotation)
-            {
-                hasChanged = true;
-                changedFull |= ChangedFull.Rotation;
-            }
-            if (a.Scale != b.Scale)
-            {
-                hasChanged = true;
-                changedFull |= ChangedFull.Scale;
-            }
-            if (a.ParentBehaviour != b.ParentBehaviour)
-            {
-                hasChanged = true;
-                changedFull |= ChangedFull.Nested;
-            }
+        //    if (a.Position != b.Position)
+        //    {
+        //        hasChanged = true;
+        //        changedFull |= ChangedFull.Position;
+        //    }
+        //    if (a.Rotation != b.Rotation)
+        //    {
+        //        hasChanged = true;
+        //        changedFull |= ChangedFull.Rotation;
+        //    }
+        //    if (a.Scale != b.Scale)
+        //    {
+        //        hasChanged = true;
+        //        changedFull |= ChangedFull.Scale;
+        //    }
+        //    if (a.ParentBehaviour != b.ParentBehaviour)
+        //    {
+        //        hasChanged = true;
+        //        changedFull |= ChangedFull.Childed;
+        //    }
 
-            return hasChanged;
-        }
+        //    return hasChanged;
+        //}
         /// <summary>
         /// Gets transform values that have changed against goalData.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private ChangedDelta GetChanged(TransformData transformData)
         {
+            //If default return full changed.
+            if (transformData == null || transformData.IsDefault)
+                return _fullChanged;
+
             /* If parent behaviour exist.
-            * Parent isn't sent as a delta so
-            * if it exist always send regardless
-            * of the previously sent transform
-            * data. */
-            return GetChanged(ref transformData.Position, ref transformData.Rotation, ref transformData.Scale, transformData.ParentBehaviour);
+             * Parent isn't sent as a delta so
+             * if it exists always send regardless
+             * of the previously sent transform
+             * data. */
+            return GetChanged(transformData.Position, transformData.Rotation, transformData.Scale, transformData.ParentBehaviour);
         }
+
         /// <summary>
         /// Gets transform values that have changed against specified proprties.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private ChangedDelta GetChanged(ref Vector3 lastPosition, ref Quaternion lastRotation, ref Vector3 lastScale, NetworkBehaviour lastParentBehaviour)
+        private ChangedDelta GetChanged(Vector3 lastPosition, Quaternion lastRotation, Vector3 lastScale, NetworkBehaviour lastParentBehaviour)
         {
             ChangedDelta changed = ChangedDelta.Unset;
-            Transform t = transform;
+            Transform t = _cachedTransform;
 
-            Vector3 position = t.localPosition;
-            if (position.x != lastPosition.x)
-                changed |= ChangedDelta.PositionX;
-            if (position.y != lastPosition.y)
-                changed |= ChangedDelta.PositionY;
-            if (position.z != lastPosition.z)
-                changed |= ChangedDelta.PositionZ;
+            if (_synchronizePosition)
+            {
+                Vector3 position = t.localPosition;
+                if (Mathf.Abs(position.x - lastPosition.x) >= _positionSensitivity)
+                    changed |= ChangedDelta.PositionX;
+                if (Mathf.Abs(position.y - lastPosition.y) >= _positionSensitivity)
+                    changed |= ChangedDelta.PositionY;
+                if (Mathf.Abs(position.z - lastPosition.z) >= _positionSensitivity)
+                    changed |= ChangedDelta.PositionZ;
+            }
 
-            Quaternion rotation = t.localRotation;
-            if (!rotation.Matches(lastRotation, true))
-                changed |= ChangedDelta.Rotation;
+            if (_synchronizeRotation)
+            {
+                Quaternion rotation = t.localRotation;
+                if (!rotation.Matches(lastRotation, true))
+                    changed |= ChangedDelta.Rotation;
+            }
+            
+            ChangedDelta startChanged = changed;
 
-            ChangedDelta startChanged;
-            startChanged = changed;
+            if (_synchronizeScale)
+            {
+                Vector3 scale = t.localScale;
+                if (Mathf.Abs(scale.x - lastScale.x) >= _scaleSensitivity)
+                    changed |= ChangedDelta.ScaleX;
+                if (Mathf.Abs(scale.y - lastScale.y) >= _scaleSensitivity)
+                    changed |= ChangedDelta.ScaleY;
+                if (Mathf.Abs(scale.z - lastScale.z) >= _scaleSensitivity)
+                    changed |= ChangedDelta.ScaleZ;
+            }
 
-            Vector3 scale = t.localScale;
-            if (scale.x != lastScale.x)
-                changed |= ChangedDelta.ScaleX;
-            if (scale.y != lastScale.y)
-                changed |= ChangedDelta.ScaleY;
-            if (scale.z != lastScale.z)
-                changed |= ChangedDelta.ScaleZ;
-
-            //Only include parent if there is additional data to send.
-            bool sendParent = (_parentBehaviour == null && lastParentBehaviour != null) || (changed != ChangedDelta.Unset && _parentBehaviour != null);
-            if (sendParent)
+            if (_synchronizeParent && changed != ChangedDelta.Unset && ParentBehaviour != null)
                 changed |= ChangedDelta.Nested;
 
-            //If added scale or nested then also add extended.
+            //If added scale or childed then also add extended.
             if (startChanged != changed)
                 changed |= ChangedDelta.Extended;
 
@@ -1853,19 +2032,20 @@ namespace FishNet.Component.Transforming
         private void SnapProperties(TransformData transformData, bool force = false)
         {
             //Already snapped.
-            if (transformData.Snapped)
+            if (transformData.SnappingChecked)
                 return;
 
-            transformData.Snapped = true;
-            Transform t = transform;
+            transformData.SnappingChecked = true;
+            Transform t = _cachedTransform;
 
             //Position.
             if (_synchronizePosition)
             {
+                Vector3 startPosition = t.localPosition;
                 Vector3 position;
-                position.x = (force || _positionSnapping.X) ? transformData.Position.x : t.localPosition.x;
-                position.y = (force || _positionSnapping.Y) ? transformData.Position.y : t.localPosition.y;
-                position.z = (force || _positionSnapping.Z) ? transformData.Position.z : t.localPosition.z;
+                position.x = force || _positionSnapping.X ? transformData.Position.x : t.localPosition.x;
+                position.y = force || _positionSnapping.Y ? transformData.Position.y : t.localPosition.y;
+                position.z = force || _positionSnapping.Z ? transformData.Position.z : t.localPosition.z;
                 t.localPosition = position;
             }
 
@@ -1874,9 +2054,9 @@ namespace FishNet.Component.Transforming
             {
                 Vector3 eulers;
                 Vector3 goalEulers = transformData.Rotation.eulerAngles;
-                eulers.x = (force || _rotationSnapping.X) ? goalEulers.x : t.localEulerAngles.x;
-                eulers.y = (force || _rotationSnapping.Y) ? goalEulers.y : t.localEulerAngles.y;
-                eulers.z = (force || _rotationSnapping.Z) ? goalEulers.z : t.localEulerAngles.z;
+                eulers.x = force || _rotationSnapping.X ? goalEulers.x : t.localEulerAngles.x;
+                eulers.y = force || _rotationSnapping.Y ? goalEulers.y : t.localEulerAngles.y;
+                eulers.z = force || _rotationSnapping.Z ? goalEulers.z : t.localEulerAngles.z;
                 t.localEulerAngles = eulers;
             }
 
@@ -1884,9 +2064,9 @@ namespace FishNet.Component.Transforming
             if (_synchronizeScale)
             {
                 Vector3 scale;
-                scale.x = (force || _scaleSnapping.X) ? transformData.Scale.x : t.localScale.x;
-                scale.y = (force || _scaleSnapping.Y) ? transformData.Scale.y : t.localScale.y;
-                scale.z = (force || _scaleSnapping.Z) ? transformData.Scale.z : t.localScale.z;
+                scale.x = force || _scaleSnapping.X ? transformData.Scale.x : t.localScale.x;
+                scale.y = force || _scaleSnapping.Y ? transformData.Scale.y : t.localScale.y;
+                scale.z = force || _scaleSnapping.Z ? transformData.Scale.z : t.localScale.z;
                 t.localScale = scale;
             }
         }
@@ -1897,14 +2077,13 @@ namespace FishNet.Component.Transforming
         private void SetInstantRates(RateData rd, uint tickDifference, float timeRemaining)
         {
             //Was default to 1 tickDiff and -1 time remaining.
-            rd.Update(-1f, -1f, -1f, -1f, tickDifference, false, timeRemaining);
+            rd.Update(-1f, -1f, -1f, -1f, tickDifference, timeRemaining);
         }
 
         /// <summary>
         /// Sets move rates which will occur over time.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void SetCalculatedRates(byte lodIndex, TransformData prevTd, RateData prevRd, GoalData nextGd, ChangedFull changedFull, bool hasChanged, Channel channel, bool asServer)
+        private void SetCalculatedRates(TransformData prevTd, RateData prevRd, GoalData nextGd, ChangedFull changedFull, bool hasChanged, Channel channel)
         {
             /* Only update rates if data has changed.
              * When data comes in reliably for eventual consistency
@@ -1920,7 +2099,7 @@ namespace FishNet.Component.Transforming
             }
 
             float timePassed;
-            uint tickDifference = GetTickDifference(prevTd, nextGd, 1, asServer, out timePassed);
+            uint tickDifference = GetTickDifference(prevTd, nextGd, 1, out timePassed);
 
             //Distance between properties.
             float distance;
@@ -1929,9 +2108,16 @@ namespace FishNet.Component.Transforming
             float scaleRate = 0f;
 
             RateData rd = nextGd.Rates;
+
+            //Quick exit/check for teleport.
+            if (ChangedFullContains(changedFull, ChangedFull.Teleport))
+            {
+                SetInstantRates(rd, tickDifference, timePassed);
+                return;
+            }
+
             //Correction to apply towards rates when a rate change is detected as abnormal.
             float abnormalCorrection = 1f;
-            bool abnormalRateDetected = false;
             float unalteredPositionRate = rd.LastUnalteredPositionRate;
 
             //Position.
@@ -1943,14 +2129,9 @@ namespace FishNet.Component.Transforming
                 //If distance teleports assume rest do.
                 if (_enableTeleport)
                 {
-                    /* If to scale teleport threshold with
-                     * LOD and LOD is enabled then check if scaling
-                     * needs to be done. */
-                    float tt = _teleportThreshold;
-                    if (_scaleThreshold)
-                        tt *= FishNet.Managing.Observing.ObserverManager.GetLevelOfDetailInterval(lodIndex);
+                    float teleportThreshold = _teleportThreshold;
                     //Over threshold.
-                    if (distance >= tt)
+                    if (distance >= teleportThreshold)
                     {
                         SetInstantRates(rd, tickDifference, timePassed);
                         return;
@@ -1961,7 +2142,6 @@ namespace FishNet.Component.Transforming
                 if (LowDistance(distance, false))
                 {
                     unalteredPositionRate = -1f;
-                    abnormalRateDetected = false;
                     positionRate = -1f;
                 }
                 else
@@ -1970,14 +2150,14 @@ namespace FishNet.Component.Transforming
                     //Position distance already calculated.
                     unalteredPositionRate = distance / timePassed;
                     /* Try to detect abnormal rate changes.
-                     * 
+                     *
                      * This won't occur if the user
                      * is moving using the tick system but will likely happen when the transform
                      * is being moved in update.
-                     * 
+                     *
                      * Update will iterate a varying amount of times per tick,
                      * which will result in distances being slightly different. This is
-                     * rarely an issue when the frame rate is high and the distance 
+                     * rarely an issue when the frame rate is high and the distance
                      * variance is very little, but for games which are running at about
                      * the same frame rate as the tick it's possible the object will
                      * move twice the distance every few ticks. EG: if running 60 fps/50 tick.
@@ -1988,24 +2168,21 @@ namespace FishNet.Component.Transforming
                     //If last position rate is known then compare against it.
                     if (unalteredPositionRate > 0f && rd.LastUnalteredPositionRate > 0f)
                     {
-                        float percentage = Mathf.Abs(1f - (unalteredPositionRate / rd.LastUnalteredPositionRate));
+                        float percentage = Mathf.Abs(1f - unalteredPositionRate / rd.LastUnalteredPositionRate);
                         /* If percentage change is more than 25% then speed is considered
                          * to have changed drastically. */
                         if (percentage > 0.25f)
                         {
-                            float c = (rd.LastUnalteredPositionRate / unalteredPositionRate);
-                            /* Sometimes stop and goes can incorrectly trigger 
+                            float c = rd.LastUnalteredPositionRate / unalteredPositionRate;
+                            /* Sometimes stop and goes can incorrectly trigger
                              * an abnormal detection. Fortunately abnornalties tend
                              * to either skip a tick or send twice in one tick.
                              * Because of this it's fairly safe to assume that if the calculated
                              * correction is not ~0.5f or ~2f then it's a false detection. */
                             float allowedDifference = 0.1f;
-                            if (
-                                (c < 1f && Mathf.Abs(0.5f - c) < allowedDifference) ||
-                                (c > 1f && Mathf.Abs(2f - c) < allowedDifference))
+                            if ((c < 1f && Mathf.Abs(0.5f - c) < allowedDifference) || (c > 1f && Mathf.Abs(2f - c) < allowedDifference))
                             {
                                 abnormalCorrection = c;
-                                abnormalRateDetected = true;
                             }
                             /* If an abnormality has been marked then assume new rate
                              * is proper. When an abnormal rate occurs unintentionally
@@ -2017,7 +2194,7 @@ namespace FishNet.Component.Transforming
                     }
 
                     //abnormalCorrection = 1f;
-                    positionRate = (unalteredPositionRate * abnormalCorrection);
+                    positionRate = unalteredPositionRate * abnormalCorrection;
                     if (positionRate <= 0f)
                         positionRate = -1f;
                 }
@@ -2034,7 +2211,7 @@ namespace FishNet.Component.Transforming
                 }
                 else
                 {
-                    rotationRate = (distance / timePassed) * abnormalCorrection;
+                    rotationRate = distance / timePassed * abnormalCorrection;
                     if (rotationRate <= 0f)
                         rotationRate = -1f;
                 }
@@ -2051,13 +2228,13 @@ namespace FishNet.Component.Transforming
                 }
                 else
                 {
-                    scaleRate = (distance / timePassed) * abnormalCorrection;
+                    scaleRate = distance / timePassed * abnormalCorrection;
                     if (scaleRate <= 0f)
                         scaleRate = -1f;
                 }
             }
 
-            rd.Update(positionRate, rotationRate, scaleRate, unalteredPositionRate, tickDifference, abnormalRateDetected, timePassed);
+            rd.Update(positionRate, rotationRate, scaleRate, unalteredPositionRate, tickDifference, timePassed);
 
             //Returns if whole contains part.
             bool ChangedFullContains(ChangedFull whole, ChangedFull part)
@@ -2072,42 +2249,34 @@ namespace FishNet.Component.Transforming
             bool LowDistance(float dist, bool rotation)
             {
                 if (rotation)
-                    return (dist < 1f);
+                    return dist < 1f;
                 else
-                    return (dist < 0.0001f);
+                    return dist < 0.0001f;
             }
         }
 
         /// <summary>
         /// Gets the tick difference between two GoalDatas.
         /// </summary>
-        private uint GetTickDifference(TransformData prevTd, GoalData nextGd, uint minimum, bool asServer, out float timePassed)
+        private uint GetTickDifference(TransformData prevTd, GoalData nextGd, uint minimum, out float timePassed)
         {
-            long tickDifference;
+            TransformData nextTd = nextGd.Transforms;
 
-            //Clients send every interval to server.
-            if (asServer)
+            uint lastTick = prevTd.Tick;
+            /* Ticks passed between datas. If 0 then the last data
+             * was either not set or reliable, in which case the tick
+             * difference should be considered 1. */
+            if (lastTick == 0)
             {
-                tickDifference = 1;
-            }
-            //Server does not always send every interval to client.
-            else
-            {
-                TransformData nextTd = nextGd.Transforms;
-
-                uint lastTick = prevTd.Tick;
-                /* Ticks passed between datas. If 0 then the last data
-                 * was either not set or reliable, in which case the tick
-                 * difference should be considered 1. */
-                if (lastTick == 0)
-                    lastTick = (nextTd.Tick - _interval);
-
-                tickDifference = (nextTd.Tick - lastTick);
-                if (tickDifference < minimum)
-                    tickDifference = minimum;
+                uint interval = _interval;
+                lastTick = nextTd.Tick - interval;
             }
 
-            timePassed = (float)base.NetworkManager.TimeManager.TicksToTime((uint)tickDifference);
+            long tickDifference = nextTd.Tick - lastTick;
+            if (tickDifference < minimum)
+                tickDifference = minimum;
+
+            timePassed = (float)NetworkManager.TimeManager.TicksToTime((uint)tickDifference);
             return (uint)tickDifference;
         }
         #endregion
@@ -2115,17 +2284,12 @@ namespace FishNet.Component.Transforming
         /// <summary>
         /// Sets extrapolation data on next.
         /// </summary>
-        /// <param name="prev"></param>
-        /// <param name="next"></param>
-        /// <param name="channel"></param>
-        private void SetExtrapolation(TransformData prev, TransformData next, Channel channel)
+        private void SetExtrapolatedData(TransformData prev, TransformData next, Channel channel)
         {
             //Default value.
             next.ExtrapolationState = TransformData.ExtrapolateState.Disabled;
 
-            
-        }
-
+            }
 
         /// <summary>
         /// Updates a client with transform data.
@@ -2133,17 +2297,23 @@ namespace FishNet.Component.Transforming
         [TargetRpc(ValidateTarget = false)]
         private void TargetUpdateTransform(NetworkConnection conn, ArraySegment<byte> data, Channel channel)
         {
-#if DEVELOPMENT
+            #if DEVELOPMENT
             //If receiver is client host then do nothing, clientHost need not process.
-            if (base.IsServer && conn.IsLocalClient)
+            if (IsServerInitialized && conn.IsLocalClient)
                 return;
-#endif
+            #endif
             /* Zero data was sent, this should not be possible.
              * This is a patch to a NetworkLOD bug until it can
              * be resolved properly. */
             if (data.Count == 0)
                 return;
+            /* Older data. Level of detail sends arrive here alongside observer updates.
+             * Same tick is allowed since the spawn update may share a tick with an observer update. */
+            uint lastPacketTick = _timeManager.LastPacketTick.LastRemoteTick;
+            if (lastPacketTick < _lastObserversRpcTick)
+                return;
 
+            _lastObserversRpcTick = lastPacketTick;
             DataReceived(data, channel, false);
         }
 
@@ -2151,47 +2321,43 @@ namespace FishNet.Component.Transforming
         /// Updates clients with transform data.
         /// </summary>
         [ObserversRpc]
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void ObserversUpdateClientAuthoritativeTransform(ArraySegment<byte> data, Channel channel)
         {
-            if (!_clientAuthoritative && base.IsOwner && !_sendToOwner)
+            if (!_clientAuthoritative && IsOwner && !_sendToOwner)
                 return;
-            if (_clientAuthoritative && base.IsOwner)
+            if (_clientAuthoritative && IsOwner)
                 return;
-            if (base.IsServer)
+            if (IsServerInitialized)
                 return;
-
             //Not new data.
-            uint lastPacketTick = base.TimeManager.LastPacketTick;
+            uint lastPacketTick = _timeManager.LastPacketTick.LastRemoteTick;
             if (lastPacketTick <= _lastObserversRpcTick)
                 return;
-            _lastObserversRpcTick = lastPacketTick;
 
+            _lastObserversRpcTick = lastPacketTick;
             DataReceived(data, channel, false);
         }
 
         /// <summary>
         /// Updates the transform on the server.
         /// </summary>
-        /// <param name="tb"></param>
-        /// <param name="channel"></param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [ServerRpc]
         private void ServerUpdateTransform(ArraySegment<byte> data, Channel channel)
         {
             if (!_clientAuthoritative)
             {
-                base.Owner.Kick(KickReason.ExploitAttempt, LoggingType.Common, $"Connection Id {base.Owner.ClientId} has been kicked for trying to update this object without client authority.");
+                Owner.Kick(KickReason.ExploitAttempt, LoggingType.Common, $"Connection Id {Owner.ClientId} has been kicked for trying to update this object without client authority.");
                 return;
             }
 
+            TimeManager tm = TimeManager;
             //Not new data.
-            uint lastPacketTick = base.TimeManager.LastPacketTick;
+            uint lastPacketTick = tm.LastPacketTick.LastRemoteTick;
             if (lastPacketTick <= _lastServerRpcTick)
                 return;
             _lastServerRpcTick = lastPacketTick;
 
-            _authoritativeClientData.Update(data, channel, true);
+            _authoritativeClientData.Update(data, channel, updateHasData: true, tm.LocalTick);
             DataReceived(data, channel, true);
         }
 
@@ -2200,76 +2366,71 @@ namespace FishNet.Component.Transforming
         /// </summary>
         private void DataReceived(ArraySegment<byte> data, Channel channel, bool asServer)
         {
-            TransformData prevTd = (asServer) ? _lastReceivedClientTransformData : _lastReceivedServerTransformData;
+            if (IsDeinitializing)
+                return;
+
+            TransformData prevTd = asServer ? _lastReceivedClientTransformData : _lastReceivedServerTransformData;
             RateData prevRd = _lastCalculatedRateData;
 
-            ChangedFull changedFull = new ChangedFull();
-            byte lodIndex;
+            ChangedFull changedFull = ChangedFull.Unset;
             GoalData nextGd = ResettableObjectCaches<GoalData>.Retrieve();
             TransformData nextTd = nextGd.Transforms;
-            UpdateTransformData(data, prevTd, nextTd, ref changedFull, out lodIndex);
+            UpdateTransformData(data, prevTd, nextTd, ref changedFull);
             OnDataReceived?.Invoke(prevTd, nextTd);
-            SetExtrapolation(prevTd, nextTd, channel);
-
-            if (_enableNetworkLod)
-                _interval = lodIndex;
+            SetExtrapolatedData(prevTd, nextTd, channel);
 
             bool hasChanged = HasChanged(prevTd, nextTd);
 
             //If server only teleport.
-            if (asServer && !base.IsClient)
+            if (asServer && !IsClientStarted)
             {
-                uint tickDifference = GetTickDifference(prevTd, nextGd, 1, asServer, out float timePassed);
+                uint tickDifference = GetTickDifference(prevTd, nextGd, 1, out float timePassed);
                 SetInstantRates(nextGd.Rates, tickDifference, timePassed);
             }
             //Otherwise use timed.
             else
             {
-                SetCalculatedRates(lodIndex, prevTd, prevRd, nextGd, changedFull, hasChanged, channel, asServer);
+                SetCalculatedRates(prevTd, prevRd, nextGd, changedFull, hasChanged, channel);
             }
-            prevTd.Update(nextTd);
 
-            _lastReceiveReliable = (channel == Channel.Reliable);
+            _lastReceiveReliable = channel == Channel.Reliable;
             /* If channel is reliable then this is a settled packet.
-             * Reset last received tick so next starting move eases
-             * in. */
+             * Set tick to UNSET. When this occurs time calculations
+             * assume only 1 tick has passed. */
             if (channel == Channel.Reliable)
-                nextTd.Tick = 0;
+                nextTd.Tick = TimeManager.UNSET_TICK;
 
             prevTd.Update(nextTd);
             prevRd.Update(nextGd.Rates);
 
-            nextGd.ReceivedTick = base.TimeManager.LocalTick;
+            nextGd.ReceivedTick = _timeManager.LocalTick;
 
+            bool currentDataNull = _currentGoalData == null;
             /* If extrapolating then immediately break the extrapolation
-            * in favor of newest results. This will keep the buffer
-            * at 0 until the transform settles but the only other option is
-            * to stop the movement, which would defeat purpose of extrapolation,
-            * or slow down the transform while buffer rebuilds. Neither choice
-            * is great but later on I might try slowing down the transform slightly
-            * to give the buffer a chance to rebuild. */
-            if (_currentGoalData.Transforms.ExtrapolationState == TransformData.ExtrapolateState.Active)
+             * in favor of newest results. This will keep the buffer
+             * at 0 until the transform settles but the only other option is
+             * to stop the movement, which would defeat purpose of extrapolation,
+             * or slow down the transform while buffer rebuilds. Neither choice
+             * is great but later on I might try slowing down the transform slightly
+             * to give the buffer a chance to rebuild. */
+            if (!currentDataNull && _currentGoalData.Transforms.ExtrapolationState == TransformData.ExtrapolateState.Active)
             {
-                _queueReady = true;
                 SetCurrentGoalData(nextGd);
             }
             /* If queue isn't started and its buffered enough
              * to satisfy interpolation then set ready
              * and set current data.
-             * 
+             *
              * Also if reliable then begin moving. */
-            else if (!_queueReady && _goalDataQueue.Count >= _interpolation
-                || channel == Channel.Reliable)
+            else if ((currentDataNull && _goalDataQueue.Count >= _interpolation) || channel == Channel.Reliable)
             {
-                _queueReady = true;
                 if (_goalDataQueue.Count > 0)
                 {
                     SetCurrentGoalData(_goalDataQueue.Dequeue());
                     /* If is reliable and has changed then also
-                    * enqueue latest. */
+                     * enqueue latest. */
                     if (hasChanged)
                         _goalDataQueue.Enqueue(nextGd);
-
                 }
                 else
                 {
@@ -2290,16 +2451,17 @@ namespace FishNet.Component.Transforming
              * when connections are unstable results may come in chunks
              * and for a better experience the older parts of the chunks
              * will be dropped. */
-            if (_goalDataQueue.Count > (_interpolation + 3))
+            if (_goalDataQueue.Count > _interpolation + 3)
             {
                 while (_goalDataQueue.Count > _interpolation)
                 {
                     GoalData tmpGd = _goalDataQueue.Dequeue();
                     ResettableObjectCaches<GoalData>.Store(tmpGd);
                 }
+
                 //Snap to the next data to fix any smoothing timings.
                 SetCurrentGoalData(_goalDataQueue.Dequeue());
-                SetInstantRates(_currentGoalData.Rates, 1, -1f);
+                SetInstantRates(_currentGoalData!.Rates, 1, -1f);
                 SnapProperties(_currentGoalData.Transforms, true);
             }
         }
@@ -2307,7 +2469,6 @@ namespace FishNet.Component.Transforming
         /// <summary>
         /// Sets CurrentGoalData value.
         /// </summary>
-        /// <param name="data"></param>
         private void SetCurrentGoalData(GoalData data)
         {
             if (_currentGoalData != null)
@@ -2318,88 +2479,70 @@ namespace FishNet.Component.Transforming
         }
 
         /// <summary>
-        /// Immediately sets the parent of this NetworkTransform for a single connection.
-        /// </summary>
-        [TargetRpc]
-        private void TargetSetParent(NetworkConnection conn, NetworkBehaviour parent)
-        {
-            /* Same checks on sending end, just making sure
-             * something hasn't changed since packet was sent. */
-            if (!_synchronizeParent)
-                return;
-
-            /* Can be received if
-             *  Client auth and not owner. 
-             * 
-             *  Server auth and send to owner, since all clients should get this.
-             *  
-             *  Server auth, dont send to owner, and not owner.
-             */
-            bool canReceive = (_clientAuthoritative && !base.IsOwner) ||
-                (!_clientAuthoritative && _sendToOwner) ||
-                (!_clientAuthoritative && !_sendToOwner && !base.IsOwner);
-
-            if (!canReceive)
-                return;
-
-            _parentBehaviour = parent;
-            _lastReceivedServerTransformData.ParentBehaviour = parent;
-
-            SetParent(parent, null);
-        }
-
-        /// <summary>
         /// Updates a TransformData from packetData.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void UpdateTransformData(ArraySegment<byte> packetData, TransformData prevTransformData, TransformData nextTransformData, ref ChangedFull changedFull, out byte lodIndex)
+        private void UpdateTransformData(ArraySegment<byte> packetData, TransformData prevTransformData, TransformData nextTransformData, ref ChangedFull changedFull)
         {
-            DeserializePacket(packetData, prevTransformData, nextTransformData, ref changedFull, out lodIndex);
-            nextTransformData.Tick = base.TimeManager.LastPacketTick;
+            using (_pm_UpdateTransformData.Auto())
+            {
+                DeserializePacket(packetData, prevTransformData, nextTransformData, ref changedFull);
+                nextTransformData.Tick = _timeManager.LastPacketTick.LastRemoteTick;
+            }
         }
 
         /// <summary>
         /// Configures this NetworkTransform for CSP.
         /// </summary>
-        internal void ConfigureForCSP()
+        internal void ConfigureForPrediction(PredictionType predictionType)
         {
             _clientAuthoritative = false;
-            if (base.IsServer)
-                _sendToOwner = false;
+            _sendToOwner = false;
 
-            /* If other or CC then needs to be configured.
-             * When CC it will be configured properly, if there
-             * is no CC then no action will be taken. */
-            _componentConfiguration = ComponentConfigurationType.CharacterController;
+            //Do not try to change component configuration if its already specified.
+            if (_componentConfiguration != ComponentConfigurationType.Disabled)
+            {
+                if (predictionType == PredictionType.Rigidbody)
+                    _componentConfiguration = ComponentConfigurationType.Rigidbody;
+                else if (predictionType == PredictionType.Rigidbody2D)
+                    _componentConfiguration = ComponentConfigurationType.Rigidbody2D;
+                else if (predictionType == PredictionType.Other)
+                    /* If other or CC then needs to be configured.
+                     * When CC it will be configured properly, if there
+                     * is no CC then no action will be taken. */
+                    _componentConfiguration = ComponentConfigurationType.CharacterController;
+            }
+
             ConfigureComponents();
         }
 
         /// <summary>
         /// Updates which properties are synchronized.
         /// </summary>
-        /// <param name="value">Properties to synchronize.</param>
+        /// <param name = "value">Properties to synchronize.</param>
         public void SetSynchronizedProperties(SynchronizedProperty value)
         {
-            /* Make sure permissions are proper to change values.
-             * Let the server override client auth. 
-             *
-             * Can send if server.
-             * Or owner + client auth.
-             */
-            bool canSend = (
-                base.IsServer ||
-                (_clientAuthoritative && base.IsOwner)
-                );
-
-            if (!canSend)
-                return;
-
-            //If server send out observerRpc.
-            if (base.IsServer)
-                ObserversSetSynchronizedProperties(value);
-            //Otherwise send to the server.
-            else
+            //If sending from the server.
+            if (IsServerInitialized)
+            {
+                //If no owner, or not client auth.
+                if (IsController || !_clientAuthoritative)
+                    ObserversSetSynchronizedProperties(value);
+                else
+                    return;
+            }
+            //Sending from client.
+            else if (_clientAuthoritative && IsOwner)
+            {
                 ServerSetSynchronizedProperties(value);
+            }
+            //Cannot change.
+            else
+            {
+                return;
+            }
+
+            //Update locally.
+            SetSynchronizedPropertiesInternal(value);
         }
 
         /// <summary>
@@ -2410,24 +2553,21 @@ namespace FishNet.Component.Transforming
         {
             if (!_clientAuthoritative)
             {
-                base.Owner.Kick(KickReason.ExploitAttempt, LoggingType.Common, $"Connection Id {base.Owner.ClientId} has been kicked for trying to update this object without client authority.");
+                Owner.Kick(KickReason.ExploitAttempt, LoggingType.Common, $"Connection Id {Owner.ClientId} has been kicked for trying to update this object without client authority.");
                 return;
             }
 
             SetSynchronizedPropertiesInternal(value);
+            //Send to observers.
             ObserversSetSynchronizedProperties(value);
         }
 
         /// <summary>
         /// Sets synchronized values based on value.
         /// </summary>
-        [ObserversRpc(BufferLast = true)]
+        [ObserversRpc(BufferLast = true, ExcludeServer = true)]
         private void ObserversSetSynchronizedProperties(SynchronizedProperty value)
         {
-            //Would have already run on server if host.
-            if (base.IsServer)
-                return;
-
             SetSynchronizedPropertiesInternal(value);
         }
 
@@ -2446,7 +2586,42 @@ namespace FishNet.Component.Transforming
                 return (whole & part) == part;
             }
         }
+
+        /// <summary>
+        /// Deinitializes this component.
+        /// </summary>
+        private void ResetState()
+        {
+            _teleport = false;
+            ChangeTickSubscription(false);
+            /* Reset server and client side since this is called from
+             * OnStopNetwork. */
+
+            _lastObserversRpcTick = TimeManager.UNSET_TICK;
+            _authoritativeClientData.ResetState();
+
+            WriterPool.StoreAndDefault(ref _toClientChangedWriter);
+            ObjectCaches<bool>.StoreAndDefault(ref _authoritativeClientData.HasData);
+            ObjectCaches<ChangedDelta>.StoreAndDefault(ref _serverChangedSinceReliable);
+
+            ResettableObjectCaches<TransformData>.StoreAndDefault(ref _lastReceivedClientTransformData);
+            ResettableObjectCaches<TransformData>.StoreAndDefault(ref _lastReceivedServerTransformData);
+            //Goaldatas. Would only exist if client or clientHost.
+            while (_goalDataQueue.Count > 0)
+                ResettableObjectCaches<GoalData>.Store(_goalDataQueue.Dequeue());
+
+            if (_lastSentTransformData != null)
+                _lastSentTransformData.ResetState();
+            ResettableObjectCaches<GoalData>.StoreAndDefault(ref _currentGoalData);
+        }
+
+        /// <summary>
+        /// Deinitializes this component for OnDestroy.
+        /// </summary>
+        private void ResetState_OnDestroy()
+        {
+            ResettableObjectCaches<TransformData>.StoreAndDefault(ref _lastSentTransformData);
+            WriterPool.StoreAndDefault(ref _toClientChangedWriter);
+        }
     }
-
-
 }

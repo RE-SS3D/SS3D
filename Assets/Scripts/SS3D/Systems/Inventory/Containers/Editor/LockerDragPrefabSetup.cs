@@ -8,7 +8,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// <summary>
     /// Tier-B recipe (registered on <see cref="InventoryContentPrefabRecipes"/>): makes the three lockers draggable
     /// (Documents/archive/plans/drag-and-zero-g.plan.md, M15: "a crew member drags a locker"). Adds <see cref="Draggable"/> to
-    /// each root and rebuilds its NetworkObject's behaviour list. Idempotent.
+    /// each root. Idempotent.
     /// </summary>
     public static class LockerDragPrefabSetup
     {
@@ -34,7 +34,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     }
 
                     root.AddComponent<Draggable>();
-                    StorageContainerPrefabSetup.RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
                     PrefabUtility.SaveAsPrefabAsset(root, path);
                     changed++;
                 }

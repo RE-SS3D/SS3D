@@ -1,6 +1,7 @@
 using System;
 using Coimbra;
 using FishNet;
+using FishNet.Component.Scenes;
 using FishNet.Managing;
 using FishNet.Transporting;
 using SS3D.Core;
@@ -236,7 +237,7 @@ namespace SS3D.Networking
             DefaultScene defaultScene = GetComponent<DefaultScene>();
             return defaultScene != null
                 && defaultScene.GetOfflineScene() == Scenes.EmptyPath
-                && !InstanceFinder.IsServer;
+                && !InstanceFinder.IsServerStarted;
         }
 
         private void EnterOnline()
@@ -245,7 +246,7 @@ namespace SS3D.Networking
             SubSystems.SetSuppressMissingErrors(false);
             ArmEmptyOfflineScene();
             SetState(SessionState.Online);
-            if (InstanceFinder.IsServer)
+            if (InstanceFinder.IsServerStarted)
             {
                 NetworkSystemsHub.EnsureSpawned();
             }

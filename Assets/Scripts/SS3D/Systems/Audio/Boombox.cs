@@ -21,11 +21,9 @@ namespace SS3D.Systems.Audio
         [SerializeField]
         private List<ObjectAssetReference> _songReferences;
 
-        [SyncVar]
-        public bool AudioOn;
+        public readonly SyncVar<bool> AudioOn = new();
 
-        [SyncVar]
-        public int CurrentMusic;
+        public readonly SyncVar<int> CurrentMusic = new();
 
         // TODO: Update this file with boombox icons from asset data.
         public Sprite InteractionIcon;
@@ -33,7 +31,7 @@ namespace SS3D.Systems.Audio
 
         public bool GetState()
         {
-            return AudioOn;
+            return AudioOn.Value;
         }
         
         protected override void OnEnabled()
@@ -50,14 +48,14 @@ namespace SS3D.Systems.Audio
                 return;
             }
             
-            AudioOn = !AudioOn;
-            _powerConsumer.isIdle = !AudioOn;
+            AudioOn.Value = !AudioOn.Value;
+            _powerConsumer.isIdle = !AudioOn.Value;
             
-            if (AudioOn)
+            if (AudioOn.Value)
             {
                 // Diegetic music should carry across a room — prefab max is 15m; the old 5m
                 // override made the jukebox inaudible a couple tiles away.
-                SubSystems.Get<AudioSubSystem>().PlayAudioSource(AudioType.Music, _songReferences[CurrentMusic].Id, GameObject.transform.position, NetworkObject,
+                SubSystems.Get<AudioSubSystem>().PlayAudioSource(AudioType.Music, _songReferences[CurrentMusic.Value].Id, GameObject.transform.position, NetworkObject,
                     false, 0.7f, 1, 3f, 20f);
             }
             else
@@ -73,24 +71,24 @@ namespace SS3D.Systems.Audio
 
         private void UpdateMusic(PowerStatus powerStatus)
         {
-            if (AudioOn && powerStatus != PowerStatus.Powered)
+            if (AudioOn.Value && powerStatus != PowerStatus.Powered)
             {
-                AudioOn = false;
+                AudioOn.Value = false;
                 SubSystems.Get<AudioSubSystem>().StopAudioSource(NetworkObject);
             }
         }
 
         public void ChangeCurrentMusic()
         {
-            if (!AudioOn)
+            if (!AudioOn.Value)
             {
                 return;
             }
             
             SubSystems.Get<AudioSubSystem>().StopAudioSource(NetworkObject);
             SubSystems.Get<AudioSubSystem>().SetTimeAudioSource(NetworkObject, 0f);
-            CurrentMusic = (CurrentMusic + 1) % _songReferences.Count;
-            SubSystems.Get<AudioSubSystem>().PlayAudioSource(AudioType.Music, _songReferences[CurrentMusic].Id, GameObject.transform.position, NetworkObject,
+            CurrentMusic.Value = (CurrentMusic.Value + 1) % _songReferences.Count;
+            SubSystems.Get<AudioSubSystem>().PlayAudioSource(AudioType.Music, _songReferences[CurrentMusic.Value].Id, GameObject.transform.position, NetworkObject,
                 false, 0.7f, 1, 3f, 20f);
         }
 

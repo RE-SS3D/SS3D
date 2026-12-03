@@ -1,6 +1,7 @@
 using Coimbra;
 using FishNet;
 using FishNet.Connection;
+using FishNet.Transporting;
 using JetBrains.Annotations;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
@@ -213,7 +214,7 @@ namespace SS3D.Systems.Comms
         /// </summary>
         public void HandleSpeakRequest(LocalSpeechEmitter emitter, string text, SpeechMode mode)
         {
-            if (!IsServer || emitter == null || !emitter.CanSpeak)
+            if (!IsServerInitialized || emitter == null || !emitter.CanSpeak)
             {
                 return;
             }
@@ -244,7 +245,7 @@ namespace SS3D.Systems.Comms
         /// </summary>
         public void HandleRadioRequest(LocalSpeechEmitter emitter, string channelId, string text)
         {
-            if (!IsServer || emitter == null || !emitter.CanSpeak)
+            if (!IsServerInitialized || emitter == null || !emitter.CanSpeak)
             {
                 return;
             }
@@ -263,12 +264,12 @@ namespace SS3D.Systems.Comms
             }
 
             Entity entity = emitter.GetComponent<Entity>();
-            if (entity == null || entity.Mind == null || entity.Mind == Mind.Empty || entity.Mind.player == null)
+            if (entity == null || entity.Mind == null || entity.Mind == Mind.Empty || entity.Mind.player.Value == null)
             {
                 return;
             }
 
-            Player player = entity.Mind.player;
+            Player player = entity.Mind.player.Value;
             if (channel.RoleRequiredToUse != ServerRoleTypes.None)
             {
                 PermissionSubSystem permissionSystem = SubSystems.Get<PermissionSubSystem>();
@@ -292,7 +293,7 @@ namespace SS3D.Systems.Comms
         /// </summary>
         public void HandleAnnouncementRequest(LocalSpeechEmitter emitter, string text)
         {
-            if (!IsServer || emitter == null || !emitter.CanSpeak)
+            if (!IsServerInitialized || emitter == null || !emitter.CanSpeak)
             {
                 return;
             }
@@ -318,12 +319,12 @@ namespace SS3D.Systems.Comms
             }
 
             Entity entity = emitter.GetComponent<Entity>();
-            if (entity == null || entity.Mind == null || entity.Mind == Mind.Empty || entity.Mind.player == null)
+            if (entity == null || entity.Mind == null || entity.Mind == Mind.Empty || entity.Mind.player.Value == null)
             {
                 return;
             }
 
-            Player player = entity.Mind.player;
+            Player player = entity.Mind.player.Value;
             if (channel.RoleRequiredToUse != ServerRoleTypes.None)
             {
                 PermissionSubSystem permissionSystem = SubSystems.Get<PermissionSubSystem>();
@@ -350,7 +351,7 @@ namespace SS3D.Systems.Comms
         /// </summary>
         public void SendAnnouncement([NotNull] string text, string soundId = null)
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }
@@ -380,7 +381,7 @@ namespace SS3D.Systems.Comms
         /// </summary>
         public void SendDeviceRadio(string channelId, string sender, string text)
         {
-            if (!IsServer || !TryNormalizeText(text, out text))
+            if (!IsServerInitialized || !TryNormalizeText(text, out text))
             {
                 return;
             }
@@ -407,7 +408,7 @@ namespace SS3D.Systems.Comms
         /// </summary>
         public void SendPrivateFeed(NetworkConnection target, string header, string text, string soundId = null)
         {
-            if (!IsServer || target == null || !target.IsActive || !TryNormalizeText(text, out text))
+            if (!IsServerInitialized || target == null || !target.IsActive || !TryNormalizeText(text, out text))
             {
                 return;
             }
@@ -429,7 +430,7 @@ namespace SS3D.Systems.Comms
 
         private void BroadcastCommsMessage(CommsMessage message)
         {
-            if (!InstanceFinder.IsServer)
+            if (!InstanceFinder.IsServerStarted)
             {
                 return;
             }
@@ -462,12 +463,12 @@ namespace SS3D.Systems.Comms
             InstanceFinder.ServerManager.Broadcast(message);
         }
 
-        private void OnServerReceiveCommsMessage(NetworkConnection conn, CommsMessage msg)
+        private void OnServerReceiveCommsMessage(NetworkConnection conn, CommsMessage msg, Channel channel)
         {
             // Clients must not forge global broadcasts — radio/announce go through LocalSpeechEmitter ServerRpc.
         }
 
-        private void OnClientReceiveCommsMessage(CommsMessage message)
+        private void OnClientReceiveCommsMessage(CommsMessage message, Channel channel)
         {
             OnCommsMessageReceived?.Invoke(message);
         }

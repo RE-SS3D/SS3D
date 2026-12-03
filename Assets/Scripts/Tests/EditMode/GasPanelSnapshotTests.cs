@@ -18,9 +18,9 @@ namespace EditorTests
         {
             FilterInterfaceSnapshot original = CreateFilter();
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteFilterInterfaceSnapshot(original);
-            using PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
             FilterInterfaceSnapshot read = reader.ReadFilterInterfaceSnapshot();
 
             Assert.AreEqual(original.SelectedGases, read.SelectedGases);
@@ -39,9 +39,9 @@ namespace EditorTests
             MixerInterfaceSnapshot original = CreateMixer();
             original.Inlet2Dry = true;
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteMixerInterfaceSnapshot(original);
-            using PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
             MixerInterfaceSnapshot read = reader.ReadMixerInterfaceSnapshot();
 
             Assert.AreEqual(original.Inlet1Percent, read.Inlet1Percent);
@@ -58,9 +58,9 @@ namespace EditorTests
             original.Subtitle = "Atmospherics — Pipe Gas Meter";
             original.LinesOnTile = 3;
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteMeterInterfaceSnapshot(original);
-            using PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
             MeterInterfaceSnapshot read = reader.ReadMeterInterfaceSnapshot();
 
             Assert.AreEqual(original.Subtitle, read.Subtitle);

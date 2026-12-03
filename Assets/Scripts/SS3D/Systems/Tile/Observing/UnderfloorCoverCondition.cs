@@ -36,7 +36,7 @@ namespace SS3D.Systems.Tile.Observing
                 return true;
 
             // Remotes keep the NO for occupancy; host visibility is what we gate.
-            bool isHostConnection = NetworkObject.IsServer
+            bool isHostConnection = NetworkObject.IsServerInitialized
                 && NetworkObject.NetworkManager != null
                 && NetworkObject.NetworkManager.ClientManager != null
                 && connection == NetworkObject.NetworkManager.ClientManager.Connection
@@ -60,11 +60,5 @@ namespace SS3D.Systems.Tile.Observing
         }
 
         public override ObserverConditionType GetConditionType() => ObserverConditionType.Timed;
-
-        public override ObserverCondition Clone()
-        {
-            UnderfloorCoverCondition copy = CreateInstance<UnderfloorCoverCondition>();
-            return copy;
-        }
     }
 }

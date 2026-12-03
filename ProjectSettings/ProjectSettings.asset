@@ -879,9 +879,9 @@ PlayerSettings:
     PS4: 
     PS5: 
     QNX: 
-    Server: FISHNET;FISHNET_V3;DISABLE_QOL_ATTRIBUTES
+    Server: FISHNET;FISHNET_V4;DISABLE_QOL_ATTRIBUTES
     Stadia: 
-    Standalone: FISHNET;FISHNET_V3;DISABLE_QOL_ATTRIBUTES
+    Standalone: FISHNET;FISHNET_V4;DISABLE_QOL_ATTRIBUTES
     VisionOS: 
     WebGL: 
     Windows Store Apps: 

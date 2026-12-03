@@ -1,3 +1,4 @@
+using FishNet.Transporting;
 using System;
 using System.Collections.Generic;
 using FishNet;
@@ -38,7 +39,7 @@ namespace SS3D.Systems.Comms
         /// <summary>Server: plays <paramref name="soundId"/> for every player with a body, as announcements reach.</summary>
         public void SendStationCue(string soundId)
         {
-            if (!IsServer || string.IsNullOrEmpty(soundId) || !SubSystems.TryGet(out EntitySubSystem entities))
+            if (!IsServerInitialized || string.IsNullOrEmpty(soundId) || !SubSystems.TryGet(out EntitySubSystem entities))
                 return;
 
             HashSet<NetworkConnection> crew = new();
@@ -52,6 +53,6 @@ namespace SS3D.Systems.Comms
                 InstanceFinder.ServerManager.Broadcast(crew, new StationCueMessage { SoundId = soundId });
         }
 
-        private void OnClientReceiveStationCue(StationCueMessage message) => StationCueReceived?.Invoke(message.SoundId);
+        private void OnClientReceiveStationCue(StationCueMessage message, Channel channel) => StationCueReceived?.Invoke(message.SoundId);
     }
 }

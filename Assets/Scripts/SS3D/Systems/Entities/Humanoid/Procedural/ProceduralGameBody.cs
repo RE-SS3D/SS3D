@@ -196,8 +196,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How often this body poses and whether its fingers do, from how large it shows on this screen.</summary>
         private void SetDetail()
         {
-            bool server = _state != null && _state.IsServer;
-            bool dedicated = server && !_state.IsClient;
+            bool server = _state != null && _state.IsServerInitialized;
+            bool dedicated = server && !_state.IsClientInitialized;
             Camera view = dedicated ? null : PlayerView();
             float share = view != null ? ProceduralDetail.ScreenShare(view, transform.position) : -1f;
             bool driven = _controller != null && _controller.IsOwner && _controller.enabled;

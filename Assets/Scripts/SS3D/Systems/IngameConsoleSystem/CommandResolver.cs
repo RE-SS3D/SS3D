@@ -147,7 +147,7 @@ namespace SS3D.Systems.IngameConsoleSystem
 
         private static CommandTarget FromEntity(string token, Entity entity)
         {
-            Player player = entity.Mind != null ? entity.Mind.player : null;
+            Player player = entity.Mind != null ? entity.Mind.player.Value : null;
             string name = player != null && !string.IsNullOrEmpty(player.Ckey) ? player.Ckey : entity.name;
             return new CommandTarget(token, name, entity, player);
         }

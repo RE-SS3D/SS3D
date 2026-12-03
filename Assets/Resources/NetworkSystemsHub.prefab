@@ -81,52 +81,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26b716c41e9b56b4baafaf13a523ba2e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FishNet.Runtime::FishNet.Object.NetworkObject
+  _localLevelOfDetailCalculationType: 0
+  _useLevelOfDetail: 0
+  _useRootLevelOfDetail: 1
   NetworkObserver: {fileID: 0}
+  _enablePrediction: 0
+  _predictionType: 0
+  _localReconcileCorrectionType: 2
+  _graphicalObject: {fileID: 0}
+  _detachGraphicalObject: 0
+  _enableStateForwarding: 1
+  _networkTransform: {fileID: 0}
+  _ownerInterpolation: 1
+  _ownerSmoothedProperties: 255
+  _adaptiveInterpolation: 3
+  _spectatorSmoothedProperties: 255
+  _spectatorInterpolation: 2
+  _enableTeleport: 0
+  _teleportThreshold: 1
   <PrefabId>k__BackingField: 0
   <SpawnableCollectionId>k__BackingField: 0
-  _scenePathHash: 3274141384
-  <SceneId>k__BackingField: 0
-  <AssetPathHash>k__BackingField: 3472240870793085569
-  <IsNested>k__BackingField: 0
-  <ComponentIndex>k__BackingField: 0
-  <PredictedSpawn>k__BackingField: {fileID: 0}
-  _networkBehaviours:
-  - {fileID: 100003}
-  - {fileID: 8717716949594846521}
-  - {fileID: 6698922726868555104}
-  - {fileID: 1897167308358021154}
-  - {fileID: 5148212729836953631}
-  - {fileID: 5554236862455870120}
-  - {fileID: 7469834619507746928}
-  - {fileID: 1960809383459953346}
-  - {fileID: 7171680401474074235}
-  - {fileID: 6804748321536534414}
-  - {fileID: 5703366698014230458}
-  - {fileID: 7940338062880343993}
-  - {fileID: 9100501647995449836}
-  - {fileID: 2704830289899808022}
-  - {fileID: 6009669659697083544}
-  - {fileID: 7841343881523922060}
-  - {fileID: 7813750346173923788}
-  - {fileID: 8445038736280552500}
-  - {fileID: 5355501408288632448}
-  - {fileID: 1773152946861829430}
-  - {fileID: 3002766317706055259}
-  - {fileID: 8158633296796554082}
-  - {fileID: 3335355118854265521}
-  - {fileID: 1754970448278505657}
-  - {fileID: 3744748694784896477}
-  - {fileID: 6187682739958614757}
-  <ParentNetworkObject>k__BackingField: {fileID: 0}
-  <ChildNetworkObjects>k__BackingField: []
+  <AssetPathHash>k__BackingField: 9550940969993767589
+  SceneId: 0
   SerializedTransformProperties:
     Position: {x: 0, y: 0, z: 0}
     Rotation: {x: 0, y: 0, z: 0, w: 1}
-    LocalScale: {x: 1, y: 1, z: 1}
+    Scale: {x: 0, y: 0, z: 0}
+    IsValid: 0
+  <IsNested>k__BackingField: 0
+  WasActiveDuringEdit: 0
+  WasActiveDuringEdit_Set1: 1
+  <ComponentIndex>k__BackingField: 0
+  <PredictedSpawn>k__BackingField: {fileID: 0}
+  <PredictedOwner>k__BackingField: {fileID: 0}
+  NetworkBehaviours: []
+  InitializedParentNetworkBehaviour: {fileID: 0}
+  InitializedNestedNetworkObjects: []
+  RuntimeParentNetworkBehaviour: {fileID: 0}
+  RuntimeChildNetworkBehaviours: []
   _isNetworked: 1
+  _isSpawnable: 1
   _isGlobal: 1
   _initializeOrder: 0
+  _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
+  _initializedTimestamp: 0
 --- !u!114 &100003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -295,17 +294,18 @@ MonoBehaviour:
   _componentIndexCache: 6
   _addedNetworkObject: {fileID: 100004}
   _networkObjectCache: {fileID: 100004}
-  _roundState: 0
-  _currentTimerSeconds: 0
-  _warmupSeconds: 5
-  _stationLoadState: 0
-  _stationName: 
-  _autoStartEnabled: 0
-  _autoStartHeld: 0
-  _autoStartSeconds: 0
-  _endSecondsLeft: 0
-  _endHeld: 0
-  _roundId: 0
+  _roundState:
+    NetworkManager: {fileID: 0}
+    NetworkBehaviour: {fileID: 0}
+    _value: 0
+  _currentTimerSeconds:
+    NetworkManager: {fileID: 0}
+    NetworkBehaviour: {fileID: 0}
+    _value: 0
+  _warmupSeconds:
+    NetworkManager: {fileID: 0}
+    NetworkBehaviour: {fileID: 0}
+    _value: 5
 --- !u!114 &1960809383459953346
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -356,7 +356,6 @@ MonoBehaviour:
   _humanPrefab:
   - {fileID: 5283895024578974260, guid: 1c3eed1ea37ecc1448e41270cdc63486, type: 3}
   _spawnPoint: {fileID: 0}
-  _hasSpawnedInitialPlayers: 0
 --- !u!114 &5703366698014230458
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -528,7 +527,6 @@ MonoBehaviour:
   _componentIndexCache: 17
   _addedNetworkObject: {fileID: 100004}
   _networkObjectCache: {fileID: 100004}
-  HasLoadedPermissions: 0
 --- !u!114 &5355501408288632448
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -629,16 +627,6 @@ MonoBehaviour:
   _componentIndexCache: 21
   _addedNetworkObject: {fileID: 100004}
   _networkObjectCache: {fileID: 100004}
-  _allowLateJoin: 1
-  _serverName: SS3D Server
-  _motd: "Welcome aboard. This is a community-maintained pre-alpha build \u2014 expect
-    things to break, and report what you find."
-  _publicMode: Secret
-  _serverBuild: 
-  _serverStartedUnix: 0
-  _antagonistOptInDefault: 0
-  _publicPlayerCap: 32
-  _publicMinimumConnected: 1
 --- !u!114 &3335355118854265521
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -145,7 +145,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
             // Pure clients never track PlacedItems (PlacedItemObject is added server-side at runtime,
             // so it is not networked). Fall back to every loose world item.
-            if (FishNet.InstanceFinder.IsServer)
+            if (FishNet.InstanceFinder.IsServerStarted)
                 return;
 
             foreach (Item item in SceneRegistry<Item>.All)

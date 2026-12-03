@@ -87,7 +87,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             // Out of storage into a hand, it grows in; picked up, it flies the last bit (a client's presentation; the item's
             // own scale stays).
-            if (attachedContainer.Type == ContainerType.Hand && attachedContainer.IsClient && TryGetPivot(item, out Transform pivot))
+            if (attachedContainer.Type == ContainerType.Hand && attachedContainer.IsClientInitialized && TryGetPivot(item, out Transform pivot))
             {
                 if (ItemStorageHistory.TakeCameFromStorage(item))
                 {

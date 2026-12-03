@@ -54,7 +54,6 @@ namespace SS3D.Systems.Entities.Editor
                     root.AddComponent<EvaGearController>();
                 }
 
-                HumanPrefabHygiene.RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
                 PrefabUtility.SaveAsPrefabAsset(root, SyndicateHardsuitSetup.HumanPath);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }

@@ -126,7 +126,7 @@ namespace SS3D.Systems.Paper
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (!CanInteract(interactionEvent) || !_paper.Canvas.IsServer)
+                if (!CanInteract(interactionEvent) || !_paper.Canvas.IsServerInitialized)
                 {
                     return false;
                 }
@@ -185,7 +185,7 @@ namespace SS3D.Systems.Paper
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (CanInteract(interactionEvent) && _paper.Form.IsServer)
+                if (CanInteract(interactionEvent) && _paper.Form.IsServerInitialized)
                 {
                     _paper.Form.SetShape(_to);
                 }
@@ -222,7 +222,7 @@ namespace SS3D.Systems.Paper
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (CanInteract(interactionEvent) && _paper.Canvas.IsServer)
+                if (CanInteract(interactionEvent) && _paper.Canvas.IsServerInitialized)
                 {
                     PaperStack.Bundle(interactionEvent.Source.GetRootSource() as Hand, interactionEvent.Source as Item, _paper.GetComponent<Item>(), _paper._bundlePrefab);
                 }

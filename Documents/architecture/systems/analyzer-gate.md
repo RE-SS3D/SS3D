@@ -47,6 +47,16 @@ FishNet 4's `SyncVar<T>` and synced collections) and names no `NetworkTransform`
 that effort's Phase 2 had moved every body channel onto `BodyTimeline`, so it has no suppressions and allows none. The rule reads code only: the components on `Human.prefab`
 are checked by that effort's EditMode prefab test (`BodyChannelPrefabTests`).
 
+#### SS3D0007
+No FishNet 3 patterns in SS3D code (game, editor and tests): the project is on FishNet 4 ([body network state](../2026-12_body-network-state.md)
+Decision 12). Each diagnostic names the 4.x replacement, so code written from 3.x examples is turned around rather than shimmed. It flags
+`[SyncVar]` and `[SyncObject]` (a `readonly SyncVar<T>` field read through `.Value`; a synced collection needs no attribute); a
+`SyncVar<T>` field used as its value (compared, interpolated or passed on without `.Value`); any FishNet member FishNet marks
+`[Obsolete]`, with the replacement its message names (`IsServer`, `IsClient`, `IsHost` → `…Initialized`, `ReadString` →
+`ReadStringAllocated`, `ReadByte`/`WriteByte` → `…UInt8Unpacked`, …); prediction v1 (`PredictedObject`, a `[Replicate]` or
+`[Reconcile]` method with an `asServer` parameter); and `using` on a `PooledWriter` or `PooledReader` (FishNet 4's go back with
+`Store()`). Some of these are compile errors on FishNet 4 as well. It landed with the port, with no suppressions, and allows none.
+
 ## Start here
 
 - `Tools/Analyzers/SS3D.Analyzers/` — one `DiagnosticAnalyzer` per rule; `Descriptors.cs` (ids, messages), `Scope.cs` (path scope)

@@ -55,23 +55,9 @@ namespace SS3D.Systems.Inventory.Containers.ObserverConditions
         }
 
         /// <summary>
-        /// True if the condition requires regular updates.
+        /// Timed: the condition requires regular updates.
         /// </summary>
-        /// <returns></returns>
-        public override bool Timed()
-        {
-            return true;
-        }
-
-        /// <summary>
-        /// Clones referenced ObserverCondition. This must be populated with your conditions settings.
-        /// </summary>
-        /// <returns></returns>
-        public override ObserverCondition Clone()
-        {
-            return Instantiate(this);
-        }
-
+        public override ObserverConditionType GetConditionType() => ObserverConditionType.Timed;
     }
 }
 

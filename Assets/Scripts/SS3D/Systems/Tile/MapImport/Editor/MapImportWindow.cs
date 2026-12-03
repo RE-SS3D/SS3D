@@ -121,7 +121,7 @@ namespace SS3D.Systems.Tile.MapImport.Editor
                 return;
             }
 
-            if (!tileSystem.IsServer)
+            if (!tileSystem.IsServerInitialized)
             {
                 EditorUtility.DisplayDialog("DMM Import", "Run as host/server — tile placement is server-authoritative.", "OK");
                 return;

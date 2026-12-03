@@ -62,7 +62,7 @@ namespace SS3D.Tests
                 SetRespawnRules(cooldownSeconds: 0);
                 Assert.IsTrue(SubSystems.Get<EntitySubSystem>().TryRespawn(InstanceFinder.ClientManager.Connection, out refusal),
                     $"Life {life}: respawn succeeds once the cooldown is gone ({refusal})");
-                yield return WaitFor(() => HostEntity != null && !IsGhost() && HostEntity.NetworkObject.ClientInitialized,
+                yield return WaitFor(() => HostEntity != null && !IsGhost() && HostEntity.NetworkObject.IsClientInitialized,
                     $"life {life}: the host's client has the new body");
                 yield return WaitFor(() => body == null, $"life {life}: respawn removes the previous corpse");
                 Assert.AreEqual(1, Object.FindObjectsByType<Human>(FindObjectsSortMode.None).Length,
@@ -95,7 +95,7 @@ namespace SS3D.Tests
             int humans = Object.FindObjectsByType<Human>(FindObjectsSortMode.None).Length;
 
             Assert.IsTrue(entities.TryObserve(conn, out string refusal), $"Observing a running round succeeds ({refusal})");
-            yield return WaitFor(() => IsGhost() && HostEntity.NetworkObject.ClientInitialized && HostEntity.IsOwner,
+            yield return WaitFor(() => IsGhost() && HostEntity.NetworkObject.IsClientInitialized && HostEntity.IsOwner,
                 "the host's client controls an observer ghost");
             Assert.AreEqual(humans, Object.FindObjectsByType<Human>(FindObjectsSortMode.None).Length, "Observing spawns no body");
             Assert.IsTrue(entities.IsObserver(Host), "The server records the host as an observer");

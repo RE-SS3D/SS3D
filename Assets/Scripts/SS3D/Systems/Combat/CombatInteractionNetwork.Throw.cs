@@ -52,8 +52,7 @@ namespace SS3D.Systems.Combat
         private float _ownerAimYaw;
         private float _ownerAimPitch;
 
-        [SyncVar]
-        private ThrowReadyState _syncedThrowReady;
+        private readonly SyncVar<ThrowReadyState> _syncedThrowReady = new();
 
         private float _pendingThrowAt = -1f;
         private Hand _pendingThrowHand;
@@ -270,7 +269,7 @@ namespace SS3D.Systems.Combat
         /// </summary>
         public bool TryGetThrowReady(out ThrowReadyState ready, out float yaw, out float pitch)
         {
-            ready = IsOwner ? _ownerReady : _syncedThrowReady;
+            ready = IsOwner ? _ownerReady : _syncedThrowReady.Value;
             yaw = _ownerAimYaw;
             pitch = _ownerAimPitch;
             if (!IsOwner && TryGetComponent(out HumanoidBodyStateMachine body))
@@ -305,14 +304,14 @@ namespace SS3D.Systems.Combat
         {
             Hand hand = GetActiveHand();
             bool allowed = ready.Active && hand != null && CanThrow(hand, hand.ItemInHand, out _);
-            _syncedThrowReady = allowed ? ready : default;
+            _syncedThrowReady.Value = allowed ? ready : default;
         }
 
         public override void OnOwnershipServer(NetworkConnection prevOwner)
         {
             base.OnOwnershipServer(prevOwner);
             // Whoever had the body is not readying a throw with it any more.
-            _syncedThrowReady = default;
+            _syncedThrowReady.Value = default;
         }
 
         /// <summary>Shared hit buffer for the wall check (no array per throw).</summary>
@@ -372,7 +371,7 @@ namespace SS3D.Systems.Combat
 
         private void HandleServerThrowUpdate(ref EventContext context, in UpdateEvent updateEvent)
         {
-            if (!IsServer || !HasPendingThrow || Time.time < _pendingThrowAt)
+            if (!IsServerInitialized || !HasPendingThrow || Time.time < _pendingThrowAt)
             {
                 return;
             }

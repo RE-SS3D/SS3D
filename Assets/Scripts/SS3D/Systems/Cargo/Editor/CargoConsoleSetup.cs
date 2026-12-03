@@ -132,7 +132,6 @@ namespace SS3D.Systems.Cargo.Editor
                     + "an order over the approval limit waits for a Head of Staff's ID. An approved crate arrives on the "
                     + "cargo pad after a short delay.");
 
-                StorageContainerPrefabSetup.RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             finally

@@ -3,6 +3,7 @@
     "rootNamespace": "SS3D.UI.StoragePanel",
     "references": [
         "FishNet.Runtime",
+        "GameKit.Dependencies",
         "SS3D.Core",
         "SS3D.Data",
         "SS3D.Interactions",

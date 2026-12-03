@@ -359,7 +359,7 @@ namespace SS3D.Systems.Paper
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (CanInteract(interactionEvent) && _stack.IsServer)
+                if (CanInteract(interactionEvent) && _stack.IsServerInitialized)
                 {
                     _stack.TakeTop(HandOf(interactionEvent));
                 }
@@ -391,7 +391,7 @@ namespace SS3D.Systems.Paper
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (CanInteract(interactionEvent) && _stack.IsServer)
+                if (CanInteract(interactionEvent) && _stack.IsServerInitialized)
                 {
                     _stack.TryAdd(interactionEvent.Source as Item);
                 }
@@ -423,7 +423,7 @@ namespace SS3D.Systems.Paper
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (CanInteract(interactionEvent) && _stack.IsServer)
+                if (CanInteract(interactionEvent) && _stack.IsServerInitialized)
                 {
                     _stack.Top.Canvas.ServerOpenEditor(HandOf(interactionEvent), Paper.UtensilFor(interactionEvent, _stack.GetComponent<Item>()));
                 }

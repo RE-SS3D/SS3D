@@ -1,4 +1,7 @@
-﻿using FishNet.Connection;
+﻿#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#define DEVELOPMENT
+#endif
+using FishNet.Connection;
 using FishNet.Managing.Timing;
 using FishNet.Object;
 using FishNet.Serializing;
@@ -6,12 +9,13 @@ using FishNet.Transporting;
 using FishNet.Transporting.Multipass;
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
+using FishNet.Managing.Statistic;
+using GameKit.Dependencies.Utilities;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace FishNet.Managing.Transporting
 {
-
     /// <summary>
     /// Communicates with the Transport to send and receive data.
     /// </summary>
@@ -37,7 +41,7 @@ namespace FishNet.Managing.Transporting
         /// <summary>
         /// Returns if an IntermediateLayer is in use.
         /// </summary>
-        public bool HasIntermediateLayer => (_intermediateLayer != null);
+        public bool HasIntermediateLayer => _intermediateLayer != null;
         /// <summary>
         /// Called before IterateOutgoing has started.
         /// </summary>
@@ -63,17 +67,23 @@ namespace FishNet.Managing.Transporting
 
         #region Serialized.
         /// <summary>
+        /// The maximum amount of bytes of any combined packet that a client may send.  
+        /// </summary>
+        public uint MaximumClientPacketSize => _maximumClientPacketSize;
+        [Tooltip("The maximum amount of bytes of any combined packet that a client may send.")]
+        [SerializeField]
+        private uint _maximumClientPacketSize = 20480;
+        /// <summary>
         /// Layer used to modify data before it is sent or received.
         /// </summary>
         [Tooltip("Layer used to modify data before it is sent or received.")]
         [SerializeField]
         private IntermediateLayer _intermediateLayer;
         /// <summary>
-        /// 
         /// </summary>
         [Tooltip("Latency simulation settings.")]
         [SerializeField]
-        private LatencySimulator _latencySimulator = new LatencySimulator();
+        private LatencySimulator _latencySimulator = new();
         /// <summary>
         /// Latency simulation settings.
         /// </summary>
@@ -81,9 +91,9 @@ namespace FishNet.Managing.Transporting
         {
             get
             {
-                //Shouldn't ever be null unless the user nullifies it.
+                // Shouldn't ever be null unless the user nullifies it.
                 if (_latencySimulator == null)
-                    _latencySimulator = new LatencySimulator();
+                    _latencySimulator = new();
                 return _latencySimulator;
             }
         }
@@ -93,11 +103,11 @@ namespace FishNet.Managing.Transporting
         /// <summary>
         /// NetworkConnections on the server which have to send data to clients.
         /// </summary>
-        private List<NetworkConnection> _dirtyToClients = new List<NetworkConnection>();
+        private List<NetworkConnection> _dirtyToClients = new();
         /// <summary>
         /// PacketBundles to send to the server.
         /// </summary>
-        private List<PacketBundle> _toServerBundles = new List<PacketBundle>();
+        private List<PacketBundle> _toServerBundles = new();
         /// <summary>
         /// NetworkManager handling this TransportManager.
         /// </summary>
@@ -105,46 +115,86 @@ namespace FishNet.Managing.Transporting
         /// <summary>
         /// Clients which are pending disconnects.
         /// </summary>
-        private List<DisconnectingClient> _disconnectingClients = new List<DisconnectingClient>();
+        private List<DisconnectingClient> _disconnectingClients = new();
         /// <summary>
         /// Lowest MTU of all transports for channels.
         /// </summary>
-        private int[] _lowestMtu;
+        private int[] _lowestMtus;
         /// <summary>
-        /// Used to cache NetworkConnections.
+        /// Lowest MTU of all transports of all channels.
         /// </summary>
-        private HashSet<NetworkConnection> _networkConnectionHashSet = new HashSet<NetworkConnection>();
+        private int _lowestMtu = 0;
+        /// <summary>
+        /// Custom amount to reserve on the MTU.
+        /// </summary>
+        private int _customMtuReserve = MINIMUM_MTU_RESERVE;
+        /// <summary>
+        /// </summary>
+        private NetworkTrafficStatistics _networkTrafficStatistics;
+        /// <summary>
+        /// Maximum size which each segment of a split message can be.
+        /// </summary>
+        private int _maximumSplitPacketSegmentLength => GetLowestMTU(SPLIT_PACKET_CHANNELID) - SPLIT_PACKET_HEADER_LENGTH - UNPACKED_TICK_LENGTH;
         #endregion
 
         #region Consts.
         /// <summary>
         /// Number of bytes sent for PacketId.
         /// </summary>
-        public const byte PACKET_ID_BYTES = 2;
+        public const byte PACKETID_LENGTH = 2;
         /// <summary>
         /// Number of bytes sent for ObjectId.
         /// </summary>
-        public const byte OBJECT_ID_BYTES = 2;
+        public const byte OBJECT_ID_LENGTH = 2;
         /// <summary>
         /// Number of bytes sent for ComponentIndex.
         /// </summary>
-        public const byte COMPONENT_INDEX_BYTES = 1;
+        public const byte COMPONENT_INDEX_LENGTH = 1;
         /// <summary>
         /// Number of bytes sent for Tick.
         /// </summary>
-        public const byte TICK_BYTES = 4;
+        public const byte UNPACKED_TICK_LENGTH = 4;
+        /// <summary>
+        /// Number of bytes sent for an unpacked size, such as a collection or array size.
+        /// </summary>
+        public const byte UNPACKED_SIZE_LENGTH = 4;
         /// <summary>
         /// Number of bytes sent to indicate split count.
         /// </summary>
-        private const byte SPLIT_COUNT_BYTES = 4;
+        private const byte SPLIT_COUNT_LENGTH = 4;
         /// <summary>
-        /// Number of bytes required for split data. 
+        /// Number of bytes required for split data.
         /// </summary>
-        public const byte SPLIT_INDICATOR_SIZE = (PACKET_ID_BYTES + SPLIT_COUNT_BYTES);
+        public const byte SPLIT_PACKET_HEADER_LENGTH = PACKETID_LENGTH + SPLIT_COUNT_LENGTH;
         /// <summary>
         /// Number of channels supported.
         /// </summary>
         public const byte CHANNEL_COUNT = 2;
+        /// <summary>
+        /// MTU reserved for internal use.
+        /// 1 byte is used to specify channel in packets for transports that do not include channel within their packet header. This is transport dependent.
+        /// </summary>
+        public const int MINIMUM_MTU_RESERVE = 1;
+        /// <summary>
+        /// Value to use when a MTU could not be found.
+        /// </summary>
+        public const int INVALID_MTU = -1;
+        /// <summary>
+        /// A split message was not required, the value can be sent normally.
+        /// </summary>
+        private const int SPLIT_NOT_REQUIRED_VALUE = 0;
+        /// <summary>
+        /// A message was sent split.
+        /// </summary>
+        private const int SPLIT_SENT_VALUE = 1;
+        /// <summary>
+        /// An error occurred while trying to split a message.
+        /// </summary>
+        private const int SPLIT_ERROR_VALUE = 2;
+        /// <summary>
+        /// ChannelId to use for split packets.
+        /// </summary>
+        private const byte SPLIT_PACKET_CHANNELID = (byte)Channel.Reliable;
         #endregion
 
         /// <summary>
@@ -153,29 +203,137 @@ namespace FishNet.Managing.Transporting
         internal void InitializeOnce_Internal(NetworkManager manager)
         {
             _networkManager = manager;
-            /* If transport isn't specified then add default
-             * transport. */
-            if (Transport == null && !gameObject.TryGetComponent<Transport>(out Transport))
-                Transport = gameObject.AddComponent<FishNet.Transporting.Tugboat.Tugboat>();
-
+            TryAddDefaultTransport();
             Transport.Initialize(_networkManager, 0);
-            //Cache lowest Mtus.
-            _lowestMtu = new int[CHANNEL_COUNT];
-            for (byte i = 0; i < CHANNEL_COUNT; i++)
-                _lowestMtu[i] = GetLowestMTU(i);
-
+            SetLowestMTUs();
             InitializeToServerBundles();
+
+            manager.StatisticsManager.TryGetNetworkTrafficStatistics(out _networkTrafficStatistics);
+
+            manager.ServerManager.OnServerConnectionState += ServerManager_OnServerConnectionState;
+            manager.ClientManager.OnClientConnectionState += ClientManager_OnClientConnectionState;
+
             if (_intermediateLayer != null)
                 _intermediateLayer.InitializeOnce(this);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            #if DEVELOPMENT
             _latencySimulator.Initialize(manager, Transport);
-#endif
+            #endif
+        }
+
+        /// <summary>
+        /// Sets the lowest MTU values.
+        /// </summary>
+        private void SetLowestMTUs()
+        {
+            // Already set.
+            if (_lowestMtu != 0)
+                return;
+
+            /* At least one transport is required.
+             * Try to add default. If a transport is already
+             * specified the add method will just exit early. */
+            TryAddDefaultTransport();
+
+            int allLowest = int.MaxValue;
+            // Cache lowest Mtus.
+            _lowestMtus = new int[CHANNEL_COUNT];
+            for (byte i = 0; i < CHANNEL_COUNT; i++)
+            {
+                int channelLowest = int.MaxValue;
+                if (Transport is Multipass mp)
+                {
+                    foreach (Transport t in mp.Transports)
+                    {
+                        int mtu = t.GetMTU(i);
+                        if (mtu != INVALID_MTU)
+                            channelLowest = Mathf.Min(channelLowest, mtu);
+                    }
+                }
+                else
+                {
+                    channelLowest = Transport.GetMTU(i);
+                }
+
+                _lowestMtus[i] = channelLowest;
+                allLowest = Mathf.Min(allLowest, channelLowest);
+            }
+
+            _lowestMtu = allLowest;
+        }
+
+        /// <summary>
+        /// Adds the default transport if a transport is not yet specified.
+        /// </summary>
+        private void TryAddDefaultTransport()
+        {
+            if (Transport == null && !gameObject.TryGetComponent(out Transport))
+                Transport = gameObject.AddComponent<FishNet.Transporting.Tugboat.Tugboat>();
+        }
+
+        /// <summary>
+        /// Called when the local connection state changes for the client.
+        /// </summary>
+        private void ClientManager_OnClientConnectionState(ClientConnectionStateArgs obj)
+        {
+            // Not stopped.
+            if (obj.ConnectionState != LocalConnectionState.Stopped)
+                return;
+
+            // Reset toServer data.
+            foreach (PacketBundle pb in _toServerBundles)
+                pb.Reset(resetSendLast: true);
+        }
+
+        /// <summary>
+        /// Called when the local connection state changes for the server.
+        /// </summary>
+        private void ServerManager_OnServerConnectionState(ServerConnectionStateArgs obj)
+        {
+            // Not stopped.
+            if (obj.ConnectionState != LocalConnectionState.Stopped)
+                return;
+
+            // If no server is started just clear all dirtyToClients.
+            if (!_networkManager.ServerManager.IsAnyServerStarted())
+            {
+                _dirtyToClients.Clear();
+                _disconnectingClients.Clear();
+
+                return;
+            }
+
+            // Only one server is stopped, remove connections for that server.
+            int index = obj.TransportIndex;
+
+            //Remove any disconnecting clients for the stopped transport.
+            for (int i = 0; i < _disconnectingClients.Count; i++)
+            {
+                DisconnectingClient dc = _disconnectingClients[i];
+
+                if (dc.Connection == null || dc.Connection.TransportIndex == index)
+                {
+                    _disconnectingClients.RemoveAt(i);
+                    i--;
+                }
+            }
+
+            //Remove any dirty connection indicators for the transport.
+            for (int i = 0; i < _dirtyToClients.Count; i++)
+            {
+                NetworkConnection connection = _dirtyToClients[i];
+
+                if (connection == null || connection.TransportIndex == index)
+                {
+                    _dirtyToClients.RemoveAt(i);
+                    i--;
+                }
+            }
         }
 
         /// <summary>
         /// Sets a connection from server to client dirty.
         /// </summary>
-        /// <param name="conn"></param>
+        /// <param name = "conn"></param>
         internal void ServerDirty(NetworkConnection conn)
         {
             _dirtyToClients.Add(conn);
@@ -187,195 +345,197 @@ namespace FishNet.Managing.Transporting
         private void InitializeToServerBundles()
         {
             /* For ease of use FishNet will always have
-             * only two channels, reliable and unreliable. 
+             * only two channels, reliable and unreliable.
              * Even if the transport only supports reliable
              * also setup for unreliable. */
             for (byte i = 0; i < CHANNEL_COUNT; i++)
             {
                 int mtu = GetLowestMTU(i);
-                _toServerBundles.Add(new PacketBundle(_networkManager, mtu));
+                _toServerBundles.Add(new(_networkManager, mtu));
             }
         }
 
         #region GetMTU.
-        /* Returned MTUs are always -1 to allow an extra byte
-         * to specify channel where certain transports do
-         * not allow or provide channel information. */
+        /// <summary>
+        /// Returns MTU excluding reserve amount.
+        /// </summary>
+        private int GetMTUWithReserve(int mtu)
+        {
+            int value = mtu - MINIMUM_MTU_RESERVE - _customMtuReserve;
+            /* If MTU is extremely low then warn user.
+             * The number choosen has no significant value. */
+            if (value <= 100)
+            {
+                string msg = $"Available MTU of {mtu} is significantly low; an invalid MTU will be returned. Check transport settings, or reduce MTU reserve if you set one using {nameof(SetMTUReserve)}";
+                _networkManager.LogWarning(msg);
+
+                return INVALID_MTU;
+            }
+
+            return value;
+        }
+
+        /// <summary>
+        /// Sets a custom value to reserve for the internal buffers.
+        /// This value is also deducted from transport MTU when using GetMTU methods.
+        /// </summary>
+        /// <param name = "value">Value to use.</param>
+        public void SetMTUReserve(int value)
+        {
+            if ((_networkManager != null && _networkManager.IsClientStarted) || _networkManager.IsServerStarted)
+            {
+                _networkManager.LogError($"A custom MTU reserve cannot be set after the server or client have been started or connected.");
+                return;
+            }
+
+            if (value < MINIMUM_MTU_RESERVE)
+            {
+                _networkManager.Log($"MTU reserve {value} is below minimum value of {MINIMUM_MTU_RESERVE}. Value has been updated to {MINIMUM_MTU_RESERVE}.");
+                value = MINIMUM_MTU_RESERVE;
+            }
+
+            _customMtuReserve = value;
+            InitializeToServerBundles();
+        }
+
+        /// <summary>
+        /// Returns the current MTU reserve.
+        /// </summary>
+        /// <returns></returns>
+        public int GetMTUReserve() => _customMtuReserve;
+
+        /// <summary>
+        /// Returns the lowest MTU of all channels. When using multipass this will evaluate all transports within Multipass.
+        /// </summary>
+        /// <param name = "channel"></param>
+        /// <returns></returns>
+        public int GetLowestMTU()
+        {
+            SetLowestMTUs();
+            return GetMTUWithReserve(_lowestMtu);
+        }
+
         /// <summary>
         /// Returns the lowest MTU for a channel. When using multipass this will evaluate all transports within Multipass.
         /// </summary>
-        /// <param name="channel"></param>
+        /// <param name = "channel"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetLowestMTU(byte channel)
         {
-            //Use cached if available.
-            if (_lowestMtu[channel] > 0)
-                return _lowestMtu[channel];
+            SetLowestMTUs();
 
-            if (Transport is Multipass mp)
-            {
-                int? lowestMtu = null;
-                foreach (Transport t in mp.Transports)
-                {
-                    int thisMtu = t.GetMTU(channel);
-                    if (lowestMtu == null || thisMtu < lowestMtu.Value)
-                        lowestMtu = thisMtu;
-                }
-
-                //If lowest was not changed return unset.
-                if (lowestMtu == null)
-                {
-                    return -1;
-                }
-                else
-                {
-                    int mtu = lowestMtu.Value;
-                    if (mtu >= 0)
-                        mtu -= 1;
-                    return mtu;
-                }
-            }
-            else
-            {
-                return GetMTU(channel);
-            }
+            return GetMTUWithReserve(_lowestMtus[channel]);
         }
+
         /// <summary>
         /// Gets MTU on the current transport for channel.
         /// </summary>
-        /// <param name="channel">Channel to get MTU of.</param>
+        /// <param name = "channel">Channel to get MTU of.</param>
         /// <returns></returns>
         public int GetMTU(byte channel)
         {
+            SetLowestMTUs();
+
             int mtu = Transport.GetMTU(channel);
-            if (mtu >= 0)
-                mtu -= 1;
-            return mtu;
+            if (mtu == INVALID_MTU)
+                return mtu;
+
+            return GetMTUWithReserve(mtu);
         }
+
         /// <summary>
         /// Gets MTU on the transportIndex for channel. This requires use of Multipass.
         /// </summary>
-        /// <param name="transportIndex">Index of the transport to get the MTU on.</param>
-        /// <param name="channel">Channel to get MTU of.</param>
+        /// <param name = "transportIndex">Index of the transport to get the MTU on.</param>
+        /// <param name = "channel">Channel to get MTU of.</param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetMTU(int transportIndex, byte channel)
         {
             if (Transport is Multipass mp)
             {
                 int mtu = mp.GetMTU(channel, transportIndex);
-                if (mtu >= 0)
-                    mtu -= 1;
-                return mtu;
+                if (mtu == INVALID_MTU)
+                    return INVALID_MTU;
+
+                return GetMTUWithReserve(mtu);
             }
-            //Using first/only transport.
-            else if (transportIndex == 0)
-            {
+            // Using first/only transport.
+            if (transportIndex == 0)
                 return GetMTU(channel);
-            }
-            //Unhandled.
-            else
-            {
-                _networkManager.LogWarning($"MTU cannot be returned with transportIndex because {typeof(Multipass).Name} is not in use.");
-                return -1;
-            }
+
+            // Unhandled.
+            _networkManager.LogWarning($"MTU cannot be returned with transportIndex because {typeof(Multipass).Name} is not in use.");
+            return -1;
         }
+
+        /// <summary>
+        /// Returns Channel.Reliable if data length is over MTU for the provided channel.
+        /// </summary>
+        public Channel GetReliableChannelIfOverMTU(int dataLength, Channel currentChannel) => dataLength > GetMTU((byte)currentChannel) ? Channel.Reliable : currentChannel;
+
         /// <summary>
         /// Gets MTU on the transport type for channel. This requires use of Multipass.
         /// </summary>
-        /// <typeparam name="T">Tyep of transport to use.</typeparam>
-        /// <param name="channel">Channel to get MTU of.</param>
+        /// <typeparam name = "T">Tyep of transport to use.</typeparam>
+        /// <param name = "channel">Channel to get MTU of.</param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetMTU<T>(byte channel) where T : Transport
         {
             Transport transport = GetTransport<T>();
             if (transport != null)
             {
                 int mtu = transport.GetMTU(channel);
-                if (mtu >= 0)
-                    mtu -= 1;
-                return mtu;
+                if (mtu == INVALID_MTU)
+                    return mtu;
+
+                return GetMTUWithReserve(mtu);
             }
 
-            //Fall through.
-            return -1;
+            // Fall through.
+            return INVALID_MTU;
         }
         #endregion
 
         /// <summary>
         /// Passes received to the intermediate layer.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal ArraySegment<byte> ProcessIntermediateIncoming(ArraySegment<byte> src, bool fromServer)
         {
             return _intermediateLayer.HandleIncoming(src, fromServer);
         }
+
         /// <summary>
         /// Passes sent to the intermediate layer.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private ArraySegment<byte> ProcessIntermediateOutgoing(ArraySegment<byte> src, bool toServer)
         {
-            return _intermediateLayer.HandleOutoing(src, toServer);
+            return _intermediateLayer.HandleOutgoing(src, toServer);
         }
 
         /// <summary>
         /// Sends data to a client.
         /// </summary>
-        /// <param name="channelId">Channel to send on.</param>
-        /// <param name="segment">Data to send.</param>
-        /// <param name="connection">Connection to send to. Use null for all clients.</param>
-        /// <param name="splitLargeMessages">True to split large packets which exceed MTU and send them in order on the reliable channel.</param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void SendToClient(byte channelId, ArraySegment<byte> segment, NetworkConnection connection, bool splitLargeMessages = true, DataOrderType orderType = DataOrderType.Default)
+        /// <param name = "channelId">Channel to send on.</param>
+        /// <param name = "segment">Data to send.</param>
+        /// <param name = "connection">Connection to send to. Use null for all clients.</param>
+        /// <param name = "splitLargeMessages">True to split large packets which exceed MTU and send them in order on the reliable channel.</param>
+        internal void SendToClient(byte channelId, ArraySegment<byte> segment, NetworkConnection connection, DataOrderType orderType = DataOrderType.Default)
         {
-            if (HasIntermediateLayer)
-                segment = ProcessIntermediateOutgoing(segment, false);
-            SetSplitValues(channelId, segment, splitLargeMessages, out int requiredSplitMessages, out int maxSplitMessageSize);
-            SendToClient(channelId, segment, connection, requiredSplitMessages, maxSplitMessageSize, orderType);
-        }
+            channelId = GetFallbackChannelIdAsNeeded(channelId);
 
-        private void SendToClient(byte channelId, ArraySegment<byte> segment, NetworkConnection connection, int requiredSplitMessages, int maxSplitMessageSize, DataOrderType orderType = DataOrderType.Default)
-        {
-            if (connection == null)
-                return;
-
-            if (requiredSplitMessages > 1)
-                SendSplitData(connection, ref segment, requiredSplitMessages, maxSplitMessageSize, orderType);
-            else
-                connection.SendToClient(channelId, segment, false, orderType);
+            if (SendSplitMessage(connection, channelId, segment, orderType) == SPLIT_NOT_REQUIRED_VALUE)
+                connection.SendToClient(channelId, segment, forceNewBuffer: false, orderType);
         }
 
         /// <summary>
         /// Sends data to observers.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void SendToClients(byte channelId, ArraySegment<byte> segment, HashSet<NetworkConnection> observers, NetworkConnection excludedConnection = null, bool splitLargeMessages = true, DataOrderType orderType = DataOrderType.Default)
-        {
-            _networkConnectionHashSet.Clear();
-            _networkConnectionHashSet.Add(excludedConnection);
-            SendToClients(channelId, segment, observers, _networkConnectionHashSet, splitLargeMessages, orderType);
-        }
-        /// <summary>
-        /// Sends data to observers.
-        /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void SendToClients(byte channelId, ArraySegment<byte> segment, HashSet<NetworkConnection> observers, HashSet<NetworkConnection> excludedConnections = null, bool splitLargeMessages = true, DataOrderType orderType = DataOrderType.Default)
-        {
-            if (HasIntermediateLayer)
-                segment = ProcessIntermediateOutgoing(segment, false);
-            SetSplitValues(channelId, segment, splitLargeMessages, out int requiredSplitMessages, out int maxSplitMessageSize);
-            SendToClients(channelId, segment, observers, excludedConnections, requiredSplitMessages, maxSplitMessageSize, orderType);
-        }
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void SendToClients(byte channelId, ArraySegment<byte> segment, HashSet<NetworkConnection> observers, HashSet<NetworkConnection> excludedConnections, int requiredSplitMessages, int maxSplitMessageSize, DataOrderType orderType = DataOrderType.Default)
+        internal void SendToClients(byte channelId, ArraySegment<byte> segment, HashSet<NetworkConnection> observers, HashSet<NetworkConnection> excludedConnections = null, DataOrderType orderType = DataOrderType.Default)
         {
             if (excludedConnections == null || excludedConnections.Count == 0)
             {
                 foreach (NetworkConnection conn in observers)
-                    SendToClient(channelId, segment, conn, requiredSplitMessages, maxSplitMessageSize, orderType);
+                    SendToClient(channelId, segment, conn, orderType);
             }
             else
             {
@@ -383,7 +543,8 @@ namespace FishNet.Managing.Transporting
                 {
                     if (excludedConnections.Contains(conn))
                         continue;
-                    SendToClient(channelId, segment, conn, requiredSplitMessages, maxSplitMessageSize, orderType);
+
+                    SendToClient(channelId, segment, conn, orderType);
                 }
             }
         }
@@ -391,207 +552,157 @@ namespace FishNet.Managing.Transporting
         /// <summary>
         /// Sends data to all clients.
         /// </summary>
-        /// <param name="channelId">Channel to send on.</param>
-        /// <param name="segment">Data to send.</param>
-        /// <param name="splitLargeMessages">True to split large packets which exceed MTU and send them in order on the reliable channel.</param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void SendToClients(byte channelId, ArraySegment<byte> segment, bool splitLargeMessages = true)
-        {
-            if (HasIntermediateLayer)
-                segment = ProcessIntermediateOutgoing(segment, false);
-            SetSplitValues(channelId, segment, splitLargeMessages, out int requiredSplitMessages, out int maxSplitMessageSize);
-            SendToClients_Internal(channelId, segment, requiredSplitMessages, maxSplitMessageSize);
-        }
-        private void SendToClients_Internal(byte channelId, ArraySegment<byte> segment, int requiredSplitMessages, int maxSplitMessageSize)
+        /// <param name = "channelId">Channel to send on.</param>
+        /// <param name = "segment">Data to send.</param>
+        /// <param name = "splitLargeMessages">True to split large packets which exceed MTU and send them in order on the reliable channel.</param>
+        internal void SendToClients(byte channelId, ArraySegment<byte> segment)
         {
             /* Rather than buffer the message once and send to every client
              * it must be queued into every client. This ensures clients
              * receive the message in order of other packets being
              * delivered to them. */
             foreach (NetworkConnection conn in _networkManager.ServerManager.Clients.Values)
-                SendToClient(channelId, segment, conn, requiredSplitMessages, maxSplitMessageSize);
+                SendToClient(channelId, segment, conn);
         }
 
         /// <summary>
         /// Sends data to the server.
         /// </summary>
-        /// <param name="channelId">Channel to send on.</param>
-        /// <param name="segment">Data to send.</param>
-        /// <param name="splitLargeMessages">True to split large packets which exceed MTU and send them in order on the reliable channel.</param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void SendToServer(byte channelId, ArraySegment<byte> segment, bool splitLargeMessages = true, DataOrderType orderType = DataOrderType.Default)
+        /// <param name = "channelId">Channel to send on.</param>
+        /// <param name = "segment">Data to send.</param>
+        /// <param name = "splitLargeMessages">True to split large packets which exceed MTU and send them in order on the reliable channel.</param>
+        internal void SendToServer(byte channelId, ArraySegment<byte> segment, DataOrderType orderType = DataOrderType.Default)
         {
-            if (HasIntermediateLayer)
-                segment = ProcessIntermediateOutgoing(segment, true);
-            SetSplitValues(channelId, segment, splitLargeMessages, out int requiredSplitMessages, out int maxSplitMessageSize);
-            SendToServer(channelId, segment, requiredSplitMessages, maxSplitMessageSize, orderType);
-        }
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void SendToServer(byte channelId, ArraySegment<byte> segment, int requiredSplitMessages, int maxSplitMessageSize, DataOrderType orderType)
-        {
-            if (channelId >= _toServerBundles.Count)
-                channelId = (byte)Channel.Reliable;
+            channelId = GetFallbackChannelIdAsNeeded(channelId);
 
-            if (requiredSplitMessages > 1)
-                SendSplitData(null, ref segment, requiredSplitMessages, maxSplitMessageSize, orderType);
-            else
-                _toServerBundles[channelId].Write(segment, false, orderType);
-        }
-
-        #region Splitting.     
-        /// <summary>
-        /// Checks if a message can be split and outputs split information if so.
-        /// </summary>
-        private void SetSplitValues(byte channelId, ArraySegment<byte> segment, bool split, out int requiredSplitMessages, out int maxSplitMessageSize)
-        {
-            if (!split)
-            {
-                requiredSplitMessages = 0;
-                maxSplitMessageSize = 0;
-            }
-            else
-            {
-                SplitRequired(channelId, segment.Count, out requiredSplitMessages, out maxSplitMessageSize);
-            }
+            if (SendSplitMessage(conn: null, channelId, segment, orderType) == SPLIT_NOT_REQUIRED_VALUE)
+                _toServerBundles[channelId].Write(segment, forceNewBuffer: false, orderType);
         }
 
         /// <summary>
-        /// Checks to set channel to reliable if dataLength is too long.
+        /// Gets the channelId to use, returning a fallback Id if the provided channelId is not supported.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CheckSetReliableChannel(int dataLength, ref Channel channel)
-        {
-            if (channel == Channel.Reliable)
-                return;
-
-            bool requiresMultipleMessages = (GetRequiredMessageCount((byte)channel, dataLength, out _) > 1);
-            if (requiresMultipleMessages)
-                channel = Channel.Reliable;
-        }
+        private byte GetFallbackChannelIdAsNeeded(byte channelId) => channelId > _toServerBundles.Count ? (byte)Channel.Reliable : channelId;
 
         /// <summary>
-        /// Gets the required number of messages needed for segmentSize and channel.
+        /// Returns if a client is allowed to send a split message made of this many pieces.
         /// </summary>
-        private int GetRequiredMessageCount(byte channelId, int segmentSize, out int maxMessageSize)
-        {
-            maxMessageSize = GetLowestMTU(channelId) - (TransportManager.TICK_BYTES + SPLIT_INDICATOR_SIZE);
-            return Mathf.CeilToInt((float)segmentSize / maxMessageSize);
-        }
-
-        /// <summary>
-        /// True if data must be split.
-        /// </summary>
-        /// <param name="channelId"></param>
-        /// <param name="segmentSize"></param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private bool SplitRequired(byte channelId, int segmentSize, out int requiredMessages, out int maxMessageSize)
-        {
-            requiredMessages = GetRequiredMessageCount(channelId, segmentSize, out maxMessageSize);
-
-            bool splitRequired = (requiredMessages > 1);
-            if (splitRequired && channelId != (byte)Channel.Reliable)
-                _networkManager.LogError($"A message of length {segmentSize} requires the reliable channel but was sent on channel {(Channel)channelId}. Please file this stack trace as a bug report.");
-
-            return splitRequired;
-        }
+        /// <remarks>Checked by the client before sending and by the server before allocating, so the two can never disagree.</remarks>
+        internal bool IsClientSplitMessageCountAllowed(int messageCount) => messageCount >= 1 && (long)messageCount * _maximumSplitPacketSegmentLength <= _maximumClientPacketSize;
 
         /// <summary>
         /// Splits data going to which is too large to fit within the transport MTU.
         /// </summary>
-        /// <param name="conn">Connection to send to. If null data will be sent to the server.</param>
+        /// <param name = "conn">Connection to send to. If null data will be sent to the server.</param>
         /// <returns>True if data was sent split.</returns>
-        private void SendSplitData(NetworkConnection conn, ref ArraySegment<byte> segment, int requiredMessages, int maxMessageSize, DataOrderType orderType)
+        private int SendSplitMessage(NetworkConnection conn, byte channelId, ArraySegment<byte> segment, DataOrderType orderType)
         {
-            if (requiredMessages <= 1)
+            int lowestMTU = GetLowestMTU(channelId);
+            int segmentCount = segment.Count;
+
+            //Splitting is not required.
+            if (segmentCount <= lowestMTU)
+                //0 indicates no split required.
+                return SPLIT_NOT_REQUIRED_VALUE;
+
+            int maximumSegmentLength = _maximumSplitPacketSegmentLength;
+            int messageCount = (int)Math.Ceiling((double)segmentCount / maximumSegmentLength);
+
+            /* If going to the server and value exceeds the
+             * maximum segment size then the data cannot be sent. */
+            if (conn == null && !IsClientSplitMessageCountAllowed(messageCount))
             {
-                _networkManager.LogError($"SendSplitData was called with {requiredMessages} required messages. This method should only be called if messages must be split into 2 pieces or more.");
-                return;
+                _networkManager.LogError($"A packet of length {segmentCount} cannot be sent because it exceeds the maximum packet size allowed by a client of {_maximumClientPacketSize}.");
+                return SPLIT_ERROR_VALUE;
             }
 
-            byte channelId = (byte)Channel.Reliable;
-            PooledWriter headerWriter = WriterPool.Retrieve();
-            headerWriter.WritePacketId(PacketId.Split);
-            headerWriter.WriteInt32(requiredMessages);
-            ArraySegment<byte> headerSegment = headerWriter.GetArraySegment();
+            //Writer used to write the header and segment of each split message.
+            PooledWriter splitWriter = WriterPool.Retrieve();
 
-            int writeIndex = 0;
-            bool firstWrite = true;
-            //Send to connection until everything is written.
-            while (writeIndex < segment.Count)
+            //Channel is forced to reliable for split messages.
+            channelId = SPLIT_PACKET_CHANNELID;
+
+            for (int i = 0; i < messageCount; i++)
             {
-                int headerReduction = 0;
-                if (firstWrite)
-                {
-                    headerReduction = headerSegment.Count;
-                    firstWrite = false;
-                }
-                int chunkSize = Mathf.Min(segment.Count - writeIndex - headerReduction, maxMessageSize);
-                //Make a new array segment for the chunk that is getting split.
-                ArraySegment<byte> splitSegment = new ArraySegment<byte>(
-                    segment.Array, segment.Offset + writeIndex, chunkSize);
+                splitWriter.WritePacketIdUnpacked(PacketId.Split);
+                splitWriter.WriteInt32(messageCount);
 
-                //If connection is specified then it's going to a client.
+                int startPosition = i * maximumSegmentLength;
+
+                int chunkSize = Mathf.Min(segment.Count - startPosition, maximumSegmentLength);
+                ArraySegment<byte> splitSegment = new(segment.Array, segment.Offset + startPosition, chunkSize);
+                splitWriter.WriteArraySegment(splitSegment);
+
+                /* Each piece must start its own buffer. The receiver only checks for
+                 * PacketId.Split at the start of a datagram, so a piece appended after
+                 * other data is parsed as regular packets. A piece smaller than the
+                 * maximum, such as one for a message that exceeds the unreliable MTU
+                 * but fits a single reliable piece, can otherwise fit behind a small
+                 * message already in the buffer. */
+                // If connection is specified then it's going to a client.
                 if (conn != null)
-                {
-                    conn.SendToClient(channelId, headerSegment, true);
-                    conn.SendToClient(channelId, splitSegment);
-                }
-                //Otherwise it's going to the server.
+                    conn.SendToClient(channelId, splitWriter.GetArraySegment(), forceNewBuffer: true);
+                // Otherwise it's going to the server.
                 else
-                {
-                    _toServerBundles[channelId].Write(headerSegment, true, orderType);
-                    _toServerBundles[channelId].Write(splitSegment, false, orderType);
-                }
+                    _toServerBundles[channelId].Write(splitWriter.GetArraySegment(), forceNewBuffer: true, orderType);
 
-                writeIndex += chunkSize;
+                splitWriter.Clear();
             }
 
-            headerWriter.Store();
-        }
-        #endregion
+            WriterPool.Store(splitWriter);
 
+            return SPLIT_SENT_VALUE;
+        }
 
         /// <summary>
         /// Processes data received by the socket.
         /// </summary>
-        /// <param name="server">True to process data received on the server.</param>
-        internal void IterateIncoming(bool server)
+        /// <param name = "asServer">True to read data from clients, false to read data from the server.
+        internal void IterateIncoming(bool asServer)
         {
-            OnIterateIncomingStart?.Invoke(server);
-            Transport.IterateIncoming(server);
-            OnIterateIncomingEnd?.Invoke(server);
+            OnIterateIncomingStart?.Invoke(asServer);
+            Transport.IterateIncoming(asServer);
+            OnIterateIncomingEnd?.Invoke(asServer);
         }
 
         /// <summary>
         /// Processes data to be sent by the socket.
         /// </summary>
-        /// <param name="toServer">True to process data received on the server.</param>
-        internal void IterateOutgoing(bool toServer)
+        /// <param name = "asServer">True to send data from the local server to clients, false to send from the local client to server.
+        internal void IterateOutgoing(bool asServer)
         {
+            if (asServer && _networkManager.ServerManager.AreAllServersStopped())
+                return;
+
             OnIterateOutgoingStart?.Invoke();
             int channelCount = CHANNEL_COUNT;
             ulong sentBytes = 0;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            #if DEVELOPMENT
             bool latencySimulatorEnabled = LatencySimulator.CanSimulate;
-#endif
-            /* If sending to the client. */
-            if (!toServer)
+            #endif
+            if (asServer)
+                SendAsServer();
+            else
+                SendAsClient();
+
+            // Sends data as server.
+            void SendAsServer()
             {
                 TimeManager tm = _networkManager.TimeManager;
                 uint localTick = tm.LocalTick;
-                //Write any dirty syncTypes.
+                // Write any dirty syncTypes.
                 _networkManager.ServerManager.Objects.WriteDirtySyncTypes();
 
                 int dirtyCount = _dirtyToClients.Count;
 
-                //Run through all dirty connections to send data to.
+                // Run through all dirty connections to send data to.
                 for (int z = 0; z < dirtyCount; z++)
                 {
                     NetworkConnection conn = _dirtyToClients[z];
                     if (conn == null || !conn.IsValid)
                         continue;
 
-                    //Get packets for every channel.
+                    // Get packets for every channel.
                     for (byte channel = 0; channel < channelCount; channel++)
                     {
                         if (conn.GetPacketBundle(channel, out PacketBundle pb))
@@ -603,15 +714,17 @@ namespace FishNet.Managing.Transporting
                             {
                                 for (int i = 0; i < ppb.WrittenBuffers; i++)
                                 {
-                                    //Length should always be more than 0 but check to be safe.
+                                    // Length should always be more than 0 but check to be safe.
                                     if (ppb.GetBuffer(i, out ByteBuffer bb))
                                     {
-                                        ArraySegment<byte> segment = new ArraySegment<byte>(bb.Data, 0, bb.Length);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                                        ArraySegment<byte> segment = new(bb.Data, 0, bb.Length);
+                                        if (HasIntermediateLayer)
+                                            segment = ProcessIntermediateOutgoing(segment, false);
+                                        #if DEVELOPMENT
                                         if (latencySimulatorEnabled)
                                             _latencySimulator.AddOutgoing(channel, segment, false, conn.ClientId);
                                         else
-#endif
+                                            #endif
                                             Transport.SendToClient(channel, segment, conn.ClientId);
                                         sentBytes += (ulong)segment.Count;
                                     }
@@ -636,13 +749,13 @@ namespace FishNet.Managing.Transporting
                          * higher chance of success that remaining
                          * data is sent. */
                         requiredTicks = Math.Max(requiredTicks, 2);
-                        _disconnectingClients.Add(new DisconnectingClient(requiredTicks + localTick, conn));
+                        _disconnectingClients.Add(new(requiredTicks + localTick, conn));
                     }
 
                     conn.ResetServerDirty();
                 }
 
-                //Iterate disconnects.
+                // Iterate disconnects.
                 for (int i = 0; i < _disconnectingClients.Count; i++)
                 {
                     DisconnectingClient dc = _disconnectingClients[i];
@@ -654,15 +767,17 @@ namespace FishNet.Managing.Transporting
                     }
                 }
 
-                _networkManager.StatisticsManager.NetworkTraffic.LocalServerSentData(sentBytes);
+                if (_networkTrafficStatistics != null)
+                    _networkTrafficStatistics.AddOutboundSocketData(sentBytes, asServer: true);
 
                 if (dirtyCount == _dirtyToClients.Count)
                     _dirtyToClients.Clear();
                 else if (dirtyCount > 0)
                     _dirtyToClients.RemoveRange(0, dirtyCount);
             }
-            /* If sending to the server. */
-            else
+
+            // Sends data as client.
+            void SendAsClient()
             {
                 for (byte channel = 0; channel < channelCount; channel++)
                 {
@@ -677,12 +792,14 @@ namespace FishNet.Managing.Transporting
                             {
                                 if (ppb.GetBuffer(i, out ByteBuffer bb))
                                 {
-                                    ArraySegment<byte> segment = new ArraySegment<byte>(bb.Data, 0, bb.Length);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                                    ArraySegment<byte> segment = new(bb.Data, 0, bb.Length);
+                                    if (HasIntermediateLayer)
+                                        segment = ProcessIntermediateOutgoing(segment, true);
+                                    #if DEVELOPMENT
                                     if (latencySimulatorEnabled)
                                         _latencySimulator.AddOutgoing(channel, segment);
                                     else
-#endif
+                                        #endif
                                         Transport.SendToServer(channel, segment);
                                     sentBytes += (ulong)segment.Count;
                                 }
@@ -693,20 +810,21 @@ namespace FishNet.Managing.Transporting
                     }
                 }
 
-                _networkManager.StatisticsManager.NetworkTraffic.LocalClientSentData(sentBytes);
+                if (_networkTrafficStatistics != null)
+                    _networkTrafficStatistics.AddOutboundSocketData(sentBytes, asServer: false);
             }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            #if DEVELOPMENT
             if (latencySimulatorEnabled)
-                _latencySimulator.IterateOutgoing(toServer);
-#endif
+                _latencySimulator.IterateOutgoing(asServer);
+            #endif
 
-            Transport.IterateOutgoing(toServer);
+            Transport.IterateOutgoing(asServer);
             OnIterateOutgoingEnd?.Invoke();
         }
 
         #region Editor.
-#if UNITY_EDITOR
+        #if UNITY_EDITOR
         private void OnValidate()
         {
             if (Transport == null)
@@ -719,10 +837,7 @@ namespace FishNet.Managing.Transporting
              * will happen. */
             _latencySimulator.SetEnabled(_latencySimulator.GetEnabled());
         }
-#endif
+        #endif
         #endregion
-
     }
-
-
 }

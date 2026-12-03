@@ -54,7 +54,7 @@ namespace SS3D.Networking
         [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Bootstrap lookup, before any registry is filled (TECH_DEBT 1.12).")]
         public static void EnsureSpawned()
         {
-            if (!InstanceFinder.IsServer)
+            if (!InstanceFinder.IsServerStarted)
             {
                 return;
             }

@@ -129,7 +129,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         private static string HolderCkey(Entity holder)
         {
             Mind mind = holder.Mind;
-            return mind != null && mind.player != null ? mind.player.Ckey : null;
+            return mind != null && mind.player.Value != null ? mind.player.Value.Ckey : null;
         }
     }
 }

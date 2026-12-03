@@ -31,7 +31,6 @@ namespace SS3D.Systems.Electricity.Editor
                 // so rounds and swings never reached it. Fit it to the panel.
                 WallMountColliderSetup.FitToMesh(root);
 
-                StorageContainerPrefabSetup.RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
                 PrefabUtility.SaveAsPrefabAsset(root, ApcPath);
             }
             finally

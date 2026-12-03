@@ -57,7 +57,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 visuals.FindProperty("_lensOn").objectReferenceValue = DB.LoadAssetAtPath<Material>(OnMaterialPath);
                 visuals.ApplyModifiedPropertiesWithoutUndo();
 
-                StorageContainerPrefabSetup.RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
                 PrefabUtility.SaveAsPrefabAsset(root, FlashlightPath);
             }
             finally

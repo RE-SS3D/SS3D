@@ -34,22 +34,26 @@ namespace SS3D.Systems.StructuralDamage
         [SerializeField]
         private Renderer[] _emissiveRenderers;
 
-        [SyncVar]
-        private float _damage;
+        private readonly SyncVar<float> _damage = new();
 
-        [SyncVar(OnChange = nameof(SyncBroken))]
-        private bool _broken;
+        private readonly SyncVar<bool> _broken = new();
 
         private EmissiveMaterialSlots _emissiveSlots;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _broken.OnChange += SyncBroken;
+        }
 
         /// <summary>Server and clients: raised when the device breaks (or is put back).</summary>
         public event Action<bool> OnBrokenChanged;
 
-        public bool IsBroken => _broken;
+        public bool IsBroken => _broken.Value;
 
         public float MaxIntegrity => _maxIntegrity;
 
-        public float Integrity => Mathf.Max(0f, _maxIntegrity - _damage);
+        public float Integrity => Mathf.Max(0f, _maxIntegrity - _damage.Value);
 
         public override void OnStartClient()
         {
@@ -63,16 +67,16 @@ namespace SS3D.Systems.StructuralDamage
         /// </summary>
         public bool ServerApplyDamage(float force, StructuralDamageSource source, Vector3 point = default, Vector3 normal = default)
         {
-            if (_broken || force <= 0f || !CanWrite())
+            if (_broken.Value || force <= 0f || !CanWrite())
             {
                 return false;
             }
 
-            _damage = Mathf.Min(_maxIntegrity, _damage + force);
-            bool broke = _damage >= _maxIntegrity;
+            _damage.Value = Mathf.Min(_maxIntegrity, _damage.Value + force);
+            bool broke = _damage.Value >= _maxIntegrity;
             if (broke)
             {
-                _broken = true;
+                _broken.Value = true;
                 ApplyBrokenVisual();
                 OnBrokenChanged?.Invoke(true);
             }
@@ -97,9 +101,9 @@ namespace SS3D.Systems.StructuralDamage
                 return;
             }
 
-            bool wasBroken = _broken;
-            _damage = 0f;
-            _broken = false;
+            bool wasBroken = _broken.Value;
+            _damage.Value = 0f;
+            _broken.Value = false;
             ApplyBrokenVisual();
             if (wasBroken)
             {
@@ -109,7 +113,7 @@ namespace SS3D.Systems.StructuralDamage
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
-            if (_broken)
+            if (_broken.Value)
             {
                 sections.Add(new ExamineSection(LocalizedTextService.GetFormattedString(ExamineCanonicalKeyGenerator.ExamineTableName,
                     ExamineStructuralIntegrityKeys.BrokenDevice, null, ExamineStructuralIntegrityKeys.BrokenDeviceFallback)));
@@ -122,7 +126,7 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         // Same guard as PowerStatus: never write SyncVars on a pure client, but allow EditMode / unspawned.
-        private bool CanWrite() => NetworkObject == null || !NetworkObject.IsSpawned || IsServer;
+        private bool CanWrite() => NetworkObject == null || !NetworkObject.IsSpawned || IsServerInitialized;
 
         private void SyncBroken(bool previous, bool next, bool asServer)
         {
@@ -145,7 +149,7 @@ namespace SS3D.Systems.StructuralDamage
                     : GetComponentsInChildren<Renderer>(true));
             }
 
-            _emissiveSlots.ApplyPowered(!_broken);
+            _emissiveSlots.ApplyPowered(!_broken.Value);
         }
 
         // RunLocally so the host sees it; a dedicated server has no graphics device to build particles with.

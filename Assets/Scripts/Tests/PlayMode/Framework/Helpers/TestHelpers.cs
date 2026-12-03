@@ -141,7 +141,7 @@ namespace SS3D.Tests
             {
                 Item itemToSpawn = Assets.Get<GameObject>(AssetDatabases.Items, item)?.GetComponent<Item>();
 
-                if (InstanceFinder.IsServer)
+                if (InstanceFinder.IsServerStarted)
                 {
                     itemSystem.SpawnItemInContainer(itemToSpawn.Name, hand.Container);
                 }

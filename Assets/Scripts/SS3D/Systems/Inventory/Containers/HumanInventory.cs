@@ -36,7 +36,6 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// List of containers present on the player, meaning, in the player HUD, shown as slots.
         /// </summary>
-        [SyncObject]
         private readonly SyncList<AttachedContainer> _containersOnPlayer = new();
 
 

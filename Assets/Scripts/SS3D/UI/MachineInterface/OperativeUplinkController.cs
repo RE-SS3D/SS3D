@@ -369,7 +369,7 @@ namespace SS3D.UI.MachineInterface
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (!CanInteract(interactionEvent) || !_uplink.IsServer)
+                if (!CanInteract(interactionEvent) || !_uplink.IsServerInitialized)
                 {
                     return false;
                 }

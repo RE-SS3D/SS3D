@@ -6,6 +6,7 @@
         "Coimbra.Services.Events",
         "Coimbra.Services.PlayerLoopEvents",
         "FishNet.Runtime",
+        "GameKit.Dependencies",
         "IngameDebugConsole.Runtime",
         "SS3D.Core",
         "SS3D.Interactions",

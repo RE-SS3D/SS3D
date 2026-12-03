@@ -11,18 +11,21 @@ namespace SS3D.Systems.Entities
     /// </summary>
     public class Mind : NetworkActor
     {
-        [SyncVar(OnChange = nameof(SyncPlayer))]
-        public Player player;
+        public readonly SyncVar<Player> player = new();
 
-        [SyncVar]
-        public Entity Entity;
+        public readonly SyncVar<Entity> Entity = new();
 
         /// <summary>In-character name from the player's lobby character; empty if none was sent.</summary>
-        [SyncVar]
-        public string CharacterName;
+        public readonly SyncVar<string> CharacterName = new();
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            player.OnChange += SyncPlayer;
+        }
 
         /// <summary>The name shown in-world: the character name, else the ckey.</summary>
-        public string DisplayName => !string.IsNullOrEmpty(CharacterName) ? CharacterName : player?.Ckey;
+        public string DisplayName => !string.IsNullOrEmpty(CharacterName.Value) ? CharacterName.Value : player.Value?.Ckey;
 
         public static Mind Empty { get; private set; }
 
@@ -36,12 +39,12 @@ namespace SS3D.Systems.Entities
         [Server]
         public void SetPlayer(Player player)
         {
-            this.player = player;
+            this.player.Value = player;
         }
 
         public void SyncPlayer(Player oldPlayer, Player newPlayer, bool asServer)
         {
-            if (!IsServer && IsHost)
+            if (!IsServerInitialized && IsHostInitialized)
             {
                 return;
             }

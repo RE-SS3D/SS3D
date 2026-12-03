@@ -26,11 +26,11 @@ namespace SS3D.Interactions
 
         public virtual void Update()
         {
-            if (IsClient)
+            if (IsClientInitialized)
             {
                 UpdateClientInteractions();
             }
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 UpdateServerInteractions();
             }
@@ -171,7 +171,7 @@ namespace SS3D.Interactions
 
         public bool HasInteraction(InteractionReference reference)
         {
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 return GetInstanceFromReference(reference) != null;
             }

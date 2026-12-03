@@ -55,7 +55,7 @@ namespace SS3D.Systems.Furniture
 
         private void Update()
         {
-            if (!InstanceFinder.IsServer)
+            if (!InstanceFinder.IsServerStarted)
             {
                 return;
             }

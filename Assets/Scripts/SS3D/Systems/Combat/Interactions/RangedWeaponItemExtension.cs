@@ -248,7 +248,7 @@ namespace SS3D.Systems.Combat.Interactions
 
         private bool IsServerAuthority()
         {
-            return _networkObject != null && _networkObject.IsServer;
+            return _networkObject != null && _networkObject.IsServerInitialized;
         }
 
         /// <summary>

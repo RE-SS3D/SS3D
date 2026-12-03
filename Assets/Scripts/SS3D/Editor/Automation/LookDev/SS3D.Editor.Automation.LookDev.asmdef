@@ -9,6 +9,7 @@
         "SS3D.Rendering.URP",
         "Coimbra",
         "FishNet.Runtime",
+        "GameKit.Dependencies",
         "Unity.RenderPipelines.Core.Runtime",
         "SS3D.Editor.Automation"
     ],

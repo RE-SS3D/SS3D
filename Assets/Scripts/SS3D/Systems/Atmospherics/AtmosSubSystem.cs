@@ -123,7 +123,7 @@ namespace SS3D.Systems.Atmospherics
 
             // Hosts already get visuals through the server-side AtmosVisualizationBridge above;
             // only pure clients need to build their own atlas from networked chunk patches.
-            if (IsServer)
+            if (IsServerInitialized)
                 return;
 
             if (!TryGetComponent<AtmosClientVisualizationBridge>(out _))
@@ -134,7 +134,7 @@ namespace SS3D.Systems.Atmospherics
 
         private void HandleReadinessPhaseChanged(WorldReadyPhase phase)
         {
-            if (phase != WorldReadyPhase.None || !IsServer)
+            if (phase != WorldReadyPhase.None || !IsServerInitialized)
             {
                 return;
             }
@@ -157,7 +157,7 @@ namespace SS3D.Systems.Atmospherics
 
             await readiness.WaitUntilAsync(WorldReadyPhase.TileMapLoaded, ct);
 
-            if (!IsServer || ct.IsCancellationRequested)
+            if (!IsServerInitialized || ct.IsCancellationRequested)
                 return;
 
             TileSubSystem tileSubSystem = SubSystems.Get<TileSubSystem>();
@@ -317,7 +317,7 @@ namespace SS3D.Systems.Atmospherics
         private void HandleChannelTick()
         {
             EnsureSystemsViewRegistered();
-            if (!IsServer || _simulation == null)
+            if (!IsServerInitialized || _simulation == null)
                 return;
 
             SimTick();
@@ -329,7 +329,7 @@ namespace SS3D.Systems.Atmospherics
         /// </summary>
         public void StepOnce()
         {
-            if (!IsServer || _simulation == null)
+            if (!IsServerInitialized || _simulation == null)
                 return;
 
             Channel.Step();
@@ -337,7 +337,7 @@ namespace SS3D.Systems.Atmospherics
 
         public void DebugWakeRegion(TileCoord coord, int radius)
         {
-            if (!IsServer || _simulation == null)
+            if (!IsServerInitialized || _simulation == null)
                 return;
 
             _simulation.ActivateRegion(coord, radius);
@@ -345,7 +345,7 @@ namespace SS3D.Systems.Atmospherics
 
         public void DebugAddGas(TileCoord coord, GasId gasId, float moles)
         {
-            if (!IsServer || _simulation == null)
+            if (!IsServerInitialized || _simulation == null)
                 return;
 
             _simulation.DebugAddMoles(coord, gasId, moles);
@@ -353,7 +353,7 @@ namespace SS3D.Systems.Atmospherics
 
         public void DebugAddHeat(TileCoord coord, float deltaKelvin)
         {
-            if (!IsServer || _simulation == null)
+            if (!IsServerInitialized || _simulation == null)
                 return;
 
             _simulation.DebugAddHeat(coord, deltaKelvin);

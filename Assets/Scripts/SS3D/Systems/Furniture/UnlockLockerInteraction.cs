@@ -49,7 +49,7 @@ namespace SS3D.Systems.Inventory.Interactions
                 return false;
             }
 
-            if (!_locker.Lockable)
+            if (!_locker.Lockable.Value)
             {
                 return false;
             }
@@ -59,7 +59,7 @@ namespace SS3D.Systems.Inventory.Interactions
                 return false;
             }
 
-            return _locker.IsLocked && !_locker.IsOpen;
+            return _locker.IsLocked.Value && !_locker.IsOpen.Value;
         }
 
         /// <summary>
@@ -94,7 +94,7 @@ namespace SS3D.Systems.Inventory.Interactions
             }
 
             Log.Information(this, "Locker has been unlocked!");
-            _locker.IsLocked = false;
+            _locker.IsLocked.Value = false;
 
             return true;
         }

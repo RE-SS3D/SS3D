@@ -247,10 +247,10 @@ namespace EditorTests
                 DeliveredToHand = true,
             };
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteOperativeUplinkSnapshot(original);
             ArraySegment<byte> segment = writer.GetArraySegment();
-            using PooledReader reader = ReaderPool.Retrieve(segment, null);
+            PooledReader reader = ReaderPool.Retrieve(segment, null);
             OperativeUplinkSnapshot copy = reader.ReadOperativeUplinkSnapshot();
 
             Assert.AreEqual(original.MachineObjectId, copy.MachineObjectId);

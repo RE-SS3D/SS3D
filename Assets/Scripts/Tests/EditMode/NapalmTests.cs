@@ -135,15 +135,13 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void WorldHubRegistersNapalmInFishNetBehaviourList()
+        public void WorldHubCarriesNapalm()
         {
             GameObject hub = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/NetworkSystemsHub.prefab");
             NapalmSubSystem napalm = hub.GetComponent<NapalmSubSystem>();
             Assert.IsNotNull(napalm);
-            UnityEditor.SerializedObject serialized = new(napalm);
-            int index = serialized.FindProperty("_componentIndexCache").intValue;
-            UnityEditor.SerializedObject network = new(hub.GetComponent<FishNet.Object.NetworkObject>());
-            Assert.AreSame(napalm, network.FindProperty("_networkBehaviours").GetArrayElementAtIndex(index).objectReferenceValue);
+            // FishNet 4 lists a NetworkObject's behaviours at runtime: those on its own object always count.
+            Assert.AreSame(hub.GetComponent<FishNet.Object.NetworkObject>(), napalm.GetComponentInParent<FishNet.Object.NetworkObject>(true));
         }
     }
 }

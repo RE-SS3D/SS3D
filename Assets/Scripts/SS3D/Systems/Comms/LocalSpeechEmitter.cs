@@ -65,7 +65,7 @@ namespace SS3D.Systems.Comms
         /// </summary>
         public void ServerBroadcastSpeech(SpeechEvent speechEvent)
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }

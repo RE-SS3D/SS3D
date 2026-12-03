@@ -5,6 +5,7 @@
         "SS3D.Logging",
         "SS3D.Utils",
         "FishNet.Runtime",
+        "GameKit.Dependencies",
         "UltimateDiscordSDK",
         "DOTween.Modules",
         "Serilog.Sinks.Unity3D",

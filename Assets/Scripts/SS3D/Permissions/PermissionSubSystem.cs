@@ -22,14 +22,12 @@ namespace SS3D.Permissions
         /// <summary>
         /// Dictionary of users and permissions.
         /// </summary>
-        [SyncObject]
         private readonly SyncDictionary<string, ServerRoleTypes> _userPermissions = new();
 
         /// <summary>
         /// If the server has loaded the permissions list
         /// </summary>
-        [SyncVar]
-        public bool HasLoadedPermissions;
+        public readonly SyncVar<bool> HasLoadedPermissions = new();
 
         /// <summary>
         /// File name to the permissions file.
@@ -108,7 +106,7 @@ namespace SS3D.Permissions
                 _suppressPermissionSync = false;
             }
 
-            HasLoadedPermissions = true;
+            HasLoadedPermissions.Value = true;
             SyncUserPermissions();
         }
 
@@ -120,7 +118,7 @@ namespace SS3D.Permissions
         /// <returns>If the user role was found or not.</returns>
         public bool TryGetUserRole(string ckey, out ServerRoleTypes userPermission)
         {
-            if (_userPermissions.Count == 0 || _userPermissions == null)
+            if (_userPermissions.Count == 0)
             {
                 EnsurePermissionsLoaded();
             }
@@ -174,7 +172,7 @@ namespace SS3D.Permissions
         [Server]
         private void EnsurePermissionsLoaded()
         {
-            if (HasLoadedPermissions)
+            if (HasLoadedPermissions.Value)
             {
                 return;
             }
@@ -190,7 +188,7 @@ namespace SS3D.Permissions
         {
             Log.Debug(this, "Loading permission data from file", Logs.ServerOnly);
             
-            if (!HasLoadedPermissions)
+            if (!HasLoadedPermissions.Value)
             {
                 CreatePermissionsFileIfNotExists();
             }
@@ -214,7 +212,7 @@ namespace SS3D.Permissions
                 Log.Debug(this, "Found user permission {ckey} as {role}", Logs.ServerOnly, ckey, role);
             }
 
-            HasLoadedPermissions = true;
+            HasLoadedPermissions.Value = true;
         }
 
         [Server]
@@ -252,7 +250,7 @@ namespace SS3D.Permissions
                 return;
             }
 
-            if (!asServer && IsHost)
+            if (!asServer && IsHostInitialized)
             {
                 return;
             }

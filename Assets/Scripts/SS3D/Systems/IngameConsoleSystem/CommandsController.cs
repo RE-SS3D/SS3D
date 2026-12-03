@@ -66,7 +66,7 @@ namespace SS3D.Systems.IngameConsoleSystem
                 return Show(Registry.Execute(command, args, context, _resolver, out _));
             }
 
-            if (!IsClient)
+            if (!IsClientInitialized)
             {
                 return Show(CommandResult.Error($"{name} needs a connection to a server"));
             }
@@ -170,7 +170,7 @@ namespace SS3D.Systems.IngameConsoleSystem
 
         private Entity LocalEntity()
         {
-            if (!IsClient)
+            if (!IsClientInitialized)
             {
                 return null;
             }
@@ -200,7 +200,7 @@ namespace SS3D.Systems.IngameConsoleSystem
         /// <summary>Send an answer to the caller, or show it here when there is no remote caller.</summary>
         private void CommandAnswer(string answer, NetworkConnection conn = null)
         {
-            if (IsServer && conn != null)
+            if (IsServerInitialized && conn != null)
             {
                 RpcCommandAnswer(conn, answer);
             }

@@ -150,7 +150,6 @@ namespace SS3D.Systems.Cargo.Editor
 
                 ImportedItemPrefab.WireExamine(root, "items.storage.supply_crate", ExamineFolder + Name + ".asset", "Supply crate", Description);
 
-                StorageContainerPrefabSetup.RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             finally

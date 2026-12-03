@@ -97,7 +97,7 @@ namespace SS3D.Systems.Combat
             // Optimistic busy lock is for pure clients (Cmd latency). On host/listen-server the same
             // Hand tracker is shared: locking before Cmd makes server CanStartSwing fail immediately
             // (cooldown UI, no connect / hitmarker). ServerBeginSwing + recovery TargetRpc lock instead.
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 BeginLocalSwingCycle(hand, hit.Profile);
             }
@@ -129,7 +129,7 @@ namespace SS3D.Systems.Combat
             if (weapon.RoundsRemaining <= 0)
             {
                 bool startingReload = weapon.CanStartReload();
-                if (!IsServer && startingReload)
+                if (!IsServerInitialized && startingReload)
                 {
                     weapon.BeginLocalReload(weapon.Profile.ReloadSeconds);
                 }
@@ -149,7 +149,7 @@ namespace SS3D.Systems.Combat
                 return true;
             }
 
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 weapon.BeginLocalFireCooldown();
             }
@@ -187,7 +187,7 @@ namespace SS3D.Systems.Combat
                 return false;
             }
 
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 weapon.BeginLocalReload(weapon.Profile.ReloadSeconds);
             }
@@ -718,7 +718,7 @@ namespace SS3D.Systems.Combat
 
         private void HandleServerMeleeConnectUpdate(ref EventContext context, in UpdateEvent updateEvent)
         {
-            if (!IsServer || _pendingMeleeConnectAt < 0f || Time.time < _pendingMeleeConnectAt)
+            if (!IsServerInitialized || _pendingMeleeConnectAt < 0f || Time.time < _pendingMeleeConnectAt)
             {
                 return;
             }

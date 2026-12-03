@@ -27,14 +27,11 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [SerializeField]
         private BasicPowerConsumer _powerConsumer;
 
-        [SyncVar(OnChange = nameof(HandleEnabledChanged))]
-        private bool _enabled = true;
+        private readonly SyncVar<bool> _enabled = new(true);
 
-        [SyncVar(OnChange = nameof(HandleAnimatorActiveChanged))]
-        private bool _animatorActive;
+        private readonly SyncVar<bool> _animatorActive = new();
 
-        [SyncVar(OnChange = nameof(HandlePortFlowingChanged))]
-        private bool _portFlowing;
+        private readonly SyncVar<bool> _portFlowing = new();
 
         private PlacedTileObject _tileObject;
         private GasPipeNetworkId _networkId = GasPipeNetworkId.None;
@@ -45,11 +42,11 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 ? new TileCoord(_tileObject.MapId, _tileObject.WorldOrigin)
                 : default;
 
-        public bool IsEnabled => _enabled;
+        public bool IsEnabled => _enabled.Value;
 
-        public bool IsPortFlowing => _portFlowing;
+        public bool IsPortFlowing => _portFlowing.Value;
 
-        public bool IsLoopRunning => _portFlowing;
+        public bool IsLoopRunning => _portFlowing.Value;
 
         public virtual bool TryGetConnectedNetwork(out GasPipeNetworkId networkId)
         {
@@ -77,7 +74,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             return System.Array.Empty<IInteraction>();
         }
 
-        public bool GetState() => _enabled;
+        public bool GetState() => _enabled.Value;
 
         /// <summary>
         /// The settings a player can change on this device (on/off, plus each device's own targets), as saved in station
@@ -95,7 +92,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// <summary>This device's settings as a freshly spawned one has them.</summary>
         protected virtual PortSetup DefaultSetup() => new() { enabled = true };
 
-        protected virtual PortSetup CurrentSetup() => new() { enabled = _enabled };
+        protected virtual PortSetup CurrentSetup() => new() { enabled = _enabled.Value };
 
         /// <summary>Server: applies every field of <paramref name="setup"/>, clamped as its setters clamp.</summary>
         protected virtual void ApplySetup(PortSetup setup) => ServerSetEnabled(setup.enabled);
@@ -141,15 +138,15 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Server]
         public void Toggle()
         {
-            _enabled = !_enabled;
+            _enabled.Value = !_enabled.Value;
             RefreshAnimatorAuthorityState();
         }
 
         [Server]
         public void ServerSetEnabled(bool enabled)
         {
-            if (_enabled != enabled)
-                _enabled = enabled;
+            if (_enabled.Value != enabled)
+                _enabled.Value = enabled;
 
             RefreshAnimatorAuthorityState();
         }
@@ -165,7 +162,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 return;
             }
 
-            if (!_enabled)
+            if (!_enabled.Value)
             {
                 SetAnimatorActive(false, force: true);
                 SetPortFlowing(false, force: true);
@@ -301,6 +298,14 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [SerializeField]
         private bool _previewAnimatorInEditor = true;
 
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _enabled.OnChange += HandleEnabledChanged;
+            _animatorActive.OnChange += HandleAnimatorActiveChanged;
+            _portFlowing.OnChange += HandlePortFlowingChanged;
+        }
+
         private void OnEnable()
         {
             if (UnityEngine.Application.isPlaying || !_previewAnimatorInEditor)
@@ -322,10 +327,10 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         private void RefreshAnimatorAuthorityState()
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
                 return;
 
-            if (!IsPowered() || !_enabled)
+            if (!IsPowered() || !_enabled.Value)
             {
                 SetAnimatorActive(false, force: true);
                 SetPortFlowing(false, force: true);
@@ -347,24 +352,24 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         private void SetAnimatorActive(bool active, bool force = false)
         {
-            if (!force && _animatorActive == active)
+            if (!force && _animatorActive.Value == active)
                 return;
 
-            _animatorActive = active;
+            _animatorActive.Value = active;
 
             // In edit-mode tests and some editor-only contexts, FishNet may not have a NetworkObject yet.
-            if (NetworkObject != null && IsClient)
+            if (NetworkObject != null && IsClientInitialized)
                 ApplyAnimatorState(active);
         }
 
         private void SetPortFlowing(bool flowing, bool force = false)
         {
-            if (!force && _portFlowing == flowing)
+            if (!force && _portFlowing.Value == flowing)
                 return;
 
-            _portFlowing = flowing;
+            _portFlowing.Value = flowing;
 
-            if (NetworkObject != null && IsClient)
+            if (NetworkObject != null && IsClientInitialized)
                 ApplyPortFlowingState(flowing);
         }
 
@@ -388,12 +393,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         private void ApplyClientVisualState()
         {
-            if (NetworkObject == null || !IsClient)
+            if (NetworkObject == null || !IsClientInitialized)
                 return;
 
-            ApplyEnabledVisual(_enabled);
-            bool deviceActive = _enabled && IsPowered() && _animatorActive;
-            bool flowing = _enabled && IsPowered() && _portFlowing;
+            ApplyEnabledVisual(_enabled.Value);
+            bool deviceActive = _enabled.Value && IsPowered() && _animatorActive.Value;
+            bool flowing = _enabled.Value && IsPowered() && _portFlowing.Value;
             ApplyAnimatorState(deviceActive);
             ApplyPortFlowingState(flowing);
         }

@@ -35,17 +35,13 @@ namespace SS3D.Systems.Health
             ContainerType.Hand,
         };
 
-        [SyncVar]
-        private bool _internalsAvailable;
+        private readonly SyncVar<bool> _internalsAvailable = new();
 
-        [SyncVar]
-        private bool _internalsOn;
+        private readonly SyncVar<bool> _internalsOn = new();
 
-        [SyncVar]
-        private bool _magbootsAvailable;
+        private readonly SyncVar<bool> _magbootsAvailable = new();
 
-        [SyncVar]
-        private bool _magbootsOn;
+        private readonly SyncVar<bool> _magbootsOn = new();
 
         private HumanInventory _inventory;
         private Ragdoll _ragdoll;
@@ -55,16 +51,16 @@ namespace SS3D.Systems.Health
         /// <summary>Whether this body can work its switches. <see cref="HealthSnapshot.IsConscious"/> stays true in critical, so it cannot answer this.</summary>
         public bool CanSwitch => _health != null && _health.Snapshot.CanUseArms;
 
-        public bool InternalsAvailable => _internalsAvailable;
+        public bool InternalsAvailable => _internalsAvailable.Value;
 
-        public bool InternalsOn => _internalsOn;
+        public bool InternalsOn => _internalsOn.Value;
 
-        public bool MagbootsAvailable => _magbootsAvailable;
+        public bool MagbootsAvailable => _magbootsAvailable.Value;
 
-        public bool MagbootsOn => _magbootsOn;
+        public bool MagbootsOn => _magbootsOn.Value;
 
         /// <summary>Whether the boots hold right now. Built from synced state, so it reads the same on every peer.</summary>
-        public bool MagbootsAnchored => _magbootsOn && !_ragdoll.IsKnockedDown && !_bodyState.Snapshot.IsFloating;
+        public bool MagbootsAnchored => _magbootsOn.Value && !_ragdoll.IsKnockedDown && !_bodyState.Snapshot.IsFloating;
 
         /// <summary>World speed and clip playback scale while the boots hold.</summary>
         public float MovementSpeedFactor => MagbootsAnchored ? HealthConstants.MagbootSpeedFactor : 1f;
@@ -102,7 +98,7 @@ namespace SS3D.Systems.Health
         {
             if (CanSwitch)
             {
-                ServerSetInternals(!_internalsOn);
+                ServerSetInternals(!_internalsOn.Value);
             }
         }
 
@@ -110,13 +106,13 @@ namespace SS3D.Systems.Health
         public void ServerSetInternals(bool on)
         {
             ServerRefresh();
-            bool next = on && _internalsAvailable;
-            if (next == _internalsOn)
+            bool next = on && _internalsAvailable.Value;
+            if (next == _internalsOn.Value)
             {
                 return;
             }
 
-            _internalsOn = next;
+            _internalsOn.Value = next;
             if (next)
             {
                 // Only the valve opening has a sound, as in SS13; closing it is silent.
@@ -132,7 +128,7 @@ namespace SS3D.Systems.Health
         {
             if (CanSwitch)
             {
-                ServerSetMagboots(!_magbootsOn);
+                ServerSetMagboots(!_magbootsOn.Value);
             }
         }
 
@@ -140,13 +136,13 @@ namespace SS3D.Systems.Health
         public void ServerSetMagboots(bool on)
         {
             ServerRefresh();
-            bool next = on && _magbootsAvailable;
-            if (next == _magbootsOn)
+            bool next = on && _magbootsAvailable.Value;
+            if (next == _magbootsOn.Value)
             {
                 return;
             }
 
-            _magbootsOn = next;
+            _magbootsOn.Value = next;
             SubSystems.Get<AudioSubSystem>().PlayAudioSource(
                 AudioType.Sfx, AudioTrackIds.MagbootClunk, Transform.position, NetworkObject, false, ClunkVolume, next ? ClunkPitchOn : ClunkPitchOff, 1f, ClunkRange);
         }
@@ -165,7 +161,7 @@ namespace SS3D.Systems.Health
         {
             // A severed hand removes its container without a content change, so check every breath.
             ServerRefresh();
-            return _internalsOn ? FindTank() : null;
+            return _internalsOn.Value ? FindTank() : null;
         }
 
         private void HandleContainerContentChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
@@ -176,10 +172,10 @@ namespace SS3D.Systems.Health
         [Server]
         private void ServerRefresh()
         {
-            _internalsAvailable = FindTank() != null && HasBreathingGear();
-            _internalsOn = _internalsOn && _internalsAvailable;
-            _magbootsAvailable = Wears<MagbootItemExtension>(ContainerType.ShoeLeft) && _inventory.TryGetTypeContainer(ContainerType.ShoeRight, 0, out _);
-            _magbootsOn = _magbootsOn && _magbootsAvailable;
+            _internalsAvailable.Value = FindTank() != null && HasBreathingGear();
+            _internalsOn.Value = _internalsOn.Value && _internalsAvailable.Value;
+            _magbootsAvailable.Value = Wears<MagbootItemExtension>(ContainerType.ShoeLeft) && _inventory.TryGetTypeContainer(ContainerType.ShoeRight, 0, out _);
+            _magbootsOn.Value = _magbootsOn.Value && _magbootsAvailable.Value;
         }
 
         private GasTankItemExtension FindTank()

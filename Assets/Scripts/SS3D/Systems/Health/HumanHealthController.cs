@@ -57,11 +57,9 @@ namespace SS3D.Systems.Health
         private HealthEnvironmentState _environment = HealthEnvironmentState.SafeDefault;
         private readonly HealthVocalAudio _vocalAudio = new();
 
-        [SyncVar(OnChange = nameof(SyncSnapshot))]
-        private HealthSnapshot _snapshot = HealthSnapshot.Default;
+        private readonly SyncVar<HealthSnapshot> _snapshot = new(HealthSnapshot.Default);
 
-        [SyncVar]
-        private HealthDebugDetail _debugDetail;
+        private readonly SyncVar<HealthDebugDetail> _debugDetail = new();
 
         /// <summary>
         /// Raised whenever the synced snapshot is assigned — from SyncVar OnChange and from
@@ -76,9 +74,9 @@ namespace SS3D.Systems.Health
         /// </summary>
         public event Action ServerDamaged;
 
-        public HealthSnapshot Snapshot => _snapshot;
+        public HealthSnapshot Snapshot => _snapshot.Value;
 
-        public HealthDebugDetail DebugDetail => _debugDetail;
+        public HealthDebugDetail DebugDetail => _debugDetail.Value;
 
         /// <summary>
         /// The chest zone's collider, found once: the chest is never severed, and hit resolution reads it on every
@@ -172,9 +170,9 @@ namespace SS3D.Systems.Health
                 InitialAssignLocalFeedback();
             }
 
-            _woundVfx?.ApplySnapshot(_snapshot);
-            ApplySeveranceVisualsFromSnapshot(_snapshot);
-            ApplyScreenEffectsFromSnapshot(_snapshot);
+            _woundVfx?.ApplySnapshot(_snapshot.Value);
+            ApplySeveranceVisualsFromSnapshot(_snapshot.Value);
+            ApplyScreenEffectsFromSnapshot(_snapshot.Value);
         }
 
         /// <summary>
@@ -300,6 +298,12 @@ namespace SS3D.Systems.Health
         private Vector3 _hitFrom;
         private int _hitFromFrame = -1;
 
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _snapshot.OnChange += SyncSnapshot;
+        }
+
         [Server]
         public void ApplyDamage(BodyZone zone, MeleeDamagePacket packet)
         {
@@ -355,7 +359,7 @@ namespace SS3D.Systems.Health
             if (brute + burn > 0f
                 && Owner.IsValid
                 && !_deathTriggered
-                && _snapshot.State != HealthState.Dead)
+                && _snapshot.Value.State != HealthState.Dead)
             {
                 RpcHitFlash(Owner, HitReaction.ViewKickAmplitude(preArmor));
             }
@@ -537,7 +541,7 @@ namespace SS3D.Systems.Health
         [Server]
         public bool ServerHelpUp()
         {
-            if (!ShockSimulation.CanBeHelpedUp(_snapshot))
+            if (!ShockSimulation.CanBeHelpedUp(_snapshot.Value))
             {
                 return false;
             }
@@ -714,7 +718,7 @@ namespace SS3D.Systems.Health
         /// <summary>Dead, unconscious and ragdolled bodies don't vocalize; flesh impact sounds still play.</summary>
         private bool MayVocalize()
         {
-            if (_deathTriggered || _snapshot.State == HealthState.Dead || !_snapshot.IsConscious)
+            if (_deathTriggered || _snapshot.Value.State == HealthState.Dead || !_snapshot.Value.IsConscious)
             {
                 return false;
             }
@@ -755,10 +759,10 @@ namespace SS3D.Systems.Health
             PublishSnapshot();
             if (MayVocalize())
             {
-                _vocalAudio.Tick(Transform.position, _snapshot);
+                _vocalAudio.Tick(Transform.position, _snapshot.Value);
             }
 
-            if (_snapshot.State == HealthState.Dead)
+            if (_snapshot.Value.State == HealthState.Dead)
             {
                 TriggerDeath();
             }
@@ -766,7 +770,7 @@ namespace SS3D.Systems.Health
 
         private void HandleHealthTick()
         {
-            if (!IsServer || _deathTriggered)
+            if (!IsServerInitialized || _deathTriggered)
             {
                 return;
             }
@@ -1043,14 +1047,14 @@ namespace SS3D.Systems.Health
         [Server]
         private void PublishSnapshot((BodyZone Zone, WoundSeverity Before, ZoneDamageState After)? armDropHit)
         {
-            HealthSnapshot snapshot = HealthSimulation.BuildSnapshot(_pools, _zones, _organs, _shock, _snapshot.State);
+            HealthSnapshot snapshot = HealthSimulation.BuildSnapshot(_pools, _zones, _organs, _shock, _snapshot.Value.State);
             snapshot = HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil);
             snapshot.Environment = _environment;
-            bool lostArmControl = _snapshot.CanUseArms && !snapshot.CanUseArms;
-            int dropArms = HealthSimulation.HeldItemDropMask(_snapshot, snapshot, armDropHit);
+            bool lostArmControl = _snapshot.Value.CanUseArms && !snapshot.CanUseArms;
+            int dropArms = HealthSimulation.HeldItemDropMask(_snapshot.Value, snapshot, armDropHit);
 
-            _snapshot = snapshot;
-            _debugDetail = HealthDebugDetail.FromStates(_zones, _organs);
+            _snapshot.Value = snapshot;
+            _debugDetail.Value = HealthDebugDetail.FromStates(_zones, _organs);
 
             HealthBodyPresentation.DropHeldItems(this, lostArmControl, dropArms);
 
@@ -1079,7 +1083,7 @@ namespace SS3D.Systems.Health
         private void RpcHitFlash(NetworkConnection target, float viewKick)
         {
             // Belt-and-suspenders: only flash while this body still has a local living mind.
-            if (!IsLocalOwnerMind() || _deathTriggered || _snapshot.State == HealthState.Dead)
+            if (!IsLocalOwnerMind() || _deathTriggered || _snapshot.Value.State == HealthState.Dead)
             {
                 return;
             }
@@ -1138,9 +1142,9 @@ namespace SS3D.Systems.Health
         /// <summary>Server: a body that stood up from a timed knockdown goes straight back to what health says.</summary>
         private void HandleKnockdownChanged(bool knockedDown)
         {
-            if (!knockedDown && IsServer && !_deathTriggered)
+            if (!knockedDown && IsServerInitialized && !_deathTriggered)
             {
-                Presentation.Apply(_snapshot);
+                Presentation.Apply(_snapshot.Value);
             }
         }
 
@@ -1169,7 +1173,7 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            ApplyScreenEffectsFromSnapshot(_snapshot);
+            ApplyScreenEffectsFromSnapshot(_snapshot.Value);
         }
 
         [Client]

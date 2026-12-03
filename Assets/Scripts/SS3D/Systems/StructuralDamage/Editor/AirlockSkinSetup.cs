@@ -240,7 +240,6 @@ namespace SS3D.Systems.StructuralDamage.Editor
                 examinable.ApplyModifiedPropertiesWithoutUndo();
                 adjust?.Invoke(root);
 
-                FishNet.Managing.Object.ManagedObjects.InitializePrefab(root.GetComponent<NetworkObject>(), -1);
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally

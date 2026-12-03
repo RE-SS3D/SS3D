@@ -66,7 +66,7 @@ namespace SS3D.Systems.StructuralDamage
             StructuralIntegrityStage after = placed == null ? StructuralIntegrityStage.Destroyed : placed.IntegrityStage;
             StructuralImpactCue cue = StructuralImpactCues.Resolve(before, after, material, source);
             if ((showParticles || cue != StructuralImpactCue.None)
-                && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServer)
+                && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
             {
                 tiles.ServerNotifyStructuralImpact(point, showParticles ? impactNormal : Vector3.zero, material, cue);
             }
@@ -125,7 +125,7 @@ namespace SS3D.Systems.StructuralDamage
         /// <summary>Sends the blast-started notice; null when there is no server tile system to send through.</summary>
         private TileSubSystem Announce(TileCoord epicenter, float reach)
         {
-            if (_boundQuery == null || !SubSystems.TryGet(out TileSubSystem tiles) || !tiles.IsServer)
+            if (_boundQuery == null || !SubSystems.TryGet(out TileSubSystem tiles) || !tiles.IsServerInitialized)
                 return null;
 
             tiles.ServerNotifyBlastStarted(_boundQuery.TileToWorld(epicenter), reach);
@@ -193,7 +193,7 @@ namespace SS3D.Systems.StructuralDamage
             Vector3 origin = _boundQuery.TileToWorld(epicenter);
             foreach (Ragdoll body in Ragdoll.WindBodies)
             {
-                if (body == null || !body.IsServer)
+                if (body == null || !body.IsServerInitialized)
                 {
                     continue;
                 }

@@ -14,191 +14,139 @@ namespace FishNet.CodeGenerating.Processing
 {
     internal class NetworkBehaviourProcessor : CodegenBase
     {
-        #region Types.
-        private class NetworkInitializeMethodData
-        {
-            public MethodDefinition MethodDefinition;
-            public FieldDefinition CalledFieldDef;
-            public bool CalledFromAwake;
-
-            public NetworkInitializeMethodData(MethodDefinition methodDefinition, FieldDefinition calledFieldDef)
-            {
-                MethodDefinition = methodDefinition;
-                CalledFieldDef = calledFieldDef;
-                CalledFromAwake = false;
-            }
-        }
-        private class AwakeMethodData
-        {
-            public MethodDefinition AwakeMethodDef;
-            public MethodDefinition UserLogicMethodDef;
-            public bool Created;
-
-            public AwakeMethodData(MethodDefinition awakeMd, MethodDefinition userLogicMd, bool created)
-            {
-                AwakeMethodDef = awakeMd;
-                UserLogicMethodDef = userLogicMd;
-                Created = created;
-            }
-        }
-        #endregion
-
-        #region Misc.
-        private Dictionary<TypeDefinition, NetworkInitializeMethodData> _earlyNetworkInitializeDatas = new Dictionary<TypeDefinition, NetworkInitializeMethodData>();
-        private Dictionary<TypeDefinition, NetworkInitializeMethodData> _lateNetworkInitializeDatas = new Dictionary<TypeDefinition, NetworkInitializeMethodData>();
-        /// <summary>
-        /// Methods modified or iterated during weaving.
-        /// </summary>
-        internal List<MethodDefinition> ModifiedMethodDefinitions = new List<MethodDefinition>();
+        #region Private.
         /// <summary>
         /// Classes which have been processed for all NetworkBehaviour features.
         /// </summary>
-        private HashSet<TypeDefinition> _processedClasses = new HashSet<TypeDefinition>();
+        private HashSet<TypeDefinition> _processedClasses = new();
         #endregion
 
         #region Const.
-        internal const string EARLY_INITIALIZED_NAME = "NetworkInitializeEarly_";
-        internal const string LATE_INITIALIZED_NAME = "NetworkInitializeLate_";
         internal const string NETWORKINITIALIZE_EARLY_INTERNAL_NAME = "NetworkInitialize___Early";
-        internal const string NETWORKINITIALIZE_LATE_INTERNAL_NAME = "NetworkInitialize__Late";
+        internal const string NETWORKINITIALIZE_LATE_INTERNAL_NAME = "NetworkInitialize___Late";
+        private readonly string[] _networkInitializeMethodNames = new string[] { NETWORKINITIALIZE_EARLY_INTERNAL_NAME, NETWORKINITIALIZE_LATE_INTERNAL_NAME };
         #endregion
 
-        internal bool ProcessLocal(TypeDefinition typeDef, List<(SyncType, ProcessedSync)> allProcessedSyncs)
+        internal bool ProcessLocal(TypeDefinition typeDef)
         {
             bool modified = false;
             TypeDefinition copyTypeDef = typeDef;
-            TypeDefinition firstTypeDef = typeDef;
 
-            //TypeDefs which are using prediction.
-            List<TypeDefinition> _usesPredictionTypeDefs = new List<TypeDefinition>();
+            // TypeDefs which are using prediction.
+            List<TypeDefinition> _usesPredictionTypeDefs = new();
 
-            //Make collection of NBs to processor.
-            List<TypeDefinition> typeDefs = new List<TypeDefinition>();
+            // Make collection of NBs to processor.
+            List<TypeDefinition> typeDefs = new();
             do
             {
-                typeDefs.Add(copyTypeDef);
-                copyTypeDef = TypeDefinitionExtensionsOld.GetNextBaseClassToProcess(copyTypeDef, base.Session);
+                if (!HasClassBeenProcessed(copyTypeDef))
+                {
+                    // Disallow nested network behaviours.
+                    ICollection<TypeDefinition> nestedTds = copyTypeDef.NestedTypes;
+                    foreach (TypeDefinition item in nestedTds)
+                    {
+                        if (item.InheritsNetworkBehaviour(Session))
+                        {
+                            LogError($"{copyTypeDef.FullName} contains nested NetworkBehaviours. These are not supported.");
+                            return modified;
+                        }
+                    }
+
+                    typeDefs.Add(copyTypeDef);
+                }
+                copyTypeDef = TypeDefinitionExtensionsOld.GetNextBaseClassToProcess(copyTypeDef, Session);
             } while (copyTypeDef != null);
 
-            /* Iterate from child-most to parent first
-             * while creating network initialize methods.
-             * This is because the child-most must call the parents
-             * base awake methods. */
-            foreach (TypeDefinition td in typeDefs)
-            {
-                /* Class was already processed. Since child most is processed first
-                 * this can occur if a class is inherited by multiple types. If a class
-                 * has already been processed then there is no reason to scale up the hierarchy
-                 * because it would have already been done. */
-                if (HasClassBeenProcessed(td))
-                    continue;
-
-                //Disallow nested network behaviours.
-                ICollection<TypeDefinition> nestedTds = td.NestedTypes;
-                foreach (TypeDefinition item in nestedTds)
-                {
-                    if (item.InheritsNetworkBehaviour(base.Session))
-                    {
-                        base.LogError($"{td.FullName} contains nested NetworkBehaviours. These are not supported.");
-                        return modified;
-                    }
-                }
-
-                /* Create NetworkInitialize before-hand so the other procesors
-                 * can use it. */
-                MethodDefinition networkInitializeIfDisabledMd;
-                CreateNetworkInitializeMethods(td, out networkInitializeIfDisabledMd);
-                CallNetworkInitializeMethods(networkInitializeIfDisabledMd);
-            }
-
-            /* Reverse and do RPCs/SyncTypes.
-             * This counts up on children instead of the
-             * parent, so we do not have to rewrite
-             * parent numbers. 
+            /* Reverse type definitions so that the parent
+             * is first. This counts indexes up as we go further
+             * down the children. By doing so we do not have to
+             * rebuild rpc or synctype indexes when a parent is inherited
+             * multiple times. EG: with this solution if parent had 1 sync type
+             * and childA had 2 the parent would be index 0, and childA would have 1 and 2.
+             * But also, if childB inherited childA it would have 3+.
              *
-             * This is no longer needed for RPC/SyncTypes but
-             * might still be for base calling content. Probably not,
-             * but leaving it alone until a variety of codegen things
-             * can be rewritten. */
+             * Going in reverse also gaurantees the awake method will already be created
+             * or modified in any class a child inherits. This lets us call it appropriately
+             * as well error if the awake does not exist, such as could not be created. */
             typeDefs.Reverse();
 
             foreach (TypeDefinition td in typeDefs)
             {
-                /* Class was already processed. Since child most is processed first
-                 * this can occur if a class is inherited by multiple types. If a class
-                 * has already been processed then there is no reason to scale up the hierarchy
-                 * because it would have already been done. */
-                if (HasClassBeenProcessed(td))
-                    continue;
-
-                
+                /* Create NetworkInitialize before-hand so the other procesors
+                 * can use it. */
+                MethodDefinition networkInitializeIfDisabledMd;
+                CreateNetworkInitializeMethods(td, out networkInitializeIfDisabledMd);
+                CallNetworkInitialize(networkInitializeIfDisabledMd);
 
                 /* Prediction. */
                 /* Run prediction first since prediction will modify
                  * user data passed into prediction methods. Because of this
                  * other RPCs should use the modified version and reader/writers
                  * made for prediction. */
-                if (base.GetClass<PredictionProcessor>().Process(td))
+                if (GetClass<PredictionProcessor>().Process(td))
                 {
                     _usesPredictionTypeDefs.Add(td);
                     modified = true;
                 }
-                //25ms 
+                // 25ms 
 
                 /* RPCs. */
-                modified |= base.GetClass<RpcProcessor>().ProcessLocal(td);
-                //30ms
-                /* //perf rpcCounts can be optimized by having different counts
+                modified |= GetClass<RpcProcessor>().ProcessLocal(td);
+                // 30ms
+                /* // perf rpcCounts can be optimized by having different counts
                  * for target, observers, server, replicate, and reoncile rpcs. Since
                  * each registers to their own delegates this is possible. */
 
                 /* SyncTypes. */
-                modified |= base.GetClass<NetworkBehaviourSyncProcessor>().ProcessLocal(td, allProcessedSyncs);
-                //70ms
-                _processedClasses.Add(td);
-            }
+                modified |= GetClass<SyncTypeProcessor>().ProcessLocal(td);
 
-            if (allProcessedSyncs.Count > NetworkBehaviourHelper.MAX_SYNCTYPE_ALLOWANCE)
-            {
-                base.LogError($"Found {allProcessedSyncs.Count} SyncTypes within {firstTypeDef.FullName}. The maximum number of allowed SyncTypes within type and inherited types is {NetworkBehaviourHelper.MAX_SYNCTYPE_ALLOWANCE}. Remove SyncTypes or condense them using data containers, or a custom SyncObject.");
-                return false;
+                // Call base networkinitialize early/late.
+                CallBaseOnNetworkInitializeMethods(td);
+                // Add networkinitialize executed check to early/late.
+                AddNetworkInitializeExecutedChecks(td);
+
+                // Copy user logic from awake into a new method.
+                CopyAwakeUserLogic(td);
+                /* Create awake method or if already exist make
+                 * it public virtual. */
+                if (!ModifyAwakeMethod(td, out bool awakeCreated))
+                {
+                    // This is a hard fail and will break the solution so throw here.
+                    LogError($"{td.FullName} has an Awake method which could not be modified, or could not be found. This often occurs when a child class is in an assembly different from the parent, and the parent does not implement Awake. To resolve this make an Awake in {td.Name} public virtual.");
+                    return modified;
+                }
+
+                // Calls NetworkInitializeEarly from awake.
+                CallMethodFromAwake(td, NETWORKINITIALIZE_EARLY_INTERNAL_NAME);
+                // Only call base if awake was created. Otherwise let the users implementation handle base calling.
+                if (awakeCreated)
+                    CallBaseAwake(td);
+                // Call logic user may have put in awake.
+                CallAwakeUserLogic(td);
+                // NetworkInitializeLate from awake.
+                CallMethodFromAwake(td, NETWORKINITIALIZE_LATE_INTERNAL_NAME);
+                // Since awake methods are erased ret has to be added at the end.
+                AddReturnToAwake(td);
+
+                // 70ms
+                _processedClasses.Add(td);
             }
 
             /* If here then all inerited classes for firstTypeDef have
              * been processed. */
-            PrepareNetworkInitializeMethods(firstTypeDef);
-            //Sets UsesPrediction in NetworkBehaviours.
-            SetUsesPrediction(_usesPredictionTypeDefs);
-
-            /* Make awake methods for all inherited classes
-            * public and virtual. This is so I can add logic
-            * to the firstTypeDef awake and still execute
-            * user awake methods. */
-            List<AwakeMethodData> awakeDatas = new List<AwakeMethodData>();
-            if (!CreateOrModifyAwakeMethods(firstTypeDef, ref awakeDatas))
-            {
-                base.LogError($"Was unable to make Awake methods public virtual starting on type {firstTypeDef.FullName}.");
-                return modified;
-            }
-
-            //NetworkInitializeEarly.
-            CallNetworkInitializeFromAwake(awakeDatas, true);
-            //Call base awake, then call user logic methods.
-            CallBaseAwakeOnCreatedMethods(awakeDatas);
-            CallAwakeUserLogic(awakeDatas);
-            //NetworkInitializeLate
-            CallNetworkInitializeFromAwake(awakeDatas, false);
-            //Since awake methods are erased ret has to be added at the end.
-            AddReturnsToAwake(awakeDatas);
 
             return modified;
         }
 
+        /// <summary>
+        /// Gets the name to use for user awake logic method.
+        /// </summary>
+        internal string GetAwakeUserLogicMethodDefinition(TypeDefinition td) => $"Awake_UserLogic_{td.FullName}_{Module.Name}";
 
         /// <summary>
         /// Returns if a class has been processed.
         /// </summary>
-        /// <param name="typeDef"></param>
+        /// <param name = "typeDef"></param>
         /// <returns></returns>
         private bool HasClassBeenProcessed(TypeDefinition typeDef)
         {
@@ -208,87 +156,156 @@ namespace FishNet.CodeGenerating.Processing
         /// <summary>
         /// Returns if any typeDefs have attributes which are not allowed to be used outside NetworkBehaviour.
         /// </summary>
-        /// <param name="typeDefs"></param>
+        /// <param name = "typeDefs"></param>
         /// <returns></returns>
         internal bool NonNetworkBehaviourHasInvalidAttributes(Collection<TypeDefinition> typeDefs)
         {
-            bool error = false;
+            SyncTypeProcessor stProcessor = GetClass<SyncTypeProcessor>();
+            RpcProcessor rpcProcessor = GetClass<RpcProcessor>();
+
             foreach (TypeDefinition typeDef in typeDefs)
             {
-                //Inherits, don't need to check.
-                if (typeDef.InheritsNetworkBehaviour(base.Session))
+                // Inherits, don't need to check.
+                if (typeDef.InheritsNetworkBehaviour(Session))
                     continue;
 
-                //Check each method for attribute.
+                // Check each method for attribute.
                 foreach (MethodDefinition md in typeDef.Methods)
                 {
-                    //Has RPC attribute but doesn't inherit from NB.
-                    if (base.GetClass<RpcProcessor>().Attributes.HasRpcAttributes(md))
+                    // Has RPC attribute but doesn't inherit from NB.
+                    if (rpcProcessor.Attributes.HasRpcAttributes(md))
                     {
-                        base.LogError($"{typeDef.FullName} has one or more RPC attributes but does not inherit from NetworkBehaviour.");
-                        error = true;
+                        LogError($"{typeDef.FullName} has one or more RPC attributes but does not inherit from NetworkBehaviour.");
+                        return true;
                     }
                 }
-                //Check fields for attribute.
+                // Check fields for attribute.
                 foreach (FieldDefinition fd in typeDef.Fields)
                 {
-                    if (base.GetClass<NetworkBehaviourSyncProcessor>().GetSyncType(fd, false, out _) != SyncType.Unset)
+                    if (stProcessor.IsSyncType(fd))
                     {
-                        base.LogError($"{typeDef.FullName} has one or more SyncType attributes but does not inherit from NetworkBehaviour.");
-                        error = true;
+                        LogError($"{typeDef.FullName} implements one or more SyncTypes but does not inherit from NetworkBehaviour.");
+                        return true;
                     }
                 }
             }
 
-            return error;
+            // Fallthrough / pass.
+            return false;
         }
-
-        
 
         /// <summary>
         /// Calls the next awake method if the nested awake was created by codegen.
         /// </summary>
         /// <returns></returns>
-        private void CallBaseAwakeOnCreatedMethods(List<AwakeMethodData> datas)
+        private void CallBaseAwake(TypeDefinition td)
         {
-            /* Method definitions are added from child most
-             * so they will always be going up the hierarchy. */
-            for (int i = 0; i < datas.Count; i++)
+            /* If base is not a class which can be processed then there
+             * is no need to continue. */
+            if (!td.CanProcessBaseType(Session))
+                return;
+
+            // Base Awake.
+            MethodReference baseAwakeMr = td.GetMethodReferenceInBase(Session, NetworkBehaviourHelper.AWAKE_METHOD_NAME);
+            // This Awake.
+            MethodDefinition tdAwakeMd = td.GetMethod(NetworkBehaviourHelper.AWAKE_METHOD_NAME);
+
+            ILProcessor processor = tdAwakeMd.Body.GetILProcessor();
+            processor.Emit(OpCodes.Ldarg_0); // base.
+            processor.Emit(OpCodes.Call, baseAwakeMr);
+        }
+
+        /// <summary>
+        /// Calls the next awake method if the nested awake was created by codegen.
+        /// </summary>
+        /// <returns></returns>
+        private void CallAwakeUserLogic(TypeDefinition td)
+        {
+            // UserLogic.
+            MethodDefinition userLogicMd = td.GetMethod(GetAwakeUserLogicMethodDefinition(td));
+            /* Userlogic may be null if Awake was created.
+             * If so, there's no need to proceed. */
+            if (userLogicMd == null)
+                return;
+
+            // This Awake.
+            MethodDefinition awakeMd = td.GetMethod(NetworkBehaviourHelper.AWAKE_METHOD_NAME);
+            // Call logic.
+            GetClass<GeneralHelper>().CallCopiedMethod(awakeMd, userLogicMd);
+        }
+
+        /// <summary>
+        /// Adds a check to NetworkInitialize to see if it has already run.
+        /// </summary>
+        /// <param name = "typeDef"></param>
+        private void AddNetworkInitializeExecutedChecks(TypeDefinition typeDef)
+        {
+            AddCheck(NETWORKINITIALIZE_EARLY_INTERNAL_NAME);
+            AddCheck(NETWORKINITIALIZE_LATE_INTERNAL_NAME);
+
+            void AddCheck(string methodName)
             {
-                AwakeMethodData amd = datas[i];
-                /* If the awake already existed
-                 * then let the user code be the final say
-                 * if base is called. */
-                if (!amd.Created)
+                string fieldName = $"{methodName}{typeDef.FullName}{typeDef.Module.Name}_Excuted";
+                MethodDefinition md = typeDef.GetMethod(methodName);
+                if (md == null)
+                    return;
+
+                TypeReference boolTr = GetClass<GeneralHelper>().GetTypeReference(typeof(bool));
+                FieldReference fr = typeDef.GetOrCreateFieldReference(Session, fieldName, FieldAttributes.Private, boolTr, out bool created);
+
+                if (created)
+                {
+                    List<Instruction> insts = new();
+                    ILProcessor processor = md.Body.GetILProcessor();
+                    // Add check if already called.
+                    // if (alreadyInitialized) return;
+                    Instruction skipFirstRetInst = processor.Create(OpCodes.Nop);
+                    insts.Add(processor.Create(OpCodes.Ldarg_0));
+                    insts.Add(processor.Create(OpCodes.Ldfld, fr));
+                    insts.Add(processor.Create(OpCodes.Brfalse_S, skipFirstRetInst));
+                    insts.Add(processor.Create(OpCodes.Ret));
+                    insts.Add(skipFirstRetInst);
+                    // Set field to true.
+                    insts.Add(processor.Create(OpCodes.Ldarg_0));
+                    insts.Add(processor.Create(OpCodes.Ldc_I4_1));
+                    insts.Add(processor.Create(OpCodes.Stfld, fr));
+                    processor.InsertFirst(insts);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Calls base for NetworkInitializeEarly/Late on a TypeDefinition.
+        /// </summary>
+        private void CallBaseOnNetworkInitializeMethods(TypeDefinition typeDef)
+        {
+            // If base is null cannot call base.
+            if (typeDef.BaseType == null)
+                return;
+
+            foreach (string mdName in _networkInitializeMethodNames)
+            {
+                MethodReference baseMr = typeDef.GetMethodReferenceInBase(Session, mdName);
+                // Not found in base.
+                if (baseMr == null)
                     continue;
 
-                TypeDefinition typeDef = amd.AwakeMethodDef.DeclaringType;
+                MethodDefinition baseMd = baseMr.CachedResolve(Session);
 
-                /* Awake will always exist because it was added previously.
-                 * Get awake for the current declaring type. */
-                MethodDefinition awakeMd = typeDef.GetMethod(NetworkBehaviourHelper.AWAKE_METHOD_NAME);
+                MethodDefinition thisMd = typeDef.GetMethod(mdName);
+                ILProcessor processor = thisMd.Body.GetILProcessor();
 
-                MethodReference baseAwakeMr = typeDef.GetMethodReferenceInBase(base.Session, NetworkBehaviourHelper.AWAKE_METHOD_NAME);
-                if (baseAwakeMr == null)
-                    return;
-                MethodDefinition baseAwakeMd = baseAwakeMr.CachedResolve(base.Session);
-                //MethodDefinition baseAwakeMd = typeDef.GetMethodDefinitionInBase(base.Session, NetworkBehaviourHelper.AWAKE_METHOD_NAME);
-                if (baseAwakeMd == null)
-                    return;
-
-                //Check if they already call base.
-                ILProcessor processor = awakeMd.Body.GetILProcessor();
                 bool alreadyHasBaseCall = false;
-                //Check if already calls baseAwake.
-                foreach (var item in awakeMd.Body.Instructions)
+                // Check if already calls baseAwake.
+                foreach (Instruction item in thisMd.Body.Instructions)
                 {
-                    //If a call or call virt. Although, callvirt should never occur.
+                    // If a call or call virt. Although, callvirt should never occur.
                     if (item.OpCode == OpCodes.Call || item.OpCode == OpCodes.Callvirt)
                     {
                         if (item.Operand != null && item.Operand.GetType().Name == nameof(MethodDefinition))
                         {
                             MethodDefinition md = (MethodDefinition)item.Operand;
-                            if (md == baseAwakeMd)
+                            if (md == baseMd)
                             {
                                 alreadyHasBaseCall = true;
                                 break;
@@ -299,223 +316,44 @@ namespace FishNet.CodeGenerating.Processing
 
                 if (!alreadyHasBaseCall)
                 {
-                    //Create instructions for base call.
-                    processor.Emit(OpCodes.Ldarg_0); //base.
-                    processor.Emit(OpCodes.Call, baseAwakeMr);
-                }
-            }
-        }
-
-
-        /// <summary>
-        /// Calls the next awake method if the nested awake was created by codegen.
-        /// </summary>
-        /// <returns></returns>
-        private void CallAwakeUserLogic(List<AwakeMethodData> datas)
-        {
-            /* Method definitions are added from child most
-             * so they will always be going up the hierarchy. */
-            for (int i = 0; i < datas.Count; i++)
-            {
-                AwakeMethodData amd = datas[i];
-                //If was created then there is no user logic.
-                if (amd.Created)
-                    continue;
-                //If logic method is null. Should never be the case.
-                if (amd.UserLogicMethodDef == null)
-                    continue;
-
-                MethodDefinition awakeMd = amd.AwakeMethodDef;
-                base.GetClass<GeneralHelper>().CallCopiedMethod(awakeMd, amd.UserLogicMethodDef);
-            }
-        }
-
-
-        /// <summary>
-        /// Adds a check to NetworkInitialize to see if it has already run.
-        /// </summary>
-        /// <param name="typeDef"></param>
-        private void AddNetworkInitializeExecutedCheck(TypeDefinition firstTypeDef, bool initializeEarly)
-        {
-            TypeDefinition copyTypeDef = firstTypeDef;
-            AddCheck(copyTypeDef, initializeEarly);
-
-            void AddCheck(TypeDefinition td, bool early)
-            {
-                string methodName;
-                string fieldName;
-                if (early)
-                {
-                    methodName = NETWORKINITIALIZE_EARLY_INTERNAL_NAME;
-                    fieldName = $"{EARLY_INITIALIZED_NAME}{td.FullName}_{td.Module.Name}";
-                }
-                else
-                {
-                    methodName = NETWORKINITIALIZE_LATE_INTERNAL_NAME;
-                    fieldName = $"{LATE_INITIALIZED_NAME}{td.FullName}_{td.Module.Name}";
-                }
-
-                MethodDefinition md = td.GetMethod(methodName);
-                if (md == null)
-                    return;
-
-                TypeReference boolTr = base.GetClass<GeneralHelper>().GetTypeReference(typeof(bool));
-                FieldReference fr = copyTypeDef.GetOrCreateFieldReference(base.Session, fieldName, FieldAttributes.Private, boolTr, out bool created);
-
-                if (created)
-                {
-                    List<Instruction> insts = new List<Instruction>();
-                    ILProcessor processor = md.Body.GetILProcessor();
-                    //Add check if already called.
-                    //if (alreadyInitialized) return;
-                    Instruction skipFirstRetInst = processor.Create(OpCodes.Nop);
-                    insts.Add(processor.Create(OpCodes.Ldarg_0));
-                    insts.Add(processor.Create(OpCodes.Ldfld, fr));
-                    insts.Add(processor.Create(OpCodes.Brfalse_S, skipFirstRetInst));
-                    insts.Add(processor.Create(OpCodes.Ret));
-                    insts.Add(skipFirstRetInst);
-                    //Set field to true.
-                    insts.Add(processor.Create(OpCodes.Ldarg_0));
-                    insts.Add(processor.Create(OpCodes.Ldc_I4_1));
-                    insts.Add(processor.Create(OpCodes.Stfld, fr));
-                    processor.InsertFirst(insts);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Gets the top-most parent away method.
-        /// </summary>
-        private void PrepareNetworkInitializeMethods(TypeDefinition firstTypeDef)
-        {
-            TypeDefinition thisTypeDef = firstTypeDef;
-            string[] initializeMethodNames = new string[] { NETWORKINITIALIZE_EARLY_INTERNAL_NAME, NETWORKINITIALIZE_LATE_INTERNAL_NAME };
-
-            do
-            {
-                bool canCallBase = thisTypeDef.CanProcessBaseType(base.Session);
-
-                foreach (string mdName in initializeMethodNames)
-                {
-                    /* Awake will always exist because it was added previously.
-                    * Get awake for copy and base of copy. */
-                    MethodDefinition thisMd = thisTypeDef.GetMethod(mdName);
-                    ILProcessor processor = thisMd.Body.GetILProcessor();
-
-                    /* There are no more base calls to make but we still
-                    * need to check if the initialize methods have already ran, so do that
-                    * here. */
-                    if (canCallBase)
+                    // Create instructions for base call.
+                    List<Instruction> instructions = new()
                     {
-                        /* Awake will always exist because it was added previously.
-                         * Get awake for copy and base of copy. */
-                        MethodReference baseMr = thisTypeDef.GetMethodReferenceInBase(base.Session, mdName);
-                        MethodDefinition baseMd = baseMr.CachedResolve(base.Session);
-
-                        bool alreadyHasBaseCall = false;
-                        //Check if already calls baseAwake.
-                        foreach (Instruction item in thisMd.Body.Instructions)
-                        {
-                            //If a call or call virt. Although, callvirt should never occur.
-                            if (item.OpCode == OpCodes.Call || item.OpCode == OpCodes.Callvirt)
-                            {
-                                if (item.Operand != null && item.Operand.GetType().Name == nameof(MethodDefinition))
-                                {
-                                    MethodDefinition md = (MethodDefinition)item.Operand;
-                                    if (md == baseMd)
-                                    {
-                                        alreadyHasBaseCall = true;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-
-                        if (!alreadyHasBaseCall)
-                        {
-                            //Create instructions for base call.
-                            List<Instruction> instructions = new List<Instruction>();
-                            instructions.Add(processor.Create(OpCodes.Ldarg_0)); //this.
-                            instructions.Add(processor.Create(OpCodes.Call, baseMr));
-                            processor.InsertFirst(instructions);
-                        }
-                    }
-
-                    AddNetworkInitializeExecutedCheck(thisTypeDef, (mdName == NETWORKINITIALIZE_EARLY_INTERNAL_NAME));
+                        processor.Create(OpCodes.Ldarg_0), // this.
+                        processor.Create(OpCodes.Call, baseMr)
+                    };
+                    processor.InsertFirst(instructions);
                 }
-
-                thisTypeDef = TypeDefinitionExtensionsOld.GetNextBaseClassToProcess(thisTypeDef, base.Session);
-            } while (thisTypeDef != null);
-        }
-
-
-        /// <summary>
-        /// Sets UsesPrediction to true on NetworkBehaviours.
-        /// </summary>
-        private void SetUsesPrediction(List<TypeDefinition> typeDefs)
-        {
-#if PREDICTION_V2
-            NetworkBehaviourHelper nbh = base.GetClass<NetworkBehaviourHelper>();
-
-            foreach (TypeDefinition td in typeDefs)
-            {
-                MethodDefinition md = td.GetMethod(NETWORKINITIALIZE_EARLY_INTERNAL_NAME);
-                ILProcessor processor = md.Body.GetILProcessor();
-
-                int lastInstructionIndex = (md.Body.Instructions.Count - 1);
-                //Remove opcode if present. It will be added back on after.
-                if (lastInstructionIndex >= 0 && md.Body.Instructions[lastInstructionIndex].OpCode == OpCodes.Ret)
-                    md.Body.Instructions.RemoveAt(lastInstructionIndex);
-
-                //Set field.
-                processor.Emit(OpCodes.Ldarg_0); //base.
-                processor.Emit(OpCodes.Ldc_I4_1); //true.
-                processor.Emit(OpCodes.Stfld, nbh.UsesPrediction_FieldRef);
-                processor.Emit(OpCodes.Ret);
             }
-#endif
         }
 
         /// <summary>
         /// Adds returns awake method definitions within awakeDatas.
         /// </summary>
-        private void AddReturnsToAwake(List<AwakeMethodData> awakeDatas)
+        private void AddReturnToAwake(TypeDefinition td)
         {
-            foreach (AwakeMethodData amd in awakeDatas)
+            // This Awake.
+            MethodDefinition awakeMd = td.GetMethod(NetworkBehaviourHelper.AWAKE_METHOD_NAME);
+            ILProcessor processor = awakeMd.Body.GetILProcessor();
+            // If no instructions or the last instruction isnt ret.
+            if (processor.Body.Instructions.Count == 0 || processor.Body.Instructions[processor.Body.Instructions.Count - 1].OpCode != OpCodes.Ret)
             {
-                ILProcessor processor = amd.AwakeMethodDef.Body.GetILProcessor();
-                //If no instructions or the last instruction isnt ret.
-                if (processor.Body.Instructions.Count == 0
-                    || processor.Body.Instructions[processor.Body.Instructions.Count - 1].OpCode != OpCodes.Ret)
-                {
-                    processor.Emit(OpCodes.Ret);
-                }
+                processor.Emit(OpCodes.Ret);
             }
         }
 
         /// <summary>
-        /// Calls NetworKInitializeLate method on the typeDef.
+        /// Calls a method by name from awake.
         /// </summary>
-        /// <param name="copyTypeDef"></param>
-        private void CallNetworkInitializeFromAwake(List<AwakeMethodData> awakeDatas, bool callEarly)
+        private void CallMethodFromAwake(TypeDefinition typeDef, string methodName)
         {
-            /* InitializeLate should be called after the user runs
-             * all their Awake logic. This is so the user can configure
-             * sync types on Awake and it won't trigger those values
-             * as needing to be sent over the network, since both
-             * server and client will be assigning them on Awake. */
-            foreach (AwakeMethodData amd in awakeDatas)
-            {
-                string methodName = (callEarly) ? NETWORKINITIALIZE_EARLY_INTERNAL_NAME :
-                    NETWORKINITIALIZE_LATE_INTERNAL_NAME;
+            // Will never be null because we added it previously.
+            MethodDefinition awakeMethodDef = typeDef.GetMethod(NetworkBehaviourHelper.AWAKE_METHOD_NAME);
+            MethodReference networkInitMr = typeDef.GetMethodReference(Session, methodName);
 
-                TypeDefinition td = amd.AwakeMethodDef.DeclaringType;
-                MethodReference networkInitMr = td.GetMethodReference(base.Session, methodName);
-
-                ILProcessor processor = amd.AwakeMethodDef.Body.GetILProcessor();
-                processor.Emit(OpCodes.Ldarg_0);
-                processor.Emit(networkInitMr.GetCallOpCode(base.Session), networkInitMr);
-            }
+            ILProcessor processor = awakeMethodDef.Body.GetILProcessor();
+            processor.Emit(OpCodes.Ldarg_0);
+            processor.Emit(networkInitMr.GetCallOpCode(Session), networkInitMr);
         }
 
         /// <summary>
@@ -530,13 +368,13 @@ namespace FishNet.CodeGenerating.Processing
             MethodDefinition CreateMethod(string name, MethodDefinition copied = null)
             {
                 bool created;
-                    MethodDefinition md = typeDef.GetOrCreateMethodDefinition(base.Session, name, MethodDefinitionExtensions.PUBLIC_VIRTUAL_ATTRIBUTES, typeDef.Module.TypeSystem.Void, out created);
+                MethodDefinition md = typeDef.GetOrCreateMethodDefinition(Session, name, MethodDefinitionExtensions.PUBLIC_VIRTUAL_ATTRIBUTES, typeDef.Module.TypeSystem.Void, out created);
 
                 if (created)
                 {
-                    //Emit ret into new method.
+                    // Emit ret into new method.
                     ILProcessor processor = md.Body.GetILProcessor();
-                    //End of method return.
+                    // End of method return.
                     processor.Emit(OpCodes.Ret);
                 }
 
@@ -544,67 +382,66 @@ namespace FishNet.CodeGenerating.Processing
             }
         }
 
-
         /// <summary>
         /// Creates an 'NetworkInitialize' method which is called by the childmost class to initialize scripts on Awake.
         /// </summary>
-        private void CallNetworkInitializeMethods(MethodDefinition networkInitializeIfDisabledMd)
+        private void CallNetworkInitialize(MethodDefinition networkIntializeMd)
         {
-            ILProcessor processor = networkInitializeIfDisabledMd.Body.GetILProcessor();
+            ILProcessor processor = networkIntializeMd.Body.GetILProcessor();
 
-            networkInitializeIfDisabledMd.Body.Instructions.Clear();
+            networkIntializeMd.Body.Instructions.Clear();
             CallMethod(NETWORKINITIALIZE_EARLY_INTERNAL_NAME);
             CallMethod(NETWORKINITIALIZE_LATE_INTERNAL_NAME);
             processor.Emit(OpCodes.Ret);
 
             void CallMethod(string name)
             {
-                MethodReference initIfDisabledMr = networkInitializeIfDisabledMd.DeclaringType.GetMethodReference(base.Session, name);
+                MethodReference initIfDisabledMr = networkIntializeMd.DeclaringType.GetMethodReference(Session, name);
                 processor.Emit(OpCodes.Ldarg_0);
-                processor.Emit(initIfDisabledMr.GetCallOpCode(base.Session), initIfDisabledMr);
+                processor.Emit(initIfDisabledMr.GetCallOpCode(Session), initIfDisabledMr);
             }
         }
 
+        /// <summary>
+        /// Copies logic from users Awake if present, to a new method.
+        /// </summary>
+        private void CopyAwakeUserLogic(TypeDefinition typeDef)
+        {
+            MethodDefinition awakeMd = typeDef.GetMethod(NetworkBehaviourHelper.AWAKE_METHOD_NAME);
+            // If found copy.
+            if (awakeMd != null)
+                GetClass<GeneralHelper>().CopyIntoNewMethod(awakeMd, GetAwakeUserLogicMethodDefinition(typeDef), out _);
+        }
 
         /// <summary>
-        /// Creates Awake method for and all parents of typeDef using the parentMostAwakeMethodDef as a template.
+        /// Erases content in awake if it already exist, otherwise makes a new Awake.
+        /// Makes Awake public and virtual.
         /// </summary>
         /// <returns>True if successful.</returns>
-        private bool CreateOrModifyAwakeMethods(TypeDefinition typeDef, ref List<AwakeMethodData> datas)
+        private bool ModifyAwakeMethod(TypeDefinition typeDef, out bool created)
         {
-            //Now update all scopes/create methods.
-            TypeDefinition copyTypeDef = typeDef;
-            do
+            MethodDefinition awakeMd = typeDef.GetOrCreateMethodDefinition(Session, NetworkBehaviourHelper.AWAKE_METHOD_NAME, MethodDefinitionExtensions.PUBLIC_VIRTUAL_ATTRIBUTES, typeDef.Module.TypeSystem.Void, out created);
+
+            // Awake is found. Check for invalid return type.
+            if (!created)
             {
-                bool created;
-                MethodDefinition awakeMd = copyTypeDef.GetOrCreateMethodDefinition(base.Session, NetworkBehaviourHelper.AWAKE_METHOD_NAME, MethodDefinitionExtensions.PUBLIC_VIRTUAL_ATTRIBUTES, copyTypeDef.Module.TypeSystem.Void, out created);
-
-                //Awake is found. Check for invalid return type.
-                if (!created)
+                if (awakeMd.ReturnType != typeDef.Module.TypeSystem.Void)
                 {
-                    if (awakeMd.ReturnType != copyTypeDef.Module.TypeSystem.Void)
-                    {
-                        base.LogError($"IEnumerator Awake methods are not supported within NetworkBehaviours.");
-                        return false;
-                    }
-                    awakeMd.SetPublicAttributes();
+                    LogError($"IEnumerator Awake methods are not supported within NetworkBehaviours.");
+                    return false;
                 }
-                //Aways was made.
-                else
-                {
-                    ILProcessor processor = awakeMd.Body.GetILProcessor();
-                    processor.Emit(OpCodes.Ret);
-                }
+                // Make public if good.
+                awakeMd.SetPublicAttributes();
+            }
+            // Already was made.
+            else
+            {
+                ILProcessor processor = awakeMd.Body.GetILProcessor();
+                processor.Emit(OpCodes.Ret);
+            }
 
-                MethodDefinition logicMd = base.GetClass<GeneralHelper>().CopyIntoNewMethod(awakeMd, $"{NetworkBehaviourHelper.AWAKE_METHOD_NAME}___UserLogic", out _);
-                //Clear original awake.
-                awakeMd.Body.Instructions.Clear();
-                datas.Add(new AwakeMethodData(awakeMd, logicMd, created));
-
-                copyTypeDef = TypeDefinitionExtensionsOld.GetNextBaseClassToProcess(copyTypeDef, base.Session);
-
-            } while (copyTypeDef != null);
-
+            // Clear original awake.
+            awakeMd.Body.Instructions.Clear();
 
             return true;
         }
@@ -612,21 +449,20 @@ namespace FishNet.CodeGenerating.Processing
         /// <summary>
         /// Makes all Awake methods within typeDef and base classes public and virtual.
         /// </summary>
-        /// <param name="typeDef"></param>
+        /// <param name = "typeDef"></param>
         internal void CreateFirstNetworkInitializeCall(TypeDefinition typeDef, MethodDefinition firstUserAwakeMethodDef, MethodDefinition firstNetworkInitializeMethodDef)
         {
             ILProcessor processor;
-            //Get awake for current method.
+            // Get awake for current method.
             MethodDefinition thisAwakeMethodDef = typeDef.GetMethod(NetworkBehaviourHelper.AWAKE_METHOD_NAME);
             bool created = false;
 
-            //If no awake then make one.
+            // If no awake then make one.
             if (thisAwakeMethodDef == null)
             {
                 created = true;
 
-                thisAwakeMethodDef = new MethodDefinition(NetworkBehaviourHelper.AWAKE_METHOD_NAME, MethodDefinitionExtensions.PUBLIC_VIRTUAL_ATTRIBUTES,
-                    typeDef.Module.TypeSystem.Void);
+                thisAwakeMethodDef = new(NetworkBehaviourHelper.AWAKE_METHOD_NAME, MethodDefinitionExtensions.PUBLIC_VIRTUAL_ATTRIBUTES, typeDef.Module.TypeSystem.Void);
                 thisAwakeMethodDef.Body.InitLocals = true;
                 typeDef.Methods.Add(thisAwakeMethodDef);
 
@@ -634,14 +470,16 @@ namespace FishNet.CodeGenerating.Processing
                 processor.Emit(OpCodes.Ret);
             }
 
-            //MethodRefs for networkinitialize and awake.
+            // MethodRefs for networkinitialize and awake.
             MethodReference networkInitializeMethodRef = typeDef.Module.ImportReference(firstNetworkInitializeMethodDef);
 
             processor = thisAwakeMethodDef.Body.GetILProcessor();
-            //Create instructions for base call.
-            List<Instruction> instructions = new List<Instruction>();
-            instructions.Add(processor.Create(OpCodes.Ldarg_0)); //this.
-            instructions.Add(processor.Create(OpCodes.Call, networkInitializeMethodRef));
+            // Create instructions for base call.
+            List<Instruction> instructions = new()
+            {
+                processor.Create(OpCodes.Ldarg_0), // this.
+                processor.Create(OpCodes.Call, networkInitializeMethodRef)
+            };
 
             /* If awake was created then make a call to the users
              * first awake. There's no reason to do this if awake
@@ -650,13 +488,11 @@ namespace FishNet.CodeGenerating.Processing
             if (created && firstUserAwakeMethodDef != null)
             {
                 MethodReference baseAwakeMethodRef = typeDef.Module.ImportReference(firstUserAwakeMethodDef);
-                instructions.Add(processor.Create(OpCodes.Ldarg_0));//this.
+                instructions.Add(processor.Create(OpCodes.Ldarg_0)); // this.
                 instructions.Add(processor.Create(OpCodes.Call, baseAwakeMethodRef));
             }
 
             processor.InsertFirst(instructions);
         }
-
-
     }
 }

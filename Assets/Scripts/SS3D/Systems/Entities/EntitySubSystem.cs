@@ -1,3 +1,4 @@
+using FishNet.Transporting;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -54,7 +55,6 @@ namespace SS3D.Systems.Entities
         /// <summary>
         /// List of the spawned players in the round
         /// </summary>
-        [SyncObject]
         private readonly SyncList<Entity> _spawnedPlayers = new();
 
         /// <summary>Server-only: latest lobby character per ckey.</summary>
@@ -66,12 +66,11 @@ namespace SS3D.Systems.Entities
         /// <summary>
         /// If the system already spawned all the players that were ready when the round started
         /// </summary>
-        [SyncVar(OnChange = nameof(SyncHasSpawnedInitialPlayers))]
-        private bool _hasSpawnedInitialPlayers;
+        private readonly SyncVar<bool> _hasSpawnedInitialPlayers = new();
 
         public Entity GetSpawnedEntity(Player player)
         {
-            var entity = _spawnedPlayers.Find(entity => entity != null && entity.Mind != null && entity.Mind.player == player);
+            var entity = _spawnedPlayers.Find(entity => entity != null && entity.Mind != null && entity.Mind.player.Value == player);
             if (IsPlayerSpawned(player))
             {
                 return entity;
@@ -81,7 +80,7 @@ namespace SS3D.Systems.Entities
 
         public bool TryGetSpawnedEntity(NetworkConnection conn, out Entity entity)
         {
-            entity = _spawnedPlayers.Find(entity => entity != null && entity.Mind?.player?.Owner == conn);
+            entity = _spawnedPlayers.Find(entity => entity != null && entity.Mind?.player.Value?.Owner == conn);
             return entity != null;
         }
 
@@ -92,7 +91,7 @@ namespace SS3D.Systems.Entities
         /// <returns>Is the player is controlling an entity</returns>
         public bool IsPlayerSpawned(Player player)
         {
-            Entity spawnedPlayer = _spawnedPlayers.Find(entity => entity != null && entity.Mind != null && entity.Mind.player == player);
+            Entity spawnedPlayer = _spawnedPlayers.Find(entity => entity != null && entity.Mind != null && entity.Mind.player.Value == player);
             return spawnedPlayer != null && spawnedPlayer.Mind != Mind.Empty;
         }
 
@@ -104,7 +103,7 @@ namespace SS3D.Systems.Entities
         public bool IsPlayerSpawned(NetworkConnection networkConnection)
         {
             Entity spawnedPlayer = _spawnedPlayers.Find(entity =>
-                entity != null && entity.Mind?.player?.Owner == networkConnection);
+                entity != null && entity.Mind?.player.Value?.Owner == networkConnection);
 
             bool isPlayerSpawned;
 
@@ -183,7 +182,7 @@ namespace SS3D.Systems.Entities
         /// their next spawn, never to a body that already exists.
         /// </summary>
         [Server]
-        private void HandleCharacterAppearance(NetworkConnection sender, CharacterAppearanceMessage message)
+        private void HandleCharacterAppearance(NetworkConnection sender, CharacterAppearanceMessage message, Channel channel)
         {
             Player player = SubSystems.Get<PlayerSubSystem>().GetPlayer(sender);
             if (player == null)
@@ -259,7 +258,7 @@ namespace SS3D.Systems.Entities
         [Server]
         public bool TryReclaimEntity(Player player, NetworkConnection conn)
         {
-            Entity entity = _spawnedPlayers.Find(e => e != null && e.Mind?.player == player);
+            Entity entity = _spawnedPlayers.Find(e => e != null && e.Mind?.player.Value == player);
             if (entity == null)
             {
                 return false;
@@ -319,7 +318,7 @@ namespace SS3D.Systems.Entities
                 return;
             }
 
-            if (!IsPlayerSpawned(player) && _hasSpawnedInitialPlayers)
+            if (!IsPlayerSpawned(player) && _hasSpawnedInitialPlayers.Value)
             {
                 RoleSubSystem roles = SubSystems.Get<RoleSubSystem>();
                 if (pickedJob != null)
@@ -367,7 +366,7 @@ namespace SS3D.Systems.Entities
             createdMind.SetPlayer(player);
             if (_appearances.TryGetValue(player.Ckey, out CharacterAppearance appearance))
             {
-                createdMind.CharacterName = appearance.Name;
+                createdMind.CharacterName.Value = appearance.Name;
                 if (entity is Human human)
                 {
                     human.SetAppearance(appearance);
@@ -425,6 +424,12 @@ namespace SS3D.Systems.Entities
         /// spawn points are gone after Phase 3h).
         /// </summary>
         private const int NoMarkerSearchRadius = 64;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _hasSpawnedInitialPlayers.OnChange += SyncHasSpawnedInitialPlayers;
+        }
 
         private Vector3 ResolveSpawnPosition(Player player)
         {
@@ -517,7 +522,7 @@ namespace SS3D.Systems.Entities
         [Server]
         private void SpawnReadyPlayers(List<Player> players)
         {
-            if (_hasSpawnedInitialPlayers) return;
+            if (_hasSpawnedInitialPlayers.Value) return;
 
             if (players.Count == 0)
             {
@@ -537,7 +542,7 @@ namespace SS3D.Systems.Entities
                 SpawnPlayer(ckey);
             }
 
-            _hasSpawnedInitialPlayers = true;
+            _hasSpawnedInitialPlayers.Value = true;
 
             new InitialPlayersSpawned(new List<Entity>(_spawnedPlayers)).Invoke(this);
         }
@@ -566,7 +571,7 @@ namespace SS3D.Systems.Entities
                 player.GameObject.Dispose(true);
             }
 
-            _hasSpawnedInitialPlayers = false;
+            _hasSpawnedInitialPlayers.Value = false;
             _jobSpawnTurns.Clear();
             _spawnedPlayers.Clear();
             _respawnCooldown.Clear();
@@ -610,7 +615,7 @@ namespace SS3D.Systems.Entities
 				return;
 			}
 
-            if (!asServer && IsHost)
+            if (!asServer && IsHostInitialized)
             {
                 return;
             }
@@ -631,7 +636,7 @@ namespace SS3D.Systems.Entities
 
         private void SyncHasSpawnedInitialPlayers(bool oldValue, bool newValue, bool asServer)
         {
-            if (!asServer && IsHost)
+            if (!asServer && IsHostInitialized)
             {
                 return;
             }

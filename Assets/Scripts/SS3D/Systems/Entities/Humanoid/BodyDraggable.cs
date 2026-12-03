@@ -239,7 +239,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void Update()
         {
-            if (IsServer && Dragged)
+            if (IsServerInitialized && Dragged)
             {
                 ServerTick(Time.deltaTime);
             }
