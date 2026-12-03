@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Diagnostics;
+using FishNet.Connection;
 using FishNet.Managing;
 using FishNet.Managing.Statistic;
+using FishNet.Object;
 using SS3D.Logging;
 using Unity.Profiling;
 using UnityEngine;
@@ -16,8 +18,8 @@ namespace SS3D.Systems.Entities.Humanoid
     /// sum. Budgets come from these, never from reading code.
     /// </summary>
     /// <remarks>
-    /// FishNet 3 can't split a body's root <c>NetworkTransform</c>, <c>NetworkAnimator</c> and SyncVars out of the server's
-    /// total, so only the channels this effort replaces them with are counted per body; Phase 2 puts every channel here.
+    /// Only the continuous channels are counted per body (the pose and the motion); the events are a few bytes each, and
+    /// since slice S5 a body sends nothing else of its motion.
     /// The physics time reads Unity's <c>Physics.Simulate</c> marker, which a release player may not record: the line says
     /// <c>n/a</c> then.
     /// </remarks>
@@ -29,6 +31,7 @@ namespace SS3D.Systems.Entities.Humanoid
         public enum Channel
         {
             RagdollPose,
+            Motion,
         }
 
         private sealed class Tally
@@ -64,6 +67,21 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>Server: <paramref name="bytes"/> sent for <paramref name="body"/> on <paramref name="channel"/>, all recipients together.</summary>
         public static void AddBytes(Object body, Channel channel, int bytes) => TallyFor(body).Bytes[(int)channel] += bytes;
+
+        /// <summary>Server: how many remote peers a send to <paramref name="body"/>'s observers reaches.</summary>
+        public static int Recipients(NetworkBehaviour body, bool excludeOwner)
+        {
+            int recipients = 0;
+            foreach (NetworkConnection observer in body.Observers)
+            {
+                if (!observer.IsLocalClient && !(excludeOwner && observer == body.Owner))
+                {
+                    recipients++;
+                }
+            }
+
+            return recipients;
+        }
 
         /// <summary>Server: time spent on <paramref name="body"/>'s updates, from <see cref="Stopwatch.GetTimestamp"/> differences.</summary>
         public static void AddUpdateTime(Object body, long stopwatchTicks) => TallyFor(body).UpdateTicks += stopwatchTicks;
@@ -134,6 +152,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             double msPerTick = 1000.0 / Stopwatch.Frequency;
             long poseBytes = 0;
+            long motionBytes = 0;
             long updateTicks = 0;
             Tally busiest = null;
             Gone.Clear();
@@ -141,8 +160,9 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 Tally tally = body.Value;
                 poseBytes += tally.Bytes[(int)Channel.RagdollPose];
+                motionBytes += tally.Bytes[(int)Channel.Motion];
                 updateTicks += tally.UpdateTicks;
-                if (busiest == null || tally.Bytes[(int)Channel.RagdollPose] > busiest.Bytes[(int)Channel.RagdollPose])
+                if (busiest == null || Total(tally) > Total(busiest))
                 {
                     busiest = tally;
                 }
@@ -154,11 +174,12 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             string physics = PhysicsRecorder.Valid ? (PhysicsNs / 1e6 / seconds).ToString("F3") : "n/a";
-            Log.Information(null, "BodyNet bodies={bodies} ragdollPoseBytesPerSec={pose} updateMsPerSec={update} busiest={busiest} "
-                + "busiestPoseBytesPerSec={busiestPose} bytesInPerSec={in} bytesOutPerSec={out} physicsMsPerSec={physics}",
-                Logs.ServerOnly, Bodies.Count, Mathf.RoundToInt(poseBytes / seconds), (updateTicks * msPerTick / seconds).ToString("F3"),
-                busiest != null ? busiest.Name : "-",
-                busiest != null ? Mathf.RoundToInt(busiest.Bytes[(int)Channel.RagdollPose] / seconds) : 0,
+            Log.Information(null, "BodyNet bodies={bodies} ragdollPoseBytesPerSec={pose} motionBytesPerSec={motion} "
+                + "updateMsPerSec={update} busiest={busiest} busiestBytesPerSec={busiestBytes} bytesInPerSec={in} "
+                + "bytesOutPerSec={out} physicsMsPerSec={physics}",
+                Logs.ServerOnly, Bodies.Count, Mathf.RoundToInt(poseBytes / seconds), Mathf.RoundToInt(motionBytes / seconds),
+                (updateTicks * msPerTick / seconds).ToString("F3"), busiest != null ? busiest.Name : "-",
+                busiest != null ? Mathf.RoundToInt(Total(busiest) / seconds) : 0,
                 Mathf.RoundToInt(ServerBytesIn / seconds), Mathf.RoundToInt(ServerBytesOut / seconds), physics);
 
             foreach (Tally tally in Bodies.Values)
@@ -175,6 +196,17 @@ namespace SS3D.Systems.Entities.Humanoid
             ServerBytesIn = 0;
             ServerBytesOut = 0;
             PhysicsNs = 0;
+        }
+
+        private static long Total(Tally tally)
+        {
+            long total = 0;
+            foreach (long bytes in tally.Bytes)
+            {
+                total += bytes;
+            }
+
+            return total;
         }
     }
 }

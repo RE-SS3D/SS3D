@@ -42,6 +42,29 @@ namespace SS3D.Systems.Entities.Humanoid
         [TargetRpc]
         private void TargetMoveBodyTo(NetworkConnection conn, Vector3 deck) => MoveBodyTo(deck);
 
+        /// <summary>
+        /// Server: puts a standing body at <paramref name="deck"/>, facing <paramref name="yaw"/>. A living owner drives its
+        /// own root, so the owner places it too (automation uses this to start a walk from open floor).
+        /// </summary>
+        [Server]
+        public void ServerPlaceStanding(Vector3 deck, float yaw)
+        {
+            PlaceStanding(deck, yaw);
+            if (Owner.IsValid && !Owner.IsLocalClient)
+            {
+                TargetPlaceStanding(Owner, deck, yaw);
+            }
+        }
+
+        [TargetRpc]
+        private void TargetPlaceStanding(NetworkConnection conn, Vector3 deck, float yaw) => PlaceStanding(deck, yaw);
+
+        private void PlaceStanding(Vector3 deck, float yaw)
+        {
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            MoveBodyTo(deck);
+        }
+
         private void MoveBodyTo(Vector3 deck)
         {
             if (IsKnockedDown && _hips != null)

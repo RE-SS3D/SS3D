@@ -137,7 +137,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Only the owning peer simulates CharacterController. Remotes (including on the server)
-        /// must keep it disabled so client-authoritative NetworkTransform can move the transform;
+        /// must keep it disabled so the body's timeline can move the transform (BodyTimeline.Motion);
         /// an enabled CC ignores teleports and freezes server-side proximity (airlocks, etc.).
         /// </summary>
         private void ApplyCharacterControllerOwnership()

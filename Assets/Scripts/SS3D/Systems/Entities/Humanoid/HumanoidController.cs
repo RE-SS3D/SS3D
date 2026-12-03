@@ -526,12 +526,20 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
             }
 
+            OnLocomotionVelocityChanged?.Invoke(velX, velZ, TakeTurn());
+        }
+
+        /// <summary>
+        /// The animator's <c>Turn</c> from how far the body turned since the last call: the owner's from its own facing as
+        /// it publishes its gait, every other peer's from the root it draws, each frame (<c>AnimationOrchestrator</c>). No
+        /// peer needs the owner's value sent (body network state Phase 2 S5 removed the <c>NetworkAnimator</c>).
+        /// </summary>
+        public float TakeTurn()
+        {
             float yaw = transform.eulerAngles.y;
             float yawDelta = Mathf.DeltaAngle(_previousYaw, yaw);
             _previousYaw = yaw;
-            float turn = Mathf.Clamp(yawDelta / Mathf.Max(0.01f, _turnVelocityScale), -1f, 1f);
-
-            OnLocomotionVelocityChanged?.Invoke(velX, velZ, turn);
+            return Mathf.Clamp(yawDelta / Mathf.Max(0.01f, _turnVelocityScale), -1f, 1f);
         }
 
         protected bool IsCombatMode()

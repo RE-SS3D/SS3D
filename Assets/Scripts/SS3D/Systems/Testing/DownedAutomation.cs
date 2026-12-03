@@ -20,9 +20,11 @@ namespace SS3D.Systems.Testing
         private static readonly BodyZone[] CenterMass = { BodyZone.Chest, BodyZone.Groin };
 
         /// <summary>Server: M4 rounds into the first remote body, two at a time, until it is Downed.</summary>
-        public static IEnumerator DownRemoteBody(float timeoutSeconds)
+        public static IEnumerator DownRemoteBody(float timeoutSeconds) => DownBody(RemoteHealth("down_client"), "down_client", timeoutSeconds);
+
+        /// <summary>Server: M4 rounds into <paramref name="health"/>'s body, two at a time, until it is Downed.</summary>
+        public static IEnumerator DownBody(HumanHealthController health, string step, float timeoutSeconds)
         {
-            HumanHealthController health = RemoteHealth("down_client");
             float start = Time.time;
             int rounds = 0;
             while (health.Snapshot.State != HealthState.Downed)
@@ -30,7 +32,7 @@ namespace SS3D.Systems.Testing
                 if (health.Snapshot.State != HealthState.Healthy || Time.time - start > timeoutSeconds)
                 {
                     throw new InvalidOperationException(
-                        $"down_client: {health.Snapshot.State} with shock {health.Snapshot.Shock:F0} after {rounds} rounds");
+                        $"{step}: {health.Snapshot.State} with shock {health.Snapshot.Shock:F0} after {rounds} rounds");
                 }
 
                 if (health.Snapshot.IncomingPain <= 0f)

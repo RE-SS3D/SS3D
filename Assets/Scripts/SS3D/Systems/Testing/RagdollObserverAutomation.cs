@@ -13,7 +13,7 @@ namespace SS3D.Systems.Testing
     /// <summary>
     /// Automation steps for mppm:ragdoll-observer: the server collapses one client's body, and both the server and a second
     /// client measure how smoothly that body falls as they see it. The owner simulates its ragdoll and sends the
-    /// pose (<see cref="RagdollPoseSync"/>); a body whose bones arrive a few times a second moves in jumps, with still
+    /// pose (<see cref="BodyTimeline"/>); a body whose bones arrive a few times a second moves in jumps, with still
     /// frames between, and one whose root turns under its bones swings across the floor while the two interpolate apart.
     /// The server then rolls the body with a blast and drags it with the host's body, and both viewers check through
     /// the whole collapse that the hips they show sit where the pose data puts them at the tick they show
@@ -239,7 +239,7 @@ namespace SS3D.Systems.Testing
 
         private static IEnumerator AssertShown(Ragdoll ragdoll, string viewer)
         {
-            RagdollPoseSync sync = ragdoll.GetComponent<RagdollPoseSync>();
+            BodyTimeline sync = ragdoll.GetComponent<BodyTimeline>();
             float start = Time.time;
             while (!sync.IsShowingSnapshots)
             {
@@ -321,19 +321,19 @@ namespace SS3D.Systems.Testing
 
         /// <summary>
         /// Starts checking, every frame until the body leaves its ragdoll here, that the hips this peer shows sit where the
-        /// received data puts them at the tick it shows (<see cref="RagdollPoseSync.TryGetDataHips"/>), after everything else
+        /// received data puts them at the tick it shows (<see cref="BodyTimeline.TryGetDataHips"/>), after everything else
         /// that frame has run. The server keeps the owner's snapshots as they came and relays them unchanged, so this is the
-        /// server's pose at that tick. A second writer (the root's own NetworkTransform, a layer that poses the bones, a
+        /// server's pose at that tick. A second writer (the motion stream's root, a layer that poses the bones, a
         /// root move under the body) shows up as an error here.
         /// </summary>
         private static void TrackHips(Ragdoll ragdoll, string viewer)
         {
             HipsTrack track = new() { Viewer = viewer };
             Hips = track;
-            RagdollPoseSync sync = ragdoll.GetComponent<RagdollPoseSync>();
+            BodyTimeline sync = ragdoll.GetComponent<BodyTimeline>();
             if (sync == null)
             {
-                throw new InvalidOperationException($"ragdoll hips ({viewer}): the body has no RagdollPoseSync");
+                throw new InvalidOperationException($"ragdoll hips ({viewer}): the body has no BodyTimeline");
             }
 
             sync.StartCoroutine(Track());
