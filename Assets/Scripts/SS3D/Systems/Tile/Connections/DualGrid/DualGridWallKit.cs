@@ -13,7 +13,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
     /// </summary>
     public sealed class DualGridWallKit : ScriptableObject
     {
-        public const int QuarterCount = 14;
+        public const int QuarterCount = 16;
 
         [SerializeField]
         private Piece[] _pieces = new Piece[QuarterCount];
@@ -53,8 +53,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         /// <summary>
         /// The panel shell <paramref name="quarter"/> wears in <paramref name="style"/>: its north-facing and east-facing
-        /// halves (either may be null). A quarter without its own takes a plainer one's: a post or run end the straight
-        /// face's, a post corner the inside corner's.
+        /// halves (either may be null). A quarter without its own takes a plainer one's: a post, stop or run end the
+        /// straight face's, a post corner the inside corner's.
         /// </summary>
         public PanelPiece PanelOf(DualGridPanelStyle style, DualGridQuarter quarter)
         {
@@ -81,8 +81,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         private static DualGridQuarter PanelFallback(DualGridQuarter quarter) =>
             quarter switch
             {
-                DualGridQuarter.PostE or DualGridQuarter.EndE => DualGridQuarter.EdgeE,
-                DualGridQuarter.PostN or DualGridQuarter.EndN => DualGridQuarter.EdgeN,
+                DualGridQuarter.PostE or DualGridQuarter.EndE or DualGridQuarter.StopE => DualGridQuarter.EdgeE,
+                DualGridQuarter.PostN or DualGridQuarter.EndN or DualGridQuarter.StopN => DualGridQuarter.EdgeN,
                 DualGridQuarter.InnerPostE or DualGridQuarter.InnerPostN or DualGridQuarter.InnerPostNE => DualGridQuarter.Inner,
                 _ => quarter,
             };
@@ -97,8 +97,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             quarter switch
             {
                 DualGridQuarter.EndE or DualGridQuarter.EndN => DualGridQuarter.Outer,
-                DualGridQuarter.PostE => DualGridQuarter.EdgeE,
-                DualGridQuarter.PostN => DualGridQuarter.EdgeN,
+                DualGridQuarter.PostE or DualGridQuarter.StopE => DualGridQuarter.EdgeE,
+                DualGridQuarter.PostN or DualGridQuarter.StopN => DualGridQuarter.EdgeN,
                 DualGridQuarter.InnerPostE or DualGridQuarter.InnerPostN or DualGridQuarter.InnerPostNE => DualGridQuarter.Inner,
                 _ => quarter,
             };

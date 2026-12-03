@@ -21,8 +21,9 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         /// The quarter for <paramref name="corner"/>. <paramref name="connections"/> has a bit per <see cref="Direction"/>
         /// for each neighbour that is a wall or a door it joins (the adjacency byte); <paramref name="otherKinds"/> sets
         /// the bit of a connected side neighbour that is a wall of another kind or a door, where glass stops at a post.
-        /// A straight run that just stops takes <see cref="DualGridQuarter.EndE"/> / <see cref="DualGridQuarter.EndN"/>,
-        /// which a kit without ends (steel) draws as its straight piece with a Wall End cap (<see cref="DualGridWallMeshes.ShapeOf"/>).
+        /// A straight run that just stops takes <see cref="DualGridQuarter.EndE"/> / <see cref="DualGridQuarter.EndN"/>.
+        /// These are the shape's meaning, not yet the piece: <see cref="DualGridWallMeshes.ShapeOf"/> caps a free end and
+        /// picks how glass pads it.
         /// </summary>
         public static DualGridQuarter Pick(byte connections, byte otherKinds, int corner)
         {
