@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.SplitToning
   active: 1
   shadows:
-    m_OverrideState: 0
-    m_Value: {r: 0.5, g: 0.4316038, b: 0.4964051, a: 1}
+    m_OverrideState: 1
+    m_Value: {r: 0.43529412, g: 0.37652943, b: 0.43077374, a: 1}
   highlights:
     m_OverrideState: 1
-    m_Value: {r: 0.5, g: 0.4693396, b: 0.4992539, a: 1}
+    m_Value: {r: 0.504, g: 0.504, b: 0.45854118, a: 1}
   balance:
     m_OverrideState: 0
-    m_Value: 13.1
+    m_Value: 0
 --- !u!114 &-9000000000000000105
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -43,22 +43,22 @@ MonoBehaviour:
     m_Value: 0
   LightStrength:
     m_OverrideState: 1
-    m_Value: 3.92
+    m_Value: 2.62
   LightWrap:
     m_OverrideState: 1
     m_Value: 1
   LightRolloff:
     m_OverrideState: 1
-    m_Value: 0.83
+    m_Value: 0.184
   LightOcclusion:
     m_OverrideState: 1
-    m_Value: 0.283
+    m_Value: 1
   LightContrast:
     m_OverrideState: 1
     m_Value: 1
   LightFalloff:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 0
 --- !u!114 &-9000000000000000104
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -80,10 +80,10 @@ MonoBehaviour:
     m_Value: {x: 0.5, y: 0.5}
   intensity:
     m_OverrideState: 1
-    m_Value: 0.166
+    m_Value: 0.122
   smoothness:
     m_OverrideState: 1
-    m_Value: 0.45
+    m_Value: 1
   rounded:
     m_OverrideState: 0
     m_Value: 0
@@ -101,20 +101,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.ColorAdjustments
   active: 1
   postExposure:
-    m_OverrideState: 1
-    m_Value: 0
+    m_OverrideState: 0
+    m_Value: 3.4
   contrast:
     m_OverrideState: 1
-    m_Value: -23
+    m_Value: -29.2
   colorFilter:
     m_OverrideState: 1
-    m_Value: {r: 1, g: 0.9481132, b: 0.9772477, a: 1}
+    m_Value: {r: 0.9893637, g: 0.922, b: 1, a: 1}
   hueShift:
     m_OverrideState: 0
     m_Value: 0
   saturation:
-    m_OverrideState: 0
-    m_Value: -9.4
+    m_OverrideState: 1
+    m_Value: 5.2
 --- !u!114 &-9000000000000000101
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -127,7 +127,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0b2db86121404754db890f4c8dfe81b2, type: 3}
   m_Name: Bloom
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.Bloom
-  active: 0
+  active: 1
   skipIterations:
     m_OverrideState: 1
     m_Value: 1
@@ -136,13 +136,13 @@ MonoBehaviour:
     m_Value: 1
   intensity:
     m_OverrideState: 1
-    m_Value: 2
+    m_Value: 1
   scatter:
     m_OverrideState: 1
-    m_Value: 0.164
+    m_Value: 0.105
   clamp:
-    m_OverrideState: 1
-    m_Value: 2.2
+    m_OverrideState: 0
+    m_Value: 1
   tint:
     m_OverrideState: 0
     m_Value: {r: 1, g: 1, b: 1, a: 1}
@@ -150,7 +150,7 @@ MonoBehaviour:
     m_OverrideState: 0
     m_Value: 0
   filter:
-    m_OverrideState: 0
+    m_OverrideState: 1
     m_Value: 0
   downscale:
     m_OverrideState: 0
@@ -178,8 +178,8 @@ MonoBehaviour:
   m_Name: SS3D_GameplayVolumeProfile
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: -9000000000000000101}
   - {fileID: -9000000000000000105}
+  - {fileID: -9000000000000000101}
   - {fileID: -9000000000000000103}
   - {fileID: -9000000000000000104}
   - {fileID: -9000000000000000106}
