@@ -293,32 +293,27 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Server: tallies the payload once for each peer it went to (<see cref="BodyNetworkCounters"/>).</summary>
         private void CountPoseSent(in RagdollPoseSnapshot snapshot, bool excludeOwner)
         {
-            int recipients = CountRecipients(excludeOwner);
-            if (recipients == 0)
+            int recipients = BodyNetworkCounters.Recipients(this, excludeOwner);
+            if (recipients > 0)
             {
-                return;
+                PooledWriter writer = WriterPool.GetWriter();
+                writer.WriteRagdollPoseSnapshot(snapshot);
+                BodyNetworkCounters.AddBytes(this, BodyNetworkCounters.Channel.RagdollPose, writer.Length * recipients);
+                writer.Store();
             }
-
-            PooledWriter writer = WriterPool.GetWriter();
-            writer.WriteRagdollPoseSnapshot(snapshot);
-            int bytes = writer.Length;
-            writer.Store();
-            BodyNetworkCounters.AddBytes(this, BodyNetworkCounters.Channel.RagdollPose, bytes * recipients);
         }
 
-        /// <summary>Server: how many remote peers a send to the observers reaches.</summary>
-        private int CountRecipients(bool excludeOwner)
+        /// <summary>Server: the same for a motion sample.</summary>
+        private void CountMotionSent(in BodyMotionSample sample, bool excludeOwner)
         {
-            int recipients = 0;
-            foreach (NetworkConnection observer in Observers)
+            int recipients = BodyNetworkCounters.Recipients(this, excludeOwner);
+            if (recipients > 0)
             {
-                if (!observer.IsLocalClient && !(excludeOwner && observer == Owner))
-                {
-                    recipients++;
-                }
+                PooledWriter writer = WriterPool.GetWriter();
+                writer.WriteBodyMotionSample(sample);
+                BodyNetworkCounters.AddBytes(this, BodyNetworkCounters.Channel.Motion, writer.Length * recipients);
+                writer.Store();
             }
-
-            return recipients;
         }
     }
 }

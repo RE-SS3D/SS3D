@@ -105,13 +105,13 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void Buffer_KeepsTickOrder_AndIgnoresDuplicates()
+        public void Buffer_KeepsTickOrder_AndTheLaterOfOneTick()
         {
             RagdollPoseBuffer buffer = new(Bones);
             Assert.IsTrue(buffer.Add(Pose(10, 10)));
             Assert.IsTrue(buffer.Add(Pose(12, 12)));
-            Assert.IsTrue(buffer.Add(Pose(11, 11)), "a late packet still fills its gap");
-            Assert.IsFalse(buffer.Add(Pose(11, 99)), "a tick already held");
+            Assert.IsTrue(buffer.Add(Pose(11, 99)), "a late packet still fills its gap");
+            Assert.IsTrue(buffer.Add(Pose(11, 11)), "a tick already held: the later one replaces it");
             RagdollPoseSnapshot shown = RagdollPoseSnapshot.WithBones(Bones);
             buffer.Sample(11, ref shown);
             Assert.AreEqual(11f, shown.RootPosition.x);
@@ -248,7 +248,7 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(13, parts.Length);
             string[] synced = parts.Where(part => part.GetComponent<NetworkTransform>() != null).Select(part => part.name).ToArray();
             CollectionAssert.IsEmpty(synced, "bone NetworkTransforms left; run SS3D/Entities/Run All Human Prefab Recipes");
-            Assert.IsNotNull(human.GetComponent<NetworkTransform>(), "the root keeps its own until Phase 2");
+            Assert.IsNull(human.GetComponent<NetworkTransform>(), "the root goes in the motion stream (Phase 2, S4)");
 
             Transform hips = parts.Single(part => part.name == "hips").transform;
             Transform[] bones = RagdollPoseRig.Bones(hips, parts.Select(part => part.transform));

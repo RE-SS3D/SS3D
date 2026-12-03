@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Diagnostics;
+using FishNet.Connection;
 using FishNet.Managing;
 using FishNet.Managing.Statistic;
+using FishNet.Object;
 using SS3D.Logging;
 using Unity.Profiling;
 using UnityEngine;
@@ -15,8 +17,8 @@ namespace SS3D.Systems.Entities.Humanoid
     /// the server's whole traffic and its physics time. Budgets come from these, never from reading code.
     /// </summary>
     /// <remarks>
-    /// FishNet 3 can't split a body's root <c>NetworkTransform</c>, <c>NetworkAnimator</c> and SyncVars out of the server's
-    /// total, so only the channels this effort replaces them with are counted per body; Phase 2 puts every channel here.
+    /// FishNet 3 can't split a body's <c>NetworkAnimator</c> out of the server's total, so only the channels this effort
+    /// replaced the old ones with are counted per body (the pose and the motion; the events are a few bytes each).
     /// The physics time reads Unity's <c>Physics.Simulate</c> marker, which a release player may not record: the line says
     /// <c>n/a</c> then.
     /// </remarks>
@@ -28,6 +30,7 @@ namespace SS3D.Systems.Entities.Humanoid
         public enum Channel
         {
             RagdollPose,
+            Motion,
         }
 
         private sealed class Tally
@@ -63,6 +66,21 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>Server: <paramref name="bytes"/> sent for <paramref name="body"/> on <paramref name="channel"/>, all recipients together.</summary>
         public static void AddBytes(Object body, Channel channel, int bytes) => TallyFor(body).Bytes[(int)channel] += bytes;
+
+        /// <summary>Server: how many remote peers a send to <paramref name="body"/>'s observers reaches.</summary>
+        public static int Recipients(NetworkBehaviour body, bool excludeOwner)
+        {
+            int recipients = 0;
+            foreach (NetworkConnection observer in body.Observers)
+            {
+                if (!observer.IsLocalClient && !(excludeOwner && observer == body.Owner))
+                {
+                    recipients++;
+                }
+            }
+
+            return recipients;
+        }
 
         /// <summary>Server: time spent on <paramref name="body"/>'s updates, from <see cref="Stopwatch.GetTimestamp"/> differences.</summary>
         public static void AddUpdateTime(Object body, long stopwatchTicks) => TallyFor(body).UpdateTicks += stopwatchTicks;
@@ -136,8 +154,9 @@ namespace SS3D.Systems.Entities.Humanoid
             foreach (KeyValuePair<Object, Tally> body in Bodies)
             {
                 Tally tally = body.Value;
-                Log.Information(body.Key, "BodyNet body={body} ragdollPoseBytesPerSec={pose} updateMsPerSec={update}", Logs.ServerOnly,
-                    tally.Name, Mathf.RoundToInt(tally.Bytes[(int)Channel.RagdollPose] / seconds),
+                Log.Information(body.Key, "BodyNet body={body} ragdollPoseBytesPerSec={pose} motionBytesPerSec={motion} updateMsPerSec={update}",
+                    Logs.ServerOnly, tally.Name, Mathf.RoundToInt(tally.Bytes[(int)Channel.RagdollPose] / seconds),
+                    Mathf.RoundToInt(tally.Bytes[(int)Channel.Motion] / seconds),
                     (tally.UpdateTicks * msPerTick / seconds).ToString("F3"));
                 System.Array.Clear(tally.Bytes, 0, tally.Bytes.Length);
                 tally.UpdateTicks = 0;

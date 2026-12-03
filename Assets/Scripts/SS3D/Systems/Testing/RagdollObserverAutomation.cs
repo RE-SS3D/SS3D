@@ -223,7 +223,7 @@ namespace SS3D.Systems.Testing
         /// Starts checking, every frame until the body leaves its ragdoll here, that the hips this peer shows sit where the
         /// received data puts them at the tick it shows (<see cref="BodyTimeline.TryGetDataHips"/>), after everything else
         /// that frame has run. The server keeps the owner's snapshots as they came and relays them unchanged, so this is the
-        /// server's pose at that tick. A second writer (the root's own NetworkTransform, a layer that poses the bones, a
+        /// server's pose at that tick. A second writer (the motion stream's root, a layer that poses the bones, a
         /// root move under the body) shows up as an error here.
         /// </summary>
         private static void TrackHips(Ragdoll ragdoll, string viewer)

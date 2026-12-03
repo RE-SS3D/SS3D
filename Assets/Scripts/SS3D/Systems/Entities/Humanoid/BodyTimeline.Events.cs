@@ -7,8 +7,9 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// The body's discrete changes (Documents/architecture/2026-12_body-network-state.md Decision 3): the server sends each
-    /// reliably, stamped with its own tick, and applies it at once; a pure client holds it until the body's render tick
-    /// reaches that tick, so it shows with the root and the pose of the same moment. The owner applies its own body's events
+    /// reliably, stamped with the tick it holds the body at (<see cref="ServerBodyTick"/>), and applies it at once; a pure
+    /// client holds it until the body's render tick reaches that tick, so it shows with the root and the pose of the same
+    /// moment. The owner applies its own body's events
     /// on arrival: nothing of its body is shown behind a clock. All kinds share one queue, so two of the same tick apply in
     /// the order the server made them.
     /// <list type="bullet">
@@ -40,9 +41,14 @@ namespace SS3D.Systems.Entities.Humanoid
         private HumanoidBodyStateMachine _body;
         private BodyDraggable _draggable;
 
-        /// <summary>Server: the one-shot <paramref name="trigger"/> (a <see cref="TriggerCode"/>) happens now, from <paramref name="hitDirection"/>.</summary>
+        /// <summary>
+        /// Server: the one-shot <paramref name="trigger"/> (a <see cref="TriggerCode"/>) happens now, from
+        /// <paramref name="hitDirection"/>; at the tick the owner sent it if it is the <paramref name="ownerAction"/> being
+        /// handled (<see cref="OwnerActionTick"/>).
+        /// </summary>
         [Server]
-        public void ServerOneShot(uint trigger, byte hitDirection) => ServerEvent(EventKind.OneShot, trigger, hitDirection);
+        public void ServerOneShot(uint trigger, byte hitDirection, bool ownerAction) =>
+            ServerEvent(EventKind.OneShot, trigger, hitDirection, tick: ownerAction ? OwnerActionTick : null);
 
         /// <summary>
         /// Server: tells the other peers the body's presentation became <paramref name="presentation"/>, pushed by
@@ -72,14 +78,19 @@ namespace SS3D.Systems.Entities.Humanoid
         [Server]
         public void ServerProceduralBody(bool on) => ServerEvent(EventKind.Procedural, on ? 1u : 0u, 0, applyHere: false);
 
-        private void ServerEvent(EventKind kind, uint code, byte detail, bool applyHere = true)
+        private void ServerEvent(EventKind kind, uint code, byte detail, bool applyHere = true, uint? tick = null)
         {
             if (!Cache())
             {
                 return;
             }
 
-            if (applyHere)
+            if (applyHere && tick.HasValue && !ProducesMotion && _clockRunning && tick.Value > RenderTick)
+            {
+                // An owner's action shows here with the root of its moment too, as on a watcher.
+                _events.Add(tick.Value, (kind, code, detail));
+            }
+            else if (applyHere)
             {
                 ApplyEvent(kind, code, detail, snap: false);
             }
@@ -90,8 +101,23 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            RpcEvent(TimeManager.Tick, (byte)kind, code, detail);
+            RpcEvent(tick ?? ServerBodyTick, (byte)kind, code, detail);
         }
+
+        /// <summary>
+        /// Server: the tick it holds the body at, which its events are stamped with, so a watcher applies them at the root the
+        /// server saw: the render tick for a body an owner moves (the server shows and acts on it there), now for one it moves
+        /// itself.
+        /// </summary>
+        private uint ServerBodyTick => !ProducesMotion && _clockRunning ? (uint)System.Math.Round(RenderTick) : TimeManager.Tick;
+
+        /// <summary>
+        /// Server, inside an RPC from the owner: the tick its action was sent at, on the server's ticks, so a watcher shows it at
+        /// the owner's root of that moment. The server's render tick would be early: the action can come ahead of the motion
+        /// samples around it.
+        /// </summary>
+        private uint OwnerActionTick =>
+            !ProducesMotion && _packetOffset.TryMap(Owner.PacketTick.LastRemoteTick, out uint tick) ? tick : ServerBodyTick;
 
         /// <summary>
         /// Server: a joining peer gets the body's current state with its spawn, before the pose that shows it: what a new
@@ -206,18 +232,13 @@ namespace SS3D.Systems.Entities.Humanoid
         private const uint StreamQuietTicks = 10;
 
         /// <summary>
-        /// A pure client: the server tick heard last keeps the clock running whatever the body's own streams hold, so an event
-        /// comes due even while they are quiet (<see cref="StreamQuietTicks"/>).
+        /// The server tick, the last one heard on a pure client, keeps the clock running whatever the body's own streams hold:
+        /// an event comes due even while they are quiet (<see cref="StreamQuietTicks"/>), and a remote player's body moves on
+        /// the server between its owner's samples.
         /// </summary>
         private void EventsBeforeClock()
         {
-            if (IsServer)
-            {
-                _serverTick.Hear(0);
-                return;
-            }
-
-            uint heard = TimeManager.LastPacketTick;
+            uint heard = IsServer ? TimeManager.Tick : TimeManager.LastPacketTick;
             _serverTick.Hear(System.Math.Min(HeldTo(heard, _poseBuffer), HeldTo(heard, _motionBuffer)));
         }
 
@@ -225,7 +246,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private static uint HeldTo(uint heard, IBodyTimelineStream stream) =>
             stream.Count > 0 && stream.NewestTick + StreamQuietTicks > heard ? System.Math.Min(heard, stream.NewestTick) : heard;
 
-        /// <summary>Everyone but the server and the owner: applies each event the render tick has reached.</summary>
+        /// <summary>Everyone but the owner: applies each event the render tick has reached (on the server, an owner's held action).</summary>
         private void EventsUpdate()
         {
             (EventKind Kind, uint Code, byte Detail) next;

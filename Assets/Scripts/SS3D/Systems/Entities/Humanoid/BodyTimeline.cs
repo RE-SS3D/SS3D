@@ -12,10 +12,9 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <list type="bullet">
     /// <item><description>the ragdoll pose, one snapshot a tick (<c>BodyTimeline.Pose.cs</c>, Phase 1).</description></item>
     /// <item><description>discrete changes as tick-stamped events (<c>BodyTimeline.Events.cs</c>, Phase 2).</description></item>
-    /// <item><description>the aim, the gait velocity and the movement input, every tick they change (<c>BodyTimeline.Motion.cs</c>, Phase 2).</description></item>
+    /// <item><description>the root, the aim, the gait velocity and the movement input, every tick they change (<c>BodyTimeline.Motion.cs</c>, Phase 2).</description></item>
     /// </list>
-    /// Runs after the root's own <c>NetworkTransform</c> (until Phase 2 puts the root on the timeline) and before anything
-    /// that reads the bones.
+    /// Runs before anything that reads the root or the bones.
     /// </summary>
     [DefaultExecutionOrder(1)]
     public sealed partial class BodyTimeline : NetworkBehaviour
@@ -97,6 +96,7 @@ namespace SS3D.Systems.Entities.Humanoid
             long started = Stopwatch.GetTimestamp();
             PoseBeforeClock();
             EventsBeforeClock();
+            _clock.Delay = IsServer ? BodyRenderClock.ServerDelayTicks : BodyRenderClock.DelayTicks;
             _clockRunning = _clock.Advance(Time.deltaTime, TimeManager.TickRate);
             EventsUpdate();
             MotionUpdate();

@@ -277,7 +277,8 @@ namespace SS3D.Systems.Testing
                 {
                     Time = Time.time,
                     Distance = distance,
-                    AimYaw = walker.AimYaw,
+                    // The aim the body is drawn with: on the server, walker.AimYaw is the newest, for gameplay.
+                    AimYaw = snapshot.AimYaw,
                     Gait = new Vector2(snapshot.MovementVelX, snapshot.MovementVelZ).magnitude,
                     TriggerSequence = walker.TriggerSequence,
                     Collapsed = collapsed,

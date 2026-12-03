@@ -11,15 +11,15 @@ namespace SS3D.Tests.EditMode
     /// The prefab half of body network state Decision 1: a humanoid body replicates its state through one timeline, so
     /// <c>Human.prefab</c> carries no <c>NetworkTransform</c> or <c>NetworkAnimator</c> of its own. The analyzer rule SS3D0006
     /// covers code; it can't see components on a prefab. The allowed counts are today's channels and only fall: Phase 2
-    /// removes the root's <c>NetworkTransform</c> (slice S4) and the <c>NetworkAnimator</c> (S5), and each lowers its count
-    /// here to 0 in the same commit.
+    /// removed the root's <c>NetworkTransform</c> (slice S4) and removes the <c>NetworkAnimator</c> (S5), which lowers its
+    /// count here to 0 in the same commit.
     /// </summary>
     public class BodyChannelPrefabTests
     {
         private const string HumanPrefabPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/Human.prefab";
 
-        /// <summary>The root's own, until slice S4 puts the root on the timeline.</summary>
-        private const int AllowedNetworkTransforms = 1;
+        /// <summary>None: slice S4 put the root on the timeline.</summary>
+        private const int AllowedNetworkTransforms = 0;
 
         /// <summary>The root's, until slice S5 derives every Animator parameter on each peer.</summary>
         private const int AllowedNetworkAnimators = 1;

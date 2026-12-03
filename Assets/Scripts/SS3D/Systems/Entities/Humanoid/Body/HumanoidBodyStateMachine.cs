@@ -29,6 +29,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// </summary>
         private float _aimYaw, _aimPitch;
 
+        /// <summary>
+        /// Server, for a body an owner drives: the motion at the render tick, which the body is drawn with here while gameplay
+        /// reads the newest (<see cref="ShowMotion"/>).
+        /// </summary>
+        private BodyMotionSample _shownMotion;
+        private bool _showsTimeline;
+
         /// <summary>Combat aim yaw (degrees). Used for melee connect-frame raycasts.</summary>
         public float AimYaw => _aimYaw;
 
@@ -46,6 +53,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         /// <summary>The latest one-shot and its sequence together (<see cref="TriggerCode"/>), from its event.</summary>
         private uint _trigger;
+
+        /// <summary>Server: the latest one-shot it sent, which may not show here yet (an owner's waits for the render tick).</summary>
+        private uint _sentTrigger;
 
         /// <summary>
         /// The procedural body draws this humanoid on every peer, over the Animator that keeps evaluating underneath
@@ -85,7 +95,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// Where the owner's input means this body to go, planar world m/s, at the tick this peer shows the body; false for a
         /// body no one drives.
         /// </summary>
-        public bool TryGetMovementIntent(out Vector3 velocity) => MovementIntentCode.TryDecode(_movementIntent, out velocity);
+        public bool TryGetMovementIntent(out Vector3 velocity) =>
+            MovementIntentCode.TryDecode(_showsTimeline ? _shownMotion.Intent : _movementIntent, out velocity);
 
         /// <summary>The owner: its input, which the body's timeline sends to the other peers each tick it changes.</summary>
         public void SubmitMovementIntent(bool driven, Vector3 velocity)
@@ -101,6 +112,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         {
             base.OnOwnershipServer(previousOwner);
             _movementIntent = MovementIntentCode.None;
+            _showsTimeline = false;
         }
 
         protected override void OnAwake()
@@ -315,11 +327,16 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>Server: an owner's motion, made safe to use (finite, in range, no faster than this body runs); false drops it.</summary>
         internal bool ServerAcceptMotion(ref BodyMotionSample sample)
         {
+            Quaternion rotation = sample.RootRotation;
             if (!RpcInput.IsFinite(sample.AimYaw) || !RpcInput.IsFinite(sample.AimPitch)
-                || !RpcInput.IsFinite(sample.VelX) || !RpcInput.IsFinite(sample.VelZ))
+                || !RpcInput.IsFinite(sample.VelX) || !RpcInput.IsFinite(sample.VelZ)
+                || !RpcInput.IsFinite(sample.RootPosition) || !RpcInput.IsFinite(rotation.w)
+                || !RpcInput.IsFinite(new Vector3(rotation.x, rotation.y, rotation.z)) || Quaternion.Dot(rotation, rotation) < 0.5f)
             {
                 return false;
             }
+
+            sample.RootRotation = Quaternion.Normalize(rotation);
 
             sample.AimPitch = Mathf.Clamp(sample.AimPitch, -60f, 60f);
             sample.VelX = Mathf.Clamp(sample.VelX, -1f, 1f);
@@ -333,8 +350,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         }
 
         /// <summary>
-        /// The motion this peer shows (<see cref="BodyTimeline"/>): the newest on the server, the one at the render tick on a
-        /// watcher, the owner's own as it sends it. Rebuilds what is shown from it only when it changed.
+        /// The motion this peer acts on (<see cref="BodyTimeline"/>): the newest on the server, the one at the render tick on a
+        /// watcher, the owner's own as it sends it. Rebuilds what is shown from it only when it changed, and on a server that
+        /// draws an owner's body from <see cref="ShowMotion"/> not at all.
         /// </summary>
         internal void ApplyMotion(in BodyMotionSample sample)
         {
@@ -345,7 +363,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             _movementVelX = sample.VelX;
             _movementVelZ = sample.VelZ;
             _movementIntent = sample.Intent;
-            if (!changed)
+            if (!changed || _showsTimeline)
             {
                 return;
             }
@@ -357,6 +375,19 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             else
             {
                 RebuildSnapshot();
+            }
+        }
+
+        /// <summary>Server, for a body an owner drives: draws it with the motion at the render tick; gameplay keeps the newest.</summary>
+        internal void ShowMotion(in BodyMotionSample sample)
+        {
+            bool changed = !_showsTimeline || sample.Intent != _shownMotion.Intent || sample.AimYaw != _shownMotion.AimYaw
+                || sample.AimPitch != _shownMotion.AimPitch || sample.VelX != _shownMotion.VelX || sample.VelZ != _shownMotion.VelZ;
+            _shownMotion = sample;
+            _showsTimeline = true;
+            if (changed)
+            {
+                ApplyLocalSnapshot();
             }
         }
 
@@ -574,7 +605,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             _snapshot.AttackVariant = variant;
             _snapshot.AttackWindup = windup;
             ApplyLocalSnapshot();
-            BumpTrigger(trigger, variant, windup, HitDirectionCode.Unknown);
+            BumpTrigger(trigger, variant, windup, HitDirectionCode.Unknown, ownerAction: true);
         }
 
         [TargetRpc]
@@ -773,11 +804,12 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return;
             }
 
-            _snapshot.MovementVelX = _movementVelX;
-            _snapshot.MovementVelZ = _movementVelZ;
-            _snapshot.MovementSpeed = Mathf.Sqrt(_movementVelX * _movementVelX + _movementVelZ * _movementVelZ);
-            _snapshot.AimYaw = _aimYaw;
-            _snapshot.AimPitch = _aimPitch;
+            BodyMotionSample shown = _showsTimeline ? _shownMotion : MotionNow(0);
+            _snapshot.MovementVelX = shown.VelX;
+            _snapshot.MovementVelZ = shown.VelZ;
+            _snapshot.MovementSpeed = Mathf.Sqrt((shown.VelX * shown.VelX) + (shown.VelZ * shown.VelZ));
+            _snapshot.AimYaw = shown.AimYaw;
+            _snapshot.AimPitch = shown.AimPitch;
             _snapshot.InjuredArmLeft = _injuredArmLeft;
             _snapshot.InjuredArmRight = _injuredArmRight;
             _snapshot.InjuredLeg = _injuredLeg;
@@ -787,12 +819,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         private void RebuildSnapshot()
         {
+            BodyMotionSample shown = _showsTimeline ? _shownMotion : MotionNow(0);
             _snapshot = BodyAnimationSnapshot.Unpack(
                 _packedSnapshot,
-                _aimYaw,
-                _aimPitch,
-                _movementVelX,
-                _movementVelZ,
+                shown.AimYaw,
+                shown.AimPitch,
+                shown.VelX,
+                shown.VelZ,
                 _injuredArmLeft,
                 _injuredArmRight,
                 _injuredLeg);
@@ -818,8 +851,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// trigger as given: <see cref="_snapshot"/> is rebuilt from the replicated state, so it may hold the previous one.
         /// </summary>
         [Server]
-        private void BumpTrigger(AnimationTriggerId trigger, byte variant, byte windup, byte hitDirection) =>
-            _timeline.ServerOneShot(TriggerCode.Next(_trigger, trigger, variant, windup), hitDirection);
+        private void BumpTrigger(AnimationTriggerId trigger, byte variant, byte windup, byte hitDirection, bool ownerAction = false)
+        {
+            _sentTrigger = TriggerCode.Next(_sentTrigger, trigger, variant, windup);
+            _timeline.ServerOneShot(_sentTrigger, hitDirection, ownerAction);
+        }
 
         /// <summary>A one-shot event reaches this peer at its tick: the trigger and its hit direction take effect together.</summary>
         internal void ApplyOneShot(uint trigger, byte hitDirection)

@@ -39,8 +39,8 @@ namespace SS3D.Systems.Entities.Humanoid
         public uint NewestTick => _slots[_count - 1].Tick;
 
         /// <summary>
-        /// Keeps <paramref name="snapshot"/> in tick order. Ignores one for the wrong rig, from the collapse last closed, a tick
-        /// already held, or older than everything held when full. One from a different collapse than the held ones starts over.
+        /// Keeps <paramref name="snapshot"/> in tick order. Ignores one for the wrong rig, from the collapse last closed, or older
+        /// than everything held when full; one on a tick already held replaces it (see <see cref="OwnerTickOffset"/>). One from a different collapse than the held ones starts over.
         /// </summary>
         public bool Add(in RagdollPoseSnapshot snapshot)
         {
@@ -65,7 +65,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (index > 0 && _slots[index - 1].Tick == snapshot.Tick)
             {
-                return false;
+                _slots[index - 1].CopyFrom(snapshot);
+                return true;
             }
 
             if (_count == Capacity)

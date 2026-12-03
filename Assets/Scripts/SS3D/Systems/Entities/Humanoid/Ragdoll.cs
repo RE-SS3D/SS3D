@@ -751,7 +751,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (_characterController != null)
             {
-                // Non-owners must keep CC off so NetworkTransform can drive the server transform.
+                // Non-owners must keep CC off so the body's timeline can drive the server transform.
                 // Enabling CC on remotes leaves them stuck at spawn for proximity (doors, etc.).
                 _characterController.enabled = enable && IsOwner;
             }

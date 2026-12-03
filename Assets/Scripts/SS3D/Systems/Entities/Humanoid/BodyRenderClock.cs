@@ -31,6 +31,12 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>How far behind the newest data the body is shown, in ticks: room for one lost or late packet.</summary>
         public const float DelayTicks = 2f;
 
+        /// <summary>
+        /// The server's delay for a body an owner moves. One tick shorter than a watcher's, so an event it stamps with the tick
+        /// it shows the body at (<c>BodyTimeline.ServerBodyTick</c>) reaches a watcher a tick before its clock does.
+        /// </summary>
+        public const float ServerDelayTicks = 1f;
+
         /// <summary>A clock this far from where it should be jumps there instead of speeding up or slowing down (ticks).</summary>
         public const float SnapTicks = 10f;
 
@@ -42,6 +48,10 @@ namespace SS3D.Systems.Entities.Humanoid
         private const float MaxCatchUp = 0.25f;
 
         private readonly List<IBodyTimelineStream> _streams = new();
+
+        /// <summary>How far behind the newest data this clock shows the body (ticks); <see cref="DelayTicks"/> unless set.</summary>
+        public float Delay { get; set; } = DelayTicks;
+
         private bool _running;
         private double _renderTick;
 
@@ -87,7 +97,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return false;
             }
 
-            double target = (double)newest - DelayTicks;
+            double target = (double)newest - Delay;
             if (!_running)
             {
                 _running = true;

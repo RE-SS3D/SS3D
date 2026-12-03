@@ -1,15 +1,21 @@
+using FishNet.Serializing;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// What the body's producer means it to do at one tick, sent every tick while it changes (Documents/architecture/
-    /// 2026-12_body-network-state.md Phase 2, S3): the aim, the body-local gait velocity and the movement input
-    /// (<c>MovementIntentCode</c>).
+    /// Where the body is and what its producer means it to do at one tick, sent every tick while it changes
+    /// (Documents/architecture/2026-12_body-network-state.md Phase 2, S3 and S4): the root, the aim, the body-local gait
+    /// velocity and the movement input (<c>MovementIntentCode</c>).
     /// </summary>
     public struct BodyMotionSample
     {
+        /// <summary>A root that moved further than this between two samples was put there, not walked: it jumps (metres).</summary>
+        public const float TeleportMetres = 1f;
+
         public uint Tick;
+        public Vector3 RootPosition;
+        public Quaternion RootRotation;
         public float AimYaw;
         public float AimPitch;
         public float VelX;
@@ -19,21 +25,33 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Whether a watcher would see a difference from <paramref name="other"/>: worth a send.</summary>
         public bool Differs(in BodyMotionSample other) =>
             Intent != other.Intent
+            || (RootPosition - other.RootPosition).sqrMagnitude >= 1e-6f
+            || Quaternion.Angle(RootRotation, other.RootRotation) >= 0.1f
             || Mathf.Abs(Mathf.DeltaAngle(AimYaw, other.AimYaw)) >= 0.1f
             || Mathf.Abs(AimPitch - other.AimPitch) >= 0.1f
             || Mathf.Abs(VelX - other.VelX) >= 0.01f
             || Mathf.Abs(VelZ - other.VelZ) >= 0.01f;
 
-        /// <summary>Between <paramref name="from"/> and <paramref name="to"/>; the input steps, held until the later sample's tick.</summary>
-        public static BodyMotionSample Lerp(in BodyMotionSample from, in BodyMotionSample to, float t) => new()
+        /// <summary>
+        /// Between <paramref name="from"/> and <paramref name="to"/>; the input steps, held until the later sample's tick, and so
+        /// does a root that jumped (<see cref="TeleportMetres"/>).
+        /// </summary>
+        public static BodyMotionSample Lerp(in BodyMotionSample from, in BodyMotionSample to, float t)
         {
-            Tick = from.Tick,
-            AimYaw = Mathf.LerpAngle(from.AimYaw, to.AimYaw, t),
-            AimPitch = Mathf.Lerp(from.AimPitch, to.AimPitch, t),
-            VelX = Mathf.Lerp(from.VelX, to.VelX, t),
-            VelZ = Mathf.Lerp(from.VelZ, to.VelZ, t),
-            Intent = t >= 1f ? to.Intent : from.Intent,
-        };
+            bool jumped = (to.RootPosition - from.RootPosition).sqrMagnitude > TeleportMetres * TeleportMetres;
+            float root = jumped ? (t >= 1f ? 1f : 0f) : t;
+            return new BodyMotionSample
+            {
+                Tick = from.Tick,
+                RootPosition = Vector3.Lerp(from.RootPosition, to.RootPosition, root),
+                RootRotation = Quaternion.Slerp(from.RootRotation, to.RootRotation, root),
+                AimYaw = Mathf.LerpAngle(from.AimYaw, to.AimYaw, t),
+                AimPitch = Mathf.Lerp(from.AimPitch, to.AimPitch, t),
+                VelX = Mathf.Lerp(from.VelX, to.VelX, t),
+                VelZ = Mathf.Lerp(from.VelZ, to.VelZ, t),
+                Intent = t >= 1f ? to.Intent : from.Intent,
+            };
+        }
     }
 
     /// <summary>
@@ -55,7 +73,13 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public bool TakeRestart() => false;
 
-        /// <summary>Keeps <paramref name="sample"/> in tick order; ignores a tick already held, or older than all when full.</summary>
+        /// <summary>Forgets everything held: a new producer's ticks may not follow on from the last one's.</summary>
+        public void Clear() => _count = 0;
+
+        /// <summary>
+        /// Keeps <paramref name="sample"/> in tick order; one on a tick already held replaces it (the server put two of the
+        /// owner's on one tick, <see cref="OwnerTickOffset"/>, and this came later). Ignores one older than all when full.
+        /// </summary>
         public bool Add(in BodyMotionSample sample)
         {
             int index = _count;
@@ -66,7 +90,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (index > 0 && _samples[index - 1].Tick == sample.Tick)
             {
-                return false;
+                _samples[index - 1] = sample;
+                return true;
             }
 
             if (_count == Capacity)
@@ -135,17 +160,65 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public void Reset() => _count = 0;
 
-        /// <summary><paramref name="ownerTick"/>, heard at the server's <paramref name="serverTick"/>, on the server's ticks.</summary>
+        /// <summary>
+        /// <paramref name="ownerTick"/>, heard at the server's <paramref name="serverTick"/>, on the server's ticks. When the
+        /// offset shrinks, two owner ticks land on one server tick; receivers keep the later (<see cref="BodyMotionBuffer.Add"/>).
+        /// </summary>
         public uint ToServerTick(uint ownerTick, uint serverTick)
         {
             _offsets[_count++ % Window] = (long)serverTick - ownerTick;
+            TryMap(ownerTick, out uint mapped);
+            return mapped;
+        }
+
+        /// <summary><paramref name="ownerTick"/> on the server's ticks at the offset learned so far, without learning from it.</summary>
+        public bool TryMap(uint ownerTick, out uint serverTick)
+        {
+            serverTick = ownerTick;
+            if (_count == 0)
+            {
+                return false;
+            }
+
             long offset = long.MaxValue;
             for (int i = 0; i < System.Math.Min(_count, Window); i++)
             {
                 offset = System.Math.Min(offset, _offsets[i]);
             }
 
-            return (uint)(ownerTick + offset);
+            serverTick = (uint)(ownerTick + offset);
+            return true;
         }
+    }
+
+    /// <summary>
+    /// FishNet serializer for <see cref="BodyMotionSample"/>: floats, with the root's rotation packed to 4 bytes (FishNet's
+    /// smallest-three). Under 40 bytes.
+    /// </summary>
+    public static class BodyMotionSampleSerializer
+    {
+        public static void WriteBodyMotionSample(this Writer writer, BodyMotionSample sample)
+        {
+            writer.WriteUInt32(sample.Tick);
+            writer.WriteVector3(sample.RootPosition);
+            writer.WriteQuaternion(sample.RootRotation);
+            writer.WriteSingle(sample.AimYaw);
+            writer.WriteSingle(sample.AimPitch);
+            writer.WriteSingle(sample.VelX);
+            writer.WriteSingle(sample.VelZ);
+            writer.WriteUInt16(sample.Intent);
+        }
+
+        public static BodyMotionSample ReadBodyMotionSample(this Reader reader) => new()
+        {
+            Tick = reader.ReadUInt32(),
+            RootPosition = reader.ReadVector3(),
+            RootRotation = reader.ReadQuaternion(),
+            AimYaw = reader.ReadSingle(),
+            AimPitch = reader.ReadSingle(),
+            VelX = reader.ReadSingle(),
+            VelZ = reader.ReadSingle(),
+            Intent = reader.ReadUInt16(),
+        };
     }
 }
