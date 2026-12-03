@@ -100,7 +100,7 @@ Humanoid/silicon entity spawning, minds, and join/round ordering with [rounds-lo
 
 - **Wind must reach the physics authority:** server transforms do not simulate living owners’ bones. Send wind velocity to the owner; server applies corpse/unowned wind physics. Upright drift runs owner-side, because living movement is owner-driven (a future predicted movement would have to move wind into its replicate step). For an unowned upright body the server enables its `CharacterController` only for the `Move` call: left on, it adds a capsule to server raycasts and blocks teleports. Never convert a health-owned timeless collapse into a timed wind knockdown.
 
-- **Critical rejoin T-pose:** ownership changes do not change presentation. `Ragdoll.OnOwnershipClient` must reapply collapsed/dead presentation so the new owner simulates bones and observers stay kinematic. Initial SyncVars may collapse before `OnStartNetwork`; preserve the original NetworkAnimator enabled state instead of recapturing its suppressed value.
+- **Critical rejoin T-pose:** ownership changes do not change presentation. `Ragdoll.OnOwnershipClient` must reapply collapsed/dead presentation so the new owner simulates bones and observers stay kinematic. Initial SyncVars may collapse before `OnStartNetwork`. The body has no `NetworkAnimator` since body network state Phase 2 S5; each peer writes its own Animator from the timeline.
 
 - **Spaced ragdolls falling below the deck:** dynamic bones must update `useGravity` from plenum support, including after death transfers physics to the server. Unknown client occupancy preserves known Floating or probes nearby floor; never use an unlimited alignment ray or count bodies/items as floor.
 

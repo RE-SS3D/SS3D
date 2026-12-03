@@ -17,8 +17,8 @@ namespace SS3D.Systems.Entities.Humanoid
     /// the server's whole traffic and its physics time. Budgets come from these, never from reading code.
     /// </summary>
     /// <remarks>
-    /// FishNet 3 can't split a body's <c>NetworkAnimator</c> out of the server's total, so only the channels this effort
-    /// replaced the old ones with are counted per body (the pose and the motion; the events are a few bytes each).
+    /// Only the continuous channels are counted per body (the pose and the motion); the events are a few bytes each, and
+    /// since slice S5 a body sends nothing else of its motion.
     /// The physics time reads Unity's <c>Physics.Simulate</c> marker, which a release player may not record: the line says
     /// <c>n/a</c> then.
     /// </remarks>

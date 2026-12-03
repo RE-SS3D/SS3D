@@ -77,6 +77,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         private Transform _seatAnchor;
         private AnimationOrchestrator _orchestrator;
         private Ragdoll _ragdoll;
+        /// <summary>The body's one replicated channel; a ghost has none, and each peer shows its (floating) state itself.</summary>
         private BodyTimeline _timeline;
 
 
@@ -146,7 +147,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public void ServerSetProceduralBody(bool on)
         {
             ApplyProceduralBodyEvent(on);
-            _timeline.ServerProceduralBody(on);
+            _timeline?.ServerProceduralBody(on);
         }
 
         /// <summary>The procedural flag reaches this peer from the server (<see cref="BodyTimeline"/>), or is set here on it.</summary>
@@ -508,7 +509,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
             _injuredArmLeft = clampedLeft;
             _injuredArmRight = clampedRight;
-            _timeline.ServerInjury(InjuryCode);
+            _timeline?.ServerInjury(InjuryCode);
             ApplyLocalSnapshot();
         }
 
@@ -526,7 +527,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
 
             _injuredLeg = clamped;
-            _timeline.ServerInjury(InjuryCode);
+            _timeline?.ServerInjury(InjuryCode);
             ApplyLocalSnapshot();
         }
 
@@ -790,7 +791,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             uint packed = _snapshot.Pack();
             if (packed != _packedSnapshot)
             {
-                _timeline.ServerBodyState(packed);
+                _timeline?.ServerBodyState(packed);
                 ApplyBodyStateEvent(packed);
             }
         }
@@ -854,7 +855,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         private void BumpTrigger(AnimationTriggerId trigger, byte variant, byte windup, byte hitDirection, bool ownerAction = false)
         {
             _sentTrigger = TriggerCode.Next(_sentTrigger, trigger, variant, windup);
-            _timeline.ServerOneShot(_sentTrigger, hitDirection, ownerAction);
+            _timeline?.ServerOneShot(_sentTrigger, hitDirection, ownerAction);
         }
 
         /// <summary>A one-shot event reaches this peer at its tick: the trigger and its hit direction take effect together.</summary>

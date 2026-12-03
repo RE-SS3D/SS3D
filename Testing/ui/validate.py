@@ -71,6 +71,7 @@ MPPM_SCENARIOS = {
     "oneshots": ("oneshots-host", ["oneshots-client"]),
     "ragdoll-observer": ("ragdoll-observer-host", ["ragdoll-observer-victim", "ragdoll-observer-watcher"]),
     "body-timeline": ("body-timeline-host", ["body-timeline-walker", "body-timeline-watcher"]),
+    "late-join-poses": ("late-join-poses-host", ["late-join-poses-client"]),
 }
 # Scenario -> station fixture its host loads, copied in for the run: rounds read Data/StationTemplates.
 MPPM_STATIONS = {"breach-budget": "atmostest.json", "breach": "testroom.json"}

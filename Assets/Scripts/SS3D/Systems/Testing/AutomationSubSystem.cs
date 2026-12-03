@@ -522,6 +522,11 @@ namespace SS3D.Systems.Testing
                     yield return BodyTimelineAutomation.Run(timelineStep, instruction.Args, _waitTimeoutSeconds);
                     break;
 
+                // A late joiner's view of a held pose (mppm:late-join-poses): the host poses its body while the client is away.
+                case var poseStep when LateJoinPoseAutomation.Handles(poseStep):
+                    yield return LateJoinPoseAutomation.Run(poseStep, instruction.Args, _waitTimeoutSeconds);
+                    break;
+
                 // Server: shoots the first remote body Downed (mppm:downed); heal_clients undoes it.
                 case "down_client":
                     yield return DownedAutomation.DownRemoteBody(_waitTimeoutSeconds);

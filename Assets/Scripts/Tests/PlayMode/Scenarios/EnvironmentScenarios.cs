@@ -4,7 +4,6 @@ using System.Linq;
 using System.Reflection;
 using Coimbra;
 using FishNet;
-using FishNet.Component.Animating;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
@@ -159,7 +158,6 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator CriticalOwner_KeepsCollapseThroughReclaim_AndRecovers()
         {
-            bool networkAnimatorWasEnabled = Body.GetComponent<NetworkAnimator>().enabled;
             MakeCritical(Body);
             Assert.IsTrue(BonesKinematic(false), "A collapsed owner simulates its bones");
 
@@ -180,15 +178,13 @@ namespace SS3D.Tests
 
             // A late joiner sees the collapse SyncVar before OnStartNetwork runs.
             Body.GetComponent<Ragdoll>().OnStartNetwork();
-            Assert.IsFalse(Body.GetComponent<NetworkAnimator>().enabled, "Network animation stays off while critical");
+            Assert.IsFalse(Body.GetComponent<Animator>().enabled, "Animation stays off while critical");
 
             yield return HealFully();
             HumanoidBodyStateMachine stateMachine = Body.GetComponent<HumanoidBodyStateMachine>();
             yield return WaitFor(() => stateMachine.enabled, "treatment restores body animation", 10f);
             yield return WaitFor(() => BonesKinematic(true), "recovered bones return to the animator");
             Assert.IsTrue(Body.GetComponent<Animator>().enabled, "Recovery enables the Animator");
-            Assert.AreEqual(networkAnimatorWasEnabled, Body.GetComponent<NetworkAnimator>().enabled,
-                "Recovery restores the NetworkAnimator as it was");
         }
 
         // Guards: server wind reaches the physics owner, collapses a standing body and accelerates its bones.

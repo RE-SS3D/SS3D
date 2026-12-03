@@ -1,4 +1,3 @@
-﻿using FishNet.Component.Animating;
 using SS3D.Core;
 using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -23,8 +22,6 @@ namespace SS3D.Systems.Entities.Humanoid
         private Transform _hips;
         private Transform _character;
         private Animator _animator; 
-        private NetworkAnimator _networkAnimator; 
-        private bool _networkAnimatorInitiallyEnabled;
         private HumanoidLivingController _humanoidLivingController; 
         private CharacterController _characterController; 
         private Transform[] _ragdollParts;
@@ -393,12 +390,6 @@ namespace SS3D.Systems.Entities.Humanoid
             if (_characterController == null)
             {
                 _characterController = GetComponent<CharacterController>();
-            }
-
-            if (_networkAnimator == null)
-            {
-                _networkAnimator = GetComponent<NetworkAnimator>();
-                _networkAnimatorInitiallyEnabled = _networkAnimator != null && _networkAnimator.enabled;
             }
         }
 
@@ -772,10 +763,6 @@ namespace SS3D.Systems.Entities.Humanoid
             if (_animator != null)
             {
                 _animator.enabled = enable;
-            }
-            if (_networkAnimator != null && _networkAnimatorInitiallyEnabled)
-            {
-                _networkAnimator.enabled = enable;
             }
         }
     }

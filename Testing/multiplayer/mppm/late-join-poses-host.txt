@@ -1,0 +1,13 @@
+# Guards: a client that joins after a body took a held pose sees it kneeling or Downed lying, from the spawn copy of the body's timeline events alone (body network state Phase 2 S5 removed the NetworkAnimator and its seed) · Not cheaper because: the spawn copy only reaches a client that connects to a running server after the pose was set
+# Main editor (host) side. Player2 runs scenarios/late-join-poses-client.txt. The host poses its own body each time the
+# client has left, and fails if the client came back before the pose was set.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+pose_for_late_join kneel
+pose_for_late_join downed

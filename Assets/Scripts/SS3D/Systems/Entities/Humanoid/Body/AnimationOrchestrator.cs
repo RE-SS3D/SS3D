@@ -627,7 +627,6 @@ namespace SS3D.Systems.Entities.Humanoid
                 _targetSpeed = snapshot.MovementSpeed;
                 _targetVelX = snapshot.MovementVelX;
                 _targetVelZ = snapshot.MovementVelZ;
-                _targetTurn = 0f;
             }
             ApplyLocomotion(snapshot);
             ApplyUpperBody(snapshot);
@@ -666,6 +665,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _currentVelZ = Mathf.Lerp(_currentVelZ, _targetVelZ, lerp);
             _currentSpeed = Mathf.Lerp(_currentSpeed, _targetSpeed, lerp);
 
+            _targetTurn = IsLocalMovementAuthority() || _movementController == null ? _targetTurn : _movementController.TakeTurn();
             _currentTurn = Mathf.Lerp(_currentTurn, _targetTurn, Mathf.Clamp01(Time.deltaTime * _turnLerp));
 
             _animator.SetFloat(Animations.Humanoid.VelX, _currentVelX);
