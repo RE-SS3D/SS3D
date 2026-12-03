@@ -18,7 +18,7 @@ namespace SS3D.Tests.EditMode
         }
 
         private static readonly FieldInfo QuittingField =
-            typeof(SubSystems).GetField("_isQuitting", BindingFlags.NonPublic | BindingFlags.Static);
+            typeof(SubSystems).GetField("IsQuitting", BindingFlags.NonPublic | BindingFlags.Static);
 
         [Test]
         public void DestroyedDuplicate_DoesNotEvictTheLiveInstance()

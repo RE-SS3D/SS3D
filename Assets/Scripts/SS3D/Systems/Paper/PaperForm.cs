@@ -3,6 +3,7 @@ using Coimbra;
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Core;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
@@ -254,7 +255,7 @@ namespace SS3D.Systems.Paper
             }
 
             bool mirrored = false;
-            foreach (ContainerItemDisplay display in FindObjectsByType<ContainerItemDisplay>(FindObjectsSortMode.None))
+            foreach (ContainerItemDisplay display in SceneRegistry<ContainerItemDisplay>.All)
             {
                 if (display.attachedContainer == Item.Container)
                 {

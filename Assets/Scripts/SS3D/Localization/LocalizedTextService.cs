@@ -17,27 +17,27 @@ namespace SS3D.Localization
         public static event Action LocaleChanged;
 
         private static readonly Dictionary<string, StringTable> TableCache = new();
-        private static bool _initialized;
+        private static bool Initialized;
 
         public static void EnsureInitialized()
         {
-            if (_initialized)
+            if (Initialized)
             {
                 return;
             }
 
-            _initialized = true;
+            Initialized = true;
             LocalizationSettings.SelectedLocaleChanged += HandleLocaleChanged;
         }
 
         public static void ResetForTests()
         {
-            if (_initialized)
+            if (Initialized)
             {
                 LocalizationSettings.SelectedLocaleChanged -= HandleLocaleChanged;
             }
 
-            _initialized = false;
+            Initialized = false;
             TableCache.Clear();
             LocaleChanged = null;
         }

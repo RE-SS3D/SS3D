@@ -17,7 +17,7 @@ namespace SS3D.Data.Persistence
 
         /// <summary>Where nested restores report what they couldn't put back, for the map's load report.</summary>
         [ThreadStatic]
-        private static Action<string> _currentReport;
+        private static Action<string> CurrentReport;
 
         /// <summary>The setup that differs from the prefab default; empty when the object is at its defaults.</summary>
         public static SavedSetupEntry[] Capture(GameObject root)
@@ -66,9 +66,9 @@ namespace SS3D.Data.Persistence
             if (root == null || (!hasEntries && !resetUnlisted))
                 return true;
 
-            Action<string> previous = _currentReport;
+            Action<string> previous = CurrentReport;
             if (reportSkipped != null)
-                _currentReport = reportSkipped;
+                CurrentReport = reportSkipped;
 
             try
             {
@@ -117,12 +117,12 @@ namespace SS3D.Data.Persistence
             }
             finally
             {
-                _currentReport = previous;
+                CurrentReport = previous;
             }
         }
 
         /// <summary>Counts something a restore couldn't put back (a stored item of a removed type) in the active load report.</summary>
-        public static void ReportSkipped(string what) => _currentReport?.Invoke(what);
+        public static void ReportSkipped(string what) => CurrentReport?.Invoke(what);
 
         /// <summary>Same entries, in any order.</summary>
         public static bool SameSetup(IReadOnlyList<SavedSetupEntry> a, IReadOnlyList<SavedSetupEntry> b)

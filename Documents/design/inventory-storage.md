@@ -125,15 +125,16 @@ No new permanent chrome — same discipline as every doc in this project.
 | 1 | Security officer finds an unlocked locker, opens it | Locker's panel opens alongside their own already-open backpack panel |
 | 2 | Locker contains a small lockbox | Shown as a single icon — contents not visible yet, one level deep only (§7) |
 | 3 | Officer opens the lockbox | A third panel opens; it's ID-locked, their Security access passes the check (§8) |
-| 4 | Officer drags a stack of zipties from the lockbox into their belt | An ordinary drag between two open panels; stack count and weight update on both containers immediately |
+| 4 | Officer drags a pair of handcuffs from the lockbox into their belt | An ordinary drag between two open panels; stack count and weight update on both containers immediately |
 
-**C — Restraining and searching a suspect:**
+**C — Cuffing and searching a suspect:**
 
 | Step | What happens | Storage state |
 |---|---|---|
-| 1 | Officer grabs and restrains a suspect (Alt+click escalation, `main-hud.md` §7) | Suspect is restrained, no separate "search" mechanic needed |
+| 1 | Officer stuns a suspect and handcuffs them while they're down (`main-hud.md` §7) | Suspect is cuffed: hands empty, whatever they held is on the floor; no separate "search" mechanic needed |
 | 2 | Officer opens the suspect's Search view | Their visibly worn and held items laid out slot by slot (§9) |
-| 3 | Officer takes from a pocket; a few seconds pass | The restrained suspect is warned but can't pull away; the contraband lands in the officer's hand — no roll |
+| 3 | Officer takes from a pocket; a few seconds pass | The cuffed suspect is warned but has no hands to stop it; the contraband lands in the officer's hand — no roll |
+| 4 | Officer drags the suspect to the brig | An ordinary drag; a cuffed prisoner can't shake it off by walking away, only struggle out of the cuffs over time (`main-hud.md` §7) |
 
 ## 13. Integration notes
 

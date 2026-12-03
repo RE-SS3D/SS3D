@@ -51,6 +51,7 @@ namespace SS3D.Networking
         /// Spawns the hub prefab on the server if none exists. Safe to call after Online;
         /// no-ops when a scene-placed or already-spawned hub is present.
         /// </summary>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Bootstrap lookup, before any registry is filled (TECH_DEBT 1.12).")]
         public static void EnsureSpawned()
         {
             if (!InstanceFinder.IsServer)

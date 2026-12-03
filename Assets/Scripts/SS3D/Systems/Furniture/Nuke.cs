@@ -48,7 +48,7 @@ namespace SS3D.Systems.Furniture
         /// <summary>A seated disk further than this from its slot has been taken out.</summary>
         private const float SlotTolerance = 0.3f;
 
-        private static int? _countdownOverride;
+        private static int? CountdownOverride;
 
         [SyncVar] private bool _diskLoaded;
         [SyncVar] private bool _armed;
@@ -67,10 +67,10 @@ namespace SS3D.Systems.Furniture
         private double _nextTickAt;
 
         /// <summary>Seconds from arming to detonation: the test override, else <c>-nukeops-nuke-seconds=</c>, else 3 minutes.</summary>
-        public static float CountdownSeconds => _countdownOverride ?? NukeOpsProfile.NukeSecondsFrom(Environment.GetCommandLineArgs());
+        public static float CountdownSeconds => CountdownOverride ?? NukeOpsProfile.NukeSecondsFrom(Environment.GetCommandLineArgs());
 
         /// <summary>Tests: shortens the countdown; null restores the default.</summary>
-        public static void SetCountdownSecondsForTesting(int? seconds) => _countdownOverride = seconds;
+        public static void SetCountdownSecondsForTesting(int? seconds) => CountdownOverride = seconds;
 
         public NukeDeviceState State => new(_diskLoaded, _armed, _panelOpen, _spent, _deadline);
 

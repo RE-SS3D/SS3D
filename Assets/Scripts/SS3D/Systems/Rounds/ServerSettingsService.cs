@@ -4,6 +4,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using Coimbra;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.Management;
@@ -196,18 +197,21 @@ namespace SS3D.Systems.Rounds
         private static bool RoundIsIdle =>
             !SubSystems.TryGet(out RoundSubSystem rounds) || rounds.CurrentRoundState is RoundState.Stopped or RoundState.Ended;
 
+        [AuthorityCheck(AuthorityKind.Admin)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdReadServerSettings(NetworkConnection sender = null)
         {
             if (IsAdministrator(sender)) SendServerSettings(sender, "", refresh: true);
         }
 
+        [AuthorityCheck(AuthorityKind.Admin)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdSaveServerSettings(ServerSettings settings, NetworkConnection sender = null)
         {
             SaveServerSettings(settings, sender);
         }
 
+        [AuthorityCheck(AuthorityKind.Admin)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdUpdateServerSetting(ServerSetting field, ServerSettings value, NetworkConnection sender = null)
         {

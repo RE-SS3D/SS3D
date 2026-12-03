@@ -169,6 +169,7 @@ namespace SS3D.Systems.IngameConsoleSystem
             _pressed = null;
         }
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Debug menu: finds the local console once per command (TECH_DEBT 1.12).")]
         private static void Run(string line)
         {
             CommandsController console = FindFirstObjectByType<CommandsController>();

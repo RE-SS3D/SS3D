@@ -15,22 +15,22 @@ namespace SS3D.UI.MainHud.Components
     /// </summary>
     public sealed class LogIndicatorView : View
     {
-        private static bool s_bootstrapped;
+        private static bool Bootstrapped;
 
         private PlayerSettingsSubSystem _settings;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => s_bootstrapped = false;
+        private static void ResetStatics() => Bootstrapped = false;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            if (s_bootstrapped || PlayerSettingsSubSystem.IsHeadless)
+            if (Bootstrapped || PlayerSettingsSubSystem.IsHeadless)
             {
                 return;
             }
 
-            s_bootstrapped = true;
+            Bootstrapped = true;
             GameObject host = new(nameof(LogIndicatorView));
             DontDestroyOnLoad(host);
             host.AddComponent<LogIndicatorView>();

@@ -23,8 +23,8 @@ namespace SS3D.Systems.Testing
         private const float WatchingPitch = -37f;
 
         private static readonly List<string> Played = new();
-        private static AnimationOrchestrator _watched;
-        private static HumanoidBodyStateMachine _watchedBody;
+        private static AnimationOrchestrator Watched;
+        private static HumanoidBodyStateMachine WatchedBody;
 
         public static bool Handles(string opcode) => opcode is "watch_oneshots" or "oneshots_to_client" or "assert_oneshots";
 
@@ -45,15 +45,15 @@ namespace SS3D.Systems.Testing
             }
 
             Played.Clear();
-            _watched = own.GetComponent<AnimationOrchestrator>();
-            _watchedBody = own.GetComponent<HumanoidBodyStateMachine>();
-            _watched.OnTriggerFired += Record;
-            _watchedBody.SubmitAim(own.transform.eulerAngles.y, WatchingPitch);
+            Watched = own.GetComponent<AnimationOrchestrator>();
+            WatchedBody = own.GetComponent<HumanoidBodyStateMachine>();
+            Watched.OnTriggerFired += Record;
+            WatchedBody.SubmitAim(own.transform.eulerAngles.y, WatchingPitch);
             yield break;
         }
 
         /// <summary>The variant is the snapshot's as the trigger fires: the one the orchestrator just played.</summary>
-        private static void Record(AnimationTriggerId trigger) => Played.Add($"{trigger}:{_watchedBody.Snapshot.AttackVariant}");
+        private static void Record(AnimationTriggerId trigger) => Played.Add($"{trigger}:{WatchedBody.Snapshot.AttackVariant}");
 
         /// <summary>
         /// Server: a flinch, a stagger and a flinch on the first remote body that watches (<see cref="WatchOwnBody"/>), each once
@@ -108,9 +108,9 @@ namespace SS3D.Systems.Testing
             }
 
             yield return new WaitForSeconds(1f);
-            if (_watched != null)
+            if (Watched != null)
             {
-                _watched.OnTriggerFired -= Record;
+                Watched.OnTriggerFired -= Record;
             }
 
             List<string> expected = new();
@@ -120,7 +120,7 @@ namespace SS3D.Systems.Testing
             }
 
             string played = string.Join(", ", Played);
-            TestSignal.Emit(_watched, "OneShotsPlayed", played);
+            TestSignal.Emit(Watched, "OneShotsPlayed", played);
             if (string.Join(", ", Flinches()) != string.Join(", ", expected))
             {
                 throw new InvalidOperationException($"assert_oneshots: played [{played}], expected [{string.Join(", ", expected)}]");

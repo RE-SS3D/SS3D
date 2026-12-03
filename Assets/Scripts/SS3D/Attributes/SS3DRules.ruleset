@@ -210,6 +210,7 @@
     <Rules AnalyzerId="EnableError1by1" RuleNamespace="SS3D.Analyzers">
         <Rule Id="SA1028" Action="Hidden" />
         <Rule Id="UNT0001" Action="Hidden" />
+        <Rule Id="UNT0007" Action="Error" />
         <Rule Id="UNT0008" Action="Hidden" />
         <Rule Id="UNT0010" Action="Hidden" />
         <Rule Id="UNT0013" Action="Hidden" />
@@ -217,6 +218,7 @@
         <Rule Id="UNT0019" Action="Hidden" />
         <Rule Id="UNT0021" Action="Hidden" />
         <Rule Id="UNT0022" Action="Hidden" />
+        <Rule Id="UNT0023" Action="Error" />
         <Rule Id="UNT0026" Action="Hidden" />
         <Rule Id="UNT0028" Action="Hidden" />
         <Rule Id="UNT0029" Action="Hidden" />

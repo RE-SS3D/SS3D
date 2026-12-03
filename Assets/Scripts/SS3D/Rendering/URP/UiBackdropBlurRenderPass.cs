@@ -15,7 +15,7 @@ namespace SS3D.Rendering.URP
         static readonly int BlitTexelSizeId = Shader.PropertyToID("_BlitTexture_TexelSize");
         static readonly int BlurOffsetId = Shader.PropertyToID("_BlurOffset");
         static readonly int BlackoutIntensityId = Shader.PropertyToID("_BlackoutIntensity");
-        static readonly MaterialPropertyBlock s_PropertyBlock = new();
+        static readonly MaterialPropertyBlock PropertyBlock = new();
 
         const int MaxIterations = 4;
 
@@ -57,10 +57,10 @@ namespace SS3D.Rendering.URP
                 builder.SetRenderAttachment(activeColor, 0, AccessFlags.ReadWrite);
                 builder.SetRenderFunc(static (BlackoutPassData pass, RasterGraphContext context) =>
                 {
-                    s_PropertyBlock.Clear();
-                    s_PropertyBlock.SetFloat(BlackoutIntensityId, pass.Intensity);
+                    PropertyBlock.Clear();
+                    PropertyBlock.SetFloat(BlackoutIntensityId, pass.Intensity);
                     context.cmd.DrawProcedural(Matrix4x4.identity, pass.Material, 2,
-                        MeshTopology.Triangles, 3, 1, s_PropertyBlock);
+                        MeshTopology.Triangles, 3, 1, PropertyBlock);
                 });
             }
         }
@@ -121,23 +121,23 @@ namespace SS3D.Rendering.URP
 
             builder.SetRenderFunc(static (PassData data, RasterGraphContext context) =>
             {
-                s_PropertyBlock.Clear();
+                PropertyBlock.Clear();
                 RTHandle sourceHandle = data.Source;
                 if (sourceHandle != null)
                 {
-                    s_PropertyBlock.SetTexture(BlitTextureId, sourceHandle);
+                    PropertyBlock.SetTexture(BlitTextureId, sourceHandle);
                     RenderTexture rt = sourceHandle.rt;
                     if (rt != null)
                     {
                         float width = rt.width;
                         float height = rt.height;
-                        s_PropertyBlock.SetVector(
+                        PropertyBlock.SetVector(
                             BlitTexelSizeId,
                             new Vector4(1f / width, 1f / height, width, height));
                     }
                 }
 
-                s_PropertyBlock.SetFloat(BlurOffsetId, data.Offset);
+                PropertyBlock.SetFloat(BlurOffsetId, data.Offset);
                 context.cmd.DrawProcedural(
                     Matrix4x4.identity,
                     data.Material,
@@ -145,7 +145,7 @@ namespace SS3D.Rendering.URP
                     MeshTopology.Triangles,
                     3,
                     1,
-                    s_PropertyBlock);
+                    PropertyBlock);
             });
         }
 

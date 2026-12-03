@@ -60,6 +60,7 @@ Testing/ui/validate.sh --steps mppm:open-storage   # a remote client opens its w
 Testing/ui/validate.sh --steps mppm:pinpointer   # a remote client holding the disk pinpointer gets its bearing and band, then the stop when it leaves the hand
 Testing/ui/validate.sh --steps mppm:bloodloss   # the host drains a remote player's blood to 0.5: it can't sprint and is capped at 0.85, then sprints again at 1
 Testing/ui/validate.sh --steps mppm:oneshots     # a remote client's Animator plays a run of server one-shots (flinch, stagger, flinch) each as sent, in order
+Testing/ui/validate.sh --steps mppm:ragdoll-observer   # one client's body collapses; the server and a second client check its hips fall smoothly, not in jumps
 Testing/ui/validate.sh --steps mppm:systems-view   # a remote client in the map editor gets the Atmos view, traces a valve and sees its pressures meet once it opens; it is refused the pause, and sees the host admin's pause, steps and resume in its trace
 Testing/ui/validate.sh --steps mppm:breach-budget   # atmos tick cost and traffic during a hull breach with loose items, logged as [atmos-budget]
 Testing/ui/compile.sh             # = --steps compile
@@ -74,7 +75,10 @@ Testing/ui/validate.sh --steps compile,interaction-overlay # scaled CPR overlay 
 editor (Window > Multiplayer Play Mode), with this project the only open SS3D editor. The step
 starts from stopped clones and launches Player 2 itself (~30–60 s warm), then runs the scenario in
 Play Mode and parks all players again. The clone's `PlayerState` can read `Launching` long after it
-is up; the driver uses the clone process and its `Editor.log` instead. `/tmp` style details and the
+is up; the driver uses the clone process and its `Editor.log` instead, and keeps a copy of each
+player's log in the run folder (`mppm-<scenario>-<player>-Editor.log`), since the next run overwrites
+the clone's. A scripted player with no saved character wears `AutomationCharacter.Styled` (hair, beard,
+eyebrows), so bodies carry style meshes as real players' do. `/tmp` style details and the
 scene-order pitfall are in
 [networking-session-testing](../../Documents/architecture/systems/networking-session-testing.md#pitfalls).
 

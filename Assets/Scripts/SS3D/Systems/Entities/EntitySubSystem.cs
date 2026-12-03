@@ -6,6 +6,7 @@ using Coimbra.Services.Events;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Core.Settings;
@@ -213,6 +214,7 @@ namespace SS3D.Systems.Entities
         /// </summary>
         /// <param name="player</param>
         /// <param name="networkConnection"></param>
+        [AuthorityCheck(AuthorityKind.OwnerOfArgument)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdSpawnLatePlayer(Player player, NetworkConnection networkConnection = null)
         {
@@ -224,6 +226,7 @@ namespace SS3D.Systems.Entities
         /// Asks the server to late-join the caller as <paramref name="job"/> (lobby effort Decision 11). The server
         /// re-checks the slot, first come first served, and tells the caller in OOC when it is gone.
         /// </summary>
+        [AuthorityCheck(AuthorityKind.ServerDerived, "the caller's own player; server re-checks the slot")]
         [ServerRpc(RequireOwnership = false)]
         public void CmdJoinAsJob(string job, NetworkConnection networkConnection = null)
         {

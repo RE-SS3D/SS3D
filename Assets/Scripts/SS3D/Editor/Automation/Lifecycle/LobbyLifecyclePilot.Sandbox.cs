@@ -58,7 +58,7 @@ namespace SS3D.Editor.Automation
             SubSystems.Get<SS3D.UI.Shell.UiShellSubSystem>().Document.rootVisualElement.Q("bug-report");
 
         private static bool AutosaveExists() =>
-            SubSystems.Get<SS3D.Systems.Persistence.PersistenceSubSystem>().StationTemplateExists(_validationStation + MapEditorStopFlow.AutosaveSuffix);
+            SubSystems.Get<SS3D.Systems.Persistence.PersistenceSubSystem>().StationTemplateExists(ValidationStation + MapEditorStopFlow.AutosaveSuffix);
 
         private static bool StationEmpty() => SubSystems.Get<TileSubSystem>().CurrentMap.ChunkCount == 0;
 
@@ -66,7 +66,7 @@ namespace SS3D.Editor.Automation
         private static void EditEmptySpawnTile()
         {
             TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
-            _mapEditSpawnPosition = tiles.CurrentMap.GetAllChunks()
+            MapEditSpawnPosition = tiles.CurrentMap.GetAllChunks()
                 .SelectMany(chunk => chunk.GetAllTilePlacedObjects())
                 .Where(tile => tile.Layer == TileLayer.Plenum)
                 .Select(tile => tile.transform.position)
@@ -74,47 +74,47 @@ namespace SS3D.Editor.Automation
             SubSystems.Get<MapEditorSubSystem>().SubmitCommands(new MapEditorCommandDto[] { new MapEditorCommandDto
             {
                 Kind = MapEditorCommandKind.PlaceSpawnPoint, AssetName = "spawn:job:Assistant",
-                Position = _mapEditSpawnPosition, Direction = Direction.North,
+                Position = MapEditSpawnPosition, Direction = Direction.North,
             } });
         }
 
-        private static AtmosSimulation _previousAtmos;
-        private static TileCoord _depletedAtmosCoord;
-        private static GameObject[] _roundDecals;
+        private static AtmosSimulation PreviousAtmos;
+        private static TileCoord DepletedAtmosCoord;
+        private static GameObject[] RoundDecals;
 
         private static void SeedRoundResetRegressions()
         {
             AtmosSubSystem atmos = SubSystems.Get<AtmosSubSystem>();
-            _previousAtmos = atmos.Simulation;
+            PreviousAtmos = atmos.Simulation;
             bool found = false;
-            _previousAtmos.ForEachCell((coord, _) =>
+            PreviousAtmos.ForEachCell((coord, _) =>
             {
-                if (!found && _previousAtmos.DebugGetMoles(coord, AtmosConstants.Oxygen) > 0f)
+                if (!found && PreviousAtmos.DebugGetMoles(coord, AtmosConstants.Oxygen) > 0f)
                 {
-                    _depletedAtmosCoord = coord;
+                    DepletedAtmosCoord = coord;
                     found = true;
                 }
             });
             Require(found, "Station has a breathable cell for the reset regression");
             // Freeze diffusion so this cell remains depleted until the next restore.
             atmos.SimulationPaused = true;
-            _previousAtmos.DebugAddMoles(_depletedAtmosCoord, AtmosConstants.Oxygen,
-                -_previousAtmos.DebugGetMoles(_depletedAtmosCoord, AtmosConstants.Oxygen));
-            Require(_previousAtmos.DebugGetMoles(_depletedAtmosCoord, AtmosConstants.Oxygen) == 0f,
+            PreviousAtmos.DebugAddMoles(DepletedAtmosCoord, AtmosConstants.Oxygen,
+                -PreviousAtmos.DebugGetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen));
+            Require(PreviousAtmos.DebugGetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen) == 0f,
                 "Oxygen is depleted before round reset");
 
             DecalProjector[] before = Object.FindObjectsByType<DecalProjector>(FindObjectsSortMode.None);
             Transform body = SubSystems.Get<EntitySubSystem>().GetSpawnedEntity(Local()).transform;
             BulletHoleDecalSpawner.Spawn(body.position, Vector3.up);
             BloodDecalSpawner.SpawnAtAnchor(body, 1f);
-            _roundDecals = Object.FindObjectsByType<DecalProjector>(FindObjectsSortMode.None)
+            RoundDecals = Object.FindObjectsByType<DecalProjector>(FindObjectsSortMode.None)
                 .Except(before).Select(projector => projector.gameObject).ToArray();
-            Require(_roundDecals.Length == 2, "Blood and bullet-hole surface decals exist before reset");
+            Require(RoundDecals.Length == 2, "Blood and bullet-hole surface decals exist before reset");
         }
 
-        private static Human _corpse;
-        private static int _resetHealthLines;
-        private static int _bugLines;
+        private static Human Corpse;
+        private static int ResetHealthLines;
+        private static int BugLines;
 
         /// <summary>Lines of a jsonl file under the server's Data folder (LocalStorage layout).</summary>
         private static string[] JsonlLines(string name)
@@ -133,16 +133,16 @@ namespace SS3D.Editor.Automation
 
         private static Vector3 Flat(Vector3 position) => new(position.x, 0, position.z);
 
-        private static ResetHealthEntry _firstReset;
+        private static ResetHealthEntry FirstReset;
 
         /// <summary>The reset-health line lands just after Stopped; wait for this reset's line.</summary>
         private static bool ResetLogged() =>
-            JsonlLines(SS3D.Data.Persistence.PersistencePaths.ResetHealth).Length > _resetHealthLines + (_firstReset != null ? 1 : 0);
+            JsonlLines(SS3D.Data.Persistence.PersistencePaths.ResetHealth).Length > ResetHealthLines + (FirstReset != null ? 1 : 0);
 
         /// <summary>The reset wrote its health line; nothing from the station is left; the second reset matches the first.</summary>
         private static void VerifyResetHealth(int resets)
         {
-            Require(JsonlLines(SS3D.Data.Persistence.PersistencePaths.ResetHealth).Length == _resetHealthLines + resets,
+            Require(JsonlLines(SS3D.Data.Persistence.PersistencePaths.ResetHealth).Length == ResetHealthLines + resets,
                 $"reset-health.jsonl has a line for reset {resets}");
             ResetHealthEntry entry = LastJsonl<ResetHealthEntry>(SS3D.Data.Persistence.PersistencePaths.ResetHealth);
             Timeline.Add($"reset {resets}: {JsonUtility.ToJson(entry)}");
@@ -150,12 +150,12 @@ namespace SS3D.Editor.Automation
             Require(entry.tileObjects == 0 && entry.items == 0, "No tile objects or items survive the unload");
             if (resets == 1)
             {
-                _firstReset = entry;
+                FirstReset = entry;
                 return;
             }
 
-            Require(entry.networkObjects == _firstReset.networkObjects,
-                $"Spawned network objects match the first reset ({_firstReset.networkObjects} → {entry.networkObjects})");
+            Require(entry.networkObjects == FirstReset.networkObjects,
+                $"Spawned network objects match the first reset ({FirstReset.networkObjects} → {entry.networkObjects})");
         }
 
         private static string SidebarSub() => Shell()?.Q<Label>("lobby-round-caption")?.text;
@@ -163,9 +163,9 @@ namespace SS3D.Editor.Automation
         private static void VerifyAtmosReset()
         {
             AtmosSubSystem atmos = SubSystems.Get<AtmosSubSystem>();
-            Require(!ReferenceEquals(_previousAtmos, atmos.Simulation), "New round owns a fresh atmos simulation");
-            _depletedAtmosCoord.MapId = SubSystems.Get<TileSubSystem>().CurrentMap.MapId;
-            Require(atmos.Simulation.DebugGetMoles(_depletedAtmosCoord, AtmosConstants.Oxygen) > 0f,
+            Require(!ReferenceEquals(PreviousAtmos, atmos.Simulation), "New round owns a fresh atmos simulation");
+            DepletedAtmosCoord.MapId = SubSystems.Get<TileSubSystem>().CurrentMap.MapId;
+            Require(atmos.Simulation.DebugGetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen) > 0f,
                 "Fresh station restores oxygen to the depleted cell");
             Require(!atmos.SimulationPaused, "New round resumes atmos simulation");
         }
@@ -184,7 +184,7 @@ namespace SS3D.Editor.Automation
                         Rounds().ChangeRoundStateMessageStubBroadcast(new SS3D.Systems.Rounds.Messages.ChangeRoundStateMessage(false));
                     },
                     Until = () => Rounds().CurrentRoundState == RoundState.Stopped && StationEmpty() && ResetLogged(),
-                    Verify = () => Require(_roundDecals.All(decal => decal == null), "Both surface decals are destroyed on Stop"),
+                    Verify = () => Require(RoundDecals.All(decal => decal == null), "Both surface decals are destroyed on Stop"),
                 },
                 new Step
                 {
@@ -209,8 +209,8 @@ namespace SS3D.Editor.Automation
                 {
                     Require(!Rounds().AutoStartEnabled && Rounds().AutoStartSecondsLeft == 0, "A normal server does not start rounds on its own");
                     CreateValidationStation(valid: true);
-                    _resetHealthLines = JsonlLines(SS3D.Data.Persistence.PersistencePaths.ResetHealth).Length;
-                    _bugLines = JsonlLines(SS3D.Data.Persistence.PersistencePaths.BugReports).Length;
+                    ResetHealthLines = JsonlLines(SS3D.Data.Persistence.PersistencePaths.ResetHealth).Length;
+                    BugLines = JsonlLines(SS3D.Data.Persistence.PersistencePaths.BugReports).Length;
                 },
             },
             new Step
@@ -219,7 +219,7 @@ namespace SS3D.Editor.Automation
                 Enter = () =>
                 {
                     ServerSettings settings = SandboxProfile.Apply(Settings().Current);
-                    settings.Map = _validationStation;
+                    settings.Map = ValidationStation;
                     settings.RoundLengthMinutes = 2;
                     settings.RespawnCooldownSeconds = 8;
                     Settings().ApplyServerSettingsForTesting(settings);
@@ -243,7 +243,7 @@ namespace SS3D.Editor.Automation
                     // Let the body finish starting on the client before it dies.
                     Settle(2);
                     Require(SubSystems.Get<SS3D.Systems.Gamemodes.GamemodeSubSystem>().CurrentGamemodeName == "Extended", "Sandbox rounds run Extended");
-                    Require(Rounds().StationName == _validationStation, "Auto-start restored the selected station");
+                    Require(Rounds().StationName == ValidationStation, "Auto-start restored the selected station");
                 },
             },
             new Step
@@ -309,8 +309,8 @@ namespace SS3D.Editor.Automation
                 Name = "Host dies and becomes a ghost with a respawn countdown",
                 Enter = () =>
                 {
-                    _corpse = (Human)SubSystems.Get<EntitySubSystem>().GetSpawnedEntity(Local());
-                    _corpse.Kill();
+                    Corpse = (Human)SubSystems.Get<EntitySubSystem>().GetSpawnedEntity(Local());
+                    Corpse.Kill();
                 },
                 Until = () => LocalEntityIsGhost() && Prompt().IsShown && !VisionRenderContext.Enabled,
                 Verify = () =>
@@ -324,7 +324,7 @@ namespace SS3D.Editor.Automation
             new Step
             {
                 Name = "Ghost hides the body HUD and releases hand hotkeys",
-                Until = () => _corpse.GetComponent<Hands>() == null
+                Until = () => Corpse.GetComponent<Hands>() == null
                     && SubSystems.Get<SS3D.UI.MainHud.MainHudSubSystem>().GetComponent<UIDocument>()
                         .rootVisualElement.Q(className: "main-hud").resolvedStyle.display == DisplayStyle.None,
                 Verify = () =>
@@ -378,11 +378,11 @@ namespace SS3D.Editor.Automation
                 Verify = () =>
                 {
                     Entity body = SubSystems.Get<EntitySubSystem>().GetSpawnedEntity(Local());
-                    Require(body is Human && body != _corpse, "Respawned into a new Human");
+                    Require(body is Human && body != Corpse, "Respawned into a new Human");
                     Require(SubSystems.Get<SS3D.UI.MainHud.MainHudSubSystem>().GetComponent<UIDocument>()
                         .rootVisualElement.Q(className: "main-hud").resolvedStyle.display != DisplayStyle.None,
                         "Body HUD returns on respawn");
-                    Require(_corpse == null, "Sandbox removes the previous corpse after respawn");
+                    Require(Corpse == null, "Sandbox removes the previous corpse after respawn");
                     // Bodies with a job stand on one of that job's markers, so any marker counts.
                     Vector3 bodyFlat = Flat(body.transform.position);
                     Require(SubSystems.Get<TileSubSystem>().SpawnPoints.Records
@@ -397,7 +397,7 @@ namespace SS3D.Editor.Automation
                 Until = () => HostChatContains($"Bug report saved (round {Rounds().RoundId}). Thanks!"),
                 Verify = () =>
                 {
-                    Require(JsonlLines(SS3D.Data.Persistence.PersistencePaths.BugReports).Length == _bugLines + 1, "bugs.jsonl gained one line");
+                    Require(JsonlLines(SS3D.Data.Persistence.PersistencePaths.BugReports).Length == BugLines + 1, "bugs.jsonl gained one line");
                     BugReportEntry bug = LastJsonl<BugReportEntry>(SS3D.Data.Persistence.PersistencePaths.BugReports);
                     Require(bug.note == "sandbox pilot report" && bug.state == "alive" && bug.roundId == Rounds().RoundId
                         && bug.ckey == Local().Ckey, "Report carries note, alive state, round ID and ckey");
@@ -471,7 +471,7 @@ namespace SS3D.Editor.Automation
                     Require(!AutosaveExists(), "No round-end autosave with persistence off");
                     Require(UnityEngine.Object.FindObjectsByType<Human>(FindObjectsSortMode.None).Length == 0,
                         "No bodies or corpses survive the reset");
-                    Require(_roundDecals.All(decal => decal == null), "Blood and bullet-hole decals are destroyed on Stop");
+                    Require(RoundDecals.All(decal => decal == null), "Blood and bullet-hole decals are destroyed on Stop");
                     VerifyResetHealth(1);
                     ServerSettings settings = Settings().Current;
                     settings.RoundLengthMinutes = 1;

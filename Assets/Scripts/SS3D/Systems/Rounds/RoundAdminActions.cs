@@ -2,6 +2,7 @@ using System;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Rounds.Messages;
@@ -63,6 +64,7 @@ namespace SS3D.Systems.Rounds
 
         private void HandleAutoStartSet() => _autoStart.Held = false;
 
+        [AuthorityCheck(AuthorityKind.Admin)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdRoundAdminAction(RoundAdminAction action, NetworkConnection sender = null)
         {

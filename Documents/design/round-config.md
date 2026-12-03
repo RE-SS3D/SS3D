@@ -25,7 +25,9 @@ A **Server Settings** screen, open to Administrators (`admin-tools.md` §2), hol
 - **Player cap** — how many players can be connected at once (`networking.md` §5).
 - **Latejoin** — on or off (`lobby.md` §7).
 - **OOC chat** — on by default; an admin can mute global OOC mid-round, without a restart (`comms.md` §7). LOOC, dead chat and admin messages are unaffected.
+- **Automatic evacuation** — the share of the crew left alive at which the evac shuttle is called on its own, unrecallable (`round-end.md` §3); off is allowed.
 - **Respawn** — off by default; when on, a ghost may latejoin as a new character after a cooldown (`death-cloning-respawn.md` §6).
+- **Random events** — on or off, how often they come, and which events are enabled (§8).
 
 ## 3. Choosing the mode at round start
 
@@ -65,7 +67,31 @@ Once there are several antagonist modes and several maps, Secret grows into a dr
 
 Nothing in §2–§5 has to change shape for this; Secret just draws from a weighted pool instead of from every enabled mode equally.
 
-## 8. Integration notes
+## 8. Random station events
+
+A quiet round still needs things to go wrong. With no antagonist, or one lying low, Engineering has nothing to fix and nobody has a reason to cross the station. So the server runs a small **event scheduler** in every round, whatever the gamemode: every few minutes it picks one minor event and fires it somewhere on the station.
+
+**How it picks.** Once the opening minutes of a shift are over, the scheduler waits a random gap between a minimum and a maximum, then draws one event from the enabled set and sets the next gap. Each event carries:
+
+- a **weight** — how likely it is to be drawn against the others;
+- a **cap** — how many times it can happen in one round;
+- a **minimum crew** — the number of connected players it needs, so a small server isn't buried in work nobody is there to do.
+
+An event that has hit its cap, or needs more crew than are on, sits out the draw.
+
+**The first set** follows SS13's minor events and reuses systems the station already has; nothing here is a new mechanic:
+
+| Event | What happens | Who it's for | Announced? |
+|---|---|---|---|
+| **Grid check** | Every APC on the station switches off for a few minutes (`electricity.md` §4): lights die and machines stop, and each comes back when the check ends or sooner if someone turns its APC back on by hand | Engineering, and everyone working in the dark | Yes — a station announcement as it starts (`comms.md` §8) |
+| **Space dust** | A piece of space debris strikes the hull and leaves a small breach (`explosives-destruction.md` §4); the room vents until it's patched | Engineering, and whoever is caught in that room | No — the breach and the room's air alarm are the tell (`atmospherics.md` §4) |
+| **Scrubber overflow** | The scrubbers in a few rooms back up and spill a tide of harmless froth across the floor: slippery puddles until they're mopped (`cleaning.md` §2–§3) | The Janitor, and anyone who runs through | Yes — a short announcement about a backpressure surge in the scrubber network |
+
+**Announcing follows SS13.** Each event decides for itself whether it's announced: something Central Command runs or would see coming, like a grid check, gets a warning; something small that just happens, like a speck of space dust, is found by the crew. An announcement never names more than the crew could act on.
+
+**Admin control.** Random events are a §2 setting: on or off, the minimum and maximum gap, and each event switched on or off. An admin can also fire any event by hand mid-round (`admin-tools.md` §5). Events fire under any gamemode, Extended included; Extended is where they matter most.
+
+## 9. Integration notes
 
 | Element | Touches existing / needed system |
 |---|---|
@@ -77,8 +103,10 @@ Nothing in §2–§5 has to change shape for this; Secret just draws from a weig
 | Who may change settings, and the log of changes | `admin-tools.md` §1, §2 |
 | Map-fits-mode check | `creative-mode.md` §8 |
 | OOC mute | `comms.md` §7 |
+| Random events | `electricity.md` §4, `atmospherics.md` §4, §8, `explosives-destruction.md` §4, `comms.md` §8 |
+| Automatic evacuation threshold | `round-end.md` §3 |
 
-## 9. Worked examples
+## 10. Worked examples
 
 **A — Secret round:**
 
@@ -103,10 +131,12 @@ Nothing in §2–§5 has to change shape for this; Secret just draws from a weig
 | 1 | Admin picks Nuclear Emergency on a map with no disk | The start is blocked with "this map has no nuke disk" |
 | 2 | Admin picks a different map, or Extended | The check passes; the countdown can run |
 
-## 10. Out of scope for this pass
+## 11. Out of scope for this pass
 
 - Weighted pools, preconditions and the map poll (§7)
 - Dynamic/threat-budget-style meta-gamemodes
+- Random events beyond the first three (§8), and events that bring in creatures, antagonists or new hazards
+- The default event gap, weights, caps and crew minimums (a balancing decision)
 - Per-gamemode round length
 - The exact antagonist minimums and ratios (a balancing decision)
 - The full admin toolkit — `admin-tools.md`

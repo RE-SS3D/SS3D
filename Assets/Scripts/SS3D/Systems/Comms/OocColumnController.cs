@@ -150,8 +150,8 @@ namespace SS3D.Systems.Comms
         private static void Reply(OocChatMessage message)
         {
             if (!TryGetReplyTarget(message, out string to)) return;
-            LocalSpeechBubbleController compose = FindAnyObjectByType<LocalSpeechBubbleController>();
-            if (compose != null) compose.BeginReply(to);
+            if (SceneRegistry<LocalSpeechBubbleController>.Count > 0)
+                SceneRegistry<LocalSpeechBubbleController>.All[0].BeginReply(to);
         }
 
         private static void SaveTabPosition(Vector2 position)

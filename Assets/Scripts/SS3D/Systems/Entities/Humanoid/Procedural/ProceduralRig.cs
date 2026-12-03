@@ -11,6 +11,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     public sealed class ProceduralRig
     {
         private readonly Transform[] _bones;
+        private readonly string[] _bonePaths;
         private readonly Quaternion[] _restLocalRotations;
         private readonly Vector3[] _restLocalPositions;
         private readonly Dictionary<string, int> _boneIndex = new();
@@ -33,6 +34,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Armature = armature;
             Transform[] all = SkeletonOf(armature);
             _bones = all;
+            _bonePaths = new string[all.Length];
+            for (int i = 0; i < all.Length; i++)
+            {
+                _bonePaths[i] = PathUnder(root, all[i]);
+            }
+
             _blendScratch = new Quaternion[all.Length];
             _mixSums = new Vector4[all.Length];
             _poseScratch = new Quaternion[all.Length];
@@ -304,6 +311,35 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// comes and goes in the game, so the holds are kept and their children left out: a bone list holding them broke the
         /// rig the moment the item left the hand (put in a locker).
         /// </summary>
+        /// <summary>
+        /// The first Transform the rig bound that has been destroyed since, as its path under the body, or null while all of
+        /// them are there. The rig binds everything under the armature when it is built, so something parented under a
+        /// bone then and destroyed later leaves the rig holding a dead Transform (the style sockets are left out for that reason).
+        /// </summary>
+        public string FirstDestroyedBone()
+        {
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                if (_bones[i] == null)
+                {
+                    return _bonePaths[i];
+                }
+            }
+
+            return null;
+        }
+
+        private static string PathUnder(Transform root, Transform bone)
+        {
+            string path = bone.name;
+            for (Transform parent = bone.parent; parent != null && parent != root; parent = parent.parent)
+            {
+                path = parent.name + "/" + path;
+            }
+
+            return path;
+        }
+
         private static Transform[] SkeletonOf(Transform armature)
         {
             List<Transform> bones = new();
@@ -313,6 +349,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private static void CollectSkeleton(Transform bone, List<Transform> bones)
         {
+            // The style sockets' meshes are respawned whenever the appearance is applied again: not bones.
+            if (SS3D.Systems.Entities.Character.HumanoidStyleApplier.IsStyleSocket(bone.name))
+            {
+                return;
+            }
+
             bones.Add(bone);
             if (bone.name == HumanoidBoneNames.HoldLeft || bone.name == HumanoidBoneNames.HoldRight)
             {

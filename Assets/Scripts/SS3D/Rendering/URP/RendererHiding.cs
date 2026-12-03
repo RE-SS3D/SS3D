@@ -23,47 +23,47 @@ namespace SS3D.Rendering.URP
 
         private const int PruneAbove = 4096;
 
-        private static readonly Dictionary<Renderer, Reason> s_Hidden = new(ReferenceComparer<Renderer>.Instance);
-        private static readonly List<Renderer> s_Dead = new();
+        private static readonly Dictionary<Renderer, Reason> Hidden = new(ReferenceComparer<Renderer>.Instance);
+        private static readonly List<Renderer> Dead = new();
 
         public static void Set(Renderer renderer, Reason reason, bool hidden)
         {
             if (renderer == null)
                 return;
 
-            s_Hidden.TryGetValue(renderer, out Reason current);
+            Hidden.TryGetValue(renderer, out Reason current);
             Reason next = hidden ? current | reason : current & ~reason;
             if (next == current && renderer.forceRenderingOff == (next != 0))
                 return;
 
             if (next == 0)
-                s_Hidden.Remove(renderer);
+                Hidden.Remove(renderer);
             else
-                s_Hidden[renderer] = next;
+                Hidden[renderer] = next;
 
             renderer.forceRenderingOff = next != 0;
-            if (s_Hidden.Count > PruneAbove)
+            if (Hidden.Count > PruneAbove)
                 PruneDestroyed();
         }
 
         public static bool IsHidden(Renderer renderer, Reason reason) =>
-            renderer != null && s_Hidden.TryGetValue(renderer, out Reason current) && (current & reason) != 0;
+            renderer != null && Hidden.TryGetValue(renderer, out Reason current) && (current & reason) != 0;
 
         private static void PruneDestroyed()
         {
-            s_Dead.Clear();
-            foreach (Renderer renderer in s_Hidden.Keys)
+            Dead.Clear();
+            foreach (Renderer renderer in Hidden.Keys)
             {
                 if (renderer == null)
-                    s_Dead.Add(renderer);
+                    Dead.Add(renderer);
             }
 
-            foreach (Renderer renderer in s_Dead)
-                s_Hidden.Remove(renderer);
+            foreach (Renderer renderer in Dead)
+                Hidden.Remove(renderer);
         }
 
         // Play sessions without a domain reload must not inherit the last session's renderers.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => s_Hidden.Clear();
+        private static void ResetStatics() => Hidden.Clear();
     }
 }

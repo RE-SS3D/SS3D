@@ -32,8 +32,8 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
     {
         private const string AssertWord = "assert";
 
-        private static int _baselineLitFixtures = -1;
-        private static int _baselineOpenAirlocks = -1;
+        private static int BaselineLitFixtures = -1;
+        private static int BaselineOpenAirlocks = -1;
 
         private IReadOnlyList<Subcommand> _subcommands;
 
@@ -72,9 +72,9 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 
         private static string TakeBaseline()
         {
-            _baselineLitFixtures = CountLitFixtures();
-            _baselineOpenAirlocks = CountOpenAirlocks();
-            return $"lit fixtures {_baselineLitFixtures}, open airlocks {_baselineOpenAirlocks}";
+            BaselineLitFixtures = CountLitFixtures();
+            BaselineOpenAirlocks = CountOpenAirlocks();
+            return $"lit fixtures {BaselineLitFixtures}, open airlocks {BaselineOpenAirlocks}";
         }
 
         private static CommandResult CheckHeld(string itemName)
@@ -131,9 +131,9 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             }
 
             int open = CountOpenAirlocks();
-            return open <= _baselineOpenAirlocks
-                ? CommandResult.Error($"open airlocks {open}, baseline {_baselineOpenAirlocks}")
-                : CommandResult.Success($"open airlocks {_baselineOpenAirlocks} -> {open}");
+            return open <= BaselineOpenAirlocks
+                ? CommandResult.Error($"open airlocks {open}, baseline {BaselineOpenAirlocks}")
+                : CommandResult.Success($"open airlocks {BaselineOpenAirlocks} -> {open}");
         }
 
         private static CommandResult CheckLightsOff()
@@ -144,9 +144,9 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             }
 
             int lit = CountLitFixtures();
-            return lit >= _baselineLitFixtures
-                ? CommandResult.Error($"lit fixtures {lit}, baseline {_baselineLitFixtures}")
-                : CommandResult.Success($"lit fixtures {_baselineLitFixtures} -> {lit}");
+            return lit >= BaselineLitFixtures
+                ? CommandResult.Error($"lit fixtures {lit}, baseline {BaselineLitFixtures}")
+                : CommandResult.Success($"lit fixtures {BaselineLitFixtures} -> {lit}");
         }
 
         private CommandResult CheckAtmos(bool assert)
@@ -181,7 +181,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 
         private static bool HasBaseline(out CommandResult failure)
         {
-            bool has = _baselineLitFixtures >= 0;
+            bool has = BaselineLitFixtures >= 0;
             failure = has ? default : CommandResult.Error("Run 'observesync baseline' before the other player acts");
             return has;
         }

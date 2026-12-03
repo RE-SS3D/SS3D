@@ -11,6 +11,7 @@ using UnityEngine.Rendering.Universal;
 #endif
 using Object = UnityEngine.Object;
 
+[System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0005:Name follows the SS3D convention", Justification = "Third-party code (yasirkula's RuntimePreviewGenerator) keeps upstream names so it can be diffed against its source.")]
 public static class RuntimePreviewGenerator
 {
 	private class CameraSetup

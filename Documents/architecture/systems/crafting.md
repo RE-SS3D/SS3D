@@ -31,8 +31,7 @@ reviving deleted recipe graphs or uGUI menus.
 ## Depends on / Used by
 
 - **Depends on:** none (code removed)
-- **Used by:** no runtime consumers. Waiting on it: MVP2 S3 cloning (fabricator pattern,
-  [mvp2-station-round](../../milestones/mvp2-station-round.md)) and structural-damage repair
+- **Used by:** no runtime consumers. Waiting on it: structural-damage repair
   (Phase 6 of [station_structural_damage.plan.md](../../plans/station_structural_damage.plan.md))
 
 ## Related docs

@@ -65,7 +65,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// one rate do so in different frames, however they started.
         /// </summary>
         private float _stagger;
-        private static int s_bodies;
+        private static int Bodies;
         /// <summary>The interval (<see cref="SlotNow"/>) the last full pose was in.</summary>
         private long _posedSlot;
 
@@ -290,7 +290,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             _probe = ProbeGround;
             // Steps of the golden ratio spread any number of bodies evenly.
-            _stagger = Mathf.Repeat(s_bodies++ * 0.618034f, 1f);
+            _stagger = Mathf.Repeat(Bodies++ * 0.618034f, 1f);
             _animator = GetComponent<Animator>();
             DisableAnimator();
             _frame.Root = transform;
@@ -319,6 +319,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         private void LateUpdate()
+        {
+            try
+            {
+                PoseThisFrame();
+            }
+            catch (System.Exception exception) when (exception is MissingReferenceException or System.NullReferenceException
+                && _frame.Rig?.FirstDestroyedBone() is string destroyed)
+            {
+                // One error naming what went, not one a frame: the body goes back to its Animator.
+                UnityEngine.Debug.LogError($"[ProceduralHumanoidAnimator] {name} lost '{destroyed}', which the rig bound when it "
+                    + $"was built; the body goes back to its Animator. {exception.GetType().Name}: {exception.Message}", this);
+                enabled = false;
+            }
+        }
+
+        private void PoseThisFrame()
         {
             using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Pose.Auto();
             _unposedSeconds += Time.deltaTime;

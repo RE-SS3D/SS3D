@@ -18,18 +18,18 @@ namespace SS3D.Systems.ScreenEffects
         private const float ShakeAmplitude = 0.6f;
         private const float ShakeSeconds = 2f;
 
-        private static float _playedAt = float.NegativeInfinity;
+        private static float PlayedAt = float.NegativeInfinity;
 
         /// <summary>The white-out is still on screen.</summary>
-        public static bool IsPlaying => Time.unscaledTime - _playedAt < Seconds;
+        public static bool IsPlaying => Time.unscaledTime - PlayedAt < Seconds;
 
         // Play mode without a domain reload restarts the clock; an old timestamp would hold the summary back.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetOnPlay() => _playedAt = float.NegativeInfinity;
+        private static void ResetOnPlay() => PlayedAt = float.NegativeInfinity;
 
         public static void Play()
         {
-            _playedAt = Time.unscaledTime;
+            PlayedAt = Time.unscaledTime;
             if (SubSystems.TryGet(out ScreenEffectsSubSystem screenEffects))
                 screenEffects.TriggerWhiteout(Seconds);
 

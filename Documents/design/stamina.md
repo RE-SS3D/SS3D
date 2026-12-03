@@ -21,7 +21,6 @@ The two have to stay genuinely separate, though. Oxy debt in the health doc mean
   - Sprinting — continuous drain while moving above walking speed
   - Melee swings — each swing costs stamina on top of the existing windup/recovery timing (`combat.md` §2), discouraging spam-clicking beyond what the timing gate alone does
   - Sustained ranged fire — an additional modifier on top of the existing recoil-climb mechanic (`combat.md` §3): firing while winded widens the accuracy cone further than recoil alone would
-  - Grab struggle — both the grabber and the grabbed spend stamina contesting a grab, giving escalation (`main-hud.md` §7) a real physical stake rather than a pure click-race
   - Blocking with equipment returns with blocking itself in a later combat pass (`combat.md` §11)
 
 ## 3. Pushing past empty
@@ -53,7 +52,6 @@ Same rule as vitals (`main-hud.md` §5): minimal permanent chrome, diegetic feed
 | Melee drain | Windup/recovery timing — `combat.md` §2 |
 | Ranged drain | Accuracy cone and reticle bloom — `combat.md` §3 |
 | Collapse | Knockdown — `combat.md` §5 |
-| Grab struggle | Grab escalation — `main-hud.md` §7 |
 | HUD | Vitals cluster's diegetic-feedback pattern — `main-hud.md` §5 |
 
 ## 6. Worked example

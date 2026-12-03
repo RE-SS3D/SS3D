@@ -1,4 +1,4 @@
-> Implements: [cargo.md](../design/cargo.md) §2–§5 first pass (ordering console, approval gating, ledger, crates, cargo pad); MVP2 S7 (cargo minimum)
+> Implements: [cargo.md](../design/cargo.md) §2–§5 first pass (ordering console, approval gating, ledger, crates, cargo pad); MVP2 CGO slice (cargo minimum)
 > Touches systems: cargo (new), machine-interface, comms, id-access, inventory, examine, construction (crowbar check)
 > Status: in-progress
 
@@ -18,6 +18,7 @@ Exports, the cargo shuttle, PDA notifications and hand trucks are later passes (
 - **D2 — Stipends are posted when they fall due.** `Tick` posts every stipend due by now as its own line, stamped with the second it fell due (§4: "a real ledger entry at the moment it happens"), so a quiet console can't skip or double one.
 - **D3 — Cost moves on approval.** An order at or under the threshold is approved and paid at once. Over it, the order is a zero-credit "awaiting approval" line until someone approves it (deducts now, with the approver's name) or denies it (costs nothing). A refused order never appears on the ledger.
 - **D4 — Approval access is on the catalog asset.** `SupplyCatalog.ApprovalAccess` defaults to Command (Head of Staff, §3), because there's no Quartermaster job yet. The server checks the actor's ID through `IdAccessSubSystem.CheckAccess` when Approve or Deny arrives. Ordering isn't gated (§3 gates approval only).
+  **Design changed 2026-12-01:** `cargo.md` §3 now follows /tg/: no approval threshold and no Command sign-off; the ordering console (Cargo access) approves and the crew files requests. The code still implements D4 until a follow-up changes it.
 - **D5 — The crate is a heavy Item.** It's spawned with `ItemSubSystem.SpawnItemAtRest` and is too heavy to lift, like the Syndicate bomb. It carries `Draggable`, so it moves the way other heavy items do.
 - **D6 — Delivery point.** Crates arrive on the nearest `CargoPad` to the console, or in front of the console when the map has no pad.
 - **D7 — Catalog content is data.** Packs, prices, the threshold, the stipend and the delivery delay live on `SupplyCatalog.asset` (§12: a balancing pass, not code).
