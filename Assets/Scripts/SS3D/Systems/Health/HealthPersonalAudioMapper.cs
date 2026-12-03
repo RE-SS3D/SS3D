@@ -21,6 +21,9 @@ namespace SS3D.Systems.Health
         /// <summary>Oxy debt at full breathing intensity.</summary>
         public const float BreathingOxyDebtFull = HealthConstants.CriticalOxyDebt;
 
+        /// <summary>Lung function at/below this starts labored breathing on its own.</summary>
+        public const float BreathingLungFunctionStart = 0.75f;
+
         /// <summary>Heartbeat while pending pain will carry shock past Downed.</summary>
         public const float ShockBuildUpHeartbeat = 0.6f;
 
@@ -89,7 +92,14 @@ namespace SS3D.Systems.Health
                 fromCritical = 0.55f;
             }
 
-            return Mathf.Max(fromOxy, fromCritical);
+            // Damaged lungs labour even while compensating (health.md §3): silent above BreathingLungFunctionStart,
+            // ramping to half intensity at one lung and full at none, so a grazed lung isn't audible all round.
+            float lungs = snapshot.LungFunction01;
+            float fromLungs = lungs >= HealthConstants.OneLungFunction
+                ? Mathf.InverseLerp(BreathingLungFunctionStart, HealthConstants.OneLungFunction, lungs) * 0.5f
+                : 1f - lungs;
+
+            return Mathf.Max(fromOxy, Mathf.Max(fromCritical, fromLungs));
         }
 
         /// <summary>Breathing from a tank while it still gives a breath. Silences calm vacuum breathing.</summary>

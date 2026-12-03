@@ -45,7 +45,11 @@ namespace SS3D.Systems.Combat
         /// <summary>Seconds a living hit knocks the target down (combat.md §5); 0 never floors anyone.</summary>
         public float KnockdownSeconds;
 
-        public bool CanSever;
+        /// <summary>Kind of brute a round deals (combat.md §2); bullets pierce. Energy weapons deal no brute.</summary>
+        public BruteType BruteType;
+
+        /// <summary>Only slashing hits sever (health.md §5); no ranged weapon does.</summary>
+        public bool CanSever => BruteType == BruteType.Slash;
 
         /// <summary>Base half-angle of the accuracy cone in degrees.</summary>
         public float BaseSpreadDegrees;
@@ -106,7 +110,7 @@ namespace SS3D.Systems.Combat
         /// <summary>Gunshot and reload sounds for a ballistic gun; ignored by energy weapons.</summary>
         public FirearmSoundSet SoundSet;
 
-        public MeleeDamagePacket ToDamagePacket() => new(BruteDamage, BurnDamage, CanSever);
+        public MeleeDamagePacket ToDamagePacket(HitSide side = HitSide.Center) => new(BruteDamage, BurnDamage, BruteType, side);
 
         public float ResolveStructuralForce()
         {
@@ -123,7 +127,7 @@ namespace SS3D.Systems.Combat
         {
             BruteDamage = 18f,
             BurnDamage = 0f,
-            CanSever = false,
+            BruteType = BruteType.Piercing,
             BaseSpreadDegrees = 0.32f,
             RecoilClimbDegrees = 0.2f,
             RecoilPerShot = 1f,

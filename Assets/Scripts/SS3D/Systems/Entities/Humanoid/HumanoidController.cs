@@ -105,6 +105,9 @@ namespace SS3D.Systems.Entities.Humanoid
         public virtual float RunAnimatorValue => DefaultRunAnimatorValue;
         public virtual bool IsRunning => _isRunning;
 
+        /// <summary>Sets the run toggle as the run key would, for automation that checks what a held sprint does.</summary>
+        public void SetRunToggleForTesting(bool running) => _isRunning = running;
+
         /// <summary>
         /// Locomotion clip playback multiplier for slowdowns the blend tree's calibrated speeds do
         /// not know about (exhaustion). Read on every peer, so it must come from synced state.

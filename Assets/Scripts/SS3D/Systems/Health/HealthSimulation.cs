@@ -19,6 +19,41 @@ namespace SS3D.Systems.Health
             return total;
         }
 
+        /// <summary>
+        /// Blood capacity left, as a share of a healthy body's (1 = whole). Each severed arm takes
+        /// <see cref="HealthConstants.SeveredArmBloodCapacityShare"/> with it, each leg
+        /// <see cref="HealthConstants.SeveredLegBloodCapacityShare"/>; the head is excluded. The limb's blood leaves with
+        /// it, so severing never changes the blood ratio. Derived from the severed zones, so a full reset restores it.
+        /// </summary>
+        public static float BloodCapacity(IReadOnlyList<ZoneDamageState> zones)
+        {
+            float capacity = 1f;
+            if (zones == null)
+            {
+                return capacity;
+            }
+
+            for (int i = 0; i < zones.Count; i++)
+            {
+                if (zones[i].IsSevered)
+                {
+                    capacity -= SeveredBloodCapacityShare((BodyZone)i);
+                }
+            }
+
+            return capacity;
+        }
+
+        public static float SeveredBloodCapacityShare(BodyZone zone)
+        {
+            return zone switch
+            {
+                BodyZone.LeftArm or BodyZone.RightArm => HealthConstants.SeveredArmBloodCapacityShare,
+                BodyZone.LeftLeg or BodyZone.RightLeg => HealthConstants.SeveredLegBloodCapacityShare,
+                _ => 0f,
+            };
+        }
+
         public static float GetOrganFunction(IReadOnlyList<OrganState> organs, OrganType type, float bloodVolumeRatio = 1f)
         {
             float stored = OrganSimulation.GetStoredOrganFunction(organs, type);
@@ -46,6 +81,33 @@ namespace SS3D.Systems.Health
             return (liver + renal) * HealthConstants.LiverClearanceRate;
         }
 
+        /// <summary>Average stored function of the two lungs, 0–1 (blood perfusion not applied).</summary>
+        public static float StoredLungFunction01(IReadOnlyList<OrganState> organs)
+        {
+            float left = OrganSimulation.GetStoredOrganFunction(organs, OrganType.LeftLung);
+            float right = OrganSimulation.GetStoredOrganFunction(organs, OrganType.RightLung);
+            return Math.Clamp((left + right) / 200f, 0f, 1f);
+        }
+
+        /// <summary>
+        /// Oxy debt change per tick before the low-blood term (health.md §2, §3). <paramref name="healthyDelta"/> is
+        /// the healthy-lung, full-air delta at this blood ratio (heart and blood). Breath (air × lungs) sets its own
+        /// delta, Base · (1 − 2·breath), and the worse of the two wins: the weakest link sets the pace, so lung and
+        /// heart damage don't stack. One working lung or 12 kPa O₂ holds a resting body level, and either one lower
+        /// builds debt. No air or no lungs at all is the vacuum branch: the full demand goes unmet. Capped at that demand.
+        /// </summary>
+        public static float OxyDelta(float healthyDelta, float atmosphereO2, float lungFunction01)
+        {
+            float breath = Math.Max(atmosphereO2, 0f) * Math.Clamp(lungFunction01, 0f, 1f);
+            if (breath <= 0f)
+            {
+                return HealthConstants.BaseOxygenDemand;
+            }
+
+            float breathDelta = HealthConstants.BaseOxygenDemand * (1f - 2f * breath);
+            return Math.Min(Math.Max(healthyDelta, breathDelta), HealthConstants.BaseOxygenDemand);
+        }
+
         public static SystemicPools TickPools(
             SystemicPools pools,
             IReadOnlyList<ZoneDamageState> zones,
@@ -53,16 +115,18 @@ namespace SS3D.Systems.Health
             float atmosphereO2 = 1f,
             float toxinIntake = HealthConstants.BaseToxinIntake)
         {
-            float bloodDelta = -SumBleedingRates(zones) * HealthConstants.BleedingBloodDrainScale;
-            float lungIntake = LungIntake(organs, atmosphereO2, pools.BloodVolumeRatio);
+            // A fixed amount of a healthy body's blood per tick, so a smaller body loses a bigger share of what it has.
+            float bloodDelta = -SumBleedingRates(zones) * HealthConstants.BleedingBloodDrainScale / BloodCapacity(zones);
+            // Healthy lungs in full air: the bleed-tuned formula, so oxy critical still lands after blood
+            // critical (LowBloodOxyDebtGainScale). Lung damage and thin air can only slow recovery or build
+            // debt; before slice 4a they were added as intake, so a hurt lung sped recovery up.
+            float healthyIntake = OrganSimulation.EffectiveOrganFunction(100f, pools.BloodVolumeRatio) / 100f
+                * HealthConstants.BaseOxygenDemand;
             float heartDelivery = HeartDelivery(organs, pools.BloodVolumeRatio);
-            // Vacuum / destroyed lungs: no O₂ enters the blood — always accumulate unmet demand
-            // (the Min(intake,delivery) shortfall form made vacuum correct but made hemorrhagic
-            // hypoxia outrun blood critical). Breathable air keeps the bleed-tuned formula so
-            // oxy critical still lands after blood critical (LowBloodOxyDebtGainScale).
-            float oxyDelta = lungIntake <= 0f
-                ? HealthConstants.BaseOxygenDemand
-                : lungIntake - heartDelivery - HealthConstants.BaseOxygenDemand;
+            float oxyDelta = OxyDelta(
+                healthyIntake - heartDelivery - HealthConstants.BaseOxygenDemand,
+                atmosphereO2,
+                StoredLungFunction01(organs));
 
             // Hemorrhagic hypoxia scales continuously with blood lost — shock before empty.
             oxyDelta += (1f - pools.BloodVolumeRatio) * HealthConstants.LowBloodOxyDebtGainScale;
@@ -130,8 +194,29 @@ namespace SS3D.Systems.Health
             state.BleedingRate = BleedingRateForSeverity(WoundSeverity.Severed);
         }
 
+        /// <summary>Severity and disabled from damage, with no limb weighting (a torso zone).</summary>
         public static void RefreshZoneDerivedState(ref ZoneDamageState state)
         {
+            RefreshZoneDerivedState(ref state, isLimb: false);
+        }
+
+        /// <summary>
+        /// Severity and disabled from damage. On a limb, blunt brute counts extra toward severity (health.md §5,
+        /// "breaks a limb"). Clears the brute mix once the zone's brute is healed away.
+        /// </summary>
+        public static void RefreshZoneDerivedState(ref ZoneDamageState state, BodyZone zone)
+        {
+            RefreshZoneDerivedState(ref state, OrganSimulation.IsLimbZone(zone));
+        }
+
+        private static void RefreshZoneDerivedState(ref ZoneDamageState state, bool isLimb)
+        {
+            if (state.Brute <= 0f)
+            {
+                state.SlashShare = 0f;
+                state.BluntShare = 0f;
+            }
+
             if (state.IsSevered)
             {
                 state.Severity = WoundSeverity.Severed;
@@ -139,8 +224,55 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            state.Severity = ResolveZoneSeverity(state.Brute, state.Burn);
+            state.Severity = ResolveZoneSeverity(SeverityBrute(state, isLimb), state.Burn);
             state.IsDisabled = state.Severity >= WoundSeverity.Disabled;
+        }
+
+        /// <summary>The brute that decides a zone's severity: on a limb, its blunt share weighs 15 % more.</summary>
+        public static float SeverityBrute(ZoneDamageState state, BodyZone zone)
+        {
+            return SeverityBrute(state, OrganSimulation.IsLimbZone(zone));
+        }
+
+        private static float SeverityBrute(ZoneDamageState state, bool isLimb)
+        {
+            return isLimb
+                ? state.Brute * (1f + HealthConstants.BluntLimbSeverityBonus * state.BluntShare)
+                : state.Brute;
+        }
+
+        /// <summary>
+        /// Re-derives a zone's bleed rate from its severity. When brute decides the tier, the brute mix scales it
+        /// (<see cref="ZoneDamageState.BleedBias"/>); a burn-led tier bleeds at the plain rate. Severed zones keep theirs.
+        /// </summary>
+        public static void RefreshBleeding(ref ZoneDamageState state, BodyZone zone)
+        {
+            if (state.IsSevered)
+            {
+                return;
+            }
+
+            float rate = BleedingRateForSeverity(state.Severity);
+            bool bruteDecides = SeverityFromBrute(SeverityBrute(state, zone)) >= SeverityFromBurn(state.Burn);
+            state.BleedingRate = bruteDecides ? rate * state.BleedBias : rate;
+        }
+
+        /// <summary>
+        /// Folds a brute hit of one subtype into the zone's brute mix, weighted by brute, then adds the brute.
+        /// </summary>
+        public static void AddBrute(ref ZoneDamageState state, float brute, BruteType bruteType)
+        {
+            if (brute <= 0f)
+            {
+                return;
+            }
+
+            float total = state.Brute + brute;
+            float slash = bruteType == BruteType.Slash ? brute : 0f;
+            float blunt = bruteType == BruteType.Blunt ? brute : 0f;
+            state.SlashShare = (state.SlashShare * state.Brute + slash) / total;
+            state.BluntShare = (state.BluntShare * state.Brute + blunt) / total;
+            state.Brute = total;
         }
 
         public static bool IsSystemicallyCritical(SystemicPools pools)
@@ -288,17 +420,7 @@ namespace SS3D.Systems.Health
 
                 if (i < HealthConstants.ZoneCount)
                 {
-                    int code = (int)Math.Round(zoneBleed * 2f);
-                    if (code < 0)
-                    {
-                        code = 0;
-                    }
-                    else if (code > 7)
-                    {
-                        code = 7;
-                    }
-
-                    bleedingRatePacked |= code << (i * 3);
+                    bleedingRatePacked |= HealthSnapshot.PackBleedingRate(zoneBleed) << (i * HealthSnapshot.BleedingRateBits);
                 }
 
                 if (zones[i].IsSevered)
@@ -318,6 +440,7 @@ namespace SS3D.Systems.Health
             HealthState state = EvaluateHealthState(pools, organs, zones, shock.Shock, previous);
             bool canAct = state != HealthState.Dead && state != HealthState.Critical
                 && IsConscious(brainEffective) && !IsCardiacArrest(heartStored);
+            bool faint = IsFaintFromBloodLoss(pools.BloodVolumeRatio);
 
             return new HealthSnapshot
             {
@@ -334,11 +457,11 @@ namespace SS3D.Systems.Health
                 TotalBleedingRate = totalBleedingRate,
                 BrainFunctionPercent = brainStored,
                 HeartFunctionPercent = heartStored,
+                LungFunction01 = StoredLungFunction01(organs),
                 MovementSpeedMultiplier = !canAct ? 0f
                     : state == HealthState.Downed ? HealthConstants.DownedCrawlSpeedMultiplier
-                    : OrganSimulation.ComputeMovementSpeedMultiplier(zones)
-                        * (shock.Shock >= HealthConstants.ShockWarningThreshold ? HealthConstants.ShockStumbleSpeedMultiplier : 1f),
-                CanSprint = canAct && state != HealthState.Downed,
+                    : OrganSimulation.ComputeMovementSpeedMultiplier(zones) * WholeBodySpeedCap(shock.Shock, faint),
+                CanSprint = canAct && state != HealthState.Downed && !faint,
                 DisabledZoneMask = disabledMask,
                 HeadTraumaBlur = HeadTraumaBlur(zones),
                 CanUseArms = canAct && OrganSimulation.CanUseArms(zones),
@@ -348,6 +471,22 @@ namespace SS3D.Systems.Health
                 Shock = shock.Shock,
                 IncomingPain = shock.IncomingPain,
             };
+        }
+
+        /// <summary>Below <see cref="HealthConstants.BloodFaintRatio"/>: faint, slower, no sprint (plan decision 8).</summary>
+        public static bool IsFaintFromBloodLoss(float bloodVolumeRatio)
+        {
+            return bloodVolumeRatio < HealthConstants.BloodFaintRatio;
+        }
+
+        /// <summary>
+        /// The whole-body speed cap on top of the limb factor: the lower of the shock stumble and the faint cap, so the
+        /// two never stack (plan decision 9).
+        /// </summary>
+        public static float WholeBodySpeedCap(float shock, bool faint)
+        {
+            float stumble = shock >= HealthConstants.ShockWarningThreshold ? HealthConstants.ShockStumbleSpeedMultiplier : 1f;
+            return Math.Min(stumble, faint ? HealthConstants.BloodFaintSpeedCap : 1f);
         }
 
         /// <summary>The few seconds after being helped up: slower, and no sprint.</summary>
@@ -382,18 +521,52 @@ namespace SS3D.Systems.Health
         /// Lands damage that already got past armor on one zone: severity, disabled and bleeding follow it.
         /// Returns the severity before the hit, for the tier spikes in <see cref="ShockSimulation.HitPain"/>.
         /// </summary>
-        public static WoundSeverity ApplyZoneHit(ref ZoneDamageState state, float brute, float burn)
+        public static WoundSeverity ApplyZoneHit(ref ZoneDamageState state, BodyZone zone, float brute, float burn, BruteType bruteType)
         {
             WoundSeverity before = state.Severity;
-            state.Brute += brute;
+            AddBrute(ref state, brute, bruteType);
             state.Burn += burn;
-            RefreshZoneDerivedState(ref state);
-            if (!state.IsSevered)
+            RefreshZoneDerivedState(ref state, zone);
+            RefreshBleeding(ref state, zone);
+            return before;
+        }
+
+        /// <summary>
+        /// The arm whose hand drops what it holds after one hit, as a <see cref="BodyZone"/> bit mask (health.md §5;
+        /// plan decision 24): a brute hit that takes an arm from below Severe into Severe or worse, with brute deciding
+        /// the tier. Burn never does, and a Downed body keeps what it holds (health.md §4).
+        /// </summary>
+        public static int ArmDropMask(BodyZone zone, WoundSeverity before, ZoneDamageState after, bool downed)
+        {
+            if (downed
+                || (zone != BodyZone.LeftArm && zone != BodyZone.RightArm)
+                || before >= WoundSeverity.Severe
+                || after.Severity < WoundSeverity.Severe
+                || SeverityFromBrute(SeverityBrute(after, zone)) < WoundSeverity.Severe)
             {
-                state.BleedingRate = BleedingRateForSeverity(state.Severity);
+                return 0;
             }
 
-            return before;
+            return 1 << (int)zone;
+        }
+
+        /// <summary>
+        /// The arms whose hands drop what they hold as <paramref name="before"/> becomes <paramref name="after"/>: a
+        /// newly severed arm always, plus the drop from <paramref name="hit"/> if one just landed. An arm turning
+        /// Disabled drops nothing by itself, so burn and a Downed body keep the item (health.md §5).
+        /// </summary>
+        public static int HeldItemDropMask(
+            HealthSnapshot before,
+            HealthSnapshot after,
+            (BodyZone Zone, WoundSeverity Before, ZoneDamageState After)? hit)
+        {
+            int mask = after.SeveredZoneMask & ~before.SeveredZoneMask;
+            if (hit is { } h)
+            {
+                mask |= ArmDropMask(h.Zone, h.Before, h.After, after.IsDowned);
+            }
+
+            return mask;
         }
 
         public static DefibrillatorOutcome ApplyDefibrillation(
@@ -431,11 +604,15 @@ namespace SS3D.Systems.Health
             return DefibrillatorOutcome.UnnecessaryShock;
         }
 
-        public static SystemicPools ApplyBloodTransfusion(SystemicPools pools, float bloodRestore)
+        /// <summary>
+        /// Adds <paramref name="bloodRestore"/> of a healthy body's blood; with less <paramref name="bloodCapacity"/>
+        /// (see <see cref="BloodCapacity"/>) that fills a bigger share.
+        /// </summary>
+        public static SystemicPools ApplyBloodTransfusion(SystemicPools pools, float bloodRestore, float bloodCapacity = 1f)
         {
             return new SystemicPools
             {
-                BloodVolumeRatio = Clamp01(pools.BloodVolumeRatio + bloodRestore),
+                BloodVolumeRatio = Clamp01(pools.BloodVolumeRatio + bloodRestore / bloodCapacity),
                 OxyDebt = pools.OxyDebt,
                 ToxinConcentration = pools.ToxinConcentration,
             };
