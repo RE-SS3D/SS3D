@@ -57,6 +57,13 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Who drags the body, set by the server and sent as an event on the body's timeline (<see cref="BodyTimeline"/>).</summary>
         private NetworkObject _draggerObject;
 
+        /// <summary>No dragger: the drag event that ends a drag.</summary>
+        internal const int NoDragger = -1;
+
+        /// <summary>A drag's dragger this peer hasn't spawned yet (<see cref="NoDragger"/> for none), and its hand.</summary>
+        private int _pendingDragger = NoDragger;
+        private HandSide _pendingDraggerHand;
+
         private BodyTimeline _timeline;
 
         private Ragdoll _ragdoll;
@@ -153,9 +160,29 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// A drag event reaches this peer (<see cref="BodyTimeline"/>): at once on the server and for the body's owner, at its
-        /// tick for everyone else, and with the body's spawn for a late joiner. Null <paramref name="dragger"/> ends the drag.
+        /// tick for everyone else, and with the body's spawn for a late joiner. <see cref="NoDragger"/> ends the drag. A late
+        /// joiner can spawn the body before its dragger: the drag shows once the dragger has spawned here too.
         /// </summary>
-        internal void ApplyDragEvent(NetworkObject dragger, HandSide hand)
+        internal void ApplyDragEvent(int draggerId, HandSide hand)
+        {
+            NetworkObject dragger = DraggerObjectFor(draggerId);
+            _pendingDragger = dragger == null ? draggerId : NoDragger;
+            _pendingDraggerHand = hand;
+            ApplyDragger(dragger, hand);
+        }
+
+        private NetworkObject DraggerObjectFor(int id)
+        {
+            if (id == NoDragger)
+            {
+                return null;
+            }
+
+            return (IsServerInitialized ? NetworkManager.ServerManager.Objects.Spawned : NetworkManager.ClientManager.Objects.Spawned)
+                .TryGetValue(id, out NetworkObject spawned) ? spawned : null;
+        }
+
+        private void ApplyDragger(NetworkObject dragger, HandSide hand)
         {
             NetworkObject previous = _draggerObject;
             _draggerObject = dragger;
@@ -239,6 +266,12 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void Update()
         {
+            if (_pendingDragger != NoDragger && DraggerObjectFor(_pendingDragger) is NetworkObject pending)
+            {
+                _pendingDragger = NoDragger;
+                ApplyDragger(pending, _pendingDraggerHand);
+            }
+
             if (IsServerInitialized && Dragged)
             {
                 ServerTick(Time.deltaTime);
