@@ -27,16 +27,18 @@ namespace SS3D.Analyzers
             {
                 INamedTypeSymbol unityObject = start.Compilation.GetTypeByMetadataName("UnityEngine.Object");
                 INamedTypeSymbol gameObject = start.Compilation.GetTypeByMetadataName("UnityEngine.GameObject");
+                INamedTypeSymbol resources = start.Compilation.GetTypeByMetadataName("UnityEngine.Resources");
                 if (unityObject == null)
                 {
                     return;
                 }
 
-                start.RegisterSyntaxNodeAction(c => Analyze(c, unityObject, gameObject), SyntaxKind.InvocationExpression);
+                start.RegisterSyntaxNodeAction(c => Analyze(c, unityObject, gameObject, resources), SyntaxKind.InvocationExpression);
             });
         }
 
-        private static void Analyze(SyntaxNodeAnalysisContext context, INamedTypeSymbol unityObject, INamedTypeSymbol gameObject)
+        private static void Analyze(SyntaxNodeAnalysisContext context, INamedTypeSymbol unityObject, INamedTypeSymbol gameObject,
+            INamedTypeSymbol resources)
         {
             if (!Scope.IsRuntime(context.Compilation, context.Node.SyntaxTree))
             {
@@ -51,7 +53,8 @@ namespace SS3D.Analyzers
             }
 
             bool hit = (ObjectMethods.Contains(method.Name) && SymbolEqualityComparer.Default.Equals(method.ContainingType, unityObject))
-                || (GameObjectMethods.Contains(method.Name) && SymbolEqualityComparer.Default.Equals(method.ContainingType, gameObject));
+                || (GameObjectMethods.Contains(method.Name) && SymbolEqualityComparer.Default.Equals(method.ContainingType, gameObject))
+                || (method.Name == "FindObjectsOfTypeAll" && SymbolEqualityComparer.Default.Equals(method.ContainingType, resources));
             if (!hit)
             {
                 return;

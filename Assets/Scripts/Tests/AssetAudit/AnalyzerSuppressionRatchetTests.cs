@@ -24,22 +24,28 @@ namespace SS3D.Tests.AssetAudit
         {
             { "SS3D0001", 0 },
             { "SS3D0002", 0 },
-            { "SS3D0003", 20 },
+            { "SS3D0003", 21 },
             { "SS3D0004", 10 },
             { "SS3D0005", 1 },
         };
 
+        /// <summary>Any category: Roslyn matches a suppression by rule id alone.</summary>
         private static readonly Regex SuppressMessage = new(
-            @"SuppressMessage\(\s*""SS3D""\s*,\s*""(SS3D\d{4})[^""]*""(?<rest>[^\]]*)\)\]", RegexOptions.Compiled);
+            @"SuppressMessage\(\s*""[^""]*""\s*,\s*""(SS3D\d{4})[^""]*""(?<rest>[^\]]*)\)\]", RegexOptions.Compiled);
 
         private static readonly Regex Justification = new(@"Justification\s*=\s*""[^""\s][^""]*""", RegexOptions.Compiled);
 
         private static readonly Regex PragmaDisable = new(
-            @"^\s*#pragma\s+warning\s+disable\s+(?<ids>[^/\r\n]*?)\s*(?://\s*(?<reason>\S.*))?$", RegexOptions.Compiled | RegexOptions.Multiline);
+            @"^[ \t]*#pragma[ \t]+warning[ \t]+disable\b[ \t]*(?<ids>[^/\r\n]*?)[ \t]*(?://[ \t]*(?<reason>\S.*))?\r?$", RegexOptions.Compiled | RegexOptions.Multiline);
 
         private static readonly Regex RuleId = new(@"SS3D\d{4}", RegexOptions.Compiled);
 
+        /// <summary>A ruleset entry or compiler option naming an SS3D rule (it could only switch the rule off or down).</summary>
+        private static readonly Regex ConfigRuleId = new(@"SS3D\d{4}", RegexOptions.Compiled);
+
         private static string ScriptsRoot => Path.Combine(Application.dataPath, "Scripts");
+
+        private static string ProjectRoot => Path.GetDirectoryName(Application.dataPath);
 
         [Test]
         public void SuppressionCounts_OnlyFall()
@@ -74,6 +80,71 @@ namespace SS3D.Tests.AssetAudit
                 "These SS3D suppressions give no reason. Add Justification = \"…\" to [SuppressMessage], or a trailing // comment to #pragma:\n  "
                 + string.Join("\n  ", unexplained));
         }
+
+        [Test]
+        public void NoBlanketPragmaInSS3DCode()
+        {
+            List<string> blanket = new();
+            foreach (string root in new[] { Path.Combine(ScriptsRoot, "SS3D"), Path.Combine(ScriptsRoot, "Tests") })
+            {
+                foreach (string file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
+                {
+                    foreach (Match match in PragmaDisable.Matches(File.ReadAllText(file)))
+                    {
+                        if (match.Groups["ids"].Value.Trim().Length == 0)
+                        {
+                            blanket.Add(Relative(file));
+                        }
+                    }
+                }
+            }
+
+            Assert.That(blanket, Is.Empty,
+                "A bare #pragma warning disable switches off every rule, the SS3D ones included. Name the warnings it disables:\n  "
+                + string.Join("\n  ", blanket));
+        }
+
+        [Test]
+        public void NoRulesetOrCompilerOptionTouchesSS3DRules()
+        {
+            List<string> hits = new();
+            foreach (string root in new[] { Application.dataPath, Path.Combine(ProjectRoot, "Packages") })
+            {
+                foreach (string file in Directory.EnumerateFiles(root, "*.ruleset", SearchOption.AllDirectories)
+                             .Concat(Directory.EnumerateFiles(root, "csc.rsp", SearchOption.AllDirectories)))
+                {
+                    if (ConfigRuleId.IsMatch(File.ReadAllText(file)))
+                    {
+                        hits.Add(Relative(file));
+                    }
+                }
+            }
+
+            Assert.That(hits, Is.Empty,
+                "These rulesets or csc.rsp files name an SS3D rule. Its severity is fixed at Error; suppress a site in code, with a reason:\n  "
+                + string.Join("\n  ", hits));
+        }
+
+        /// <summary>
+        /// Unity passes the analyzer to the compiler only if it imported the DLL as a RoslynAnalyzer outside any asmdef folder.
+        /// If it didn't, every other check here stays green while no rule runs.
+        /// </summary>
+        [Test]
+        public void UnityPassesTheAnalyzerToSS3DAssemblies()
+        {
+            string bee = Path.Combine(ProjectRoot, "Library", "Bee", "artifacts");
+            string[] rsps = Directory.Exists(bee)
+                ? Directory.GetDirectories(bee, "*.dag").Select(d => Path.Combine(d, "SS3D.Systems.rsp")).Where(File.Exists).ToArray()
+                : new string[0];
+            Assert.That(rsps, Is.Not.Empty, "Found no compiler arguments for SS3D.Systems under Library/Bee/artifacts.");
+            foreach (string rsp in rsps)
+            {
+                Assert.That(File.ReadAllText(rsp), Does.Contain("com.ss3d.analyzers/SS3D.Analyzers.dll"),
+                    $"{Relative(rsp)} doesn't pass the SS3D analyzer to the compiler; check Packages/com.ss3d.analyzers and its .meta (RoslynAnalyzer label).");
+            }
+        }
+
+        private static string Relative(string path) => path.Substring(ProjectRoot.Length + 1).Replace('\\', '/');
 
         private static Dictionary<string, int> Count(out List<string> unexplained)
         {
