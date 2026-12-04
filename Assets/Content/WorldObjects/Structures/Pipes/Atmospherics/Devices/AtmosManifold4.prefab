@@ -289,7 +289,7 @@ GameObject:
   - component: {fileID: 2414281895134862399}
   - component: {fileID: 78990937332608770}
   - component: {fileID: 412869787641117655}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: AtmosManifold4
   m_TagString: Untagged
   m_Icon: {fileID: 0}

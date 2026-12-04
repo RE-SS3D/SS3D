@@ -115,7 +115,7 @@ GameObject:
   - component: {fileID: 2432446114476015351}
   - component: {fileID: 6933257207129531429}
   - component: {fileID: 2428759146057632626}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: Vent
   m_TagString: Untagged
   m_Icon: {fileID: 0}
