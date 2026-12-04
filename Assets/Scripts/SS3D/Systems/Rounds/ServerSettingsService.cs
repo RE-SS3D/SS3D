@@ -35,6 +35,8 @@ namespace SS3D.Systems.Rounds
 
         private ServerSettings _settings = ServerSettings.Default;
         private string _statusNotice = "";
+        /// <summary>Server: the <see cref="MapFlag"/> station, until the first default pick uses it.</summary>
+        private string _bootMap;
         private bool _pushPending;
         private float _nextMapScan;
         private string[] _pushedMaps = Array.Empty<string>();
@@ -92,9 +94,30 @@ namespace SS3D.Systems.Rounds
         /// <summary>Client: new admin settings arrived (an action reply or a push).</summary>
         public event Action AdminSettingsReceived;
 
-        /// <summary>The map a server plays until an admin picks another: Classic MiniStation, else the first one saved.</summary>
-        public static string DefaultStation(string[] maps) => maps.Contains("classic-ministation")
-            ? "classic-ministation" : maps.FirstOrDefault() ?? "";
+        /// <summary>Picks the station a server plays until an admin picks another: <c>-map=firststation</c>.</summary>
+        public const string MapFlag = "-map=";
+
+        /// <summary>
+        /// The map a server plays until an admin picks another: <paramref name="preferred"/> (<see cref="MapFlag"/>) when
+        /// it is saved, else Classic MiniStation, else the first one saved.
+        /// </summary>
+        public static string DefaultStation(string[] maps, string preferred = null)
+        {
+            if (!string.IsNullOrEmpty(preferred))
+            {
+                string match = maps.FirstOrDefault(map => string.Equals(map, preferred, StringComparison.OrdinalIgnoreCase));
+                if (match != null) return match;
+            }
+
+            return maps.Contains("classic-ministation") ? "classic-ministation" : maps.FirstOrDefault() ?? "";
+        }
+
+        /// <summary>The station named by <see cref="MapFlag"/>, else null.</summary>
+        public static string MapFrom(string[] args)
+        {
+            string arg = args.FirstOrDefault(a => a.StartsWith(MapFlag, StringComparison.OrdinalIgnoreCase));
+            return string.IsNullOrWhiteSpace(arg?.Substring(MapFlag.Length)) ? null : arg.Substring(MapFlag.Length).Trim();
+        }
 
         public override void OnStartServer()
         {
@@ -121,6 +144,7 @@ namespace SS3D.Systems.Rounds
                     + "{ready} ready players for a squad", Logs.ServerOnly, _settings.RoundLengthMinutes,
                     _settings.MinimumConnected, _settings.MinimumReadyForNukeOps);
             }
+            _bootMap = MapFrom(Environment.GetCommandLineArgs());
             ApplyServerRules();
             PublishPublicSettings();
             _serverBuild.Value = BuildInfo.Label;
@@ -141,7 +165,13 @@ namespace SS3D.Systems.Rounds
         public string EnsureMap(string[] availableMaps = null)
         {
             if (string.IsNullOrEmpty(_settings.Map))
-                _settings.Map = DefaultStation(availableMaps ?? SubSystems.Get<PersistenceSubSystem>().ListStationTemplates().ToArray());
+            {
+                string[] maps = availableMaps ?? SubSystems.Get<PersistenceSubSystem>().ListStationTemplates().ToArray();
+                _settings.Map = DefaultStation(maps, _bootMap);
+                if (!string.IsNullOrEmpty(_bootMap) && !string.Equals(_settings.Map, _bootMap, StringComparison.OrdinalIgnoreCase))
+                    Log.Warning(this, "{flag}{map} is not a saved station; playing {fallback}", Logs.ServerOnly, MapFlag, _bootMap, _settings.Map);
+                _bootMap = null;
+            }
             return _settings.Map;
         }
 
@@ -263,7 +293,7 @@ namespace SS3D.Systems.Rounds
         {
             if (!IsAdministrator(sender)) return;
             string[] availableMaps = SubSystems.Get<PersistenceSubSystem>().ListStationTemplates().ToArray();
-            if (string.IsNullOrEmpty(settings.Map)) settings.Map = DefaultStation(availableMaps);
+            if (string.IsNullOrEmpty(settings.Map)) settings.Map = DefaultStation(availableMaps, _bootMap);
             bool mapValid = availableMaps.Contains(settings.Map);
             if (!RoundIsIdle || !settings.IsValid || !mapValid
                 || (settings.Mode != "Secret" && settings.Mode != "Extended" && settings.Mode != "Nuclear Emergency"))

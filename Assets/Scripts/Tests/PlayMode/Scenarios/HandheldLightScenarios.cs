@@ -65,6 +65,8 @@ namespace SS3D.Tests
             InputSystem.settings.editorInputBehaviorInPlayMode =
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             Mouse cursor = InputSystem.AddDevice<Mouse>("HandheldLightScenarioMouse");
+            // The click goes through the selection pick, a render pass; a batchmode editor renders no camera unless asked.
+            System.IDisposable rendering = BatchModeCameraDriver.Render();
             try
             {
                 SelectionSubSystem selection = SubSystems.Get<SelectionSubSystem>();
@@ -88,6 +90,7 @@ namespace SS3D.Tests
             }
             finally
             {
+                rendering.Dispose();
                 InputSystem.RemoveDevice(cursor);
                 InputSystem.settings.backgroundBehavior = background;
                 InputSystem.settings.editorInputBehaviorInPlayMode = editor;

@@ -20,9 +20,10 @@ if ! windows=$(wmctrl -l -p 2>&1); then
 fi
 
 # The main window, and progress windows that come and go during compiles, imports and builds
-# (Unity titles some progress bars just "Unity", e.g. "Compiling Scripts").
+# (Unity titles some progress bars just "Unity", e.g. "Compiling Scripts", or "Unity 6000.3.28f1", e.g. the
+# player build's "Compiling shader variants").
 main='^Unity - '
-progress='^(Unity$|Compiling|Building|Hold on|Importing|Reloading|Refresh|Domain Reload|Preparing|Packaging|Baking|Loading)'
+progress='^(Unity$|Unity[ -][0-9.]+[abfp][0-9]+$|Compiling|Building|Hold on|Importing|Reloading|Refresh|Domain Reload|Preparing|Packaging|Baking|Loading)'
 
 found=0
 while read -r id _desk pid _host title; do

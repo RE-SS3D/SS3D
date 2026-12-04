@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Paper;
@@ -231,7 +232,14 @@ namespace SS3D.Tests
                 "A utensil only opens it to read");
             Assert.IsTrue(note.Canvas.IsBlank(0), "Nothing landed on it");
 
-            // With an empty hand a click opens the door; taking the note off is in the radial menu.
+            // With an empty hand a click opens the door; taking the note off is in the radial menu. The test room's
+            // door is a Security door and the body's job card follows the host's saved character, so grant the access
+            // unless the job has it. ChangesRoom reloads the room afterwards, so a failure here leaks no grant.
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            Assert.IsTrue(AccessCredentialResolver.TryResolveBoundRecord(inventory, out _, out _), "The body's job kit carries an ID");
+            bool granted = !door.GetComponent<SS3D.Systems.Furniture.AirLockAccessGate>().TryAuthorizeInventory(inventory, out _);
+            if (granted)
+                yield return Console.Expect("accessgrant me Security", "Granted");
             EmptyHands(Body);
             yield return null;
             List<SS3D.Interactions.InteractionEntry> onDoor = ViableEntries(door.gameObject);
@@ -245,12 +253,15 @@ namespace SS3D.Tests
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => door.IsOpen, "the door opens", 3f);
             Assert.IsTrue(note.IsStuckOn, "and the note stays up");
+            if (granted)
+                yield return Console.Expect("accessrevoke me Security", "Revoked");
 
             refusal = Run(door.gameObject, "PaperMountTakeOff");
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => hand.ItemInHand == note.GetComponent<Item>(), "the note comes off into the hand", 2f);
             Assert.IsFalse(note.IsStuckOn);
-            CollectionAssert.Contains(Viable(note.gameObject), "PaperShapeCrumpled", "Back in hand it crumples again");
+            // The sheet reaches the hand's pivot a frame after it changes container; until then it is out of reach.
+            yield return WaitFor(() => Viable(note.gameObject).Contains("PaperShapeCrumpled"), "Back in hand it crumples again", 1f);
         }
 
         private string Run(GameObject target, string genericName) =>

@@ -145,25 +145,9 @@ jobs:
           # No LFS-tracked files; git lfs fetch fails ("missing object") in the reused partial-clone workspace.
           lfs: false
       - name: Restore Unity Library stash
-        run: |
-          set -euo pipefail
-          stash="${HOME}/.cache/ss3d/${SS3D_UNITY_LIBRARY_STASH_NAME}"
-          workspace_lib="${GITHUB_WORKSPACE}/Library"
-          mkdir -p "$(dirname "$stash")"
-          # Self-hosted workdirs persist; never keep a leftover workspace Library.
-          if [[ -d "$workspace_lib" ]]; then
-            echo "Removing leftover workspace Library/ before restore"
-            rm -rf "$workspace_lib"
-          fi
-          if [[ -d "$stash" ]]; then
-            echo "Restoring warm Library stash from $stash"
-            du -sh "$stash" || true
-            # Copy, not mv: a cancelled run skips both the save and the discard step, so a
-            # moved stash would be lost. Symlinks break Docker mounts (game-ci#603).
-            cp -a "$stash" "$workspace_lib"
-          else
-            echo "No Library stash at $stash — cold import this run"
-          fi
+        uses: ./.github/actions/restore-library-stash
+        with:
+          stash-name: ${{ env.SS3D_UNITY_LIBRARY_STASH_NAME }}
       - name: Validate Unity CI secrets
         run: |
           missing=0
