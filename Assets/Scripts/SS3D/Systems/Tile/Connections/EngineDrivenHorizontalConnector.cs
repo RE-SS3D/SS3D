@@ -22,6 +22,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             base.OnAwake();
             _syncedEngineConnections.OnChange += SyncEngineConnections;
+            ConfigureAdjacencyView();
         }
 
         public abstract IConnectionRule ConnectionRule { get; }
@@ -32,11 +33,6 @@ namespace SS3D.Systems.Tile.Connections
         protected virtual IMeshAndDirectionResolver EngineMeshResolver => AdjacencyResolver;
 
         protected byte SyncedEngineConnections => _syncedEngineConnections.Value;
-
-        protected virtual void Awake()
-        {
-            ConfigureAdjacencyView();
-        }
 
         public override void OnStartServer()
         {

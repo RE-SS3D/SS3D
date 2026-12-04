@@ -294,10 +294,6 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 _animator = GetComponentInChildren<Animator>(true);
         }
 
-#if UNITY_EDITOR
-        [SerializeField]
-        private bool _previewAnimatorInEditor = true;
-
         protected override void OnAwake()
         {
             base.OnAwake();
@@ -306,8 +302,14 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _portFlowing.OnChange += HandlePortFlowingChanged;
         }
 
-        private void OnEnable()
+#if UNITY_EDITOR
+        [SerializeField]
+        private bool _previewAnimatorInEditor = true;
+
+        protected override void OnEnabled()
         {
+            base.OnEnabled();
+
             if (UnityEngine.Application.isPlaying || !_previewAnimatorInEditor)
                 return;
 

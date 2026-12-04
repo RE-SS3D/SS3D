@@ -8,10 +8,12 @@ using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Screens;
 using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
+using SS3D.UI.Shell;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace SS3D.Tests
 {
@@ -32,13 +34,25 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator Hover_FindsFloorWallAndItem_AcrossQualityChanges()
         {
+            // The pick is a render pass; a batchmode editor renders no camera unless asked.
+            using System.IDisposable rendering = BatchModeCameraDriver.Render();
             int quality = QualitySettings.GetQualityLevel();
             Mouse mouse = InputSystem.AddDevice<Mouse>("SelectionHoverScenarioMouse");
             CameraFollow follow = Object.FindFirstObjectByType<CameraFollow>();
             Assert.IsNotNull(follow, "The host's camera follows the body");
             float distance = (float)CameraDistance.GetValue(follow);
+            // The pick skips the world under any HUD element. The batchmode editor's game view is 640x480, where the
+            // OOC column (holding the host's admin-action lines from earlier scenarios) covers the middle of the
+            // screen, so hide the HUD: this scenario is about the world pick.
+            VisualElement hud = SubSystems.TryGet(out UiShellSubSystem shell) && shell.TryGetLayer(UiLayer.Hud, out VisualElement layer)
+                ? layer
+                : null;
+            StyleEnum<DisplayStyle> hudDisplay = hud?.style.display ?? default;
             try
             {
+                if (hud != null)
+                    hud.style.display = DisplayStyle.None;
+
                 // Zoom out from the default so wall tops are on screen as well as the floor around the body.
                 CameraDistance.SetValue(follow, OverviewDistance);
                 CurrentDistance.SetValue(follow, OverviewDistance);
@@ -76,6 +90,8 @@ namespace SS3D.Tests
             }
             finally
             {
+                if (hud != null)
+                    hud.style.display = hudDisplay;
                 QualitySettings.SetQualityLevel(quality, true);
                 InputSystem.RemoveDevice(mouse);
                 CameraDistance.SetValue(follow, distance);
@@ -117,9 +133,7 @@ namespace SS3D.Tests
         private static IEnumerator ExpectHover(Mouse mouse, Camera camera, GameObject target, string what)
         {
             Vector2 screen = camera.WorldToScreenPoint(TopCentre(target));
-            InputSystem.QueueStateEvent(mouse, new MouseState { position = screen });
-            InputSystem.Update();
-            mouse.MakeCurrent();
+            PointAt(mouse, screen);
 
             // The pick is read back asynchronously, so hover trails the cursor by a few frames.
             SelectionSubSystem selection = SubSystems.Get<SelectionSubSystem>();
@@ -130,8 +144,17 @@ namespace SS3D.Tests
                 Assert.Less(Time.time - start, 3f,
                     $"Hovering {what} ({target.name}) at {screen} selects it, not {(hovered != null ? hovered.name : "nothing")}");
                 yield return null;
+                // Every frame: in a batchmode editor another mouse becomes Mouse.current again, at (0, 0).
+                PointAt(mouse, screen);
                 hovered = selection.GetCurrentSelectable();
             }
+        }
+
+        private static void PointAt(Mouse mouse, Vector2 screen)
+        {
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screen });
+            InputSystem.Update();
+            mouse.MakeCurrent();
         }
 
         // The middle of the target's top face: what a top-down camera sees of a floor tile, a wall or an item.

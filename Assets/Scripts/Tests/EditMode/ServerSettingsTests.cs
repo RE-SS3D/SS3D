@@ -32,5 +32,18 @@ namespace EditorTests
             Assert.AreEqual("AtmosTest", ServerSettingsService.DefaultStation(new[] { "AtmosTest", "ministation" }));
             Assert.AreEqual("", ServerSettingsService.DefaultStation(System.Array.Empty<string>()));
         }
+
+        [Test]
+        public void MapFlag_PicksASavedStation_ElseTheUsualDefault()
+        {
+            string[] maps = { "classic-ministation", "Firststation", "ministation" };
+            Assert.AreEqual("Firststation", ServerSettingsService.MapFrom(new[] { "game", "-nukeops", "-map=Firststation" }));
+            Assert.IsNull(ServerSettingsService.MapFrom(new[] { "game", "-map=" }));
+            Assert.IsNull(ServerSettingsService.MapFrom(new[] { "game" }));
+
+            Assert.AreEqual("Firststation", ServerSettingsService.DefaultStation(maps, "firststation"), "matches regardless of case");
+            Assert.AreEqual("classic-ministation", ServerSettingsService.DefaultStation(maps, "nowhere"));
+            Assert.AreEqual("classic-ministation", ServerSettingsService.DefaultStation(maps, null));
+        }
     }
 }

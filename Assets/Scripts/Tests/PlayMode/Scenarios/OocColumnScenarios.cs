@@ -64,13 +64,17 @@ namespace SS3D.Tests
             while (chip != null && !chip.ClassListContains("comms-draft")) chip = chip.parent;
             Assert.IsTrue(chip != null && chip.ClassListContains("comms-draft--ooc-ooc"), "the draft is framed in the OOC colour");
 
-            yield return new WaitForEndOfFrame();
-            Texture2D shot = ScreenCapture.CaptureScreenshotAsTexture();
-            string path = Path.Combine(Directory.GetCurrentDirectory(), "artifacts", "ui", "ooc-column.png");
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            File.WriteAllBytes(path, shot.EncodeToPNG());
-            Object.Destroy(shot);
-            Debug.Log($"[OocColumn] screenshot: {path}");
+            // The screenshot is for a person to look at; a batchmode editor never reaches the end of a frame.
+            if (!UnityEngine.Application.isBatchMode)
+            {
+                yield return new WaitForEndOfFrame();
+                Texture2D shot = ScreenCapture.CaptureScreenshotAsTexture();
+                string path = Path.Combine(Directory.GetCurrentDirectory(), "artifacts", "ui", "ooc-column.png");
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllBytes(path, shot.EncodeToPNG());
+                Object.Destroy(shot);
+                Debug.Log($"[OocColumn] screenshot: {path}");
+            }
 
             typeof(LocalSpeechBubbleController).GetMethod("EndCompose", BindingFlags.Instance | BindingFlags.NonPublic)
                 .Invoke(compose, new object[] { true });

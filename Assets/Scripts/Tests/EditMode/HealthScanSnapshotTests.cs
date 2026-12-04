@@ -169,6 +169,9 @@ namespace EditorTests
             CollectionAssert.AreEqual(original.ZoneSeverity, read.ZoneSeverity);
             Assert.AreEqual(4f, read.IncomingPain);
             Assert.AreEqual(0.5f, read.TotalBleedingRate);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]

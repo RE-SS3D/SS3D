@@ -44,6 +44,9 @@ namespace EditorTests
             Assert.AreEqual(original.Diagnostic0.Glyph, roundTripped.Diagnostic0.Glyph);
             Assert.AreEqual(original.Diagnostic0.Text, roundTripped.Diagnostic0.Text);
             Assert.AreEqual(original.Diagnostic0.Tone, roundTripped.Diagnostic0.Tone);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]
@@ -77,6 +80,9 @@ namespace EditorTests
             Assert.AreEqual(original.AccessGranted, roundTripped.AccessGranted);
             Assert.AreEqual(original.AccessScanning, roundTripped.AccessScanning);
             Assert.AreEqual(original.AccessDenied, roundTripped.AccessDenied);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]
@@ -133,6 +139,9 @@ namespace EditorTests
             Assert.AreEqual(original.Tray0.Name, roundTripped.Tray0.Name);
             Assert.AreEqual(original.LogEntryCount, roundTripped.LogEntryCount);
             Assert.AreEqual(original.Log0, roundTripped.Log0);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]
@@ -178,6 +187,9 @@ namespace EditorTests
             Assert.AreEqual(original.TargetName, roundTripped.TargetName);
             Assert.AreEqual(original.TargetAccessMask, roundTripped.TargetAccessMask);
             Assert.AreEqual(original.Log0, roundTripped.Log0);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]
@@ -238,6 +250,9 @@ namespace EditorTests
             Assert.AreEqual(2, roundTripped.ConnectedDevices.Count);
             Assert.AreEqual("101", roundTripped.ConnectedDevices[0].Id);
             Assert.AreEqual("Scrubber — South", roundTripped.ConnectedDevices[1].Name);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]
@@ -291,6 +306,9 @@ namespace EditorTests
             Assert.AreEqual(original.FilterO2, roundTripped.FilterO2);
             Assert.AreEqual(original.FilterToxins, roundTripped.FilterToxins);
             Assert.AreEqual(7, roundTripped.FlowRate);
+
+            reader.Store();
+            writer.Store();
         }
 
         private static ApcInterfaceSnapshot CreateApcSnapshot()
@@ -376,6 +394,9 @@ namespace EditorTests
             Assert.AreEqual(original.AccessGranted, roundTripped.AccessGranted);
             Assert.AreEqual(original.AccessScanning, roundTripped.AccessScanning);
             Assert.AreEqual(original.AccessDenied, roundTripped.AccessDenied);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]
