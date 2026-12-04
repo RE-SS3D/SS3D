@@ -67,8 +67,7 @@ namespace SS3D.Systems.Tile.Connections
         /// A bit per direction where a dual-grid wall stands beside the door: that wall draws its own end there, so the
         /// door adds no wall cap (owner, 2026-12-02: the cap belongs to the wall, not the airlock).
         /// </summary>
-        [SyncVar(OnChange = nameof(SyncSelfCappedSides))]
-        private byte _selfCappedSides;
+        private readonly SyncVar<byte> _selfCappedSides = new();
 
         private byte _pendingSelfCappedSides;
         private bool _hasPendingSelfCappedSides;
@@ -89,6 +88,7 @@ namespace SS3D.Systems.Tile.Connections
             base.OnAwake();
             _frontFloorId.OnChange += SyncSideFloor;
             _backFloorId.OnChange += SyncSideFloor;
+            _selfCappedSides.OnChange += SyncSelfCappedSides;
         }
 
         public override IConnectionRule ConnectionRule => DoorRule;
@@ -133,7 +133,7 @@ namespace SS3D.Systems.Tile.Connections
             _hasPendingSelfCappedSides = true;
             base.SetAdjacencyConnections(horizontalConnections);
 
-            if (NetworkObject != null && NetworkObject.IsSpawned && IsServer)
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
                 PublishSelfCappedSides(_pendingSelfCappedSides);
 
             if (map != null)
@@ -407,7 +407,7 @@ namespace SS3D.Systems.Tile.Connections
 
         private bool IsSelfCapped(Direction side)
         {
-            byte sides = _hasPendingSelfCappedSides ? _pendingSelfCappedSides : _selfCappedSides;
+            byte sides = _hasPendingSelfCappedSides ? _pendingSelfCappedSides : _selfCappedSides.Value;
             return (sides & (1 << (int)side)) != 0;
         }
 
@@ -445,7 +445,7 @@ namespace SS3D.Systems.Tile.Connections
 
         private void PublishSelfCappedSides(byte sides)
         {
-            _selfCappedSides = sides;
+            _selfCappedSides.Value = sides;
             _hasPendingSelfCappedSides = false;
         }
 
