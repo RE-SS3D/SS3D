@@ -66,18 +66,22 @@ namespace SS3D.Systems.Tile.MapEditor
             MapEditorSubcategory subcategory,
             Direction direction,
             ITileLocation[] locations,
-            List<MapEditorDeleteTarget> into) =>
-            Resolve(ScopeOf(subcategory), direction, locations, into);
+            List<MapEditorDeleteTarget> into,
+            string pickedAssetName = null) =>
+            Resolve(ScopeOf(subcategory), direction, locations, into, pickedAssetName);
 
         /// <summary>
         /// Resolves tile objects to clear for <paramref name="scope"/>. Wall mounts are filtered to
         /// <paramref name="direction"/> only. Non-tile scopes (<see cref="IsTileScope"/>) resolve empty.
+        /// <paramref name="pickedAssetName"/> is what the library holds; on Walls &amp; Windows it picks between the
+        /// glass panel and the grille (<see cref="CollectWalls"/>).
         /// </summary>
         public static void Resolve(
             MapEditorDeleteScope scope,
             Direction direction,
             ITileLocation[] locations,
-            List<MapEditorDeleteTarget> into)
+            List<MapEditorDeleteTarget> into,
+            string pickedAssetName = null)
         {
             into.Clear();
             if (locations == null)
@@ -89,7 +93,7 @@ namespace SS3D.Systems.Tile.MapEditor
                     CollectTurf(locations, TileObjectGenericType.Floor, into);
                     break;
                 case MapEditorDeleteScope.WallTurf:
-                    CollectTurf(locations, TileObjectGenericType.Wall, into);
+                    CollectWalls(locations, pickedAssetName, into);
                     break;
                 case MapEditorDeleteScope.DoorTurf:
                     CollectTurf(locations, TileObjectGenericType.Door, into);
@@ -118,6 +122,21 @@ namespace SS3D.Systems.Tile.MapEditor
             }
         }
 
+        /// <summary>
+        /// The one piece Delete takes on <paramref name="scope"/> because of what the library holds ("grille", "glass"),
+        /// or null when it takes the whole scope (<see cref="CollectWalls"/>).
+        /// </summary>
+        public static string PickedPiece(MapEditorDeleteScope scope, string pickedAssetName)
+        {
+            if (scope != MapEditorDeleteScope.WallTurf)
+                return null;
+
+            if (GlassPanelRules.IsGrille(pickedAssetName))
+                return "grille";
+
+            return GlassPanelRules.IsGlassPanel(pickedAssetName) ? "glass" : null;
+        }
+
         /// <summary>The "nothing here" toast, naming the sub-tab by its path ("Upper → Wall Mounts").</summary>
         public static string EmptyHint(MapEditorSubcategory subcategory, Direction direction)
         {
@@ -126,6 +145,54 @@ namespace SS3D.Systems.Tile.MapEditor
                 return $"Nothing to delete on {path} ({direction})";
 
             return $"Nothing to delete on {path}";
+        }
+
+        /// <summary>
+        /// The asset the red Delete ghost shows for <paramref name="targets"/>: the glass + grille set when the click
+        /// takes both, else the first target. Null when there is none or it is a decal or marker slot.
+        /// </summary>
+        public static string GhostAssetOf(IReadOnlyList<MapEditorDeleteTarget> targets)
+        {
+            if (targets == null || targets.Count == 0 || targets[0].IsFloorDecal || targets[0].IsSpawnPoint)
+                return null;
+
+            bool glass = false;
+            bool grille = false;
+            foreach (MapEditorDeleteTarget target in targets)
+            {
+                glass |= GlassPanelRules.TakesGrille(target.AssetName);
+                grille |= GlassPanelRules.IsGrille(target.AssetName);
+            }
+
+            return glass && grille ? GlassPanelRules.Set : targets[0].AssetName;
+        }
+
+        /// <summary>
+        /// Walls &amp; Windows: the walls on Turf and the grille, which is placed from this tab but stands on FurnitureBase.
+        /// The piece picked in the library narrows it (owner, 2026-12-04: "if I select only the grille ... I should be able
+        /// to remove only the grille, same with the glass"): the grille takes only grilles, the glass panel only walls.
+        /// Anything else, the set included, takes the glass first, then the grille, in one click.
+        /// </summary>
+        private static void CollectWalls(ITileLocation[] locations, string pickedAssetName, List<MapEditorDeleteTarget> into)
+        {
+            if (!GlassPanelRules.IsGrille(pickedAssetName))
+                CollectTurf(locations, TileObjectGenericType.Wall, into);
+
+            if (!GlassPanelRules.IsGlassPanel(pickedAssetName))
+                CollectGrille(locations, into);
+        }
+
+        private static void CollectGrille(ITileLocation[] locations, List<MapEditorDeleteTarget> into)
+        {
+            int index = (int)TileLayer.FurnitureBase;
+            if (index >= locations.Length || locations[index] == null)
+                return;
+
+            foreach (PlacedTileObject placed in locations[index].GetAllPlacedObject())
+            {
+                if (placed != null && GlassPanelRules.IsGrille(placed.NameString))
+                    into.Add(MapEditorDeleteTarget.Tile(placed.NameString, placed.Layer, placed.Direction));
+            }
         }
 
         private static void CollectTurf(

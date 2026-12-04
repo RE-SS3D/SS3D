@@ -600,6 +600,11 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (CurrentTool == MapEditorTool.Delete)
             {
                 string label = MapEditorSubTabs.LabelOf(CurrentSubcategory);
+                string piece = MapEditorDeleteTargeting.PickedPiece(
+                    MapEditorDeleteTargeting.ScopeOf(CurrentSubcategory), SelectedEntry?.AssetName);
+                if (piece != null)
+                    label = $"{label}, {piece} only";
+
                 SelectedObjectHint = MapEditorDeleteTargeting.ScopeOf(CurrentSubcategory) == MapEditorDeleteScope.WallMountFace
                     ? $"Delete {label} — R picks the face"
                     : $"Delete {label} — drag a line — Shift-drag a rectangle";
