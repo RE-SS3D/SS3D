@@ -257,6 +257,177 @@ namespace SS3D.Tests.EditMode
             }
         }
 
+        [Test]
+        public void GlassAtAnAirlock_JoiningSteelAcrossTheRun_IsNotPadded()
+        {
+            // Airlock west, glass east, steel north: a T, so the tile keeps its corner and post pieces under the cap
+            // instead of padding its south half (owner, 2026-12-04: the padded half broke the T).
+            DualGridWallKit glass = GlassKit(out Mesh piece);
+            try
+            {
+                uint shape = DualGridWallMeshes.ShapeOf(glass, Bits(Direction.West, Direction.East, Direction.North),
+                    Bits(Direction.North), Bits(Direction.West));
+                AssertQuarters(shape, DualGridQuarter.InnerPostN, DualGridQuarter.EdgeN, DualGridQuarter.PostE, DualGridQuarter.InnerPostNE);
+                AssertCaps(shape, (2, true), (3, false));
+            }
+            finally
+            {
+                Object.DestroyImmediate(glass);
+                Object.DestroyImmediate(piece);
+            }
+        }
+
+        [Test]
+        public void GlassPanel_OtherWallsCapThemselvesAgainstIt_ThePanelDoesNot()
+        {
+            DualGridWallKit framedGlass = GlassKit(out Mesh piece);
+            DualGridWallKit steel = ScriptableObject.CreateInstance<DualGridWallKit>();
+            DualGridWallKit panel = ScriptableObject.CreateInstance<DualGridWallKit>();
+            try
+            {
+                foreach (DualGridQuarter quarter in new DualGridQuarter[]
+                         {
+                             DualGridQuarter.Outer, DualGridQuarter.EdgeE, DualGridQuarter.EdgeN, DualGridQuarter.Inner,
+                             DualGridQuarter.Fill, DualGridQuarter.CapE, DualGridQuarter.CapN,
+                         })
+                {
+                    steel.EditorSet(quarter, piece, null);
+                    panel.EditorSet(quarter, piece, null);
+                }
+
+                panel.EditorSetClear(true);
+
+                // Steel's and framed glass's open ends would show through the panel (owner, 2026-12-03: framed glass's
+                // post left its end open); the panel is the glass.
+                Assert.IsTrue(DualGridWallKit.CapsAgainst(steel, panel));
+                Assert.IsTrue(DualGridWallKit.CapsAgainst(framedGlass, panel));
+                Assert.IsFalse(DualGridWallKit.CapsAgainst(panel, steel));
+                Assert.IsFalse(DualGridWallKit.CapsAgainst(steel, framedGlass));
+                Assert.IsFalse(DualGridWallKit.CapsAgainst(panel, panel));
+
+                // A steel run going east into a panel: it keeps its straight pieces and caps the east side.
+                uint intoPanel = DualGridWallMeshes.ShapeOf(steel, Bits(Direction.West, Direction.East),
+                    Bits(Direction.East), Bits(Direction.East));
+                AssertQuarters(intoPanel, DualGridQuarter.EdgeE, DualGridQuarter.EdgeN, DualGridQuarter.EdgeE, DualGridQuarter.EdgeN);
+                AssertCaps(intoPanel, (0, true), (1, false));
+
+                // Framed glass going east into a panel ends as at an airlock: solid steel under the cap, the glass
+                // stopping at the tile's middle.
+                uint glassIntoPanel = DualGridWallMeshes.ShapeOf(framedGlass, Bits(Direction.West, Direction.East),
+                    Bits(Direction.East), Bits(Direction.East));
+                AssertQuarters(glassIntoPanel, DualGridQuarter.EndE, DualGridQuarter.EndN, DualGridQuarter.StopE, DualGridQuarter.StopN);
+                AssertCaps(glassIntoPanel, (0, true), (1, false));
+            }
+            finally
+            {
+                Object.DestroyImmediate(framedGlass);
+                Object.DestroyImmediate(steel);
+                Object.DestroyImmediate(panel);
+                Object.DestroyImmediate(piece);
+            }
+        }
+
+        [Test]
+        public void TileFrame_IsThePieceWhoseArmsTurnOntoTheJoinedSides()
+        {
+            (Direction[] Sides, DualGridTilePiece Piece, int Turns)[] cases =
+            {
+                (new[] { Direction.West, Direction.East }, DualGridTilePiece.Straight, 0),
+                (new[] { Direction.North, Direction.South }, DualGridTilePiece.Straight, 1),
+                (new[] { Direction.North, Direction.East }, DualGridTilePiece.Corner, 0),
+                (new[] { Direction.East, Direction.South }, DualGridTilePiece.Corner, 1),
+                (new[] { Direction.South, Direction.West }, DualGridTilePiece.Corner, 2),
+                (new[] { Direction.West, Direction.North }, DualGridTilePiece.Corner, 3),
+                // A corner of a filled block: its diagonal is a wall too.
+                (new[] { Direction.North, Direction.East, Direction.NorthEast }, DualGridTilePiece.Corner, 0),
+                (new[] { Direction.West, Direction.North, Direction.East }, DualGridTilePiece.Junction, 0),
+                (new[] { Direction.North, Direction.East, Direction.South }, DualGridTilePiece.Junction, 1),
+                (new[] { Direction.East, Direction.South, Direction.West }, DualGridTilePiece.Junction, 2),
+                (new[] { Direction.South, Direction.West, Direction.North }, DualGridTilePiece.Junction, 3),
+                (new[] { Direction.North, Direction.East, Direction.South, Direction.West }, DualGridTilePiece.Cross, 0),
+                // A run's end draws the straight piece along its run.
+                (new[] { Direction.West }, DualGridTilePiece.Straight, 0),
+                (new[] { Direction.South }, DualGridTilePiece.Straight, 1),
+            };
+
+            foreach ((Direction[] sides, DualGridTilePiece piece, int expectedTurns) in cases)
+            {
+                string name = string.Join("+", sides);
+                uint shape = DualGridWallMeshes.ShapeOf(null, Bits(sides), None, None);
+                Assert.AreEqual(piece, DualGridWallMeshes.TileFrameOf(shape, out int turns), name);
+                Assert.AreEqual(expectedTurns, turns, name);
+            }
+        }
+
+        [TestCase(true, 0)]
+        [TestCase(false, 1)]
+        public void TileFrame_LoneWall_IsTheStraightPieceAlongItsFacing(bool eastWest, int expectedTurns)
+        {
+            uint shape = DualGridWallMeshes.ShapeOf(null, None, None, None, eastWest);
+
+            Assert.AreEqual(DualGridTilePiece.Straight, DualGridWallMeshes.TileFrameOf(shape, out int turns));
+            Assert.AreEqual(expectedTurns, turns);
+        }
+
+        [Test]
+        public void KitWithTileFrames_DrawsOneTurnedPieceAsItsFrame_AndItsQuartersAsTheGlass()
+        {
+            DualGridWallKit kit = ScriptableObject.CreateInstance<DualGridWallKit>();
+            Mesh glass = Triangle(new Vector3(0.1f, 0f, 0.1f));
+            Mesh straight = Triangle(new Vector3(0.4f, 0f, 0f));
+            Mesh corner = Triangle(new Vector3(0.3f, 0f, 0.3f));
+            Mesh endFrame = null;
+            Mesh endPane = null;
+            Mesh cornerFrame = null;
+            try
+            {
+                foreach (DualGridQuarter quarter in new[]
+                         {
+                             DualGridQuarter.Outer, DualGridQuarter.EdgeE, DualGridQuarter.EdgeN, DualGridQuarter.Inner,
+                             DualGridQuarter.Fill, DualGridQuarter.CapE, DualGridQuarter.CapN,
+                         })
+                    kit.EditorSet(quarter, null, glass);
+
+                kit.EditorSetTileFrame(DualGridTilePiece.Straight, straight);
+                kit.EditorSetTileFrame(DualGridTilePiece.Corner, corner);
+                Assert.IsTrue(kit.HasTileFrames);
+
+                // A run coming from the south ends here: its glass still caps the open end, though no quarter has a frame.
+                uint end = DualGridWallMeshes.ShapeOf(kit, Bits(Direction.South), None, None);
+                AssertCaps(end, (0, false), (3, true));
+
+                // The frame is the straight piece alone, turned a quarter clockwise: its east point now faces south.
+                endFrame = DualGridWallMeshes.Build(kit, end, false);
+                Assert.AreEqual(straight.vertexCount, endFrame.vertexCount);
+                Assert.That(Vector3.Distance(new Vector3(0f, 0f, -0.4f), endFrame.vertices[0]), Is.LessThan(1e-5f));
+
+                // The glass is the four quarters and the two caps.
+                endPane = DualGridWallMeshes.Build(kit, end, true);
+                Assert.AreEqual(6 * glass.vertexCount, endPane.vertexCount);
+
+                // An L joining south and west: the corner piece turned half a turn.
+                cornerFrame = DualGridWallMeshes.Build(kit, DualGridWallMeshes.ShapeOf(kit, Bits(Direction.South, Direction.West), None, None), false);
+                Assert.That(Vector3.Distance(new Vector3(-0.3f, 0f, -0.3f), cornerFrame.vertices[0]), Is.LessThan(1e-5f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(kit);
+                foreach (Mesh mesh in new[] { glass, straight, corner, endFrame, endPane, cornerFrame })
+                {
+                    if (mesh != null)
+                        Object.DestroyImmediate(mesh);
+                }
+            }
+        }
+
+        /// <summary>A one-triangle mesh whose first point is <paramref name="corner"/>.</summary>
+        private static Mesh Triangle(Vector3 corner) =>
+            new()
+            {
+                vertices = new[] { corner, corner + Vector3.up, corner + (Vector3.forward * 0.01f) },
+                triangles = new[] { 0, 1, 2 },
+            };
+
         /// <summary>A kit with every piece the glass kit has.</summary>
         private static DualGridWallKit GlassKit(out Mesh piece)
         {

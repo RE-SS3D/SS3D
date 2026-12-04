@@ -280,6 +280,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 267e053defcc6c6458a3b3bdb88235aa
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridGlassPanelWindow.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2767aeb6e6fd53b43a1cb305789834d4
     m_Address: Assets/Content/WorldObjects/Items/Functional/Materials/WoodLog.prefab
     m_ReadOnly: 0
