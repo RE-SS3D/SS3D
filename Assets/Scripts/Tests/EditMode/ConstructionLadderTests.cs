@@ -193,5 +193,31 @@ namespace EditorTests
                 "A bare girder is open framework");
             Assert.IsTrue(AssetDatabase.LoadAssetAtPath<TileObjectSo>(GirderStageRecipe.PlatedTile).blocksVision);
         }
+
+        // Guards: every step builds something the map's build check takes, on both wall sets. A tagged map refuses
+        // the classic walls (WallSetNotForThisMap), so welding a plated girder there built nothing.
+        [Test]
+        public void EveryResult_IsBuildableOnBothWallSets()
+        {
+            foreach (ConstructionRule rule in ConstructionRecipes.Rules)
+            {
+                if (string.IsNullOrEmpty(rule.ResultName))
+                {
+                    continue;
+                }
+
+                Assert.AreEqual(rule.ResultName, ConstructionApply.ResultNameOnMap(rule, experimentalWallsMap: false), rule.Step.ToString());
+                Assert.IsTrue(ExperimentalWallRules.AllowedOn(ConstructionApply.ResultNameOnMap(rule, false), false), rule.Step.ToString());
+                Assert.IsTrue(ExperimentalWallRules.AllowedOn(ConstructionApply.ResultNameOnMap(rule, true), true), rule.Step.ToString());
+            }
+        }
+
+        [TestCase(ConstructionStep.WeldPlated, "DualGridSteelWall")]
+        [TestCase(ConstructionStep.GlazeGirder, "DualGridSteelWindow")]
+        [TestCase(ConstructionStep.CutSeams, ConstructionNames.GirderPlated)]
+        public void TaggedMap_BuildsTheDualGridWallAndWindow(ConstructionStep step, string expected)
+        {
+            Assert.AreEqual(expected, ConstructionApply.ResultNameOnMap(Rule(step), experimentalWallsMap: true));
+        }
     }
 }

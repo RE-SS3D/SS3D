@@ -547,5 +547,30 @@ namespace SS3D.Tests.EditMode
         {
             Assert.AreEqual(allowed, ExperimentalWallRules.AllowedOn(asset, experimentalMap));
         }
+
+        // Guards: a tagged map builds the dual-grid counterpart of a classic wall, and nothing else changes
+        [TestCase("SteelWall", true, "DualGridSteelWall")]
+        [TestCase("SteelWindow", true, "DualGridSteelWindow")]
+        [TestCase("SteelWallReinforced", true, "DualGridSteelWallReinforced")]
+        [TestCase("SteelWindowReinforced", true, "DualGridSteelWindowReinforced")]
+        [TestCase("SteelWall", false, "SteelWall")]
+        [TestCase("SteelGirderPlated", true, "SteelGirderPlated")]
+        [TestCase(null, true, null)]
+        public void ForMap_SwapsClassicWallsOnTaggedMaps(string asset, bool experimentalMap, string expected)
+        {
+            Assert.AreEqual(expected, ExperimentalWallRules.ForMap(asset, experimentalMap));
+        }
+
+        // Guards: each dual-grid wall answers to the classic wall it replaces; the glass panel has none
+        [TestCase("DualGridSteelWall", "SteelWall")]
+        [TestCase("DualGridSteelWindow", "SteelWindow")]
+        [TestCase("DualGridSteelWallReinforced", "SteelWallReinforced")]
+        [TestCase("DualGridSteelWindowReinforced", "SteelWindowReinforced")]
+        [TestCase(GlassPanelRules.GlassPanel, GlassPanelRules.GlassPanel)]
+        [TestCase("SteelWall", "SteelWall")]
+        public void ClassicFor_UndoesForMap(string asset, string expected)
+        {
+            Assert.AreEqual(expected, ExperimentalWallRules.ClassicFor(asset));
+        }
     }
 }

@@ -7,7 +7,8 @@ namespace SS3D.Systems.Tile
     /// The experimental dual-grid walls (<see cref="Connections.DualGrid.DualGridWallConnector"/>) don't join the classic
     /// walls, so a map takes one set or the other: maps tagged <see cref="MapTag"/> take only the dual-grid walls, every
     /// other map only the classic ones. Read by the build check (<see cref="TileMap.EvaluateBuild"/>, which the map
-    /// editor's ghosts and the server both run) and by the map editor library. By asset name, like the window and sandbox
+    /// editor's ghosts and the server both run), by the map editor library, and by construction, whose ladder names the
+    /// classic wall and window (<see cref="ForMap"/>, <see cref="ClassicFor"/>). By asset name, like the window and sandbox
     /// rules; <c>ExperimentalWallRulesTests</c> checks the classic set against the prefabs.
     /// </summary>
     public static class ExperimentalWallRules
@@ -36,5 +37,32 @@ namespace SS3D.Systems.Tile
         /// <summary>Whether <paramref name="assetName"/> may be built on a map with or without the tag.</summary>
         public static bool AllowedOn(string assetName, bool experimentalWallsMap) =>
             experimentalWallsMap ? !IsClassicWall(assetName) : !IsDualGridWall(assetName);
+
+        /// <summary>
+        /// What to build for <paramref name="assetName"/> on a map with or without the tag: on a tagged map a classic wall
+        /// becomes its dual-grid counterpart (<see cref="DualGridMapConversion.Replacement"/>), so construction's "Weld
+        /// seams" and "Fit pane" build the map's own set. Anything else is returned as it is.
+        /// </summary>
+        public static string ForMap(string assetName, bool experimentalWallsMap) =>
+            experimentalWallsMap && IsClassicWall(assetName) ? DualGridMapConversion.Replacement(assetName) : assetName;
+
+        /// <summary>
+        /// The classic wall a dual-grid wall stands in for (<see cref="DualGridMapConversion.Replacement"/> backwards), so
+        /// construction steps that name the classic wall or window take its dual-grid counterpart too. A dual-grid piece
+        /// with no classic counterpart (the glass panel, the grille) and anything else are returned as they are.
+        /// </summary>
+        public static string ClassicFor(string assetName)
+        {
+            if (!IsDualGridWall(assetName))
+                return assetName;
+
+            foreach (string classic in ClassicWalls)
+            {
+                if (string.Equals(DualGridMapConversion.Replacement(classic), assetName, StringComparison.Ordinal))
+                    return classic;
+            }
+
+            return assetName;
+        }
     }
 }
