@@ -259,6 +259,7 @@ MonoBehaviour:
   _name: Jumpsuit Grey
   _weight: 1
   _sizeClass: 2
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -268,6 +269,7 @@ MonoBehaviour:
   AttachmentPoint: {fileID: 3355955575502377225}
   AttachmentPointAlt: {fileID: 3826714742094764636}
   _restRotation: {x: 0, y: 0, z: 0}
+  _restsUpright: 0
   _overrideIconRotation: 0
   _iconRotation: {x: 0, y: 0, z: 0}
   _container: {fileID: 0}
@@ -476,8 +478,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2833874855597997979}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.5, y: 0.5, z: -0.5, w: -0.5}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0.7071068, y: -0, z: -0.7071068, w: 0}
+  m_LocalPosition: {x: -0.000000014901161, y: 0.015378173, z: 0.14600398}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -507,8 +509,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6322432386141009335}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.5, y: 0.5, z: -0.5, w: 0.5}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0.7071068, y: -0, z: 0.7071068, w: 0}
+  m_LocalPosition: {x: 0.000000014901161, y: 0.015378173, z: 0.14600398}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

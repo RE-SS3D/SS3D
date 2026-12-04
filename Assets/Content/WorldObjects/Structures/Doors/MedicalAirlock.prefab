@@ -34,6 +34,7 @@ Transform:
   m_Children:
   - {fileID: 2667753470624296485}
   - {fileID: 4252466478415125964}
+  - {fileID: 8618721160325613522}
   m_Father: {fileID: 1257415290230558408}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &5529395388985440119
@@ -168,6 +169,138 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 0.65, z: 0.8}
   m_Center: {x: 0, y: 2.225, z: 0}
+--- !u!1 &2402593311708330202
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8618721160325613522}
+  - component: {fileID: 2836698197926107554}
+  - component: {fileID: 8042024119837470498}
+  - component: {fileID: 5968289548486734088}
+  m_Layer: 0
+  m_Name: NoteBack
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8618721160325613522
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402593311708330202}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+  m_LocalPosition: {x: -0.106492, y: 0.9635393, z: -0.17458859}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4343551066142470175}
+  m_Father: {fileID: 54282036660540491}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2836698197926107554
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402593311708330202}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.AttachedContainer
+  _componentIndexCache: 5
+  _addedNetworkObject: {fileID: 7114895622330800187}
+  _networkObjectCache: {fileID: 7114895622330800187}
+  _automaticContainerSetUp: 0
+  ContainerInteractive: {fileID: 0}
+  ContainerItemDisplay: {fileID: 8042024119837470498}
+  _attachmentOffset: {x: 0, y: 0, z: 0}
+  _onlyStoreWhenOpen: 0
+  _openWhenContainerViewed: 0
+  _attachItems: 1
+  _initialized: 0
+  _maxDistance: 5
+  _isOpenable: 0
+  _isInteractive: 0
+  _hasUi: 0
+  _hasCustomInteraction: 1
+  _hasCustomDisplay: 1
+  _displays:
+  - {fileID: 4343551066142470175}
+  _numberDisplay: 1
+  _displayAsSlotInUI: 0
+  _size: {x: 1, y: 1}
+  _hideItems: 0
+  _type: 0
+  _startFilter: {fileID: 0}
+  _maxSizeClass: 0
+  _maxWeight: 1
+--- !u!114 &8042024119837470498
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402593311708330202}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25610b7ef51d43c7bc0bd2bc58036e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerItemDisplay
+  attachedContainer: {fileID: 2836698197926107554}
+  Mirrored: 0
+--- !u!114 &5968289548486734088
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402593311708330202}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15465af98c7402d4fad7ff5ea200435a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Paper.PaperMount
+  _display: {fileID: 4343551066142470175}
+--- !u!1 &2415152303937360660
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4343551066142470175}
+  m_Layer: 0
+  m_Name: Display
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4343551066142470175
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2415152303937360660}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.5, y: 0.5, z: -0.5, w: -0.5}
+  m_LocalPosition: {x: 0, y: 0.14650002, z: 0.0029999826}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8618721160325613522}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3036636102996228615
 GameObject:
   m_ObjectHideFlags: 0
@@ -246,6 +379,7 @@ GameObject:
   - component: {fileID: 873139228117078753}
   - component: {fileID: 4804033706814990558}
   - component: {fileID: 7767561102342458281}
+  - component: {fileID: 8812718850370339872}
   m_Layer: 0
   m_Name: MedicalAirlock
   m_TagString: Untagged
@@ -298,6 +432,8 @@ MonoBehaviour:
   - {fileID: 1277540227035493816}
   - {fileID: 1422481684151684803}
   - {fileID: 873139228117078753}
+  - {fileID: 2836698197926107554}
+  - {fileID: 162681711864631159}
   <ParentNetworkObject>k__BackingField: {fileID: 0}
   <ChildNetworkObjects>k__BackingField: []
   SerializedTransformProperties:
@@ -584,6 +720,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
   key: {fileID: 11400000, guid: 2d3c0f8d95549d4f4b3a5e1a3c82d50e, type: 2}
+--- !u!114 &8812718850370339872
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4494634772300325314}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b42b939a8cb49e945a0e4ace48642470, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Paper.PaperMounts
+  _mounts:
+  - {fileID: 3020554309730113305}
+  - {fileID: 5968289548486734088}
+  _noun: a note
 --- !u!1 &5256149265696960403
 GameObject:
   m_ObjectHideFlags: 0
@@ -618,6 +770,7 @@ Transform:
   m_Children:
   - {fileID: 6972859377359266921}
   - {fileID: 111761643798808583}
+  - {fileID: 4028146349507114792}
   m_Father: {fileID: 1257415290230558408}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3747053314311566470
@@ -752,6 +905,138 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.54650813, y: 1.9270786, z: 0.34517688}
   m_Center: {x: -0.22674607, y: 0.9635393, z: -0.00000014156103}
+--- !u!1 &7452253645496338798
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 261744505964510607}
+  m_Layer: 0
+  m_Name: Display
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &261744505964510607
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7452253645496338798}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.5, y: 0.5, z: -0.5, w: -0.5}
+  m_LocalPosition: {x: 0, y: 0.14650002, z: 0.0029999826}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4028146349507114792}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8824287318648269177
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4028146349507114792}
+  - component: {fileID: 162681711864631159}
+  - component: {fileID: 3354393995937976415}
+  - component: {fileID: 3020554309730113305}
+  m_Layer: 0
+  m_Name: NoteFront
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4028146349507114792
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8824287318648269177}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.10649203, y: 0.9635393, z: 0.17458864}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 261744505964510607}
+  m_Father: {fileID: 8141565533167985180}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &162681711864631159
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8824287318648269177}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.AttachedContainer
+  _componentIndexCache: 6
+  _addedNetworkObject: {fileID: 7114895622330800187}
+  _networkObjectCache: {fileID: 7114895622330800187}
+  _automaticContainerSetUp: 0
+  ContainerInteractive: {fileID: 0}
+  ContainerItemDisplay: {fileID: 3354393995937976415}
+  _attachmentOffset: {x: 0, y: 0, z: 0}
+  _onlyStoreWhenOpen: 0
+  _openWhenContainerViewed: 0
+  _attachItems: 1
+  _initialized: 0
+  _maxDistance: 5
+  _isOpenable: 0
+  _isInteractive: 0
+  _hasUi: 0
+  _hasCustomInteraction: 1
+  _hasCustomDisplay: 1
+  _displays:
+  - {fileID: 261744505964510607}
+  _numberDisplay: 1
+  _displayAsSlotInUI: 0
+  _size: {x: 1, y: 1}
+  _hideItems: 0
+  _type: 0
+  _startFilter: {fileID: 0}
+  _maxSizeClass: 0
+  _maxWeight: 1
+--- !u!114 &3354393995937976415
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8824287318648269177}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25610b7ef51d43c7bc0bd2bc58036e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerItemDisplay
+  attachedContainer: {fileID: 162681711864631159}
+  Mirrored: 0
+--- !u!114 &3020554309730113305
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8824287318648269177}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15465af98c7402d4fad7ff5ea200435a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Paper.PaperMount
+  _display: {fileID: 261744505964510607}
 --- !u!1001 &808503238603392636
 PrefabInstance:
   m_ObjectHideFlags: 0

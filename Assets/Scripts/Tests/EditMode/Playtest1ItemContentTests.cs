@@ -8,8 +8,10 @@ using SS3D.Systems.Examine;
 using SS3D.Systems.Health.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Gamemodes;
 using SS3D.Systems.Roles;
 using SS3D.Systems.Tile;
+using SS3D.UI.MachineInterface;
 using UnityEngine;
 using DB = UnityEditor.AssetDatabase;
 
@@ -60,7 +62,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("C20R", WeaponHoldStyle.Rifle)]
         [TestCase("Stechkin", WeaponHoldStyle.Pistol)]
         [TestCase("SecurityPistol", WeaponHoldStyle.Pistol)]
-        public void Gun_CarriesItsProfileMagazineAndM4Grip(string name, WeaponHoldStyle hold)
+        public void Gun_CarriesItsProfileMagazineAndGrip(string name, WeaponHoldStyle hold)
         {
             GameObject prefab = Prefab("Weapons/" + name);
             RangedWeaponItemExtension weapon = prefab.GetComponent<RangedWeaponItemExtension>();
@@ -78,11 +80,7 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(gun.Intersects(magazine), "The magazine is seated in the gun, where the source puts it");
 
             Assert.AreEqual(gun.max.z, weapon.Muzzle.localPosition.z, 0.001f, "Muzzle at the barrel tip");
-            GameObject m4 = Prefab("Weapons/M4");
-            Quaternion expected = m4.GetComponent<Item>().AttachmentPoint.localRotation
-                * m4.GetComponent<RangedWeaponItemExtension>().Muzzle.localRotation;
-            Quaternion actual = prefab.GetComponent<Item>().AttachmentPoint.localRotation * weapon.Muzzle.localRotation;
-            Assert.Less(Quaternion.Angle(expected, actual), 0.01f, "The barrel matches the M4 in the hand display");
+            HeldItemPlacementTests.AssertBarrelFollowsTheGrip(prefab);
         }
 
         [TestCase("M4", FirearmSoundSet.Rifle)]
@@ -153,6 +151,20 @@ namespace SS3D.Tests.EditMode
             RoleLoadout doctor = Loadout("Doctor");
             Assert.That(Storage(doctor, ContainerType.Bag), Does.Contain("PortableDefibrillator"));
             Assert.That(doctor.HandLeftContents.Select(r => r.name), Does.Contain("Gauze"));
+        }
+
+        /// <summary>MVP1 M14: operatives and the Captain carry the disk pinpointer, which tracks instead of scanning.</summary>
+        [Test]
+        public void Pinpointer_IsInTheOperativeAndCaptainKits()
+        {
+            GameObject pinpointer = Prefab("Functional/Tools/Generic/Pinpointer");
+            Assert.IsNotNull(pinpointer.GetComponent<Pinpointer>());
+            Assert.IsNull(pinpointer.GetComponent<HealthScannerInterfaceController>(), "Copied from the scanner, but must not scan");
+            Assert.IsNotNull(pinpointer.GetComponent<Item>().Asset, "Run SS3D → Inventory → Run Content Prefab Recipes");
+            Assert.AreEqual(Pinpointer.AssetId, pinpointer.GetComponent<Item>().Asset.Id, "Pinpointer.AssetId is the prefab's item id");
+
+            Assert.That(Storage(Loadout("Operative"), ContainerType.Bag), Does.Contain("Pinpointer"), "Run SS3D → Roles → Apply Job Kits");
+            Assert.That(Storage(Loadout("Captain"), ContainerType.Bag), Does.Contain("Pinpointer"), "Run SS3D → Roles → Apply Job Kits");
         }
 
         private static RoleLoadout Loadout(string job) =>

@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace SS3D.Systems.Inventory.Containers
 {
     /// <summary>
@@ -18,6 +20,26 @@ namespace SS3D.Systems.Inventory.Containers
                 _ => (type, ContainerType.None),
             };
             return otherContainer != ContainerType.None;
+        }
+
+        /// <summary>
+        /// Ears are one slot, not a pair: an earpiece goes on the left ear and only falls back to the right one when
+        /// the left ear is gone. True for <see cref="ClothType.EarRight"/>, with the left ear as <paramref name="preferred"/>.
+        /// </summary>
+        public static bool TryGetPreferredSide(ClothType type, out ClothType preferred)
+        {
+            preferred = type == ClothType.EarRight ? ClothType.EarLeft : type;
+            return type == ClothType.EarRight;
+        }
+
+        /// <summary>
+        /// Whether a fully intact body wearing <paramref name="cloth"/> shows it on <paramref name="part"/>: every
+        /// part the item has a mesh for, except a fallback side when it also has a mesh for the preferred side.
+        /// </summary>
+        public static bool ShowsOnIntactBody(Cloth cloth, ClothType part, out Mesh mesh)
+        {
+            if (!cloth.TryGetClothMesh(part, out mesh)) return false;
+            return !TryGetPreferredSide(part, out ClothType preferred) || !cloth.TryGetClothMesh(preferred, out _);
         }
 
         /// <summary>The left side of a paired right container, or None.</summary>

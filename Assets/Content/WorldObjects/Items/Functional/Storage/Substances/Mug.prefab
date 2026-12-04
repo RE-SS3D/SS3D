@@ -115,8 +115,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2142693813093686505}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.1982669, y: 0.7399421, z: 0.16636568, w: 0.6208852}
-  m_LocalPosition: {x: 0.1, y: -0.001, z: 0.005}
+  m_LocalRotation: {x: 0.6000199, y: -0.45198196, z: -0.5272225, w: -0.3971458}
+  m_LocalPosition: {x: 0.048937146, y: 0.0010003721, z: -0.025596045}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -349,6 +349,7 @@ MonoBehaviour:
   _name: mug
   _weight: 0.3
   _sizeClass: 1
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -357,6 +358,7 @@ MonoBehaviour:
   AttachmentPoint: {fileID: 7760506997891073340}
   AttachmentPointAlt: {fileID: 4454088359095980686}
   _restRotation: {x: 0, y: 0, z: 0}
+  _restsUpright: 0
   _overrideIconRotation: 0
   _iconRotation: {x: 0, y: 0, z: 0}
   _container: {fileID: 0}
@@ -499,8 +501,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8188033368034612119}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.1982669, y: 0.7399421, z: 0.16636568, w: 0.6208852}
-  m_LocalPosition: {x: 0.1, y: -0.0015, z: 0.005}
+  m_LocalRotation: {x: -0.5285597, y: 0.39819458, z: 0.5988024, w: 0.4511113}
+  m_LocalPosition: {x: 0.04854818, y: 0.0010003138, z: 0.026326269}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

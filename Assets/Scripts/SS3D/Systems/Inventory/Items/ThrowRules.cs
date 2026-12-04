@@ -32,6 +32,9 @@ namespace SS3D.Systems.Inventory.Items
         public const float ReleaseHeight = 1.6f;
         public const float ReleaseForward = 0.45f;
         public const float ReleaseSide = 0.15f;
+        /// <summary>An underhand throw lets go low and further ahead.</summary>
+        public const float UnderhandReleaseHeight = 0.85f;
+        public const float UnderhandReleaseForward = 0.55f;
 
         public static bool IsThrowableWeight(float weight) => weight <= MaxThrowableWeight;
 
@@ -115,13 +118,56 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>Release point for a thrower at <paramref name="throwerFeet"/> facing <paramref name="heading"/>.</summary>
-        public static Vector3 ReleasePoint(Vector3 throwerFeet, Vector3 heading, bool leftHand)
+        public static Vector3 ReleasePoint(Vector3 throwerFeet, Vector3 heading, bool leftHand, bool underhand = false)
         {
             heading.y = 0f;
             heading = heading.sqrMagnitude > 0.0001f ? heading.normalized : Vector3.forward;
             Vector3 right = Vector3.Cross(Vector3.up, heading);
-            return throwerFeet + Vector3.up * ReleaseHeight + heading * ReleaseForward
+            return throwerFeet + Vector3.up * (underhand ? UnderhandReleaseHeight : ReleaseHeight)
+                + heading * (underhand ? UnderhandReleaseForward : ReleaseForward)
                 + right * (leftHand ? -ReleaseSide : ReleaseSide);
+        }
+    }
+
+    /// <summary>
+    /// On an item's components: how the item flies when thrown, for things that don't fly like a rock (flat paper
+    /// barely leaves the hand, a paper plane glides). Read by the throw's range and the server's launch. The item
+    /// cancels the gravity the flight leaves out while it's airborne (see <see cref="GravityScale"/>).
+    /// </summary>
+    public interface IThrowFlightModifier
+    {
+        /// <summary>Multiplies <see cref="ThrowRules.MaxRange"/>.</summary>
+        float RangeMultiplier { get; }
+
+        /// <summary>Multiplies <see cref="ThrowRules.FlightSeconds"/>: above 1 is a slower, floatier flight.</summary>
+        float FlightTimeMultiplier { get; }
+
+        /// <summary>The share of gravity the flight is planned with (1 = a normal arc).</summary>
+        float GravityScale { get; }
+    }
+
+    /// <summary>The flight an item's <see cref="IThrowFlightModifier"/> asks for, or the plain one.</summary>
+    public readonly struct ThrowFlight
+    {
+        public readonly float Range;
+        public readonly float Time;
+        public readonly float Gravity;
+
+        private ThrowFlight(float range, float time, float gravity)
+        {
+            Range = range;
+            Time = time;
+            Gravity = gravity;
+        }
+
+        public static ThrowFlight For(Component item)
+        {
+            if (item != null && item.TryGetComponent(out IThrowFlightModifier modifier))
+            {
+                return new ThrowFlight(Mathf.Max(0f, modifier.RangeMultiplier), Mathf.Max(0.1f, modifier.FlightTimeMultiplier), Mathf.Clamp01(modifier.GravityScale));
+            }
+
+            return new ThrowFlight(1f, 1f, 1f);
         }
     }
 

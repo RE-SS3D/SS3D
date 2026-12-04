@@ -1,0 +1,248 @@
+using System.Linq;
+using Xunit;
+
+namespace SS3D.Analyzers.Tests
+{
+    public sealed class SubSystemNullPropagationTests
+    {
+        private static string[] Run(string body, string path = Harness.RuntimePath) =>
+            Harness.Run(new SubSystemNullPropagationAnalyzer(), @"
+using SS3D.Core;
+class Tiles : ISubSystem { public void Refresh() { } }
+class Sample
+{
+    void M()
+    {
+" + body + @"
+    }
+}", path);
+
+        [Fact]
+        public void FlagsNullPropagation() =>
+            Assert.Equal(new[] { "SS3D0001:8" }, Run("SubSystems.Get<Tiles>()?.Refresh();"));
+
+        [Fact]
+        public void AllowsExplicitCheck() =>
+            Assert.Empty(Run("Tiles t = SubSystems.Get<Tiles>(); if (t != null) { t.Refresh(); }"));
+
+        [Fact]
+        public void IgnoresOtherMethods() =>
+            Assert.Empty(Run("Tiles t = null; t?.Refresh();"));
+
+        [Fact]
+        public void HonoursPragmaSuppression() =>
+            Assert.Empty(Run("#pragma warning disable SS3D0001 // reason\nSubSystems.Get<Tiles>()?.Refresh();\n#pragma warning restore SS3D0001"));
+
+        [Fact]
+        public void IgnoresTests() =>
+            Assert.Empty(Run("SubSystems.Get<Tiles>()?.Refresh();", Harness.TestPath));
+    }
+
+    public sealed class AuthorityCheckTests
+    {
+        private static string[] Run(string members) =>
+            Harness.Run(new AuthorityCheckAnalyzer(), @"
+using FishNet.Object;
+using SS3D.Attributes;
+using UnityEngine;
+class Sample : NetworkBehaviour
+{
+" + members + @"
+}");
+
+        [Fact]
+        public void FlagsAnyCallerRpc() =>
+            Assert.Equal(new[] { "SS3D0002:7" }, Run("[ServerRpc(RequireOwnership = false)] void CmdA() { }"));
+
+        [Fact]
+        public void FlagsPositionArgument() =>
+            Assert.Equal(new[] { "SS3D0002:7" }, Run("[ServerRpc] void CmdA(Vector3 p) { }"));
+
+        [Fact]
+        public void FlagsNetworkBehaviourArrayArgument() =>
+            Assert.Equal(new[] { "SS3D0002:7" }, Run("[ServerRpc] void CmdA(Sample[] targets) { }"));
+
+        [Fact]
+        public void AllowsOwnerOnlyRpcWithPlainArguments() =>
+            Assert.Empty(Run("[ServerRpc] void CmdA(int x) { }"));
+
+        [Fact]
+        public void AllowsAnnotatedRpc() =>
+            Assert.Empty(Run("[ServerRpc(RequireOwnership = false)] [AuthorityCheck(AuthorityKind.Admin, \"admin only\")] void CmdA(GameObject g) { }"));
+
+        [Fact]
+        public void IgnoresNonRpc() =>
+            Assert.Empty(Run("void A(Vector3 p) { }"));
+    }
+
+    public sealed class FindObjectTests
+    {
+        private static string[] Run(string body, string path = Harness.RuntimePath, string assembly = "SS3D.Systems") =>
+            Harness.Run(new FindObjectAnalyzer(), @"
+using UnityEngine;
+class Sample : MonoBehaviour
+{
+    void M()
+    {
+" + body + @"
+    }
+}", path, assembly);
+
+        [Fact]
+        public void FlagsUnqualifiedFind() =>
+            Assert.Equal(new[] { "SS3D0003:7" }, Run("FindObjectOfType<Sample>();"));
+
+        [Fact]
+        public void FlagsQualifiedFindAndGameObjectFind() =>
+            Assert.Equal(new[] { "SS3D0003:7", "SS3D0003:7" },
+                Run("Object.FindAnyObjectByType<Sample>(); GameObject.Find(\"x\");"));
+
+        [Fact]
+        public void FlagsResourcesFindObjectsOfTypeAll() =>
+            Assert.Equal(new[] { "SS3D0003:7" }, Run("Resources.FindObjectsOfTypeAll<Sample>();"));
+
+        [Fact]
+        public void IgnoresEditorFolder() =>
+            Assert.Empty(Run("FindObjectOfType<Sample>();", Harness.EditorPath));
+
+        [Fact]
+        public void IgnoresEditorAssembly() =>
+            Assert.Empty(Run("FindObjectOfType<Sample>();", "Assets/Scripts/SS3D/Systems/Vision/Tool.cs", "VisionEditor"));
+
+        [Fact]
+        public void IgnoresTestsAndExternal()
+        {
+            Assert.Empty(Run("FindObjectOfType<Sample>();", Harness.TestPath, "SS3D.Tests.EditMode"));
+            Assert.Empty(Run("FindObjectOfType<Sample>();", Harness.ExternalPath, "External"));
+        }
+
+        [Fact]
+        public void HonoursSuppressMessage() =>
+            Assert.Empty(Harness.Run(new FindObjectAnalyzer(), @"
+using UnityEngine;
+class Sample : MonoBehaviour
+{
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(""SS3D"", ""SS3D0003:Don't search the scene for objects"", Justification = ""reason"")]
+    void M() { FindObjectOfType<Sample>(); }
+}"));
+    }
+
+    public sealed class LegacyUiTests
+    {
+        private static string[] Run(string members, string path = Harness.RuntimePath) =>
+            Harness.Run(new LegacyUiAnalyzer(), @"
+using TMPro;
+using UnityEngine;
+using UnityEngine.UIElements;
+class Sample : MonoBehaviour
+{
+" + members + @"
+}", path);
+
+        [Fact]
+        public void FlagsTmpAndUguiTypes() =>
+            Assert.Equal(new[] { "SS3D0004:7", "SS3D0004:8" },
+                Run("TMP_Text _label;\nUnityEngine.UI.Image _image;"));
+
+        [Fact]
+        public void AllowsUiToolkit() =>
+            Assert.Empty(Run("VisualElement _root;"));
+
+        [Fact]
+        public void IgnoresUsingDirectives() =>
+            Assert.Empty(Run(""));
+
+        [Fact]
+        public void IgnoresEditorCode() =>
+            Assert.Empty(Run("TMP_Text _label;", Harness.EditorPath));
+
+        [Fact]
+        public void HonoursTypeLevelSuppression() =>
+            Assert.Empty(Harness.Run(new LegacyUiAnalyzer(), @"
+using TMPro;
+[System.Diagnostics.CodeAnalysis.SuppressMessage(""SS3D"", ""SS3D0004"", Justification = ""condemned surface"")]
+class Sample : UnityEngine.MonoBehaviour
+{
+    TMP_Text _label;
+    void M() { var t = GetComponent(); t.text = """"; }
+    TMP_Text GetComponent() => _label;
+}"));
+    }
+
+    public sealed class NamingTests
+    {
+        private static string[] Run(string members, string path = Harness.RuntimePath) =>
+            Harness.Run(new NamingAnalyzer(), @"
+using UnityEngine;
+class Sample
+{
+" + members + @"
+}", path);
+
+        [Fact]
+        public void PrivateInstanceFieldIsUnderscoreCamel()
+        {
+            Assert.Empty(Run("private int _count;"));
+            Assert.Equal(new[] { "SS3D0005:5" }, Run("private int count;"));
+            Assert.Equal(new[] { "SS3D0005:5" }, Run("private int m_Count;"));
+        }
+
+        [Fact]
+        public void SerializedFieldsKeepTheirName() =>
+            Assert.Empty(Run("[SerializeField] private int count;"));
+
+        [Fact]
+        public void PrivateStaticFieldIsPascal()
+        {
+            Assert.Empty(Run("private static readonly int Count = 1;"));
+            Assert.Equal(new[] { "SS3D0005:5" }, Run("private static int _count;"));
+            Assert.Equal(new[] { "SS3D0005:5" }, Run("private static int s_count;"));
+        }
+
+        [Fact]
+        public void PrivateStaticBackingAPropertyMayBeUnderscoreCamel()
+        {
+            Assert.Empty(Run("private static int _count;\npublic static int Count => _count;"));
+            Assert.Equal(new[] { "SS3D0005:5" }, Run("private static int s_Count;\npublic static int Count => s_Count;"));
+            Assert.Equal(new[] { "SS3D0005:5" }, Run("private static int _count;\npublic static int Total => _count;"));
+        }
+
+        [Fact]
+        public void PrivateConstIsPascal()
+        {
+            Assert.Empty(Run("private const int MaxCount = 1;"));
+            Assert.Equal(new[] { "SS3D0005:5" }, Run("private const int MAX_COUNT = 1;"));
+        }
+
+        [Fact]
+        public void EventsArePascalWithoutAPrefixRequirement()
+        {
+            Assert.Empty(Run("public event System.Action Changed;\npublic event System.Action OnOpened;"));
+            Assert.Equal(new[] { "SS3D0005:5" }, Run("public event System.Action changed;"));
+        }
+
+        [Fact]
+        public void ProtectedAndPublicFieldsAreOutOfScope() =>
+            Assert.Empty(Run("protected int count;\npublic int value;\nprotected int _other;"));
+
+        [Fact]
+        public void TestsAreInScope() =>
+            Assert.Equal(new[] { "SS3D0005:5" }, Run("private int count;", Harness.TestPath));
+
+        [Fact]
+        public void ExternalCodeIsOutOfScope() =>
+            Assert.Empty(Run("private int count;", Harness.ExternalPath));
+    }
+
+    public sealed class PackagingTests
+    {
+        /// <summary>Unity 6000.3's csc is Roslyn 4.3 and silently skips an analyzer built against anything newer.</summary>
+        [Fact]
+        public void AnalyzerTargetsUnitysRoslyn()
+        {
+            System.Reflection.AssemblyName roslyn = typeof(NamingAnalyzer).Assembly.GetReferencedAssemblies()
+                .Single(a => a.Name == "Microsoft.CodeAnalysis");
+            Assert.Equal(new System.Version(4, 3, 0, 0), roslyn.Version);
+        }
+    }
+}

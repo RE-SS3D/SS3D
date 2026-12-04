@@ -217,7 +217,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 return GetItemPlacementPoint(camera);
 
             if (IsPlacingWallMount())
-                return _facing.AimWallMount(camera, SubSystems.Get<TileSubSystem>()?.CurrentMap);
+                return _facing.AimWallMount(camera, SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap);
 
             return TileHelper.GetPointedPosition(snapToTile, camera);
         }
@@ -231,7 +231,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
         private bool ApplyAutoFacing(ConstructionHologram hologram, Vector3 position)
         {
             if (_roomMode || _selectedObject is not TileObjectSo tile || IsDeleting
-                || !_facing.Apply(hologram, position, tile, IsPlacingWallMount(), SubSystems.Get<TileSubSystem>()?.CurrentMap))
+                || !_facing.Apply(hologram, position, tile, IsPlacingWallMount(), SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap))
                 return false;
 
             _lastRegisteredDirection = hologram.Direction;
@@ -420,6 +420,9 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 else
                     FillLineDrag(cursorTile, _dragTileBuffer);
 
+                if (!deleteMode)
+                    KeepFootprintStride(_dragTileBuffer);
+
                 SyncDragHolograms(_dragTileBuffer);
             }
 
@@ -504,7 +507,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             for (int i = _holograms.Count - 1; i >= 0; i--)
                 _holograms[i].Destroy();
             _holograms.Clear();
-            _room.Preview(SubSystems.Get<TileSubSystem>()?.CurrentMap, _dragStartTile, _lastDragEndTile, AutoSubfloor,
+            _room.Preview(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap, _dragStartTile, _lastDragEndTile, AutoSubfloor,
                 part => CreateHologram(part.PrefabAsset, Vector3.zero, addToActive: false, asset: part), _drag, _mapEditor);
         }
 
@@ -805,7 +808,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             if (IsDeleting)
                 DeleteOnHolograms();
             else if (_roomMode)
-                _room.Submit(SubSystems.Get<TileSubSystem>()?.CurrentMap, _dragStartTile, _lastDragEndTile, AutoSubfloor, _mapEditor);
+                _room.Submit(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap, _dragStartTile, _lastDragEndTile, AutoSubfloor, _mapEditor);
             else
                 PlaceOnHolograms();
 
@@ -1170,7 +1173,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 return _itemPointBlocked ? ItemOnWallMessage : null;
             }
 
-            TileMap map = SubSystems.Get<TileSubSystem>()?.CurrentMap;
+            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
             if (_selectedObject is not TileObjectSo tileObjectSo || map == null)
             {
                 hologram.ChangeHologramColor(ConstructionMode.Valid);
@@ -1457,6 +1460,16 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 Vector2 tile = _lineTileBuffer[i];
                 into.Add(new Vector3(tile.x, 0f, tile.y));
             }
+        }
+
+        /// <summary>A multi-cell object drags out side by side copies, not one per cell overlapping each other.</summary>
+        private void KeepFootprintStride(List<Vector3> tiles)
+        {
+            if (_selectedObject is not TileObjectSo { IsMultiTile: true } tile)
+                return;
+
+            tiles.RemoveAll(cell => !MapEditorPlacementRules.IsOnFootprintStride(
+                tile, _lastRegisteredDirection, _dragStartTile, ToTile(cell)));
         }
 
         private void FillSquareDrag(Vector2Int endTile, List<Vector3> into)

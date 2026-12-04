@@ -23,19 +23,19 @@ namespace SS3D.Editor.Automation
     /// </summary>
     internal static class MapEditorSystemsPowerPilot
     {
-        private static Vector2Int _powerFocus;
-        private static Vector2Int _hatchedRoomTile;
-        private static Vector2Int _cableTraceTile;
-        private static Vector2Int _roomTraceTile;
-        private static BreakableDevice _brokenApc;
-        private static ushort _hatchedRoom;
+        private static Vector2Int PowerFocus;
+        private static Vector2Int HatchedRoomTile;
+        private static Vector2Int CableTraceTile;
+        private static Vector2Int RoomTraceTile;
+        private static BreakableDevice BrokenApc;
+        private static ushort HatchedRoom;
 
         /// <summary>Repairs an APC a run smashed and didn't get to repair (an abort), and forgets it.</summary>
         internal static void Reset()
         {
-            if (_brokenApc != null)
-                _brokenApc.ServerRepair();
-            _brokenApc = null;
+            if (BrokenApc != null)
+                BrokenApc.ServerRepair();
+            BrokenApc = null;
         }
 
         internal static Step[] Steps() => new Step[]
@@ -55,7 +55,7 @@ namespace SS3D.Editor.Automation
                 Timeout = 15,
                 Verify = () =>
                 {
-                    _powerFocus = FramePower(Client().Structure);
+                    PowerFocus = FramePower(Client().Structure);
                     Settle(1.5);
                 },
             },
@@ -90,15 +90,15 @@ namespace SS3D.Editor.Automation
                 Name = "Frame a cable on the busiest circuit",
                 Enter = () =>
                 {
-                    _cableTraceTile = PickCableTraceTile(Client().Structure);
+                    CableTraceTile = PickCableTraceTile(Client().Structure);
                     MapEditorSystemsPilot.Editor().AutomationSelectTool(MapEditorTool.Select);
-                    MapEditorSystemsPilot.Editor().AutomationCenterOn(new Vector3(_cableTraceTile.x, 0f, _cableTraceTile.y));
+                    MapEditorSystemsPilot.Editor().AutomationCenterOn(new Vector3(CableTraceTile.x, 0f, CableTraceTile.y));
                     Settle(1.2);
                 },
                 Until = Settled,
                 Verify = () =>
                 {
-                    Point(_cableTraceTile);
+                    Point(CableTraceTile);
                     Settle(0.3);
                 },
             },
@@ -106,7 +106,7 @@ namespace SS3D.Editor.Automation
             {
                 Name = "Select on a cable traces its circuit",
                 Until = Settled,
-                Verify = () => SelectAt(_cableTraceTile),
+                Verify = () => SelectAt(CableTraceTile),
             },
             new Step
             {
@@ -115,14 +115,14 @@ namespace SS3D.Editor.Automation
                 Timeout = 5,
                 Verify = () =>
                 {
-                    int circuit = Client().Structure.Segments[new SystemsViewKey(_cableTraceTile, PowerSystemsViewCodes.CableSlot)].ViewId;
+                    int circuit = Client().Structure.Segments[new SystemsViewKey(CableTraceTile, PowerSystemsViewCodes.CableSlot)].ViewId;
                     Require(Client().TraceSides.Count == 1 && Client().TraceSides[0].ViewId == circuit, "The trace follows the cable's circuit");
                     VisualElement panel = EditorRoot().Q("systems-trace");
                     Require(panel != null && panel.resolvedStyle.display == DisplayStyle.Flex
                         && panel.Query<Label>().ToList().Any(l => l.text == "Supply")
                         && panel.Query<Label>().ToList().Any(l => l.text == "Demand"), "The panel shows supply against demand");
                     SystemsViewLiveNetwork network = Client().Live.Value.Networks[0];
-                    AddMeasurement($"circuit trace {_cableTraceTile}: {Client().TraceLabel(Client().TraceSides[0])} "
+                    AddMeasurement($"circuit trace {CableTraceTile}: {Client().TraceLabel(Client().TraceSides[0])} "
                         + string.Join(", ", network.Rows.Select(r => r.Label + " " + r.Value)) + $"; {network.Devices.Length} devices");
                     Capture("22-power-circuit-trace");
                     Settle(0.5);
@@ -143,14 +143,14 @@ namespace SS3D.Editor.Automation
                 Name = "Frame a floor in the room with the most machines",
                 Enter = () =>
                 {
-                    _roomTraceTile = PickRoomTraceTile(Client().Structure);
-                    MapEditorSystemsPilot.Editor().AutomationCenterOn(new Vector3(_roomTraceTile.x, 0f, _roomTraceTile.y));
+                    RoomTraceTile = PickRoomTraceTile(Client().Structure);
+                    MapEditorSystemsPilot.Editor().AutomationCenterOn(new Vector3(RoomTraceTile.x, 0f, RoomTraceTile.y));
                     Settle(1.2);
                 },
                 Until = Settled,
                 Verify = () =>
                 {
-                    Point(_roomTraceTile);
+                    Point(RoomTraceTile);
                     Settle(0.3);
                 },
             },
@@ -158,7 +158,7 @@ namespace SS3D.Editor.Automation
             {
                 Name = "Select on a floor traces its room",
                 Until = Settled,
-                Verify = () => SelectAt(_roomTraceTile),
+                Verify = () => SelectAt(RoomTraceTile),
             },
             new Step
             {
@@ -172,7 +172,7 @@ namespace SS3D.Editor.Automation
                     SystemsViewLiveNetwork network = Client().Live.Value.Networks[0];
                     Require(network.ValueOf("APC") != null && network.Devices.Length > 1, "The panel shows the room's APC and its machines");
                     Require(EditorRoot().Q<Button>("systems-trace-locate-0") != null, "Each device has a Locate");
-                    AddMeasurement($"room trace {_roomTraceTile}: {Client().TraceLabel(Client().TraceSides[0])} "
+                    AddMeasurement($"room trace {RoomTraceTile}: {Client().TraceLabel(Client().TraceSides[0])} "
                         + string.Join(", ", network.Rows.Select(r => r.Label + " " + r.Value)) + $"; {network.Devices.Length} devices");
                     Capture("23-power-room-trace");
                     Settle(0.5);
@@ -195,22 +195,22 @@ namespace SS3D.Editor.Automation
                 {
                     // The shipped stations give every room an APC: smash one (round state only; repaired below) so the
                     // hatch, the APC's broken mark and the room's unpowered dots are on screen.
-                    _hatchedRoomTile = PickHatchedRoomTile(Client().Structure);
-                    if (_hatchedRoomTile == NoTile)
+                    HatchedRoomTile = PickHatchedRoomTile(Client().Structure);
+                    if (HatchedRoomTile == NoTile)
                     {
-                        _brokenApc = PickApcToBreak(Client().Structure, out _hatchedRoom);
-                        Require(_brokenApc != null && _brokenApc.ServerApplyDamage(_brokenApc.MaxIntegrity * 2f, StructuralDamageSource.Console),
+                        BrokenApc = PickApcToBreak(Client().Structure, out HatchedRoom);
+                        Require(BrokenApc != null && BrokenApc.ServerApplyDamage(BrokenApc.MaxIntegrity * 2f, StructuralDamageSource.Console),
                             "An APC breaks for the hatched-room check");
                     }
                 },
-                Until = () => _hatchedRoomTile != NoTile
-                    || (Client().Structure.Rooms.TryGetValue(_hatchedRoom, out SystemsViewRoom room) && room.IsHatched),
+                Until = () => HatchedRoomTile != NoTile
+                    || (Client().Structure.Rooms.TryGetValue(HatchedRoom, out SystemsViewRoom room) && room.IsHatched),
                 Timeout = 5,
                 Verify = () =>
                 {
-                    if (_hatchedRoomTile == NoTile)
-                        _hatchedRoomTile = PickHatchedRoomTile(Client().Structure);
-                    MapEditorSystemsPilot.Editor().AutomationCenterOn(new Vector3(_hatchedRoomTile.x, 0f, _hatchedRoomTile.y));
+                    if (HatchedRoomTile == NoTile)
+                        HatchedRoomTile = PickHatchedRoomTile(Client().Structure);
+                    MapEditorSystemsPilot.Editor().AutomationCenterOn(new Vector3(HatchedRoomTile.x, 0f, HatchedRoomTile.y));
                     Settle(1.5);
                 },
             },
@@ -220,8 +220,8 @@ namespace SS3D.Editor.Automation
                 Until = Settled,
                 Verify = () =>
                 {
-                    Point(_hatchedRoomTile);
-                    AddCheck($"Hatched room at {_hatchedRoomTile}: {Client().HoverText(_hatchedRoomTile).Replace('\n', '/')}");
+                    Point(HatchedRoomTile);
+                    AddCheck($"Hatched room at {HatchedRoomTile}: {Client().HoverText(HatchedRoomTile).Replace('\n', '/')}");
                     Capture("21-power-hatched-room");
                     Settle(0.5);
                 },
@@ -231,15 +231,15 @@ namespace SS3D.Editor.Automation
                 Name = "Repairing the APC takes the hatch away",
                 Enter = () =>
                 {
-                    if (_brokenApc != null)
-                        _brokenApc.ServerRepair();
+                    if (BrokenApc != null)
+                        BrokenApc.ServerRepair();
                 },
-                Until = () => Settled() && (_brokenApc == null
-                    || (Client().Structure.Rooms.TryGetValue(_hatchedRoom, out SystemsViewRoom room) && !room.IsHatched)),
+                Until = () => Settled() && (BrokenApc == null
+                    || (Client().Structure.Rooms.TryGetValue(HatchedRoom, out SystemsViewRoom room) && !room.IsHatched)),
                 Timeout = 5,
                 Verify = () =>
                 {
-                    _brokenApc = null;
+                    BrokenApc = null;
                     Submit(EditorRoot().Q<Button>("systems-view-power"));
                 },
             },

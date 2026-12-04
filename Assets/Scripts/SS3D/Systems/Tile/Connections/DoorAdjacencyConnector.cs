@@ -31,7 +31,7 @@ namespace SS3D.Systems.Tile.Connections
 
         protected override IMeshAndDirectionResolver EngineMeshResolver => null;
 
-        private const float WALL_CAP_DISTANCE_FROM_CENTRE = 0f;
+        private const float WallCapDistanceFromCentre = 0f;
 
         [SerializeField]
         private GameObject wallCapPrefab = null;
@@ -43,11 +43,17 @@ namespace SS3D.Systems.Tile.Connections
         [Tooltip("Visual-only floor instantiated under the door. Network, collider and interaction components are stripped.")]
         private GameObject floorPrefab = null;
 
-        private GameObject[] wallCaps = new GameObject[4];
+        private GameObject[] _wallCaps = new GameObject[4];
 
-        private GameObject _floor;
+        /// <summary>One floor per tile the door covers: a wide door has one under each half of its opening.</summary>
+        private readonly System.Collections.Generic.List<GameObject> _floors = new();
 
-        private AirlockFloorVisual _floorVisual;
+        private readonly System.Collections.Generic.List<AirlockFloorVisual> _floorVisuals = new();
+
+        /// <summary>Tiles along the door's run: 2 for a wide door, which extends toward its local -X from the anchor.</summary>
+        private int Width => _placedObject != null && _placedObject.tileObjectSO != null
+            ? Mathf.Max(1, _placedObject.tileObjectSO.width)
+            : TryGetComponent(out PlacedTileObject placed) && placed.tileObjectSO != null ? Mathf.Max(1, placed.tileObjectSO.width) : 1;
 
         /// <summary>Tile asset id of the floor in front of the door (its facing side); invalid when there is none to copy.</summary>
         [SyncVar(OnChange = nameof(SyncSideFloor))]
@@ -127,8 +133,16 @@ namespace SS3D.Systems.Tile.Connections
                 PublishSideFloors(frontId, backId);
 
             ApplySideFloors();
-            TileUnderfloorVisibility.RefreshUnderfloorAt(map, transform.position);
+            RefreshUnderfloor(map);
         }
+
+        /// <summary>Every tile the door covers shows or hides what runs under it.</summary>
+        private void RefreshUnderfloor(TileMap map)
+        {
+            for (int i = 0; i < Width; i++)
+                TileUnderfloorVisibility.RefreshUnderfloorAt(map, transform.TransformPoint(new Vector3(-i, 0f, 0f)));
+        }
+
         /// <summary>
         /// Rebuilds wall caps after replicated tile identity is available on the client.
         /// </summary>
@@ -204,12 +218,12 @@ namespace SS3D.Systems.Tile.Connections
             ApplySideFloors();
             TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
             if (map != null)
-                TileUnderfloorVisibility.RefreshUnderfloorAt(map, transform.position);
+                RefreshUnderfloor(map);
         }
 
         private void ApplySideFloors()
         {
-            if (_floorVisual == null)
+            if (_floorVisuals.Count == 0)
                 return;
 
             Direction front = DoorDirection;
@@ -217,27 +231,44 @@ namespace SS3D.Systems.Tile.Connections
             Material backMaterial = ResolveSyncedHalfMaterial(BackFloorId);
             bool frontIsSubmesh0 = AirlockFloorSides.SubmeshToward(front) == 0;
 
-            _floorVisual.Apply(
-                AirlockFloorSides.UsesNorthSouthMesh(front),
-                frontIsSubmesh0 ? frontMaterial : backMaterial,
-                frontIsSubmesh0 ? backMaterial : frontMaterial);
+            // A wide door's tiles all copy the floors in front of and behind its anchor tile.
+            foreach (AirlockFloorVisual floorVisual in _floorVisuals)
+            {
+                if (floorVisual == null)
+                    continue;
+
+                floorVisual.Apply(
+                    AirlockFloorSides.UsesNorthSouthMesh(front),
+                    frontIsSubmesh0 ? frontMaterial : backMaterial,
+                    frontIsSubmesh0 ? backMaterial : frontMaterial);
+            }
+
             RefreshHostRenderers();
         }
 
         private void EnsureFloor()
         {
-            if (floorPrefab == null || _floor != null)
+            if (floorPrefab == null)
                 return;
 
-            _floor = Instantiate(floorPrefab, transform);
-            _floor.name = "DoorFloor";
-            _floor.transform.localPosition = Vector3.zero;
-            _floor.transform.rotation = Quaternion.identity;
+            // The width can arrive after the first call (a client learns the tile asset from a SyncVar).
+            for (int i = _floors.Count; i < Width; i++)
+                _floors.Add(CreateFloor(i));
+
+            RefreshHostRenderers();
+        }
+
+        private GameObject CreateFloor(int tile)
+        {
+            GameObject floor = Instantiate(floorPrefab, transform);
+            floor.name = tile == 0 ? "DoorFloor" : $"DoorFloor{tile}";
+            floor.transform.localPosition = new Vector3(-tile, 0f, 0f);
+            floor.transform.rotation = Quaternion.identity;
 
             // Visual only: the plenum below already supports and collides; the door owns interaction.
             // Destroy dependents first: SimpleExaminable [RequireComponent]s Selectable, and Unity refuses
             // to remove a component another one still requires. Reverse order removes later-added first.
-            MonoBehaviour[] behaviours = _floor.GetComponentsInChildren<MonoBehaviour>(true);
+            MonoBehaviour[] behaviours = floor.GetComponentsInChildren<MonoBehaviour>(true);
             for (int pass = 0; pass < 2; pass++)
             {
                 for (int i = behaviours.Length - 1; i >= 0; i--)
@@ -253,18 +284,18 @@ namespace SS3D.Systems.Tile.Connections
                 }
             }
 
-            foreach (Collider floorCollider in _floor.GetComponentsInChildren<Collider>(true))
+            foreach (Collider floorCollider in floor.GetComponentsInChildren<Collider>(true))
                 Object.DestroyImmediate(floorCollider);
 
-            if (_floor.TryGetComponent(out FishNet.Object.NetworkObject networkObject))
+            if (floor.TryGetComponent(out FishNet.Object.NetworkObject networkObject))
                 Object.DestroyImmediate(networkObject);
 
 #if UNITY_SERVER
-            ServerVisualsUtility.DisableRenderingComponents(_floor);
+            ServerVisualsUtility.DisableRenderingComponents(floor);
 #endif
 
-            _floorVisual = _floor.GetComponent<AirlockFloorVisual>();
-            RefreshHostRenderers();
+            _floorVisuals.Add(floor.GetComponent<AirlockFloorVisual>());
+            return floor;
         }
 
         private void RefreshHostRenderers()
@@ -280,15 +311,15 @@ namespace SS3D.Systems.Tile.Connections
         private void CreateWallCaps(bool isPresent, Direction direction)
         {
             int capIndex = GetWallCapIndex(direction);
-            if (isPresent && wallCaps[capIndex] == null)
+            if (isPresent && _wallCaps[capIndex] == null)
             {
-                wallCaps[capIndex] = CreateWallCap(direction);
-                wallCaps[capIndex].name = $"WallCap{capIndex}";
+                _wallCaps[capIndex] = CreateWallCap(direction);
+                _wallCaps[capIndex].name = $"WallCap{capIndex}";
             }
-            else if (!isPresent && wallCaps[capIndex] != null)
+            else if (!isPresent && _wallCaps[capIndex] != null)
             {
-                Object.DestroyImmediate(wallCaps[capIndex]);
-                wallCaps[capIndex] = null;
+                Object.DestroyImmediate(_wallCaps[capIndex]);
+                _wallCaps[capIndex] = null;
             }
         }
 
@@ -325,7 +356,11 @@ namespace SS3D.Systems.Tile.Connections
             float rotation = TileHelper.AngleBetween(direction, DoorDirection);
 
             wallCap.transform.localRotation = Quaternion.Euler(0, rotation, 0);
-            wallCap.transform.localPosition = new Vector3(cardinal.Item1 * WALL_CAP_DISTANCE_FROM_CENTRE, 0, cardinal.Item2 * WALL_CAP_DISTANCE_FROM_CENTRE);
+            wallCap.transform.localPosition = new Vector3(cardinal.Item1 * WallCapDistanceFromCentre, 0, cardinal.Item2 * WallCapDistanceFromCentre);
+
+            // The left end of a wide door is its far tile, (Width - 1) tiles along local -X.
+            if (direction == TileHelper.GetOpposite(TileHelper.GetNextCardinalDir(DoorDirection)))
+                wallCap.transform.localPosition += new Vector3(1 - Width, 0f, 0f);
 
             RefreshHostRenderers();
 

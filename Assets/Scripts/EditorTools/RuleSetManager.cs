@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 // TODO : Add a list of excluded assemblies from the SS3D folder.
 public class RuleSetManager : EditorWindow
 {
-    private const string RulesetRootPath = "Assets/Scripts/SS3D/Analysers/CustomRuleSetInitializer/";
+    private const string RulesetRootPath = "Assets/Scripts/EditorTools/RuleSetTemplates/";
 
     // Define the root folder where you want to copy the ruleset files
     private const string ScriptsRootFolder = @"Assets\Scripts\SS3D";

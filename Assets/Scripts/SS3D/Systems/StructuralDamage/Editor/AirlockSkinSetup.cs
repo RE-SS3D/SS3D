@@ -24,9 +24,9 @@ namespace SS3D.Systems.StructuralDamage.Editor
     /// The hand-built Civilian and Security solid doors are left as they are. Rerunning rebuilds the copies in place,
     /// so a change to the Civilian door reaches every skin. Tier B recipe, no MenuItem:
     /// <c>-executeMethod SS3D.Systems.StructuralDamage.Editor.AirlockSkinSetup.RunBatch</c> or call <see cref="Run"/>.
-    /// The double-width meshes are not built: the tile system has no two-tile objects yet.
+    /// Every skin also gets a two-tile double door, solid and glass (<c>AirlockSkinSetup.Double.cs</c>).
     /// </summary>
-    public static class AirlockSkinSetup
+    public static partial class AirlockSkinSetup
     {
         public const string DoorFolder = "Assets/Content/WorldObjects/Structures/Doors/";
         public const string TileFolder = "Assets/Content/Data/TileMap/Resources/Structures/Doors/";
@@ -117,13 +117,15 @@ namespace SS3D.Systems.StructuralDamage.Editor
 
                     string name = PrefabName(skin, glass);
                     string path = DoorFolder + name + ".prefab";
-                    ExamineData examine = WireExamine(skin, glass);
-                    Mesh left = LeafMesh(meshes, skin, glass, 'L', name);
-                    Mesh right = LeafMesh(meshes, skin, glass, 'R', name);
+                    ExamineData examine = WireExamine(skin, glass, name, wide: false);
+                    Mesh left = LeafMesh(meshes, skin.LeafMesh(glass, 'L'), glass, "AirlockEngineeringGlassL", name);
+                    Mesh right = LeafMesh(meshes, skin.LeafMesh(glass, 'R'), glass, "AirlockEngineeringGlassR", name);
                     BuildPrefab(name, path, left, right, glass ? glassMaterial : null, skin.Access, examine);
                     RegisterTile(skin, glass, name, path, baseTile);
                 }
             }
+
+            BuildDoubles(meshes, glassMaterial, baseTile);
 
             // The rebuilt prefabs lose their sight boxes; glass skins must stay without (systems/fov.md Sight blockers).
             SS3D.Systems.Tile.Editor.VisionOccluderRecipe.SetupAll();
@@ -140,14 +142,15 @@ namespace SS3D.Systems.StructuralDamage.Editor
 
         // SS13Airlocks.blend gives the Atmospherics glass door's lights the Glass slot and its window the body slot,
         // so the FBX mesh has no light submesh. Same geometry as Engineering glass: copy that door's slots by face.
-        private static Mesh LeafMesh(Dictionary<string, Mesh> meshes, Skin skin, bool glass, char side, string prefabName)
+        private static Mesh LeafMesh(Dictionary<string, Mesh> meshes, string meshName, bool glass, string referenceName, string prefabName)
         {
-            Mesh mesh = meshes[skin.LeafMesh(glass, side)];
+            if (!meshes.TryGetValue(meshName, out Mesh mesh))
+                throw new System.InvalidOperationException($"{Fbx} has no mesh {meshName}.");
+
             if (!glass || mesh.subMeshCount == 3)
                 return mesh;
 
-            Mesh reference = meshes["AirlockEngineeringGlass" + side];
-            return RebuildSlots(mesh, reference, DoorFolder + prefabName + "Meshes.asset");
+            return RebuildSlots(mesh, meshes[referenceName], DoorFolder + prefabName + "Meshes.asset");
         }
 
         // Rerunning updates the mesh in place, so the prefab keeps its reference.
@@ -215,7 +218,9 @@ namespace SS3D.Systems.StructuralDamage.Editor
             return Vector3Int.RoundToInt(centroid * 1000f);
         }
 
-        private static void BuildPrefab(string name, string path, Mesh left, Mesh right, Material glass, AccessLevel access, ExamineData examine)
+        /// <param name="adjust">Last changes before the save, e.g. widening a double door.</param>
+        private static void BuildPrefab(string name, string path, Mesh left, Mesh right, Material glass, AccessLevel access, ExamineData examine,
+            System.Action<GameObject> adjust = null)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(BasePrefab);
             try
@@ -233,6 +238,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
                 SerializedObject examinable = new SerializedObject(root.GetComponent<StructuralIntegrityExaminable>());
                 examinable.FindProperty("key").objectReferenceValue = examine;
                 examinable.ApplyModifiedPropertiesWithoutUndo();
+                adjust?.Invoke(root);
 
                 FishNet.Managing.Object.ManagedObjects.InitializePrefab(root.GetComponent<NetworkObject>(), -1);
                 PrefabUtility.SaveAsPrefabAsset(root, path);
@@ -268,7 +274,8 @@ namespace SS3D.Systems.StructuralDamage.Editor
             visual.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void RegisterTile(Skin skin, bool glass, string assetName, string prefabPath, TileObjectSo baseTile)
+        private static void RegisterTile(Skin skin, bool glass, string assetName, string prefabPath, TileObjectSo baseTile,
+            string tileName = null, int width = 1)
         {
             ObjectAssetReference reference = Ensure<ObjectAssetReference>(ReferenceFolder + assetName + ".asset");
             reference.Id = DB.AssetPathToGUID(prefabPath);
@@ -281,26 +288,28 @@ namespace SS3D.Systems.StructuralDamage.Editor
             EditorUtility.SetDirty(database);
 
             // Everything but the prefab comes from the Civilian tile, so health, layer and type match.
-            string tileName = skin.TileName(glass);
+            tileName ??= skin.TileName(glass);
             MoveTileTo(tileName, skin.FamilyFolder);
             TileObjectSo tile = Ensure<TileObjectSo>(skin.FamilyFolder + tileName + ".asset");
             EditorUtility.CopySerialized(baseTile, tile);
             tile.name = tileName;
             tile.PrefabAsset = reference;
             tile.blocksVision = !glass;
+            tile.width = width;
+            tile.height = 1;
             EditorUtility.SetDirty(tile);
         }
 
-        private static ExamineData WireExamine(Skin skin, bool glass)
+        private static ExamineData WireExamine(Skin skin, bool glass, string assetName, bool wide)
         {
-            string title = (skin.Label.Length > 0 ? skin.Label + " " : "") + (glass ? "Glass Airlock" : "Airlock");
-            string description = "A station airlock for " + skin.Staff + ".";
+            string title = (skin.Label.Length > 0 ? skin.Label + " " : "") + (glass ? "Glass " : "") + (wide ? "Double Airlock" : "Airlock");
+            string kind = wide ? "double-width station airlock" : "station airlock";
+            string description = $"A {kind} for {skin.Staff}.";
             if (skin.Staff == null)
-                description = skin.Mesh == "Civilian" ? "A public station airlock, open to all crew." : "A plain station airlock with no department markings.";
+                description = skin.Mesh == "Civilian" ? $"A public {kind}, open to all crew." : $"A plain {kind} with no department markings.";
             if (glass)
-                description += " Its window lets you see through.";
+                description += wide ? " Its windows let you see through." : " Its window lets you see through.";
 
-            string assetName = PrefabName(skin, glass);
             string key = "structures.doors." + Snake(assetName);
             StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection("Examine");
             StringTable table = (StringTable)collection.GetTable(new LocaleIdentifier("en"));

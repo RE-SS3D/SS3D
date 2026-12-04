@@ -15,8 +15,8 @@ namespace EditorTests
         internal const string DatabaseId = "EditModeTileTests";
         internal const string PrefabId = "edit-mode-tile-prefab";
 
-        private static GameObject _tilePrefab;
-        private static bool _assetsRegistered;
+        private static GameObject TilePrefab;
+        private static bool AssetsRegistered;
 
         internal readonly struct MapContext
         {
@@ -44,27 +44,27 @@ namespace EditorTests
 
         internal static void EnsureTestAssetsRegistered()
         {
-            if (_assetsRegistered && _tilePrefab != null)
+            if (AssetsRegistered && TilePrefab != null)
                 return;
 
-            if (_tilePrefab != null)
-                Object.DestroyImmediate(_tilePrefab);
+            if (TilePrefab != null)
+                Object.DestroyImmediate(TilePrefab);
 
-            _tilePrefab = new GameObject("EditModeTilePrefab");
-            _tilePrefab.AddComponent<PlacedTileObject>();
-            _tilePrefab.SetActive(false);
+            TilePrefab = new GameObject("EditModeTilePrefab");
+            TilePrefab.AddComponent<PlacedTileObject>();
+            TilePrefab.SetActive(false);
 
             var database = ScriptableObject.CreateInstance<AssetDatabase>();
             database.DatabaseID = DatabaseId;
             database.Assets = new SerializableDictionary<string, Object>();
-            database.Assets.TryAdd(PrefabId, _tilePrefab);
+            database.Assets.TryAdd(PrefabId, TilePrefab);
 
             FieldInfo databasesField = typeof(Assets).GetField("Databases", BindingFlags.Static | BindingFlags.NonPublic);
             Assert.IsNotNull(databasesField, "Assets.Databases field not found");
             var databases = (Dictionary<string, AssetDatabase>)databasesField.GetValue(null)!;
             databases[DatabaseId] = database;
 
-            _assetsRegistered = true;
+            AssetsRegistered = true;
         }
 
         /// <summary>

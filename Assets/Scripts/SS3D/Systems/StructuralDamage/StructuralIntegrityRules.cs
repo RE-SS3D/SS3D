@@ -3,14 +3,26 @@ using SS3D.Systems.Tile;
 namespace SS3D.Systems.StructuralDamage
 {
     /// <summary>
-    /// Provisional integrity thresholds (balance deferred). Stage from remaining HP fraction.
+    /// Integrity thresholds, weapon resistance and stage from remaining HP fraction. Weapon-facing numbers come from
+    /// SS14 (<see cref="ForcePerSs14Damage"/>); stage fractions are provisional.
     /// </summary>
     public static class StructuralIntegrityRules
     {
+        // Weapon-facing values are SS14's thresholds times ForcePerSs14Damage (0.4).
+        /// <summary>SS14 <c>WallSolid</c>, 250.</summary>
         public const float DefaultWallMaxIntegrity = 100f;
+        /// <summary>SS14 airlock, 200.</summary>
         public const float DefaultDoorMaxIntegrity = 80f;
-        public const float DefaultWindowMaxIntegrity = 50f;
-        public const float DefaultTableMaxIntegrity = 100f;
+        /// <summary>SS14 <c>Window</c>, 80.</summary>
+        public const float DefaultWindowMaxIntegrity = 32f;
+        /// <summary>SS14 <c>ReinforcedWindow</c>, 120.</summary>
+        public const float DefaultReinforcedWindowMaxIntegrity = 48f;
+        /// <summary>SS14 <c>Table</c> and <c>TableWood</c> (<c>DamageFurnitureNormal</c>), 40.</summary>
+        public const float DefaultTableMaxIntegrity = 16f;
+        /// <summary>SS14 <c>TableGlass</c> (<c>DamageFurnitureWeak</c>), 5: a punch breaks it.</summary>
+        public const float DefaultGlassTableMaxIntegrity = 2f;
+        /// <summary>Lockers, machines, chairs and plants: SS14's <c>DamageFurnitureNormal</c>, 40.</summary>
+        public const float DefaultFurnitureMaxIntegrity = 16f;
         public const float DefaultFloorMaxIntegrity = 60f;
         public const float DefaultPlenumMaxIntegrity = 200f;
 
@@ -48,16 +60,24 @@ namespace SS3D.Systems.StructuralDamage
 
         public static bool IsSupportedTable(TileObjectSo so) => IsSteelTable(so) || IsWoodTable(so) || IsGlassTable(so);
 
-        public static bool IsMetalFurniture(TileObjectSo so)
+        /// <summary>Opted-in FurnitureBase objects other than supported tables: lockers, machines, chairs, plants.</summary>
+        public static bool IsDamageableFurniture(TileObjectSo so)
         {
             return so != null && so.layer == TileLayer.FurnitureBase && so.structuralDamageEnabled
                 && !IsSupportedTable(so);
         }
 
+        /// <summary>Damageable furniture with a metal casing; it gets the dent/tear overlay and torn-metal text.</summary>
+        public static bool IsMetalFurniture(TileObjectSo so)
+        {
+            return IsDamageableFurniture(so) && StructuralMaterials.Resolve(so) == StructuralMaterial.Metal;
+        }
+
         public static bool IsStructural(TileObjectSo so)
         {
-            return so != null && (IsSupportedTable(so) || IsMetalFurniture(so) || (so.layer == TileLayer.Turf
-                && (so.genericType == TileObjectGenericType.Wall || so.genericType == TileObjectGenericType.Door)));
+            return so != null && !so.indestructible && (IsSupportedTable(so) || IsDamageableFurniture(so)
+                || (so.layer == TileLayer.Turf
+                    && (so.genericType == TileObjectGenericType.Wall || so.genericType == TileObjectGenericType.Door)));
         }
 
         /// <summary>Direct-hit lookup prefers structural turf, then furniture; floors use the deferred blast-floor path.</summary>
@@ -77,7 +97,7 @@ namespace SS3D.Systems.StructuralDamage
             return placed != null;
         }
 
-        public static bool IsBlastFloor(TileObjectSo so) => so != null
+        public static bool IsBlastFloor(TileObjectSo so) => so != null && !so.indestructible
             && (so.layer == TileLayer.Plenum || (so.layer == TileLayer.Turf && so.genericType == TileObjectGenericType.Floor));
 
         public static float ResolveMaxIntegrity(TileObjectSo tileObjectSo)
@@ -94,18 +114,107 @@ namespace SS3D.Systems.StructuralDamage
                 return DefaultFloorMaxIntegrity;
 
             if (IsGlassTable(tileObjectSo))
-                return DefaultWindowMaxIntegrity;
+                return DefaultGlassTableMaxIntegrity;
 
             if (IsSupportedTable(tileObjectSo))
                 return DefaultTableMaxIntegrity;
+
+            if (IsDamageableFurniture(tileObjectSo))
+                return DefaultFurnitureMaxIntegrity;
 
             if (tileObjectSo.genericType == TileObjectGenericType.Door)
                 return DefaultDoorMaxIntegrity;
 
             if (TileOccupancyEvaluator.IsWindowName(tileObjectSo.NameString))
-                return DefaultWindowMaxIntegrity;
+                return tileObjectSo.reinforced ? DefaultReinforcedWindowMaxIntegrity : DefaultWindowMaxIntegrity;
 
             return DefaultWallMaxIntegrity;
+        }
+
+        /// <summary>
+        /// SS14 damage converts to SS3D structural force at this rate: a steel wall holds 100 here and 250 in SS14
+        /// (<c>WallSolid</c>), an airlock 80 here and 200 there. Weapon, resistance and health numbers taken from
+        /// SS14 use it.
+        /// </summary>
+        public const float ForcePerSs14Damage = 0.4f;
+
+        /// <summary>Walls, girders and airlocks: SS14 <c>SteelStaticMod</c>.</summary>
+        public static readonly StructuralResistance SteelStatic = new(Ss14(10f), Ss14(10f), Ss14(10f, 0.7f), Ss14(10f));
+
+        /// <summary>Reinforced walls: SS14 <c>PlasteelStaticMod</c>.</summary>
+        public static readonly StructuralResistance PlasteelStatic = new(Ss14(15f), Ss14(15f), Ss14(15f, 0.7f), Ss14(15f));
+
+        /// <summary>Steel tables, metal furniture and wall machines: SS14 <c>SteelMod</c>.</summary>
+        public static readonly StructuralResistance Steel = new(Ss14(5f), Ss14(5f), Ss14(5f, 0.7f), Ss14(5f));
+
+        /// <summary>Wood tables and furniture: SS14 <c>WoodMod</c>. Blades bite and fire catches.</summary>
+        public static readonly StructuralResistance Wood = new(Ss14(4f), Ss14(0f, 1.5f), Ss14(4f), Ss14(0f, 1.5f));
+
+        /// <summary>Windows and glass tables: SS14 <c>GlassMod</c>. Blunt shatters it.</summary>
+        public static readonly StructuralResistance Glass = new(Ss14(0f, 1.5f), Ss14(0f), Ss14(0f), Ss14(20f, 0.7f));
+
+        /// <summary>Reinforced windows: SS14 <c>GlassReinforcedMod</c>.</summary>
+        public static readonly StructuralResistance GlassReinforced = new(Ss14(5f, 1.3f), Ss14(5f), Ss14(10f, 0.8f), Ss14(20f));
+
+        /// <summary>
+        /// How a structure shrugs off weapon hits, by what it is and what it's made of.
+        /// </summary>
+        public static StructuralResistance ResolveResistance(TileObjectSo so)
+        {
+            if (so == null)
+                return StructuralResistance.None;
+
+            if (so.layer == TileLayer.Turf)
+            {
+                if (TileOccupancyEvaluator.IsWindowName(so.NameString))
+                    return so.reinforced ? GlassReinforced : Glass;
+
+                if (so.genericType == TileObjectGenericType.Door)
+                    return SteelStatic;
+
+                if (so.genericType == TileObjectGenericType.Wall)
+                    return so.reinforced ? PlasteelStatic : SteelStatic;
+
+                return StructuralResistance.None;
+            }
+
+            if (IsSupportedTable(so) || IsDamageableFurniture(so))
+            {
+                switch (StructuralMaterials.Resolve(so))
+                {
+                    case StructuralMaterial.Wood:
+                        return Wood;
+                    case StructuralMaterial.Glass:
+                        return Glass;
+                    default:
+                        return Steel;
+                }
+            }
+
+            return StructuralResistance.None;
+        }
+
+        /// <summary>
+        /// Force that lands after the target's resistance. Only weapon hits are resisted: blasts break walls by design,
+        /// and the console applies exactly what it was asked to.
+        /// </summary>
+        public static float ResolveLandedForce(TileObjectSo so, float force, StructuralDamageSource source, StructuralDamageKind kind)
+        {
+            return ResolveLandedForce(ResolveResistance(so), force, source, kind);
+        }
+
+        public static float ResolveLandedForce(StructuralResistance resistance, float force, StructuralDamageSource source,
+            StructuralDamageKind kind)
+        {
+            if (source != StructuralDamageSource.Melee && source != StructuralDamageSource.Ranged)
+                return force;
+
+            return resistance.Apply(force, kind);
+        }
+
+        private static StructuralDamageModifier Ss14(float flatReduction, float coefficient = 1f)
+        {
+            return new StructuralDamageModifier(flatReduction * ForcePerSs14Damage, coefficient);
         }
 
         public static StructuralIntegrityStage StageFromRemaining(float remaining, float maxIntegrity)

@@ -50,7 +50,7 @@ namespace SS3D.Tests
 
         // Used to simulate all possible actions defined in SS3D
         protected InputDevice inputDevice;
-        private List<InputAction> inputActions = new();
+        private List<InputAction> _inputActions = new();
 
         public InputDevice InputDevice => inputDevice;
 
@@ -59,8 +59,8 @@ namespace SS3D.Tests
         protected HumanoidController HumanoidController;
         protected InteractionController InteractionController;
 
-        private static NetworkSettings _baselineNetworkSettings;
-        private static ApplicationSettings _baselineApplicationSettings;
+        private static NetworkSettings BaselineNetworkSettings;
+        private static ApplicationSettings BaselineApplicationSettings;
 
         protected abstract bool UseMockUpInputs();
 
@@ -77,7 +77,7 @@ namespace SS3D.Tests
                 // Don't set up a new input device when running multiple tests in a row
                 if (inputDevice == null)
                 {
-                    inputDevice = SetUpMockInputForActions(ref inputActions);
+                    inputDevice = SetUpMockInputForActions(ref _inputActions);
                     InputSystem.AddDevice(inputDevice);
                 }
                 SetUpMouse();
@@ -140,7 +140,7 @@ namespace SS3D.Tests
 
         protected InputAction GetAction(string name)
         {
-            foreach (InputAction action in inputActions)
+            foreach (InputAction action in _inputActions)
             {
                 UnityEngine.Debug.Log(action.name);
                 if (action.name == name)
@@ -173,38 +173,38 @@ namespace SS3D.Tests
 
         private static NetworkSettings GetBaselineNetworkSettings()
         {
-            if (_baselineNetworkSettings != null)
+            if (BaselineNetworkSettings != null)
             {
-                return _baselineNetworkSettings;
+                return BaselineNetworkSettings;
             }
 
 #if UNITY_EDITOR
-            _baselineNetworkSettings = AssetDatabase.LoadAssetAtPath<NetworkSettings>("Assets/Settings/NetworkSettings.asset");
+            BaselineNetworkSettings = AssetDatabase.LoadAssetAtPath<NetworkSettings>("Assets/Settings/NetworkSettings.asset");
 #endif
-            if (_baselineNetworkSettings == null)
+            if (BaselineNetworkSettings == null)
             {
-                _baselineNetworkSettings = ScriptableSettings.GetOrFind<NetworkSettings>();
+                BaselineNetworkSettings = ScriptableSettings.GetOrFind<NetworkSettings>();
             }
 
-            return _baselineNetworkSettings;
+            return BaselineNetworkSettings;
         }
 
         private static ApplicationSettings GetBaselineApplicationSettings()
         {
-            if (_baselineApplicationSettings != null)
+            if (BaselineApplicationSettings != null)
             {
-                return _baselineApplicationSettings;
+                return BaselineApplicationSettings;
             }
 
 #if UNITY_EDITOR
-            _baselineApplicationSettings = AssetDatabase.LoadAssetAtPath<ApplicationSettings>("Assets/Settings/ApplicationSettings.asset");
+            BaselineApplicationSettings = AssetDatabase.LoadAssetAtPath<ApplicationSettings>("Assets/Settings/ApplicationSettings.asset");
 #endif
-            if (_baselineApplicationSettings == null)
+            if (BaselineApplicationSettings == null)
             {
-                _baselineApplicationSettings = ScriptableSettings.GetOrFind<ApplicationSettings>();
+                BaselineApplicationSettings = ScriptableSettings.GetOrFind<ApplicationSettings>();
             }
 
-            return _baselineApplicationSettings;
+            return BaselineApplicationSettings;
         }
 
         protected IEnumerator PrepareNetworkTestEnvironment()

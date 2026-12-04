@@ -130,6 +130,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5ca2adf230658d744a36b0aa9deaa7b0
+    m_Address: FlashlightOff
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5f478263e83487f00b850ad152ba8db5
     m_Address: ExplosiveCountdown
     m_ReadOnly: 0
@@ -270,6 +275,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c50acd8697e7d984fa5aa2ccdbbe0ef2
+    m_Address: FlashlightOn
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c71b390cba490a1af818076d0edd59f2
     m_Address: NukeWireCut
     m_ReadOnly: 0
@@ -327,6 +337,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e18d13637373424e80cb345f0503b37b
     m_Address: Assets/Art/Sound/Entities/Humanoid/Personal/Heartbeat.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e31a744c82a8ceb46a1e48519b860b29
+    m_Address: AdminHelp
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

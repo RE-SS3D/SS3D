@@ -10,6 +10,7 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Selection;
@@ -25,7 +26,7 @@ namespace SS3D.Systems.Furniture
     /// </summary>
     /// <remarks>
     /// Proximity uses spawned entity transforms against the door trigger (with padding), not
-    /// CharacterController physics triggers. Remotes are NetworkTransformed on the server;
+    /// CharacterController physics triggers. Remotes are moved by their timeline on the server;
     /// CC.Move never runs for them, so OnTriggerEnter / OverlapBox against the CC miss them.
     /// </remarks>
     [RequireComponent(typeof(Selectable))]
@@ -166,6 +167,9 @@ namespace SS3D.Systems.Furniture
         public bool PanelsInMotion => _panelMotionTimer != null;
 
         public bool IsPowered => PowerGate.IsPowered(_powerConsumer, NullConsumerPolicy.Allow);
+
+        /// <summary>False for external airlocks, which open only when used (and so lead to space).</summary>
+        public bool OpensOnApproach => _opensOnApproach;
 
         /// <summary>True when this door still needs a proximity pass after players leave its HashGrid neighborhood.</summary>
         internal bool NeedsEmptyProximityPass =>
@@ -677,7 +681,8 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>
-        /// True while any player body, authorized or not, stands where the closed panels would be.
+        /// True while any player body, authorized or not, stands where the closed panels would be, or anything dragged
+        /// (furniture, a corpse) lies there: the dragger mustn't have the door shut on what they pull (M15 Decision 15).
         /// </summary>
         private bool IsDoorwayBlocked()
         {
@@ -693,6 +698,14 @@ namespace SS3D.Systems.Furniture
                 // Ghosts (dead players and observers) have no physical footprint (observer.md §3).
                 if (entity != null && !entity.TryGetComponent(out HumanoidGhostController _)
                     && IsInDoorway(entity.transform.position + Vector3.up * OccupantSampleHeight))
+                {
+                    return true;
+                }
+            }
+
+            foreach (object dragged in DragRegistry.Targets)
+            {
+                if (dragged is IDragTarget target && IsInDoorway(target.FootprintPosition + Vector3.up * OccupantSampleHeight))
                 {
                     return true;
                 }
@@ -791,7 +804,12 @@ namespace SS3D.Systems.Furniture
 
         private void NotifyTileStateChanged()
         {
-            SubSystems.GetOrNull<TileSubSystem>()?.NotifyTileStateChanged(transform.position);
+            TileSubSystem tiles = SubSystems.GetOrNull<TileSubSystem>();
+            // A wide door opens and closes every tile it covers.
+            if (tiles != null && TryGetComponent(out PlacedTileObject placed) && placed.tileObjectSO is { IsMultiTile: true })
+                TileFootprint.NotifyStateChanged(tiles.CurrentMap, placed);
+            else
+                tiles?.NotifyTileStateChanged(transform.position);
         }
 
         private void HandlePowerStatusUpdated(object sender, PowerStatus newStatus)

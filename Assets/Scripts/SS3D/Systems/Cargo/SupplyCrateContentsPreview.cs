@@ -17,6 +17,18 @@ namespace SS3D.Systems.Cargo
         /// <summary>At most this many different items show.</summary>
         public const int MaxItems = 3;
 
+        /// <summary>The ordered goods in <paramref name=storage/>: everything but paperwork (the packing slip).</summary>
+        public static int GoodsCount(AttachedContainer storage)
+        {
+            int count = 0;
+            foreach (Item item in storage.Items)
+            {
+                count += item != null && !item.TryGetComponent(out SS3D.Systems.Paper.Paper _) ? 1 : 0;
+            }
+
+            return count;
+        }
+
         /// <summary>
         /// Builds the preview under <paramref name="crate"/> for a body whose mesh bounds are <paramref name="body"/>
         /// (in <paramref name="crate"/>'s space), with the items' undersides at height <paramref name="floor"/>.
@@ -28,7 +40,8 @@ namespace SS3D.Systems.Cargo
             HashSet<string> names = new();
             foreach (Item item in storage.Items)
             {
-                if (item != null && names.Add(item.Name ?? item.name))
+                // The packing slip is paperwork, not part of the order: the preview keeps its places for the goods.
+                if (item != null && !item.TryGetComponent(out SS3D.Systems.Paper.Paper _) && names.Add(item.Name ?? item.name))
                 {
                     shown.Add(item);
                     if (shown.Count == MaxItems)

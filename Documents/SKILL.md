@@ -29,6 +29,7 @@ Avoid creating a new history document just to preserve prose already recoverable
 | `Documents/architecture/systems/` | WHERE in code (one map per domain) | Agents via `update-system-docs` |
 | `Documents/milestones/` | What to focus on next; dependency trees toward a playable goal | Agents + owner — update slice status when child work ships; refresh hub current focus |
 | `ROADMAP.md` + README roadmap block | Where the game is at, for players and visitors | Generated from `Documents/milestones/` by `python3 Tools/generate_roadmap.py`; never edit by hand |
+| `Documents/art-wishlist.md` | Art the game still needs, ranked by when, for artists | Generated from the catalogs' **Art** column by `python3 Tools/generate_art_wishlist.py`; never edit by hand. Its import list is what the Art cells name (`SS3D-Art`, `Drive`); nothing checks it against SS3D-Art itself |
 | `Documents/archive/` | WHY something was built that way: shipped efforts, completed plans | Agents move docs here on ship (see [Archive](#archive-documentsarchive)); never maintained afterwards |
 
 This table is canonical. `AGENTS.md` inlines only the hard prohibitions drawn from it; it does not restate the table, so the two cannot drift.
@@ -82,7 +83,7 @@ runbooks as `shipped (reference)` or `shipped (standing policy)`; trim their his
 
 Playable product gates and focus sequencing — not a substitute for design, architecture efforts, or plans. A milestone answers **what to work on next** and shows the **dependency tree** of features that unlock a playable goal (e.g. Nuke Ops → ranged combat → armor/health; nuke device → blast → station structural damage). Domain-level “what's designed / built” stays in the INDEX coverage table; structural risk stays in [TECH_DEBT.md](architecture/TECH_DEBT.md).
 
-Hub: [milestones/INDEX.md](milestones/INDEX.md) (current focus + list of gates). One file per playable gate (e.g. `mvp1-nuke-ops.md`).
+Hub: [milestones/INDEX.md](milestones/INDEX.md) (current focus + list of gates). One file per playable gate (e.g. `mvp1-nuke-ops.md`). The exception is [milestones/expected-content.md](milestones/expected-content.md), the catalog of expected player interactions (/tg/station as the default gameplay spec, SS14 for item lists and numbers) that gates and agents draw work from, and its station-round sibling [milestones/expected-content-station.md](milestones/expected-content-station.md), which also assigns jobs to gates. It is not a gate, isn't listed in the Gates table, and keeps its own header. Its **Gate** column assigns each row to a gate slice; only the owner assigns gates. Its owner rulings (**Decisions for the owner**) are provisional until the owner moves them into a design doc, and a design doc wins where the two differ. Agents don't treat a catalog ruling as design.
 
 **Rules:**
 
@@ -91,11 +92,13 @@ Hub: [milestones/INDEX.md](milestones/INDEX.md) (current focus + list of gates).
 - Status on a milestone is about the **playable gate**, not “is the design active” or “did one PR ship.”
 - Do not invent a parallel `Documents/plans/*.plan.md` as a second source of truth for the same gate — day-to-day HOW stays in plans/efforts; the milestone tracks focus and tree status.
 - A gate is `planned` until one of its slices ships, then `in-progress` until the gate itself ships.
-- **Slice status** starts with one word: `shipped | partial | pending | blocked`, optionally followed by ` — <detail>`. Versioning and the roadmap generator both read that first word.
+- **Slice status** starts with one word: `shipped | partial | pending | blocked`, optionally followed by ` — <detail>`. Versioning and the roadmap generator both read that first word. Keep the detail to one line: where it shipped, or what's left. The history of how it got there belongs in the PR and its effort doc.
+- **Slice name** starts with a short plain name in bold ("**Weapons**", "**Fog of war**") before the scope and Done-when, so a reader who doesn't know the codes can follow. The active gate keeps a short **Left for <finish line>** list near the top, in plain words with the slice code in brackets.
 - **Player view** (last Slices column) says what the slice means for a player, in plain language with no internal names: the outcome, then what already works in parentheses when `partial`. A closing slice that only checks the others together starts with `Finish line:` and is not counted as progress. Run `python3 Tools/generate_roadmap.py` after changing any slice status, Player view, or the `Goal`/`Roadmap` header; CI (`docs-check.yml`) fails when ROADMAP.md is stale.
 - Every gate names the [vision](design/vision.md) pillars it advances, or, for an enabler gate (servers, tooling, testing), the gameplay gate it serves. An enabler slice that serves no gameplay gate goes to **Explicitly deferred**.
 - **Playable definition** opens with a **Done when** acceptance scenario someone could run and fail; slices that aren't closing slices say what done means in their Name or Status.
 - Bugs live in GitHub Issues, not milestone docs. A slice may cite an issue that blocks it in its Links column.
+- **Catalog-backed gates.** A gate doc with a `> Catalog: <file>, stage <tier>` header line takes its job slices from a catalog: a catalog row belongs to the slice in its **Slice** column and to the stage its **Tier** names (the station round: `must` rows are MVP2, `expected` rows MVP2b). The roadmap draws one square per row and `--check` fails when a slice's status disagrees with its rows, so when a row's SS3D column changes, update the slice status and regenerate in the same commit. **Any catalog edit** (a row's SS3D, Tier, Slice, Gate or Art cell, or a new row) needs both generators run in that commit: `python3 Tools/generate_roadmap.py` and `python3 Tools/generate_art_wishlist.py`. Docs-check CI runs both with `--check`, plus their tests, and fails on a stale file, a malformed row, or an unknown status, Tier, Gate or Slice. Rows in a **Proposed new rows** table, or with `(proposed)` in the Note, count for neither. The Nuke Ops gate uses `> Catalog: expected-content.md, by gate` instead: the README draws it from that catalog's rows by section and Gate column, while its slices still drive `ROADMAP.md`. The README shows each gameplay goal as one line with a ten-square bar of its catalog rows (Now, Next, Then, plus a Later line counting the MVP3 and MVP4 jobs); the job-by-job tables live in `ROADMAP.md`.
 
 **Header template:**
 
@@ -106,6 +109,7 @@ Hub: [milestones/INDEX.md](milestones/INDEX.md) (current focus + list of gates).
 > Current focus: <slice id or “blocked on X” — also mirrored on milestones INDEX>
 > Roadmap: <Player-facing name> — <one-line summary of what players will be able to do>
 > Pillars: <pillar numbers from design/vision.md §2 it advances> | enabler for <gameplay gate it serves>
+> Catalog: <catalog file>, stage <tier> | <catalog file>, by gate   (optional; see Catalog-backed gates)
 ```
 
 **Body sections (fixed order):** **Playable definition**, **Dependency tree** (mermaid and/or nested bullets; leaf nodes link to design§ / effort / plan — this is the primary artifact), **Slices** (status table for the same nodes; columns `Id | Name | Status | Links | Player view`, Status third), **Explicitly deferred**, **Maintenance**.

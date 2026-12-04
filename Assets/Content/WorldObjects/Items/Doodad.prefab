@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 755027775867772024}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.70710677, y: 0, z: 0, w: 0.70710677}
-  m_LocalPosition: {x: 0.0017, y: -0.279, z: -0}
+  m_LocalRotation: {x: 0.5, y: 0.5, z: 0.5, w: -0.5}
+  m_LocalPosition: {x: -0.000000014901161, y: -0.09081517, z: 0.17506793}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -274,6 +274,7 @@ MonoBehaviour:
   _name: Doodad
   _weight: 1
   _sizeClass: 2
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -282,6 +283,7 @@ MonoBehaviour:
   AttachmentPoint: {fileID: 8876393141157652533}
   AttachmentPointAlt: {fileID: 8876393141157652533}
   _restRotation: {x: 0, y: 0, z: 90}
+  _restsUpright: 0
   _overrideIconRotation: 1
   _iconRotation: {x: 0, y: 0, z: 0}
   _container: {fileID: 0}

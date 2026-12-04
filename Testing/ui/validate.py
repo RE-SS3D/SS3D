@@ -65,6 +65,14 @@ MPPM_SCENARIOS = {
     "action-line": ("action-line-host", ["action-line-client"]),
     "systems-view": ("systems-view-host", ["systems-view-client"]),
     "open-storage": ("open-storage-host", ["open-storage-client"]),
+    "drag": ("drag-host", ["drag-client"]),
+    "float": ("float-host", ["float-client"]),
+    "pinpointer": ("pinpointer-host", ["pinpointer-client"]),
+    "bloodloss": ("bloodloss-host", ["bloodloss-client"]),
+    "oneshots": ("oneshots-host", ["oneshots-client"]),
+    "ragdoll-observer": ("ragdoll-observer-host", ["ragdoll-observer-victim", "ragdoll-observer-watcher"]),
+    "body-timeline": ("body-timeline-host", ["body-timeline-walker", "body-timeline-watcher"]),
+    "late-join-poses": ("late-join-poses-host", ["late-join-poses-client"]),
 }
 # Scenario -> station fixture its host loads, copied in for the run: rounds read Data/StationTemplates.
 MPPM_STATIONS = {"breach-budget": "atmostest.json", "breach": "testroom.json"}
@@ -620,6 +628,13 @@ async def step_mppm(editor, ctx, scenario):
         data = await wait_for(results, 90, 420, "MPPM script results")
     finally:
         await stop_play(editor)
+        # Each clone logs to one file per virtual project, which the next MPPM run overwrites: keep this run's
+        # copy (pass or fail) while the clones are still listed.
+        for player, log in clone_logs_by_name().items():
+            try:
+                shutil.copy(log, ctx["out"] / f"mppm-{scenario}-{player.replace(' ', '-')}-Editor.log")
+            except OSError:
+                pass
         await editor.execute("return SS3D.Editor.Automation.MultiplayerPlayModeSmoke.Finish(true);")
         if station:
             (STATION_TEMPLATES / station).unlink(missing_ok=True)

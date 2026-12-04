@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
+using SS3D.Systems.Inventory.Items;
 using UnityEditor;
 using UnityEngine;
 
@@ -64,6 +65,32 @@ namespace SS3D.Systems.Combat.Editor
             }
         }
 
+        /// <summary>
+        /// Places the grip (the <c>AttachmentPoint</c>, which the hold puts on the hand) of a gun the recipe has just
+        /// made: at <paramref name="position"/>, turned so the barrel points the way the M4's does in the hand. A gun
+        /// that already existed keeps its grip: those are tuned by hand, and re-running a recipe must not undo that.
+        /// </summary>
+        /// <remarks>
+        /// The hold lands the grip on the hand, so the gun sits at inverse(grip) there and its barrel at
+        /// inverse(grip) * muzzle. Solving inverse(grip) * muzzle = inverse(m4Grip) * m4Muzzle gives
+        /// grip = muzzle * inverse(m4Muzzle) * m4Grip, each relative to its gun's root.
+        /// </remarks>
+        public static void PlaceGrip(bool isNew, Transform grip, Vector3 position, Transform muzzle)
+        {
+            if (!isNew)
+            {
+                return;
+            }
+
+            GameObject m4 = AssetDatabase.LoadAssetAtPath<GameObject>(M4);
+            Transform m4Grip = m4.GetComponent<Item>().AttachmentPoint;
+            Transform m4Muzzle = m4.GetComponent<RangedWeaponItemExtension>().Muzzle;
+            grip.localPosition = position;
+            grip.localRotation = RootRelative(muzzle) * Quaternion.Inverse(RootRelative(m4Muzzle)) * RootRelative(m4Grip);
+        }
+
+        private static Quaternion RootRelative(Transform transform) => Quaternion.Inverse(transform.root.rotation) * transform.rotation;
+
         public static void Configure(GameObject root, RangedWeaponProfile profile)
         {
             if (!root.TryGetComponent(out RangedWeaponItemExtension extension))
@@ -86,7 +113,7 @@ namespace SS3D.Systems.Combat.Editor
             so.FindProperty("_profile.BurnDamage").floatValue = profile.BurnDamage;
             so.FindProperty("_profile.StaminaDamage").floatValue = profile.StaminaDamage;
             so.FindProperty("_profile.KnockdownSeconds").floatValue = profile.KnockdownSeconds;
-            so.FindProperty("_profile.CanSever").boolValue = profile.CanSever;
+            so.FindProperty("_profile.BruteType").enumValueIndex = (int)profile.BruteType;
             so.FindProperty("_profile.BaseSpreadDegrees").floatValue = profile.BaseSpreadDegrees;
             so.FindProperty("_profile.RecoilClimbDegrees").floatValue = profile.RecoilClimbDegrees;
             so.FindProperty("_profile.RecoilPerShot").floatValue = profile.RecoilPerShot;

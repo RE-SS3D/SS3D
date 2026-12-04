@@ -1,0 +1,360 @@
+/*
+ * Out-of-character column (comms.md §7, main-hud.md §4), ported from the UI bible's card (#gameplay/ooc-column,
+ * gameplay/new.css): change it there first, then here. Never in-character, so it must not look like the radio cards,
+ * speech chips or action lines: each line carries the channel's colour on its outer side, where every in-world surface
+ * puts its accent on the left or none at all.
+ * Lines stack from a small OOC tab toward the middle of the screen: new lines and recalled history grow the same way,
+ * so nothing under the pointer jumps when the panel opens. The tab can be dragged anywhere (OocColumnView.Place
+ * positions the panel); on the left half the column mirrors (--left), on the upper half it grows downward (--top).
+ * The bible's rules: the world shows through (HUD wells), every outline 2 px, open is a line (the tab's and the frame's)
+ * not a fill, white icons tinted per use, an off chip at half strength. Channel colours are the lobby Chat tab's.
+ * Not ported: the bible's motion (slide in, the pinned line's ring), which waits for UiMotion.
+ */
+
+@import url("../../Tokens/ui-tokens.uss");
+
+.ooc-column {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.ooc-column__panel {
+    position: absolute;
+    right: 0;
+    bottom: 40%;
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.ooc-column__body {
+    flex-direction: column;
+    align-items: flex-end;
+    max-width: 400px;
+    max-height: 100%;
+    margin-right: 6px;
+    padding: 0;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 8px;
+}
+
+/* Open: a frame says "this is the history", and the options show under it. */
+.ooc-column__panel--open .ooc-column__body {
+    padding: 6px;
+    border-color: var(--ui-line-frame);
+}
+
+.ooc-column__lines {
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 1;
+    overflow: hidden;
+    justify-content: flex-end;
+}
+
+/* Left half: mirrored, the channel's edge on the outer (left) side. */
+.ooc-column--left .ooc-column__body,
+.ooc-column--left .ooc-column__lines {
+    align-items: flex-start;
+}
+
+.ooc-column--left .ooc-column__body {
+    margin-right: 0;
+    margin-left: 6px;
+}
+
+.ooc-column--left .ooc-column__options {
+    justify-content: flex-start;
+}
+
+/* Upper half: newest next to the tab, growing downward; the far end clips first. */
+.ooc-column--top .ooc-column__body,
+.ooc-column--top .ooc-column__lines {
+    flex-direction: column-reverse;
+}
+
+.ooc-column--top .ooc-column__options {
+    margin-top: 0;
+    margin-bottom: 6px;
+}
+
+.ooc-column__empty {
+    margin: 4px 2px 0 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 11px;
+    color: var(--ui-text-dim);
+}
+
+/* ── The tab: the one piece always on screen. Docked, its outer side is the screen's edge; floating, framed all round. */
+.ooc-column__tab {
+    width: 26px;
+    height: 50px;
+    flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
+    background-color: var(--ui-hud-well);
+    border-width: 2px 0 2px 2px;
+    border-color: var(--ui-line-frame);
+    border-top-left-radius: 6px;
+    border-bottom-left-radius: 6px;
+}
+
+.ooc-column--left .ooc-column__tab {
+    border-width: 2px 2px 2px 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+.ooc-column--floating .ooc-column__tab {
+    border-width: 2px;
+    border-radius: 6px;
+}
+
+.ooc-column__tab .ooc-icon {
+    width: 12px;
+    height: 12px;
+    --tone: var(--ui-text-dim);
+}
+
+.ooc-column__tab-label {
+    margin: 2px 0 0 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    -unity-text-align: middle-center;
+    color: var(--ui-text-dim);
+}
+
+.ooc-column__panel--open .ooc-column__tab {
+    background-color: var(--ui-hud-panel);
+    border-color: var(--ui-line-active);
+}
+
+.ooc-column__panel--open .ooc-column__tab .ooc-icon {
+    --tone: var(--ui-text);
+}
+
+.ooc-column__panel--open .ooc-column__tab-label {
+    color: var(--ui-text);
+}
+
+/* ── Icons: white sprites tinted by --tone. */
+.ooc-icon {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--tone);
+}
+
+.ooc-icon--chat { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ChatAlt2.png"); }
+.ooc-icon--users { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Users.png"); }
+.ooc-icon--ghost { background-image: url("project://database/Assets/Art/Icons/External/lorc/ghost.svg"); }
+.ooc-icon--badge { background-image: url("project://database/Assets/Art/Icons/External/andymeneely/police-badge.svg"); }
+.ooc-icon--megaphone { background-image: url("project://database/Assets/Art/Icons/External/delapouite/megaphone.svg"); }
+/* Heroicons' plane points up; the bible turns it to point along the line (dress.css). */
+.ooc-icon--send { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/PaperAirplane.png"); rotate: 90deg; }
+.ooc-icon--info { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/InformationCircle.png"); }
+.ooc-icon--pause { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Pause.png"); }
+.ooc-icon--x { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/X.png"); }
+
+.ooc-column__options {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-top: 6px;
+}
+
+/* ── Channel tones: the lobby Chat tab's (OOC white, LOOC info, admin warn); dead chat the ghost's access blue. */
+.ooc-line,
+.ooc-chip {
+    --tone: var(--ui-text);
+}
+
+.ooc-line--ooc, .ooc-chip--ooc { --tone: var(--ui-text); }
+.ooc-line--looc, .ooc-chip--looc { --tone: var(--ui-info); }
+.ooc-line--admin, .ooc-chip--admin { --tone: var(--ui-warn); }
+.ooc-line--dead, .ooc-chip--dead { --tone: var(--ui-cat-access); }
+/* Admin help: AHELP and PM, in the admin colour. */
+.ooc-line--ahelp { --tone: var(--ui-warn); }
+/* Server notices sit in neutral grey (comms.md §7). */
+.ooc-line--system { --tone: var(--ui-text-dim); }
+
+/* ── A line: tag, then who and what, then the dismiss on a pinned one. */
+.ooc-line {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    flex-shrink: 0;
+    max-width: 380px;
+    margin-top: 4px;
+    padding: 5px 8px;
+    background-color: var(--ui-hud-well);
+    border-right-width: 2px;
+    border-right-color: var(--tone);
+    border-radius: 6px;
+}
+
+.ooc-column--left .ooc-line {
+    border-right-width: 0;
+    border-left-width: 2px;
+    border-left-color: var(--tone);
+}
+
+.ooc-line__tag {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    width: 58px;
+    margin-right: 8px;
+}
+
+.ooc-line__tag-label {
+    margin: 0 0 0 3px;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: var(--tone);
+}
+
+.ooc-line__content {
+    flex-direction: column;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.ooc-line__name {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 10px;
+    color: var(--ui-text);
+}
+
+.ooc-line__text {
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 11px;
+    white-space: normal;
+    color: var(--ui-text);
+}
+
+.ooc-line--system .ooc-line__text {
+    color: var(--ui-text-dim);
+}
+
+.ooc-line__reply {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 3px;
+}
+
+.ooc-line__reply .ooc-icon {
+    width: 11px;
+    height: 11px;
+}
+
+.ooc-line__reply-label {
+    margin: 0 0 0 4px;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 10px;
+    color: var(--tone);
+}
+
+.ooc-line--replyable:hover {
+    background-color: var(--ui-hud-panel);
+}
+
+/* An admin's message to you: framed in its colour on the container plate, and it stays until dismissed. */
+.ooc-line--persistent {
+    border-width: 2px;
+    border-color: var(--tone);
+    background-color: var(--ui-hud-panel);
+}
+
+/* Dismissed, it keeps a frame in the history: the outline at rest, the channel's edge as on any line. */
+.ooc-line--direct {
+    border-width: 2px;
+    border-color: var(--ui-line-frame);
+    border-right-color: var(--tone);
+}
+
+.ooc-column--left .ooc-line--direct {
+    border-right-color: var(--ui-line-frame);
+    border-left-color: var(--tone);
+}
+
+.ooc-line__dismiss {
+    width: 20px;
+    height: 20px;
+    margin: 0 0 0 8px;
+    padding: 0;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-radius: 5.55px;
+}
+
+.ooc-line__dismiss .ooc-icon {
+    width: 13px;
+    height: 13px;
+    --tone: var(--ui-text-dim);
+}
+
+.ooc-line__dismiss:hover {
+    background-color: var(--ui-hud-well);
+}
+
+.ooc-line__dismiss:hover .ooc-icon {
+    --tone: var(--ui-text);
+}
+
+/* ── Option chips: on in the channel's colour, off at half strength with the resting outline. */
+.ooc-chip {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 4px 4px;
+    padding: 2px 7px;
+    min-width: 0;
+    background-color: var(--ui-hud-well);
+    border-width: 2px;
+    border-color: var(--tone);
+    border-radius: 4px;
+}
+
+.ooc-chip:hover {
+    background-color: var(--ui-hud-panel);
+}
+
+.ooc-chip .ooc-icon {
+    width: 11px;
+    height: 11px;
+}
+
+.ooc-chip__label {
+    margin: 0 0 0 4px;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: var(--tone);
+}
+
+.ooc-chip--off {
+    opacity: 0.45;
+    border-color: var(--ui-line-frame);
+}
+
+.ooc-column--left .ooc-chip {
+    margin: 0 4px 4px 0;
+}

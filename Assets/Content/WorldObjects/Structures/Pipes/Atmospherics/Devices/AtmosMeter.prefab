@@ -14,11 +14,12 @@ GameObject:
   - component: {fileID: 1590571655537624129}
   - component: {fileID: 334088116782526680}
   - component: {fileID: 4958886633018857417}
-  - component: {fileID: 139170500788082816}
   - component: {fileID: 1026389958555573739}
   - component: {fileID: 4778835906285174525}
   - component: {fileID: 504462735555733473}
   - component: {fileID: 2849364337940143710}
+  - component: {fileID: 1824691673009943066}
+  - component: {fileID: 7485981053231974069}
   m_Layer: 15
   m_Name: AtmosMeter
   m_TagString: Untagged
@@ -168,19 +169,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e00534faac6488c47893490f2bf4c5a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &139170500788082816
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7150660394108552979}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 38640bf88ae0c29409092a258bd36878, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  key: {fileID: 11400000, guid: 579e1d8cd4ec69dc681a7655784f6798, type: 2}
 --- !u!114 &1026389958555573739
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -262,3 +250,31 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 334088116782526680}
   _modelLabel: "GM-02 \xB7 pipe gas meter"
   _deviceTitle: GM-02
+  _deviceKind: Pipe Gas Meter
+--- !u!114 &1824691673009943066
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7150660394108552979}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _crackedHiss: {fileID: 0}
+  _hissVolume: 0.35
+--- !u!114 &7485981053231974069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7150660394108552979}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23a78eb0cc1c4b01ad68f5123895213c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
+  key: {fileID: 11400000, guid: 579e1d8cd4ec69dc681a7655784f6798, type: 2}

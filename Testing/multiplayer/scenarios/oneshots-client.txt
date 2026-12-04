@@ -1,0 +1,12 @@
+# Client side of mppm:oneshots: joins the running round and checks its own body played each one-shot the server sent.
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+watch_oneshots
+assert_oneshots
+wait_seconds 2
+disconnect

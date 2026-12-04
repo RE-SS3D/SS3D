@@ -8,9 +8,9 @@ namespace SS3D.Systems.StructuralDamage
     {
         private static readonly int CrackedId = Shader.PropertyToID("_Cracked");
         private static readonly int ParticleId = Shader.PropertyToID("_Particle");
-        private static Material _dent;
-        private static Material _crack;
-        private static Material _particle;
+        private static Material Dent;
+        private static Material Crack;
+        private static Material Particle;
 
         public static bool IsSteelWall(PlacedTileObject wall)
         {
@@ -93,7 +93,7 @@ namespace SS3D.Systems.StructuralDamage
             int slots = mesh.subMeshCount;
             Material[] materials = new Material[slots];
             for (int i = 0; i < slots; i++)
-                materials[i] = cracked ? _crack : _dent;
+                materials[i] = cracked ? Crack : Dent;
 
             overlay.sharedMaterials = materials;
         }
@@ -151,18 +151,18 @@ namespace SS3D.Systems.StructuralDamage
 
         private static bool EnsureMaterials()
         {
-            if (_dent != null)
+            if (Dent != null)
                 return true;
 
             Shader shader = Resources.Load<Shader>("StructuralDamage/SteelWallDamage");
             if (shader == null || !shader.isSupported)
                 return false;
 
-            _dent = new Material(shader) { name = "Steel dent", hideFlags = HideFlags.HideAndDontSave };
-            _crack = new Material(shader) { name = "Steel tear", hideFlags = HideFlags.HideAndDontSave };
-            _crack.SetFloat(CrackedId, 1f);
-            _particle = new Material(shader) { name = "Steel impact", hideFlags = HideFlags.HideAndDontSave };
-            _particle.SetFloat(ParticleId, 1f);
+            Dent = new Material(shader) { name = "Steel dent", hideFlags = HideFlags.HideAndDontSave };
+            Crack = new Material(shader) { name = "Steel tear", hideFlags = HideFlags.HideAndDontSave };
+            Crack.SetFloat(CrackedId, 1f);
+            Particle = new Material(shader) { name = "Steel impact", hideFlags = HideFlags.HideAndDontSave };
+            Particle.SetFloat(ParticleId, 1f);
             return true;
         }
 
@@ -202,7 +202,7 @@ namespace SS3D.Systems.StructuralDamage
             fade.color = gradient;
 
             var renderer = emitter.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = _particle;
+            renderer.sharedMaterial = Particle;
             renderer.renderMode = renderMode;
             renderer.lengthScale = 1.7f;
             renderer.velocityScale = 0.025f;

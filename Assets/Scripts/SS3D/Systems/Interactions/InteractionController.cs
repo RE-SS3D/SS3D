@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
@@ -322,12 +323,14 @@ namespace SS3D.Systems.Interactions
             List<InteractionEntry> viableInteractions = FilterRadialInteractions(
                 GetViableInteractionsFromSelection(out InteractionEvent interactionEvent));
 
-            if (viableInteractions.Count <= 0)
+            // Menu-only interactions (crumpling paper) never run on a plain click.
+            int defaultIndex = InteractionPipeline.DefaultIndex(viableInteractions);
+            if (defaultIndex < 0)
             {
                 return;
             }
 
-            InteractionEntry interaction = viableInteractions[0];
+            InteractionEntry interaction = viableInteractions[defaultIndex];
             interactionEvent.Target = interaction.Target ?? ResolveFallbackTarget(interactionEvent, interaction);
 
             Log.Information(this, "Running interaction {interactionId} on target {target}", Logs.Generic, interaction.Id.GenericName, interaction.Target);
@@ -461,6 +464,7 @@ namespace SS3D.Systems.Interactions
             CmdCancelInteraction(referenceId);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc(RequireOwnership = true)]
         private void CmdStartTakeFromCharacter(NetworkObject victimObject, byte slotByte)
         {
@@ -674,7 +678,8 @@ namespace SS3D.Systems.Interactions
             Hand hand = GetComponent<Hands>()?.SelectedHand;
             Item item = hand != null ? hand.ItemInHand : null;
             // Target-bound entries only: the source's own verbs are Drop (never a "use") and Reload (handled above).
-            return item != null && InteractInHand(item.gameObject, hand.gameObject, includeSourceOnly: false);
+            bool leaving = item != null && TryGetComponent(out HumanInventory inventory) && inventory.Pending.Destination(item) != null;
+            return item != null && !leaving && InteractInHand(item.gameObject, hand.gameObject, includeSourceOnly: false);
         }
 
         /// <summary>
@@ -824,7 +829,15 @@ namespace SS3D.Systems.Interactions
             }
             else
             {
-                InteractionEntry firstEntry = entries.First();
+                // Menu-only interactions (crumpling paper) never run on a plain click.
+                int defaultIndex = InteractionPipeline.DefaultIndex(entries);
+                if (defaultIndex < 0)
+                {
+                    return false;
+                }
+
+                InteractionEntry firstEntry = entries[defaultIndex];
+                interactionEvent.Target = firstEntry.Target;
                 if (!BeginOwnerInteraction(firstEntry.Interaction, interactionEvent))
                 {
                     return false;
@@ -1027,6 +1040,7 @@ namespace SS3D.Systems.Interactions
         /// Runs an interaction (chosen on the client) on the server. For reasons of serialization and security, some code is re-run.
         /// <paramref name="clientEye"/> is diagnostics only: the server never acts on it (tech-debt P1.9, #192).
         /// </summary>
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdRunInteraction(NetworkObject target, Vector3 point, string genericName, int targetComponentIndex, Vector3 clientEye)
         {
@@ -1277,6 +1291,7 @@ namespace SS3D.Systems.Interactions
             return InteractionDiscovery.GetActiveInteractionSource(this);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdRunInventoryInteraction(GameObject target, GameObject sourceObject, string genericName, int targetComponentIndex)
         {

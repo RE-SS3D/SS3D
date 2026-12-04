@@ -1,0 +1,86 @@
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural
+{
+    /// <summary>
+    /// Guns: each shot (<see cref="ProceduralCombatState.ShotSequence"/>) kicks one spring (<see cref="SpringKick"/>), in place of
+    /// the game's rifle fire clip and pistol IK kick. A pistol shot pitches the gun forearm up (decision 20, matched to
+    /// <see cref="SS3D.Systems.Entities.Humanoid.Body.PistolStanceAnimation.EvaluateShotKick"/>); a rifle shot pitches the spine and chest back and pushes the
+    /// hands back along the barrel. The support hand stays where it held the gun. The kick runs last, after the head's look, so
+    /// nothing corrects it away.
+    /// </summary>
+    public sealed class Recoil
+    {
+        private SpringKick _shotKick;
+        private int _shotSequence;
+        private bool _shotSequenceSeen;
+        private float _shotKickValue;
+
+        /// <summary>
+        /// The shot kick this frame, as a share of a lone shot's peak (0 at rest, 1 at a lone shot's peak, more when shots
+        /// pile up).
+        /// </summary>
+        internal float Value => _shotKickValue;
+
+        /// <summary>The kick that makes a spring at rest peak at exactly 1 (a lone shot's, a hit's).</summary>
+        public static float KickSpeed(SpringShape shape)
+        {
+            float peak = SpringKick.PeakPerSpeed(shape);
+            return peak > 0f ? 1f / peak : 0f;
+        }
+
+        /// <summary>Kicks the spring for each new shot, moves it on, and kicks the arms (and for a rifle the chest) by it.</summary>
+        internal void Apply(ProceduralFrame frame, float dt)
+        {
+            if (!_shotSequenceSeen)
+            {
+                // Shots fired before the body existed are over.
+                _shotSequence = frame.Combat.ShotSequence;
+                _shotSequenceSeen = true;
+            }
+            else if (frame.Combat.ShotSequence != _shotSequence)
+            {
+                _shotSequence = frame.Combat.ShotSequence;
+                if (frame.HoldsGun)
+                {
+                    _shotKick.Kick(KickSpeed(frame.Body.ShotKick));
+                }
+            }
+
+            _shotKickValue = _shotKick.Step(dt, frame.Body.ShotKick);
+            if (Mathf.Abs(_shotKickValue) < 0.0001f || !frame.HoldsGun)
+            {
+                return;
+            }
+
+            ProceduralRig rig = frame.Rig;
+            ProceduralBodySettings body = frame.Body;
+            bool left = frame.Combat.WeaponInLeftHand;
+            TwoBoneChain gunArm = left ? rig.ArmLeft : rig.ArmRight;
+            float side = left ? -1f : 1f;
+            Transform gunHand = gunArm.End;
+            bool supporting = SupportGrip.TryHold(frame, out SupportGrip grip);
+
+            if (frame.Combat.PistolHold)
+            {
+                // As the game's kick: the gun forearm turns muzzle up about the body's right axis.
+                gunArm.Lower.rotation = Quaternion.AngleAxis(-body.PistolKickDegrees * _shotKickValue, frame.Root.right) * gunArm.Lower.rotation;
+            }
+            else
+            {
+                float pitch = body.RifleKickDegrees * _shotKickValue;
+                frame.TurnForAim(rig.Spine, body.RifleKickSpineShare, 0f, pitch);
+                frame.TurnForAim(rig.Chest, 1f - body.RifleKickSpineShare, 0f, pitch);
+                Vector3 back = -frame.Combat.Muzzle.forward * (body.RifleKickHandsBack * _shotKickValue);
+                Quaternion hand = gunHand.rotation;
+                gunArm.Solve(gunHand.position + back, frame.ElbowPole(side));
+                gunHand.rotation = hand;
+            }
+
+            if (supporting)
+            {
+                grip.Restore(frame);
+            }
+        }
+    }
+}

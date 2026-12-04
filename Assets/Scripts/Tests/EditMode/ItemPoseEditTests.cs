@@ -80,11 +80,15 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void TurnHeld_TurnsAboutTheCharacterAxis_AndKeepsTheGripPoint()
+        public void TurnHeld_TurnsTheItemAboutTheHandAxis_AndKeepsTheGripPoint()
         {
             ItemPoseEdit.Turn(_item, ItemPose.HeldRight, Vector3.right, 90f);
 
-            Quaternion expected = Quaternion.AngleAxis(90f, Vector3.right) * Quaternion.Euler(Grip);
+            // The grip point lands on the hand, so the item in the hand turns by the inverse of the grip's turn.
+            Quaternion expected = Quaternion.Euler(Grip) * Quaternion.AngleAxis(-90f, Vector3.right);
+            Quaternion itemInHand = Quaternion.Inverse(_item.AttachmentPoint.localRotation);
+            Quaternion turnedInHand = Quaternion.AngleAxis(90f, Vector3.right) * Quaternion.Inverse(Quaternion.Euler(Grip));
+            Assert.Less(Quaternion.Angle(turnedInHand, itemInHand), Tolerance, "the item turned 90° about the hand's X");
             Assert.Less(Quaternion.Angle(expected, _item.AttachmentPoint.localRotation), Tolerance);
             Assert.AreEqual(GripPosition, _item.AttachmentPoint.localPosition);
         }
@@ -106,18 +110,21 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void SplitLeftHand_CopiesTheGrip_AndTurnsIndependently()
+        public void SplitLeftHand_CopiesTheGripMirrored_AndTurnsIndependently()
         {
             _item.AttachmentPointAlt = _item.AttachmentPoint;
 
             ItemPoseEdit.SplitLeftHand(_item);
             ItemPoseEdit.Turn(_item, ItemPose.HeldLeft, Vector3.up, 90f);
 
+            // The left hand's shared grip is the right one mirrored across the item's X, so the split starts there.
+            Quaternion grip = Quaternion.Euler(Grip);
+            Quaternion mirrored = new(grip.x, -grip.y, -grip.z, grip.w);
             Assert.IsFalse(ItemPoseEdit.LeftHandShared(_item));
-            Assert.AreEqual(GripPosition, _item.AttachmentPointAlt.localPosition);
+            Assert.Less((new Vector3(-GripPosition.x, GripPosition.y, GripPosition.z) - _item.AttachmentPointAlt.localPosition).magnitude, 1e-5f);
             Assert.AreSame(_item.AttachmentPoint.parent, _item.AttachmentPointAlt.parent);
-            Assert.Less(Quaternion.Angle(Quaternion.Euler(Grip), _item.AttachmentPoint.localRotation), Tolerance);
-            Quaternion expected = Quaternion.AngleAxis(90f, Vector3.up) * Quaternion.Euler(Grip);
+            Assert.Less(Quaternion.Angle(grip, _item.AttachmentPoint.localRotation), Tolerance);
+            Quaternion expected = mirrored * Quaternion.AngleAxis(-90f, Vector3.up);
             Assert.Less(Quaternion.Angle(expected, _item.AttachmentPointAlt.localRotation), Tolerance);
         }
 

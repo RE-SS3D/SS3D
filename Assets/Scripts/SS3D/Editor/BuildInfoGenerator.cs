@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using SS3D.Networking;
 using SS3D.Systems.Rounds;
 using UnityEditor;
 using UnityEditor.Build;
@@ -13,7 +14,7 @@ using Debug = UnityEngine.Debug;
 namespace SS3D.Editor
 {
     /// <summary>
-    /// Writes <see cref="BuildInfo"/> (game version, commit id, release-grouped change log) from git into a
+    /// Writes <see cref="BuildInfo"/> (game version, commit id, protocol bumps, release-grouped change log) from git into a
     /// gitignored Resources file: on editor load when it changed, and before every player build.
     /// Player builds also get the version as <see cref="PlayerSettings.bundleVersion"/>. The build writes
     /// ProjectSettings to disk with the stamp, so it is restored and saved again after the build (or on the
@@ -43,7 +44,7 @@ namespace SS3D.Editor
             if (version == original) return;
 
             PlayerSettings.bundleVersion = version;
-            _stampedFrom = original;
+            StampedFrom = original;
             // Postprocess doesn't run for a failed build; delayCall fires once the build returns either way.
             EditorApplication.delayCall += RestoreVersion;
             Debug.Log($"[BuildInfo] Stamped player version {version}");
@@ -52,13 +53,13 @@ namespace SS3D.Editor
         public void OnPostprocessBuild(BuildReport report) => RestoreVersion();
 
         /// <summary>The bundleVersion before the stamp; null when nothing is stamped.</summary>
-        private static string _stampedFrom;
+        private static string StampedFrom;
 
         private static void RestoreVersion()
         {
-            if (_stampedFrom == null) return;
-            PlayerSettings.bundleVersion = _stampedFrom;
-            _stampedFrom = null;
+            if (StampedFrom == null) return;
+            PlayerSettings.bundleVersion = StampedFrom;
+            StampedFrom = null;
             // The build already wrote the stamped value to ProjectSettings.asset; write the original back.
             AssetDatabase.SaveAssets();
         }
@@ -80,6 +81,7 @@ namespace SS3D.Editor
                 commit = commit,
                 repository = repository ?? string.Empty,
                 entries = entries,
+                protocolBumps = ProtocolBumps(),
             }, true);
             if (File.Exists(AssetPath) && File.ReadAllText(AssetPath) == json) return version;
             Directory.CreateDirectory(Path.GetDirectoryName(AssetPath)!);
@@ -131,6 +133,25 @@ namespace SS3D.Editor
             return entries.ToArray();
         }
 
+        /// <summary>
+        /// Commits since <see cref="ProtocolVersion.Anchor"/> with a <c>Protocol-Bump: yes</c> trailer. A clone
+        /// too shallow to reach the anchor counts 0 and says so: its builds only match others built that way.
+        /// </summary>
+        private static int ProtocolBumps()
+        {
+            if (!TryGit($"cat-file -e {ProtocolVersion.Anchor}^{{commit}}", out _, allowEmpty: true))
+            {
+                Debug.LogWarning($"[BuildInfo] Protocol anchor {ProtocolVersion.Anchor[..9]} isn't in this clone (shallow?); "
+                    + $"protocol stays {ProtocolVersion.Base}.");
+                return 0;
+            }
+
+            string format = $"%(trailers:key={ProtocolVersion.Trailer},valueonly,separator=%x2C)";
+            return TryGit($"log --format={format} {ProtocolVersion.Anchor}..HEAD", out string trailers, allowEmpty: true)
+                ? ProtocolVersion.CountBumps(trailers)
+                : 0;
+        }
+
         private static string ArgumentVersion()
         {
             string[] args = Environment.GetCommandLineArgs();
@@ -157,7 +178,7 @@ namespace SS3D.Editor
                 : null;
         }
 
-        private static bool TryGit(string arguments, out string output)
+        private static bool TryGit(string arguments, out string output, bool allowEmpty = false)
         {
             output = null;
             try
@@ -188,7 +209,7 @@ namespace SS3D.Editor
                     return false;
                 }
 
-                return output.Length > 0;
+                return allowEmpty || output.Length > 0;
             }
             catch (Exception exception)
             {

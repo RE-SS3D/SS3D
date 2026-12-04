@@ -105,6 +105,7 @@ namespace SS3D.Systems.Comms
             }
         }
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Finds loaded CommsChannel assets, not scene objects: a fallback when the channel settings list is empty (TECH_DEBT 1.12).")]
         private void RecoverChannelsFromLoadedAssets()
         {
             foreach (CommsChannel channel in Resources.FindObjectsOfTypeAll<CommsChannel>())

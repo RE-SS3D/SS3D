@@ -240,6 +240,7 @@ MonoBehaviour:
   _name: M4
   _weight: 3.5
   _sizeClass: 2
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -293,7 +294,7 @@ MonoBehaviour:
     BurnDamage: 0
     StaminaDamage: 0
     KnockdownSeconds: 0
-    CanSever: 0
+    BruteType: 2
     BaseSpreadDegrees: 0.32
     RecoilClimbDegrees: 0.2
     RecoilPerShot: 1
@@ -306,12 +307,13 @@ MonoBehaviour:
     FireCooldownSeconds: 0.12
     MagazineSize: 30
     ReloadSeconds: 2.7
-    StructuralForce: 12
+    StructuralForce: 6.8
     StaminaCost: 3
     ExhaustionSpreadDegrees: 1.6
     RequiresBothHands: 1
     RequiredHand: 0
     HoldStyle: 0
+    SoundSet: 0
   _muzzle: {fileID: 7123456789012345678}
   _magazine: {fileID: 8820324614539533550}
   _magazineHandPosition: {x: -0.0262, y: 0.037, z: -0.0604}
@@ -369,7 +371,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6508855772059703352}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0.13492231, y: -0.13492231, z: 0.69411534, w: 0.6941152}
   m_LocalPosition: {x: 0, y: 0.126, z: -0.122}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0

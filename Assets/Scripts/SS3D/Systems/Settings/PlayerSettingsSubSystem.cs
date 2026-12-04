@@ -6,6 +6,7 @@ using SS3D.Core.Behaviours;
 using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.Rendering;
@@ -77,6 +78,7 @@ namespace SS3D.Systems.Settings
             AddHandle(UpdateEvent.AddListener(HandleUpdate));
             _display.Enable();
             _display.ApplyAll(Settings.Display);
+            ApplyWorld();
         }
 
         protected override void OnStart()
@@ -209,10 +211,45 @@ namespace SS3D.Systems.Settings
             Changed?.Invoke();
         }
 
+        /// <summary>The OOC column keeps its recent lines up instead of fading them; OocColumnController reads it each frame.</summary>
+        public void SetOocColumnAlwaysVisible(bool on)
+        {
+            Settings.Display.OocColumnAlwaysVisible = on;
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Filters <paramref name="channel"/> out of the OOC column, or back in; OocColumnController reads it each frame.</summary>
+        public void SetOocColumnHidden(OocColumnFilter channel, bool hidden)
+        {
+            Settings.Display.OocColumnHidden = hidden
+                ? Settings.Display.OocColumnHidden | channel
+                : Settings.Display.OocColumnHidden & ~channel;
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Where the OOC column's tab sits (its centre as a fraction of the screen); saved when a drag ends.</summary>
+        public void SetOocColumnTabPosition(UnityEngine.Vector2 position)
+        {
+            Settings.Display.OocColumnTabPosition = new UnityEngine.Vector2(Mathf.Clamp01(position.x), Mathf.Clamp01(position.y));
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
         /// <summary>Display-only overlay toggle; LogIndicatorView applies it to the console.</summary>
         public void SetShowLogIndicator(bool on)
         {
             Settings.Display.ShowLogIndicator = on;
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Classic wall height for this player; <see cref="ClassicWallHeight"/> applies it to the world.</summary>
+        public void SetClassicWalls(bool on)
+        {
+            Settings.Display.ClassicWalls = on;
+            ApplyWorld();
             ScheduleSave();
             Changed?.Invoke();
         }
@@ -233,6 +270,7 @@ namespace SS3D.Systems.Settings
             Settings.Display = new PlayerDisplaySettings();
             if (!before.Equals(new WindowState(Settings.Display))) _windowConfirmation.Begin(before, Time.unscaledTime);
             _display.ApplyAll(Settings.Display);
+            ApplyWorld();
             ScheduleSave();
             Changed?.Invoke();
         }
@@ -366,6 +404,9 @@ namespace SS3D.Systems.Settings
         {
             if (_active) _saveDueTime = Time.unscaledTime + SaveDebounceSeconds;
         }
+
+        /// <summary>Pushed, not read, like menu music: Tile must not depend on Settings (SystemsFolderCycleTests).</summary>
+        private void ApplyWorld() => ClassicWallHeight.SetEnabled(_active && Settings.Display.ClassicWalls);
 
         private void ApplyAudio()
         {

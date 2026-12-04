@@ -1,0 +1,49 @@
+/* SS3D UI bible: the "next to SS13" block on a gameplay card (page furniture only; nothing here ports). */
+.gp-ss13__lede { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
+.gp-ss13__lede p { margin: 0; flex: 1 1 320px; color: var(--ui-text-dim); }
+.gp-kind { padding: 2px 8px; border: 1px solid var(--ui-cell-edge); border-radius: 3px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+.gp-kind--window { border-color: var(--ui-info); background: var(--ui-info-soft); color: var(--ui-info); }
+.gp-kind--sprites { border-color: var(--ui-warn); background: var(--ui-warn-soft); color: var(--ui-warn); }
+.gp-kind--chat { border-color: var(--ui-ok); background: var(--ui-ok-soft); color: var(--ui-ok); }
+.gp-kind--none { color: var(--ui-text-faint); }
+.gp-live { position: relative; overflow: hidden; margin: 0 0 4px; border: 1px solid var(--ui-cell-edge); box-sizing: content-box; background: #252525; }
+.gp-live iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+.gp-ss13__empty { margin: 0 0 10px; padding: 18px 12px; border: 1px dashed var(--ui-cell-edge); font-size: 12px; text-align: center; color: var(--ui-text-faint); }
+.gp-ss13__caption { margin: 0 0 10px; font-size: 12px; color: var(--ui-text-faint); }
+/* "Download required SS13 assets": shown where their screens would be while none are built. */
+.gp-ss13-get { margin: 0 0 14px; padding: 10px 12px; border: 1px dashed var(--ui-cell-edge); font-size: 12px; color: var(--ui-text-dim); }
+.gp-ss13-get b { display: block; margin: 0 0 6px; color: var(--ui-text); }
+.gp-ss13-get p { margin: 0 0 8px; max-width: 78ch; }
+.gp-ss13-get .chip-btn:disabled { opacity: 0.6; cursor: default; }
+.gp-ss13-get__error { color: var(--ui-danger); }
+.gp-ss13-get__log { margin: 8px 0 0; padding: 6px 8px; max-height: 11em; overflow: auto; border: 1px solid var(--ui-cell-edge); font: 11px/1.4 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ui-text-faint); }
+.gp-ss13-get--card { margin-bottom: 10px; }
+.gp-ss13__files { margin: 6px 0 0; font-size: 12px; color: var(--ui-text-faint); overflow-wrap: anywhere; }
+.gp-ss13__ideas { margin: 8px 0 0; padding-left: 18px; }
+.gp-ss13__ideas li { margin: 2px 0; }
+.gp-ss13__ideas-title { margin: 12px 0 0; font-size: 12px; color: var(--ui-text-dim); }
+.gp-new-note { margin: 0 0 10px; padding: 8px 10px; border-left: 3px solid var(--ui-info); background: var(--ui-info-soft); }
+
+/* "vs SS13": our drawing on the left, theirs on the right, across the window's width. */
+.gp-beside { display: none; }
+.gp-stage[data-cmp-mode="ss13"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(440px, 40%);
+    width: min(1880px, 100vw - 40px);
+    margin-left: calc(50% - min(1880px, 100vw - 40px) / 2);
+}
+.gp-stage[data-cmp-mode="ss13"] > * { grid-column: 1 / -1; }
+.gp-stage[data-cmp-mode="ss13"] > .stage__viewport { grid-column: 1; }
+.gp-stage[data-cmp-mode="ss13"] > .gp-beside { grid-column: 2; display: block; position: relative; border-left: 1px solid var(--pg-line); }
+.gp-beside__scroll { position: absolute; inset: 0; overflow: auto; padding: 12px 10px; }
+.gp-beside__live { margin-left: auto; margin-right: auto; }
+.gp-beside table.port { margin: 0; }
+.gp-beside table.port th,
+.gp-beside table.port td { padding: 5px 8px 5px 0; font-size: 12px; }
+.gp-beside table.gp-changed td:nth-child(2) { width: 36%; }
+.gp-card.is-beside .gp-ss13-below { display: none; }
+.gp-stage[data-cmp-mode="ss13"]:fullscreen { width: 100vw; margin: 0; border-radius: 0; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+@media (max-width: 980px) {
+    .gp-stage[data-cmp-mode="ss13"] { grid-template-columns: minmax(0, 1fr); }
+    .gp-stage[data-cmp-mode="ss13"] > .gp-beside { grid-column: 1; height: 480px; border-left: 0; border-top: 1px solid var(--pg-line); }
+}

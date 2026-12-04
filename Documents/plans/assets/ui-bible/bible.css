@@ -1218,6 +1218,537 @@ table.port th {
     flex-wrap: wrap;
 }
 
+/* ── Gameplay tab: tracker, surface picker and cards ── */
+.gp-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+
+.gp-count {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 7px 12px;
+    border: 1px solid var(--pg-line);
+    border-left: 3px solid var(--gp-c, var(--pg-faint));
+    border-radius: 6px;
+    background: var(--pg-card);
+}
+
+.gp-count b {
+    font: 20px/1 "SquareDeal", monospace;
+    color: #f2f2f0;
+}
+
+.gp-count span {
+    font: 11px var(--pg-mono);
+    color: var(--pg-dim);
+}
+
+.gp-count--none {
+    opacity: 0.45;
+}
+
+.gp-count--captured, .gp-status--captured { --gp-c: rgb(190, 124, 255); }
+.gp-count--redrawn, .gp-status--redrawn { --gp-c: var(--ui-info); }
+.gp-count--drawn, .gp-status--drawn { --gp-c: var(--ui-cat-access); }
+.gp-count--approved, .gp-status--approved { --gp-c: var(--ui-warn); }
+.gp-count--ported, .gp-status--ported { --gp-c: rgb(120, 200, 180); }
+.gp-count--verified, .gp-status--verified { --gp-c: var(--ui-ok); }
+.gp-count--not-porting, .gp-status--not-porting { --gp-c: #5c5b57; }
+
+.gp-status {
+    display: inline-block;
+    padding: 1px 7px 2px;
+    border: 1px solid var(--gp-c, var(--pg-faint));
+    border-radius: 99px;
+    font: 11px var(--pg-mono);
+    white-space: nowrap;
+    color: var(--gp-c, var(--pg-dim));
+}
+
+.gp-table-wrap {
+    overflow-x: auto;
+}
+
+table.gp-table {
+    font-size: 12px;
+}
+
+table.gp-table td {
+    padding: 6px 8px;
+}
+
+.gp-row--first td {
+    border-top: 1px solid #3a3a3d;
+}
+
+.gp-cell-group {
+    font: 11px var(--pg-mono);
+    color: var(--pg-faint);
+    white-space: nowrap;
+}
+
+.gp-cell-name {
+    min-width: 130px;
+    color: #f2f2f0;
+}
+
+.gp-cell-layer {
+    min-width: 110px;
+    color: var(--pg-dim);
+}
+
+.gp-cell-files {
+    font: 10.5px/1.5 var(--pg-mono);
+    color: var(--pg-dim);
+    overflow-wrap: anywhere;
+}
+
+.gp-file-kind {
+    display: inline-block;
+    width: 34px;
+    color: var(--pg-faint);
+}
+
+.gp-cell-link a {
+    display: block;
+    white-space: nowrap;
+}
+
+.gp-cell-notes {
+    min-width: 140px;
+    color: var(--pg-dim);
+}
+
+/* The page's own tabs: groups, then the open group's screens, each with its port status. */
+.gp-tabs {
+    position: sticky;
+    top: var(--gp-top, 47px);
+    z-index: 30;
+    margin: 18px 0 6px;
+    padding: 8px 0;
+    background: var(--pg-bg);
+    border-bottom: 1px solid var(--pg-line);
+    /* The side-by-side stage is wider than the column: the stuck tabs' background reaches the window's edges too. */
+    box-shadow: 0 0 0 100vmax var(--pg-bg);
+    clip-path: inset(0 -100vmax);
+}
+
+/* In a short window the rows would cover most of the card, so they scroll away with the page instead. */
+@media (max-height: 760px) {
+    .gp-tabs {
+        position: static;
+    }
+}
+
+.gp-tabs__groups,
+.gp-screen-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.gp-screen-row[hidden],
+.gp-tabs__screens[hidden],
+#gp-overview[hidden] {
+    display: none;
+}
+
+.gp-group-tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px 6px;
+    border-bottom: 2px solid transparent;
+    font-size: 13px;
+    color: var(--pg-dim);
+    text-decoration: none;
+}
+
+.gp-group-tab:hover,
+.gp-group-tab.is-current {
+    color: #f2f2f0;
+}
+
+.gp-group-tab.is-current {
+    border-bottom-color: #e6e5df;
+}
+
+.gp-tally {
+    min-width: 17px;
+    padding: 0 4px;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--gp-c) 22%, transparent);
+    font: 10px/15px var(--pg-mono);
+    text-align: center;
+    color: var(--pg-text);
+}
+
+.gp-tabs__screens {
+    margin-top: 8px;
+}
+
+.gp-tab {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 4px 10px 5px;
+    border: 1px solid var(--pg-line);
+    border-radius: 6px;
+    background: var(--pg-card);
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--pg-dim);
+    text-decoration: none;
+}
+
+.gp-tab:hover {
+    border-color: #4a4a4e;
+    color: #f2f2f0;
+}
+
+.gp-tab.is-current {
+    border-color: #e6e5df;
+    background: var(--pg-card-2);
+    color: #f2f2f0;
+}
+
+.gp-tab__status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font: 10px var(--pg-mono);
+    color: var(--gp-c, var(--pg-faint));
+}
+
+.gp-tab__status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.gp-group-tab:focus-visible,
+.gp-tab:focus-visible {
+    outline: 1px solid #e6e5df;
+    outline-offset: 1px;
+}
+
+.gp-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.gp-card__head h3 {
+    margin: 12px 0 8px;
+    font-size: 24px;
+}
+
+/* A screen's port status: done steps filled, the current one outlined. */
+.gp-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gp-steps li {
+    padding: 2px 9px 4px;
+    border-bottom: 3px solid #333336;
+    font: 11px var(--pg-mono);
+    color: var(--pg-faint);
+}
+
+.gp-steps li.is-done {
+    border-bottom-color: var(--gp-c);
+    color: var(--pg-dim);
+}
+
+.gp-steps li.is-now {
+    background: color-mix(in srgb, var(--gp-c) 16%, transparent);
+    color: #f2f2f0;
+}
+
+.gp-card__meta {
+    font-size: 12px;
+    color: var(--pg-dim);
+}
+
+.gp-meta-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 2px;
+}
+
+.gp-meta-row > span {
+    flex: none;
+    width: 66px;
+    font: 11px var(--pg-mono);
+    color: var(--pg-faint);
+}
+
+.gp-meta-row > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.gp-card__summary {
+    margin: 10px 0 0;
+}
+
+.gp-card__reason {
+    padding: 10px 14px;
+    border: 1px dashed #3a3a3d;
+    border-radius: 8px;
+}
+
+.gp-card h4 {
+    margin: 18px 0 6px;
+    font: 15px/1.2 "SquareDeal", monospace;
+    color: #e7e6e1;
+}
+
+.gp-calls {
+    margin: 0;
+    padding-left: 18px;
+    max-width: 900px;
+    font-size: 13px;
+}
+
+.gp-calls li {
+    margin-bottom: 4px;
+}
+
+table.gp-changed td:first-child {
+    width: 150px;
+    color: #f2f2f0;
+}
+
+table.gp-changed td:nth-child(2) {
+    width: 32%;
+}
+
+.gp-stage .stage__viewport {
+    background: #050505;
+}
+
+.gp-stage .spec__bar {
+    flex-wrap: wrap;
+}
+
+.gp-ingame {
+    display: block;
+    max-width: 100%;
+    border: 1px solid var(--pg-line);
+    border-radius: 10px;
+}
+
+.gp-ingame--empty {
+    padding: 22px 16px;
+    border-style: dashed;
+    font: 11px var(--pg-mono);
+    color: var(--pg-faint);
+}
+
+.gp-swatch {
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    margin-right: 8px;
+    border: 1px solid #3a3a3d;
+    border-radius: 2px;
+    vertical-align: -2px;
+}
+
+.chip-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* ── Kit tab: each shared gameplay element on its own ── */
+.kit-tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.kit-index,
+.kit-zoom {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.kit-group {
+    scroll-margin-top: 54px;
+}
+
+.kit-item {
+    padding: 10px 0 14px;
+    border-top: 1px solid var(--pg-line);
+}
+
+.kit-item__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 8px;
+    color: #f2f2f0;
+}
+
+.kit-item__head code {
+    font-size: 11px;
+}
+
+.kit-item__uses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font: 11px var(--pg-mono);
+}
+
+.kit-variants {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.kit-variant {
+    max-width: 100%;
+    margin: 0;
+}
+
+.kit-variant figcaption {
+    margin-top: 4px;
+    font: 11px var(--pg-mono);
+    color: var(--pg-faint);
+}
+
+.kit-variant figcaption code {
+    display: block;
+    color: var(--pg-dim);
+}
+
+.kit-stage {
+    display: flex;
+    max-width: 100%;
+    overflow: auto;
+    padding: 12px;
+    border: 1px solid var(--pg-line);
+    border-radius: 8px;
+}
+
+.kit-canvas {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin: auto;
+    zoom: var(--kit-zoom, 1);
+}
+
+/* A product card is a third of its grid on the vending machine: alone it needs that width. */
+.kit-canvas .product-card {
+    width: 171px !important;
+    margin: 0 !important;
+}
+
+.kit-on--plate {
+    background: #0e0e0e;
+}
+
+.kit-on--section {
+    background: linear-gradient(var(--ui-section), var(--ui-section)), #0e0e0e;
+}
+
+/* A lit stretch of the captured round, so a container's opacity shows. */
+.kit-on--world {
+    padding: 26px;
+    background: #14161a url("renders/gameplay-world.jpg") -1180px -90px / 1920px 1080px;
+}
+
+.kit-variant--missing .kit-stage {
+    border-color: var(--ui-danger);
+}
+
+.kit-swatch {
+    width: 150px;
+    height: 68px;
+    padding: 12px;
+    border: 1px solid var(--pg-line);
+    border-radius: 8px;
+}
+
+/* Half bright, half floor-brown, so how see-through a container is shows. */
+.kit-swatch.kit-on--world {
+    padding: 12px;
+    background: linear-gradient(90deg, #d8d6d2 50%, #5a3d2e 50%);
+}
+
+.kit-swatch span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+}
+
+.kit-type {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border: 1px solid var(--pg-line);
+    border-radius: 8px;
+    color: #f2f2f0;
+}
+
+.kit-icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+    gap: 6px;
+}
+
+.kit-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 10px 4px 6px;
+    border: 1px solid var(--pg-line);
+    border-radius: 8px;
+    background: #0e0e0e;
+    color: #f2f2f0;
+}
+
+.gp.kit-icons .kit-icon .gp-icon {
+    width: 24px;
+    height: 24px;
+}
+
+.kit-icon figcaption {
+    font: 10px var(--pg-mono);
+    color: var(--pg-faint);
+}
+
+/* The scanner's cards stretch on their surface: alone they take these sizes. */
+.kit-canvas > .gv-blood { height: 230px; }
+.kit-canvas > .gv-ecg { flex: none; width: 300px; height: 130px; }
+.kit-canvas > .gv-organ { margin: 4px; }
+
 /* ── Character tab: the booth's render stands in for the live preview ── */
 .cw-model {
     position: absolute;
@@ -1229,3 +1760,7 @@ table.port th {
     background-repeat: no-repeat;
     background-position: center bottom;
 }
+
+/* A screen with nothing old to compare against: only its states. */
+.cmp-bar--bare > :not(.mm-chips):not(.cmp-bar__state):not(.cmp-bar__modes) { display: none; }
+.cmp-bar--bare [data-cmp-mode-chip]:not([data-cmp-mode-chip="ui"]):not([data-cmp-mode-chip="ss13"]) { display: none; }

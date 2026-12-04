@@ -12,7 +12,7 @@ namespace SS3D.Systems.Selection
     public class Selectable : Actor, SelectionPickContext.ISelectionPickSource
     {
         static readonly int SelectionColorId = Shader.PropertyToID("_SelectionColor");
-        static MaterialPropertyBlock s_materialBlockScratch;
+        static MaterialPropertyBlock MaterialBlockScratch;
 
         Color32 _selectionColor;
         readonly List<MeshFilter> _meshFilters = new();
@@ -151,6 +151,18 @@ namespace SS3D.Systems.Selection
             }
         }
 
+        /// <summary>
+        /// Children with meshes were added or removed after the first pick (wall panelling rebuilt): gather them again
+        /// on the next one, or the new pieces are drawn but never picked.
+        /// </summary>
+        public void RefreshPickRenderers()
+        {
+            _meshFilters.Clear();
+            _meshRenderers.Clear();
+            _skinnedRenderers.Clear();
+            _pickCacheBuilt = false;
+        }
+
         void EnsurePickCache()
         {
             if (_pickCacheBuilt)
@@ -206,17 +218,17 @@ namespace SS3D.Systems.Selection
         /// </summary>
         public static void SyncSkinnedSelectionColor(Renderer renderer, Color32 color, int materialCount)
         {
-            s_materialBlockScratch ??= new MaterialPropertyBlock();
+            MaterialBlockScratch ??= new MaterialPropertyBlock();
             Color wanted = color;
             for (int i = 0; i < materialCount; i++)
             {
-                renderer.GetPropertyBlock(s_materialBlockScratch, i);
-                if (s_materialBlockScratch.isEmpty
-                    || (s_materialBlockScratch.HasColor(SelectionColorId) && SameColor(s_materialBlockScratch.GetColor(SelectionColorId), color)))
+                renderer.GetPropertyBlock(MaterialBlockScratch, i);
+                if (MaterialBlockScratch.isEmpty
+                    || (MaterialBlockScratch.HasColor(SelectionColorId) && SameColor(MaterialBlockScratch.GetColor(SelectionColorId), color)))
                     continue;
 
-                s_materialBlockScratch.SetColor(SelectionColorId, wanted);
-                renderer.SetPropertyBlock(s_materialBlockScratch, i);
+                MaterialBlockScratch.SetColor(SelectionColorId, wanted);
+                renderer.SetPropertyBlock(MaterialBlockScratch, i);
             }
         }
 

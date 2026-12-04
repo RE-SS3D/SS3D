@@ -21,20 +21,20 @@ namespace SS3D.UI.MainHud.Dev
         private static readonly Color ButtonOn = new(0.25f, 0.45f, 0.7f, 1f);
         private const long RefreshMilliseconds = 250;
 
-        private static bool s_bootstrapped;
+        private static bool Bootstrapped;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => s_bootstrapped = false;
+        private static void ResetStatics() => Bootstrapped = false;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            if (s_bootstrapped || !Debug.isDebugBuild)
+            if (Bootstrapped || !Debug.isDebugBuild)
             {
                 return;
             }
 
-            s_bootstrapped = true;
+            Bootstrapped = true;
             GameObject host = new(nameof(DebugMenuView));
             DontDestroyOnLoad(host);
             host.AddComponent<DebugMenuView>();

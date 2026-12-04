@@ -59,6 +59,7 @@ namespace SS3D.Systems.Combat.Editor
             else { EditorUtility.CopySerialized(mesh, saved); UnityEngine.Object.DestroyImmediate(mesh); mesh = saved; }
 
             string path = Weapons + name + ".prefab";
+            bool isNew = DB.LoadAssetAtPath<GameObject>(path) == null;
             if (DB.LoadAssetAtPath<GameObject>(path) == null && !DB.CopyAsset(Weapons + "M4.prefab", path))
                 throw new InvalidOperationException("Cannot create energy weapon: " + path);
             ObjectAssetReference reference = EnsureAsset<ObjectAssetReference>("Assets/Content/Data/ObjectAssetReferences/" + name + ".asset");
@@ -97,21 +98,14 @@ namespace SS3D.Systems.Combat.Editor
                 Transform grip = root.transform.Find("Attachment");
                 if (grip == null) grip = new GameObject("Attachment").transform;
                 grip.SetParent(root.transform, false);
-                grip.localPosition = new Vector3(0f, mesh.bounds.min.y + mesh.bounds.size.y * 0.25f,
-                    mesh.bounds.min.z + mesh.bounds.size.z * 0.30f);
                 Transform muzzle = root.transform.Find("Muzzle");
                 if (muzzle == null) muzzle = new GameObject("Muzzle").transform;
                 muzzle.SetParent(root.transform, false);
                 // Blender's authored forward is -Y: after FBX conversion this is +Z.
                 muzzle.localPosition = new Vector3(0f, mesh.bounds.max.y - mesh.bounds.size.y * 0.2f, mesh.bounds.max.z);
                 muzzle.localRotation = Quaternion.identity;
-                // ContainerItemDisplay applies the authored grip directly (it does not invert it).
-                // Match the M4's barrel basis in character space despite the different mesh axes.
-                GameObject referenceWeapon = DB.LoadAssetAtPath<GameObject>(Weapons + "M4.prefab");
-                Transform referenceGrip = referenceWeapon.GetComponent<Item>().AttachmentPoint;
-                Transform referenceMuzzle = referenceWeapon.GetComponent<RangedWeaponItemExtension>().Muzzle;
-                grip.localRotation = referenceGrip.localRotation * referenceMuzzle.localRotation
-                    * Quaternion.Inverse(muzzle.localRotation);
+                RangedPrefabSetup.PlaceGrip(isNew, grip, new Vector3(0f, mesh.bounds.min.y + mesh.bounds.size.y * 0.25f,
+                    mesh.bounds.min.z + mesh.bounds.size.z * 0.30f), muzzle);
                 SerializedObject item = new(root.GetComponent<Item>());
                 item.FindProperty("_asset").objectReferenceValue = reference;
                 item.FindProperty("_name").stringValue = displayName;

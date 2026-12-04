@@ -40,13 +40,13 @@ Material:
     - _BumpScale: 0
     - _Checker: 1
     - _Cutoff: 0.5
-    - _DiamondSize: 0.25
-    - _LineWidth: 0.025
+    - _DiamondSize: 0.242
+    - _LineWidth: 0.03
     - _TilesPerCell: 2
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
-    - _GroutColor: {r: 0.3372549, g: 0.3372549, b: 0.3372549, a: 1}
+    - _GroutColor: {r: 0.5754717, g: 0.5754717, b: 0.5754717, a: 1}
     - _TileColor: {r: 0.5254902, g: 0.5137255, b: 0.5137255, a: 1}
     - _TileColorB: {r: 0.7254902, g: 0.2823529, b: 0.2823529, a: 1}
   m_BuildTextureStacks: []

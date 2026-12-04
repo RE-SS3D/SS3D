@@ -11,7 +11,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// <summary>
     /// Renders every Item prefab in four views into one PNG for a quick visual review of item orientation:
     /// the inventory icon (the real <see cref="Item.GenerateIcon"/>), held in the right and left hand of
-    /// <c>Human.prefab</c> in the calibrated reference pose (the real
+    /// <c>Human.prefab</c> in its reference pose (the real
     /// <see cref="ContainerItemDisplay.PlaceAtDisplay"/>), and lying on a floor in its rest pose. It catches
     /// upside-down and sideways cases no assertion can judge. Documents/architecture/systems/inventory.md.
     /// </summary>

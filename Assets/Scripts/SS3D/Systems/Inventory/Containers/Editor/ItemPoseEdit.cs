@@ -27,8 +27,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// <summary>
     /// Turns an item's Rest, Icon or Held pose about a fixed axis and writes it into the prefab, for the
     /// <see cref="ItemPoseEditorWindow"/> (Documents/architecture/systems/inventory.md). Rest and Icon turn about world
-    /// axes; Held turns about character axes (X right, Y up, Z forward), since an <c>AttachmentPoint</c> is the item's
-    /// rotation in character space in the reference pose. Held turns pivot on the grip point, which stays in the hand.
+    /// axes; Held turns the item about the hand's axes (its hold bone: -X out the right hand's knuckles, +Z toward the
+    /// thumb), since an <c>AttachmentPoint</c> is the grip point that lands on the hold bone: turning the item one way
+    /// in the hand turns the grip point the other way in the item. Held turns pivot on the grip point, which stays in
+    /// the hand.
     /// </summary>
     public static class ItemPoseEdit
     {
@@ -84,7 +86,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         /// <summary>
         /// Give the left hand its own grip: a new <c>AttachmentPointAlt</c> next to the <c>AttachmentPoint</c>, at the
-        /// same position and rotation, so the item looks the same until the left grip is turned.
+        /// shared grip mirrored across the item's X (what the left hand uses without one), so the item looks the same
+        /// until the left grip is turned.
         /// </summary>
         public static void SplitLeftHand(Item item)
         {
@@ -94,9 +97,14 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             }
 
             Transform source = item.AttachmentPoint;
+            Transform root = item.transform;
+            Vector3 point = root.InverseTransformPoint(source.position);
+            Quaternion axes = Quaternion.Inverse(root.rotation) * source.rotation;
+            point.x = -point.x;
+            axes = new Quaternion(axes.x, -axes.y, -axes.z, axes.w);
             Transform alt = new GameObject("AttachmentPointAlt").transform;
             alt.SetParent(source.parent, false);
-            alt.SetLocalPositionAndRotation(source.localPosition, source.localRotation);
+            alt.SetPositionAndRotation(root.TransformPoint(point), root.rotation * axes);
             alt.SetSiblingIndex(source.GetSiblingIndex() + 1);
             item.AttachmentPointAlt = alt;
         }
@@ -148,7 +156,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 throw new InvalidOperationException(reason);
             }
 
-            Set(item, pose, CleanEuler(Turn(Current(item, pose), axis, degrees)), iconOverride: true);
+            Quaternion turned = pose is ItemPose.HeldRight or ItemPose.HeldLeft
+                ? Current(item, pose) * Quaternion.AngleAxis(-degrees, axis)
+                : Turn(Current(item, pose), axis, degrees);
+            Set(item, pose, CleanEuler(turned), iconOverride: true);
         }
 
         /// <summary>Put a pose back as <paramref name="snapshot"/> recorded it.</summary>

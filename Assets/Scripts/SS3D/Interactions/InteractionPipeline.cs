@@ -305,6 +305,23 @@ namespace SS3D.Interactions
         }
 
         /// <summary>
+        /// The entry a plain click runs: the first (highest-priority) one that isn't
+        /// <see cref="IMenuOnlyInteraction"/>, or -1 when every one is menu-only.
+        /// </summary>
+        public static int DefaultIndex(List<InteractionEntry> sorted)
+        {
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                if (sorted[i].Interaction is not IMenuOnlyInteraction)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>
         /// Legacy overload. Point/normal always set <see cref="InteractionEvent.HasPoint"/> true.
         /// Prefer the <see cref="InteractionEvent"/> overload.
         /// </summary>

@@ -44,6 +44,7 @@ exercises the `UNITY_SERVER` code paths. Graphical UI/session pilots have a sepa
 
 ## Pitfalls
 
+- **A runtime hook for scripted players:** `ClientSessionSubSystem.FallbackAppearanceSource` is a static the test automation sets (`AutomationCharacter`, only while a test script is active), so a scripted player with no saved character sends a styled one and MPPM bodies carry style meshes like real players. It lives in runtime code; a real client never sets it and sends no appearance without a saved character.
 - **Remote pilot clicks miss the client:** `os_*` inputs are real pointer events at screen coordinates. A maximized editor covers the client, and a client on default Borderless/native settings renders 1920×1080 inside a smaller window. Keep the editor windowed and give the client an isolated (`XDG_CONFIG_HOME`) windowed 1600×900 config; `Tools/ci/editor_session.sh` and `LobbyLifecyclePilot.LaunchClient` do this.
 - **Round starts before a client loaded Game (MPPM):** the clone's client can finish connecting
   before it has loaded Game. Starting the round in that window makes FishNet drop the round's scene

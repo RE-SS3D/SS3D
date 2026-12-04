@@ -21,14 +21,14 @@ todos:
     content: "Optional, if effort allows: Ignitor, ConnectorPort with canisters and Connector pipes, pipe rupture, pipe gas temperature"
     status: pending
   - id: docs-sync
-    content: "Each PR: update-system-docs for touched maps; MVP2 S2 milestone row when the atmos room ships"
+    content: "Each PR: update-system-docs for touched maps; MVP2 ENG slice rows when the atmos room ships"
     status: completed
 isProject: false
 ---
 
 # Atmos machinery
 
-Implements `Documents/design/atmospherics.md` §4, §6 and §7. Serves [mvp2-station-round](../milestones/mvp2-station-round.md) S2; not on the Playtest 1 path. Current behaviour: [atmospherics](../architecture/systems/atmospherics.md).
+Implements `Documents/design/atmospherics.md` §4, §6 and §7. Serves [mvp2-station-round](../milestones/mvp2-station-round.md) (ENG slice); not on the Playtest 1 path. Current behaviour: [atmospherics](../architecture/systems/atmospherics.md).
 
 ## Current state
 

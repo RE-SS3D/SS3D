@@ -15,7 +15,7 @@ namespace SS3D.Systems.Inventory.Items.Generic
     /// </summary>
     public class PDA : Item, IIdentification
     {
-        private AttachedContainer attachedContainer;
+        private AttachedContainer _attachedContainer;
 
         [HideInInspector] public Item StartingIDCard;
 
@@ -28,12 +28,12 @@ namespace SS3D.Systems.Inventory.Items.Generic
         [Server]
         public void EnsureStartingIdCardInserted()
         {
-            if (attachedContainer == null)
+            if (_attachedContainer == null)
             {
-                attachedContainer = GetComponent<AttachedContainer>();
+                _attachedContainer = GetComponent<AttachedContainer>();
             }
 
-            if (StartingIDCard == null || attachedContainer == null)
+            if (StartingIDCard == null || _attachedContainer == null)
             {
                 return;
             }
@@ -43,23 +43,23 @@ namespace SS3D.Systems.Inventory.Items.Generic
                 return;
             }
 
-            attachedContainer.AddItem(StartingIDCard);
+            _attachedContainer.AddItem(StartingIDCard);
         }
 
         public IDCard GetInsertedIdCard()
         {
             // Clients never run EnsureStartingIdCardInserted, so resolve the container here too.
-            if (attachedContainer == null)
+            if (_attachedContainer == null)
             {
-                attachedContainer = GetComponent<AttachedContainer>();
+                _attachedContainer = GetComponent<AttachedContainer>();
             }
 
-            if (attachedContainer == null)
+            if (_attachedContainer == null)
             {
                 return null;
             }
 
-            return attachedContainer.Items.FirstOrDefault() as IDCard;
+            return _attachedContainer.Items.FirstOrDefault() as IDCard;
         }
 
         public bool HasPermission(IDPermission permission)

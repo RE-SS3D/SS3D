@@ -32,7 +32,7 @@ namespace SS3D.Systems.Combat
         /// Two-hand weapons must land in <see cref="RangedWeaponProfile.RequiredHand"/> with the
         /// off-hand empty; a reserved off-hand rejects any new item while the rifle is wielded.
         /// </summary>
-        public static bool CanPlaceInHand(Item item, Hand targetHand, Hands hands)
+        public static bool CanPlaceInHand(Item item, Hand targetHand, Hands hands, Hand vacated = null)
         {
             if (item == null || targetHand == null)
             {
@@ -47,20 +47,24 @@ namespace SS3D.Systems.Combat
                 }
 
                 Hand offHand = FindOtherHand(hands, targetHand);
-                if (offHand != null && !offHand.IsEmpty())
+                if (offHand != null && offHand != vacated && !offHand.IsEmpty())
                 {
                     return false;
                 }
             }
 
-            return !IsHandReserved(targetHand, hands);
+            return !IsHandReserved(targetHand, hands, vacated);
         }
 
         /// <summary>
         /// Picks the hand that should receive <paramref name="item"/>. Two-hand firearms route to
         /// <see cref="RangedWeaponProfile.RequiredHand"/> even when the other hand is active.
         /// </summary>
-        public static bool TryResolveHandForItem(Hands hands, Item item, Hand preferredHand, out Hand targetHand)
+        /// <remarks>
+        /// <paramref name="vacated"/> counts as empty: a hand whose item is already on its way elsewhere.
+        /// </remarks>
+        public static bool TryResolveHandForItem(Hands hands, Item item, Hand preferredHand, out Hand targetHand,
+            Hand vacated = null)
         {
             targetHand = null;
             if (item == null || hands == null)
@@ -71,7 +75,7 @@ namespace SS3D.Systems.Combat
             if (RequiresBothHands(item, out HandSide requiredSide))
             {
                 Hand required = FindHand(hands, requiredSide);
-                if (required == null || !CanPlaceInHand(item, required, hands) || !required.IsEmpty())
+                if (required == null || !CanPlaceInHand(item, required, hands, vacated) || !(required == vacated || required.IsEmpty()))
                 {
                     return false;
                 }
@@ -80,7 +84,8 @@ namespace SS3D.Systems.Combat
                 return true;
             }
 
-            if (preferredHand == null || !preferredHand.IsEmpty() || !CanPlaceInHand(item, preferredHand, hands))
+            if (preferredHand == null || !(preferredHand == vacated || preferredHand.IsEmpty())
+                || !CanPlaceInHand(item, preferredHand, hands, vacated))
             {
                 return false;
             }
@@ -154,10 +159,10 @@ namespace SS3D.Systems.Combat
         /// <summary>
         /// True when the other hand holds a two-hand weapon in its required hand — this hand is blocked.
         /// </summary>
-        public static bool IsHandReserved(Hand hand, Hands hands)
+        public static bool IsHandReserved(Hand hand, Hands hands, Hand vacated = null)
         {
             Hand other = FindOtherHand(hands, hand);
-            if (other == null)
+            if (other == null || other == vacated)
             {
                 return false;
             }

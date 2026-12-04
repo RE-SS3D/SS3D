@@ -2,7 +2,6 @@ using Coimbra;
 using Coimbra.Services.Events;
 using FishNet;
 using FishNet.Managing;
-using FishNet.Managing.Statistic;
 using FishNet.Transporting;
 using SS3D.Application;
 using SS3D.Application.Events;
@@ -12,21 +11,12 @@ using SS3D.Core.Settings;
 using SS3D.Data.Generated;
 using SS3D.Networking;
 using SS3D.Networking.Settings;
-using SS3D.Systems.Atmospherics;
-using SS3D.Systems.Audio;
-using SS3D.Systems.Atmospherics.Jobs;
-using SS3D.Systems.Atmospherics.Visualization;
 using SS3D.Systems.Entities;
-using SS3D.Systems.Entities.Humanoid;
-using SS3D.Systems.Health;
 using SS3D.Systems.IngameConsoleSystem;
 using SS3D.Systems.IngameConsoleSystem.Commands;
-using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Messages;
-using SS3D.Systems.StructuralDamage;
-using SS3D.Systems.Tile;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -62,6 +52,7 @@ namespace SS3D.Systems.Testing
     /// Play Mode until the driver stops it.
     /// </para>
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Test automation, not gameplay; tech-debt P8.1 moves Systems/Testing out of SS3D.Systems (TECH_DEBT 1.12).")]
     public sealed class AutomationSubSystem : SubSystem
     {
         private const float DefaultWaitTimeoutSeconds = 30f;
@@ -126,7 +117,7 @@ namespace SS3D.Systems.Testing
         /// </summary>
         private IEnumerator RunScriptAfterSession(string scriptPath)
         {
-            if (!IsServerRole())
+            if (!IsServerRole() || !(UnityEngine.Application.isEditor || NetworkSessionSubSystem.StartsAtBoot))
             {
                 if (UnityEngine.Application.isEditor && MultiplayerPlayModePlayer.IsVirtualPlayer)
                 {
@@ -507,16 +498,34 @@ namespace SS3D.Systems.Testing
                     TestSignal.Emit(this, "OutcomeVerified", instruction.ArgsJoined);
                     break;
 
-                // Server: opens a hole to space beside the first body this process does not own.
-                case "breach_beside_client":
-                    TestSignal.Emit(this, "BreachOpened", BreachBesideClient());
+                // The atmosphere and blast proofs and the atmos budget's samples (AtmosAutomation).
+                case var atmosStep when AtmosAutomation.Handles(atmosStep):
+                    yield return AtmosAutomation.Run(this, instruction, _waitTimeoutSeconds);
                     break;
 
-                // Server: detonates this yield and falloff on the tile of the first body this process does not own.
-                case "blast_on_client":
-                    TestSignal.Emit(this, "BlastDetonated", BlastOnClient(
-                        float.Parse(instruction.Args[0], System.Globalization.CultureInfo.InvariantCulture),
-                        float.Parse(instruction.Args[1], System.Globalization.CultureInfo.InvariantCulture)));
+                // M15 drag and zero-g remote proof (mppm:drag, mppm:float, the drag smoke line).
+                case var dragStep when DragAutomation.Handles(dragStep):
+                    yield return DragAutomation.Run(dragStep, _waitTimeoutSeconds);
+                    break;
+
+                // Trigger replication (mppm:oneshots): a run of one-shots reaches a client in order.
+                case var oneShotStep when OneShotAutomation.Handles(oneShotStep):
+                    yield return OneShotAutomation.Run(oneShotStep, _waitTimeoutSeconds);
+                    break;
+
+                // Ragdoll smoothness on other peers (mppm:ragdoll-observer): one client's body collapses, the server and another client time its fall.
+                case var ragdollStep when RagdollObserverAutomation.Handles(ragdollStep):
+                    yield return RagdollObserverAutomation.Run(ragdollStep, _waitTimeoutSeconds);
+                    break;
+
+                // One timeline per body (mppm:body-timeline): a client walks, the server and another client measure each channel against the root.
+                case var timelineStep when BodyTimelineAutomation.Handles(timelineStep):
+                    yield return BodyTimelineAutomation.Run(timelineStep, instruction.Args, _waitTimeoutSeconds);
+                    break;
+
+                // A late joiner's view of a held pose (mppm:late-join-poses): the host poses its body while the client is away.
+                case var poseStep when LateJoinPoseAutomation.Handles(poseStep):
+                    yield return LateJoinPoseAutomation.Run(poseStep, instruction.Args, _waitTimeoutSeconds);
                     break;
 
                 // Server: shoots the first remote body Downed (mppm:downed); heal_clients undoes it.
@@ -541,6 +550,16 @@ namespace SS3D.Systems.Testing
                     TestSignal.Emit(this, "StoodSeen");
                     break;
 
+                // Health parity blood band remote proof (mppm:bloodloss).
+                case var bloodStep when BloodlossAutomation.Handles(bloodStep):
+                    yield return BloodlossAutomation.Run(bloodStep, instruction.Args, _waitTimeoutSeconds);
+                    break;
+
+                // M14 pinpointer remote proof (mppm:pinpointer).
+                case var pinpointerStep when PinpointerAutomation.Handles(pinpointerStep):
+                    yield return PinpointerAutomation.Run(pinpointerStep, _waitTimeoutSeconds);
+                    break;
+
                 // Server: narrates the examine cue from the host's body onto the first remote body (target-only line).
                 case "narrate_on_client":
                     TestSignal.Emit(this, "ActionNarrated", NarrateOnClient());
@@ -563,57 +582,11 @@ namespace SS3D.Systems.Testing
                     yield return new WaitForSeconds(1);
                     break;
 
-                // Server: opens a one-tile hole in the hull, the way destruction does: the wall goes
-                // and the plenum stays, so the hole is a neck between the air and space.
-                case "breach_hull":
-                    TestSignal.Emit(this, "BreachOpened", BreachHull());
-                    break;
-
-                // Server: spawns this many loose items on the air tiles nearest the last breach_hull.
-                case "scatter_items":
-                    ScatterItems(int.Parse(instruction.Args[0]));
-                    TestSignal.Emit(this, "ItemsScattered");
-                    break;
-
-                // Server: records atmos tick cost and patch traffic for this many seconds.
-                case "atmos_budget":
-                    yield return SampleAtmosBudget(float.Parse(instruction.Args[0], System.Globalization.CultureInfo.InvariantCulture));
-                    break;
-
-                // Client: records the bytes this process really received from the server for this many seconds.
-                case "client_traffic":
-                    yield return SampleClientTraffic(float.Parse(instruction.Args[0], System.Globalization.CultureInfo.InvariantCulture));
-                    break;
-
-                // Client: this process drew wind streaks, its own body was pushed, and it heard the wind and the air thinning.
-                case "assert_wind_felt":
-                    yield return AssertWindFelt();
-                    TestSignal.Emit(this, "WindFelt");
-                    break;
-
-                // Client: a weak blast shoved the owned body while it stood, then a strong one floored and threw it, and it got up.
-                case "assert_blast_felt":
-                    yield return AssertBlastFelt();
-                    TestSignal.Emit(this, "BlastFelt");
-                    break;
-
-                // Client: the owned body's gear offers internals, and a toggle from this process reaches the server.
-                case "assert_internals_toggle":
-                    yield return AssertInternalsToggle();
-                    TestSignal.Emit(this, "InternalsToggled");
-                    break;
-
-                // Server: blows this speed at every remote body for this many seconds, reversing every 2 s so a wall cannot end the test.
-                case "wind_on_clients":
-                    yield return BlowWindOnClients(
-                        float.Parse(instruction.Args[0], System.Globalization.CultureInfo.InvariantCulture),
-                        float.Parse(instruction.Args[1], System.Globalization.CultureInfo.InvariantCulture));
-                    break;
-
-                // Client: the wind moves the owned body, boots switched on from this process stop it, and off lets it move again.
-                case "assert_magboots_wind":
-                    yield return AssertMagbootsWind();
-                    TestSignal.Emit(this, "MagbootsHeld");
+                // Server: the procedural body's performance run (Testing/performance/).
+                case "perf_output":
+                case "perf_bodies":
+                case "perf_churn":
+                    yield return ProceduralPerfAutomation.Run(this, instruction);
                     break;
 
                 // Client: the server ended this connection with this reason code (DisconnectCode).
@@ -782,40 +755,6 @@ namespace SS3D.Systems.Testing
             return Array.Exists(rounds.LastOutcome.Players, p => p.Ckey == ckey && (!antagonist || p.Antagonist));
         }
 
-        private string BreachBesideClient()
-        {
-            foreach (Entity body in SubSystems.Get<EntitySubSystem>().SpawnedPlayers)
-            {
-                if (body == null || body.IsOwner)
-                    continue;
-
-                TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
-                TileCoord beside = tiles.QueryService.WorldToTile(body.transform.position + Vector3.right * 2f, tiles.CurrentMap.MapId);
-                Vector3 hole = tiles.QueryService.TileToWorld(beside);
-                tiles.Construction.TryClearTile(hole, TileLayer.Turf, Direction.North);
-                tiles.Construction.TryClearTile(hole, TileLayer.Plenum, Direction.North);
-                return hole.ToString();
-            }
-
-            throw new InvalidOperationException("breach_beside_client: no remote body");
-        }
-
-        private static string BlastOnClient(float yield, float falloff)
-        {
-            foreach (Entity body in SubSystems.Get<EntitySubSystem>().SpawnedPlayers)
-            {
-                if (body == null || body.IsOwner)
-                    continue;
-
-                TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
-                TileCoord tile = tiles.QueryService.WorldToTile(body.transform.position, tiles.CurrentMap.MapId);
-                SubSystems.Get<StructuralDamageSubSystem>().ResolveBlast(tile, yield, falloff);
-                return tile.ToString();
-            }
-
-            throw new InvalidOperationException("blast_on_client: no remote body");
-        }
-
         private static string NarrateOnClient()
         {
             Entity host = null;
@@ -869,270 +808,6 @@ namespace SS3D.Systems.Testing
             settings.Mode = mode;
             service.CmdUpdateServerSetting(ServerSetting.Map, settings);
             service.CmdUpdateServerSetting(ServerSetting.Mode, settings);
-        }
-
-        private static Vector3 _lastBreach;
-
-        private static void ScatterItems(int count)
-        {
-            AtmosSimulation simulation = SubSystems.Get<AtmosSubSystem>().Simulation;
-            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
-            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
-            var open = new List<Vector3>();
-            simulation.ForEachCell((coord, index) =>
-            {
-                if (IsAir(simulation.CellMeta[index]))
-                    open.Add(tiles.QueryService.TileToWorld(coord));
-            });
-            open.Sort((a, b) => (a - _lastBreach).sqrMagnitude.CompareTo((b - _lastBreach).sqrMagnitude));
-            for (int i = 0; i < count; i++)
-                items.SpawnItemAtRest(Items.Wrench, open[i % open.Count] + Vector3.up * 0.2f);
-        }
-
-        private static string BreachHull()
-        {
-            AtmosSimulation simulation = SubSystems.Get<AtmosSubSystem>().Simulation;
-            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
-            string hole = null;
-            int candidates = 0;
-            simulation.ForEachCell((coord, index) =>
-            {
-                if (hole != null || !IsHullBetweenAirAndSpace(simulation, coord, index)) return;
-                candidates++;
-                Vector3 world = tiles.QueryService.TileToWorld(coord);
-                if (!tiles.Construction.TryClearTile(world, TileLayer.Turf, Direction.North).Success) return;
-                hole = world.ToString();
-                _lastBreach = world;
-            });
-            return hole ?? throw new InvalidOperationException($"breach_hull: {candidates} hull walls between air and space, none cleared");
-        }
-
-        private static bool IsHullBetweenAirAndSpace(AtmosSimulation simulation, TileCoord coord, int index)
-        {
-            if (simulation.CellMeta[index].State != AtmosCellState.Blocked) return false;
-            return IsAirAcross(simulation, coord, 1, 0) || IsAirAcross(simulation, coord, 0, 1);
-        }
-
-        private static bool IsAirAcross(AtmosSimulation simulation, TileCoord coord, int x, int z)
-        {
-            var east = new TileCoord(simulation.MapId, coord.Grid.x + x, coord.Grid.y + z);
-            var west = new TileCoord(simulation.MapId, coord.Grid.x - x, coord.Grid.y - z);
-            if (!simulation.TryGetCellIndex(east, out int a) || !simulation.TryGetCellIndex(west, out int b)) return false;
-            AtmosCellMeta metaA = simulation.CellMeta[a];
-            AtmosCellMeta metaB = simulation.CellMeta[b];
-            return (metaA.State == AtmosCellState.Vacuum && IsAir(metaB)) || (metaB.State == AtmosCellState.Vacuum && IsAir(metaA));
-        }
-
-        // Air that has settled sleeps as Inactive, which IsSimulated excludes; a sealed map is asleep within seconds of loading.
-        private static bool IsAir(AtmosCellMeta meta) => meta.State is not (AtmosCellState.Vacuum or AtmosCellState.Blocked);
-
-        private IEnumerator SampleAtmosBudget(float seconds)
-        {
-            AtmosSubSystem atmos = SubSystems.Get<AtmosSubSystem>();
-            var tick = new List<float>();
-            var sim = new List<float>();
-            var chunks = new List<int>();
-            int maxActive = 0;
-            int maxPushed = 0;
-            var sent = new List<float>();
-            void OnTraffic(NetworkTrafficArgs traffic) => sent.Add(traffic.FromServerBytes / 1024f);
-            NetworkTraficStatistics statistics = InstanceFinder.NetworkManager.StatisticsManager.NetworkTraffic;
-            statistics.OnServerNetworkTraffic += OnTraffic;
-            int lastTick = atmos.TickCount;
-            IReadOnlyList<SimulationChannel> channels = SimulationClock.All;
-            var channelTicks = new long[channels.Count];
-            for (int i = 0; i < channels.Count; i++)
-            {
-                channelTicks[i] = channels[i].TickCount;
-            }
-
-            float end = Time.realtimeSinceStartup + seconds;
-            while (Time.realtimeSinceStartup < end)
-            {
-                yield return null;
-                if (atmos.TickCount == lastTick) continue;
-                lastTick = atmos.TickCount;
-                tick.Add(atmos.LastTickMilliseconds);
-                sim.Add(atmos.LastSimulationMilliseconds);
-                chunks.Add(atmos.LastPatchChunks);
-                maxActive = Mathf.Max(maxActive, atmos.Simulation.ActiveCellCount);
-                maxPushed = Mathf.Max(maxPushed, atmos.LooseBodies.PushedCount);
-            }
-
-            statistics.OnServerNetworkTraffic -= OnTraffic;
-            int totalChunks = 0;
-            int maxChunks = 0;
-            foreach (int count in chunks)
-            {
-                totalChunks += count;
-                maxChunks = Mathf.Max(maxChunks, count);
-            }
-
-            float bytesPerSecond = AtmosChunkPatch.WireBytes / AtmosConstants.TickInterval;
-            string report = $"ticks={tick.Count} tick p50/max={Percentile(tick, 0.5f):F2}/{Percentile(tick, 1f):F2} ms " +
-                $"sim p50/max={Percentile(sim, 0.5f):F2}/{Percentile(sim, 1f):F2} ms active max={maxActive} " +
-                $"chunks mean/max={(float)totalChunks / Mathf.Max(tick.Count, 1):F1}/{maxChunks} " +
-                $"traffic mean/max={bytesPerSecond * totalChunks / Mathf.Max(tick.Count, 1) / 1024f:F0}/{bytesPerSecond * maxChunks / 1024f:F0} KB/s " +
-                $"sent to all connections p50/max={Percentile(sent, 0.5f):F0}/{Percentile(sent, 1f):F0} KB/s pushed max={maxPushed} adrift={atmos.LooseBodies.AdriftCount}";
-            Debug.Log($"[atmos-budget] {report}");
-            // Fires per simulation channel over the sample; per-tick GC is read from the SS3D.Clock.* Profiler markers.
-            var rates = new System.Text.StringBuilder();
-            for (int i = 0; i < channelTicks.Length; i++)
-            {
-                rates.Append($"{channels[i].Name}={channels[i].TickCount - channelTicks[i]} ");
-            }
-
-            Debug.Log($"[clock-budget] ticks over {seconds:F0} s: {rates}");
-            TestSignal.Emit(this, "AtmosBudget", report);
-        }
-
-        private IEnumerator SampleClientTraffic(float seconds)
-        {
-            var received = new List<float>();
-            void OnTraffic(NetworkTrafficArgs traffic) => received.Add(traffic.FromServerBytes / 1024f);
-            NetworkTraficStatistics statistics = InstanceFinder.NetworkManager.StatisticsManager.NetworkTraffic;
-            statistics.OnClientNetworkTraffic += OnTraffic;
-            yield return new WaitForSeconds(seconds);
-            statistics.OnClientNetworkTraffic -= OnTraffic;
-            string series = string.Join(" ", received.ConvertAll(kilobytes => kilobytes.ToString("F0")));
-            string report = $"received p50/p90/max={Percentile(received, 0.5f):F0}/{Percentile(received, 0.9f):F0}/{Percentile(received, 1f):F0} KB/s";
-            Debug.Log($"[atmos-budget] client {report} per second: {series}");
-            TestSignal.Emit(this, "ClientTraffic", report);
-        }
-
-        private static float Percentile(List<float> samples, float fraction)
-        {
-            if (samples.Count == 0) return 0f;
-            samples.Sort();
-            return samples[Mathf.Clamp(Mathf.CeilToInt(samples.Count * fraction) - 1, 0, samples.Count - 1)];
-        }
-
-        private const float MinHeardWindSpeed = 0.5f;
-        private const float MaxHeardAir = 0.95f;
-
-        private IEnumerator AssertWindFelt()
-        {
-            yield return WaitUntil(IsEmbarked, _waitTimeoutSeconds, "assert_wind_felt embarked");
-            SubSystems.Get<EntitySubSystem>().TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity entity);
-            Ragdoll body = entity.GetComponent<Ragdoll>();
-            AtmosWindView view = SubSystems.Get<AtmosSubSystem>().GetComponent<AtmosWindView>();
-            Vector3 start = body.WindSamplePosition;
-            AmbienceSubSystem ambience = SubSystems.Get<AmbienceSubSystem>();
-            bool sawStreaks = false;
-            bool heardWind = false;
-            yield return WaitUntil(() =>
-            {
-                sawStreaks |= view != null && view.VisibleStreaks > 0;
-                heardWind |= ambience.ListenerWindSpeed > MinHeardWindSpeed;
-                return sawStreaks && heardWind && Vector3.Distance(body.WindSamplePosition, start) > 0.3f;
-            }, _waitTimeoutSeconds, "assert_wind_felt");
-
-            yield return WaitUntil(() => AudioSourceOcclusion.ListenerAir < MaxHeardAir, _waitTimeoutSeconds,
-                "assert_wind_felt thin air");
-        }
-
-        private IEnumerator AssertBlastFelt()
-        {
-            const float shovedMetres = 0.3f;
-            // Half the launch from a force of 120. A body that only collapses stays well under it, though
-            // it can end half a metre to the side, so distance proves nothing here.
-            const float thrownSpeed = 3f;
-            const float sampleSeconds = 0.1f;
-            const int samples = 15;
-            yield return WaitUntil(IsEmbarked, _waitTimeoutSeconds, "assert_blast_felt embarked");
-            SubSystems.Get<EntitySubSystem>().TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity entity);
-            Ragdoll body = entity.GetComponent<Ragdoll>();
-
-            Vector3 start = body.WindSamplePosition;
-            yield return WaitUntil(() => Planar(body.WindSamplePosition - start) > shovedMetres, _waitTimeoutSeconds, "assert_blast_felt shove");
-            if (body.IsKnockedDown) throw new InvalidOperationException("assert_blast_felt: a weak blast floored the body");
-
-            yield return WaitUntil(() => body.IsKnockedDown, _waitTimeoutSeconds, "assert_blast_felt knockdown");
-            float peak = 0f;
-            Vector3 last = body.WindSamplePosition;
-            for (int i = 0; i < samples; i++)
-            {
-                yield return new WaitForSeconds(sampleSeconds);
-                Vector3 now = body.WindSamplePosition;
-                peak = Mathf.Max(peak, Planar(now - last) / sampleSeconds);
-                last = now;
-            }
-
-            if (peak < thrownSpeed) throw new InvalidOperationException($"assert_blast_felt: peak speed {peak:F1} m/s, not thrown");
-
-            yield return WaitUntil(() => !body.IsKnockedDown, _waitTimeoutSeconds, "assert_blast_felt recovery");
-
-            static float Planar(Vector3 offset) => new Vector2(offset.x, offset.z).magnitude;
-        }
-
-        private IEnumerator AssertInternalsToggle()
-        {
-            yield return WaitUntil(IsEmbarked, _waitTimeoutSeconds, "assert_internals_toggle embarked");
-            SubSystems.Get<EntitySubSystem>().TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity entity);
-            EvaGearController gear = entity.GetComponent<EvaGearController>();
-            HumanHealthController health = entity.GetComponent<HumanHealthController>();
-            yield return WaitUntil(() => gear.InternalsAvailable, _waitTimeoutSeconds, "assert_internals_toggle available");
-
-            gear.ClientToggleInternals();
-            yield return WaitUntil(
-                () => gear.InternalsOn && health.Snapshot.Environment.OnInternals && health.Snapshot.Environment.TankFill < 1f,
-                _waitTimeoutSeconds,
-                "assert_internals_toggle on");
-
-            gear.ClientToggleInternals();
-            yield return WaitUntil(
-                () => !gear.InternalsOn && !health.Snapshot.Environment.OnInternals,
-                _waitTimeoutSeconds,
-                "assert_internals_toggle off");
-        }
-
-        private static IEnumerator BlowWindOnClients(float speed, float seconds)
-        {
-            for (float elapsed = 0f; elapsed < seconds; elapsed += AtmosConstants.TickInterval)
-            {
-                float direction = Mathf.Repeat(elapsed, 4f) < 2f ? 1f : -1f;
-                foreach (Entity body in SubSystems.Get<EntitySubSystem>().SpawnedPlayers)
-                {
-                    if (body != null && !body.IsOwner && body.TryGetComponent(out Ragdoll ragdoll))
-                    {
-                        ragdoll.ServerApplyWind(Vector3.right * (speed * direction));
-                    }
-                }
-
-                yield return new WaitForSeconds(AtmosConstants.TickInterval);
-            }
-        }
-
-        private IEnumerator AssertMagbootsWind()
-        {
-            const float settleSeconds = 2f;
-            const float holdSeconds = 5f;
-            const float movedMetres = 0.3f;
-            const float heldMetres = 0.05f;
-
-            yield return WaitUntil(IsEmbarked, _waitTimeoutSeconds, "assert_magboots_wind embarked");
-            SubSystems.Get<EntitySubSystem>().TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity entity);
-            EvaGearController gear = entity.GetComponent<EvaGearController>();
-            Ragdoll body = entity.GetComponent<Ragdoll>();
-            yield return WaitUntil(() => gear.MagbootsAvailable, _waitTimeoutSeconds, "assert_magboots_wind available");
-
-            Vector3 start = body.WindSamplePosition;
-            yield return WaitUntil(() => Vector3.Distance(body.WindSamplePosition, start) > movedMetres, _waitTimeoutSeconds, "assert_magboots_wind blown");
-
-            gear.ClientToggleMagboots();
-            yield return WaitUntil(() => gear.MagbootsOn, _waitTimeoutSeconds, "assert_magboots_wind on");
-            yield return new WaitForSeconds(settleSeconds);
-            Vector3 anchored = body.WindSamplePosition;
-            yield return new WaitForSeconds(holdSeconds);
-            float drift = Vector3.Distance(body.WindSamplePosition, anchored);
-            if (drift > heldMetres)
-            {
-                throw new InvalidOperationException($"assert_magboots_wind: the anchored body drifted {drift} m");
-            }
-
-            gear.ClientToggleMagboots();
-            yield return WaitUntil(() => !gear.MagbootsOn, _waitTimeoutSeconds, "assert_magboots_wind off");
-            yield return WaitUntil(() => Vector3.Distance(body.WindSamplePosition, anchored) > movedMetres, _waitTimeoutSeconds, "assert_magboots_wind blown again");
         }
 
         private bool IsEmbarked()

@@ -3,6 +3,7 @@ using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
 using FishNet.Object;
 using System;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
@@ -312,7 +313,9 @@ namespace SS3D.Systems.Combat
             bool landed = false;
             if (resolved && hitLiving && health != null)
             {
-                ServerApplyLivingHit(weapon.Profile, health, zone);
+                health.ServerNoteHitFrom(firePosition);
+                ServerApplyLivingHit(weapon.Profile, health, zone,
+                    hasImpact ? ZoneTargetResolver.LateralSide(health, impactPoint) : HitSide.Center);
                 if (weapon.Profile.VisualStyle != RangedVisualStyle.Ballistic)
                 {
                     PlaySurfaceHitSound(impactPoint, weapon.Profile.VisualStyle, true);
@@ -323,7 +326,8 @@ namespace SS3D.Systems.Combat
                 && BreakableDeviceResolver.TryFind(shot, stop - start, out BreakableDevice device, out RaycastHit deviceHit))
             {
                 // A machine on the wall (an APC) takes the round instead of the wall behind it.
-                device.ServerApplyDamage(structuralForce, StructuralDamageSource.Ranged, deviceHit.point, deviceHit.normal);
+                device.ServerApplyDamage(structuralForce, StructuralDamageSource.Ranged, deviceHit.point, deviceHit.normal,
+                    weapon.Profile.StructuralKind);
                 impactPoint = deviceHit.point;
                 impactNormal = deviceHit.normal;
                 hasImpact = true;
@@ -335,7 +339,7 @@ namespace SS3D.Systems.Combat
                 if (structuralForce > 0f
                     && SubSystems.TryGet(out StructuralDamageSubSystem structural)
                     && structural.TryApplyStructuralDamage(structuralCoord, structuralForce, StructuralDamageSource.Ranged,
-                        impactPoint, impactNormal))
+                        impactPoint, impactNormal, weapon.Profile.StructuralKind))
                 {
                     landed = true;
                 }
@@ -371,12 +375,16 @@ namespace SS3D.Systems.Combat
         /// Server only: what a shot that lands on a living body does to it (damage, stamina, knockdown).
         /// A stun on a zone shielded by <see cref="ArmorProfile.BlocksStun"/> armor only drains part of the stamina.
         /// </summary>
-        public static void ServerApplyLivingHit(RangedWeaponProfile profile, HumanHealthController health, BodyZone zone)
+        public static void ServerApplyLivingHit(
+            RangedWeaponProfile profile,
+            HumanHealthController health,
+            BodyZone zone,
+            HitSide side = HitSide.Center)
         {
             bool stunBlocked = profile.KnockdownSeconds > 0f && health.ServerZoneBlocksStun(zone);
             if (profile.BruteDamage > 0f || profile.BurnDamage > 0f)
             {
-                health.ApplyDamage(zone, profile.ToDamagePacket());
+                health.ApplyDamage(zone, profile.ToDamagePacket(side));
             }
             if (profile.StaminaDamage > 0f)
             {
@@ -392,7 +400,7 @@ namespace SS3D.Systems.Combat
                 Ragdoll targetRagdoll = health.GetComponentInParent<Ragdoll>();
                 if (targetRagdoll != null)
                 {
-                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds);
+                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom);
                 }
             }
         }
@@ -907,6 +915,7 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>The client sends only where it aims; the server supplies the origin (<see cref="TryGetMeleeAimRay"/>).</summary>
+        [AuthorityCheck(AuthorityKind.ServerDerived, "aim point only; origin is the server eye")]
         [ServerRpc(RequireOwnership = true)]
         private void CmdSyncMeleeAim(Vector3 aimPoint)
         {

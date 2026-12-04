@@ -1,0 +1,39 @@
+# Reports the required "EditMode" status as passed for docs-only PRs, which Run Tests skips by its
+# paths-ignore (testing philosophy D12). Without it a docs PR could never merge.
+#
+# pull_request_target so a fork PR's token can write the status. It checks out nothing and runs no PR
+# code: it only lists the PR's changed files through the API. The rule matches Run Tests' paths-ignore,
+# Documents/** and **/*.md; keep the two in step.
+name: EditMode for docs-only PRs
+on:
+  pull_request_target:
+    branches: [develop]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+permissions: {}
+jobs:
+  docs_only:
+    name: Pass EditMode when only docs changed
+    # Like Run Tests: an edit only matters when it moved the base (a stacked PR now targeting develop).
+    if: github.event.action != 'edited' || github.event.changes.base
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+      statuses: write
+    steps:
+      - name: Check the changed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          code=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename' \
+            | grep -vE '^Documents/|\.md$' || true)
+          if [ -n "$code" ]; then
+            echo "Not docs-only; Run Tests reports EditMode. First non-doc file: $(head -1 <<< "$code")"
+            exit 0
+          fi
+          gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=success -f context=EditMode \
+            -f description="Docs only: no Unity tests needed" > /dev/null
+          echo "Docs-only PR #$PR: EditMode passed without a run."

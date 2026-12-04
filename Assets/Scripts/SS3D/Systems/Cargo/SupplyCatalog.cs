@@ -29,8 +29,8 @@ namespace SS3D.Systems.Cargo
         private int _approvalThreshold = DefaultApprovalThreshold;
 
         [SerializeField]
-        [Tooltip("Access an approver's ID needs: Quartermaster or a Head of Staff (§3). Command until a Quartermaster job exists.")]
-        private AccessLevel _approvalAccess = AccessLevel.Command;
+        [Tooltip("Access bits an approver's ID needs: Quartermaster or a Head of Staff (§3). Command until a Quartermaster job exists.")]
+        private ulong _approvalAccessBits = (ulong)AccessLevel.Command; // a ulong: Unity can't save a ulong-backed enum
 
         [SerializeField]
         [Min(0)]
@@ -58,7 +58,7 @@ namespace SS3D.Systems.Cargo
 
         public int ApprovalThreshold => _approvalThreshold;
 
-        public AccessLevel ApprovalAccess => _approvalAccess;
+        public AccessLevel ApprovalAccess => (AccessLevel)_approvalAccessBits;
 
         public int Stipend => _stipend;
 
@@ -146,7 +146,7 @@ namespace SS3D.Systems.Cargo
             catalog._stipend = stipend;
             catalog._stipendIntervalSeconds = stipendIntervalSeconds;
             catalog._deliverySeconds = deliverySeconds;
-            catalog._approvalAccess = approvalAccess;
+            catalog._approvalAccessBits = (ulong)approvalAccess;
             return catalog;
         }
     }

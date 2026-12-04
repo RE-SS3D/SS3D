@@ -76,25 +76,35 @@ Direct world-space aiming: you point at the part of the body you mean, and that'
 
 ## 7. Intent & combat verbs
 
-SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two-state help/harm toggle, with disarm and grab moved to modifier-chorded clicks instead of a menu:
+SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two-state help/harm toggle, with disarm moved to a modifier-chorded click instead of a menu. Grab is gone as a verb; what it did is split between dragging and handcuffs (below):
 
 | Input | Result |
 |---|---|
 | Plain click | Resolves per current intent (help = gentle/non-damaging, harm = attack) |
 | Tap toggle key | Flips persistent help/harm state |
 | Hold Ctrl + click | Disarm attempt |
-| Hold Alt + click | Grab / escalate an existing grab |
 | Tap R, then click | Throw the active hand's item at the clicked point |
 
-Ctrl and Alt were picked deliberately: SS13 already trains players to ctrl-click and alt-click objects for shortcuts, so this reuses existing muscle memory rather than teaching a new one.
+Ctrl was picked deliberately: SS13 already trains players to ctrl-click objects for shortcuts, so this reuses existing muscle memory rather than teaching a new one.
 
-**Why this isn't just a rebind.** In SS13, switching from help to grab mid-fight costs an extra input — you have to change intent before you can act. Chording removes that tax: Alt+click grabs and Ctrl+click disarms regardless of what the base toggle is set to. Shift is not an intent modifier: it's examine (`examine.md` §4).
+**Why this isn't just a rebind.** In SS13, switching from help to disarm mid-fight costs an extra input — you have to change intent before you can act. Chording removes that tax: Ctrl+click disarms regardless of what the base toggle is set to. Shift is not an intent modifier: it's examine (`examine.md` §4).
 
-**Grab escalation stays on Alt+click, never falls through to plain click.** Once a grab is active, it's tempting to let a plain click on the grabbed target escalate it. Don't — that makes plain click mean different things depending on hidden state. Initiate and escalate use the identical gesture (Alt+click), so there's no silent context-switching for the player to trip over.
+**No grab verb: dragging moves people, handcuffs hold them.** SS13's grab did two jobs, moving someone and stopping them, and stacked hidden escalation states on one input to do it. Here each job has its own plain interaction:
+
+- **Moving someone is a drag** — the same drag that moves a crate or a locker, offered on any body (`health.md` §4). A conscious, standing person breaks free just by moving away; a cuffed one can't.
+- **Restraining someone is handcuffs.** Handcuffs (or cable restraints, the improvised version) are an item used on a person. Cuffing takes a few seconds of standing next to them, so a suspect on their feet can step away and cancel it; a stunned, knocked-down or Downed one can't (`combat.md` §5). Once cuffed:
+  - **No hands.** They can't hold, use, pick up or fire anything, and what they held when cuffed drops. They can still walk, talk and use the radio.
+  - **Everyone can see it.** The cuffs are drawn on their wrists, holding the hands together behind the back, so a prisoner reads as one from across the room. Their examine reads "is handcuffed" (`examine.md` §5).
+  - **Others take from them easily** (`inventory-storage.md` §9).
+  - **They can break free over time.** Struggling against the cuffs means standing still for a long stretch, about a minute for handcuffs and half that for cable restraints, and moving cancels it. Everyone nearby sees them working at it, so a guard has time to notice. Breaking free removes the cuffs; cable restraints snap and are gone.
+  - **Anyone can uncuff them** with a few seconds' work, the same as taking any other worn item.
+  - The **Restrained** alert (§9) shows for as long as they're cuffed.
+
+No hidden state changes what a click means: a click with cuffs in hand cuffs, a drag drags, and nothing escalates.
 
 **Throw is a mode, not a chord.** R arms a throw; the next click throws the active hand's item at the point under the cursor, in help or harm alike, and the mode ends. A click with an empty hand or Esc ends it too. It's a toggle rather than a held modifier because aiming a throw takes a moment of looking: holding a key while you pick a spot is a worse hand position than tapping once. While armed, the world shows the throw itself instead of a cursor badge: a dashed arc from the hand to where the item will land, and a ring on the floor there. The arc stops short, in a warning colour, when the target is past what that item's weight lets you throw; heavy enough items can't be thrown at all and show only a red ring. Same SS13 lineage as the other verbs (SS13's throw toggle), minus its silent "the next click might be a throw" state, since the arc is on screen the whole time the mode is live.
 
-**The cost is discoverability, and it needs a mitigation.** A four-icon selector is self-documenting — every option is visible, every time. A toggle plus three invisible modifiers is faster but only for players who already know the modifiers exist, which is exactly the kind of thing that ends up wiki-only knowledge in SS13. Mitigate with fading hints: show modifier labels (ctrl — disarm / alt — grab / shift — examine) next to the intent pip for new or infrequent players, and shrink them to unlabeled ticks once a player's demonstrably used each one a few times.
+**The cost is discoverability, and it needs a mitigation.** A four-icon selector is self-documenting — every option is visible, every time. A toggle plus invisible modifiers is faster but only for players who already know the modifiers exist, which is exactly the kind of thing that ends up wiki-only knowledge in SS13. Mitigate with fading hints: show modifier labels (ctrl — disarm / shift — examine / R — throw) next to the intent pip for new or infrequent players, and shrink them to unlabeled ticks once a player's demonstrably used each one a few times.
 
 ## 8. Hands & gear strip
 

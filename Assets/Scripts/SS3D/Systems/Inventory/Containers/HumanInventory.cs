@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
@@ -30,13 +31,13 @@ namespace SS3D.Systems.Inventory.Containers
     /// Inventory stores all containers that are visible in slots on the player. That includes clothing, hands, id, backpack and others.
     /// It also handles doing a bunch of moving item around containers on the player and out of it.
     /// </summary>
-    public class HumanInventory : NetworkActor
+    public sealed partial class HumanInventory : NetworkActor
     {
         /// <summary>
         /// List of containers present on the player, meaning, in the player HUD, shown as slots.
         /// </summary>
         [SyncObject]
-        private readonly SyncList<AttachedContainer> ContainersOnPlayer = new();
+        private readonly SyncList<AttachedContainer> _containersOnPlayer = new();
 
 
         public delegate void InventoryContainerModifiedEventHandler(AttachedContainer container);
@@ -63,7 +64,7 @@ namespace SS3D.Systems.Inventory.Containers
         // reference to the component allowing to display out of inventory containers.
         public ContainerViewer containerViewer;
 
-        public List<AttachedContainer> Containers => ContainersOnPlayer.Collection.ToList();
+        public List<AttachedContainer> Containers => _containersOnPlayer.Collection.ToList();
 
         /// <summary>
         /// Total carried weight for encumbrance: every inventory container's recursive
@@ -75,7 +76,7 @@ namespace SS3D.Systems.Inventory.Containers
             get
             {
                 float total = 0f;
-                foreach (AttachedContainer container in ContainersOnPlayer)
+                foreach (AttachedContainer container in _containersOnPlayer)
                 {
                     if (container == null)
                     {
@@ -102,7 +103,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// Number of hands container on this inventory.
         /// </summary>
-        public int CountHands => ContainersOnPlayer.Where(x => x.Type == ContainerType.Hand).Count();
+        public int CountHands => _containersOnPlayer.Where(x => x.Type == ContainerType.Hand).Count();
 
         /// <summary>
         /// Try to get a particular type of container in the inventory, and if there's multiple, try to get the one at the given position.
@@ -113,7 +114,7 @@ namespace SS3D.Systems.Inventory.Containers
         public bool TryGetTypeContainer(ContainerType type, int position, out AttachedContainer typeContainer) 
         {
             int typeIndex = 0;
-            foreach (var container in ContainersOnPlayer) 
+            foreach (var container in _containersOnPlayer) 
             {
                 if(container.Type == type && position == typeIndex)
                 {
@@ -131,7 +132,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         protected override void OnAwake()
         {
-            ContainersOnPlayer.OnChange += SyncInventoryContainerChange;
+            _containersOnPlayer.OnChange += SyncInventoryContainerChange;
         }
 
         /// <summary>
@@ -160,7 +161,7 @@ namespace SS3D.Systems.Inventory.Containers
                     OnCarriedWeightChanged?.Invoke();
                     break;
                 case SyncListOperation.Complete:
-                    foreach (AttachedContainer container in ContainersOnPlayer)
+                    foreach (AttachedContainer container in _containersOnPlayer)
                     {
                         SubscribeContainerContents(container);
                     }
@@ -181,7 +182,7 @@ namespace SS3D.Systems.Inventory.Containers
             Hands.SetInventory(this);
 
             // Catch containers already present before OnChange (or if Complete already fired).
-            foreach (AttachedContainer container in ContainersOnPlayer)
+            foreach (AttachedContainer container in _containersOnPlayer)
             {
                 SubscribeContainerContents(container);
             }
@@ -238,7 +239,7 @@ namespace SS3D.Systems.Inventory.Containers
 		[Server]
         private void AddContainer(AttachedContainer container)
         {
-            ContainersOnPlayer.Add(container);
+            _containersOnPlayer.Add(container);
             SubscribeContainerContents(container);
             container.OnItemAttached += HandleTryAddContainerOnItemAttached;
             container.OnItemDetached += HandleTryRemoveContainerOnItemDetached;
@@ -256,7 +257,7 @@ namespace SS3D.Systems.Inventory.Containers
         [Server]
         private void RemoveContainer(AttachedContainer container)
         {
-            ContainersOnPlayer.Remove(container);
+            _containersOnPlayer.Remove(container);
             UnsubscribeContainerContents(container);
             container.OnItemAttached -= HandleTryAddContainerOnItemAttached;
             container.OnItemDetached -= HandleTryRemoveContainerOnItemDetached;
@@ -364,6 +365,7 @@ namespace SS3D.Systems.Inventory.Containers
             Hands.CmdSetActiveHand(container);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdDropItem(GameObject gameObject)
         {
@@ -391,6 +393,7 @@ namespace SS3D.Systems.Inventory.Containers
             MapEditorSetupTracker.Track(Owner, () => attachedTo.RemoveItem(item), attachedTo.gameObject);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdPlaceItemInWorld(GameObject itemObject, Vector3 point, Vector3 surfaceNormal)
         {
@@ -517,53 +520,103 @@ namespace SS3D.Systems.Inventory.Containers
         /// <param name="targetContainer">Into which container to move the item</param>
         public void ClientTransferItem(Item item, Vector2Int position, AttachedContainer targetContainer)
         {
+            if (item == null || targetContainer == null)
+            {
+                return;
+            }
+
+            // A second click for a move already on its way changes nothing, and a hand about to be filled takes
+            // nothing more.
+            AttachedContainer headed = Pending.Destination(item);
+            Hand targetHand = StorageMovePlanner.HandOf(Hands, targetContainer);
+            Item arriving = targetHand != null ? HeldAfterPending(targetHand) : null;
+            if (headed == targetContainer || (arriving != null && arriving != targetHand.ItemInHand))
+            {
+                return;
+            }
+
+            // Where the item will be once waiting moves land.
+            AttachedContainer from = headed != null ? headed : item.LocalHolder;
+            if (headed != null && !TryPlanStorageMove(from, targetContainer, out _))
+            {
+                // A move with no reach would land in the same frame as the waiting one: click again once it has arrived.
+                return;
+            }
+            // With nothing on its way what this peer sees is current: no reach for a move the server would refuse.
+            if (!Pending.Any && from != targetContainer && !targetContainer.CanContainItemAtPosition(item, position))
+            {
+                return;
+            }
+
+            if (TryPlanStorageMove(from, targetContainer, out StorageMove move)
+                && (!Hands.SelectedHand.CanActNow() || !BeginOwnerStorageMove(item, from, targetContainer, move)))
+            {
+                return;
+            }
+
             CmdTransferItem(item.gameObject, position, targetContainer);
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdTransferItem(GameObject itemObject, Vector2Int position, AttachedContainer container)
         {
-            if (Hands == null || Hands.SelectedHand == null || !Hands.SelectedHand.CanUseHand)
-                return;
-
-            Item item = itemObject.GetComponent<Item>();
-            if (item == null)
+            // A waiting storage move lands first: this one may build on it (storing what was just taken).
+            if (TryGetComponent(out InteractionController interactions))
             {
+                interactions.CompleteReplaceableAction();
+            }
+
+            Item item = itemObject != null ? itemObject.GetComponent<Item>() : null;
+            if (item == null || item.Container == null || !CanTransfer(item, item.Container, position, container))
+            {
+                // The owner may be showing this move already: take it back.
+                if (item != null)
+                {
+                    RpcCancelStorageMove(item);
+                }
+
                 return;
             }
 
             AttachedContainer itemContainer = item.Container;
-            if (itemContainer == null)
+            // Both ends may be placed containers whose saved contents change (object-setup-persistence Q14).
+            System.Action transfer = () => MapEditorSetupTracker.Track(Owner, () => itemContainer.TransferItemToOther(item, position, container),
+                itemContainer.gameObject, container.gameObject);
+            if (!TryPlanStorageMove(itemContainer, container, out StorageMove move))
             {
+                transfer();
                 return;
+            }
+
+            // At contact the same checks again: the item still where it was, still fitting, the hand still usable.
+            ServerRunStorageMove(item, move, () => item != null && itemContainer != null && container != null && item.Container == itemContainer
+                && move.Hand != null && move.Hand.CanUseHand && CanTransfer(item, itemContainer, position, container), transfer);
+        }
+
+        [Server]
+        private bool CanTransfer(Item item, AttachedContainer from, Vector2Int position, AttachedContainer to)
+        {
+            if (Hands == null || Hands.SelectedHand == null || !Hands.SelectedHand.CanUseHand)
+            {
+                return false;
+            }
+
+            if (to == null)
+            {
+                Log.Error(this, "Client sent a null or despawned container to transfer into");
+                return false;
             }
 
             // Can't put an item in its own container
-            if (item.GetComponentsInChildren<AttachedContainer>().AsEnumerable().Contains(container)){
+            if (item.GetComponentsInChildren<AttachedContainer>().AsEnumerable().Contains(to))
+            {
                 Log.Warning(this, "can't put an item in its own container");
-                return;
+                return false;
             }
 
-            if (container == null)
-            {
-                Log.Error(this, "Client sent a null or despawned container to transfer into");
-                return;
-            }
-
-            if (!containerViewer.CanModifyContainer(itemContainer) || !containerViewer.CanModifyContainer(container))
-            {
-                return;
-            }
-
-            Hands hands = GetComponent<Hands>();
-            if (hands == null || !hands.SelectedHand.CanInteract(container.gameObject))
-            {
-                return;
-            }
-
-            // Both ends may be placed containers whose saved contents change (object-setup-persistence Q14).
-            MapEditorSetupTracker.Track(Owner, () => itemContainer.TransferItemToOther(item, position, container),
-                itemContainer.gameObject, container.gameObject);
+            return containerViewer.CanModifyContainer(from) && containerViewer.CanModifyContainer(to)
+                && Hands.SelectedHand.CanInteract(to.gameObject) && to.CanContainItemAtPosition(item, position);
         }
 
 
@@ -580,6 +633,11 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
             Item item = container.ItemAt(position);
+            // An item on its way elsewhere has left this slot as far as the next click goes.
+            if (item != null && Pending.Destination(item) is { } destination && destination != container)
+            {
+                item = null;
+            }
 
             if(container == Hands.SelectedHand.Container && item != null)
             {
@@ -589,10 +647,12 @@ namespace SS3D.Systems.Inventory.Containers
 
             // If selected hand is empty and an item is present on the slot position in the container, transfer it to hand.
             // Two-hand rifles auto-route to RequiredHand even when the other hand is selected.
-            if (Hands.SelectedHand.IsEmpty())
+            Item held = HeldAfterPending(Hands.SelectedHand);
+            if (held == null)
             {
+                // The selected hand may still show an item on its way out: it counts as free.
                 if (item != null
-                    && TwoHandedWeaponRules.TryResolveHandForItem(Hands, item, Hands.SelectedHand, out Hand targetHand)
+                    && TwoHandedWeaponRules.TryResolveHandForItem(Hands, item, Hands.SelectedHand, out Hand targetHand, Hands.SelectedHand)
                     && targetHand?.Container != null)
                 {
                     ClientTransferItem(item, Vector2Int.zero, targetHand.Container);
@@ -603,10 +663,10 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 if (item == null)
                 {
-                    Item handItem = Hands.SelectedHand.ItemInHand;
-                    if (handItem != null && container.CanContainItemAtPosition(handItem, position))
+                    // A slot whose item is still on its way out takes it: the server lands that move first.
+                    if (container.ItemAt(position) != null || container.CanContainItemAtPosition(held, position))
                     {
-                        ClientTransferItem(handItem, position, container);
+                        ClientTransferItem(held, position, container);
                     }
                 }
             }
@@ -665,7 +725,7 @@ namespace SS3D.Systems.Inventory.Containers
                     continue;
                 }
 
-                if (!ContainersOnPlayer.Contains(container))
+                if (!_containersOnPlayer.Contains(container))
                 {
                     AddContainer(container);
                 }
@@ -688,7 +748,7 @@ namespace SS3D.Systems.Inventory.Containers
                     continue;
                 }
 
-                if (ContainersOnPlayer.Contains(container))
+                if (_containersOnPlayer.Contains(container))
                 {
                     RemoveContainer(container);
                     Log.Warning(this, $"invoke {container} removed");

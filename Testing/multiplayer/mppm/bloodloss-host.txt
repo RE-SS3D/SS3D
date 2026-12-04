@@ -1,0 +1,16 @@
+# Guards: below 0.6 blood a remote player can't sprint and moves at most at the faint cap, and sprints again once blood is back (health.md §2; health GitBook parity plan, rig-mppm) · Not cheaper because: movement is owner-side, so only a client that isn't the server proves the synced snapshot gates its own sprint
+# Main editor (host) side. Player2 runs scenarios/bloodloss-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 4
+blood_client 0.5
+wait_seconds 10
+blood_client 1
+wait_seconds 10

@@ -2,6 +2,7 @@
 using System.Linq;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Core.Settings;
@@ -75,6 +76,7 @@ namespace SS3D.Systems.IngameConsoleSystem
         }
 
         /// <summary>Check the caller's role, then run the command here or on the caller's client.</summary>
+        [AuthorityCheck(AuthorityKind.ConsoleAccessLevel)]
         [ServerRpc(RequireOwnership = false)]
         private void CmdProcessOnlineCommand(string commandLine, NetworkConnection conn = null)
         {

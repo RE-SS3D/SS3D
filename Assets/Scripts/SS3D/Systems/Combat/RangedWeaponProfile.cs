@@ -1,6 +1,7 @@
 using System;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.StructuralDamage;
 
 namespace SS3D.Systems.Combat
 {
@@ -45,7 +46,11 @@ namespace SS3D.Systems.Combat
         /// <summary>Seconds a living hit knocks the target down (combat.md §5); 0 never floors anyone.</summary>
         public float KnockdownSeconds;
 
-        public bool CanSever;
+        /// <summary>Kind of brute a round deals (combat.md §2); bullets pierce. Energy weapons deal no brute.</summary>
+        public BruteType BruteType;
+
+        /// <summary>Only slashing hits sever (health.md §5); no ranged weapon does.</summary>
+        public bool CanSever => BruteType == BruteType.Slash;
 
         /// <summary>Base half-angle of the accuracy cone in degrees.</summary>
         public float BaseSpreadDegrees;
@@ -80,6 +85,11 @@ namespace SS3D.Systems.Combat
         public int MagazineSize;
         public float ReloadSeconds;
 
+        /// <summary>
+        /// Force a hit puts into a structure before its resistance (<c>StructuralIntegrityRules.ResolveResistance</c>).
+        /// Taken from the SS14 projectile's damage times <c>StructuralIntegrityRules.ForcePerSs14Damage</c>, so a
+        /// steel wall takes SS14's round count: about 50 rifle rounds, and reinforced walls shrug off small arms.
+        /// </summary>
         public float StructuralForce;
 
         /// <summary>Stamina cost per shot fired.</summary>
@@ -106,7 +116,11 @@ namespace SS3D.Systems.Combat
         /// <summary>Gunshot and reload sounds for a ballistic gun; ignored by energy weapons.</summary>
         public FirearmSoundSet SoundSet;
 
-        public MeleeDamagePacket ToDamagePacket() => new(BruteDamage, BurnDamage, CanSever);
+        public MeleeDamagePacket ToDamagePacket(HitSide side = HitSide.Center) => new(BruteDamage, BurnDamage, BruteType, side);
+
+        /// <summary>What a hit does to a structure's resistance: bullets pierce, energy and flame burn.</summary>
+        public StructuralDamageKind StructuralKind =>
+            VisualStyle == RangedVisualStyle.Ballistic ? StructuralDamageKind.Piercing : StructuralDamageKind.Heat;
 
         public float ResolveStructuralForce()
         {
@@ -123,7 +137,7 @@ namespace SS3D.Systems.Combat
         {
             BruteDamage = 18f,
             BurnDamage = 0f,
-            CanSever = false,
+            BruteType = BruteType.Piercing,
             BaseSpreadDegrees = 0.32f,
             RecoilClimbDegrees = 0.2f,
             RecoilPerShot = 1f,
@@ -136,7 +150,7 @@ namespace SS3D.Systems.Combat
             FireCooldownSeconds = 0.12f,
             MagazineSize = 30,
             ReloadSeconds = RifleReloadClipTiming.ReadySeconds,
-            StructuralForce = 12f,
+            StructuralForce = BulletRifleForce,
             StaminaCost = 3f,
             ExhaustionSpreadDegrees = 1.6f,
             RequiresBothHands = true,
@@ -160,7 +174,7 @@ namespace SS3D.Systems.Combat
                 profile.MaxRangeMeters = 35f;
                 profile.FireCooldownSeconds = 0.1f;
                 profile.MagazineSize = 24;
-                profile.StructuralForce = 9f;
+                profile.StructuralForce = BulletPistolForce;
                 profile.SoundSet = FirearmSoundSet.Smg;
                 return profile;
             }
@@ -173,6 +187,15 @@ namespace SS3D.Systems.Combat
         public static RangedWeaponProfile SecurityPistol => Pistol(15f, 10, 0.25f, FirearmSoundSet.ServicePistol);
 
         public const float PistolReloadSeconds = 1.6f;
+
+        /// <summary>SS14 <c>BulletRifle</c> (Piercing 17) in SS3D structural force.</summary>
+        public const float BulletRifleForce = 17f * StructuralIntegrityRules.ForcePerSs14Damage;
+
+        /// <summary>SS14 <c>BulletPistol</c> (Piercing 16), fired by its C-20r and pistols, in SS3D structural force.</summary>
+        public const float BulletPistolForce = 16f * StructuralIntegrityRules.ForcePerSs14Damage;
+
+        /// <summary>SS14 <c>RedMediumLaser</c> (Heat 17, its laser gun) in SS3D structural force.</summary>
+        public const float LaserForce = 17f * StructuralIntegrityRules.ForcePerSs14Damage;
 
         private static RangedWeaponProfile Pistol(float brute, int capacity, float cooldown, FirearmSoundSet sounds)
         {
@@ -189,7 +212,7 @@ namespace SS3D.Systems.Combat
             profile.MagazineSize = capacity;
             // Pistols have no reload clip (the Pistol pack only kicks the forearms), so this is a plain timer.
             profile.ReloadSeconds = PistolReloadSeconds;
-            profile.StructuralForce = 8f;
+            profile.StructuralForce = BulletPistolForce;
             profile.StaminaCost = 2f;
             profile.RequiresBothHands = false;
             profile.HoldStyle = WeaponHoldStyle.Pistol;
@@ -248,7 +271,7 @@ namespace SS3D.Systems.Combat
             profile.BruteDamage = 0f;
             profile.BurnDamage = burn;
             profile.StaminaDamage = stamina;
-            profile.StructuralForce = style == RangedVisualStyle.Taser ? 0f : 6f;
+            profile.StructuralForce = style == RangedVisualStyle.Taser ? 0f : LaserForce;
             profile.MagazineSize = capacity;
             profile.FireCooldownSeconds = cooldown;
             profile.MaxRangeMeters = range;

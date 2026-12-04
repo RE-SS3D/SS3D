@@ -1323,10 +1323,6 @@ MonoBehaviour:
     m_Key: examine.health.feel.fading
     m_Metadata:
       m_Items: []
-  - m_Id: 257391100000000032
-    m_Key: examine.health.feel.weak
-    m_Metadata:
-      m_Items: []
   - m_Id: 257391100000000033
     m_Key: examine.health.feel.breathless
     m_Metadata:
@@ -2375,6 +2371,174 @@ MonoBehaviour:
     m_Key: structures.doors.external_airlock.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 304972725081051136
+    m_Key: items.paper.penblack.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972725169131520
+    m_Key: items.paper.penblack.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972729002725376
+    m_Key: items.paper.penblue.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972729002725377
+    m_Key: items.paper.penblue.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972731959709696
+    m_Key: items.paper.penred.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972731959709697
+    m_Key: items.paper.penred.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972735893966848
+    m_Key: items.paper.paper.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304972735893966849
+    m_Key: items.paper.paper.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008608966578176
+    m_Key: items.stamps.stamp.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008609029492736
+    m_Key: items.stamps.stamp.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008611718041600
+    m_Key: items.stamps.stampaccepted.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008611718041601
+    m_Key: items.stamps.stampaccepted.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008614150737920
+    m_Key: items.stamps.stampdenied.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008614150737921
+    m_Key: items.stamps.stampdenied.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008616600211456
+    m_Key: items.stamps.stampcaptain.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008616600211457
+    m_Key: items.stamps.stampcaptain.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008619024519168
+    m_Key: items.stamps.stampce.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008619024519169
+    m_Key: items.stamps.stampce.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008621448826880
+    m_Key: items.stamps.stampcentcom.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008621448826881
+    m_Key: items.stamps.stampcentcom.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008623873134592
+    m_Key: items.stamps.stampclown.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008623873134593
+    m_Key: items.stamps.stampclown.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008626318413824
+    m_Key: items.stamps.stampcmo.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008626318413825
+    m_Key: items.stamps.stampcmo.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008628734332928
+    m_Key: items.stamps.stamphop.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008628734332929
+    m_Key: items.stamps.stamphop.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008631171223552
+    m_Key: items.stamps.stamphos.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008631171223553
+    m_Key: items.stamps.stamphos.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008633591336960
+    m_Key: items.stamps.stampmime.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008633591336961
+    m_Key: items.stamps.stampmime.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008636024033280
+    m_Key: items.stamps.stampqm.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008636024033281
+    m_Key: items.stamps.stampqm.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008638444146688
+    m_Key: items.stamps.stamprd.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008638444146689
+    m_Key: items.stamps.stamprd.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008640897814528
+    m_Key: items.stamps.stampsyndicate.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008640897814529
+    m_Key: items.stamps.stampsyndicate.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008643309539328
+    m_Key: items.stamps.stampwarden.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008643309539329
+    m_Key: items.stamps.stampwarden.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008646484627456
+    m_Key: items.paper.paperbundle.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008646484627457
+    m_Key: items.paper.paperbundle.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008648925712384
+    m_Key: items.paper.paperbin.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305008648925712385
+    m_Key: items.paper.paperbin.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 304566190530072576
     m_Key: items.storage.supply_crate.name
     m_Metadata:
@@ -2489,6 +2653,266 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 304651851341729805
     m_Key: examine.cargo.crate_style.wooden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305216632844951552
+    m_Key: items.tools.pinpointer.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305216632865923072
+    m_Key: items.tools.pinpointer.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305035596913676288
+    m_Key: examine.cargo.crate_pack_orderer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305035596989173760
+    m_Key: examine.cargo.crate_pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305059265815744512
+    m_Key: examine.construction.wall_panelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465174507364352
+    m_Key: structures.doors.airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465174528335872
+    m_Key: structures.doors.airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465176621293568
+    m_Key: structures.doors.airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465176621293569
+    m_Key: structures.doors.airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465178043162624
+    m_Key: structures.doors.civillian_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465178047356928
+    m_Key: structures.doors.civillian_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465178848468992
+    m_Key: structures.doors.civillian_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465178848468993
+    m_Key: structures.doors.civillian_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465180102565888
+    m_Key: structures.doors.maintenance_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465180102565889
+    m_Key: structures.doors.maintenance_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465181386022912
+    m_Key: structures.doors.maintenance_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465181386022913
+    m_Key: structures.doors.maintenance_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465182644314112
+    m_Key: structures.doors.command_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465182644314113
+    m_Key: structures.doors.command_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465183915188224
+    m_Key: structures.doors.command_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465183915188225
+    m_Key: structures.doors.command_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465185135730688
+    m_Key: structures.doors.security_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465185135730689
+    m_Key: structures.doors.security_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465186402410496
+    m_Key: structures.doors.security_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465186402410497
+    m_Key: structures.doors.security_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465187719421952
+    m_Key: structures.doors.engineering_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465187719421953
+    m_Key: structures.doors.engineering_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465188965130240
+    m_Key: structures.doors.engineering_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465188965130241
+    m_Key: structures.doors.engineering_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465190210838528
+    m_Key: structures.doors.atmospherics_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465190210838529
+    m_Key: structures.doors.atmospherics_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465191498489856
+    m_Key: structures.doors.atmospherics_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465191498489857
+    m_Key: structures.doors.atmospherics_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465192815501312
+    m_Key: structures.doors.medical_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465192815501313
+    m_Key: structures.doors.medical_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465194161872896
+    m_Key: structures.doors.medical_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465194161872897
+    m_Key: structures.doors.medical_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465195499855872
+    m_Key: structures.doors.chemistry_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465195499855873
+    m_Key: structures.doors.chemistry_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465196779118592
+    m_Key: structures.doors.chemistry_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465196779118593
+    m_Key: structures.doors.chemistry_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465198012243968
+    m_Key: structures.doors.genetics_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465198012243969
+    m_Key: structures.doors.genetics_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465199283118080
+    m_Key: structures.doors.genetics_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465199287312384
+    m_Key: structures.doors.genetics_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465200562380800
+    m_Key: structures.doors.virology_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465200562380801
+    m_Key: structures.doors.virology_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465201791311872
+    m_Key: structures.doors.virology_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465201791311873
+    m_Key: structures.doors.virology_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465203037020160
+    m_Key: structures.doors.surgery_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465203037020161
+    m_Key: structures.doors.surgery_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465204320477184
+    m_Key: structures.doors.surgery_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465204324671488
+    m_Key: structures.doors.surgery_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465205587156992
+    m_Key: structures.doors.science_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465205587156993
+    m_Key: structures.doors.science_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465206803505152
+    m_Key: structures.doors.science_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465206803505153
+    m_Key: structures.doors.science_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465208065990656
+    m_Key: structures.doors.supply_airlock_double.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465208070184960
+    m_Key: structures.doors.supply_airlock_double.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465209345253376
+    m_Key: structures.doors.supply_airlock_double_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305465209345253377
+    m_Key: structures.doors.supply_airlock_double_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305837315450970112
+    m_Key: examine.health.feel.short_of_breath
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305848393601884160
+    m_Key: examine.health.feel.light_headed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305848393618661376
+    m_Key: examine.health.feel.faint_cold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305848393618661377
+    m_Key: examine.health.pale.other
     m_Metadata:
       m_Items: []
   m_Metadata:

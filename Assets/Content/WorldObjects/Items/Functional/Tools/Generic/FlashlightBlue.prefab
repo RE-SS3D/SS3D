@@ -17,6 +17,8 @@ GameObject:
   - component: {fileID: 3376887510551786535}
   - component: {fileID: -4932296110890435082}
   - component: {fileID: 3163775480403866414}
+  - component: {fileID: 1046945930892736010}
+  - component: {fileID: 8610008530629996698}
   m_Layer: 10
   m_Name: FlashlightBlue
   m_TagString: Untagged
@@ -158,6 +160,7 @@ MonoBehaviour:
   _networkBehaviours:
   - {fileID: 6577877045480572054}
   - {fileID: 1227241197653347230}
+  - {fileID: 8610008530629996698}
   <ParentNetworkObject>k__BackingField: {fileID: 0}
   <ChildNetworkObjects>k__BackingField: []
   SerializedTransformProperties:
@@ -187,12 +190,18 @@ MonoBehaviour:
   _name: Flashlight blue
   _weight: 0.4
   _sizeClass: 1
+  _tooHeavyToLift: 0
   _maxStackSize: 1
+  _initialStackCount: 1
   _stackCount: 1
   _startingTraits: []
   _rigidbody: {fileID: 8306720623195580296}
   AttachmentPoint: {fileID: 2072336978259344535}
   AttachmentPointAlt: {fileID: 2072336978259344535}
+  _restRotation: {x: 0, y: 0, z: 0}
+  _restsUpright: 0
+  _overrideIconRotation: 0
+  _iconRotation: {x: 0, y: 0, z: 0}
   _container: {fileID: 0}
 --- !u!114 &3376887510551786535
 MonoBehaviour:
@@ -232,6 +241,99 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.NoisyCollision
   _material: 0
+--- !u!114 &1046945930892736010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 833752496874958856}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74dd608812748014e9e2f4cb2ebbb5df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.Generic.HandheldLightVisuals
+  _light: {fileID: 5674409998555339756}
+  _model: {fileID: 8134316609563515120}
+  _grip: {fileID: 2072336978259344535}
+  _body: {fileID: 2629937499837945015}
+  _lens: {fileID: 6627802688542555937}
+  _lensOff: {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _lensOn: {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  _lensGlow: {r: 1.6, g: 1.42, b: 1, a: 1}
+  _switchOn:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.05
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _switchOff:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.04
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _onVolume: 0.4
+  _offVolume: 0.35
+  _onSqueeze: 0.04
+  _offSqueeze: 0.025
+  _nodDegrees: 1.5
+  _aimPitch: 14
+  _handSway: 0.2
+  _aimStiffness: 14
+  _minimumReachAhead: 0.32
+--- !u!114 &8610008530629996698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 833752496874958856}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abb1052ae32dcfc4c947b4c62ac1b25c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.Generic.HandheldLight
+  _componentIndexCache: 2
+  _addedNetworkObject: {fileID: 7970185317444620997}
+  _networkObjectCache: {fileID: 7970185317444620997}
+  _isOn: 0
 --- !u!1 &3531470905858699050
 GameObject:
   m_ObjectHideFlags: 0
@@ -242,6 +344,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1280726721021082271}
   - component: {fileID: 5674409998555339756}
+  - component: {fileID: 932278620656330301}
   m_Layer: 10
   m_Name: Light
   m_TagString: Untagged
@@ -258,7 +361,7 @@ Transform:
   m_GameObject: {fileID: 3531470905858699050}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.002, z: 0.12}
+  m_LocalPosition: {x: 0.000003747642, y: 0.001246132, z: 0.19740927}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -274,14 +377,14 @@ Light:
   m_Enabled: 0
   serializedVersion: 12
   m_Type: 0
-  m_Color: {r: 0.9811321, g: 0.962701, b: 0.7358491, a: 1}
+  m_Color: {r: 1, g: 0.95, b: 0.78, a: 1}
   m_Intensity: 3
-  m_Range: 7
-  m_SpotAngle: 90
-  m_InnerSpotAngle: 1
+  m_Range: 9
+  m_SpotAngle: 62
+  m_InnerSpotAngle: 24
   m_CookieSize2D: {x: 10, y: 10}
   m_Shadows:
-    m_Type: 1
+    m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -329,6 +432,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &932278620656330301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3531470905858699050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &5294707152616912772
 GameObject:
   m_ObjectHideFlags: 0
@@ -396,7 +528,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -444,8 +576,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6988052008706456653}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.126, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: 0.7071068, w: 0.7071068}
+  m_LocalPosition: {x: 0, y: 0.143, z: 0.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

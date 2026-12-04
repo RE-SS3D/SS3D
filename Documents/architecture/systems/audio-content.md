@@ -1,7 +1,7 @@
 > Parent map: [audio.md](audio.md)
 > Code paths: Assets/Content/Data/Databases/Sounds.asset, Assets/Content/Data/ObjectAssetReferences/, `*AudioTrackIds.cs` per domain
 > Status: partial
-> Verified: 77ce6acb3 — 2026-11-13
+> Verified: 1e18e5ae4 — 2026-12-01
 
 # Audio content (clips and track ids)
 
@@ -13,11 +13,12 @@ How sound clips are found, registered and named in code, plus which registered c
 
 - `Assets/Content/Data/Databases/Sounds.asset` — the sound database; clips resolve via `Assets.Get<AudioClip>(AssetDatabases.Sounds, id)`, the single clip-lookup path
 - Per-domain id classes name registered clips instead of inlining GUIDs:
-  - `Systems/Audio/AudioTrackIds.cs` — personal audio (`Heartbeat`, `HeavyBreathing`, `Breathing`, `AlertCue`), plus `MagbootClunk` and `InternalsOn` (SS14 `Effects/internals.ogg`) for the EVA switches
+  - `Systems/Audio/AudioTrackIds.cs` — personal audio (`Heartbeat`, `HeavyBreathing`, `Breathing`, `AlertCue`, and `AdminMessageCue`, the SS14 `adminhelp.ogg` "bwoink" for an admin's message to you), plus `MagbootClunk` and `InternalsOn` (SS14 `Effects/internals.ogg`) for the EVA switches
   - `Systems/Audio/FootstepAudioTrackIds.cs` — Socks / Shoes / Boots under `Assets/Art/Sound/Entities/Humanoid/Footsteps/`
   - `Systems/Audio/AmbientLoopTrackIds.cs` — machine loops, with each `AmbientLoopKind`'s level and reach; the air alarm is SS14 `Machines/alarm.ogg` (`World/Ambience/Alarms/AirAlarm.ogg`, SS14 default licence), replacing SS3D-Art `Alarm 1` on 2026-11-14
   - `Systems/Area/LightSwitchAudioTrackIds.cs` — wall switch click (`LightSwitchController.Toggle`)
   - `Systems/Audio/VendorAudioTrackIds.cs` — vending dispense (`VendingMachineController.PlayVendSound`)
+  - `Systems/Inventory/Items/Generic/HandheldLightAudioTrackIds.cs` — flashlight switch clicks (`Items/Functional/FlashlightOn.wav` / `FlashlightOff.wav`, from SS3D-Art), registered by `HandheldLightPrefabSetup`; each client plays them locally when the synced state changes
   - `Systems/Furniture/AirlockAudioTrackIds.cs` — airlock deny (`AirLockOpener.ServerPlayAccessDenied`); open/close use generated `Sounds.AirlockOpen` / `AirlockClose`
   - `Systems/Comms/CommsAudioTrackIds.cs` — `Announce.ogg` chime, optional `Welcome.ogg` follow-up. `OperativeBriefing.SoundId` (SS14 `Ambience/Antag/nukeops_start.ogg`, `UI/Comms/NukeOpsStart.ogg`) rides the operative's private briefing (`CommsSubSystem.SendPrivateFeed`'s `soundId`), and `CommsFeedController` plays it on the announce source
   - `Systems/Furniture/NukeAudioTrackIds.cs` — nuclear device clips (SS14 imports under `Items/Weapons/Explosive/SS14/Nuke*.ogg`), registered by `ExplosivePrefabSetup.RegisterNukeSounds`; `NukeAudioTests`

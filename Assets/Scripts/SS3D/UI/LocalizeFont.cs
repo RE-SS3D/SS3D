@@ -9,6 +9,7 @@ using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace SS3D.UI
 {
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0004:Don't use uGUI or TextMeshPro", Justification = "Existing uGUI/TMP surface, grandfathered: replace it with UI Toolkit, don't extend it (AGENTS.md).")]
     [RequireComponent(typeof(TextMeshProUGUI))]
     public class LocalizeFont : MonoBehaviour
     {

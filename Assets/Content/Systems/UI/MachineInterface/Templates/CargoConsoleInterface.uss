@@ -532,6 +532,18 @@
     border-color: var(--ss3d-feedback-success-border);
 }
 
+.cargo__chip--received {
+    color: var(--ss3d-feedback-success);
+    background-color: var(--ss3d-feedback-success-bg);
+    border-color: var(--ss3d-feedback-success);
+}
+
+.cargo__chip--disputed {
+    color: var(--ss3d-feedback-danger);
+    background-color: var(--ss3d-feedback-danger-bg);
+    border-color: var(--ss3d-feedback-danger-border);
+}
+
 /* ---------- ledger ---------- */
 
 .cargo__col-n {

@@ -21,7 +21,10 @@ MonoBehaviour:
   height: 1
   isLarge: 0
   placementYOffset: 0.06
-  structuralDamageEnabled: 0
+  structuralDamageEnabled: 1
+  indestructible: 0
   structuralMaxIntegrity: 0
+  airtight: 1
+  blocksVision: 1
+  reinforced: 0
   impactMaterial: 0
-  mapEditorOnly: 0

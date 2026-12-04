@@ -173,6 +173,7 @@ MonoBehaviour:
   _name: Syndicate Hardsuit
   _weight: 6
   _sizeClass: 3
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -182,6 +183,7 @@ MonoBehaviour:
   AttachmentPoint: {fileID: 192713316721698546}
   AttachmentPointAlt: {fileID: 1394159320472662119}
   _restRotation: {x: 0, y: 0, z: 0}
+  _restsUpright: 0
   _overrideIconRotation: 0
   _iconRotation: {x: 0, y: 0, z: 0}
   _container: {fileID: 0}
@@ -214,6 +216,7 @@ MonoBehaviour:
   - UnderwearTop
   - UnderwearBottom
   - Jumpsuit
+  _bodyMeshOverrides: []
 --- !u!114 &173897779263585381
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -337,8 +340,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 925585536745515076}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.5, y: 0.5, z: -0.5, w: 0.5}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0.7021354, y: -0.08370054, z: 0.70213556, w: -0.08370051}
+  m_LocalPosition: {x: -2.0696057e-10, y: -0.015626615, z: 0.16475996}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -368,8 +371,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2771844847266789729}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.5, y: 0.5, z: -0.5, w: -0.5}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0.7017439, y: 0.08669688, z: -0.70232, w: -0.08237602}
+  m_LocalPosition: {x: -2.0696057e-10, y: -0.015626615, z: 0.16475996}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

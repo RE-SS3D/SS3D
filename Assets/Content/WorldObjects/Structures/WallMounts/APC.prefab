@@ -22,6 +22,7 @@ GameObject:
   - component: {fileID: -3535122389528252537}
   - component: {fileID: 8423553807158611063}
   - component: {fileID: 2728738507427774926}
+  - component: {fileID: 7060074557507134006}
   m_Layer: 0
   m_Name: APC
   m_TagString: Untagged
@@ -308,8 +309,20 @@ MonoBehaviour:
   _componentIndexCache: 3
   _addedNetworkObject: {fileID: -5633820156739102180}
   _networkObjectCache: {fileID: -5633820156739102180}
-  _maxIntegrity: 60
+  _maxIntegrity: 20
   _emissiveRenderers:
   - {fileID: 5864608339448331312}
   _damage: 0
   _broken: 0
+--- !u!114 &7060074557507134006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5287103069661579500}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df42e77888b28cf469096b18895faf74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.WallMountStandoff

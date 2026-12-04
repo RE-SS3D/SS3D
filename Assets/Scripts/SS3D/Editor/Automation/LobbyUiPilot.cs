@@ -21,15 +21,15 @@ namespace SS3D.Editor.Automation
         private const string SizeKey = "SS3D.LobbyPilot.PreviousGameViewSize";
         private static readonly List<string> Errors = new();
         private static readonly List<string> Checks = new();
-        private static int _step;
-        private static string _outfitBefore;
-        private static int _shellCheckStep;
-        private static double _next;
-        private static double _layoutDeadline;
-        private static double _deadline;
-        private static string _pendingImage;
-        private static bool _running;
-        private static Report _pending;
+        private static int Step;
+        private static string OutfitBefore;
+        private static int ShellCheckStep;
+        private static double Next;
+        private static double LayoutDeadline;
+        private static double Deadline;
+        private static string PendingImage;
+        private static bool Running;
+        private static Report Pending;
 
         static LobbyUiPilot()
         {
@@ -70,29 +70,29 @@ namespace SS3D.Editor.Automation
             {
                 Errors.Clear();
                 Checks.Clear();
-                _step = 0;
-                _shellCheckStep = 0;
-                _pendingImage = null;
-                _running = true;
-                _deadline = EditorApplication.timeSinceStartup + 120;
-                _layoutDeadline = 0;
-                _next = EditorApplication.timeSinceStartup + 3;
+                Step = 0;
+                ShellCheckStep = 0;
+                PendingImage = null;
+                Running = true;
+                Deadline = EditorApplication.timeSinceStartup + 120;
+                LayoutDeadline = 0;
+                Next = EditorApplication.timeSinceStartup + 3;
                 Application.logMessageReceived += OnLog;
                 EditorApplication.update += Tick;
             }
             else if (state == PlayModeStateChange.ExitingPlayMode)
             {
-                if (_running) Finish("Play Mode exited before the scenario completed.", false);
+                if (Running) Finish("Play Mode exited before the scenario completed.", false);
                 Application.logMessageReceived -= OnLog;
                 EditorApplication.update -= Tick;
             }
             else if (state == PlayModeStateChange.EnteredEditMode)
             {
                 RestoreEditorSettings();
-                if (_pending == null) return;
-                Report report = _pending;
+                if (Pending == null) return;
+                Report report = Pending;
                 string output = SessionState.GetString(OutputKey, "");
-                _pending = null;
+                Pending = null;
                 AutomationPreflight.AfterPlay(problems => Complete(report, output, problems));
             }
         }
@@ -200,13 +200,13 @@ namespace SS3D.Editor.Automation
             }
         }
 
-        private static string _pilotBind;
-        private static string _pilotBindKey;
+        private static string PilotBind;
+        private static string PilotBindKey;
 
         private static void Capture(string name)
         {
-            _pendingImage = Path.Combine(SessionState.GetString(OutputKey, ""), name + ".png");
-            ScreenCapture.CaptureScreenshot(_pendingImage);
+            PendingImage = Path.Combine(SessionState.GetString(OutputKey, ""), name + ".png");
+            ScreenCapture.CaptureScreenshot(PendingImage);
         }
 
         private static void CheckPreviewFraming()
@@ -279,7 +279,7 @@ namespace SS3D.Editor.Automation
 
         private static bool CheckShell(VisualElement shell)
         {
-            switch (_shellCheckStep++)
+            switch (ShellCheckStep++)
             {
                 case 0:
                     Rect panelRect = shell.panel.visualTree.layout;
@@ -382,21 +382,21 @@ namespace SS3D.Editor.Automation
                     break;
                 }
                 case 12:
-                    _pilotBind = shell.Query<Button>(className: "settings-panel__bind").First().name;
-                    _pilotBindKey = shell.Q<Button>(_pilotBind).Q<Label>(className: "settings-panel__keycap").text;
-                    Press(shell, _pilotBind);
+                    PilotBind = shell.Query<Button>(className: "settings-panel__bind").First().name;
+                    PilotBindKey = shell.Q<Button>(PilotBind).Q<Label>(className: "settings-panel__keycap").text;
+                    Press(shell, PilotBind);
                     break;
                 case 13:
                 {
-                    Button listening = shell.Q<Button>(_pilotBind);
+                    Button listening = shell.Q<Button>(PilotBind);
                     Require(listening.ClassListContains("settings-panel__bind--listening")
                         && listening.Q<Label>(className: "settings-panel__keycap").text == "Press a key", "Clicking a binding starts key capture");
-                    Press(shell, _pilotBind);
+                    Press(shell, PilotBind);
                     break;
                 }
                 case 14:
                     Require(shell.Q<Button>(className: "settings-panel__bind--listening") == null
-                        && shell.Q<Button>(_pilotBind).Q<Label>(className: "settings-panel__keycap").text == _pilotBindKey,
+                        && shell.Q<Button>(PilotBind).Q<Label>(className: "settings-panel__keycap").text == PilotBindKey,
                         "Clicking the listening binding cancels capture and keeps the key");
                     Submit(shell, "DISPLAY");
                     break;
@@ -411,42 +411,42 @@ namespace SS3D.Editor.Automation
 
         private static void Tick()
         {
-            if (!_running) return;
+            if (!Running) return;
             try
             {
                 double now = EditorApplication.timeSinceStartup;
-                if (now > _deadline) throw new TimeoutException("Lobby pilot exceeded 120 seconds (UI readiness or screenshot capture stalled).");
-                if (now < _next) return;
-                if (_pendingImage != null)
+                if (now > Deadline) throw new TimeoutException("Lobby pilot exceeded 120 seconds (UI readiness or screenshot capture stalled).");
+                if (now < Next) return;
+                if (PendingImage != null)
                 {
-                    if (!File.Exists(_pendingImage) || new FileInfo(_pendingImage).Length == 0) return;
-                    _pendingImage = null;
+                    if (!File.Exists(PendingImage) || new FileInfo(PendingImage).Length == 0) return;
+                    PendingImage = null;
                 }
                 VisualElement root = Root();
                 if (root == null) return;
                 VisualElement shell = root.Q("lobby-shell-surface");
                 VisualElement window = root.Q("character-window-surface");
-                switch (_step)
+                switch (Step)
                 {
                     case 0:
                         // The shell appears once the host session is online; wait for its layout.
                         if (shell == null || shell.Q("lobby-shell-window")?.worldBound.width < 1f)
                         {
-                            _step--;
+                            Step--;
                             break;
                         }
                         // A slow first Play Mode can report a laid-out but not yet final shell; measure once
                         // the reference geometry resolves, or after LayoutSettleSeconds so a real regression fails.
-                        if (_layoutDeadline == 0) _layoutDeadline = now + LayoutSettleSeconds;
-                        if (!ShellLayoutResolved(shell) && now < _layoutDeadline)
+                        if (LayoutDeadline == 0) LayoutDeadline = now + LayoutSettleSeconds;
+                        if (!ShellLayoutResolved(shell) && now < LayoutDeadline)
                         {
-                            _step--;
+                            Step--;
                             break;
                         }
                         Require(!LegacyLobbyCanvasPresent(), "No legacy uGUI lobby canvas in the scene");
                         if (!CheckShell(shell))
                         {
-                            _step--;
+                            Step--;
                             break;
                         }
                         Require(shell.resolvedStyle.display != DisplayStyle.None, "Lobby shell visible");
@@ -524,7 +524,7 @@ namespace SS3D.Editor.Automation
                     {
                         // The job outfit preview (a UiSelect): its second choice wears nothing.
                         INotifyValueChanged<string> outfit = (INotifyValueChanged<string>)window.Q("charwin-outfit");
-                        _outfitBefore = outfit.value;
+                        OutfitBefore = outfit.value;
                         outfit.value = "naked";
                         break;
                     }
@@ -532,7 +532,7 @@ namespace SS3D.Editor.Automation
                     {
                         Require(!GameObject.Find("CharacterPreviewDummy").GetComponentsInChildren<SkinnedMeshRenderer>(true)
                             .Single(r => r.name == "Jumpsuit").gameObject.activeInHierarchy, "The naked outfit preview strips the preview");
-                        ((INotifyValueChanged<string>)window.Q("charwin-outfit")).value = _outfitBefore;
+                        ((INotifyValueChanged<string>)window.Q("charwin-outfit")).value = OutfitBefore;
                         break;
                     }
                     case 15:
@@ -608,8 +608,8 @@ namespace SS3D.Editor.Automation
                         break;
                     default: Finish(null, true); return;
                 }
-                _step++;
-                _next = now + 1.0;
+                Step++;
+                Next = now + 1.0;
             }
             catch (Exception exception) { Finish(exception.ToString(), true); }
         }
@@ -627,7 +627,7 @@ namespace SS3D.Editor.Automation
 
         private static void Finish(string failure, bool stopPlay)
         {
-            _running = false;
+            Running = false;
             EditorApplication.update -= Tick;
             Application.logMessageReceived -= OnLog;
             var report = new Report
@@ -643,7 +643,7 @@ namespace SS3D.Editor.Automation
             report.status = "verifying";
             Write(report, SessionState.GetString(OutputKey, ""));
             report.status = result;
-            _pending = report;
+            Pending = report;
             if (stopPlay) EditorApplication.isPlaying = false;
         }
 

@@ -29,11 +29,16 @@ namespace SS3D.Tests
         private static readonly Vector3 Epicenter = new(0f, 0f, -1f);
 
         /// <summary>
-        /// One tile east of here a body has two metres to fly. With <see cref="OpenRunYield"/> it takes
-        /// force 90 and the room's walls survive: a breach's wind would hold it down.
+        /// One tile east of here a body has two metres to fly. With <see cref="OpenRunYield"/> and
+        /// <see cref="OpenRunFalloff"/> it takes force 90, and the west window two tiles away takes 30, under glass's
+        /// 32: a breach's wind would hold the body down.
         /// </summary>
         private static readonly Vector3 OpenRunEpicenter = new(-1f, 0f, -1f);
-        private const float OpenRunYield = 135f;
+        private const float OpenRunYield = 150f;
+        private const float OpenRunFalloff = 60f;
+
+        /// <summary>The west window three tiles from <see cref="Epicenter"/>, where a C4 still carries force 45.</summary>
+        private static readonly Vector3 WestWindow = new(-3f, 0f, -1f);
 
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
 
@@ -46,6 +51,12 @@ namespace SS3D.Tests
             var diagonalOnly = new Vector3(2f, 0f, 1f);
             var sideRoom = new Vector3(5f, 0f, -1f);
             TileCoord epicenter = Coord(Epicenter);
+
+            // Glass breaks at 32, so the charge would shatter the west window and vent the room. This scenario is
+            // about floors: the window holds.
+            Assert.IsTrue(Tiles.QueryService.TryGetOccupant(Coord(WestWindow), TileLayer.Turf, Direction.North, out ITileOccupant window),
+                "The room has its west window");
+            ((PlacedTileObject)window).ServerSetIntegrity(1000f, StructuralIntegrityStage.Intact);
 
             Item charge = SubSystems.Get<ItemSubSystem>().SpawnItem(C4, Epicenter + Vector3.up * 0.2f, Quaternion.identity);
             yield return Hold(0.5f);
@@ -84,7 +95,7 @@ namespace SS3D.Tests
                 Teleport(Body, new Vector3(start.x, Body.transform.position.y, start.z));
                 yield return Hold(0.5f);
 
-                SubSystems.Get<StructuralDamageSubSystem>().ResolveBlast(Coord(OpenRunEpicenter), OpenRunYield, C4Falloff);
+                SubSystems.Get<StructuralDamageSubSystem>().ResolveBlast(Coord(OpenRunEpicenter), OpenRunYield, OpenRunFalloff);
                 Assert.AreEqual(BodyPresentationState.Collapsed, ragdoll.Presentation, "Force 90 floors the body");
                 yield return Hold(0.6f);
 
@@ -162,7 +173,7 @@ namespace SS3D.Tests
             Ragdoll ragdoll = dummy.GetComponent<Ragdoll>();
             start = ragdoll.WindSamplePosition;
 
-            SubSystems.Get<StructuralDamageSubSystem>().ResolveBlast(Coord(OpenRunEpicenter), OpenRunYield, C4Falloff);
+            SubSystems.Get<StructuralDamageSubSystem>().ResolveBlast(Coord(OpenRunEpicenter), OpenRunYield, OpenRunFalloff);
             yield return Hold(0.6f);
 
             Assert.IsTrue(ragdoll.IsKnockedDown, "The dummy goes down");
@@ -208,6 +219,27 @@ namespace SS3D.Tests
 
             Tiles.Construction.TryClearTile(Tiles.QueryService.TileToWorld(Coord(wallPosition)), TileLayer.Turf, Direction.North);
             yield return WaitFor(() => charge.transform.position.y < stuckHeight - 0.4f, "the charge falls once its wall is gone", 3f);
+        }
+
+        // Guards: a charge sticks to an airlock's door, as ops breach doors as well as walls. The airlock's own interaction target (AirLockOpener) must name the airlock, or held tools can't find it (#1580) · Not cheaper because: needs the real attach interaction against the test room's airlock on a live host
+        [UnityTest]
+        public IEnumerator Charge_AttachesToAnAirlock()
+        {
+            ChangesRoom = true;
+            SS3D.Systems.Furniture.AirLockOpener door = Object.FindObjectsByType<SS3D.Systems.Furniture.AirLockOpener>(FindObjectsSortMode.None).SingleOrDefault();
+            Assert.IsNotNull(door, "The test room has one airlock");
+            Vector3 doorPosition = door.transform.position;
+            float towardMainRoom = Mathf.Sign(ScenarioAtmos.MainRoom.center.x - doorPosition.x);
+            Teleport(Body, new Vector3(doorPosition.x + (0.8f * towardMainRoom), Body.transform.position.y, doorPosition.z));
+            yield return Console.Expect("spawn C4 hand", "spawned in hand");
+            yield return Hold(0.2f);
+            TimedCharge charge = Object.FindObjectsByType<TimedCharge>(FindObjectsSortMode.None).Single();
+
+            string refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(
+                door.gameObject, doorPosition + new Vector3(0.4f * towardMainRoom, 1.1f, 0f), "AttachCharge", IntentType.Help); // on the door's face: its slabs are 0.8 m deep
+            Assert.IsNull(refusal, refusal);
+            yield return WaitFor(() => charge.Armed && charge.GetComponent<Item>().Container == null, "the charge is on the door and armed");
+            Assert.Greater(charge.transform.position.y, 0.5f, "The charge sits on the door, above the floor");
         }
 
         // Guards: the map editor's item delete removes the item clicked, not another of the same kind within a metre (#213: a C4 in a pile "could not be deleted") · Not cheaper because: TileMap item tracking only exists on a loaded map

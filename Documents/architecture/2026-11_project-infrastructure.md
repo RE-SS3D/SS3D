@@ -34,10 +34,19 @@ from `develop`.
 **Trusted authors' fork PRs.** `trusted-pr-editmode.yml` dispatches that same `-f pr=<number>` EditMode run
 by itself when a fork PR's author has write access here and the PR comes from the author's own fork. It
 trusts no one new: those authors can already push branches here, which run on the runner, and dispatch any
-workflow. It runs from the default branch on `workflow_run`, checks out nothing, and the dispatched run uses
-`develop`'s workflow files, so a PR can't edit it away. Two limits follow from trusting the author: commits
+workflow. It runs from `develop` on `pull_request_target`, checks out nothing, and the dispatched run uses
+`develop`'s workflow files, so a PR can't edit it away. It used to wait for the PR's own Run Tests run, but
+the approval setting below holds that run for every outside contributor, so trusted ones still needed a
+maintainer's click (EikoBiko's #1585, 2026-12-02); `pull_request_target` isn't held. Two limits follow from trusting the author: commits
 someone else pushed to that fork (its own collaborators) run too, and removing a person's write access here
 is what stops it. The multiplayer smoke set still needs a maintainer's dispatch.
+
+**Trusted contributors.** `.github/trusted-contributors` lists outside contributors who get the same automatic
+dispatch without write access (owner, 2026-12-01: approving every run of a regular contributor was the cost).
+This does add trust: a listed person's PR code runs on the runner with the Unity license, so the list holds
+only people a maintainer knows, added by a reviewed PR. The dispatcher reads it from `develop`, so a PR can't
+list its own author. Everyone else still waits for a maintainer and sees a pending `EditMode` status saying so;
+the repository setting that holds their workflow runs stays on.
 
 ## When hosting changes hands
 
@@ -61,7 +70,7 @@ Steps left open when the merge effort was archived (2026-11-16):
 
 - [ ] Cut v0.17.2 on this repository (`version_bump: patch`, or `auto`). The central team then points ss3d.space at
   this repository's releases page.
-- [ ] Protect `develop` with the EditMode run as a required check.
+- [ ] Protect `develop` with the EditMode run as a required check: now with **Independent review** too, tracked in [independent review](2026-11_independent-review.md) Phase 3 (decision 29).
 - [ ] Give the nightly release dispatcher a token for this repository.
 - [ ] Old fork: disable Actions, Issues and Discussions. The scheduled workflows are already off.
 - [ ] Decide what happens to the bounties on issues the merge completed (#1464, #1394, #1377, #1373, #1333,

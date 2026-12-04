@@ -69,6 +69,8 @@ ExportedObj/
 *.csproj
 *.unityproj
 *.sln
+# Hand-written analyzer projects (Unity generates the others)
+!Tools/Analyzers/**/*.csproj
 *.suo
 *.tmp
 *.user
@@ -132,6 +134,9 @@ Tools/.ss3d-art-tree-cache.json
 
 # Multiplayer test harness per-run scratch (staged build copies, logs) - see Testing/multiplayer/
 Testing/multiplayer/.runs/
+
+# independent-review briefings (local pilot output)
+/review-out/
 
 # Local / CI Unity runner output (editmode, build logs)
 /artifacts/

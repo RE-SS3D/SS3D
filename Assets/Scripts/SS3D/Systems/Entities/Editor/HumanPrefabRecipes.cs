@@ -30,6 +30,7 @@ namespace SS3D.Systems.Entities.Editor
             bool handsRewired = HandsPrefabSetup.Wire();
             bool speechEmitterAdded = HumanPrefabHygiene.EnsureLocalSpeechEmitter();
             bool combatNetworkWired = CombatInteractionNetworkPrefabSetup.Wire();
+            bool bodyDragAdded = BodyDraggablePrefabSetup.Wire();
             bool substanceContainerStripped = SS3D.Systems.Substances.Editor.HumanSubstanceContainerStrip.Strip();
 
             // Recipes that remove a component directly on a nested body-part prefab (e.g. the strip
@@ -39,14 +40,8 @@ namespace SS3D.Systems.Entities.Editor
             ExoSuitPrefabSetup.Wire();
             SuitStoragePrefabSetup.Wire();
             bool bodyMotionAdded = HumanBodyMotionPrefabSetup.Wire();
+            (int channelsRemoved, bool poseSyncAdded) = BodyTimelinePrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
-
-            // After the resync: measures the final hierarchy and adds GripSockets to Human.prefab's displays.
-            bool gripsCalibrated = HandGripSocketCalibration.Calibrate(out string gripReport);
-            if (!gripsCalibrated)
-            {
-                UnityEngine.Debug.LogError("[HumanPrefabRecipes] Grip sockets: " + gripReport);
-            }
 
             EditorUtility.DisplayDialog(
                 "Human Prefab Recipes",
@@ -56,10 +51,11 @@ namespace SS3D.Systems.Entities.Editor
                 $"Hands wiring: {(handsRewired ? "rewired" : "already correct")}.\n" +
                 $"LocalSpeechEmitter: {(speechEmitterAdded ? "added" : "already present")}.\n" +
                 $"CombatInteractionNetwork: {(combatNetworkWired ? "added/wired" : "already present")}.\n" +
+                $"BodyDraggable: {(bodyDragAdded ? "added" : "already present")}.\n" +
                 $"SubstanceContainer strip: {(substanceContainerStripped ? "stripped" : "already clean")}.\n" +
                 $"Reach IK and turn lean: {(bodyMotionAdded ? "added" : "already present")}.\n" +
-                "Resynced Human.prefab against its body-part prefabs.\n" +
-                $"Hand grip sockets: {(gripsCalibrated ? "calibrated" : "FAILED, see Console")}.",
+                $"Body timeline: removed {channelsRemoved} network transform/animator component(s), BodyTimeline {(poseSyncAdded ? "added" : "already present")}.\n" +
+                "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
         }
 
@@ -72,16 +68,13 @@ namespace SS3D.Systems.Entities.Editor
             bool handsRewired = HandsPrefabSetup.Wire();
             bool speechEmitterAdded = HumanPrefabHygiene.EnsureLocalSpeechEmitter();
             bool combatNetworkWired = CombatInteractionNetworkPrefabSetup.Wire();
+            bool bodyDragAdded = BodyDraggablePrefabSetup.Wire();
             bool substanceContainerStripped = SS3D.Systems.Substances.Editor.HumanSubstanceContainerStrip.Strip();
             ExoSuitPrefabSetup.Wire();
             SuitStoragePrefabSetup.Wire();
             bool bodyMotionAdded = HumanBodyMotionPrefabSetup.Wire();
+            (int channelsRemoved, bool poseSyncAdded) = BodyTimelinePrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
-            bool gripsCalibrated = HandGripSocketCalibration.Calibrate(out string gripReport);
-            if (!gripsCalibrated)
-            {
-                UnityEngine.Debug.LogError("[HumanPrefabRecipes] Grip sockets: " + gripReport);
-            }
 
             UnityEngine.Debug.Log(
                 $"[HumanPrefabRecipes] Removed {devHacksRemoved} dev-only component(s); " +
@@ -90,10 +83,11 @@ namespace SS3D.Systems.Entities.Editor
                 $"hands wiring {(handsRewired ? "rewired" : "already correct")}; " +
                 $"LocalSpeechEmitter {(speechEmitterAdded ? "added" : "already present")}; " +
                 $"CombatInteractionNetwork {(combatNetworkWired ? "added/wired" : "already present")}; " +
+                $"BodyDraggable {(bodyDragAdded ? "added" : "already present")}; " +
                 $"SubstanceContainer strip {(substanceContainerStripped ? "stripped" : "already clean")}; " +
                 $"reach IK and turn lean {(bodyMotionAdded ? "added" : "already present")}; " +
-                "resynced Human.prefab against its body-part prefabs; " +
-                $"grip sockets {(gripsCalibrated ? "calibrated" : "FAILED")}.");
+                $"body timeline: removed {channelsRemoved} network transform/animator component(s), BodyTimeline {(poseSyncAdded ? "added" : "already present")}; " +
+                "resynced Human.prefab against its body-part prefabs.");
 
             if (UnityEngine.Application.isBatchMode)
             {

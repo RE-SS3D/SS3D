@@ -31,7 +31,8 @@ namespace SS3D.Tests
     // (P3, Decisions 17 and 19: detonation → operatives win with the station destroyed; squad killed → crew win
     // at once), and the device loop works through real interactions (MVP1 M3: load the disk, arm with a
     // station-wide announcement, examine shows the state, screwdriver then wirecutters defuse, the countdown
-    // detonates) · Not cheaper because: round flow is the subject (testing philosophy rule 3): the draw, spawn,
+    // detonates), and the held disk pinpointer reads the disk in the vault, the holder's backpack and the device (MVP1 M14)
+    // · Not cheaper because: round flow is the subject (testing philosophy rule 3): the draw, spawn,
     // gamemode init, death swap and outcome only meet in a live round on a networked host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.NukeOps)]
@@ -39,7 +40,7 @@ namespace SS3D.Tests
     {
         private static readonly List<string> Briefings = new();
         private static readonly List<string> Announcements = new();
-        private static CommsSubSystem _briefingSource;
+        private static CommsSubSystem BriefingSource;
 
         protected override string Mode => "Nuclear Emergency";
 
@@ -51,21 +52,21 @@ namespace SS3D.Tests
             Briefings.Clear();
             Announcements.Clear();
             CommsSubSystem comms = SubSystems.Get<CommsSubSystem>();
-            if (_briefingSource != comms)
+            if (BriefingSource != comms)
             {
-                if (_briefingSource != null)
-                    _briefingSource.OnCommsMessageReceived -= RecordBriefing;
+                if (BriefingSource != null)
+                    BriefingSource.OnCommsMessageReceived -= RecordBriefing;
                 comms.OnCommsMessageReceived += RecordBriefing;
-                _briefingSource = comms;
+                BriefingSource = comms;
             }
         }
 
         [OneTimeTearDown]
         public void StopRecordingBriefings()
         {
-            if (_briefingSource != null)
-                _briefingSource.OnCommsMessageReceived -= RecordBriefing;
-            _briefingSource = null;
+            if (BriefingSource != null)
+                BriefingSource.OnCommsMessageReceived -= RecordBriefing;
+            BriefingSource = null;
         }
 
         private static void RecordBriefing(CommsMessage message)
@@ -225,6 +226,80 @@ namespace SS3D.Tests
 
             panels.Close();
             yield return WaitFor(() => !panels.IsOpen, "the uplink panel closes", 3f);
+        }
+
+        /// <summary>
+        /// MVP1 M14: the operative's pinpointer spawns off, turns on and off with Use (E) in hand, and once on reads the disk wherever it is: in the vault (band from the
+        /// planar distance, bearing toward it), in the holder's own backpack (Reached however far, plan Decision 8)
+        /// and seated in the device. The readings arrive by TargetRpc to the host's client.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Pinpointer_TracksTheDisk_InTheVault_TheBackpack_AndTheDevice()
+        {
+            // The disk ends up in the device and the body walks; the next scenario reboots.
+            ChangesRoom = true;
+            Pinpointer pinpointer = Object.FindObjectsByType<Pinpointer>(FindObjectsSortMode.None)
+                .SingleOrDefault(p => p.GetComponent<Item>().Container != null);
+            Assert.IsNotNull(pinpointer, "The operative carries a pinpointer in the bag");
+            Assert.IsFalse(pinpointer.IsOn, "It spawns switched off");
+            Assert.AreEqual(PinpointerBand.Off, pinpointer.ClientReading.Band);
+
+            EmptyHands(Body);
+            Hands hands = Body.GetComponent<Hands>();
+            Hand pinpointerHand = hands.SelectedHand;
+            Assert.IsTrue(pinpointerHand.Container.AddItem(pinpointer.GetComponent<Item>()), "The pinpointer comes out into a hand");
+            NukeCard disk = Object.FindFirstObjectByType<NukeCard>();
+            yield return Hold(0.6f);
+            Assert.AreEqual(PinpointerBand.Off, pinpointer.ClientReading.Band, "Held but off: no reading");
+
+            Assert.IsTrue(Body.GetComponent<InteractionController>().TryUseHeldItem(), "Use (E) in hand turns it on");
+            yield return WaitFor(() => pinpointer.IsOn, "the pinpointer switches on", 3f);
+
+            yield return WaitFor(() => pinpointer.ClientReading.Band != PinpointerBand.Unknown, "the first reading", 3f);
+            AssertReading(pinpointer, disk.transform.position, carried: false, "the disk in the vault");
+
+            // In the holder's own backpack: Reached wherever the holder stands.
+            HumanInventory inventory = Body.GetComponentInParent<HumanInventory>();
+            Assert.IsTrue(inventory.TryGetTypeContainer(ContainerType.Bag, 0, out AttachedContainer bagSlot), "The operative wears a backpack");
+            AttachedContainer backpack = bagSlot.Items.First().GetComponentsInChildren<AttachedContainer>()
+                .First(container => container != bagSlot);
+            Assert.IsTrue(backpack.AddItem(disk), "The disk goes into the operative's backpack");
+            yield return WaitFor(() => pinpointer.ClientReading.Band == PinpointerBand.Reached, "Reached with the disk in the backpack", 3f);
+
+            // Seated in the device: take it out, load it from the other hand, then step away from the device.
+            Nuke nuke = Object.FindFirstObjectByType<Nuke>();
+            Vector3 device = nuke.transform.position;
+            Vector2 room = ScenarioAtmos.MainRoom.center;
+            Vector3 toRoom = new(room.x - device.x, 0f, room.y - device.z);
+            Vector3 away = toRoom.sqrMagnitude > 0.01f ? toRoom.normalized : Vector3.forward;
+            Teleport(Body, new Vector3(device.x + away.x, Body.transform.position.y, device.z + away.z));
+            Hand diskHand = hands.PlayerHands.First(hand => hand != pinpointerHand);
+            hands.ServerSelectHand(diskHand);
+            Assert.IsTrue(diskHand.Container.AddItem(disk), "The disk comes out of the backpack into the other hand");
+            yield return Hold(0.3f);
+            Assert.IsNull(Run(nuke, "NukeLoadDisk"), "The held disk loads into the device");
+            yield return WaitFor(() => nuke.State.DiskLoaded, "the disk is seated", Nuke.LoadDiskSeconds + 2f);
+            Assert.AreSame(pinpointer.GetComponent<Item>(), pinpointerHand.ItemInHand, "The pinpointer stayed in its hand");
+
+            Teleport(Body, new Vector3(device.x + away.x * 4f, Body.transform.position.y, device.z + away.z * 4f));
+            yield return WaitFor(() => pinpointer.ClientReading.Band == PinpointerBand.Close, "Close, 4 m from the device", 3f);
+            AssertReading(pinpointer, disk.transform.position, carried: false, "the disk in the device");
+
+            // Use again turns it off, and the chip falls back to Off.
+            hands.ServerSelectHand(pinpointerHand);
+            yield return Hold(0.3f);
+            Assert.IsTrue(Body.GetComponent<InteractionController>().TryUseHeldItem(), "Use (E) in hand turns it off");
+            yield return WaitFor(() => pinpointer.ClientReading.Band == PinpointerBand.Off, "the pinpointer switches off", 3f);
+        }
+
+        /// <summary>The held pinpointer's last reading matches the rules for the body's position.</summary>
+        private void AssertReading(Pinpointer pinpointer, Vector3 disk, bool carried, string where)
+        {
+            Vector3 from = Body.transform.position;
+            PinpointerBand expected = PinpointerRules.Band(PinpointerRules.PlanarDistance(from, disk), carried);
+            Assert.AreEqual(expected, pinpointer.ClientReading.Band, $"Band for {where}");
+            Assert.AreEqual(0f, Mathf.DeltaAngle(PinpointerRules.PlanarYaw(from, disk), pinpointer.ClientReading.WorldYaw), 1f,
+                $"Bearing toward {where}");
         }
 
         private string Run(GameObject target, string genericName) =>

@@ -37,6 +37,7 @@ namespace SS3D.Systems.Combat
                 {
                     if (_sprayHits.Add(health))
                     {
+                        health.ServerNoteHitFrom(muzzle);
                         ServerApplyLivingHit(weapon.Profile, health, zone);
                         if (napalm != null) napalm.Ignite(health, zone, limb);
                     }

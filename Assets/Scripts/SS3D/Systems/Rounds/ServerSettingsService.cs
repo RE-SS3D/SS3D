@@ -4,6 +4,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using Coimbra;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.Management;
@@ -12,6 +13,7 @@ using SS3D.Logging;
 using SS3D.Networking;
 using SS3D.Networking.Settings;
 using SS3D.Permissions;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Persistence;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Tile.MapEditor;
@@ -100,6 +102,7 @@ namespace SS3D.Systems.Rounds
             SavedServerInfo saved = LocalStorage.LoadObject<SavedServerInfo>(PersistencePaths.ServerInfo);
             _settings.ServerName = ServerInfoText.SanitizeName(saved?.serverName);
             _settings.Motd = ServerInfoText.SanitizeMotd(saved?.motd);
+            _settings.OocMuted = saved != null && saved.oocMuted;
             if (ScriptableSettings.GetOrFind<NetworkSettings>().NetworkType == NetworkType.DedicatedServer)
                 _settings = ServerSettings.ForDedicatedServer(_settings);
             if (SandboxProfile.RequestedOnCommandLine)
@@ -159,6 +162,9 @@ namespace SS3D.Systems.Rounds
         private void Update()
         {
             if (!IsServer) return;
+            // Chat starts after this service on a fresh server: hand it the saved mute quietly, without an announcement.
+            if (SubSystems.TryGet(out CommsSubSystem comms) && comms.OocMuted != _settings.OocMuted)
+                comms.ServerSetOocMuted(_settings.OocMuted, announce: false);
             if (!_pushPending && Time.unscaledTime < _nextMapScan) return;
             _nextMapScan = Time.unscaledTime + MapScanSeconds;
             bool anyAdmin = false;
@@ -191,18 +197,21 @@ namespace SS3D.Systems.Rounds
         private static bool RoundIsIdle =>
             !SubSystems.TryGet(out RoundSubSystem rounds) || rounds.CurrentRoundState is RoundState.Stopped or RoundState.Ended;
 
+        [AuthorityCheck(AuthorityKind.Admin)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdReadServerSettings(NetworkConnection sender = null)
         {
             if (IsAdministrator(sender)) SendServerSettings(sender, "", refresh: true);
         }
 
+        [AuthorityCheck(AuthorityKind.Admin)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdSaveServerSettings(ServerSettings settings, NetworkConnection sender = null)
         {
             SaveServerSettings(settings, sender);
         }
 
+        [AuthorityCheck(AuthorityKind.Admin)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdUpdateServerSetting(ServerSetting field, ServerSettings value, NetworkConnection sender = null)
         {
@@ -220,6 +229,16 @@ namespace SS3D.Systems.Rounds
                 _pushPending = true;
                 ServerAutoStartSet?.Invoke();
                 SendServerSettings(sender, value.AutoStart ? "Auto start is on." : "Auto start is off.");
+                return;
+            }
+            if (field == ServerSetting.OocMuted)
+            {
+                // A server rule too: any round state, and kept with the server info so a restart doesn't unmute.
+                _settings.OocMuted = value.OocMuted;
+                _pushPending = true;
+                if (SubSystems.TryGet(out CommsSubSystem comms)) comms.ServerSetOocMuted(value.OocMuted, announce: true);
+                WriteServerInfo();
+                SendServerSettings(sender, value.OocMuted ? "OOC is muted." : "OOC is on.");
                 return;
             }
             // Merge only the edited field with current authoritative data, never an old UI snapshot.
@@ -272,8 +291,15 @@ namespace SS3D.Systems.Rounds
             _serverName = _settings.ServerName;
             _motd = _settings.Motd;
             _pushPending = true;
+            WriteServerInfo();
+        }
+
+        [Server]
+        private void WriteServerInfo()
+        {
             bool saved = LocalStorage.SaveObject(PersistencePaths.ServerInfo,
-                new SavedServerInfo { serverName = _settings.ServerName, motd = _settings.Motd }, overwrite: true);
+                new SavedServerInfo { serverName = _settings.ServerName, motd = _settings.Motd, oocMuted = _settings.OocMuted },
+                overwrite: true);
             if (!saved) Debug.LogWarning("[Rounds] Could not save server info; the change applies to this session only.");
         }
 

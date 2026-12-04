@@ -32,7 +32,14 @@ namespace SS3D.Systems.Tile.Connections
                 return;
 
             QueueUpdate(tile);
-            QueueNeighbours(tile.Layer, tile.transform.position);
+            if (tile.tileObjectSO == null || !tile.tileObjectSO.IsMultiTile)
+            {
+                QueueNeighbours(tile.Layer, tile.transform.position);
+                return;
+            }
+
+            foreach (Vector2Int cell in TileFootprint.WorldCells(tile))
+                QueueNeighbours(tile.Layer, new Vector3(cell.x, 0f, cell.y));
         }
 
         /// <summary>
@@ -83,6 +90,9 @@ namespace SS3D.Systems.Tile.Connections
 
         public static AdjacencyMap ComputeAdjacencyMap(PlacedTileObject tile, IConnectionRule rule, TileMap map)
         {
+            if (tile.tileObjectSO != null && tile.tileObjectSO.IsMultiTile)
+                return ComputeFootprintAdjacencyMap(tile, rule, map);
+
             AdjacencyMap adjacencyMap = new();
             PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(tile.Layer, tile.transform.position);
 
@@ -93,6 +103,38 @@ namespace SS3D.Systems.Tile.Connections
                     || (rule is ICrossLayerConnectionRule crossLayer && crossLayer.IsConnectedAcrossLayers(tile, direction, map));
                 adjacencyMap.SetConnection(direction,
                     new AdjacencyData(TileObjectGenericType.None, TileObjectSpecificType.None, connected));
+            }
+
+            return adjacencyMap;
+        }
+
+        /// <summary>
+        /// A multi-cell object connects toward a direction when anything outside its footprint, next to any of its
+        /// cells that way, does: a wide door has a wall at each end, each beside a different cell.
+        /// </summary>
+        private static AdjacencyMap ComputeFootprintAdjacencyMap(PlacedTileObject tile, IConnectionRule rule, TileMap map)
+        {
+            AdjacencyMap adjacencyMap = new();
+            List<Vector2Int> cells = TileFootprint.WorldCells(tile);
+            bool[] connected = new bool[8];
+
+            foreach (Vector2Int cell in cells)
+            {
+                PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(tile.Layer, new Vector3(cell.x, 0f, cell.y));
+                for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction++)
+                {
+                    var step = TileHelper.ToCardinalVector(direction);
+                    if (connected[(int)direction] || cells.Contains(cell + new Vector2Int(step.Item1, step.Item2)))
+                        continue;
+
+                    connected[(int)direction] = rule.IsConnected(tile, neighbours[(int)direction]);
+                }
+            }
+
+            for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction++)
+            {
+                adjacencyMap.SetConnection(direction,
+                    new AdjacencyData(TileObjectGenericType.None, TileObjectSpecificType.None, connected[(int)direction]));
             }
 
             return adjacencyMap;

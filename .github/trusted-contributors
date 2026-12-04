@@ -1,0 +1,4 @@
+# Outside contributors whose fork PRs get EditMode dispatched automatically on the self-hosted runner,
+# like authors with write access (trusted-pr-editmode.yml). That runs their PR's code on the maintainer's
+# machine, so add only people a maintainer knows, by a PR a maintainer reviews. One GitHub login per line.
+EikoBiko

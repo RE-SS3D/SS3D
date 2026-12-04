@@ -48,7 +48,7 @@ What *does* use areas is atmospheric **equipment**. An air alarm watches the air
 
 **Job/access restrictions.** Doors default to requiring whatever access the area they open into requires, rather than each door authoring its own requirement redundantly. Per-door override still available for real exceptions (a captain's private office inside a command area that itself only requires bridge access).
 
-**Alarms & announcements.** An area is the default alarm/announcement scope — a fire alarm pulled in an area scopes to that area, with the department as the mechanism for bubbling a critical alert up to the whole department or station. The AI or crew target lockdowns/announcements at an area or its department.
+**Alarms & announcements.** An area is the default alarm/announcement scope — a fire alarm pulled in an area scopes to that area and closes its firelocks (`atmospherics.md` §5), with the department as the mechanism for bubbling a critical alert up to the whole department or station. The AI or crew target lockdowns/announcements at an area or its department.
 
 **Ambience/audio.** An area sounds like its department unless it overrides that, and an area with no department gets a generic station sound. The player's current area (one tile lookup) drives ambient audio, crossfading at boundaries. `audio.md` §2 owns the full spec, including which sounds are power-dependent.
 

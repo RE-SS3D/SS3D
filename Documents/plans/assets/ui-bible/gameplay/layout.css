@@ -1,0 +1,432 @@
+/*
+ * SS3D UI bible: the gameplay redraw's spacing and alignment, over shipped.css and skin.css.
+ *
+ * Tighter than the shipped layout, and realigned where that reads better (2026-11-30, owner: smaller padding, alignment
+ * may change). Same elements in the same order; only paddings, margins, the sizes that follow from them, and alignment.
+ * The port writes each line into the shipped USS as plain USS: `!important` is here only because the dumped tree's
+ * resolved values are inline. `.gp-root` marks a dumped root (web-only): its rules re-anchor a surface whose size
+ * changed, which in game the view or its zone already does.
+ */
+
+/* ══ Everywhere: a control centres its label ═══════════════════════════════════════════════════════════════════════ */
+.gp .steel-button__control,
+.gp .toggle-pill__button,
+.gp .bug-report__button,
+.gp .preset-mode-button__control,
+.gp [data-name="respawn-prompt-button"],
+.gp .intent-toggle__segment,
+.gp .intent-hint__key,
+.gp .numeric-stepper__button,
+.gp .rate-control__stepper-button,
+.gp .diegetic-device-shell__close,
+.gp .machine-window__close,
+.gp .storage-panel__close,
+.gp .bug-report__close,
+.gp .uplink__banner-dismiss,
+.gp .air-alarm-device-detail__close,
+.gp .round-end__key { justify-content: center !important; }
+
+.gp .steel-button__control,
+.gp .toggle-pill__button,
+.gp .bug-report__button,
+.gp [data-name="respawn-prompt-button"],
+.gp .intent-toggle__segment,
+.gp .intent-hint__key,
+.gp .numeric-stepper__button,
+.gp .rate-control__stepper-button,
+.gp .diegetic-device-shell__close,
+.gp .machine-window__close,
+.gp .storage-panel__close,
+.gp .bug-report__close,
+.gp .round-end__key { text-align: center !important; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * Machines: the device (chassis 16 → 8, bezel 8 → 4, screen 18 → 10/12), centred on screen
+ * ══════════════════════════════════════════════════════════════════════════ */
+.gp .u-TemplateContainer:has(> .diegetic-device-shell) { justify-content: center !important; }
+.gp .diegetic-device-shell { margin: 0 !important; padding: 8px !important; }
+.gp .diegetic-device-shell.uplink-interface { padding-top: 6px !important; }
+.gp .diegetic-device-shell__chassis-header { padding: 0 0 6px 4px !important; }
+.gp .diegetic-device-shell__power-group { margin: 0 6px 0 0 !important; }
+.gp .diegetic-device-shell__close { width: 20px !important; height: 20px !important; min-width: 20px !important; padding: 0 !important; }
+.gp .diegetic-device-shell__bezel { padding: 4px !important; }
+.gp .diegetic-device-shell__screen { padding: 10px 12px !important; }
+
+/* The scrollbar goes right, beside what it scrolls (the game draws it under the view's bottom-left: a shipped bug). */
+.gp .unity-scroll-view__content-and-vertical-scroll-container { flex-direction: row !important; }
+.gp .unity-scroll-view__content-viewport { flex: 1 1 0 !important; }
+.gp .unity-scroller--vertical { align-self: stretch !important; margin: 0 -6px 0 3px !important; width: 4px !important; }
+.gp .unity-scroller--vertical .unity-scroller__slider { flex: 1 1 0 !important; margin: 0 !important; }
+.gp .unity-scroller--vertical .unity-base-slider__dragger { width: 4px !important; left: 0 !important; margin: 0 !important; }
+.gp .unity-scroller--vertical .unity-base-slider__tracker { width: 4px !important; left: 0 !important; }
+
+/* ── Shared parts ── */
+.gp .connection-status-row { padding: 0 0 5px !important; margin: 0 0 8px !important; }
+.gp .device-identity-block { margin-bottom: 8px !important; }
+.gp .device-identity-block__title { padding: 0 !important; margin: 0 !important; }
+.gp .device-identity-block__subtitle,
+.gp .device-identity-block__metadata { margin: 0 !important; padding: 0 !important; }
+.gp .apc-identity-row,
+.gp .gas-meter-title-row { margin: 0 0 8px !important; align-items: center !important; }
+.gp .apc-identity-row .device-identity-block,
+.gp .gas-meter-title-row .device-identity-block { margin: 0 12px 0 0 !important; }
+.gp .glanceable-status-chip { padding: 6px 10px 6px 8px !important; margin: 0 0 8px !important; }
+.gp .apc-identity-row .glanceable-status-chip,
+.gp .gas-meter-title-row__status { margin: 0 !important; }
+.gp .glanceable-status-chip__headline { padding: 0 !important; margin: 0 10px 0 0 !important; }
+/* Disket sits high in its line box: a pixel more on top centres the badge's capitals. */
+.gp .status-badge { padding: 2px 6px 0 !important; }
+.gp .diegetic-badge { padding: 2px 6px 0 !important; }
+
+.gp .panel-section { margin: 0 0 8px !important; }
+.gp .panel-section__header { padding: 5px 10px !important; }
+.gp .panel-section__header-title { padding: 0 !important; margin: 0 !important; }
+.gp .panel-section__content { padding: 8px 10px !important; }
+.gp .diegetic-preview__grid-cell { padding: 4px 8px !important; }
+
+.gp .action-log { padding: 6px 10px !important; margin: 0 0 8px !important; }
+.gp .device-footer { padding: 0 !important; }
+
+.gp .steel-button__control { min-height: 28px !important; padding: 4px 12px !important; }
+
+/* ── ID gate, access strip, inline reader ── */
+.gp .access-gate-panel { padding: 14px 16px !important; }
+.gp .access-gate-panel__slot { margin: 0 0 8px !important; }
+.gp .access-gate-panel__headline { margin: 0 !important; padding: 0 !important; }
+.gp .access-gate-panel__sub { margin: 2px 0 10px !important; padding: 0 !important; }
+.gp .access-gate-panel__button .steel-button__control { min-height: 32px !important; padding: 5px 18px !important; }
+.gp .access-strip { padding: 4px 4px 4px 10px !important; margin: 0 0 8px !important; }
+.gp .atmos-id-reader-row__sub { margin: 0 !important; }
+
+/* ── APC ── */
+.gp .apc-body-column--controls { margin: 0 0 0 8px !important; }
+.gp .power-flow-row__metric { padding: 5px 10px !important; }
+.gp .power-flow-row__label { margin: 0 !important; }
+.gp .battery-bar__footer { margin-top: 2px !important; }
+.gp .diagnostics-list__line { margin: 0 !important; }
+.gp .channel-row { padding: 5px 8px 5px 10px !important; }
+.gp .channel-row__load { margin: 0 !important; }
+/* The breaker's state sits beside its switch, not over it. */
+.gp .channel-row .toggle-switch { flex-direction: row !important; align-items: center !important; }
+.gp .channel-row .toggle-switch__label { margin: 0 8px 0 0 !important; }
+.gp .apc-shed-hint { margin: 0 !important; padding: 6px 10px 2px !important; }
+
+/* ── SMES ── */
+.gp .smes-storage-column { margin-right: 12px !important; }
+.gp .smes-section-title { margin: 0 0 3px !important; padding: 0 !important; }
+.gp .smes-storage-footer { margin-top: 2px !important; }
+.gp .smes-power-flow-row__node { padding: 6px 8px !important; }
+.gp .access-gated-region { margin: 0 0 8px !important; }
+.gp .smes-access-region .panel-section { margin: 0 !important; }
+.gp .rate-control__bar-row,
+.gp .rate-control__stepper-row { margin-top: 4px !important; }
+
+/* ── Atmospherics ── */
+.gp .air-alarm-metrics-row { margin: 0 0 8px !important; }
+.gp .readout-metric-tile { padding: 4px 8px !important; }
+.gp .readout-metric-tile:not(:last-child) { margin-right: 6px !important; }
+.gp .readout-metric-tile__label { margin: 0 !important; }
+.gp .air-alarm-gas-section-title { margin: 0 0 3px !important; padding: 0 !important; }
+.gp .gas-bar-row { margin: 0 0 2px !important; }
+.gp .gas-bar-row:last-child { margin: 0 !important; }
+.gp .air-alarm-mode-row { margin: 0 0 6px !important; }
+.gp .air-alarm-mode-row:last-child { margin: 0 !important; }
+.gp .preset-mode-button { margin: 0 6px 0 0 !important; }
+.gp .preset-mode-button:last-child { margin: 0 !important; }
+.gp .preset-mode-button__control { padding: 5px 10px !important; }
+.gp .preset-mode-button__title,
+.gp .preset-mode-button__description { margin: 0 !important; padding: 0 !important; }
+.gp .connected-device-row { padding: 4px 8px !important; margin: 0 0 3px !important; }
+.gp .air-alarm-device-detail { padding: 8px !important; margin: 6px 0 0 !important; }
+.gp .air-alarm-device-detail__header { margin: 0 0 6px !important; }
+.gp .air-alarm-device-detail__power-column { flex-direction: row !important; align-items: center !important; margin: 0 12px 0 0 !important; }
+.gp .air-alarm-device-detail__power-caption { margin: 0 0 0 8px !important; }
+
+.gp .pressure-flow-readout__node { flex: 1 1 0 !important; align-self: stretch !important; justify-content: center !important; padding: 5px 8px !important; }
+.gp .pressure-flow-readout__node-title { margin: 0 !important; }
+.gp .pressure-flow-readout__glyph { margin: 0 8px !important; }
+.gp .pump-flow-status-row { margin: 8px 0 0 !important; padding: 5px 0 0 !important; }
+/* Vent and pump controls on one line, as the filter's and mixer's: switch and its name left, target right. */
+.gp .vent-power-column,
+.gp .pump-power-column { flex-direction: row !important; align-items: center !important; margin: 0 12px 0 0 !important; }
+.gp .atmos-power-caption { margin: 0 0 0 8px !important; }
+.gp .vent-target-column,
+.gp .pump-target-column { flex-direction: row !important; align-items: center !important; justify-content: flex-end !important; }
+.gp .vent-target-labels,
+.gp .pump-target-labels { margin: 0 10px 0 0 !important; }
+
+.gp .scrubber-power-row { margin: 0 0 8px !important; }
+.gp .scrubber-filter-section { margin: 0 0 8px !important; }
+.gp .scrubber-filter-header,
+.gp .filter-gases__header,
+.gp .mixer-ratio__header { margin: 0 0 4px !important; }
+.gp .gas-port-card { padding: 5px 8px 6px !important; }
+.gp .gas-port-card__header { margin: 0 0 2px !important; }
+.gp .gas-port-card__mix { margin-top: 3px !important; }
+.gp .gas-flow-row__next { margin-top: 6px !important; }
+.gp .gas-port-card__capacity { padding: 3px 0 0 !important; margin: 4px 0 0 !important; }
+.gp .mixer-outlet__target { padding: 3px 0 0 !important; margin: 4px 0 0 !important; }
+.gp .filter-gases,
+.gp .mixer-ratio { padding: 6px 0 0 !important; margin: 8px 0 0 !important; }
+.gp .gas-filter-row { padding: 3px 8px !important; margin: 0 0 4px !important; }
+
+/* ── Gas meter: both columns end level; the reading and its name share a baseline ── */
+.gp .gas-meter-columns { align-items: stretch !important; margin: 0 0 8px !important; }
+.gp .gas-meter-columns__column { margin-bottom: 0 !important; }
+.gp .gas-meter-columns__column--first { margin-right: 8px !important; }
+.gp .gas-meter-pressure { padding: 6px 10px 8px !important; margin: 0 0 8px !important; }
+.gp .gas-meter-pressure__header { margin: 0 0 4px !important; align-items: baseline !important; }
+.gp .gas-meter-pressure__reading { align-items: baseline !important; }
+.gp .gas-meter-pressure__unit { margin-left: 4px !important; }
+.gp .gas-history-bars { padding-top: 4px !important; margin-top: 4px !important; }
+.gp .gas-meter-stat { padding: 4px 8px 5px !important; }
+.gp .gas-meter-stat__label { margin: 0 !important; }
+.gp .gas-mix-bar.gas-meter-mix { margin: 0 0 6px !important; }
+.gp .gas-composition-row { padding: 3px 2px !important; }
+
+/* ── Vending: three equal columns with even gutters ── */
+.gp .product-card { width: 31.6% !important; margin: 0 0.85% 6px !important; padding: 8px 6px 5px !important; }
+.gp .product-grid__items { margin: 0 -0.85% -6px !important; }
+.gp .product-card__name { margin: 4px 0 0 !important; }
+.gp .product-card__qty { margin: 0 !important; }
+.gp .dispense-tray { padding: 6px 10px !important; margin: 0 0 8px !important; }
+.gp .dispense-tray__title { margin: 0 0 3px !important; }
+.gp .dispense-tray__row { padding: 3px 4px 3px 8px !important; margin: 0 0 4px !important; }
+
+/* ── ID console ── */
+.gp .id-console__prompt { margin: 0 0 3px !important; }
+.gp .id-console__target { margin: 0 !important; }
+.gp .id-console__level-row { padding: 2px 0 !important; }
+.gp .id-console__level-row:last-child { border-bottom-width: 0 !important; }
+.gp .id-console__level-name { margin: 0 12px 0 0 !important; padding: 0 !important; }
+.gp .toggle-pill__button { height: 24px !important; min-height: 24px !important; padding: 0 8px !important; }
+
+/* ── Health scanner: the header, shock and wounds under the drawn monitor (widgets.css) ── */
+.gp .health-scan-header { margin: 0 0 6px !important; }
+.gp .health-scan-header__row { margin-top: 2px !important; }
+.gp .panel-section.health-scan-section { margin: 0 !important; }
+.gp .health-scan-shock { margin-right: 12px !important; }
+.gp .health-scan-wound,
+.gp .health-scan-wounds__empty { padding: 3px 6px !important; margin: 0 0 3px !important; }
+
+/* ── Operative uplink ── */
+.gp .uplink__header { padding: 0 0 6px !important; margin: 0 0 8px !important; }
+.gp .uplink__tabstrip { margin: 0 0 8px !important; }
+.gp .uplink__tab { padding: 4px 8px 4px 10px !important; }
+.gp .uplink__list-panel { margin: 0 0 8px !important; }
+.gp .uplink__panel-header { padding: 5px 10px !important; }
+.gp .uplink__row { padding: 3px 10px 3px 7px !important; }
+.gp .uplink__row--head { padding: 4px 10px 3px 7px !important; }
+.gp .uplink__ledger-row { padding: 4px 10px !important; }
+.gp .uplink__bottom { margin: 0 0 8px !important; }
+.gp .uplink__detail-panel { margin: 0 8px 0 0 !important; }
+.gp .uplink__detail-empty { padding: 8px 10px !important; }
+.gp .uplink__detail-body { padding: 8px 10px !important; }
+.gp .uplink__detail-main { margin: 0 12px 0 0 !important; }
+.gp .uplink__detail-head { margin: 0 0 6px !important; }
+.gp .uplink__detail-names { margin: 0 0 0 8px !important; justify-content: center !important; }
+.gp .uplink__detail-kind { margin-top: 1px !important; }
+.gp .uplink__facts { padding: 5px 8px !important; margin: 0 0 6px !important; }
+.gp .uplink__fact { margin: 0 !important; }
+.gp .uplink__balance { padding: 6px 10px !important; margin: 0 0 6px !important; align-items: center !important; }
+.gp .uplink__spent { margin: 0 !important; }
+.gp .uplink__balance-value { align-items: baseline !important; }
+.gp .uplink__balance-unit { margin: 0 0 0 6px !important; }
+.gp .uplink__footer-text { margin: 2px 0 !important; }
+.gp .uplink__delivery { padding: 6px 10px !important; }
+.gp .uplink__banner { padding: 5px 10px !important; margin: 0 0 8px !important; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * HUD: everything along the bottom shares one baseline, 20 px up
+ * ══════════════════════════════════════════════════════════════════════════ */
+.gp .inventory-slot__label,
+.gp .equipment-grid__toggle-label,
+.gp .gear-chip__label,
+.gp .alert-chip__label { padding: 1px 6px !important; }
+
+.gp .hands-gear-strip__gear { padding: 0 !important; }
+.gp .hands-gear-strip__divider { height: 64px !important; align-self: flex-end !important; margin: 0 8px !important; }
+.gp .gear-toggles { top: auto !important; bottom: 0 !important; }
+
+.gp .equipment-grid.gp-root { top: auto !important; bottom: 20px !important; width: auto !important; height: auto !important; }
+.gp .equipment-grid__panel { padding: 8px 6px 6px 8px !important; margin: 0 0 6px !important; }
+.gp .equipment-grid__toggle { margin: 0 !important; }
+
+.gp .intent-module.gp-root { left: auto !important; top: auto !important; right: 20px !important; bottom: 20px !important; width: auto !important; height: auto !important; }
+.gp .intent-module__hints { margin: 0 0 4px !important; padding: 0 !important; }
+.gp .intent-hint__label { margin: 0 0 0 4px !important; padding: 0 !important; }
+.gp .intent-hint__key { margin: 0 !important; padding: 0 5px !important; }
+.gp .intent-toggle__segment { width: 44px !important; height: 34px !important; padding: 0 !important; }
+
+.gp .main-hud-notice.gp-root { left: 1118px !important; translate: -50% 0 !important; width: auto !important; height: auto !important; }
+.gp .main-hud-notice { padding: 4px 10px !important; margin: 0 !important; }
+
+/* ── Storage ── */
+.gp .storage-panel.gp-root { width: auto !important; height: auto !important; }
+.gp .storage-panel__header { padding: 4px 4px 4px 10px !important; }
+.gp .storage-panel__title,
+.gp .storage-panel__slot-count { margin: 0 6px 0 0 !important; padding: 0 !important; }
+.gp .storage-panel__close { width: 22px !important; height: 22px !important; min-width: 22px !important; margin: 0 !important; padding: 0 !important; }
+.gp .storage-panel__body { padding: 6px 8px 8px !important; }
+.gp .storage-panel__weight-row { margin: 0 0 2px !important; }
+.gp .storage-panel__weight-caption,
+.gp .storage-panel__weight-value { margin: 0 !important; padding: 0 !important; }
+.gp .storage-panel__weight-track { margin: 0 0 8px !important; height: 6px !important; }
+.gp .storage-panel__grid-row--spaced { margin: 0 0 6px !important; }
+.gp .storage-slot--gap-right { margin: 0 6px 0 0 !important; }
+.gp[data-surface="storage"][data-state="drag"] .storage-drag-ghost { translate: -7px -53px !important; } /* web-only: the dumped pointer */
+
+/* ── Examine ── */
+.gp .examine-hover-name { padding: 1px 6px !important; margin: 0 !important; }
+.gp .examine-detail-text { padding: 6px 10px 8px !important; }
+.gp .examine-detail-text__name { padding: 0 !important; margin: 0 0 3px !important; }
+.gp .examine-detail-text__description { padding: 0 !important; margin: 0 !important; }
+.gp .examine-detail-image { padding: 6px !important; }
+.gp .examine-detail-image__caption { padding: 0 !important; margin: 4px 0 0 !important; }
+
+.gp .character-examine-window.gp-root { width: auto !important; height: auto !important; }
+.gp .machine-window__header { padding: 4px 4px 4px 10px !important; }
+.gp .machine-window__title { margin: 0 12px 0 0 !important; padding: 0 !important; }
+.gp .machine-window__close { margin: 0 !important; width: 22px !important; height: 22px !important; }
+.gp .machine-window__content { padding: 8px !important; }
+.gp .character-examine-window__hint { margin: 4px 0 0 !important; padding: 0 !important; }
+/* The slot's name sits on the slot's top edge, clear of the shorter header. */
+.gp .character-paperdoll-grid .inventory-slot__label-host { margin-bottom: -4px !important; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * Overlays
+ * ══════════════════════════════════════════════════════════════════════════ */
+.gp .armed-interaction-chip { padding: 4px 10px 5px !important; }
+.gp .armed-interaction-chip__label,
+.gp .armed-interaction-chip__hint { margin: 0 !important; padding: 0 !important; }
+.gp .armed-interaction-cant { padding: 1px 5px !important; }
+
+/* Speech chips hug their text. */
+.gp .comms-subtitle { padding: 3px 10px 4px !important; width: auto !important; height: auto !important; }
+.gp .comms-subtitle__name,
+.gp .comms-subtitle__line { margin: 0 !important; padding: 0 !important; }
+.gp .comms-overflow-chip { padding: 2px 8px !important; right: auto !important; width: auto !important; height: auto !important; }
+.gp .comms-overflow-chip__label { margin: 0 !important; padding: 0 !important; }
+.gp .comms-draft { padding: 4px 10px 5px !important; }
+.gp .comms-draft__name { margin: 0 !important; padding: 0 !important; }
+
+/* Radio cards share one width, so the stack reads as a column. */
+.gp .comms-feed__radio-stack { width: 380px !important; }
+.gp .comms-feed__radio-card { align-self: stretch !important; max-width: none !important; margin: 5px 0 0 !important; padding: 5px 10px 6px !important; }
+.gp .comms-feed__radio-icon { margin: 0 8px 0 0 !important; }
+.gp .comms-feed__radio-body { margin: 1px 0 0 !important; padding: 0 !important; }
+.gp .comms-feed__announce { padding: 6px 16px 10px !important; }
+.gp .comms-feed__announce-title,
+.gp .comms-feed__announce-body { margin: 0 !important; padding: 0 !important; }
+.gp .comms-feed__announce-body { margin-top: 2px !important; }
+
+.gp [data-name="respawn-prompt"] {
+    left: 50% !important;
+    top: auto !important;
+    bottom: 120px !important;
+    translate: -50% 0 !important;
+    width: auto !important;
+    height: auto !important;
+    align-items: center !important;
+    padding: 4px 4px 4px 12px !important;
+}
+
+.gp [data-name="respawn-prompt-label"] { margin: 0 12px 0 0 !important; padding: 0 !important; }
+.gp [data-name="respawn-prompt-button"] { margin: 0 !important; padding: 5px 14px !important; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * Round end: the panel takes its content's height
+ * ══════════════════════════════════════════════════════════════════════════ */
+.gp .round-end__panel { bottom: auto !important; height: auto !important; max-height: calc(100% - 180px) !important; } /* web-only: calc */
+.gp .round-end__crew,
+.gp .round-end__roster { flex: 0 0 auto !important; }
+.gp .round-end__row-name,
+.gp .round-end__row-job,
+.gp .round-end__banner-title,
+.gp .round-end__objective-label { height: auto !important; align-self: center !important; }
+.gp .round-end__objective { align-items: center !important; }
+.gp .round-end__row,
+.gp .round-end__banner-body { align-items: center !important; }
+.gp .round-end__banner-result { justify-content: center !important; }
+.gp .round-end__header { padding: 0 6px 0 14px !important; }
+.gp .round-end__result { padding: 8px 14px 8px 11px !important; }
+.gp .round-end__result-row { margin: 2px 0 !important; }
+.gp .round-end__fact { padding: 6px 14px 8px !important; }
+.gp .round-end__fact-value { margin-top: 1px !important; }
+.gp .round-end__section,
+.gp .round-end__crew { padding: 7px 14px 8px !important; }
+.gp .round-end__section-head { padding: 0 0 4px !important; }
+.gp .round-end__objective { padding: 3px 4px 3px 8px !important; margin: 0 0 3px !important; }
+.gp .round-end__objective-result { padding: 1px 6px !important; }
+.gp .round-end__row { height: 24px !important; padding: 0 8px !important; }
+.gp .round-end__row--half { padding-left: 6px !important; }
+.gp .round-end__destroyed { padding: 1px 6px !important; }
+.gp .round-end__you,
+.gp .round-end__paused,
+.gp .round-end__key { padding: 0 5px !important; }
+.gp .round-end__banner-result,
+.gp .round-end__banner-body { padding: 0 10px !important; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * Bug report
+ * ══════════════════════════════════════════════════════════════════════════ */
+.gp .bug-report__header { padding: 5px 6px 5px 10px !important; }
+.gp .bug-report__body { padding: 10px !important; }
+.gp .bug-report__context-row,
+.gp .bug-report__section,
+.gp .bug-report__toggle,
+.gp .bug-report__attachment,
+.gp .bug-report__metadata,
+.gp .bug-report__saved-path,
+.gp .bug-report__warning { margin-bottom: 8px !important; }
+.gp .bug-report__section,
+.gp .bug-report__toggle { margin-bottom: 10px !important; }
+.gp .bug-report__row,
+.gp .bug-report__label-row { margin-bottom: 3px !important; }
+.gp .bug-report__badge { padding: 1px 6px !important; }
+.gp .bug-report__input > .unity-text-field__input { min-height: 28px !important; padding: 5px 8px !important; }
+.gp .bug-report__details > .unity-text-field__input { min-height: 72px !important; }
+.gp .bug-report__button { min-height: 28px !important; padding: 5px 14px !important; }
+.gp .bug-report__hint { margin-top: 2px !important; }
+.gp .bug-report__attachment { padding: 5px !important; }
+.gp .bug-report__attachment-copy { margin: 0 10px !important; }
+.gp .bug-report__metadata-toggle { padding: 5px 10px !important; }
+.gp .bug-report__metadata-fields { padding: 0 10px 8px !important; }
+.gp .bug-report__meta-row { margin-top: 2px !important; }
+.gp .bug-report__saved-label { margin-bottom: 4px !important; }
+.gp .bug-report__saved-path { padding: 6px 10px !important; }
+.gp .bug-report__saved-footer { margin-top: 8px !important; padding-top: 8px !important; }
+.gp .bug-report__toast { padding: 6px 10px !important; }
+
+/* ── Cargo console (860 → 700 px) ── */
+.gp .diegetic-device-shell.cargo-interface { width: 700px !important; padding-top: 6px !important; }
+.gp .cargo__power-notice { padding: 5px 10px !important; margin: 0 0 8px !important; }
+.gp .cargo__banner { padding: 5px 10px !important; margin: 0 0 8px !important; }
+.gp .cargo__header { padding: 0 0 6px !important; margin: 0 !important; }
+.gp .cargo__balance-value { align-items: center !important; }
+.gp .cargo__balance-unit { margin: 0 0 0 6px !important; }
+.gp .cargo__rule { margin: 6px 0 !important; padding: 0 !important; }
+.gp .cargo__tabstrip { margin: 0 !important; }
+.gp .cargo__tab { padding: 4px 8px 4px 10px !important; align-items: center !important; }
+.gp .cargo__categories { padding: 6px 8px 4px !important; margin: 0 !important; }
+.gp .cargo__category { padding: 3px 8px !important; margin: 0 6px 0 0 !important; align-items: center !important; }
+.gp .cargo__card { padding: 5px 10px 5px 7px !important; margin: 0 !important; align-items: center !important; }
+.gp .cargo__card-manifest { margin: 2px 0 0 !important; }
+.gp .cargo__card-desc { margin: 1px 0 0 !important; }
+.gp .cargo__card-buy { align-items: flex-end !important; row-gap: 4px; }
+.gp .cargo__row { padding: 4px 10px !important; margin: 0 !important; align-items: center !important; }
+.gp .cargo__row--head { padding: 5px 10px 3px !important; }
+.gp .cargo__col-actions { justify-content: flex-end !important; }
+.gp .cargo__chip { padding: 2px 6px !important; }
+.gp .cargo__scroll { height: 250px !important; }
+.gp .cargo__col-id { width: 30px !important; }
+.gp .cargo__col-pack { margin: 0 8px 0 0 !important; }
+.gp .cargo__col-pack .cargo__cell { white-space: nowrap !important; }
+.gp .cargo__col-by { width: 104px !important; margin: 0 8px 0 0 !important; }
+.gp .cargo__col-state { width: 92px !important; }
+.gp .cargo__col-decided { width: 86px !important; margin: 0 8px 0 0 !important; }
+.gp .cargo__col-actions { width: 150px !important; }
+.gp .cargo__col-n { width: 26px !important; }
+.gp .cargo__col-time { width: 46px !important; }
+.gp .cargo__col-delta { width: 56px !important; }
+.gp .cargo__col-after { width: 56px !important; }

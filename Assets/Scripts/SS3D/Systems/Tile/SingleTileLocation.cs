@@ -34,12 +34,16 @@ namespace SS3D.Systems.Tile
                 PlacedObject = null;
                 return true;
             }
+
+            // Destroyed through another cell of a multi-cell object: drop the stale reference too.
+            PlacedObject = null;
             return false;
         }
 
         public bool TryForgetPlacedObject(Direction direction = Direction.North)
         {
-            if (PlacedObject == null)
+            // ReferenceEquals, not Unity's == null: a reference to an object destroyed elsewhere must go too.
+            if (ReferenceEquals(PlacedObject, null))
             {
                 return false;
             }
@@ -54,13 +58,13 @@ namespace SS3D.Systems.Tile
         /// <returns></returns>
         public ISavedTileLocation Save()
         {
-            var placedSaveObject = PlacedObject.Save();
-
-            // If we have a multi tile object, save only the instance where the origin is
-            if (PlacedObject.GridOffsetList.Count > 1 && placedSaveObject.origin != new Vector2Int(_x, _y))
+            // A multi-cell object saves once, from its anchor's cell (Origin is chunk-local, like _x/_y).
+            if (PlacedObject.tileObjectSO != null && PlacedObject.tileObjectSO.IsMultiTile && PlacedObject.Origin != new Vector2Int(_x, _y))
             {
                 return null;
             }
+
+            var placedSaveObject = PlacedObject.Save();
 
             return new SavedTileSingleLocation(placedSaveObject, new Vector2Int(_x, _y), _layer);
         }

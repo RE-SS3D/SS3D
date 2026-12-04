@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/SceneManagement/
 > Entry points: SceneSubSystem
 > Status: partial
-> Verified: e2f86cf20 — 2026-11-05
+> Verified: 1e18e5ae4 — 2026-12-01
 
 # Scene management
 
@@ -9,7 +9,7 @@
 
 Thin first-scene loader plus the editor Scene Switcher. FishNet owns online/offline scene loads; this domain only picks the first scene after Boot and cleans up when Game arrives.
 
-`SceneSubSystem` is DDOL via `SystemsBootstrap`. On `ApplicationInitializing` it loads `Game` (dedicated server), `Intro` (editor or command-line client), or `Launcher` (`ApplicationSettings.ForceLauncher`, or a build without args). An editor automation host (active test script, not an MPPM virtual player) loads nothing so FishNet's online-scene load is not raced. When `Game` loads it becomes the active scene and Intro/Launcher are unloaded. Scenes are launch pads, not system composition roots ([agent-first composition](../2026-07_agent-first-composition.md)). FishNet offline after first Online is `Scenes.Empty` — see [networking-session](networking-session.md).
+`SceneSubSystem` is DDOL via `SystemsBootstrap`. On `ApplicationInitializing` it loads `Game` (dedicated server), `Intro` (editor or command-line client), or `Launcher` (`ApplicationSettings.ForceLauncher`, or a build without args). The [Quickplay](application.md) play mode always loads `Intro`, which then skips itself and starts the session. An editor automation host (active test script, not an MPPM virtual player) loads nothing so FishNet's online-scene load is not raced. When `Game` loads it becomes the active scene and Intro/Launcher are unloaded. Scenes are launch pads, not system composition roots ([agent-first composition](../2026-07_agent-first-composition.md)). FishNet offline after first Online is `Scenes.Empty` — see [networking-session](networking-session.md).
 
 ## Start here
 
@@ -28,6 +28,7 @@ Thin first-scene loader plus the editor Scene Switcher. FishNet owns online/offl
 
 - **Duplicate EventSystem when Game loads additively over Intro:** Intro Objects prefab and Game both have an EventSystem. Unload is async — disable Intro/Launcher EventSystems synchronously when Game becomes active, then unload. Do not leave both enabled.
 - **Automation host must not load Intro:** loading Intro/Launcher on an MPPM smoke host races FishNet's online Game load and the local client times out. Clients still load Intro, because starting in Boot makes FishNet register Game's scene objects before they exist.
+- **A host that starts its session during `ApplicationInitializing` can lose its own client:** loading Game stalls the main thread past the transport's connect attempts (`Local client disconnect reason: ConnectionFailed`) and the lobby never gets a player. Quickplay therefore boots through `Intro` instead of reusing the automation host's path.
 - **Disconnect must not reload Boot after first Online.** CCR arms Empty; see [networking-session](networking-session.md) Pitfalls.
 
 ## Depends on / Used by

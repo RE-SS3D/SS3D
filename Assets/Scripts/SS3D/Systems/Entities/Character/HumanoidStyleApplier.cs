@@ -14,6 +14,7 @@ namespace SS3D.Systems.Entities.Character
         private const string HairGroupName = "03 Hair";
         private const string HairSocketName = "HairSocket";
         private const string FacialHairSocketName = "FacialHairSocket";
+        private const string EyebrowSocketName = "EyebrowSocket";
         private const string BakedHairName = "Hair";
         private const string BakedFacialHairName = "Facial Hair";
 
@@ -77,13 +78,20 @@ namespace SS3D.Systems.Entities.Character
                     renderer.SetPropertyBlock(block, i);
                 }
             }
-            Transform socket = EnsureSocket(root, "EyebrowSocket");
+            Transform socket = EnsureSocket(root, EyebrowSocketName);
             Transform group = FindDescendant(root.transform, HairGroupName);
             if (group != null) DisableRendererOn(FindDirectChild(group, "Eyebrows"), socket, null);
             ClearChildren(socket);
             SpawnStyle(eyebrows, socket);
             ApplyHairTint(socket, browColor);
         }
+
+        /// <summary>
+        /// True for a socket the styles spawn under (hair, facial hair, eyebrows). Its children come and go with the appearance,
+        /// so anything that binds the skeleton once must leave the sockets out.
+        /// </summary>
+        public static bool IsStyleSocket(string name) =>
+            name is HairSocketName or FacialHairSocketName or EyebrowSocketName;
 
         /// <summary>True for the spawned head hair: anything under the hair socket. Beards and eyebrows have their own sockets.</summary>
         public static bool IsHeadHair(Transform transform)

@@ -331,6 +331,7 @@ MonoBehaviour:
   _name: Stechkin Pistol
   _weight: 0.8
   _sizeClass: 1
+  _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
   _stackCount: 1
@@ -376,7 +377,7 @@ MonoBehaviour:
     FireCooldownSeconds: 0.3
     MagazineSize: 8
     ReloadSeconds: 1.6
-    StructuralForce: 8
+    StructuralForce: 6.4
     StaminaCost: 2
     ExhaustionSpreadDegrees: 1.6
     RequiresBothHands: 0
@@ -474,8 +475,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6508855772059703352}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: -0.053386535, z: -0.06883753}
+  m_LocalRotation: {x: -0.46390375, y: 0.46390375, z: 0.5336603, w: 0.5336603}
+  m_LocalPosition: {x: 0, y: -0.028, z: -0.111}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

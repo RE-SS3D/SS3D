@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities;
@@ -82,6 +83,7 @@ namespace SS3D.Systems.ActionMessages
             }
         }
 
+        [AuthorityCheck(AuthorityKind.Revalidated, "examiner is the caller's own body; server range + per-pair cooldown")]
         [ServerRpc(RequireOwnership = false)]
         private void CmdExamineCue(NetworkObject target, NetworkConnection sender = null)
         {

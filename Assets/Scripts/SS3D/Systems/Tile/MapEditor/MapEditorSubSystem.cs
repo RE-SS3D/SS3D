@@ -4,6 +4,7 @@ using Coimbra.Services.PlayerLoopEvents;
 using FishNet;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.AssetDatabases;
@@ -390,6 +391,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>Client: the server refused to open the editor. Carries the player-facing reason.</summary>
         public event Action<string> OpenDenied;
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcRequestOpen(NetworkConnection conn = null)
         {
@@ -1472,6 +1474,7 @@ namespace SS3D.Systems.Tile.MapEditor
             _viewModel.NotifyChanged();
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcSaveMap(string mapName, bool overwrite, NetworkConnection conn = null)
         {
@@ -1486,6 +1489,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// Saves the current edits under <paramref name="mapName"/>, then zips the template into
         /// <c>Data/Exports/</c> on the server's machine for sharing.
         /// </summary>
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcExportMap(string mapName, NetworkConnection conn = null)
         {
@@ -1570,6 +1574,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 RequestValidation();
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcValidateMap(NetworkConnection conn = null)
         {
@@ -1600,12 +1605,14 @@ namespace SS3D.Systems.Tile.MapEditor
                 _session.CenterOn(issue.Position);
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcLoadMap(string mapName, NetworkConnection conn = null)
         {
             ApplyLoadMap(mapName, conn);
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcDeleteMap(string mapName, NetworkConnection conn = null)
         {
@@ -1623,6 +1630,7 @@ namespace SS3D.Systems.Tile.MapEditor
             TargetRefreshMapList(conn);
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcNewMap(NetworkConnection conn = null)
         {
@@ -1686,6 +1694,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 RpcExecuteCommands(commands, LocalConnection);
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcExecuteCommands(MapEditorCommandDto[] commands, NetworkConnection conn = null)
         {
@@ -1759,6 +1768,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private static int UndoActor(NetworkConnection conn) =>
             MapEditorPermissions.IsSandboxPlayer(conn) ? conn.ClientId : MapEditorUndoStack.AnyOwner;
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcUndo(NetworkConnection conn = null)
         {
@@ -1771,6 +1781,7 @@ namespace SS3D.Systems.Tile.MapEditor
             TargetRefreshAreaProperties(conn);
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcRedo(NetworkConnection conn = null)
         {
@@ -1783,6 +1794,7 @@ namespace SS3D.Systems.Tile.MapEditor
             TargetRefreshAreaProperties(conn);
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcMoveObject(string assetName, Vector3 from, Vector3 to, Direction direction, bool isItem,
             NetworkConnection conn = null)
@@ -1809,6 +1821,7 @@ namespace SS3D.Systems.Tile.MapEditor
             TargetToast(conn, moved ? "Moved object." : "Can't move that there.");
         }
 
+        [AuthorityCheck(AuthorityKind.MapEditorPermission)]
         [ServerRpc(RequireOwnership = false)]
         private void RpcRequestUndoState(NetworkConnection conn = null)
         {

@@ -51,6 +51,7 @@ namespace SS3D.Systems.Bootstrap
             SceneManager.sceneLoaded -= StartAfterTestRunnerScene;
         }
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Bootstrap lookup, before any registry is filled (TECH_DEBT 1.12).")]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AfterSceneLoad()
         {
@@ -59,6 +60,12 @@ namespace SS3D.Systems.Bootstrap
             if (SceneManager.GetActiveScene().name.StartsWith(TestRunnerScenePrefix, StringComparison.Ordinal))
             {
                 SceneManager.sceneLoaded += StartAfterTestRunnerScene;
+                return;
+            }
+
+            // Standalone tool scenes run without a session; cold-starting would load Intro over them.
+            if (UnityEngine.Object.FindFirstObjectByType<StandaloneSceneMarker>() != null)
+            {
                 return;
             }
 
@@ -92,6 +99,11 @@ namespace SS3D.Systems.Bootstrap
             EnsureSubSystem<AmbientLoopSubSystem>();
             EnsureSubSystem<PersonalAudioSubSystem>();
             EnsureSubSystem<AutomationSubSystem>();
+            if (MultiplayerPlayModePlayer.IsQuickplay)
+            {
+                EnsureSubSystem<QuickplaySubSystem>();
+            }
+
             EnsureSubSystem<VisionSubSystem>();
             EnsureSubSystem<ServerStatusPublisher>();
             EnsureSubSystem<ClientSessionSubSystem>();
@@ -118,6 +130,7 @@ namespace SS3D.Systems.Bootstrap
             EnsureSubSystem<ApplicationInitializerSubSystem>();
         }
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Bootstrap lookup, before any registry is filled (TECH_DEBT 1.12).")]
         public static T EnsureSubSystem<T>() where T : SubSystem
         {
             if (SubSystems.TryGet(out T existing))
@@ -136,6 +149,7 @@ namespace SS3D.Systems.Bootstrap
             return host.AddComponent<T>();
         }
 
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Bootstrap lookup, before any registry is filled (TECH_DEBT 1.12).")]
         private static void EnsureSubSystemType(string assemblyQualifiedName)
         {
             Type type = Type.GetType(assemblyQualifiedName);

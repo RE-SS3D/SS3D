@@ -23,5 +23,8 @@ namespace SS3D.Systems.Audio
 
         /// <summary>SS14 Effects/beep1.ogg — new alert-stack chip ding.</summary>
         public const string AlertCue = "9c25cbf72a814b7daecb30325916da0a";
+
+        /// <summary>SS14 Effects/adminhelp.ogg (CC0), the "bwoink": an admin's message to you (comms.md §7).</summary>
+        public const string AdminMessageCue = "e31a744c82a8ceb46a1e48519b860b29";
     }
 }

@@ -131,6 +131,7 @@ namespace EditorTests
             settings.Display.UiScale = 1.25f;
             settings.Display.ShowFps = true;
             settings.Display.ShowLogIndicator = true;
+            settings.Display.ClassicWalls = true;
             new PlayerSettingsStore(SettingsPath).Save(settings);
 
             PlayerDisplaySettings loaded = new PlayerSettingsStore(SettingsPath).Load().Display;
@@ -145,6 +146,7 @@ namespace EditorTests
             Assert.That(loaded.UiScale, Is.EqualTo(1.25f));
             Assert.That(loaded.ShowFps, Is.True);
             Assert.That(loaded.ShowLogIndicator, Is.True);
+            Assert.That(loaded.ClassicWalls, Is.True);
         }
 
         [Test]
@@ -163,6 +165,7 @@ namespace EditorTests
             Assert.That(display.UiScale, Is.EqualTo(1f));
             Assert.That(display.ShowFps, Is.False);
             Assert.That(display.ShowLogIndicator, Is.False);
+            Assert.That(display.ClassicWalls, Is.False);
         }
 
         [Test]

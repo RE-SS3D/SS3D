@@ -342,7 +342,7 @@ namespace SS3D.Systems.Screens
             Vector3 relativePosition = Quaternion.Euler(0, _currentHorizontalAngle, _verticalAngle) 
                                        * new Vector3(Mathf.Pow(DistanceScaling, _currentDistance), 0, 0);
             // Determine the part of the target we want to follow
-            Vector3 targetPosition = _target.transform.position + _playerOffset;
+            Vector3 targetPosition = DeckPosition(_target) + _playerOffset;
 
             // Look at that part from the correct position
             Position = targetPosition + relativePosition;
@@ -356,7 +356,7 @@ namespace SS3D.Systems.Screens
         {
             // The position is determined by the orientation and the distance, where distance has an exponential effect.
             Vector3 relativePosition = Quaternion.Euler(0, _currentHorizontalAngle, _verticalAngle) * new Vector3(Mathf.Pow(DistanceScaling, _currentDistance), 0, 0);
-            Vector3 targetPosition = _target.transform.position;
+            Vector3 targetPosition = DeckPosition(_target);
             // End point of transition
             Vector3 newPosition = targetPosition + _playerOffset + relativePosition;
             if (Vector3.Distance(Position, newPosition) <= _endTransitionDistance)
@@ -382,7 +382,7 @@ namespace SS3D.Systems.Screens
             if (_target == null)
                 return;
             _inTransition = true;
-            Vector3 targetPosition = newTarget.transform.position;
+            Vector3 targetPosition = DeckPosition(newTarget);
             float distance = Vector3.Distance(transform.position, targetPosition);
             // Larger distance - larger speed
             _transitionSpeed = Math.Clamp(distance * TransitionAcceleration, MinTransitionSpeed, MaxTransitionSpeed);
@@ -390,6 +390,17 @@ namespace SS3D.Systems.Screens
             _endTransitionDistance = 0.05f / _transitionSpeed;
             _prevTargetPosition = targetPosition;
             _transitionSuppress ??= _inputSystem.SuppressMap(_controls.Get());
+        }
+
+        /// <summary>
+        /// The target's position brought to deck height. The camera follows it over the floor only: play is on one
+        /// level, and a collision that lifts the target's root must not move the view up and down.
+        /// </summary>
+        private static Vector3 DeckPosition(GameObject target)
+        {
+            Vector3 position = target.transform.position;
+            position.y = StationBounds.DeckHeight;
+            return position;
         }
 
         /// <summary>

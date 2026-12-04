@@ -24,6 +24,7 @@
 
 .hands-gear-strip__hands {
     flex-direction: row;
+    overflow: visible;
 }
 
 .hands-gear-strip__hands > .inventory-slot {
@@ -117,4 +118,77 @@
 
 .gear-chip:hover .gear-chip__label {
     opacity: 1;
+}
+
+/* Disk pinpointer (MVP1 M14): centred above the two hand wells, out of their layout like the EVA switches.
+   Host spans the hands group (left edge past the first well's margin) and flex-centres the chip. */
+.pinpointer-chip-host {
+    position: absolute;
+    left: var(--ss3d-space-2);
+    right: 0;
+    bottom: 100%;
+    margin-bottom: var(--ss3d-space-3);
+    align-items: center;
+    overflow: visible;
+}
+
+.pinpointer-chip {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 10px 4px 4px;
+    background-color: var(--ss3d-surface-hud);
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: var(--ss3d-border-default);
+    color: var(--ss3d-text-secondary);
+}
+
+.pinpointer-chip--close {
+    border-color: var(--ss3d-feedback-warning);
+    color: var(--ss3d-feedback-warning);
+}
+
+.pinpointer-chip--reached {
+    border-color: var(--ss3d-feedback-success);
+    color: var(--ss3d-feedback-success);
+}
+
+.pinpointer-chip__well {
+    width: 40px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+}
+
+.pinpointer-chip__arrow {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    transform-origin: center;
+}
+
+.pinpointer-chip__dot {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    background-color: var(--ss3d-feedback-success);
+}
+
+.pinpointer-chip__unknown {
+    position: absolute;
+    font-size: 20px;
+    color: var(--ss3d-text-tertiary);
+}
+
+.pinpointer-chip__band {
+    margin-left: var(--ss3d-space-2);
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.pinpointer-chip--off {
+    opacity: 0.6;
 }

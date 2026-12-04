@@ -27,6 +27,7 @@ namespace SS3D.Systems.Combat.Editor
             mesh.name = "Flamethrower";
             EditorUtility.SetDirty(mesh);
             const string template = "Assets/Content/WorldObjects/Items/Weapons/M4.prefab";
+            bool isNew = DB.LoadAssetAtPath<GameObject>(PrefabPath) == null;
             ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(template, PrefabPath, "Flamethrower");
             GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
             try
@@ -35,13 +36,11 @@ namespace SS3D.Systems.Combat.Editor
                 ImportedItemPrefab.ReplaceVisual(root, mesh, ImportedItemPrefab.PaletteMaterials(materials), "Attachment", "Muzzle");
                 Bounds bounds = mesh.bounds;
                 Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
-                grip.localPosition = new Vector3(0f, bounds.min.y + bounds.size.y * 0.25f, bounds.min.z + bounds.size.z * 0.3f);
                 Transform muzzle = ImportedItemPrefab.EnsureChild(root, "Muzzle");
                 muzzle.localPosition = new Vector3(0f, bounds.max.y - bounds.size.y * 0.2f, bounds.max.z);
                 muzzle.localRotation = Quaternion.identity;
-                GameObject m4 = DB.LoadAssetAtPath<GameObject>(template);
-                grip.localRotation = m4.GetComponent<Item>().AttachmentPoint.localRotation
-                    * m4.GetComponent<RangedWeaponItemExtension>().Muzzle.localRotation;
+                RangedPrefabSetup.PlaceGrip(isNew, grip,
+                    new Vector3(0f, bounds.min.y + bounds.size.y * 0.25f, bounds.min.z + bounds.size.z * 0.3f), muzzle);
                 ImportedItemPrefab.SetItem(root, reference, "Flamethrower", 3.5f, grip, new Vector3(0f, 0f, 90f), false, Vector3.zero);
                 RangedPrefabSetup.Configure(root, RangedWeaponProfile.Flamethrower);
                 SerializedObject weapon = new(root.GetComponent<RangedWeaponItemExtension>());

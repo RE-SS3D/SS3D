@@ -21,19 +21,19 @@ Two rules fall out of this:
 
 A station-placed device in cargo bay with a machine screen (`main-hud.md` §4).
 
-**First pass: orders arrive on a cargo pad.** In this pass there's no cargo shuttle. An approved order arrives, after a delay, as a crate on a **cargo pad** in the cargo bay. Selling goods back out (§7) needs the shuttle, so exports are a later pass, along with the shuttle round trip (§5, §6) and approval notifications on a PDA (§3).
+**First pass: two pads instead of a shuttle.** In this pass there's no cargo shuttle. An approved order arrives, after a delay, as a crate on a **cargo pad** in the cargo bay. Goods go out the same way: staged on an **export pad** beside it and sent from the console (§7). The shuttle round trip (§6) and approval notifications on a PDA (§3) are a later pass. When the shuttle arrives it carries both directions, and the player's part doesn't change: order at the console, collect crates from the bay, stage exports and send them.
 
 **Catalog, not stock.** Unlike a vending machine's finite stock count, the console lists supply packs as standing orders from an off-station supplier — always available, gated by credits rather than availability. Each entry shows a name, its manifest (what's actually in the crate), and a cost.
 
-**The cost is deducted when the order is approved** (§3) — or at once, for an order under the approval threshold — from the shared station budget, visible on screen before confirming. A denied order costs nothing. The approved order then arrives on the cargo pad (first pass) or rides the next shuttle run (§5, later).
+**The cost is deducted when the order is approved** (§3) from the shared station budget, visible on screen before confirming. An order placed at the console by Cargo is approved as it's placed; a crew request waits for Cargo. A denied order costs nothing. The approved order then arrives on the cargo pad (first pass) or rides the next shuttle run (§5, later).
 
 ## 3. Approval gating
 
-Below a configurable credit threshold, an order ships automatically once queued. Above it, the order sits pending until approved by someone with cargo-budget authority (Quartermaster, or a Head of Staff role) — a real access check against the existing ID/access system, not a new permission model.
+**Cargo spends the budget; the crew asks.** Ordering on the station's budget happens at the cargo ordering console, which takes Cargo access. Anyone else files a **request** at the console or at a request console: what they want and why. A request costs nothing until someone at the ordering console approves it, which pays for it from the budget and sends it on its way, or denies it. There's no credit threshold and no Command sign-off. The budget is Cargo's to manage, and an unhappy department takes it up with Cargo (or, once there is one, the Quartermaster) over the radio. This is SS13's arrangement: it makes Cargo the department everyone has to talk to.
 
 **Approval requires the console.** Consistent with this project's pattern of keeping authority actions physically located (the AI's upload console, round config's admin screen), granting or denying approval happens at the ordering console itself, not remotely.
 
-**Telling the approver.** In the first pass the console announces a pending order on the cargo radio channel (`comms.md` §6). Once the PDA exists (`pda.md`, deferred), it can also show a notification chip. Either way the approve/deny action only exists at the console.
+**Telling Cargo.** In the first pass the console announces a new request on the cargo radio channel (`comms.md` §6). Once the PDA exists (`pda.md`, deferred), it can also show a notification chip. Either way the approve/deny action only exists at the console.
 
 ## 4. The budget ledger
 
@@ -43,11 +43,17 @@ A history tab on the console — same "real, inspectable data" instinct round co
 
 **The larger, player-driven source is selling exports** (§6) — which is what actually makes cargo a department people staff, rather than a number that goes up on its own regardless.
 
+**Paperwork posts too.** A packing slip handed back at the console (§5) is graded and posts its own line: a reward for a correct slip stamped APPROVED (10% of the order's cost, at least 25), a refund for a wrong slip caught and stamped DENIED (half the cost), a small bonus on top if the recipient signed for it (5%, at least 15), and a penalty for a bad stamp job (10%, at least 25). The line names no one: a stamp can be stolen, and the paperwork can't tell. **The budget never goes below zero:** orders and approvals refuse what it can't cover, and a penalty takes what's left, never more.
+
 ## 5. Crates — physical goods
 
-Every order ships inside a real crate item — its own collision, pulled across the floor by a player who grabs it (`main-hud.md` §7), not teleported into anyone's hands. A hand truck is a later pass.
+Every order ships inside a real crate item — its own collision, dragged across the floor by a player, not teleported into anyone's hands. A hand truck is a later pass.
 
-**The manifest is printed on the crate**, visible via examine without opening it (`examine.md` §5, §7) — "Contents: 5× Advanced Medkit." World-carries-the-information, same rule armor wear and wound state already follow; no separate UI popup needed to know roughly what's inside.
+**The crate's label names the pack and who ordered it**, visible via examine without opening it (`examine.md` §5, §7) — "Medical Supplies, ordered by Hector Duarte." The contents aren't on the label: they can change once the crate is open, and they're on the slip.
+
+**The manifest is a packing slip taped to the crate** (the /tg/ manifest loop). Every crate ships with a printed sheet of paper (`paper.md`): order, pack, cost, orderer, approver, a checklist of the contents, and a box to stamp. Opening the crate tears it off. The receiving tech checks the contents against it, stamps it APPROVED if they match or DENIED if they don't, and hands it back at the console (§4).
+
+**One slip in twenty is wrong**, as on /tg/: an item it lists was never packed (and really is missing from the crate), or it names a different pack or orderer than the crate's label. Catching a wrong slip earns a refund; approving one, or denying a correct one, costs (§4). Anyone can hand a slip in.
 
 **Opening is a real action** — crowbar pry for a standard crate, matching the tool-possession-as-gate convention already used everywhere (`surgery.md` §7). Some crates (weapons, restricted chemistry) are ID-locked instead: present an ID with the right access to open one (`id-access.md` §3, §6), the same lock as any locker (`inventory-storage.md` §8).
 
@@ -57,17 +63,27 @@ Reuses the shuttle framework wholesale (`shuttles.md`) — this doc doesn't touc
 
 **Default behavior:** docked at cargo bay. A **call button at the console** sends it on a round trip to the off-station trade dock and back — a short, real transit time, not an instant swap. This is deliberately smaller than the evac shuttle's call/timer/point-of-no-return shape (`shuttles.md` §9) — a supply run, not an evacuation decision — so it's just autopilot-out, dock, autopilot-back.
 
-**On departure:** any queued, approved orders load as crates automatically. Any crates staged on the export pad (§7) load as outbound cargo.
+**On departure:** any queued, approved orders load as crates automatically. Whatever is staged on the export pad (§7) loads as outbound cargo; the shuttle replaces the first pass's send button.
 
-**On return:** ordered crates unload into cargo bay. Exported crates get appraised at the trade dock before the return leg; their value posts to the ledger the moment the shuttle docks back.
+**On return:** ordered crates unload into cargo bay. Exports get appraised at the trade dock before the return leg; their value posts to the ledger the moment the shuttle docks back.
 
 **It can still be hijacked.** Same helm and manual-control framework as any other shuttle (`shuttles.md` §6) — an antagonist commandeering the cargo shuttle is a real possibility this doc doesn't need to prevent, just inherit the existing consequences for.
 
 ## 7. Exporting & selling
 
-A designated export bay/pad — a physical Area in or near cargo bay — is where outbound crates get staged. Crew loads salvage, excess material, processed ore, or anything else the game currently treats as sellable into an empty or export-flagged crate and places it on the pad before the shuttle's next departure.
+An **export pad** in the cargo bay is where outbound goods get staged. Crew carries or drags salvage, excess material, or anything else on the price table onto the pad, loose or packed in a crate.
 
-Appraisal happens at the trade dock (§6's return leg) and produces one ledger line per crate: "Sold: [manifest] for [amount]." Exact appraisal values come from a price table this doc doesn't author (§10).
+**First pass: the pad sends.** A **Send exports** button at the console sends everything on the pad off-station at once. It's appraised on the spot and paid into the budget: one ledger line per kind of good, "Sold: steel sheets (30) for 90." Anything the price table doesn't list stays on the pad, so nobody loses a toolbox to a misclick. Once the cargo shuttle exists, the pad's contents ride its outbound leg instead and are paid when it docks back (§6).
+
+**The first price table is small**, three kinds of good that the station already produces:
+
+| Good | Where it comes from | Value |
+|---|---|---|
+| Scrap | Wreckage, debris and broken fittings cleared after a fight or a blast | Low, per piece; worth it in bulk |
+| Sheets | Steel, glass and other material stacks left over from building | Per sheet, more for rarer materials |
+| Salvaged parts | Circuit boards, power cells and machine parts pulled from broken or surplus machines | The most per item |
+
+**A good sells for less the more of it goes out at once,** and its price recovers over the next several minutes. Selling is a steady earner for a department that keeps clearing salvage, not a way to strip the station for one big payout. Exact values are a balancing pass (§12).
 
 ## 8. Mining — the natural hook, not designed here
 
@@ -89,51 +105,52 @@ No new permanent chrome.
 | Cargo element | Touches existing / needed system |
 |---|---|
 | Ordering console screen | Machine screen (`main-hud.md` §4) |
-| First-pass delivery | Cargo pad in the cargo bay (§2) |
+| First-pass delivery and exports | Cargo pad and export pad in the cargo bay (§2, §7) |
 | Order approval gate | ID/access check (`id-access.md` §6) |
 | Approval-pending notification | Cargo radio channel (`comms.md` §6); later a PDA chip (`pda.md`) |
 | Budget ledger | Same real-inspectable-transaction discipline as round config's admin log (`round-config.md` §5) and the AI's audit trail (`ai-cyborgs.md` §4) |
 | Crate as physical object | Existing heavy-object move convention; tool-possession-as-gate for prying (`surgery.md` §7) |
-| Crate manifest | Examine system (`examine.md` §5, §7) |
+| Crate label | Examine system (`examine.md` §5, §7): pack and orderer |
+| Packing slip | Paper (`paper.md`): printed, stamped, signed, handed back at the console |
 | ID-locked crate | ID/access check (`id-access.md` §6), same lock as lockers (`inventory-storage.md` §8) |
 | Cargo shuttle | Shuttle framework (`shuttles.md` §10) — new roster entry, that doc now points back here |
 | Manual shuttle hijack | Existing helm/collision model (`shuttles.md` §6, §9) |
-| Export appraisal / pricing | To-be-authored price table (balancing pass, not designed here) |
+| Export appraisal / pricing | §7's first price table; exact values a balancing pass |
 | Mining ore as sellable/sourced good | Future mining doc; material silo (`crafting.md` §5) as the alternate destination |
 
 ## 11. Worked examples
 
-**A — Routine order, under threshold:**
+**A — Routine order:**
 
 | Step | What happens | Cargo state |
 |---|---|---|
 | 1 | Cargo tech browses the catalog, picks a medical resupply pack | Console shows manifest and cost before confirming |
-| 2 | Order confirmed, cost is well under the approval threshold | Budget deducts immediately; ledger logs the order; crate queues for next departure |
+| 2 | Order confirmed at the console | Budget deducts immediately; ledger logs the order; crate queues for next departure |
 | 3 | Tech calls the shuttle | Shuttle undocks, autopilots to the trade dock, docks, autopilots back |
-| 4 | Shuttle returns | Crate unloads into cargo bay, manifest readable via examine |
+| 4 | Shuttle returns | Crate unloads into cargo bay with its packing slip taped on; the label reads via examine |
 
-**B — Large order requiring approval:**
+**B — A crew request:**
 
 | Step | What happens | Cargo state |
 |---|---|---|
-| 1 | Tech orders a bulk armor-plate shipment, well above the threshold | Budget isn't touched yet; order sits pending |
-| 2 | Quartermaster gets a momentary PDA chip | Opens PDA out of habit, sees the notification, heads to cargo bay |
-| 3 | QM reviews and approves at the console | Budget deducts now, not at order time; ledger logs both the order and the approval, with QM's name attached |
+| 1 | An engineer files a request for a bulk armor-plate shipment at a request console, with a reason | Budget isn't touched yet; the request sits pending and the cargo channel hears about it |
+| 2 | The cargo tech weighs it against what's left in the budget, and asks the engineer over the radio whether half will do | Nothing changes until someone at the ordering console decides |
+| 3 | The tech approves it at the console | Budget deducts now; ledger logs both the request and the approval, with both names attached |
 | 4 | Shuttle runs as in example A | Crate arrives on the next trip |
 
 **C — Selling salvage:**
 
 | Step | What happens | Cargo state |
 |---|---|---|
-| 1 | Crew clears scrap and excess plating from a maintenance job | Loads it into an export crate, stages it on the export pad |
-| 2 | Shuttle is called for an unrelated order pickup | Export crate loads automatically alongside the outbound leg |
-| 3 | Trade dock appraises the export crate | Shuttle docks back at the station |
-| 4 | Ledger updates | "Sold: scrap plating (14 units) for 340 credits" — a real, attributable line, not a background tick |
+| 1 | Crew clears scrap and excess plating from a maintenance job | Loads it into a crate and drags it onto the export pad |
+| 2 | Cargo tech presses Send exports at the console | The pad empties; everything on it is appraised at once |
+| 3 | Ledger updates | "Sold: scrap plating (14 units) for 340 credits" — a real, attributable line, not a background tick |
+| 4 | Later, once the cargo shuttle exists | The same staged crate rides the shuttle's outbound leg instead, and its line posts when the shuttle docks back |
 
 ## 12. Out of scope for this pass
 
 - The mining/ore-extraction system itself (§8) — a separate, larger pass
-- Exact catalog contents, prices, and the approval threshold value (a balancing pass, not a design decision)
+- Exact catalog contents and prices (a balancing pass, not a design decision)
 - The export price table (same — balancing, not designed here)
 - Department-specific sub-budgets, as opposed to one shared station budget — a plausible server-configurable variant, not load-bearing for this design, same category as lobby's optional ready-toggle
 - Black-market or antag-specific ordering variants (a gamemode-specific extension, not a base mechanic)

@@ -21,7 +21,8 @@ GameObject:
   - component: {fileID: 4063424997269215420}
   - component: {fileID: 9162884093599298419}
   - component: {fileID: 2634899864010427937}
-  - component: {fileID: 8816825792599988171}
+  - component: {fileID: 3676075887785983610}
+  - component: {fileID: 2408683811326887142}
   m_Layer: 0
   m_Name: CargoOrderingConsole
   m_TagString: Untagged
@@ -300,7 +301,7 @@ MonoBehaviour:
   _modelLabel: "NT-SUP \xB7 supply requisitions"
   _catalog: {fileID: 11400000, guid: dff2fc941aff89a45be370ebcbc325be, type: 2}
   _crate: {fileID: 11400000, guid: 6617c7b6de627ac4f889412b73534d3b, type: 2}
---- !u!114 &8816825792599988171
+--- !u!114 &3676075887785983610
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -309,7 +310,21 @@ MonoBehaviour:
   m_GameObject: {fileID: 2658310835758749969}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 38640bf88ae0c29409092a258bd36878, type: 3}
+  m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.SimpleExaminable
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _crackedHiss: {fileID: 0}
+  _hissVolume: 0.35
+--- !u!114 &2408683811326887142
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2658310835758749969}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23a78eb0cc1c4b01ad68f5123895213c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
   key: {fileID: 11400000, guid: 86fed636f701af84c982a4c917bfe853, type: 2}

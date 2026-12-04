@@ -27,7 +27,7 @@ namespace SS3D.Systems.Tile
     /// <summary>
     /// Component that is added to every tile object that is part of the tilemap. Tiles are more restrictive and need to have an origin, fixed grid position and direction to face.
     /// </summary>
-    public class PlacedTileObject: NetworkBehaviour, IWorldObjectAsset, ITileOccupant, IReachBlocker, IReachSurface
+    public class PlacedTileObject: NetworkBehaviour, IWorldObjectAsset, ITileOccupant, IReachBlocker, IReachSurface, ISetupRecordRoot
     {
         /// <summary>
         /// Creates a new PlacedTileObject from a TileObjectSO at a given position and direction. 
@@ -700,7 +700,7 @@ namespace SS3D.Systems.Tile
         public bool IsInFront(PlacedTileObject other)
         {
             Vector2Int diff = TileHelper.CoordinateDifferenceInFrontFacingDirection(other.Direction);
-            return WorldOrigin == other.WorldOrigin + diff;
+            return TileFootprint.IsBeside(this, other, diff);
         }
 
         /// <summary>
@@ -709,7 +709,7 @@ namespace SS3D.Systems.Tile
         public bool IsBehind(PlacedTileObject other)
         {
             Vector2Int diff = TileHelper.CoordinateDifferenceInFrontFacingDirection(other.Direction);
-            return WorldOrigin == other.WorldOrigin - diff;
+            return TileFootprint.IsBeside(this, other, -diff);
         }
 
         /// <summary>
@@ -719,7 +719,7 @@ namespace SS3D.Systems.Tile
         {
             Direction dirOnRight = TileHelper.GetNextCardinalDir(other.Direction);
             Vector2Int diff = TileHelper.CoordinateDifferenceInFrontFacingDirection(dirOnRight);
-            return WorldOrigin == other.WorldOrigin + diff;
+            return TileFootprint.IsBeside(this, other, diff);
         }
 
         /// <summary>
@@ -729,7 +729,7 @@ namespace SS3D.Systems.Tile
         {
             Direction dirOnLeft = TileHelper.GetNextCardinalDir(other.Direction);
             Vector2Int diff = TileHelper.CoordinateDifferenceInFrontFacingDirection(dirOnLeft);
-            return WorldOrigin == other.WorldOrigin - diff;
+            return TileFootprint.IsBeside(this, other, -diff);
         }
 
         /// <summary>

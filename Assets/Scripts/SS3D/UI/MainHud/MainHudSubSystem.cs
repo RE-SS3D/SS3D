@@ -31,6 +31,7 @@ using SS3D.UI.StoragePanel;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using SS3D.Systems.Entities.Dragging;
 
 namespace SS3D.UI.MainHud
 {
@@ -97,6 +98,7 @@ namespace SS3D.UI.MainHud
         private StaminaController _stamina;
         private HumanInventory _inventory;
         private Hands _hands;
+        private readonly PinpointerHud _pinpointerHud = new();
         private IIntentProvider _intentProvider;
         private IntentType? _cachedIntent;
         private Hand _cachedSelectedHand;
@@ -246,9 +248,11 @@ namespace SS3D.UI.MainHud
             RefreshIntent();
             RefreshZoneReticle();
             RefreshStackCounts();
+            PendingMoveHighlight.Refresh(_view, _inventory, _hands);
             _view.SetInternals(_evaGear != null && _evaGear.InternalsAvailable, _evaGear != null && _evaGear.InternalsOn);
             _view.SetMagboots(_evaGear != null && _evaGear.MagbootsAvailable, _evaGear != null && _evaGear.MagbootsOn);
             _view.SetGearLocked(_evaGear != null && !_evaGear.CanSwitch);
+            _pinpointerHud.Refresh(_hands, _view);
         }
 
         private void RefreshZoneReticle()
@@ -562,7 +566,7 @@ namespace SS3D.UI.MainHud
         private void HandlePocketClicked()
         {
             Hand hand = _hands != null ? _hands.SelectedHand : null;
-            Item held = hand != null ? hand.ItemInHand : null;
+            Item held = _inventory.HeldAfterPending(hand);
             foreach (AttachedContainer pocket in PocketContainers())
             {
                 if (held != null)
@@ -576,7 +580,7 @@ namespace SS3D.UI.MainHud
                     continue;
                 }
 
-                Item stored = pocket.Items.FirstOrDefault();
+                Item stored = pocket.Items.FirstOrDefault(item => _inventory.Pending.Destination(item) == null);
                 if (stored != null)
                 {
                     _inventory.ClientInteractWithContainerSlot(pocket, pocket.PositionOf(stored));
@@ -812,13 +816,12 @@ namespace SS3D.UI.MainHud
         private void BindLocalPlayer(GameObject playerObject)
         {
             _localPlayer = playerObject;
-            _healthController = _localPlayer.GetComponent<HumanHealthController>()
-                ?? _localPlayer.GetComponentInChildren<HumanHealthController>();
+            _healthController = _localPlayer.GetComponentInChildren<HumanHealthController>();
             _evaGear = _localPlayer.GetComponent<EvaGearController>();
-            _stamina = _localPlayer.GetComponent<StaminaController>()
-                ?? _localPlayer.GetComponentInChildren<StaminaController>();
+            _stamina = _localPlayer.GetComponentInChildren<StaminaController>();
             _inventory = _localPlayer.GetComponentInChildren<HumanInventory>();
             _hands = _localPlayer.GetComponentInChildren<Hands>();
+            DragRegistry.Changed += RefreshHandReservedState;
             _intentProvider = _localPlayer.GetComponent<IIntentProvider>()
                 ?? _localPlayer.GetComponentInChildren<IIntentProvider>();
 
@@ -908,11 +911,13 @@ namespace SS3D.UI.MainHud
 
             _view?.SetInternals(false, false);
             _view?.SetMagboots(false, false);
+            _view?.SetPinpointer(null, 0f);
             _localPlayer = null;
             _healthController = null;
             _evaGear = null;
             _stamina = null;
             _inventory = null;
+            DragRegistry.Changed -= RefreshHandReservedState;
             _hands = null;
             _intentProvider = null;
             _cachedIntent = null;
@@ -1096,12 +1101,21 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
+            // Clicking the reserved badge of the hand holding a drag lets go (M15 Decision 10).
+            if (DragHands.IsDraggingHand(hand))
+            {
+                _localPlayer.GetComponent<HumanoidLivingController>()?.CmdReleaseDrag();
+                return;
+            }
+
             // Clicking the active hand uses what it holds (open a can, arm a grenade), like the Use key. A bag with no
             // in-hand use opens instead; its corner button does that too.
             Item held = hand.ItemInHand;
             if (hand == _hands.SelectedHand)
             {
+                // An item on its way into storage is no longer there to use or open.
                 if (held == null
+                    || _inventory.Pending.Destination(held) != null
                     || !_inventory.TryGetComponent(out InteractionController controller)
                     || controller.TryUseHeldItem()
                     || _view == null)
@@ -1184,8 +1198,7 @@ namespace SS3D.UI.MainHud
         /// </summary>
         private bool TryStoreHeldItemIn(Item wornItem)
         {
-            Hand hand = _hands?.SelectedHand;
-            Item held = hand != null ? hand.ItemInHand : null;
+            Item held = _inventory.HeldAfterPending(_hands?.SelectedHand);
             if (!ItemStorage.TryFindStoreTarget(_inventory, held, wornItem, out AttachedContainer storage, out Vector2Int position))
             {
                 return false;
@@ -1477,7 +1490,9 @@ namespace SS3D.UI.MainHud
 
             void SetEquipmentAlternate(EquipmentGrid.Slot slot, ContainerType primary, ContainerType secondary)
             {
-                Item item = ItemIn(primary) ?? ItemIn(secondary);
+                Item item = ItemIn(primary);
+                if (item == null)
+                    item = ItemIn(secondary);
                 _view.SetEquipmentContents(slot, item?.GetHudSprite(preferWornShape: true), item?.Name);
             }
 
@@ -1535,7 +1550,7 @@ namespace SS3D.UI.MainHud
                         continue;
                     }
 
-                    bool reserved = TwoHandedWeaponRules.IsHandReserved(hand, _hands);
+                    bool reserved = TwoHandedWeaponRules.IsHandReserved(hand, _hands) || DragHands.IsDraggingHand(hand);
                     if (hand.Side == HandSide.Left)
                     {
                         leftReserved = reserved;

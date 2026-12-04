@@ -8,7 +8,8 @@ main object's space. Shape keys are flattened to the mix the source shows. Objec
 `join` are merged into the main mesh. Palette UVs and material slots are untouched.
 
 Unity-side recipes read these FBXs: SS3D -> Combat -> Run Content Prefab Recipes (guns, stun baton)
-and SS3D -> Health -> Run Medical Item Recipes (gauze, defibrillator).
+SS3D -> Health -> Run Medical Item Recipes (gauze, defibrillator) and SS3D -> Inventory -> Run Content
+Prefab Recipes (pinpointer).
 """
 import sys
 from pathlib import Path
@@ -25,6 +26,28 @@ ITEMS = {
     'Gauze': ('Items/Consumable/Chemical/Medications/Bandages', 'Gauze', [], []),
     'PortableDefibrillator': ('Items/Functional/Tools/Medical/PortableDefibrillator', 'PortableDefibrillator', [],
                               ['PortableDefibrillatorPaddle']),
+    'Pinpointer': ('Items/Functional/Tools/Generic/Locator', 'Locator', [], []),
+    'PenBlack': ('Items/Functional/Generic/BooksPapersPens/Pens', 'PenBlack', [], []),
+    'PenBlue': ('Items/Functional/Generic/BooksPapersPens/Pens', 'PenBlue', [], []),
+    'PenRed': ('Items/Functional/Generic/BooksPapersPens/Pens', 'PenRed', [], []),
+    'PaperBall': ('Items/Functional/Generic/BooksPapersPens/PaperCrafts', 'PaperBall', [], []),
+    'PaperAirplane': ('Items/Functional/Generic/BooksPapersPens/PaperCrafts', 'PaperAirplane', [], []),
+    'PaperBin': ('Items/Functional/Generic/BooksPapersPens/Paper', 'PaperBin', [], []),
+    'Stamp': ('Items/Functional/Generic/Stamps', 'Stamp', [], []),
+    'StampAccepted': ('Items/Functional/Generic/Stamps', 'StampAccepted', [], []),
+    'StampDenied': ('Items/Functional/Generic/Stamps', 'StampDenied', [], []),
+    'StampCaptain': ('Items/Functional/Generic/Stamps', 'StampCaptain', [], []),
+    'StampCE': ('Items/Functional/Generic/Stamps', 'StampCE', [], []),
+    'StampCentcom': ('Items/Functional/Generic/Stamps', 'StampCentcom', [], []),
+    'StampClown': ('Items/Functional/Generic/Stamps', 'StampClown', [], []),
+    'StampCMO': ('Items/Functional/Generic/Stamps', 'StampCMO', [], []),
+    'StampHOP': ('Items/Functional/Generic/Stamps', 'StampHOP', [], []),
+    'StampHOS': ('Items/Functional/Generic/Stamps', 'StampHOS', [], []),
+    'StampMime': ('Items/Functional/Generic/Stamps', 'StampMime', [], []),
+    'StampQM': ('Items/Functional/Generic/Stamps', 'StampQM', [], []),
+    'StampRD': ('Items/Functional/Generic/Stamps', 'StampRD', [], []),
+    'StampSyndicate': ('Items/Functional/Generic/Stamps', 'StampSyndicate', [], []),
+    'StampWarden': ('Items/Functional/Generic/Stamps', 'StampWarden', [], []),
 }
 
 args = sys.argv[sys.argv.index('--') + 1:]
