@@ -45,7 +45,10 @@ namespace SS3D.Tests.AssetAudit
             { "ConstructionHologramManager", 1408 },
             { "AutomationSubSystem", 1098 },
             { "TileMap", 1219 },
-            { "Ragdoll", 1204 },
+            // 2026-12-03: +341 over 1204. About 112 lines are earlier drift (1316 before this change); 229 are the electric
+            // shock (Ragdoll.Shock: the server RPC, and the stiff spasm and twitch on the physics authority's bones, which
+            // need the ragdoll's parts, joints and state). The standing shake lives in ShockJitterView.
+            { "Ragdoll", 1545 },
             { "MainMenuSubSystem", 1014 },
             { "StoragePanelHost", 972 },
             // Over the cap but not yet planned for a split.
@@ -55,7 +58,10 @@ namespace SS3D.Tests.AssetAudit
             { "HumanHealthController", 1150 },
             { "AtmosSimulation", 975 },
             { "LocalSpeechBubbleView", 955 },
-            { "AttachedContainer", 932 },
+            // 2026-12-04: +142 over 932. About 90 lines are earlier drift (1022 before this change); 52 are the #1536
+            // replay-order fix (host skips its client replay, a late remove hands the item back). Once presentation follows
+            // the item's synced container after the FishNet 4 port, the LocalHolder order fixes go and this can drop again.
+            { "AttachedContainer", 1074 },
             { "Item", 901 },
         };
 

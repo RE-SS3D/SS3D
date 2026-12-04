@@ -23,6 +23,9 @@ GameObject:
   - component: {fileID: 3322770920855876901}
   - component: {fileID: 8199898084821847768}
   - component: {fileID: 4762412069378284321}
+  - component: {fileID: 3512280038289288254}
+  - component: {fileID: 3227074856940609492}
+  - component: {fileID: 5653478384451578127}
   m_Layer: 0
   m_Name: VendorRobustSoftdrinks
   m_TagString: Untagged
@@ -157,7 +160,7 @@ MonoBehaviour:
   _spectatorInterpolation: 2
   _enableTeleport: 0
   _teleportThreshold: 1
-  <PrefabId>k__BackingField: 201
+  <PrefabId>k__BackingField: 345
   <SpawnableCollectionId>k__BackingField: 0
   <AssetPathHash>k__BackingField: 11910272330863324770
   SceneId: 0
@@ -331,7 +334,7 @@ MonoBehaviour:
   _componentIndexCache: 3
   _addedNetworkObject: {fileID: 1871071288925904272}
   _networkObjectCache: {fileID: 1871071288925904272}
-  _asset: {fileID: 0}
+  _asset: {fileID: 11400000, guid: 2bef70bf5ad92da45afa079fa69185b5, type: 2}
   _tileObjectSo: {fileID: 0}
 --- !u!114 &8199898084821847768
 MonoBehaviour:
@@ -360,6 +363,60 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
   key: {fileID: 11400000, guid: 47931fe5cd4465941b01da33ac091ef7, type: 2}
+--- !u!114 &3512280038289288254
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2658310835758749969}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12781cf7cdea09044b1ce2988caa68b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.MaintenancePanel
+  _componentIndexCache: 4
+  _addedNetworkObject: {fileID: 1871071288925904272}
+  _networkObjectCache: {fileID: 1871071288925904272}
+  _covers:
+  - {fileID: 5223262861450433750}
+  _shapeRenderer: {fileID: 0}
+  _openShapeName: 
+--- !u!114 &3227074856940609492
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2658310835758749969}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c7282de52f6cad49954bd6ac1562b1d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.MachineWiring
+  _componentIndexCache: 5
+  _addedNetworkObject: {fileID: 1871071288925904272}
+  _networkObjectCache: {fileID: 1871071288925904272}
+  _kind: 1
+  _wireGroup: vending
+  _panel: {fileID: 3512280038289288254}
+--- !u!114 &5653478384451578127
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2658310835758749969}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f5da7ec4fcccff41817ffca2dc4ab35, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.UI.MachineInterface::SS3D.UI.MachineInterface.WirePanelController
+  _componentIndexCache: 6
+  _addedNetworkObject: {fileID: 1871071288925904272}
+  _networkObjectCache: {fileID: 1871071288925904272}
+  _title: Vending machine
+  _deviceKind: Vending machine
 --- !u!1 &3671711954327816294
 GameObject:
   m_ObjectHideFlags: 0

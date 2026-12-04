@@ -38,6 +38,14 @@ namespace SS3D.Systems.Furniture
             bool playSound = InstanceFinder.IsServerStarted;
             AirLockOpener opener = animator.GetComponent<AirLockOpener>();
 
+            // A crowbar forced it: the forced sound plays instead of the motors (/tg/ animation_effects, BYPASS_DOOR_CHECKS).
+            bool forced = playSound && opener != null && (stateInfo.IsName(Opening) || stateInfo.IsName(Closing)) && opener.ServerTakeForcedMotion();
+            if (forced)
+            {
+                SubSystems.Get<AudioSubSystem>().PlayAudioSource(AudioType.Sfx, AirlockAudioTrackIds.AirlockForced, position, null);
+                playSound = false;
+            }
+
             if (stateInfo.IsName(Opening))
             {
                 if (opener != null)

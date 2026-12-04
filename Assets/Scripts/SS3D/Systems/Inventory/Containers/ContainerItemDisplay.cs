@@ -53,14 +53,27 @@ namespace SS3D.Systems.Inventory.Containers
 
         private void ContainerOnItemAttached(object sender, Item item)
         {
+            // Taken in again after another container's late remove (a quick round trip replayed out of order): it keeps
+            // its display, and only needs placing again if that container's display took it off ours.
+            int index = System.Array.IndexOf(_displayedItems, item);
+            if (index >= 0)
+            {
+                Transform shown = attachedContainer.Displays[index];
+                Transform parent = item.transform.parent;
+                if (parent == shown || (parent != null && parent.parent == shown))
+                {
+                    return;
+                }
+
+                ClearEmptyPivots(shown);
+            }
+
             // Defines the transform of the item to be the first available position.
-            int index = -1;
-            for (int i = 0; i < attachedContainer.Displays.Length; i++)
+            for (int i = 0; index == -1 && i < attachedContainer.Displays.Length; i++)
             {
                 if (_displayedItems[i] == null)
                 {
                     index = i;
-                    break;
                 }
             }
 
@@ -209,17 +222,22 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 // The item already moved on (its new container's add arrived first on this client): it is
                 // parented there now, so leave it and only clear away our empty pivots.
-                for (int i = display.childCount - 1; i >= 0; i--)
-                {
-                    Transform child = display.GetChild(i);
-                    if (child.name == PivotName && child.childCount == 0)
-                    {
-                        child.gameObject.Dispose(true);
-                    }
-                }
+                ClearEmptyPivots(display);
             }
 
             _displayedItems[index] = null;
+        }
+
+        private static void ClearEmptyPivots(Transform display)
+        {
+            for (int i = display.childCount - 1; i >= 0; i--)
+            {
+                Transform child = display.GetChild(i);
+                if (child.name == PivotName && child.childCount == 0)
+                {
+                    child.gameObject.Dispose(true);
+                }
+            }
         }
     }
 }

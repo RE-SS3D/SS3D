@@ -1496,6 +1496,22 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: SecureAirlock
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - doors
+  - AssetName: SecureMaintenanceAirlock
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - doors
   - AssetName: SecurityAirlock
     Mode: 0
     Subcategory: 102

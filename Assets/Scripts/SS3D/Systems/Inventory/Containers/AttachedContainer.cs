@@ -317,6 +317,15 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
+            // On a host FishNet runs every change twice: at once as server, then again as client when the host
+            // client reads the broadcast, grouped per container. The server pass already hid, froze and parented
+            // the item in the right order; replaying a quick hand → slot → hand round trip out of order would
+            // unfreeze the item in the hand and drop it to the floor (#1536).
+            if (!asServer && NetworkObject != null && IsServerInitialized)
+            {
+                return;
+            }
+
             ContainerChangeType changeType = ContainerChangeType.None;
 
             switch (op)
@@ -332,11 +341,11 @@ namespace SS3D.Systems.Inventory.Containers
 					break;
                 case SyncListOperation.RemoveAt:
 					changeType = ContainerChangeType.Remove;
-					handleItemRemoved(oldItem.Item);
+					handleItemRemoved(oldItem.Item, asServer);
 					break;
 				case SyncListOperation.Clear:
                     changeType = ContainerChangeType.Remove;
-					handleItemRemoved(oldItem.Item);
+					handleItemRemoved(oldItem.Item, asServer);
 					break;
                 case SyncListOperation.Complete:
 					break;
@@ -351,7 +360,9 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             // SyncList.Clear reports a single change with default items, so oldItem.Item is null there.
-            if (changeType == ContainerChangeType.Remove && oldItem.Item != null && oldItem.Item.TryGetComponent(out NetworkTransform networkTransform2))
+            // An item that another container still holds on this peer stays unsynced.
+            if (changeType == ContainerChangeType.Remove && oldItem.Item != null && oldItem.Item.LocalHolder == null
+                && oldItem.Item.TryGetComponent(out NetworkTransform networkTransform2))
             {
                 networkTransform2.SetSynchronizePosition(true);
                 networkTransform2.SetSynchronizeRotation(true);
@@ -368,15 +379,23 @@ namespace SS3D.Systems.Inventory.Containers
         [ServerOrClient]
         private static bool IsPrefabAsset(Item item) => item != null && !item.IsSceneInstance;
 
-        private void handleItemRemoved(Item item)
+        private void handleItemRemoved(Item item, bool asServer)
         {
 
 			if (item == null) return;
+
+            item.LocalHolders.Remove(this);
 
             // A move between two containers (pocket to toolbox) syncs two network objects, and a client can
             // get the new container's add first. The item then already belongs to that container: showing,
             // unparenting or unfreezing it here would leave it visible, physical and stuck to the new holder.
             bool movedOn = item.LocalHolder != null && item.LocalHolder != this;
+
+            // A client can replay a quick round trip (hand → shoe slot → hand) as hand remove, hand add, slot add, slot
+            // remove. The slot's add took the item last, but the hand still lists it: undo the slot's hiding and
+            // parenting, then let the hand take it in again rather than dropping it to the floor. The server sees
+            // changes in their real order, so the last one stands there.
+            AttachedContainer stillHolding = movedOn || asServer ? null : FindOtherLocalHolder(item);
             if (!movedOn)
             {
                 item.LocalHolder = null;
@@ -396,11 +415,42 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             ProcessItemDetached(item);
-            if (!movedOn)
+            if (stillHolding != null)
+            {
+                stillHolding.handleItemAdded(item);
+            }
+            else if (!movedOn)
             {
                 item.ApplyRestScale();
                 item.Unfreeze();
             }
+        }
+
+        /// <summary>
+        /// Another container whose add ran for <paramref name="item"/> on this peer and that still lists it. A
+        /// <see cref="SyncList{T}.Clear"/> reports no items, so a holder that cleared since is skipped by the list check.
+        /// </summary>
+        [ServerOrClient]
+        private AttachedContainer FindOtherLocalHolder(Item item)
+        {
+            for (int i = item.LocalHolders.Count - 1; i >= 0; i--)
+            {
+                AttachedContainer holder = item.LocalHolders[i];
+                if (holder == null || holder == this)
+                {
+                    continue;
+                }
+
+                foreach (Item stored in holder.Items)
+                {
+                    if (stored == item)
+                    {
+                        return holder;
+                    }
+                }
+            }
+
+            return null;
         }
 
         [ServerOrClient]
@@ -408,6 +458,8 @@ namespace SS3D.Systems.Inventory.Containers
         {
 			if (item == null) return;
 
+            item.LocalHolders.Remove(this);
+            item.LocalHolders.Add(this);
             item.LocalHolder = this;
 			item.Freeze();
 

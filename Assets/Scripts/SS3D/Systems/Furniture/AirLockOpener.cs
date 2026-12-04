@@ -9,9 +9,11 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Engineering;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
@@ -30,12 +32,15 @@ namespace SS3D.Systems.Furniture
     /// CC.Move never runs for them, so OnTriggerEnter / OverlapBox against the CC miss them.
     /// </remarks>
     [RequireComponent(typeof(Selectable))]
-    public class AirLockOpener : NetworkBehaviour, IDynamicTileOccupant, IInteractionTarget
+    public class AirLockOpener : NetworkBehaviour, IDynamicTileOccupant, IInteractionTarget, IWiredDoor, IExamineContentProvider
     {
         /// <summary>
         /// Default seconds before the door starts closing once the volume is empty (see <see cref="_autoCloseDelay"/>).
         /// </summary>
         private const float DoorWaitCloseTime = 2.0f;
+
+        /// <summary>Seconds an opened door waits before shutting with the timer wire pulsed fast (/tg/ 1.5 s against 8).</summary>
+        private const float FastCloseWaitTime = 0.4f;
 
         /// <summary>
         /// Sample slightly above the feet so the point sits near the door volume centerline.
@@ -47,15 +52,6 @@ namespace SS3D.Systems.Furniture
         /// outside the OBB, so a strict contains check never authorizes.
         /// </summary>
         private const float ProximityPadding = 0.85f;
-
-        /// <summary>
-        /// Least seconds a door keeps animating off-camera after a state change. Covers the standard
-        /// open/close clip (1.08 s) plus a margin; a door with longer clips keeps animating for those.
-        /// </summary>
-        private const float PanelMotionTime = 1.5f;
-
-        /// <summary>Margin past the longest clip before an off-camera door is culled again.</summary>
-        private const float PanelMotionMargin = 0.2f;
 
         /// <summary>
         /// Reach past the door volume when testing for a body in the doorway. The volume already spans
@@ -75,9 +71,6 @@ namespace SS3D.Systems.Furniture
         public static readonly Color DoorLightClosingColor = new Color(1f, 0.18f, 0.2f);
         public static readonly Color DoorLightIdleColor = Color.black;
 
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly int ColorId = Shader.PropertyToID("_Color");
-
         private AirLockDoorInteraction _cachedDoorInteraction;
         private AirLockPryInteraction _cachedPryInteraction;
         private IInteraction[] _cachedDoorInteractions;
@@ -96,7 +89,8 @@ namespace SS3D.Systems.Furniture
         private Collider _proximityVolume;
 
         [SerializeField]
-        private List<MeshRenderer> _meshesToColor;
+        [Tooltip("Renderers whose door-light material slot is tinted: the leaves of a sliding door, or a skinned door's one mesh.")]
+        private List<Renderer> _meshesToColor;
 
         [SerializeField]
         private List<SkinnedMeshRenderer> _skinnedMeshesToColor;
@@ -126,6 +120,17 @@ namespace SS3D.Systems.Furniture
 
         private readonly SyncVar<bool> _isOpen = new();
 
+        /// <summary>The weld beads shown across the seam while the door is welded shut.</summary>
+        [SerializeField]
+        private GameObject[] _weldMarks = System.Array.Empty<GameObject>();
+
+        private readonly SyncVar<bool> _welded = new();
+
+        /// <summary>Server: the next door movement was forced (a crowbar), so it plays the forced sound, not the motors.</summary>
+        private bool _forcedMotion;
+
+        private AirLockWeldInteraction _cachedWeldInteraction;
+
         private readonly HashSet<HumanInventory> _authorizedOccupants = new();
         private readonly HashSet<HumanInventory> _deniedOccupants = new();
 
@@ -137,22 +142,22 @@ namespace SS3D.Systems.Furniture
         private readonly HashSet<HumanInventory> _proximityScratch = new();
         private readonly List<HumanInventory> _deniedPruneScratch = new();
 
-        private MaterialPropertyBlock _doorLightPropertyBlock;
-        private readonly List<Material> _sharedMaterialsScratch = new(4);
-        private int _doorLightColorPropertyId;
-        private bool _doorLightColorPropertyResolved;
-        private bool _hasDoorLightMaterialSlot;
+        private AirlockDoorLight _doorLight;
 
         private AirLockAccessGate _accessGate;
+
+        /// <summary>The wires behind the maintenance panel (power, bolts, timer); null on a door without them.</summary>
+        private MachineWiring _wiring;
+
+        /// <summary>Looked up on first use: the map can spawn a door (and read IsPowered) before its Awake has run.</summary>
+        private MachineWiring Wiring => _wiring != null ? _wiring : _wiring = GetComponent<MachineWiring>();
         private Coroutine _closeTimer;
         private Coroutine _blockedCloseTimer;
         private Coroutine _denyBlinkTimer;
-        private Coroutine _panelMotionTimer;
-        private AnimatorCullingMode _restingCullingMode;
-        private float _panelMotionTime = PanelMotionTime;
+        private AirlockPanelMotion _panelMotion;
         private bool _animatedOpen;
 
-        public ReadOnlyCollection<MeshRenderer> MeshesToColor => _meshesToColor.AsReadOnly();
+        public ReadOnlyCollection<Renderer> MeshesToColor => _meshesToColor.AsReadOnly();
 
         public ReadOnlyCollection<SkinnedMeshRenderer> SkinnedMeshesToColor => _skinnedMeshesToColor.AsReadOnly();
 
@@ -163,9 +168,24 @@ namespace SS3D.Systems.Furniture
         public string CloseSoundId => string.IsNullOrEmpty(_closeSoundId) ? Sounds.AirlockClose : _closeSoundId;
 
         /// <summary>True while the door animates regardless of camera visibility, because its panels are moving.</summary>
-        public bool PanelsInMotion => _panelMotionTimer != null;
+        public bool PanelsInMotion => _panelMotion != null && _panelMotion.InMotion;
 
-        public bool IsPowered => PowerGate.IsPowered(_powerConsumer, NullConsumerPolicy.Allow);
+        /// <summary>Its APC channel is on and its wiring still carries main or backup power.</summary>
+        public bool IsPowered => PowerGate.IsPowered(_powerConsumer, NullConsumerPolicy.Allow) && (Wiring == null || Wiring.HasWirePower);
+
+        /// <summary>The bolts are down: the door stays where it is, open or shut, until they rise.</summary>
+        public bool IsBolted => Wiring != null && Wiring.Bolted;
+
+        /// <summary>Server: the bolt state last played a sound for, so only a change clunks.</summary>
+        private bool _boltedHeard;
+
+        /// <summary>Welded shut (/tg/ welded): nothing opens it until it's unwelded.</summary>
+        public bool IsWelded => _welded.Value;
+
+        bool IWiredMachine.WiringPowered => IsPowered;
+
+        /// <summary>Examine: a line each for welds and dropped bolts (<see cref="AirlockExamineLines"/>).</summary>
+        public void AppendSections(IExaminable examinable, List<ExamineSection> sections) => AirlockExamineLines.Append(sections, _welded.Value, IsBolted);
 
         /// <summary>False for external airlocks, which open only when used (and so lead to space).</summary>
         public bool OpensOnApproach => _opensOnApproach;
@@ -181,6 +201,7 @@ namespace SS3D.Systems.Furniture
         private void Awake()
         {
             _isOpen.OnChange += OnOpenChanged;
+            _welded.OnChange += OnWeldedChanged;
             // Every peer needs it, not only the server: the door light reads IsPowered on clients too.
             if (_powerConsumer == null)
             {
@@ -189,8 +210,7 @@ namespace SS3D.Systems.Furniture
 
             if (_animator != null)
             {
-                _restingCullingMode = _animator.cullingMode;
-                _panelMotionTime = PanelMotionTimeFor(_animator.runtimeAnimatorController);
+                _panelMotion ??= new AirlockPanelMotion(this, _animator);
             }
 
             if (_proximityVolume == null)
@@ -230,11 +250,13 @@ namespace SS3D.Systems.Furniture
 
             UpdateAnimator();
             NotifyTileStateChanged();
+            ApplyWeldMarks();
         }
 
         public override void OnStartClient()
         {
             base.OnStartClient();
+            ApplyWeldMarks();
 
             UpdateAnimator();
             NotifyTileStateChanged();
@@ -257,7 +279,8 @@ namespace SS3D.Systems.Furniture
             _cachedDoorInteraction ??= new AirLockDoorInteraction(this);
             _cachedDoorInteraction.Name = IsOpen ? "Close" : "Open";
             _cachedPryInteraction ??= new AirLockPryInteraction(this);
-            _cachedDoorInteractions ??= new IInteraction[] { _cachedDoorInteraction, _cachedPryInteraction };
+            _cachedWeldInteraction ??= new AirLockWeldInteraction(this);
+            _cachedDoorInteractions ??= new IInteraction[] { _cachedDoorInteraction, _cachedPryInteraction, _cachedWeldInteraction };
             return _cachedDoorInteractions;
         }
 
@@ -273,106 +296,8 @@ namespace SS3D.Systems.Furniture
                 color = DoorLightIdleColor;
             }
 
-            if (_meshesToColor != null)
-            {
-                EnsureDoorLightColorProperty();
-                if (_hasDoorLightMaterialSlot && _doorLightColorPropertyId != 0)
-                {
-                    _doorLightPropertyBlock ??= new MaterialPropertyBlock();
-                    for (int i = 0; i < _meshesToColor.Count; i++)
-                    {
-                        MeshRenderer renderer = _meshesToColor[i];
-                        if (renderer == null)
-                        {
-                            continue;
-                        }
-
-                        renderer.GetPropertyBlock(_doorLightPropertyBlock, _doorLightMaterialIndex);
-                        _doorLightPropertyBlock.SetColor(_doorLightColorPropertyId, color);
-                        renderer.SetPropertyBlock(_doorLightPropertyBlock, _doorLightMaterialIndex);
-                    }
-                }
-            }
-
-            if (_skinnedMeshesToColor == null)
-            {
-                return;
-            }
-
-            for (int i = 0; i < _skinnedMeshesToColor.Count; i++)
-            {
-                SkinnedMeshRenderer skinnedRenderer = _skinnedMeshesToColor[i];
-                if (skinnedRenderer == null)
-                {
-                    continue;
-                }
-
-                if (color == DoorLightOpeningColor)
-                {
-                    skinnedRenderer.SetBlendShapeWeight(1, 100);
-                    skinnedRenderer.SetBlendShapeWeight(2, 0);
-                }
-                else if (color == DoorLightClosingColor)
-                {
-                    skinnedRenderer.SetBlendShapeWeight(1, 0);
-                    skinnedRenderer.SetBlendShapeWeight(2, 100);
-                }
-                else
-                {
-                    skinnedRenderer.SetBlendShapeWeight(1, 0);
-                    skinnedRenderer.SetBlendShapeWeight(2, 0);
-                }
-            }
-        }
-
-        private void EnsureDoorLightColorProperty()
-        {
-            if (_doorLightColorPropertyResolved)
-            {
-                return;
-            }
-
-            _doorLightColorPropertyResolved = true;
-            if (_meshesToColor == null)
-            {
-                return;
-            }
-
-            for (int i = 0; i < _meshesToColor.Count; i++)
-            {
-                MeshRenderer renderer = _meshesToColor[i];
-                if (renderer == null)
-                {
-                    continue;
-                }
-
-                _sharedMaterialsScratch.Clear();
-                renderer.GetSharedMaterials(_sharedMaterialsScratch);
-                if (_doorLightMaterialIndex >= _sharedMaterialsScratch.Count)
-                {
-                    continue;
-                }
-
-                Material targetMaterial = _sharedMaterialsScratch[_doorLightMaterialIndex];
-                if (targetMaterial == null)
-                {
-                    continue;
-                }
-
-                if (targetMaterial.HasProperty(BaseColorId))
-                {
-                    _hasDoorLightMaterialSlot = true;
-                    _doorLightColorPropertyId = BaseColorId;
-                    return;
-                }
-
-                if (targetMaterial.HasProperty(ColorId))
-                {
-                    _hasDoorLightMaterialSlot = true;
-                    _doorLightColorPropertyId = ColorId;
-                    return;
-                }
-            }
+            _doorLight ??= new AirlockDoorLight(_meshesToColor, _skinnedMeshesToColor, _doorLightMaterialIndex);
+            _doorLight.Paint(color);
         }
 
         [Server]
@@ -396,6 +321,12 @@ namespace SS3D.Systems.Furniture
         {
             if (!IsPowered)
             {
+                return false;
+            }
+
+            if (IsBolted || IsWelded)
+            {
+                ServerPlayAccessDenied();
                 return false;
             }
 
@@ -438,14 +369,22 @@ namespace SS3D.Systems.Furniture
         {
             // Not gated on PanelsInMotion: that flag only drives off-camera culling, and prying a door
             // mid-swing just sends it back the other way.
-            if (IsPowered)
+            if (IsPowered || IsBolted || IsWelded)
             {
                 return false;
             }
 
             CancelCloseTimer();
             _closeHeldOccupants.Clear();
+            bool was = _isOpen.Value;
+            _forcedMotion = true;
             SetOpen(!_isOpen.Value, ignorePower: true);
+            if (_isOpen.Value == was)
+            {
+                // It didn't move (a body in the doorway holds a closing door): no forced sound later.
+                _forcedMotion = false;
+            }
+
             return true;
         }
 
@@ -456,6 +395,12 @@ namespace SS3D.Systems.Furniture
         [Server]
         public void ServerCloseFromInteraction(HumanInventory closer = null)
         {
+            if (IsBolted)
+            {
+                ServerPlayAccessDenied();
+                return;
+            }
+
             CancelCloseTimer();
             _closeHeldOccupants.Clear();
             _closeHeldOccupants.UnionWith(_authorizedOccupants);
@@ -465,6 +410,101 @@ namespace SS3D.Systems.Furniture
             }
 
             SetOpen(false);
+        }
+
+        /// <summary>
+        /// The open wire pulsed (/tg/ WIRE_OPEN): a powered, unbolted door opens if it's shut and shuts if it's open,
+        /// whoever is asking. Returns what the person at the panel sees happen.
+        /// </summary>
+        [Server]
+        public string ServerPulseOpen()
+        {
+            if (!IsPowered)
+            {
+                return string.Empty;
+            }
+
+            if (IsBolted)
+            {
+                return "The door strains against its bolts.";
+            }
+
+            if (IsWelded)
+            {
+                return "The door strains against its welds.";
+            }
+
+            if (_isOpen.Value)
+            {
+                ServerCloseFromInteraction();
+                return "The door slides shut.";
+            }
+
+            _closeHeldOccupants.Clear();
+            CancelCloseTimer();
+            SetOpen(true);
+            ScheduleCloseAfterDelay();
+            return "The door slides open.";
+        }
+
+        /// <summary>The safety wire pulsed (/tg/ WIRE_SAFETY): a powered, open door shuts. Returns what the person sees.</summary>
+        [Server]
+        public string ServerPulseShut()
+        {
+            if (!_isOpen.Value || !IsPowered || IsBolted || IsWelded)
+            {
+                return string.Empty;
+            }
+
+            ServerCloseFromInteraction();
+            return "The door slides shut.";
+        }
+
+        /// <summary>
+        /// Server, for <see cref="AirlockStateMachine"/>: whether this movement was forced by a crowbar, which plays the
+        /// forced sound in place of the motors (/tg/ <c>airlockforced.ogg</c>). Reading it clears it.
+        /// </summary>
+        public bool ServerTakeForcedMotion()
+        {
+            bool forced = _forcedMotion;
+            _forcedMotion = false;
+            return forced;
+        }
+
+        /// <summary>Welds the door shut or cuts the welds (/tg/ weld airlock, 4 s). Only a shut door can be welded.</summary>
+        [Server]
+        public bool ServerSetWelded(bool welded)
+        {
+            if (welded && (_isOpen.Value || PanelsInMotion))
+            {
+                return false;
+            }
+
+            _welded.Value = welded;
+            ApplyWeldMarks();
+            return true;
+        }
+
+        /// <summary>Wiring changed: a door that just lost power closes the way it does when its APC channel drops.</summary>
+        [Server]
+        public void ServerOnWiringChanged()
+        {
+            // /tg/ bolt() / unbolt(): the bolts clunk down or lift, heard a few tiles off.
+            bool bolted = IsBolted;
+            if (bolted != _boltedHeard)
+            {
+                _boltedHeard = bolted;
+                if (SubSystems.TryGet(out AudioSubSystem audio))
+                {
+                    audio.PlayAudioSource(AudioType.Sfx, bolted ? AirlockAudioTrackIds.BoltsDown : AirlockAudioTrackIds.BoltsUp,
+                        transform.position, NetworkObject, false, 0.6f, 1f, 1f, 10f);
+                }
+            }
+
+            if (!IsPowered && _isOpen.Value)
+            {
+                ScheduleCloseAfterDelay();
+            }
         }
 
         /// <summary>Called by <see cref="AirLockProximityService"/> for doors near players (or needing an empty pass).</summary>
@@ -638,6 +678,11 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
+            if (IsBolted || (open && IsWelded))
+            {
+                return;
+            }
+
             if (open)
             {
                 CancelBlockedClose();
@@ -665,6 +710,12 @@ namespace SS3D.Systems.Furniture
             while (IsDoorwayBlocked());
 
             _blockedCloseTimer = null;
+            if (IsBolted)
+            {
+                // The bolts dropped while it waited: it stays open.
+                yield break;
+            }
+
             _isOpen.Value = false;
             UpdateAnimator();
         }
@@ -734,6 +785,27 @@ namespace SS3D.Systems.Furniture
                 && Mathf.Abs(localPoint.z) <= halfExtents.z + margin;
         }
 
+        private void OnWeldedChanged(bool previous, bool next, bool asServer)
+        {
+            ApplyWeldMarks();
+        }
+
+        private void ApplyWeldMarks()
+        {
+            if (_weldMarks == null)
+            {
+                return;
+            }
+
+            foreach (GameObject mark in _weldMarks)
+            {
+                if (mark != null)
+                {
+                    mark.SetActive(_welded.Value);
+                }
+            }
+        }
+
         private void OnOpenChanged(bool _, bool __, bool asServer)
         {
             UpdateAnimator();
@@ -755,52 +827,15 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        /// <summary>
-        /// The solid colliders ride on the animated panels, so a culled animator leaves an open door
-        /// physically shut, and a dedicated server never has a camera to un-cull it. Idle doors stay
-        /// culled because big maps hold too many of them to animate all the time.
-        /// </summary>
+        /// <summary>Off-camera, a moving door keeps animating until its panels settle (<see cref="AirlockPanelMotion"/>).</summary>
         private void AnimatePanelMotion()
         {
-            if (!isActiveAndEnabled)
-            {
-                return;
-            }
-
-            if (_panelMotionTimer != null)
-            {
-                StopCoroutine(_panelMotionTimer);
-            }
-
-            _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            _panelMotionTimer = StartCoroutine(RunPanelMotion());
+            _panelMotion ??= new AirlockPanelMotion(this, _animator);
+            _panelMotion.Begin();
         }
 
-        private IEnumerator RunPanelMotion()
-        {
-            yield return new WaitForSeconds(_panelMotionTime);
-            _animator.cullingMode = _restingCullingMode;
-            _panelMotionTimer = null;
-        }
-
-        /// <summary>How long a state change animates off-camera: the longest clip plus a margin, at least <see cref="PanelMotionTime"/>.</summary>
-        public static float PanelMotionTimeFor(RuntimeAnimatorController controller)
-        {
-            float longest = 0f;
-            if (controller != null)
-            {
-                AnimationClip[] clips = controller.animationClips;
-                for (int i = 0; i < clips.Length; i++)
-                {
-                    if (clips[i] != null)
-                    {
-                        longest = Mathf.Max(longest, clips[i].length);
-                    }
-                }
-            }
-
-            return Mathf.Max(PanelMotionTime, longest + PanelMotionMargin);
-        }
+        /// <summary>How long a state change animates off-camera (<see cref="AirlockPanelMotion.SecondsFor"/>).</summary>
+        public static float PanelMotionTimeFor(RuntimeAnimatorController controller) => AirlockPanelMotion.SecondsFor(controller);
 
         private void NotifyTileStateChanged()
         {
@@ -829,6 +864,12 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
+            // The timer wire cut (or pulsed off): an opened door stays open (/tg/ WIRE_TIMING).
+            if (Wiring != null && !Wiring.AutoCloseEnabled)
+            {
+                return;
+            }
+
             // Do not restart a running timer. Power-status churn (or repeated exits) used to
             // reset the 2s delay forever so the door never closed.
             if (_closeTimer != null)
@@ -836,7 +877,8 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            _closeTimer = StartCoroutine(RunCloseEventually(_autoCloseDelay));
+            float delay = Wiring != null && Wiring.FastClose ? Mathf.Min(_autoCloseDelay, FastCloseWaitTime) : _autoCloseDelay;
+            _closeTimer = StartCoroutine(RunCloseEventually(delay));
         }
 
         private void CancelCloseTimer()

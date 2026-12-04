@@ -1,0 +1,318 @@
+using System;
+using System.Collections;
+using FishNet.Object;
+using FishNet.Object.Synchronizing;
+using SS3D.Core;
+using SS3D.Systems.Entities;
+using SS3D.Systems.Rounds;
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+namespace SS3D.Systems.Engineering
+{
+    /// <summary>What a machine with wiring exposes to it: whether it has power (live wires only shock with power).</summary>
+    public interface IWiredMachine
+    {
+        bool WiringPowered { get; }
+    }
+
+    /// <summary>
+    /// An airlock with wiring: what its open, safety and power wires act on. Here rather than in Furniture so the
+    /// wiring needn't depend on the door (Systems folders depend one way).
+    /// </summary>
+    public interface IWiredDoor : IWiredMachine
+    {
+        bool IsOpen { get; }
+
+        /// <summary>The open wire was pulsed; returns the panel line.</summary>
+        string ServerPulseOpen();
+
+        /// <summary>The safety wire was pulsed: an open door shuts; returns the panel line.</summary>
+        string ServerPulseShut();
+
+        /// <summary>Wire power, bolts or the shock changed.</summary>
+        void ServerOnWiringChanged();
+    }
+
+    /// <summary>A vending machine whose feed wire makes it fling its stock.</summary>
+    public interface IWiredVendor : IWiredMachine
+    {
+        /// <summary>Throws one item of stock at <paramref name="target"/>; false when there's nothing left to throw.</summary>
+        bool ServerFlingAt(Vector3 target);
+    }
+
+    public enum WireVerb : byte
+    {
+        Cut = 0,
+        Mend = 1,
+        Pulse = 2,
+        Pluck = 3,
+    }
+
+    /// <summary>What working a wire did, for the panel's message line.</summary>
+    public readonly struct WireActResult
+    {
+        public WireActResult(bool done, string message, ShockOutcome shock)
+        {
+            Done = done;
+            Message = message;
+            Shock = shock;
+        }
+
+        public bool Done { get; }
+
+        public string Message { get; }
+
+        public ShockOutcome Shock { get; }
+    }
+
+    /// <summary>
+    /// The wires behind a machine's maintenance panel and what they do, after /tg/'s airlock and vending wires
+    /// (code/datums/wires). Cutting, mending and pulsing run here on the server through a <see cref="WireBoard"/>, which
+    /// holds the rules; the machine reads the results (<see cref="HasWirePower"/>, <see cref="Bolted"/>,
+    /// <see cref="AutoCloseEnabled"/>, <see cref="IdScanEnabled"/>...). First pass: backup power, bolts, open, timer and
+    /// shock act on an airlock; shock, ID check and the feed act on a vending machine. Safeties, AI control, the speaker
+    /// and extra stock have their wires and lamps but no effect yet.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class MachineWiring : NetworkBehaviour, IWireBoardHost
+    {
+        /// <summary>How far a flinging vending machine looks for someone to throw at (metres).</summary>
+        public const float FlingRange = 6f;
+
+        [SerializeField]
+        private WireKind _kind;
+
+        [SerializeField]
+        [Tooltip("Machines in the same group share their wire colours each round (/tg/: every maintenance airlock alike). Set by WirePanelPrefabSetup.")]
+        private string _wireGroup = WireSchemes.DefaultGroup;
+
+        [SerializeField]
+        private MaintenancePanel _panel;
+
+        private readonly SyncVar<bool> _mainPowerOff = new();
+
+        private readonly SyncVar<bool> _backupPowerOff = new();
+
+        private readonly SyncVar<bool> _bolted = new();
+
+        private readonly SyncVar<bool> _electrified = new();
+
+        private WireBoard _board;
+        private IWiredMachine _machine;
+        private IWiredDoor _door;
+        private Coroutine _flinging;
+
+        /// <summary>Server: anything the panel shows changed (a wire, a pulse running out, the hatch).</summary>
+        public event Action ServerChanged;
+
+        public WireKind Kind => _kind;
+
+        public string WireGroup => _wireGroup;
+
+        /// <summary>Server: this round's colours and node layout for this machine's group.</summary>
+        public WireScheme Scheme => WireSchemes.Get(_kind, _wireGroup, SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.RoundId : 0);
+
+        // Looked up on first use, not in Awake: the map spawns placed machines before their Awake has run.
+        public MaintenancePanel Panel => _panel != null ? _panel : _panel = GetComponent<MaintenancePanel>();
+
+        private WireBoard Board => _board ??= new WireBoard(_kind, this);
+
+        private IWiredMachine Machine
+        {
+            get
+            {
+                if (_machine == null)
+                {
+                    _machine = GetComponent<IWiredMachine>();
+                }
+
+                return _machine;
+            }
+        }
+
+        // TryGetComponent, not ??: a missing component can come back as Unity's fake null, which ?? keeps.
+        private IWiredDoor Airlock
+        {
+            get
+            {
+                if (_door == null && TryGetComponent(out IWiredDoor door))
+                {
+                    _door = door;
+                }
+
+                return _door;
+            }
+        }
+
+        public int WireCount => WireSets.For(_kind).Count;
+
+        /// <summary>An airlock runs on main or backup power; cut (or pulse) both and the door is dead.</summary>
+        public bool HasWirePower => !(_mainPowerOff.Value && _backupPowerOff.Value);
+
+        public bool OnBackupOnly => _mainPowerOff.Value && !_backupPowerOff.Value;
+
+        public bool Bolted => _bolted.Value;
+
+        public bool Electrified => _electrified.Value;
+
+        /// <summary>Server: the timer wire isn't cut, so an opened door closes by itself.</summary>
+        public bool AutoCloseEnabled => Board.AutoCloseEnabled;
+
+        /// <summary>Server: the timer wire pulsed into fast mode (/tg/ <c>normalspeed</c> off): an opened door shuts almost at once.</summary>
+        public bool FastClose => Board.FastClose;
+
+        public bool SafetiesOn => Board.SafetiesOn;
+
+        public bool IdScanEnabled => Board.IdScanEnabled;
+
+        public bool SpeakerMuted => Board.SpeakerMuted;
+
+        public bool Powered => Machine == null || Machine.WiringPowered;
+
+        /// <summary>Electrified with power behind it: touching the panel, or the machine, shocks.</summary>
+        public bool IsLive => _electrified.Value && Powered;
+
+        bool IWireBoardHost.DoorOpen => Airlock != null && Airlock.IsOpen;
+
+        public bool IsCut(int index) => Board.IsCut(index);
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            if (Panel != null)
+            {
+                Panel.ServerOpenChanged += HandlePanelChanged;
+            }
+        }
+
+        public override void OnStopServer()
+        {
+            if (Panel != null)
+            {
+                Panel.ServerOpenChanged -= HandlePanelChanged;
+            }
+
+            base.OnStopServer();
+        }
+
+        /// <summary>
+        /// Works wire <paramref name="index"/> for <paramref name="actor"/>. The caller has checked range and the tool in
+        /// hand; this checks the hatch is open and the wire is in a state the verb applies to.
+        /// </summary>
+        [Server]
+        public WireActResult ServerAct(Entity actor, WireVerb verb, int index)
+        {
+            if (Panel == null || !Panel.IsOpen || index < 0 || index >= WireCount)
+            {
+                return new WireActResult(false, string.Empty, ShockOutcome.None);
+            }
+
+            WireBoardResult result = Board.Act(verb, index, WireSets.ColourName(Scheme.ColourOf(index)));
+            if (!result.Done)
+            {
+                return new WireActResult(false, result.Message, ShockOutcome.None);
+            }
+
+            ShockOutcome shock = result.Shocks
+                ? Electrocution.ServerShock(actor, Electrocution.SelectedSide(actor), NetworkObject)
+                : ShockOutcome.None;
+
+            string message = result.Message + shock switch
+            {
+                ShockOutcome.Insulated => " Sparks spit at your gloves; they take it.",
+                ShockOutcome.Shocked => " Zap! The shock throws you back.",
+                _ => string.Empty,
+            };
+
+            ServerChanged?.Invoke();
+            return new WireActResult(true, message, shock);
+        }
+
+        /// <summary>The status lamps, in <see cref="WireSets.LampLabels"/> order. With no power every lamp is dark.</summary>
+        public WireLampTone[] Lamps() => Board.Lamps();
+
+        /// <summary>The state line under the machine's name: "closed · bolted · sparking".</summary>
+        public string StateLine() => Board.StateLine();
+
+        void IWireBoardHost.After(float seconds, Action then)
+        {
+            StartCoroutine(RunAfter(seconds, then));
+        }
+
+        string IWireBoardHost.PulseOpen() => Airlock != null ? Airlock.ServerPulseOpen() : string.Empty;
+
+        string IWireBoardHost.PulseShut() => Airlock != null ? Airlock.ServerPulseShut() : string.Empty;
+
+        void IWireBoardHost.ThrowingChanged(bool throwing)
+        {
+            if (throwing && _flinging == null && isActiveAndEnabled)
+            {
+                _flinging = StartCoroutine(RunFlinging());
+            }
+        }
+
+        /// <summary>Copies the board's flags into the synced ones, then tells the door.</summary>
+        void IWireBoardHost.WiringChanged()
+        {
+            _mainPowerOff.Value = Board.MainPowerOff;
+            _backupPowerOff.Value = Board.BackupPowerOff;
+            _bolted.Value = Board.Bolted;
+            _electrified.Value = Board.Electrified;
+
+            if (Airlock != null)
+            {
+                Airlock.ServerOnWiringChanged();
+            }
+        }
+
+        private IEnumerator RunAfter(float seconds, Action then)
+        {
+            yield return new WaitForSeconds(seconds);
+            then();
+            ServerChanged?.Invoke();
+        }
+
+        private void HandlePanelChanged(bool open)
+        {
+            ServerChanged?.Invoke();
+        }
+
+        /// <summary>/tg/ <c>shoot_inventory</c>: every few seconds, while powered, throws stock at whoever is nearest.</summary>
+        private IEnumerator RunFlinging()
+        {
+            while (Board.Throwing)
+            {
+                yield return new WaitForSeconds(Random.Range(3f, 6f));
+                if (!Board.Throwing || !Powered || Machine is not IWiredVendor vendor || !SubSystems.TryGet(out EntitySubSystem entities))
+                {
+                    continue;
+                }
+
+                Entity nearest = null;
+                float best = FlingRange * FlingRange;
+                foreach (Entity player in entities.SpawnedPlayers)
+                {
+                    if (player == null)
+                    {
+                        continue;
+                    }
+
+                    float distance = (player.transform.position - transform.position).sqrMagnitude;
+                    if (distance < best)
+                    {
+                        best = distance;
+                        nearest = player;
+                    }
+                }
+
+                if (nearest != null)
+                {
+                    vendor.ServerFlingAt(nearest.transform.position + (Vector3.up * 1.1f));
+                }
+            }
+
+            _flinging = null;
+        }
+    }
+}

@@ -18,13 +18,14 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.StructuralDamage.Editor
 {
     /// <summary>
-    /// Builds the external airlock, the heavy door between the station and space, from <c>Firelock.fbx</c>
-    /// (exported by <c>Tools/export_firelock.py</c>). It is a copy of <c>CivillianAirlock</c> with the two sliding
-    /// leaves swapped for the skinned model, which sinks into the floor as it opens. It opens only through the
-    /// Open interaction (<c>AirLockOpener._opensOnApproach</c> off) and closes on its own after
-    /// <see cref="AutoCloseDelay"/>, once the doorway is clear. The airlock animator is reused through an override
-    /// controller whose clips the recipe builds from the FBX's one action. It opens and closes with SS14's external
-    /// airlock sounds. Tier B recipe, no MenuItem:
+    /// Builds the external airlock, the heavy door between the station and space, from <c>EmergencyAirlock.fbx</c>
+    /// (the owner's emergency airlock, exported by <c>Tools/export_newairlocks.py</c>). It is a copy of
+    /// <c>CivillianAirlock</c> with the two sliding leaves swapped for the skinned model, which sinks into the floor as
+    /// it opens. It has no door lights; its wire hatch is the model's <c>MaintPanelOff</c> blend shape, and welding it
+    /// shows a bead down each side where the door meets the frame. It opens only through the Open interaction
+    /// (<c>AirLockOpener._opensOnApproach</c> off) and closes on its own after <see cref="AutoCloseDelay"/>, once the
+    /// doorway is clear. The airlock animator is reused through an override controller whose clips the recipe builds
+    /// from the FBX's one action. It opens and closes with SS14's external airlock sounds. Tier B recipe, no MenuItem:
     /// <c>-executeMethod SS3D.Systems.StructuralDamage.Editor.ExternalAirlockSetup.RunBatch</c> or call <see cref="Run"/>.
     /// </summary>
     public static class ExternalAirlockSetup
@@ -34,7 +35,9 @@ namespace SS3D.Systems.StructuralDamage.Editor
         public const string TilePath = AirlockSkinSetup.TileFolder + "AirlockExternal.asset";
         public const float AutoCloseDelay = 6f;
 
-        private const string Fbx = "Assets/Art/Models/Structures/Doors/Firelock.fbx";
+        private const string Fbx = "Assets/Art/Models/Structures/Doors/EmergencyAirlock.fbx";
+        private const string AirlockFbx = "Assets/Art/Models/Structures/Doors/SS13Airlocks.fbx";
+        private const string HatchShape = "MaintPanelOff";
         private const string ModelChild = "Model";
         private const string BaseController = AirlockSkinSetup.DoorFolder + "AirlockAnimator.controller";
         private const string OpeningClip = AirlockSkinSetup.DoorFolder + Name + "Opening.anim";
@@ -51,9 +54,17 @@ namespace SS3D.Systems.StructuralDamage.Editor
 
         // The solid door rides the Top bone, the visible top edge of the door the whole way down, so it leaves
         // the doorway as the door sinks. Sized to the closed door in the prefab's space.
-        private const string BlockerBone = "FirelockArmature/Bottom2/Bottom/Top";
+        private const string BlockerBone = "emergency airlock armature/bottom segment2/bottom segment/top segment";
         private static readonly Vector3 BlockerCenter = new Vector3(0f, 1.0f, 0f);
         private static readonly Vector3 BlockerSize = new Vector3(1.0f, 2.0f, 0.5f);
+
+        // The standard door's weld bead (SS13Airlocks.fbx AirlockWeld) sits on a face 0.119 m out; this door's faces are
+        // 0.262 m out. One bead down each side of each face, across the gap between door and frame.
+        private const string WeldMesh = "AirlockWeld";
+        private const float WeldFaceShift = 0.262f - 0.119f;
+        private const float WeldSideX = 0.46f;
+        private static readonly string[] WeldMarkNames = { "WeldFrontLeft", "WeldFrontRight", "WeldBackLeft", "WeldBackRight" };
+        private static readonly string[] OldChildren = { "LeftDoor", "RightDoor", "WeldFront", "WeldBack" };
 
         public static void Run()
         {
@@ -93,7 +104,8 @@ namespace SS3D.Systems.StructuralDamage.Editor
         }
 
         // The FBX clip animates paths under the model root; the prefab's Animator sits one level up.
-        // Closing plays the opening backwards.
+        // Closing plays the opening backwards. The exporter also bakes flat blend-shape curves; they're dropped, or the
+        // animator would hold the hatch shape at 0 after the first open.
         private static AnimationClip WriteClip(AnimationClip source, string path, bool reverse)
         {
             AnimationClip clip = DB.LoadAssetAtPath<AnimationClip>(path);
@@ -108,6 +120,9 @@ namespace SS3D.Systems.StructuralDamage.Editor
             float length = source.length;
             foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(source))
             {
+                if (binding.type == typeof(SkinnedMeshRenderer))
+                    continue;
+
                 AnimationCurve curve = AnimationUtility.GetEditorCurve(source, binding);
                 if (reverse)
                 {
@@ -122,8 +137,55 @@ namespace SS3D.Systems.StructuralDamage.Editor
             }
 
             clip.EnsureQuaternionContinuity();
+            FlattenStillChannels(clip);
             EditorUtility.SetDirty(clip);
             return clip;
+        }
+
+        /// <summary>
+        /// Cuts every channel that never moves to two keys: a bone's position, rotation or scale, and only when all its
+        /// components are flat, so the motion is unchanged. The FBX bakes every frame of every channel, and most of a door's
+        /// bones stand still (four fifths of the keys). Also used on the secure airlocks' clips. Returns the keys removed.
+        /// </summary>
+        public static int FlattenStillChannels(AnimationClip clip)
+        {
+            List<EditorCurveBinding> bindings = new();
+            List<AnimationCurve> curves = new();
+            int removed = 0;
+            foreach (IGrouping<(string, System.Type, string), EditorCurveBinding> channel in AnimationUtility.GetCurveBindings(clip)
+                .GroupBy(binding => (binding.path, binding.type, ChannelOf(binding.propertyName))))
+            {
+                List<(EditorCurveBinding Binding, AnimationCurve Curve)> parts =
+                    channel.Select(binding => (binding, AnimationUtility.GetEditorCurve(clip, binding))).ToList();
+                if (!parts.All(part => IsStill(part.Curve)))
+                    continue;
+
+                foreach ((EditorCurveBinding binding, AnimationCurve curve) in parts.Where(part => part.Curve.length > 2))
+                {
+                    Keyframe first = curve.keys[0];
+                    Keyframe last = curve.keys[curve.length - 1];
+                    removed += curve.length - 2;
+                    bindings.Add(binding);
+                    curves.Add(new AnimationCurve(new Keyframe(first.time, first.value, 0f, 0f), new Keyframe(last.time, first.value, 0f, 0f)));
+                }
+            }
+
+            if (bindings.Count > 0)
+                AnimationUtility.SetEditorCurves(clip, bindings.ToArray(), curves.ToArray());
+
+            return removed;
+        }
+
+        private static string ChannelOf(string property)
+        {
+            int dot = property.LastIndexOf('.');
+            return dot < 0 ? property : property.Substring(0, dot);
+        }
+
+        private static bool IsStill(AnimationCurve curve)
+        {
+            float value = curve.length > 0 ? curve.keys[0].value : 0f;
+            return curve.keys.All(key => Mathf.Abs(key.value - value) <= 1e-5f);
         }
 
         private static AnimatorOverrideController WriteController(AnimationClip opening, AnimationClip closing)
@@ -158,7 +220,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
             try
             {
                 root.name = Name;
-                foreach (string leaf in new string[] { "LeftDoor", "RightDoor", ModelChild })
+                foreach (string leaf in OldChildren.Concat(WeldMarkNames).Append(ModelChild))
                 {
                     Transform old = root.transform.Find(leaf);
                     if (old != null)
@@ -190,7 +252,19 @@ namespace SS3D.Systems.StructuralDamage.Editor
                 opener.FindProperty("_closeSoundId").stringValue = closeSound;
                 opener.FindProperty("_meshesToColor").ClearArray();
                 opener.FindProperty("_skinnedMeshesToColor").ClearArray();
+                GameObject[] welds = BuildWeldMarks(root);
+                SerializedProperty weldList = opener.FindProperty("_weldMarks");
+                weldList.arraySize = welds.Length;
+                for (int i = 0; i < welds.Length; i++)
+                    weldList.GetArrayElementAtIndex(i).objectReferenceValue = welds[i];
                 opener.ApplyModifiedPropertiesWithoutUndo();
+
+                // The wire hatch is a blend shape on the door itself, not a cover mesh.
+                SerializedObject hatch = new SerializedObject(root.GetComponent<SS3D.Systems.Engineering.MaintenancePanel>());
+                hatch.FindProperty("_covers").ClearArray();
+                hatch.FindProperty("_shapeRenderer").objectReferenceValue = skin;
+                hatch.FindProperty("_openShapeName").stringValue = HatchShape;
+                hatch.ApplyModifiedPropertiesWithoutUndo();
 
                 SerializedObject visual = new SerializedObject(root.GetComponent<ConsumerPowerVisual>());
                 visual.FindProperty("_panelIndicators").ClearArray();
@@ -228,6 +302,33 @@ namespace SS3D.Systems.StructuralDamage.Editor
         }
 
         private static Vector3 InverseScale(Vector3 scale) => new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z);
+
+        /// <summary>The weld beads, hidden until the door is welded shut.</summary>
+        private static GameObject[] BuildWeldMarks(GameObject root)
+        {
+            Mesh mesh = DB.LoadAllAssetsAtPath(AirlockFbx).OfType<Mesh>().Single(candidate => candidate.name == WeldMesh);
+            Material palette = DB.LoadAssetAtPath<Material>(PaletteMaterial);
+            GameObject[] marks = new GameObject[WeldMarkNames.Length];
+            for (int i = 0; i < marks.Length; i++)
+            {
+                bool back = i >= 2;
+                float side = i % 2 == 0 ? -WeldSideX : WeldSideX;
+                GameObject mark = new GameObject(WeldMarkNames[i]);
+                mark.transform.SetParent(root.transform, false);
+                mark.transform.localRotation = Quaternion.Euler(0f, back ? 180f : 0f, 0f);
+                mark.transform.localPosition = mark.transform.localRotation * new Vector3(side, 0f, WeldFaceShift);
+                mark.AddComponent<MeshFilter>().sharedMesh = mesh;
+                MeshRenderer renderer = mark.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = palette;
+                // Station structures keep probes off (SrpBatcherInstancingTests).
+                renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                mark.SetActive(false);
+                marks[i] = mark;
+            }
+
+            return marks;
+        }
 
         private static ExamineData WireExamine()
         {

@@ -63,6 +63,48 @@ namespace EditorTests
             Assert.AreEqual(toolbox.transform, mask.transform.parent);
         }
 
+        // Guards: a quick round trip (hand → back → hand) that a client replays per container as hand remove, hand add,
+        // back add, back remove ends in the hand, frozen and shown, not on the floor (RE-SS3D/SS3D#1536)
+        [Test]
+        public void RoundTripReplayedPerContainer_EndsInTheHand()
+        {
+            AttachedContainer hand = CreateContainer("Hand", attachItems: true, hideItems: false);
+            AttachedContainer back = CreateContainer("Back", attachItems: true);
+            Item backpack = CreateItem(out MeshRenderer renderer, out BoxCollider collider);
+            Sync(hand, SyncListOperation.Add, default, new StoredItem(backpack, Vector2Int.zero));
+
+            Sync(hand, SyncListOperation.RemoveAt, new StoredItem(backpack, Vector2Int.zero), default);
+            Sync(hand, SyncListOperation.Add, default, new StoredItem(backpack, Vector2Int.zero));
+            Sync(back, SyncListOperation.Add, default, new StoredItem(backpack, Vector2Int.zero));
+            Sync(back, SyncListOperation.RemoveAt, new StoredItem(backpack, Vector2Int.zero), default);
+
+            Assert.IsTrue(renderer.enabled, "Shown in the hand");
+            Assert.IsFalse(collider.enabled, "Still frozen in the hand");
+            Assert.AreEqual(hand.transform, backpack.transform.parent, "Parented to the hand again");
+            Assert.AreEqual(hand, backpack.LocalHolder);
+        }
+
+        // Guards: the same round trip in the other replay order (the back's packet first: back add, back remove, hand
+        // remove, hand add) also ends in the hand (RE-SS3D/SS3D#1536)
+        [Test]
+        public void RoundTripReplayedBackFirst_EndsInTheHand()
+        {
+            AttachedContainer hand = CreateContainer("Hand", attachItems: true, hideItems: false);
+            AttachedContainer back = CreateContainer("Back", attachItems: true);
+            Item backpack = CreateItem(out MeshRenderer renderer, out BoxCollider collider);
+            Sync(hand, SyncListOperation.Add, default, new StoredItem(backpack, Vector2Int.zero));
+
+            Sync(back, SyncListOperation.Add, default, new StoredItem(backpack, Vector2Int.zero));
+            Sync(back, SyncListOperation.RemoveAt, new StoredItem(backpack, Vector2Int.zero), default);
+            Sync(hand, SyncListOperation.RemoveAt, new StoredItem(backpack, Vector2Int.zero), default);
+            Sync(hand, SyncListOperation.Add, default, new StoredItem(backpack, Vector2Int.zero));
+
+            Assert.IsTrue(renderer.enabled, "Shown in the hand");
+            Assert.IsFalse(collider.enabled, "Still frozen in the hand");
+            Assert.AreEqual(hand.transform, backpack.transform.parent, "Parented to the hand again");
+            Assert.AreEqual(hand, backpack.LocalHolder);
+        }
+
         [Test]
         public void RemoveIntoTheWorld_ShowsAndReleasesTheItem()
         {
@@ -83,15 +125,28 @@ namespace EditorTests
             MethodInfo handler = typeof(AttachedContainer).GetMethod("HandleStoredItemsChanged",
                 BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.IsNotNull(handler, "AttachedContainer.HandleStoredItemsChanged");
+
+            // As FishNet's client read does: the list changes first, then the callback runs.
+            IList<StoredItem> stored = ((SyncList<StoredItem>)SS3D.Tests.PrivateFields.Get(container, "_storedItems")).Collection;
+            if (op == SyncListOperation.Add)
+            {
+                stored.Add(newItem);
+            }
+            else if (op == SyncListOperation.RemoveAt)
+            {
+                stored.Remove(oldItem);
+            }
+
             handler.Invoke(container, new object[] { op, 0, oldItem, newItem, false });
         }
 
-        private AttachedContainer CreateContainer(string name, bool attachItems)
+        private AttachedContainer CreateContainer(string name, bool attachItems, bool hideItems = true)
         {
             GameObject go = Track(new GameObject(name));
             AttachedContainer container = go.AddComponent<AttachedContainer>();
             container.Init(new Vector2Int(4, 2), null);
             SetField(container, "_attachItems", attachItems);
+            SetField(container, "_hideItems", hideItems);
             return container;
         }
 

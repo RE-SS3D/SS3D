@@ -185,6 +185,13 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         public AttachedContainer LocalHolder { get; internal set; }
 
+        /// <summary>
+        /// On this peer, the containers whose add callback ran for the item without a remove since, oldest first.
+        /// A quick round trip (hand → shoe slot → hand) can replay on a client as hand remove, hand add, slot add,
+        /// slot remove; the slot's late remove then hands the item back to the hand instead of dropping it.
+        /// </summary>
+        internal List<AttachedContainer> LocalHolders { get; } = new();
+
         private bool _initialised = false;
         
         /// <summary>
