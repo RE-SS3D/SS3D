@@ -76,7 +76,8 @@ namespace EditorTests
             }
         }
 
-        // Guards: a new plain wall tile can be taken apart, or is reinforced, or is listed with a reason (§9)
+        // Guards: a new plain wall tile can be taken apart, or is reinforced, or is listed with a reason (§9).
+        // A dual-grid wall counts as on the ladder under its classic name, as ConstructionObjectRules matches it.
         [Test]
         public void EveryWallTile_IsDeconstructibleReinforcedOrListed()
         {
@@ -84,14 +85,19 @@ namespace EditorTests
                 .Where(rule => rule.Target == ConstructionTargetKind.NamedTile && rule.RequiresIntact)
                 .Select(rule => rule.TargetName));
             HashSet<string> listed = new(ConstructionRecipes.NotDeconstructible.Select(k => k.Tile));
+            List<TileObjectSo> walls = TilesOf(TileObjectGenericType.Wall);
 
-            List<string> uncovered = TilesOf(TileObjectGenericType.Wall)
-                .Where(tile => !tile.reinforced && !onLadder.Contains(tile.NameString) && !listed.Contains(tile.NameString))
+            List<string> uncovered = walls
+                .Where(tile => !tile.reinforced && !onLadder.Contains(ExperimentalWallRules.ClassicFor(tile.NameString))
+                    && !listed.Contains(tile.NameString))
                 .Select(tile => tile.NameString).Distinct().ToList();
             Assert.IsEmpty(uncovered,
                 "Wall tiles with no way to take them apart: " + string.Join(", ", uncovered)
                 + ". Add a deconstruction rule to ConstructionRecipes, set TileObjectSo.reinforced, or list it in"
                 + " ConstructionRecipes.NotDeconstructible with a reason.");
+
+            List<string> stale = listed.Where(name => walls.All(tile => tile.NameString != name)).ToList();
+            Assert.IsEmpty(stale, "ConstructionRecipes.NotDeconstructible names walls that do not exist: " + string.Join(", ", stale));
         }
     }
 }

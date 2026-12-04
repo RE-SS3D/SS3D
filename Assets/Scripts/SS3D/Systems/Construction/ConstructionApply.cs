@@ -99,7 +99,7 @@ namespace SS3D.Systems.Construction
                 case ConstructionOutcome.Replace:
                 {
                     // A stage step swaps the tile (D1): identity syncs, saves and reaches late joiners.
-                    if (tiles.GetAsset(rule.ResultName) is not TileObjectSo next)
+                    if (tiles.GetAsset(ResultNameFor(rule, item, tiles)) is not TileObjectSo next)
                     {
                         return false;
                     }
@@ -190,7 +190,10 @@ namespace SS3D.Systems.Construction
             tiles.Construction.TryPlaceItem(itemSo, spawned.transform.position, spawned.transform.rotation, spawned.gameObject);
         }
 
-        /// <summary>The tile a step places: the floor matching the held tile item, else the rule's result.</summary>
+        /// <summary>
+        /// The tile a step places: the floor matching the held tile item, else the rule's result in the current map's wall
+        /// set (<see cref="ResultNameOnMap"/>).
+        /// </summary>
         public static string ResultNameFor(ConstructionRule rule, Item item, TileSubSystem tiles)
         {
             if (rule.Step == ConstructionStep.PlaceFloorTile && item != null && item.Asset != null && tiles != null)
@@ -198,8 +201,16 @@ namespace SS3D.Systems.Construction
                 return ConstructionFloorTiles.TurfFor(tiles.GetAsset(item.Asset)?.NameString);
             }
 
-            return rule.ResultName;
+            return ResultNameOnMap(rule, tiles != null && tiles.HasMapTag(ExperimentalWallRules.MapTag));
         }
+
+        /// <summary>
+        /// The rule's result on a map with or without the experimental walls tag. The ladder names the classic wall and
+        /// window; a tagged map refuses those (<c>WallSetNotForThisMap</c>), so it builds their dual-grid counterparts
+        /// instead (<see cref="ExperimentalWallRules.ForMap"/>).
+        /// </summary>
+        public static string ResultNameOnMap(ConstructionRule rule, bool experimentalWallsMap) =>
+            ExperimentalWallRules.ForMap(rule.ResultName, experimentalWallsMap);
 
         /// <summary>What a step hands back: the tile matching the pried floor (none for dirt or carpet), else the rule's item.</summary>
         public static string ReturnNameFor(ConstructionRule rule, PlacedTileObject target)
