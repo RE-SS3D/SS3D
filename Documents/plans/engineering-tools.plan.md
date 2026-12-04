@@ -53,7 +53,10 @@ Some phases go beyond the current design docs. Agents don't edit `Documents/desi
 - **Welder repair beyond structures (PR 6):** `construction.md` §14 rules out machine repair. Welding vents and lockers shut isn't designed anywhere.
 - **Machine deconstruction, multitool linking:** `construction.md` §14 (machine fabrication) and `hacking-interface.md` (deferred) rule them out.
 
-PRs 1–4 are already covered by the design.
+PRs 2–4 are covered by the design. PR 1 goes past it in two places, both the owner's calls:
+
+- **Wires you can trace:** `hacking-interface.md` §7 says "no wires to trace" (2026-12-01; recorded in `systems/machine-interface.md`).
+- **A full shock:** `electricity.md` §7 asks for "a brief stagger/knockback". The shock keeps /tg/'s 8 s knockdown, 20 s of shaking, 4 s stutter and heart restart (2026-12-04; recorded in `systems/electricity.md`).
 
 ## Decisions
 

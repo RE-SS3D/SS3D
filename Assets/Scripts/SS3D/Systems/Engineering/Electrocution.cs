@@ -34,7 +34,8 @@ namespace SS3D.Systems.Engineering
     /// body drops and spasms (<see cref="Ragdoll.ServerShock"/>: stiff for /tg/'s 2 s stun, down for its 2 + 6 s, shaking
     /// for its 20 s jitter), speech stutters for 4 s, and a stopped heart starts again. Whoever the victim is dragging,
     /// or is being dragged by, takes it too at three quarters (/tg/'s pull propagation; gloves don't help them). There is
-    /// no siemens coefficient or per-power-level damage yet.
+    /// no siemens coefficient or per-power-level damage yet. This is harsher than <c>design/electricity.md</c> §7's "brief
+    /// stagger", by the owner's call (2026-12-04, recorded in <c>systems/electricity.md</c>).
     /// </summary>
     public static class Electrocution
     {
