@@ -152,7 +152,7 @@ The July `InteractionController` decomposition
 1,231 → 1,585 lines with `InteractionController.Animation.cs`, which now owns hand-action scheduling.
 Partial files added "so Human.prefab is untouched"
 ([2026-11_humanoid-animation-pass.md](2026-11_humanoid-animation-pass.md)) hide growth from file-size
-checks. Sizes on 2026-12-04 (partial files summed by hand; G3 under-counts some, see §1.36), with the
+checks. Sizes on 2026-12-04 (partial files summed by hand; G3 counted some lower until it learned helper types, see §1.36), with the
 2026-11-09 size in brackets:
 
 | Class | Lines | Clusters to split out |
@@ -184,9 +184,8 @@ deleted, `PlayerSettingsPanel` shared); the 5 Hz view refresh itself is still op
 - Effort (MainHud): none yet
 
 **Guardrail (tech-debt G3):** `ClassSizeRatchetTests` stores the exact line count of every type over 900 lines
-(partial files summed). A listed type may grow at most 10 % past its entry, and an unlisted one may not pass 900, so
-growth shows up as a diff in review. [Contributor-scale debt](2026-12_contributor-scale-debt.md) Decision 3 removes
-the slack (A2).
+(partial files summed, including those that declare a helper type first). Since 2026-12-04 there is no slack: a
+listed type that grows at all needs its entry raised, which is an owner decision, and an unlisted one may not pass 900.
 
 ### 1.10 Play Mode / multiplayer verification is optional in practice
 
@@ -625,14 +624,14 @@ throws on a GPU-less dedicated server and kicks the player (`43f096fad`). Found 
   lowered.
 - G3 counts a file toward the first type it declares, so a struct above a partial class hides that file:
   `CombatInteractionNetwork` is 1,622 lines but reads as 1,067 (`ThrowReadyState`, `.Throw.cs:20`); `EntitySubSystem`
-  1,046 as 697, `RoundSubSystem` 995 as 709, `CommsSubSystem` 956 as 900.
+  1,046 as 697, `RoundSubSystem` 1,000 as 709, `CommsSubSystem` 959 as 900.
 - Files of 800–899 lines went from 5 to 18, and nine unlisted types sit at 881–900, stopping just under the cap rather
   than splitting. 19 commits since October exist only to satisfy the ratchet.
 - `SystemsFolderCycleTests` (G4) is at its cap of 50 and reads `using` lines only; counting fully qualified
   references gives 55, including a hidden Combat↔Tile cycle (`TileMap.cs:534`, `:900`, `:952`).
 - UNT0008 (`?.` on Unity objects) is still hidden; the rough `?.` count grew 1,547 → 1,590 since the gate merged.
 
-**Paydown planned 2026-12-04:** G3 loses its slack, resets entries to exact sizes and sees partial files behind a helper type (A2). G4 and UNT0008: [contributor-scale debt](2026-12_contributor-scale-debt.md) A3–A4.
+**Partly paid 2026-12-04:** G3 has no slack, resets entries to exact sizes and sees partial files behind a helper type. G4 and UNT0008 remain: [contributor-scale debt](2026-12_contributor-scale-debt.md) A3–A4.
 
 ### 1.37 Bundled PRs pass review
 
