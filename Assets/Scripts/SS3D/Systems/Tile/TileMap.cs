@@ -648,7 +648,10 @@ namespace SS3D.Systems.Tile
                 {
                     TileUnderfloorVisibility.RefreshUnderfloorForTurf(this, placedObject);
                     if (!skipAdjacency)
+                    {
                         AirlockFloorSides.RefreshDoorsBeside(this, placedObject);
+                        QueueTurfFollowers(TileFootprint.WorldCells(placedObject));
+                    }
                 }
             }
 
@@ -709,6 +712,14 @@ namespace SS3D.Systems.Tile
                 {
                     TileUnderfloorVisibility.RefreshUnderfloorAt(this, underfloorRefreshCells[i]);
                     AirlockFloorSides.RefreshDoorsBeside(this, underfloorRefreshCells[i]);
+                }
+
+                if (layer == TileLayer.Turf)
+                {
+                    for (int i = 0; i < underfloorRefreshCells.Count; i++)
+                        _adjacencyEngine.QueueTurfFollowers(underfloorRefreshCells[i]);
+
+                    _adjacencyEngine.ProcessQueue();
                 }
             }
 
@@ -1226,6 +1237,15 @@ namespace SS3D.Systems.Tile
                 _adjacencyEngine.QueueCascadeFrom(placedObject);
             else
                 placedObject.UpdateAdjacencies();
+        }
+
+        /// <summary>Reshapes the grilles beside a Turf object's cells: they join the walls around them (<see cref="IFollowsTurfNeighbours"/>).</summary>
+        private void QueueTurfFollowers(List<Vector2Int> cells)
+        {
+            foreach (Vector2Int cell in cells)
+                _adjacencyEngine.QueueTurfFollowers(new Vector3(cell.x, 0f, cell.y));
+
+            _adjacencyEngine.ProcessQueue();
         }
 
         private void RedrawPipesBeside(TileLayer[] lines, Vector3 position)

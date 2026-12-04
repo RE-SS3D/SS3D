@@ -8,8 +8,9 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
     /// the pane, which is drawn by its own child so it can be shown or hidden apart from the frame. A kind without a
     /// piece falls back to a plainer one (a post to its edge, a post corner to <see cref="DualGridQuarter.Inner"/>; an end
     /// becomes its edge with a cap when the kit has caps, else <see cref="DualGridQuarter.Outer"/>), so steel needs only
-    /// five and its caps. A kit with whole-tile frames (<see cref="DualGridTilePiece"/>, the glass panel's grille) draws
-    /// one of those per tile, and its quarters are glass only. Filled from <c>DualGridWalls.fbx</c> by
+    /// five and its caps. A kit with whole-tile frames (<see cref="DualGridTilePiece"/>: the grille's pieces, or the
+    /// glass panel's floor) draws one of those per tile, and its quarters are glass only; the grille's kit has no
+    /// quarters (<see cref="DualGridGrilleConnector"/>). Filled from <c>DualGridWalls.fbx</c> by
     /// <c>DualGridWallPrefabRecipe</c>.
     /// </summary>
     public sealed class DualGridWallKit : ScriptableObject
@@ -21,7 +22,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         [SerializeField]
         private Piece[] _pieces = new Piece[QuarterCount];
 
-        [Tooltip("Whole-tile frames by DualGridTilePiece (the glass panel's grille). When set, a tile's frame is the one its side neighbours pick, turned, and its quarters give only the glass and the caps.")]
+        [Tooltip("Whole-tile frames by DualGridTilePiece (the grille's pieces, or the glass panel's floor). When set, a tile's frame is the one its side neighbours pick, turned, and its quarters give only the glass and the caps.")]
         [SerializeField]
         private Mesh[] _tileFrames = new Mesh[TilePieceCount];
 
@@ -41,7 +42,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         [SerializeField]
         private Mesh _lonePane;
 
-        [Tooltip("The whole wall is see-through (the glass panel: the steel shape in glass). Any other wall caps itself where it meets one, like at an airlock, so its open end doesn't show through the glass.")]
+        [Tooltip("The whole wall is see-through (the glass panel: the steel shape in glass, and the grille under it, sunk alike). Any other wall caps itself where it meets one, like at an airlock, so its open end doesn't show through the glass.")]
         [SerializeField]
         private bool _clear;
 

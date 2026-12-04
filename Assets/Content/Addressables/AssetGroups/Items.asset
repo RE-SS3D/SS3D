@@ -255,6 +255,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 24b778f3fac2bb346b61bd0fa8058195
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridGrille.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 24f10fc508009b222a4dd482d4f5fb28
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosMixerR.prefab
     m_ReadOnly: 0
@@ -342,6 +347,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2dba6d04d674f53eca17cdf7eaaba294
     m_Address: LaserRifle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2e9ff944342c3694287104c9480b98a2
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridGlassPanelGrille.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
