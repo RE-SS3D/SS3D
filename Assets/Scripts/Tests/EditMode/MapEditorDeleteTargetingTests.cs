@@ -113,6 +113,90 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(Direction.South, _targets[0].Direction);
         }
 
+        /// <summary>
+        /// The grille is placed from Walls &amp; Windows but stands on FurnitureBase: that tab's Delete takes it with
+        /// the glass in one click (owner, 2026-12-04: "once placed I can't remove the grille"), and the ghost is the set.
+        /// </summary>
+        [Test]
+        public void Resolve_WallsAndWindows_TakesTheGrilleWithTheGlass()
+        {
+            ITileLocation[] locations = CreateLocations();
+            PlaceOn(locations, TileLayer.Turf, TileObjectGenericType.Wall, GlassPanelRules.GlassPanel, Direction.North);
+            PlaceOn(locations, TileLayer.FurnitureBase, TileObjectGenericType.None, GlassPanelRules.Grille, Direction.North);
+            PlaceOn(locations, TileLayer.FurnitureTop, TileObjectGenericType.None, "Lamp", Direction.North);
+
+            MapEditorDeleteTargeting.Resolve(MapEditorSubcategory.WallsAndWindows, Direction.North, locations, _targets);
+
+            CollectionAssert.AreEqual(
+                new[] { GlassPanelRules.GlassPanel, GlassPanelRules.Grille },
+                _targets.Select(target => target.AssetName).ToArray());
+            Assert.AreEqual(TileLayer.FurnitureBase, _targets[1].Layer);
+            Assert.AreEqual(GlassPanelRules.Set, MapEditorDeleteTargeting.GhostAssetOf(_targets));
+        }
+
+        [Test]
+        public void Resolve_WallsAndWindows_TakesAGrilleOnItsOwn()
+        {
+            ITileLocation[] locations = CreateLocations();
+            PlaceOn(locations, TileLayer.FurnitureBase, TileObjectGenericType.None, GlassPanelRules.Grille, Direction.North);
+
+            MapEditorDeleteTargeting.Resolve(MapEditorSubcategory.WallsAndWindows, Direction.North, locations, _targets);
+
+            CollectionAssert.AreEqual(new[] { GlassPanelRules.Grille }, _targets.Select(target => target.AssetName).ToArray());
+            Assert.AreEqual(GlassPanelRules.Grille, MapEditorDeleteTargeting.GhostAssetOf(_targets));
+        }
+
+        /// <summary>
+        /// The piece picked in the library is the one Delete takes from a shared cell (owner, 2026-12-04: "if I select
+        /// only the grille ... I should be able to remove only the grille, same with the glass"); the set takes both.
+        /// </summary>
+        [TestCase(GlassPanelRules.Grille, new[] { GlassPanelRules.Grille })]
+        [TestCase(GlassPanelRules.GlassPanel, new[] { GlassPanelRules.GlassPanel })]
+        [TestCase(GlassPanelRules.Set, new[] { GlassPanelRules.GlassPanel, GlassPanelRules.Grille })]
+        [TestCase("DualGridSteelWall", new[] { GlassPanelRules.GlassPanel, GlassPanelRules.Grille })]
+        public void Resolve_WallsAndWindows_ThePickedPieceNarrowsASharedCell(string picked, string[] expected)
+        {
+            ITileLocation[] locations = CreateLocations();
+            PlaceOn(locations, TileLayer.Turf, TileObjectGenericType.Wall, GlassPanelRules.GlassPanel, Direction.North);
+            PlaceOn(locations, TileLayer.FurnitureBase, TileObjectGenericType.None, GlassPanelRules.Grille, Direction.North);
+
+            MapEditorDeleteTargeting.Resolve(MapEditorSubcategory.WallsAndWindows, Direction.North, locations, _targets, picked);
+
+            CollectionAssert.AreEqual(expected, _targets.Select(target => target.AssetName).ToArray());
+            Assert.AreEqual(expected.Length == 1 ? expected[0] : GlassPanelRules.Set, MapEditorDeleteTargeting.GhostAssetOf(_targets));
+        }
+
+        /// <summary>A picked grille takes only grilles, so a drag along a window run never takes a wall without one.</summary>
+        [Test]
+        public void Resolve_WallsAndWindows_APickedGrilleLeavesOtherWalls()
+        {
+            ITileLocation[] locations = CreateLocations();
+            PlaceOn(locations, TileLayer.Turf, TileObjectGenericType.Wall, "DualGridSteelWall", Direction.North);
+
+            MapEditorDeleteTargeting.Resolve(
+                MapEditorSubcategory.WallsAndWindows, Direction.North, locations, _targets, GlassPanelRules.Grille);
+
+            Assert.IsEmpty(_targets);
+        }
+
+        [Test]
+        public void PickedPiece_NamesTheGlassOrGrilleOnWallsAndWindowsOnly()
+        {
+            Assert.AreEqual("grille", MapEditorDeleteTargeting.PickedPiece(MapEditorDeleteScope.WallTurf, GlassPanelRules.Grille));
+            Assert.AreEqual("glass", MapEditorDeleteTargeting.PickedPiece(MapEditorDeleteScope.WallTurf, GlassPanelRules.GlassPanel));
+            Assert.IsNull(MapEditorDeleteTargeting.PickedPiece(MapEditorDeleteScope.WallTurf, GlassPanelRules.Set));
+            Assert.IsNull(MapEditorDeleteTargeting.PickedPiece(MapEditorDeleteScope.WallTurf, null));
+            Assert.IsNull(MapEditorDeleteTargeting.PickedPiece(MapEditorDeleteScope.FurnitureLayers, GlassPanelRules.Grille));
+        }
+
+        [Test]
+        public void GhostAssetOf_NoTargetsOrADecal_IsNull()
+        {
+            Assert.IsNull(MapEditorDeleteTargeting.GhostAssetOf(_targets));
+            _targets.Add(MapEditorDeleteTarget.FloorDecal);
+            Assert.IsNull(MapEditorDeleteTargeting.GhostAssetOf(_targets));
+        }
+
         [Test]
         public void EmptyHint_NamesTheSubTabByItsPath()
         {
