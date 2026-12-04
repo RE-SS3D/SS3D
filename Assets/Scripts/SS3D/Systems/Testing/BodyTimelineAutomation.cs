@@ -381,7 +381,7 @@ namespace SS3D.Systems.Testing
             }
 
             Debug.Log($"[body-timeline] server places the walker at {spot}, facing {yaw}");
-            walker.GetComponent<Ragdoll>().ServerPlaceStanding(spot, yaw);
+            BodyMover.ServerTeleport(walker.gameObject, spot, Quaternion.Euler(0f, yaw, 0f));
         }
 
         private static HumanoidBodyStateMachine FindWalker()

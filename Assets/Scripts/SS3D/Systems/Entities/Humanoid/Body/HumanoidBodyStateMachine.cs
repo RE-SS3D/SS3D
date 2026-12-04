@@ -647,8 +647,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return;
             }
 
-            Vector3 exitPosition = FindSeatExitPosition();
-            transform.position = exitPosition;
+            BodyMover.ServerTeleport(gameObject, FindSeatExitPosition(), transform.rotation);
             _snapshot.IsSeated = false;
             _seatAnchor = null;
             SetBodyState(BodyState.Locomotion);
@@ -721,11 +720,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             return angle <= _seatFacingAngle;
         }
 
-        private void SnapToSeat(Transform anchor)
-        {
-            transform.position = anchor.position;
-            transform.rotation = Quaternion.LookRotation(anchor.forward, Vector3.up);
-        }
+        /// <summary>Server: through <see cref="BodyMover"/>, so the owner's step and the reconcile carry it (body network state P4.6).</summary>
+        private void SnapToSeat(Transform anchor) =>
+            BodyMover.ServerTeleport(gameObject, anchor.position, Quaternion.LookRotation(anchor.forward, Vector3.up));
 
         private Vector3 FindSeatExitPosition()
         {

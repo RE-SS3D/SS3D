@@ -37,6 +37,9 @@ namespace SS3D.Systems.Entities.Humanoid
         private readonly ServerMoveInputs _serverInputs = new();
         private readonly ServerBodyPushes _serverPushes = new();
 
+        /// <summary>Server teleports so far (<see cref="BodyMoveReconcile.Teleports"/>), wrapping; on the owner, the last one taken.</summary>
+        private byte _teleports;
+
         /// <summary>Owner: a get-up for the next input, with its drift (<see cref="BodyMoveFlags.GetUp"/>).</summary>
         private Vector3? _ownerGetUp;
 
@@ -117,8 +120,15 @@ namespace SS3D.Systems.Entities.Humanoid
             RememberStepped();
         }
 
-        /// <summary>The server put the body here (a placement, a rescue): the server's step already starts from it, so it isn't reported.</summary>
-        public void TakeServerMove() => RememberStepped();
+        /// <summary>Server (<see cref="BodyMover"/>): the body stands here at rest; the count makes the owner snap to it.</summary>
+        internal void ServerTeleport(Vector3 position, Quaternion rotation)
+        {
+            BodyMover.Place(transform, position, rotation);
+            BodyMoveStep.Teleport(ref _move, position, rotation);
+            _teleports++;
+            _rootSmoother.Stop(transform);
+            RememberStepped();
+        }
 
         /// <summary>Server: where the step left the body; a host draws a remote one behind it, so ground checks read this.</summary>
         private Vector3 ServerRoot => StepsHere && !IsOwner ? _steppedPosition : transform.position;
@@ -353,7 +363,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 TakePushes(input, server, deltaTime);
                 if (input.Has(BodyMoveFlags.Halt))
                 {
-                    ResetMove();
+                    BodyMoveStep.Stop(ref _move);
                 }
                 else if (input.Has(BodyMoveFlags.Walks) && (!server || ServerMayWalk()) && (server || _characterController.enabled))
                 {
@@ -556,6 +566,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 Wind = _move.Wind,
                 Shove = _move.Shove,
                 Exertion = BodyExertion.Save(_staminaController),
+                Teleports = _teleports,
             });
         }
 
@@ -583,6 +594,11 @@ namespace SS3D.Systems.Entities.Humanoid
             transform.SetPositionAndRotation(data.Position, data.Rotation);
             Physics.SyncTransforms();
             RememberStepped();
+            if (data.Teleports != _teleports) // the server placed the body: draw from here, not across
+            {
+                _teleports = data.Teleports;
+                _rootSmoother.Restart(transform);
+            }
         }
     }
 }

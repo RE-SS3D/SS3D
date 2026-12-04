@@ -15,8 +15,9 @@ namespace SS3D.Systems.Entities.Humanoid
         internal static IReadOnlyCollection<Ragdoll> All => WindBodies;
 
         /// <summary>
-        /// Server: a body whose hips (collapsed) or root (standing) are above the ceiling or below the deck goes back
-        /// onto the nearest floor. Its owner simulates it, so the owner moves it too.
+        /// Server: a body whose hips (collapsed) or root (standing) are above the ceiling or below the deck goes back onto the
+        /// nearest floor. A standing body goes through <see cref="BodyMover"/>; a collapsed one's owner simulates its bones
+        /// until Phase 5, so the owner moves them too.
         /// </summary>
         [Server]
         internal void ServerKeepInStation()
@@ -32,83 +33,52 @@ namespace SS3D.Systems.Entities.Humanoid
             Vector3 velocity = collapsed && _hips.TryGetComponent(out Rigidbody hips) ? hips.linearVelocity
                 : _characterController != null ? _characterController.velocity : Vector3.zero;
             StationBoundsRescue.LogRescue(this, position, velocity, rescue);
-            MoveBodyTo(rescue);
-            if (Owner.IsValid && !Owner.IsLocalClient)
+            if (!collapsed)
             {
-                TargetMoveBodyTo(Owner, rescue);
-            }
-        }
-
-        [TargetRpc]
-        private void TargetMoveBodyTo(NetworkConnection conn, Vector3 deck) => MoveBodyTo(deck);
-
-        /// <summary>
-        /// Server: puts a standing body at <paramref name="deck"/>, facing <paramref name="yaw"/>. A living owner drives its
-        /// own root, so the owner places it too (automation uses this to start a walk from open floor).
-        /// </summary>
-        [Server]
-        public void ServerPlaceStanding(Vector3 deck, float yaw)
-        {
-            PlaceStanding(deck, yaw);
-            if (Owner.IsValid && !Owner.IsLocalClient)
-            {
-                TargetPlaceStanding(Owner, deck, yaw);
-            }
-        }
-
-        [TargetRpc]
-        private void TargetPlaceStanding(NetworkConnection conn, Vector3 deck, float yaw) => PlaceStanding(deck, yaw);
-
-        private void PlaceStanding(Vector3 deck, float yaw)
-        {
-            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-            MoveBodyTo(deck);
-        }
-
-        private void MoveBodyTo(Vector3 deck)
-        {
-            if (IsKnockedDown && _hips != null)
-            {
-                // The other bones hang off the hips. Write the bodies too: an interpolated body moved only through its
-                // Transform can snap back.
-                _hips.position = deck + (Vector3.up * RescuedHipsHeight);
-                if (_ragdollParts == null)
-                {
-                    return;
-                }
-
-                foreach (Transform part in _ragdollParts)
-                {
-                    if (!part.TryGetComponent(out Rigidbody body))
-                    {
-                        continue;
-                    }
-
-                    body.position = part.position;
-                    if (!body.isKinematic)
-                    {
-                        body.linearVelocity = Vector3.zero;
-                        body.angularVelocity = Vector3.zero;
-                    }
-                }
-
+                BodyMover.ServerTeleport(gameObject, rescue, transform.rotation);
                 return;
             }
 
-            CharacterController controller = GetComponent<CharacterController>();
-            bool controllerWasEnabled = controller != null && controller.enabled;
-            if (controllerWasEnabled)
+            MoveBonesTo(rescue);
+            if (Owner.IsValid && !Owner.IsLocalClient)
             {
-                controller.enabled = false;
+                TargetMoveBonesTo(Owner, rescue);
+            }
+        }
+
+        [TargetRpc]
+        private void TargetMoveBonesTo(NetworkConnection conn, Vector3 deck) => MoveBonesTo(deck);
+
+        /// <summary>A collapsed body's hips go just above <paramref name="deck"/>, and its bones settle onto it.</summary>
+        private void MoveBonesTo(Vector3 deck)
+        {
+            if (_hips == null)
+            {
+                return;
             }
 
-            transform.position = deck;
-            if (controllerWasEnabled)
+            // The other bones hang off the hips. Write the bodies too: an interpolated body moved only through its
+            // Transform can snap back.
+            _hips.position = deck + (Vector3.up * RescuedHipsHeight);
+            if (_ragdollParts == null)
             {
-                controller.enabled = true;
+                return;
             }
 
-            if (TryGetComponent(out HumanoidLivingController living)) living.TakeServerMove();
+            foreach (Transform part in _ragdollParts)
+            {
+                if (!part.TryGetComponent(out Rigidbody body))
+                {
+                    continue;
+                }
+
+                body.position = part.position;
+                if (!body.isKinematic)
+                {
+                    body.linearVelocity = Vector3.zero;
+                    body.angularVelocity = Vector3.zero;
+                }
+            }
         }
     }
 }

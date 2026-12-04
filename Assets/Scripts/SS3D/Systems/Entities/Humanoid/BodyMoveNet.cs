@@ -120,6 +120,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>The server's stamina at the tick, so the owner's replay drains and reads it as the server did (P4.3).</summary>
         public PredictedExertion Exertion;
+
+        /// <summary>The server's teleport count (<see cref="BodyMover"/>): a new one makes the owner snap, not ease (P4.6).</summary>
+        public byte Teleports;
         private uint _tick;
 
         public void Dispose()

@@ -62,6 +62,8 @@ namespace SS3D.Systems.Testing
         private const float MaxHonestCorrection = 0.05f;
         /// <summary>The least a held-back cheat must have pulled the owner back (metres).</summary>
         private const float MinCheatCorrection = 1f;
+        /// <summary>How far from the placement the owner's first moved frame may be: a snap, not a frame of a slide (P4.6).</summary>
+        private const float PlacementSnapMetres = 0.1f;
         /// <summary>The least exertion the honest walk's run must leave on the server (0.6 s of run drains about 0.06).</summary>
         private const float MinRunExertion = 0.02f;
         /// <summary>How far the owner's predicted exertion may sit from the server's at their peaks.</summary>
@@ -172,9 +174,25 @@ namespace SS3D.Systems.Testing
             float keyYaw = WalkLineFinder.KeyYaw();
             Vector3 forward = Quaternion.Euler(0f, keyYaw, 0f) * Vector3.forward;
 
-            // The server has the whole map, so it picks open floor along the W key and puts the body there.
-            Vector3 before = own.transform.position;
+            // The first reconcile after the spawn can still move the body: start from where it rests.
             float start = Time.time;
+            Vector3 before = own.transform.position;
+            float stillSince = Time.time;
+            while (Time.time - stillSince < 0.5f)
+            {
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException($"walk_server_path {label}: the walker never stood still");
+                }
+
+                yield return null;
+                if (Flat(own.transform.position - before).magnitude > 0.01f)
+                {
+                    (before, stillSince) = (own.transform.position, Time.time);
+                }
+            }
+
+            // The server has the whole map, so it picks open floor along the W key and puts the body there.
             body.SubmitAim(PlaceMeYaw - keyYaw, WalkerPitch);
             while (Flat(own.transform.position - before).magnitude < 0.5f)
             {
@@ -183,12 +201,21 @@ namespace SS3D.Systems.Testing
                     throw new TimeoutException($"walk_server_path {label}: the server never placed the walker");
                 }
 
-                yield return null;
+                // At the frame's end the root is the drawn one; in Update a ticked frame shows the stepped pose.
+                yield return new WaitForEndOfFrame();
             }
 
+            // P4.6: the owner snaps to a server teleport. Eased, the first frame away from the old spot sits on the way across.
+            Vector3 firstMoved = own.transform.position;
             body.SubmitAim(0f, WalkerPitch);
             yield return new WaitForSeconds(1f);
-            Debug.Log($"[server-walking] {label}: placed at {own.transform.position}, walks along {keyYaw:F0}");
+            float snapGap = Flat(own.transform.position - firstMoved).magnitude;
+            Debug.Log($"[server-walking] {label}: placed at {own.transform.position}, walks along {keyYaw:F0}, first frame {snapGap * 100f:F1} cm off it");
+            if (snapGap > PlacementSnapMetres)
+            {
+                throw new InvalidOperationException(
+                    $"walk_server_path {label}: the owner drew {firstMoved} on its way to the placement {own.transform.position}, not a snap");
+            }
 
             WatchReconciles(own.transform);
             List<ServerWalkingCheck.Sample> samples = new();
@@ -336,7 +363,7 @@ namespace SS3D.Systems.Testing
             }
 
             Debug.Log($"[server-walking] {label}: server places the walker at {spot}, facing {yaw}");
-            walker.GetComponent<Ragdoll>().ServerPlaceStanding(spot, yaw);
+            BodyMover.ServerTeleport(walker.gameObject, spot, Quaternion.Euler(0f, yaw, 0f));
             while (Mathf.Abs(walker.AimYaw) > 0.01f)
             {
                 if (Time.time - start > timeoutSeconds)

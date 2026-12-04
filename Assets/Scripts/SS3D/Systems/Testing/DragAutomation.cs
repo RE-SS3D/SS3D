@@ -182,7 +182,7 @@ namespace SS3D.Systems.Testing
         private static IEnumerator FloatRemoteBody()
         {
             Transform body = RemoteBody("float_client").transform;
-            body.GetComponent<Ragdoll>().ServerPlaceStanding(body.position + new Vector3(300f, 0f, 300f), body.eulerAngles.y);
+            BodyMover.ServerTeleport(body.gameObject, body.position + new Vector3(300f, 0f, 300f), body.rotation);
             yield return null;
         }
 

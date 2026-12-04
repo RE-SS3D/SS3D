@@ -81,6 +81,48 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(Root.rotation == held, "The step starts with the held facing.");
         }
 
+        /// <summary>P4.6: a reconcile bringing a server teleport inside the tick, between the restore and the step.</summary>
+        [Test]
+        public void ATeleportBeforeTheStep_EasesFromTheNewSpot_NotAcross()
+        {
+            BodyRootSmoother smoother = new();
+            Step(smoother, Root, Vector3.forward);
+            smoother.Draw(Root, 0.5f);
+
+            smoother.BeginStep(Root);
+            Root.position = new Vector3(20f, 0f, 0f);
+            smoother.Restart(Root);
+            Root.position += Vector3.forward;
+            smoother.EndStep(Root);
+            smoother.Draw(Root, 0.5f);
+            Assert.AreEqual(new Vector3(20f, 0f, 0.5f), Root.position, "Half a step past the teleport, not halfway across 20 m.");
+        }
+
+        /// <summary>P4.6: a reconcile bringing a server teleport after the step: no frame is drawn between the two spots.</summary>
+        [Test]
+        public void ATeleportAfterTheStep_IsDrawnAtOnce_AndTheNextStepStartsThere()
+        {
+            BodyRootSmoother smoother = new();
+            Step(smoother, Root, Vector3.forward);
+            Root.position = new Vector3(20f, 0f, 0f);
+            smoother.Restart(Root);
+            smoother.Draw(Root, 0.5f);
+            Assert.AreEqual(new Vector3(20f, 0f, 0f), Root.position);
+
+            smoother.BeginStep(Root);
+            Assert.AreEqual(new Vector3(20f, 0f, 0f), Root.position);
+        }
+
+        [Test]
+        public void BodyMoverPlace_MovesARootUnderAnEnabledCharacterController()
+        {
+            CharacterController controller = _body.AddComponent<CharacterController>();
+            BodyMover.Place(Root, new Vector3(3f, 1f, -2f), Quaternion.Euler(0f, 45f, 0f));
+            Assert.AreEqual(new Vector3(3f, 1f, -2f), Root.position);
+            Assert.AreEqual(45f, Root.eulerAngles.y, 0.01f);
+            Assert.IsTrue(controller.enabled, "The controller is back on.");
+        }
+
         [Test]
         public void Stopping_PutsTheRootWhereTheLastStepLeftIt()
         {

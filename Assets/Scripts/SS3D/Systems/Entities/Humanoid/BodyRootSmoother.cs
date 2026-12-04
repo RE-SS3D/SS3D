@@ -81,6 +81,17 @@ namespace SS3D.Systems.Entities.Humanoid
             _drew = false;
         }
 
+        /// <summary>
+        /// The root jumped (the server placed the body, P4.6): frames don't ease from where it was. Before this tick's step,
+        /// the step eases from here; after it, the jump stops the easing until the next step, as another mover's would.
+        /// </summary>
+        public void Restart(Transform root)
+        {
+            _fromPosition = root.position;
+            _fromRotation = root.rotation;
+            _drew = false;
+        }
+
         /// <summary>Each frame: draws the root <paramref name="share"/> (0–1) of the way through the last step.</summary>
         public void Draw(Transform root, float share)
         {

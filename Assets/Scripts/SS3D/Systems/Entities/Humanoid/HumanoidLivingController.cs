@@ -123,18 +123,10 @@ namespace SS3D.Systems.Entities.Humanoid
         protected override void OnDisabled()
         {
             base.OnDisabled();
-            ResetMove();
+            BodyMoveStep.Stop(ref _move);
         }
 
         protected override void OnThrowFacingStarted() => _move.ThrowTurnRate = 0f;
-
-        /// <summary>Stops the movement dead, as a collapse does; the coast and the moved share carry on.</summary>
-        private void ResetMove()
-        {
-            _move.Movement = Vector3.zero;
-            _move.Inertia = default;
-            _move.ThrowTurnRate = 0f;
-        }
 
         public override void OnStartServer()
         {

@@ -85,6 +85,21 @@ namespace SS3D.Systems.Entities.Humanoid
     /// </summary>
     public static class BodyMoveStep
     {
+        /// <summary>Stops the movement dead, as a collapse does; the coast and the moved share carry on.</summary>
+        public static void Stop(ref BodyMoveState state)
+        {
+            state.Movement = Vector3.zero;
+            state.Inertia = default;
+            state.ThrowTurnRate = 0f;
+        }
+
+        /// <summary>The server placed the body (<see cref="BodyMover"/>, P4.6): it stands there at rest, with no coast or shove.</summary>
+        public static void Teleport(ref BodyMoveState state, Vector3 position, Quaternion rotation)
+        {
+            Stop(ref state);
+            (state.Position, state.Rotation, state.CoastVelocity, state.Shove) = (position, rotation, Vector3.zero, Vector3.zero);
+        }
+
         /// <summary>
         /// A body turns to a throw's aim eased over about this long, seconds, no faster than <see cref="ThrowTurnRate"/>,
         /// degrees/s: behind its head and torso, which turn first (<c>ThrowReady</c>).
