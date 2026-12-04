@@ -7,6 +7,7 @@
 - Only secure devices keep an auth log, per round and capped (`id-access.md` §6); not every device has a "last-auth log" (§3 here).
 - There is no separate data network, only one cable layer (`electricity.md` §3).
 - Forgery (`id-access.md` §8) and lock bypass (`inventory-storage.md` §8) wait on this doc.
+- **Machines have a wire panel, as in /tg/ (`datum/wires`).** A screwdriver opens a maintenance hatch; behind it each wire is cut or mended with wirecutters and pulsed with a multitool, and each does one thing: airlocks have power, backup power, bolts, shock, safety, timer, AI control, open and ID scan, vending machines have throw, speaker and contraband, and both have duds. Wire colours are dealt per round, shared by machines of one department. Working the wires of a powered machine can shock whoever does it without insulated gloves (`electricity.md` §7). This replaces §7's "no wires to trace" for the physical panel; the diagnostic device below stays deferred.
 - **Believable first pass:** a multitool with two tiers (crew and engineer) that shows a device's power, status and access requirement; the hacker tier comes later.
 
 ## 1. Design philosophy
@@ -82,7 +83,7 @@ The tiers aren't a UI setting the player picks — they fall out of what firmwar
 
 ## 7. What this avoids, and how
 
-- **Wire puzzle gameplay** — there are no wires to trace-and-connect in the UI; the network panel *reports* real wiring, it doesn't ask you to solve it as a puzzle.
+- **Wire puzzle gameplay** — the diagnostic device's network panel *reports* real wiring; it doesn't ask you to solve it as a puzzle. Tracing which wire does what belongs to the machine's own wire panel (see the note at the top).
 - **Generic cyberpunk hacking screens** — no neon, no matrix-style scroll, no abstract "breach" animation. The device looks and reads like an industrial diagnostic tool (think OBD-II scanner or a multimeter), because that's what it is.
 - **Abstract node games** — every panel is either a real schematic, a real table, or a real log. Nothing is a graph of generic nodes with no referent.
 - **Random minigames** — bypassing security is a sequence of concrete, checkable actions (disable a switch, replay a credential, load an image) with real preconditions and consequences, not a skill-check minigame layered on top.
