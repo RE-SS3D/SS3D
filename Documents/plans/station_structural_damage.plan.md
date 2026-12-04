@@ -136,7 +136,7 @@ All melee, blast hops, and future chemistry/shuttle hooks call this. Thresholds 
 2. Profile field for `StructuralForce` on `MeleeWeaponProfile` (fists low, crowbar/welder high).
 3. Keep existing combat pitfalls: no collider required to *start* swing; connect uses synced camera ray; Harm exclusive.
 
-**Playable checkpoint:** crowbar a corridor wall through Damaged → Cracked → hole without console.
+**Playable checkpoint:** crowbar a window or table through Damaged → Cracked → broken without console. *Changed 2026-12-03 (#1603):* steel walls and airlocks resist hand weapons (`explosives-destruction.md` §1); a corridor wall needs gunfire or a charge.
 
 ---
 
