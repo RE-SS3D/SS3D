@@ -86,16 +86,15 @@ namespace SS3D.Systems.Entities.Humanoid
         private bool _inputSubscribed;
         private float _previousYaw;
         private float _heldFacingYaw;
-        private float _heldFacingUntil = float.NegativeInfinity;
+
+        /// <summary>The first tick (<c>TimeManager.LocalTick</c>) the held facing no longer holds; 0 for none.</summary>
+        private uint _heldFacingUntilTick;
         private float _throwFacingYaw;
-        private float _throwFacingUntil = float.NegativeInfinity;
-        private float _throwTurnVelocity;
-        /// <summary>
-        /// A body turns to a throw's aim eased over about this long, seconds, no faster than the rate, degrees/s: behind its
-        /// head and torso, which turn first (<c>ThrowReady</c>).
-        /// </summary>
-        private const float ThrowTurnSeconds = 0.17f;
-        private const float ThrowTurnRate = 600f;
+        private uint _throwFacingUntilTick;
+
+        /// <summary>The combat aim's yaw the owner last sampled (<see cref="SampleCombatAim"/>), and whether it has one.</summary>
+        private float _combatAimYaw;
+        private bool _hasCombatAim;
         private const float DefaultWalkAnimatorValue = .3f;
         private const float DefaultRunAnimatorValue = 1f;
         #endregion
@@ -252,25 +251,33 @@ namespace SS3D.Systems.Entities.Humanoid
                 ServerReconcileSpaceSupport();
             }
 
-            if (!IsOwner)
+            if (!IsOwner || !PrepareOwnerMovement())
             {
                 return;
             }
 
-            EnsureInputReady();
-            if (IsOwner)
-            {
-                SubscribeToInput();
-            }
+            ProcessCharacterMovement();
+        }
 
+        /// <summary>The owner: makes sure its input is live, and false (with the gait at rest) while the body can't move.</summary>
+        protected bool PrepareOwnerMovement()
+        {
+            EnsureInputReady();
+            SubscribeToInput();
             if (_bodyStateMachine != null && !_bodyStateMachine.Capabilities.CanMove)
             {
                 OnSpeedChanged(0);
-                return;
+                return false;
             }
-            
-            ProcessCharacterMovement();
+
+            return true;
         }
+
+        /// <summary>
+        /// The seconds the owner's movement step covers: a frame here, a tick for a living body
+        /// (<see cref="HumanoidLivingController"/>). What reads the gait the step publishes integrates over this.
+        /// </summary>
+        public virtual float StepDeltaTime => Time.deltaTime;
 
         /// <summary>
         /// Server-only: reconcile Floating SyncVar from tile support. Living overrides; ghosts no-op.
@@ -280,7 +287,8 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Executes the movement code and updates the IK targets
+        /// The owner's movement each frame it can move: a ghost's whole step; a living body samples its aim here and steps
+        /// once per tick.
         /// </summary>
         protected abstract void ProcessCharacterMovement();
     
@@ -318,6 +326,12 @@ namespace SS3D.Systems.Entities.Humanoid
                 ? MovementInertia.StepTurning(TargetMovement, newTargetMovement, transform.forward, ref _movementState, Time.deltaTime, _movementFeel)
                 : MovementInertia.Step(TargetMovement, newTargetMovement, ref _movementState, Time.deltaTime, _movementFeel);
 
+            PlaceMovementTarget();
+        }
+
+        /// <summary>Moves the movement IK target to where <see cref="TargetMovement"/> points from the body.</summary>
+        protected void PlaceMovementTarget()
+        {
             AbsoluteMovement = TargetMovement + Position;
             _movementTarget.position = AbsoluteMovement;
         }
@@ -351,11 +365,11 @@ namespace SS3D.Systems.Entities.Humanoid
         public void HoldFacing(float yaw, float seconds)
         {
             _heldFacingYaw = yaw;
-            _heldFacingUntil = Time.time + Mathf.Max(0f, seconds);
+            _heldFacingUntilTick = TickAfter(seconds);
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         }
 
-        public bool IsFacingHeld => Time.time < _heldFacingUntil;
+        public bool IsFacingHeld => NowTick < _heldFacingUntilTick;
 
         /// <summary>
         /// Turns the body toward <paramref name="yaw"/> for <paramref name="seconds"/> (a throw readying or being thrown),
@@ -365,59 +379,76 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             if (!IsFacingThrow)
             {
-                _throwTurnVelocity = 0f;
+                OnThrowFacingStarted();
             }
 
             _throwFacingYaw = yaw;
-            _throwFacingUntil = Time.time + Mathf.Max(0f, seconds);
+            _throwFacingUntilTick = TickAfter(seconds);
         }
 
-        public bool IsFacingThrow => Time.time < _throwFacingUntil;
+        public bool IsFacingThrow => NowTick < _throwFacingUntilTick;
+
+        /// <summary>A throw facing starts afresh: its turn starts from rest.</summary>
+        protected virtual void OnThrowFacingStarted()
+        {
+        }
 
         /// <summary>The body faces where it aims (a combat stance, or a throw), not where it moves.</summary>
         protected bool FacesAim => IsCombatMode() || IsFacingThrow;
 
-        /// <summary>Turns a body that <see cref="FacesAim"/>.</summary>
-        protected void RotatePlayerToAim()
+        /// <summary>This peer's tick: facing windows count ticks, so a replayed step sees the same window.</summary>
+        private uint NowTick => TimeManager != null ? TimeManager.LocalTick : 0;
+
+        /// <summary>The first tick after <paramref name="seconds"/> from now.</summary>
+        private uint TickAfter(float seconds)
         {
-            if (IsCombatMode())
+            if (TimeManager == null)
             {
-                RotatePlayerToCombatAim();
+                return 0;
             }
-            else
-            {
-                TryApplyThrowFacing();
-            }
+
+            uint ticks = (uint)Mathf.CeilToInt(Mathf.Max(0f, seconds) / (float)TimeManager.TickDelta);
+            return TimeManager.LocalTick + ticks;
         }
 
-        /// <summary>Eases toward a throw's facing in place of the usual rotation; false when there is none.</summary>
-        private bool TryApplyThrowFacing()
+        /// <summary>
+        /// How the step turns the body (<see cref="BodyMoveStep"/>): a throw's facing, then a combat stance's aim (a hold
+        /// overrides it), else where it moves while there is input. Walking in Peaceful ends a held facing.
+        /// </summary>
+        protected BodyFacing ResolveFacing(bool hasInput, out float yaw)
         {
-            if (!IsFacingThrow)
+            yaw = 0f;
+            if (!FacesAim)
             {
-                return false;
+                if (!hasInput)
+                {
+                    return BodyFacing.Keep;
+                }
+
+                _heldFacingUntilTick = 0;
+                return BodyFacing.Movement;
             }
 
-            if (Time.deltaTime > 0f)
+            bool combat = IsCombatMode();
+            if (combat && !_hasCombatAim)
             {
-                float yaw = Mathf.SmoothDampAngle(transform.eulerAngles.y, _throwFacingYaw, ref _throwTurnVelocity,
-                    ThrowTurnSeconds, ThrowTurnRate, Time.deltaTime);
-                transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                return BodyFacing.Keep;
             }
 
-            return true;
-        }
-
-        /// <summary>Applies a held facing in place of the usual rotation; false when none is held.</summary>
-        private bool TryApplyHeldFacing()
-        {
-            if (!IsFacingHeld)
+            if (IsFacingThrow)
             {
-                return false;
+                yaw = _throwFacingYaw;
+                return BodyFacing.Throw;
             }
 
-            transform.rotation = Quaternion.Euler(0f, _heldFacingYaw, 0f);
-            return true;
+            if (IsFacingHeld)
+            {
+                yaw = _heldFacingYaw;
+                return BodyFacing.Held;
+            }
+
+            yaw = _combatAimYaw;
+            return BodyFacing.Aim;
         }
 
         /// <summary>
@@ -428,7 +459,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         protected void RotatePlayerToMovement(bool facesHeading = false)
         {
-            _heldFacingUntil = float.NegativeInfinity;
+            _heldFacingUntilTick = 0;
             Vector3 flat = new(TargetMovement.x, 0f, TargetMovement.z);
             if (flat.sqrMagnitude < 1e-8f)
             {
@@ -480,19 +511,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// motion rule: the gait the animator, footsteps, stamina and body state see follows real movement, so
         /// pushing into a wall stands still rather than running on the spot, and sliding along one slows the gait.
         /// </summary>
-        protected float MovedShare { get; private set; } = 1f;
-
-        private const float MovedShareSmoothing = 12f;
-
-        /// <summary>Call after a commanded move with the step asked for and the step the body made.</summary>
-        protected void TrackMovedShare(Vector3 commandedStep, Vector3 actualStep)
-        {
-            commandedStep.y = 0f;
-            actualStep.y = 0f;
-            float commanded = commandedStep.sqrMagnitude;
-            float share = commanded > 1e-10f ? Mathf.Clamp01(Vector3.Dot(actualStep, commandedStep) / commanded) : 1f;
-            MovedShare = Mathf.Lerp(MovedShare, share, 1f - Mathf.Exp(-MovedShareSmoothing * Time.deltaTime));
-        }
+        protected float MovedShare { get; set; } = 1f;
 
         /// <summary>
         /// Publishes local-space VelX/VelZ for the FreeformCartesian2D locomotion blend.
@@ -549,39 +568,24 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Combat facing: body yaw toward mouse, head/torso pitch via look-at IK.
+        /// The owner, each frame in a combat stance: the aim from the mouse, sent on (<c>SubmitAim</c>) and given to the
+        /// look-at IK; the next step turns the body toward its yaw (<see cref="ResolveFacing"/>).
         /// </summary>
-        protected void RotatePlayerToCombatAim()
+        protected void SampleCombatAim()
         {
-            if (!TryGetCombatAim(out float yaw, out float pitch, out Vector3 aimPoint))
-            {
-                return;
-            }
+            _hasCombatAim = IsCombatMode() && TryGetCombatAim(out _combatAimYaw, out float pitch, out Vector3 aimPoint)
+                && SubmitCombatAim(_combatAimYaw, pitch, aimPoint);
+        }
 
+        private bool SubmitCombatAim(float yaw, float pitch, Vector3 aimPoint)
+        {
             _bodyStateMachine?.SubmitAim(yaw, pitch);
             GetComponent<HumanoidIkController>()?.SetCombatAimPoint(aimPoint);
-            if (TryApplyThrowFacing() || TryApplyHeldFacing())
-            {
-                return;
-            }
-
-            Quaternion lookRotation = Quaternion.Euler(0f, yaw, 0f);
-            transform.rotation = Quaternion.Slerp(Rotation, lookRotation, Time.deltaTime * _combatRotationLerpMultiplier);
+            return true;
         }
 
-        /// <summary>
-        /// Smooth combat yaw used by predicted movement (same rate as <see cref="RotatePlayerToCombatAim"/>).
-        /// </summary>
-        public void ApplyCombatAimYaw(float aimYaw, float deltaTime)
-        {
-            if (TryApplyHeldFacing())
-            {
-                return;
-            }
-
-            Quaternion lookRotation = Quaternion.Euler(0f, aimYaw, 0f);
-            transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, deltaTime * _combatRotationLerpMultiplier);
-        }
+        /// <summary>The owner has no aim to turn to (it can't move, or lies ragdolled).</summary>
+        protected void ClearCombatAim() => _hasCombatAim = false;
 
         /// <summary>
         /// Camera mouse ray used for combat aim and zone reticle (same ray connect damage should use).

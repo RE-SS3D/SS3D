@@ -1,3 +1,5 @@
+using Coimbra.Services.Events;
+using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -66,11 +68,19 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>World speed scale from worn gear. Reads synced state, because movement is owner-side.</summary>
         public float GearSpeedFactor => _evaGear != null ? _evaGear.MovementSpeedFactor : 1f;
 
-        /// <summary>Planar coast while unsupported (no plenum). Used when predicted movement is disabled.</summary>
-        private Vector3 _coastVelocity;
+        /// <summary>
+        /// What the movement step carries from tick to tick (<see cref="BodyMoveStep"/>), the coast while floating included.
+        /// The root is the step's pose only during a tick: between ticks <see cref="_rootSmoother"/> draws it eased.
+        /// </summary>
+        private BodyMoveState _move = new() { MovedShare = 1f };
+        private readonly BodyRootSmoother _rootSmoother = new();
+        private bool _tickSubscribed;
 
         /// <summary>Planar coast velocity while floating; read by wind (<see cref="ZeroGravityRules.FloatingWindImpulse"/>).</summary>
-        public Vector3 CoastVelocity => _coastVelocity;
+        public Vector3 CoastVelocity => _move.CoastVelocity;
+
+        /// <summary>The owner steps once per tick (body network state Phase 4, P4.1).</summary>
+        public override float StepDeltaTime => TimeManager != null ? (float)TimeManager.TickDelta : Time.deltaTime;
 
         /// <summary>Peaceful walk speed: the traction cap and the braking reference (Decision 4).</summary>
         public float WalkSpeed => _movementSpeed * WalkAnimatorValue;
@@ -92,7 +102,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public void AddCoastImpulse(Vector3 impulse)
         {
-            _coastVelocity = ZeroGravityRules.AddImpulse(_coastVelocity, impulse, RunSpeed);
+            _move.CoastVelocity = ZeroGravityRules.AddImpulse(_move.CoastVelocity, impulse, RunSpeed);
         }
 
         private bool HasStructureInReach() => ZeroGravityReach.IsStructureInReach(
@@ -111,9 +121,73 @@ namespace SS3D.Systems.Entities.Humanoid
             _healthController = GetComponent<HumanHealthController>();
             _evaGear = GetComponent<EvaGearController>();
             ApplyCharacterControllerOwnership();
-            if (!IsOwner)
+            if (!_tickSubscribed && TimeManager != null)
             {
+                TimeManager.OnTick += HandleTick;
+                _tickSubscribed = true;
+            }
+        }
+
+        public override void OnStopClient()
+        {
+            if (_tickSubscribed && TimeManager != null)
+            {
+                TimeManager.OnTick -= HandleTick;
+            }
+
+            _tickSubscribed = false;
+            _rootSmoother.Stop(transform);
+            base.OnStopClient();
+        }
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            AddHandle(PreLateUpdateEvent.AddListener(HandleDraw));
+        }
+
+        protected override void OnDisabled()
+        {
+            base.OnDisabled();
+            ResetMove();
+        }
+
+        protected override void OnThrowFacingStarted() => _move.ThrowTurnRate = 0f;
+
+        /// <summary>Stops the movement dead, as a collapse does; the coast and the moved share carry on.</summary>
+        private void ResetMove()
+        {
+            _move.Movement = Vector3.zero;
+            _move.Inertia = default;
+            _move.ThrowTurnRate = 0f;
+        }
+
+        /// <summary>The owner, once per tick: the movement step, from the pose the last one left the root in.</summary>
+        private void HandleTick()
+        {
+            if (!enabled || !IsOwner || !PrepareOwnerMovement())
+            {
+                _rootSmoother.Stop(transform);
                 return;
+            }
+
+            _rootSmoother.BeginStep(transform);
+            if (StepMovement())
+            {
+                _rootSmoother.EndStep(transform);
+            }
+            else
+            {
+                _rootSmoother.Stop(transform);
+            }
+        }
+
+        /// <summary>Each frame, after the tick: the owner's root drawn between its last two steps.</summary>
+        private void HandleDraw(ref EventContext context, in PreLateUpdateEvent e)
+        {
+            if (IsOwner && TimeManager != null)
+            {
+                _rootSmoother.Draw(transform, (float)TimeManager.GetTickPercentAsDouble());
             }
         }
 
@@ -207,10 +281,31 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>
-        /// Executes the movement code and updates the IK targets
-        /// </summary>
+        /// <summary>The owner each frame it can move: the combat aim, which the next step turns toward.</summary>
         protected override void ProcessCharacterMovement()
+        {
+            if (IsRagdolledForMovement())
+            {
+                ClearCombatAim();
+                return;
+            }
+
+            SampleCombatAim();
+        }
+
+        /// <summary>The body lies ragdolled (or the server says it does), so it doesn't walk.</summary>
+        private bool IsRagdolledForMovement()
+        {
+            TryGetComponent(out Ragdoll ragdoll);
+            return (_healthController != null && BodyPresentationIntent.FromSnapshot(_healthController.Snapshot).IsRagdolled())
+                || (ragdoll != null && ragdoll.Presentation.IsRagdolled());
+        }
+
+        /// <summary>
+        /// One movement step on the tick's delta: gravity, the walk or the float. False when the body didn't step (it lies
+        /// ragdolled).
+        /// </summary>
+        private bool StepMovement()
         {
             if (_healthController != null
                 && BodyPresentationIntent.FromSnapshot(_healthController.Snapshot).IsRagdolled())
@@ -218,20 +313,20 @@ namespace SS3D.Systems.Entities.Humanoid
                 Input = Vector2.zero;
                 TargetMovement = Vector3.zero;
                 IntendedMovement = Vector3.zero;
-                _movementState = default;
-                return;
+                ResetMove();
+                return false;
             }
 
             if (TryGetComponent(out Ragdoll ragdoll)
                 && ragdoll.Presentation.IsRagdolled())
             {
                 // Collapse disables this controller; do not Move gravity/CC while down (fights ragdoll).
-                return;
+                return false;
             }
 
             HumanoidSupportState support = HumanoidSpaceSupport.GetSupportFor(this, transform.position);
             bool coasting = ShouldCoast(support);
-            // Avoid publishing walk Speed the same frame we enter space float (clears Floating via gait).
+            // Avoid publishing walk Speed the same tick we enter space float (clears Floating via gait).
             ProcessPlayerInput(publishSpeed: !coasting);
             if (BodyStateMachine != null && BodyStateMachine.Snapshot.IsBeingDragged)
             {
@@ -249,7 +344,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (TryProcessSpaceFloat(support))
             {
-                return;
+                return true;
             }
 
             // Gravity only snaps onto a floor collider. Tile support ignores height, so a body that
@@ -257,48 +352,56 @@ namespace SS3D.Systems.Entities.Humanoid
             // read as Supported and fall forever. Invincible walkers also cross open space this way.
             if (HasPhysicalFloorUnderfoot())
             {
+                // A snap, not a fall: the controller stops on the floor, so the distance needs no scaling by the tick.
                 _characterController.Move(Physics.gravity);
             }
             else
             {
                 // Stranded above the deck (e.g. recovered from a ragdoll over the station): fall back down.
-                float drop = HumanoidSpaceSupport.GetDropToDeck(transform.position, -Physics.gravity.y * Time.deltaTime);
+                float drop = HumanoidSpaceSupport.GetDropToDeck(transform.position, -Physics.gravity.y * StepDeltaTime);
                 if (drop > 0f)
                 {
                     _characterController.Move(Vector3.down * drop);
                 }
             }
 
-            if (Input.magnitude != 0)
-            {
-                MoveMovementTarget(Input, TurnsWithHeading);
-                // The rope trails whatever way the body faces (M15 Decision 12), so a drag no longer locks facing.
-                if (FacesAim)
-                {
-                    RotatePlayerToAim();
-                }
-                else
-                {
-                    RotatePlayerToMovement(facesHeading: true);
-                }
+            WalkStep();
+            return true;
+        }
 
-                MovePlayer();
-                // Eased magnitude, not the gait target: animation and world speed ramp together (scaled to the
-                // share actually moved, see MovedShare).
-                PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
-            }
-            else
+        /// <summary>
+        /// The walk: <see cref="BodyMoveStep"/> eases the movement toward the input and turns the body, then the controller
+        /// moves it. The rope trails whatever way the body faces (M15 Decision 12), so a drag no longer locks facing.
+        /// </summary>
+        private void WalkStep()
+        {
+            float deltaTime = StepDeltaTime;
+            bool hasInput = Input.magnitude != 0;
+            Vector3 intent = InputToWorld(Input);
+            BodyMoveInput input = new()
             {
-                // The target first, as with input, so a released key slows the body this frame, not the next.
-                MoveMovementTarget(Vector2.zero, TurnsWithHeading);
-                MovePlayer();
-                if (FacesAim)
-                {
-                    RotatePlayerToAim();
-                }
+                Intent = intent,
+                TurnsWithHeading = TurnsWithHeading,
+                Facing = ResolveFacing(hasInput, out float facingYaw),
+                FacingYaw = facingYaw,
+            };
 
-                PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
-            }
+            IntendedMovement = intent;
+            WorldSpeedPerGait = WorldSpeedPerGaitNow();
+            _move.Position = transform.position;
+            _move.Rotation = transform.rotation;
+            Vector3 step = BodyMoveStep.Plan(ref _move, input, _movementFeel, _combatRotationLerpMultiplier, WorldSpeedPerGait, deltaTime);
+            transform.rotation = _move.Rotation;
+            Vector3 before = transform.position;
+            _characterController.Move(step);
+            BodyMoveStep.Settle(ref _move, step, transform.position - before, deltaTime);
+            _move.Position = transform.position;
+            TargetMovement = _move.Movement;
+            MovedShare = _move.MovedShare;
+            PlaceMovementTarget();
+            // Eased magnitude, not the gait target: animation and world speed ramp together (scaled to the share actually
+            // moved, see MovedShare).
+            PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
         }
 
         /// <summary>
@@ -320,7 +423,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
                 // Always clear: a pure client adopts a coast only while this is zero, so a value
                 // kept through landing would launch its next float in the old direction.
-                _coastVelocity = Vector3.zero;
+                _move.CoastVelocity = Vector3.zero;
 
                 if (wasFloating)
                 {
@@ -352,35 +455,39 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 // A walk off the edge carries its speed; a body getting up over open space keeps the drift its
                 // ragdoll handed over through AddCoastImpulse.
-                _coastVelocity = ResolveCoastVelocity(CaptureLivingCoastVelocity(), _coastVelocity);
+                _move.CoastVelocity = ResolveCoastVelocity(CaptureLivingCoastVelocity(), _move.CoastVelocity);
                 BodyStateMachine?.SetFloating(true);
             }
-            else if (_coastVelocity.sqrMagnitude <= 0.0001f)
+            else if (_move.CoastVelocity.sqrMagnitude <= 0.0001f)
             {
                 // The server already flipped Floating while this peer still reads Unknown: the
-                // local capture branch never ran. Coast with the last supported frame's velocity.
-                _coastVelocity = ResolveCoastVelocity(_coastVelocity, _lastGroundedVelocity);
+                // local capture branch never ran. Coast with the last supported tick's velocity.
+                _move.CoastVelocity = ResolveCoastVelocity(_move.CoastVelocity, _lastGroundedVelocity);
             }
 
+            float deltaTime = StepDeltaTime;
             // Grab on (R4): within reach, held keys push with low traction and no keys brake.
             Vector3 push = Input.sqrMagnitude > 0.0001f ? InputToWorld(Input.normalized) : Vector3.zero;
-            if (push != Vector3.zero || _coastVelocity.sqrMagnitude > 0.0001f)
+            if (push != Vector3.zero || _move.CoastVelocity.sqrMagnitude > 0.0001f)
             {
-                _coastVelocity = ZeroGravityRules.TractionStep(_coastVelocity, push, HasStructureInReach(), WalkSpeed,
-                    WalkAcceleration, Time.deltaTime);
+                _move.CoastVelocity = ZeroGravityRules.TractionStep(_move.CoastVelocity, push, HasStructureInReach(), WalkSpeed,
+                    WalkAcceleration, deltaTime);
             }
 
-            if (_coastVelocity.sqrMagnitude > 0.0001f)
+            if (_move.CoastVelocity.sqrMagnitude > 0.0001f)
             {
-                _characterController.Move(_coastVelocity * Time.deltaTime);
+                _characterController.Move(_move.CoastVelocity * deltaTime);
             }
 
-            MoveMovementTarget(Vector2.zero);
-            if (FacesAim)
-            {
-                RotatePlayerToAim();
-            }
-
+            // The walk eases to rest without moving the body, and it turns only to an aim.
+            IntendedMovement = Vector3.zero;
+            BodyMoveInput input = new() { Facing = ResolveFacing(false, out float facingYaw), FacingYaw = facingYaw };
+            _move.Rotation = transform.rotation;
+            BodyMoveStep.Plan(ref _move, input, _movementFeel, _combatRotationLerpMultiplier, WorldSpeedPerGait, deltaTime);
+            transform.rotation = _move.Rotation;
+            _move.Position = transform.position;
+            TargetMovement = _move.Movement;
+            PlaceMovementTarget();
             PublishLocomotionVelocity(Vector3.zero, 0f);
             return true;
         }
@@ -388,39 +495,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// AOI gap with no floor colliders: skip gravity, still accept WASD so spawn is not frozen.
         /// </summary>
-        private void ProcessUnknownAoiHold()
-        {
-            if (Input.magnitude != 0)
-            {
-                MoveMovementTarget(Input, TurnsWithHeading);
-                // The rope trails whatever way the body faces (M15 Decision 12), so a drag no longer locks facing.
-                if (FacesAim)
-                {
-                    RotatePlayerToAim();
-                }
-                else
-                {
-                    RotatePlayerToMovement(facesHeading: true);
-                }
-
-                MovePlayer();
-                // Eased magnitude, not the gait target: animation and world speed ramp together (scaled to the
-                // share actually moved, see MovedShare).
-                PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
-            }
-            else
-            {
-                // The target first, as with input, so a released key slows the body this frame, not the next.
-                MoveMovementTarget(Vector2.zero, TurnsWithHeading);
-                MovePlayer();
-                if (FacesAim)
-                {
-                    RotatePlayerToAim();
-                }
-
-                PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
-            }
-        }
+        private void ProcessUnknownAoiHold() => WalkStep();
 
         /// <summary>
         /// True when a non-trigger collider sits under the capsule (tile meshes mirrored even if
@@ -482,10 +557,13 @@ namespace SS3D.Systems.Entities.Humanoid
             return IsRunning ? RunAnimatorValue : WalkAnimatorValue;
         }
 
-        /// <summary>
-        /// Moves the player to the target movement
-        /// </summary>
+        /// <summary>A living body moves in <see cref="WalkStep"/>, once per tick.</summary>
         protected override void MovePlayer()
+        {
+        }
+
+        /// <summary>World m/s per gait unit now: the stance and gait, health, exertion and gear.</summary>
+        private float WorldSpeedPerGaitNow()
         {
             // Health rewrite: MovementSpeedMultiplier subsumes the legacy per-foot FeetHealthFactor
             // (it already derives from LeftLeg/RightLeg zone damage). Combat scaling is orthogonal.
@@ -496,11 +574,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 ? SprintExertion.MovementSpeedFactor(_staminaController.ExertionPenalty)
                 : 1f;
 
-            WorldSpeedPerGait = _movementSpeed * healthMultiplier * GaitSpeedFactor() * exertionFactor * GearSpeedFactor;
-            Vector3 step = TargetMovement * (WorldSpeedPerGait * Time.deltaTime);
-            Vector3 before = transform.position;
-            _characterController.Move(step);
-            TrackMovedShare(step, transform.position - before);
+            return _movementSpeed * healthMultiplier * GaitSpeedFactor() * exertionFactor * GearSpeedFactor;
         }
 
         /// <summary>

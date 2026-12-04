@@ -63,7 +63,7 @@ namespace SS3D.Systems.Testing
 
         /// <summary>
         /// Client: waits for the watcher, stands at aim yaw 0, then walks the clearest straight line with a virtual keyboard,
-        /// setting aim yaw from the distance each frame, firing an emote at <see cref="BodyTimelineSkew.ShotDistance"/> and
+        /// setting aim yaw from the distance each tick, firing an emote at <see cref="BodyTimelineSkew.ShotDistance"/> and
         /// toggling run at <see cref="BodyTimelineSkew.GaitDistance"/>, until the server collapses the body.
         /// </summary>
         private static IEnumerator Walk(float timeoutSeconds)
@@ -135,10 +135,24 @@ namespace SS3D.Systems.Testing
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Vector3 origin = own.transform.position;
+            // The aim and the one-shot follow the distance the step reached, set on the tick right after the step (the
+            // controller hears the tick first), so what is sent after it carries them with a root of the same tick. Between
+            // ticks the root is drawn up to a tick behind the step (body network state P4.1).
+            bool fired = false;
+            Action aimOnTick = () =>
+            {
+                float stepped = Flat(own.transform.position - origin).magnitude;
+                body.SubmitAim(stepped * BodyTimelineSkew.AimDegreesPerMetre, WalkerPitch);
+                if (!fired && stepped >= BodyTimelineSkew.ShotDistance)
+                {
+                    fired = true;
+                    orchestrator.FireLocalTrigger(AnimationTriggerId.Emote);
+                }
+            };
+            InstanceFinder.TimeManager.OnTick += aimOnTick;
             try
             {
-                Vector3 origin = own.transform.position;
-                bool fired = false;
                 bool running = false;
                 float lastDistance = 0f;
                 float lastProgress = Time.time;
@@ -151,13 +165,6 @@ namespace SS3D.Systems.Testing
                     if (Time.frameCount % 15 == 0)
                     {
                         Debug.Log($"[body-timeline] walker at {own.transform.position} ({distance:F2} m), facing {own.transform.eulerAngles.y:F0}, keys {string.Join("+", keyboard.allKeys.Where(k => k.isPressed).Select(k => k.keyCode))}");
-                    }
-
-                    body.SubmitAim(distance * BodyTimelineSkew.AimDegreesPerMetre, WalkerPitch);
-                    if (!fired && distance >= BodyTimelineSkew.ShotDistance)
-                    {
-                        fired = true;
-                        orchestrator.FireLocalTrigger(AnimationTriggerId.Emote);
                     }
 
                     if (!running && distance >= BodyTimelineSkew.GaitDistance)
@@ -188,6 +195,7 @@ namespace SS3D.Systems.Testing
             }
             finally
             {
+                InstanceFinder.TimeManager.OnTick -= aimOnTick;
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                 InputSystem.RemoveDevice(keyboard);
                 InputSystem.settings.backgroundBehavior = background;

@@ -1,0 +1,115 @@
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid
+{
+    /// <summary>
+    /// Draws the owner's root eased between its last two movement steps, since the step runs once per tick (body network
+    /// state Phase 4, P4.1). Each tick it first puts the root back where the last step left it, so the step and its
+    /// <see cref="CharacterController"/> start from the stepped pose, never the drawn one. The draw lags the step by up to one
+    /// tick.
+    /// <para>
+    /// Another mover (a drag, wind, the Downed fall, a get-up, a teleport) writes the root between ticks. A position this
+    /// smoother didn't draw stops the easing until the next step, which starts from wherever the other mover left the root;
+    /// a facing written alone (a held facing, a drag's turn) is taken as the step's and the position eases on.
+    /// </para>
+    /// </summary>
+    public sealed class BodyRootSmoother
+    {
+        private Vector3 _fromPosition;
+        private Quaternion _fromRotation = Quaternion.identity;
+        private Vector3 _toPosition;
+        private Quaternion _toRotation = Quaternion.identity;
+        private Vector3 _drawnPosition;
+        private Quaternion _drawnRotation = Quaternion.identity;
+
+        /// <summary>The last tick stepped, so frames draw between its start and end.</summary>
+        private bool _easing;
+
+        /// <summary>The root shows a drawn pose rather than the step's.</summary>
+        private bool _drew;
+
+        /// <summary>Whether frames draw the root eased; false until a step ends, and after another mover moved it.</summary>
+        public bool IsEasing => _easing;
+
+        /// <summary>Before the step: the root goes back to the stepped pose, keeping what another mover wrote since.</summary>
+        public void BeginStep(Transform root)
+        {
+            Vector3 position = root.position;
+            Quaternion rotation = root.rotation;
+            if (_drew)
+            {
+                if (position == _drawnPosition)
+                {
+                    position = _toPosition;
+                }
+
+                if (rotation == _drawnRotation)
+                {
+                    rotation = _toRotation;
+                }
+
+                root.SetPositionAndRotation(position, rotation);
+                // With auto sync off a CharacterController moves from where it last saw the root, which the physics step
+                // may have synced to a drawn pose (2026-12-04 probe): it must see the stepped one.
+                Physics.SyncTransforms();
+                _drew = false;
+            }
+
+            _fromPosition = position;
+            _fromRotation = rotation;
+        }
+
+        /// <summary>After the step: frames draw from the pose it started at to where it left the root.</summary>
+        public void EndStep(Transform root)
+        {
+            _toPosition = root.position;
+            _toRotation = root.rotation;
+            _easing = true;
+        }
+
+        /// <summary>No step this tick (the body can't move, or isn't this peer's): the root is left alone.</summary>
+        public void Stop(Transform root)
+        {
+            if (_drew && _easing && root.position == _drawnPosition && root.rotation == _drawnRotation)
+            {
+                // Don't leave the root a tick behind where the last step put it.
+                root.SetPositionAndRotation(_toPosition, _toRotation);
+                Physics.SyncTransforms();
+            }
+
+            _easing = false;
+            _drew = false;
+        }
+
+        /// <summary>Each frame: draws the root <paramref name="share"/> (0–1) of the way through the last step.</summary>
+        public void Draw(Transform root, float share)
+        {
+            if (!_easing)
+            {
+                return;
+            }
+
+            Vector3 expectedPosition = _drew ? _drawnPosition : _toPosition;
+            Quaternion expectedRotation = _drew ? _drawnRotation : _toRotation;
+            if (root.position != expectedPosition)
+            {
+                // Another mover has the root until the next step.
+                _easing = false;
+                _drew = false;
+                return;
+            }
+
+            if (root.rotation != expectedRotation)
+            {
+                _fromRotation = root.rotation;
+                _toRotation = root.rotation;
+            }
+
+            share = Mathf.Clamp01(share);
+            _drawnPosition = Vector3.Lerp(_fromPosition, _toPosition, share);
+            _drawnRotation = Quaternion.Slerp(_fromRotation, _toRotation, share);
+            root.SetPositionAndRotation(_drawnPosition, _drawnRotation);
+            _drew = true;
+        }
+    }
+}

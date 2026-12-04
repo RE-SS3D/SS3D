@@ -166,8 +166,10 @@ namespace SS3D.Systems.Stamina
             }
 
             float fraction = SprintExertion.DrainFraction(gaitSpeed, _player.WalkAnimatorValue, _player.RunAnimatorValue);
-            _pendingSprintDrain += fraction * SprintExertion.SprintDrainPerSecond * Time.deltaTime;
-            _sprintDrainSendTimer += Time.deltaTime;
+            // Once per movement step: a tick for a living body (body network state P4.1).
+            float deltaTime = _player.StepDeltaTime;
+            _pendingSprintDrain += fraction * SprintExertion.SprintDrainPerSecond * deltaTime;
+            _sprintDrainSendTimer += deltaTime;
 
             // Flush on the interval, or at once when the sprint ends so the server stops draining promptly.
             if (_pendingSprintDrain > 0f && (_sprintDrainSendTimer >= DrainSendInterval || fraction <= 0f))

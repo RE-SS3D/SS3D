@@ -61,28 +61,24 @@ namespace EditorTests
             Assert.AreEqual(Vector3.zero, rate);
         }
 
-        /// <summary>A body facing where it goes, as <c>HumanoidLivingController</c> moves and turns it in Peaceful.</summary>
+        /// <summary>A body facing where it goes, stepped as <c>HumanoidLivingController</c> steps it (<see cref="BodyMoveStep"/>).</summary>
         private sealed class Walker
         {
             /// <summary>World metres per second per gait unit (the Human's <c>_movementSpeed</c>).</summary>
             private const float WorldSpeed = 5f;
 
             public readonly MovementFeel Feel = new();
-            public Vector3 Movement;
-            public Vector3 Position;
-            public Quaternion Facing = Quaternion.identity;
-            private MovementInertia.State _state;
+            private BodyMoveState _state = new() { Rotation = Quaternion.identity, MovedShare = 1f };
 
+            public Vector3 Movement => _state.Movement;
+            public Vector3 Position => _state.Position;
+            public Quaternion Facing => _state.Rotation;
             public float Yaw => Facing.eulerAngles.y;
 
             public void Step(Vector3 target, float dt)
             {
-                Movement = MovementInertia.StepTurning(Movement, target, Facing * Vector3.forward, ref _state, dt, Feel);
-                Position += Movement * (WorldSpeed * dt);
-                if (Movement.sqrMagnitude > 1e-8f)
-                {
-                    Facing = Quaternion.RotateTowards(Facing, Quaternion.LookRotation(Movement), Feel.FacingTurnRate * dt);
-                }
+                BodyMoveInput input = new() { Intent = target, TurnsWithHeading = true, Facing = BodyFacing.Movement };
+                BodyMoveStep.StepOpen(ref _state, input, Feel, 3.5f, WorldSpeed, dt);
             }
 
             public void Run(Vector3 target, float seconds, float dt)
