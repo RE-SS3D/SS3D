@@ -35,8 +35,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         [SerializeField]
         private MeshFilter _panels;
 
-        [SyncVar(OnChange = nameof(SyncNeighbourKinds))]
-        private ushort _syncedNeighbourKinds;
+        private readonly SyncVar<ushort> _syncedNeighbourKinds = new();
 
         private readonly DualGridWallResolver _resolver = new();
         private ushort _neighbourKinds;
@@ -57,6 +56,12 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         private byte DoorSides => (byte)(_neighbourKinds >> 8);
 
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _syncedNeighbourKinds.OnChange += SyncNeighbourKinds;
+        }
+
         public override void OnStartServer()
         {
             base.OnStartServer();
@@ -67,8 +72,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         public override void OnStartClient()
         {
-            if (!IsServer)
-                _neighbourKinds = _syncedNeighbourKinds;
+            if (!IsServerInitialized)
+                _neighbourKinds = _syncedNeighbourKinds.Value;
 
             base.OnStartClient();
         }
@@ -80,7 +85,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             base.SetAdjacencyConnections(horizontalConnections);
 
             // After the byte, so a host's change callback applies the new byte with the new kinds.
-            if (NetworkObject != null && NetworkObject.IsSpawned && IsServer)
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
                 PublishNeighbourKinds(_neighbourKinds);
         }
 
@@ -208,7 +213,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         private void PublishNeighbourKinds(ushort kinds)
         {
-            _syncedNeighbourKinds = kinds;
+            _syncedNeighbourKinds.Value = kinds;
             _hasPendingNeighbourKinds = false;
         }
 
