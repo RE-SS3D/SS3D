@@ -424,6 +424,33 @@ namespace SS3D.Tests.EditMode
             public bool TryAuthorize(NetworkConnection conn) => conn != null && _allow(conn);
         }
 
+        [Test]
+        public void Hub_AnAdminOpeningTheEditorPausesARunningRound_ANonAdminDoesNot()
+        {
+            bool running = true;
+            Hub hub = new(() => running, _atmos, _power);
+            hub.Server.EditorOpenChanged(hub.Player, open: true);
+            Assert.IsFalse(_atmos.SimulationPaused, "A sandbox builder never pauses the round");
+
+            hub.Server.EditorOpenChanged(hub.Admin, open: true);
+            Assert.IsTrue(_atmos.SimulationPaused && _power.SimulationPaused, "An admin opening the editor pauses the round");
+            Assert.AreEqual(hub.Admin.ClientId, hub.Server.Pause.PausedBy);
+            CollectionAssert.AreEqual(new[] { "2:running:no", "1:paused:may", "2:paused:no" }, hub.Sent);
+
+            Assert.AreEqual(SystemsViewSimulationResult.Resumed, hub.Server.Request(hub.Admin, SystemsViewSimulationAction.Resume),
+                "The sim bar's Resume still runs it for a playtest");
+
+            hub.Server.Request(hub.Admin, SystemsViewSimulationAction.Pause);
+            hub.Editing.Remove(hub.Admin);
+            hub.Server.EditorOpenChanged(hub.Admin, open: false);
+            Assert.IsFalse(_atmos.SimulationPaused || _power.SimulationPaused, "Closing the editor resumes the round");
+
+            running = false;
+            hub.Editing.Add(hub.Admin);
+            hub.Server.EditorOpenChanged(hub.Admin, open: true);
+            Assert.IsFalse(_atmos.SimulationPaused, "No round running: nothing to pause");
+        }
+
         /// <summary>The hub's server half with an admin (1) and a non-admin (2), both editing; what it sends, as text.</summary>
         private sealed class Hub
         {
@@ -435,12 +462,18 @@ namespace SS3D.Tests.EditMode
             public readonly MapEditorSystemsViewServer Server;
 
             public Hub(params ISystemsViewSimulation[] simulations)
+                : this(null, simulations)
+            {
+            }
+
+            /// <param name="roundRunning">Whether a round runs, so an admin opening the editor pauses it; null never pauses on open.</param>
+            public Hub(System.Func<bool> roundRunning, params ISystemsViewSimulation[] simulations)
             {
                 Editing.Add(Admin);
                 Editing.Add(Player);
                 Server = new MapEditorSystemsViewServer(Editing.Contains, conn => conn == Admin, () => new[] { Admin, Player },
                     (conn, paused, may) => Sent.Add($"{conn.ClientId}:{(paused ? "paused" : "running")}:{(may ? "may" : "no")}"),
-                    (conn, text) => Toasts.Add($"{conn.ClientId}:{text}"), () => simulations);
+                    (conn, text) => Toasts.Add($"{conn.ClientId}:{text}"), () => simulations, roundRunning);
             }
         }
 
