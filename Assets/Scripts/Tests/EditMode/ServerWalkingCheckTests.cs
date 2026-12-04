@@ -79,5 +79,30 @@ namespace SS3D.Tests.EditMode
 
         /// <summary>Along x for two seconds at 1.5 m/s, then along z.</summary>
         private static Vector3 Corner(float t) => t < 2f ? new Vector3(1.5f * t, 0f, 0f) : new Vector3(3f, 0f, 1.5f * (t - 2f));
+
+        [Test]
+        public void RangeLag_ComparesTheServerRootWithTheOwnersOnThePacketsTick()
+        {
+            List<ServerWalkingCheck.Sample> owner = new()
+            {
+                new(0f, new Vector3(0f, 0f, 0f), 10),
+                new(0.01f, new Vector3(0.05f, 0f, 0f), 10),
+                new(0.03f, new Vector3(0.2f, 0f, 0f), 11),
+                new(0.07f, new Vector3(0.4f, 1f, 0f), 12),
+            };
+            List<ServerWalkingCheck.Sample> server = new()
+            {
+                new(0.1f, new Vector3(0f, 0f, 0f)),
+                new(0.2f, new Vector3(0f, 0f, 0f), 10),
+                new(0.3f, new Vector3(0.1f, 0f, 0f), 12),
+                new(0.4f, new Vector3(0.1f, 0f, 0f), 99),
+            };
+
+            (float worst, float mean, int count) = ServerWalkingCheck.RangeLag(owner, server);
+
+            Assert.AreEqual(2, count, "Samples without a tick, or with a tick the owner never drew, are skipped.");
+            Assert.AreEqual(0.3f, worst, 1e-5f, "Measured on the floor, from the last frame of the tick.");
+            Assert.AreEqual(0.175f, mean, 1e-5f);
+        }
     }
 }

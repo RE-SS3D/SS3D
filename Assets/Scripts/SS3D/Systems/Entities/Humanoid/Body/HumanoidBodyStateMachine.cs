@@ -326,18 +326,14 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         };
 
         /// <summary>Server: an owner's motion, made safe to use (finite, in range, no faster than this body runs); false drops it.</summary>
-        internal bool ServerAcceptMotion(ref BodyMotionSample sample)
+        internal bool ServerAcceptMotion(in BodyOwnerMotion motion, out BodyMotionSample sample)
         {
-            Quaternion rotation = sample.RootRotation;
+            sample = motion.ToSample();
             if (!RpcInput.IsFinite(sample.AimYaw) || !RpcInput.IsFinite(sample.AimPitch)
-                || !RpcInput.IsFinite(sample.VelX) || !RpcInput.IsFinite(sample.VelZ)
-                || !RpcInput.IsFinite(sample.RootPosition) || !RpcInput.IsFinite(rotation.w)
-                || !RpcInput.IsFinite(new Vector3(rotation.x, rotation.y, rotation.z)) || Quaternion.Dot(rotation, rotation) < 0.5f)
+                || !RpcInput.IsFinite(sample.VelX) || !RpcInput.IsFinite(sample.VelZ))
             {
                 return false;
             }
-
-            sample.RootRotation = Quaternion.Normalize(rotation);
 
             sample.AimPitch = Mathf.Clamp(sample.AimPitch, -60f, 60f);
             sample.VelX = Mathf.Clamp(sample.VelX, -1f, 1f);

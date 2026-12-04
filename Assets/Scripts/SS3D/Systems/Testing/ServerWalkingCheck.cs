@@ -19,17 +19,58 @@ namespace SS3D.Systems.Testing
         /// <summary>Slack on top of <see cref="SpeedSlack"/> for a tick's rounding (metres).</summary>
         public const float JumpSlackMetres = 0.05f;
 
-        /// <summary>A root position at a time on one peer.</summary>
+        /// <summary>
+        /// A root position at a time on one peer, with the owner's tick: on the owner its own local tick, on the server the
+        /// one the owner's newest packet carried (0 when not recorded).
+        /// </summary>
         public struct Sample
         {
             public float Time;
             public Vector3 Position;
+            public uint OwnerTick;
 
-            public Sample(float time, Vector3 position)
+            public Sample(float time, Vector3 position, uint ownerTick = 0)
             {
                 Time = time;
                 Position = position;
+                OwnerTick = ownerTick;
             }
+        }
+
+        /// <summary>
+        /// How far behind the owner the root the server range-checks with is (Phase 4, P4.7; tech-debt P1.9): for each server
+        /// sample, the floor distance to where the owner drew its root on the tick its newest packet was sent, the last
+        /// frame of that tick. An interaction the owner sends then is checked against the server's root. Samples without a
+        /// tick, or whose tick the owner has no frame of, are skipped. Worst and mean (metres), and how many were compared.
+        /// </summary>
+        public static (float Worst, float Mean, int Count) RangeLag(IReadOnlyList<Sample> owner, IReadOnlyList<Sample> server)
+        {
+            Dictionary<uint, Vector3> ownerAt = new();
+            foreach (Sample sample in owner)
+            {
+                if (sample.OwnerTick != 0)
+                {
+                    ownerAt[sample.OwnerTick] = sample.Position;
+                }
+            }
+
+            float worst = 0f;
+            float sum = 0f;
+            int count = 0;
+            foreach (Sample sample in server)
+            {
+                if (sample.OwnerTick == 0 || !ownerAt.TryGetValue(sample.OwnerTick, out Vector3 drawn))
+                {
+                    continue;
+                }
+
+                float lag = Vector3.Distance(Flat(drawn), Flat(sample.Position));
+                worst = Mathf.Max(worst, lag);
+                sum += lag;
+                count++;
+            }
+
+            return (worst, count > 0 ? sum / count : 0f, count);
         }
 
         /// <summary>

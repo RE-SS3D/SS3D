@@ -55,6 +55,33 @@ namespace SS3D.Systems.Entities.Humanoid
     }
 
     /// <summary>
+    /// What an owner sends of its motion (Phase 4, P4.7): a <see cref="BodyMotionSample"/> without the root, which the
+    /// server's step owns.
+    /// </summary>
+    public struct BodyOwnerMotion
+    {
+        public uint Tick;
+        public float AimYaw;
+        public float AimPitch;
+        public float VelX;
+        public float VelZ;
+        public ushort Intent;
+
+        public static BodyOwnerMotion Of(in BodyMotionSample sample) => new()
+        {
+            Tick = sample.Tick, AimYaw = sample.AimYaw, AimPitch = sample.AimPitch, VelX = sample.VelX, VelZ = sample.VelZ,
+            Intent = sample.Intent,
+        };
+
+        /// <summary>As a sample; its root is left for the server's step to fill in.</summary>
+        public readonly BodyMotionSample ToSample() => new()
+        {
+            Tick = Tick, RootRotation = Quaternion.identity, AimYaw = AimYaw, AimPitch = AimPitch, VelX = VelX, VelZ = VelZ,
+            Intent = Intent,
+        };
+    }
+
+    /// <summary>
     /// The motion samples a watcher has received, sampled at the body's render tick (<see cref="BodyRenderClock"/>). Pure C#,
     /// so EditMode tests drive it (<c>BodyMotionBufferTests</c>).
     /// </summary>
@@ -203,8 +230,8 @@ namespace SS3D.Systems.Entities.Humanoid
     }
 
     /// <summary>
-    /// FishNet serializer for <see cref="BodyMotionSample"/>: floats, with the root's rotation packed to 4 bytes (FishNet's
-    /// smallest-three). Under 40 bytes.
+    /// FishNet serializers for <see cref="BodyMotionSample"/> (floats, with the root's rotation packed to 4 bytes, FishNet's
+    /// smallest-three; under 40 bytes) and <see cref="BodyOwnerMotion"/> (22 bytes).
     /// </summary>
     public static class BodyMotionSampleSerializer
     {
@@ -219,6 +246,26 @@ namespace SS3D.Systems.Entities.Humanoid
             writer.WriteSingle(sample.VelZ);
             writer.WriteUInt16(sample.Intent);
         }
+
+        public static void WriteBodyOwnerMotion(this Writer writer, BodyOwnerMotion motion)
+        {
+            writer.WriteUInt32(motion.Tick);
+            writer.WriteSingle(motion.AimYaw);
+            writer.WriteSingle(motion.AimPitch);
+            writer.WriteSingle(motion.VelX);
+            writer.WriteSingle(motion.VelZ);
+            writer.WriteUInt16(motion.Intent);
+        }
+
+        public static BodyOwnerMotion ReadBodyOwnerMotion(this Reader reader) => new()
+        {
+            Tick = reader.ReadUInt32(),
+            AimYaw = reader.ReadSingle(),
+            AimPitch = reader.ReadSingle(),
+            VelX = reader.ReadSingle(),
+            VelZ = reader.ReadSingle(),
+            Intent = reader.ReadUInt16(),
+        };
 
         public static BodyMotionSample ReadBodyMotionSample(this Reader reader) => new()
         {

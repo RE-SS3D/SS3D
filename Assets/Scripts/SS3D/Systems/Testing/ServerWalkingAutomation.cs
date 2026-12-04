@@ -241,7 +241,7 @@ namespace SS3D.Systems.Testing
                         // Caps Lock toggles the run: a press, then a release.
                         Press(keyboard, leg.Key, Key.CapsLock);
                         yield return null;
-                        samples.Add(new ServerWalkingCheck.Sample(Time.time, own.transform.position));
+                        samples.Add(new ServerWalkingCheck.Sample(Time.time, own.transform.position, InstanceFinder.TimeManager.LocalTick));
                     }
 
                     Press(keyboard, leg.Key);
@@ -249,7 +249,7 @@ namespace SS3D.Systems.Testing
                     while (Time.time < until)
                     {
                         yield return null;
-                        samples.Add(new ServerWalkingCheck.Sample(Time.time, own.transform.position));
+                        samples.Add(new ServerWalkingCheck.Sample(Time.time, own.transform.position, InstanceFinder.TimeManager.LocalTick));
                         exertion = Mathf.Max(exertion, stamina.StepExertionPenalty);
                     }
                 }
@@ -326,7 +326,7 @@ namespace SS3D.Systems.Testing
         {
             foreach (ServerWalkingCheck.Sample s in samples)
             {
-                csv.Append(FormattableString.Invariant($"{s.Time:F4},{s.Position.x:F4},{s.Position.y:F4},{s.Position.z:F4}\n"));
+                csv.Append(FormattableString.Invariant($"{s.Time:F4},{s.Position.x:F4},{s.Position.y:F4},{s.Position.z:F4},{s.OwnerTick}\n"));
             }
         }
 
@@ -384,7 +384,8 @@ namespace SS3D.Systems.Testing
             while (doneAt < 0f || Time.time - doneAt < SettleSeconds)
             {
                 yield return null;
-                server.Add(new ServerWalkingCheck.Sample(Time.time, root.position));
+                // The owner's tick its newest packet carried, and the root an interaction it sent would be range-checked with.
+                server.Add(new ServerWalkingCheck.Sample(Time.time, root.position, walker.Owner.PacketTick.LastRemoteTick));
                 exertion = Mathf.Max(exertion, stamina.ExertionPenalty);
                 if (doneAt < 0f && File.Exists(ownerFile))
                 {
@@ -404,10 +405,12 @@ namespace SS3D.Systems.Testing
             float jump = ServerWalkingCheck.FurthestIn(server, ServerWalkingCheck.JumpWindowSeconds);
             float pathGap = ServerWalkingCheck.WorstPathGap(owner, server);
             float restGap = Vector3.Distance(Flat(summary.Rest), Flat(server[^1].Position));
+            (float lagWorst, float lagMean, int lagCount) = ServerWalkingCheck.RangeLag(owner, server);
             string report = FormattableString.Invariant(
                 $"{label} ({expect}): server {server.Count} frames, owner {owner.Count}; furthest in {ServerWalkingCheck.JumpWindowSeconds} s {jump:F2} m (honest reach {reach:F2} m); ")
                 + FormattableString.Invariant($"route gap {pathGap * 100f:F1} cm; rest gap {restGap * 100f:F2} cm; owner {summary.Reconciles} reconciles, {summary.Visible} ≥1 cm, worst {summary.Worst * 100f:F1} cm; ")
-                + FormattableString.Invariant($"peak exertion server {exertion:F3}, owner {summary.Exertion:F3}");
+                + FormattableString.Invariant($"peak exertion server {exertion:F3}, owner {summary.Exertion:F3}; ")
+                + FormattableString.Invariant($"range lag worst {lagWorst * 100f:F1} cm, mean {lagMean * 100f:F1} cm over {lagCount} frames");
             TestSignal.Emit(null, "ServerWalkingMeasured", report);
 
             List<string> failed = new();
@@ -506,9 +509,10 @@ namespace SS3D.Systems.Testing
                 }
 
                 string[] cells = line.Split(',');
-                if (cells.Length == 4)
+                if (cells.Length >= 4)
                 {
-                    samples.Add(new ServerWalkingCheck.Sample(float.Parse(cells[0], CultureInfo.InvariantCulture), ParseVector(cells, 1)));
+                    uint tick = cells.Length > 4 ? uint.Parse(cells[4], CultureInfo.InvariantCulture) : 0;
+                    samples.Add(new ServerWalkingCheck.Sample(float.Parse(cells[0], CultureInfo.InvariantCulture), ParseVector(cells, 1), tick));
                 }
             }
         }

@@ -6,14 +6,14 @@ using FishNet.Transporting;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// The motion stream (Documents/architecture/2026-12_body-network-state.md Phase 2, S3 and S4; Phase 4, P4.2): the root,
-    /// the aim, the gait velocity and the movement input. The producer, the owner or the server for a body no one owns, sends
-    /// a <see cref="BodyMotionSample"/> unreliably after each tick it changed, with the one held back before it, and one a
-    /// second anyway. The server takes an owner's at once for gameplay (melee and throws read the newest aim) and puts it on
-    /// its own ticks (<see cref="OwnerTickOffset"/>); watchers get the root the server's step reached with the owner's aim of
-    /// the same tick (<see cref="ServerStepMotion"/>). Every peer but the producer buffers it (<see cref="BodyMotionBuffer"/>)
-    /// and shows it at the body's render tick, the server too for all but the root, which its step owns. While the body is a
-    /// ragdoll the pose stream places the root instead. A late joiner gets the newest with its spawn.
+    /// The motion stream (Documents/architecture/2026-12_body-network-state.md Phase 2, S3 and S4; Phase 4, P4.2 and P4.7): the
+    /// root, the aim, the gait velocity and the movement input. The producer (the owner, without the root:
+    /// <see cref="BodyOwnerMotion"/>; or the server for a body no one owns) sends a sample unreliably after each tick it changed,
+    /// with the one before it if held back, and one a second anyway. The server takes an owner's at once for gameplay (melee and
+    /// throws read the newest aim) and puts it on its own ticks (<see cref="OwnerTickOffset"/>); watchers get the root the
+    /// server's step reached with the owner's aim of the same tick (<see cref="ServerStepMotion"/>). Every peer but the producer
+    /// buffers it (<see cref="BodyMotionBuffer"/>) and shows it at the body's render tick, the server too for all but the root,
+    /// which its step owns. While the body is a ragdoll the pose stream places the root instead. A late joiner gets the newest.
     /// </summary>
     public sealed partial class BodyTimeline
     {
@@ -90,12 +90,12 @@ namespace SS3D.Systems.Entities.Humanoid
             _motionPrevious = _motionCapture;
         }
 
-        /// <summary>The producer's motion now: the root as it stands, and what the body means to do.</summary>
+        /// <summary>The producer's motion now: what the body means to do, and on the server the root as it stands.</summary>
         private BodyMotionSample CaptureMotion(uint tick)
         {
             BodyMotionSample sample = _body.MotionNow(tick);
-            sample.RootPosition = transform.position;
-            sample.RootRotation = transform.rotation;
+            sample.RootPosition = IsServerInitialized ? transform.position : default;
+            sample.RootRotation = IsServerInitialized ? transform.rotation : UnityEngine.Quaternion.identity;
             return sample;
         }
 
@@ -109,15 +109,15 @@ namespace SS3D.Systems.Entities.Humanoid
             }
             else
             {
-                CmdMotion(sample);
+                CmdMotion(BodyOwnerMotion.Of(sample));
             }
         }
 
-        /// <summary>The owner's motion: the server takes it and puts it on its own ticks; its root is the server's step's.</summary>
+        /// <summary>The owner's motion, without a root: the server takes it and puts it on its own ticks.</summary>
         [ServerRpc]
-        private void CmdMotion(BodyMotionSample sample, Channel channel = Channel.Unreliable)
+        private void CmdMotion(BodyOwnerMotion motion, Channel channel = Channel.Unreliable)
         {
-            if (!Cache() || !_body.ServerAcceptMotion(ref sample))
+            if (!Cache() || !_body.ServerAcceptMotion(motion, out BodyMotionSample sample))
             {
                 return;
             }
