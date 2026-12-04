@@ -56,7 +56,7 @@ And the authority gaps it leaves:
 
 ## Decisions
 
-Decisions 1–10 were proposed by the agent and stand until the owner overrides one; 11–15 are the owner's.
+Decisions 1–10 were proposed by the agent and stand until the owner overrides one; 11 onwards are the owner's.
 
 1. **One timeline per body.** After Phase 2, one component replicates a body's state, and nothing else on the body sends continuous state. A rule in the Roslyn analyzer gate fails CI on any new `SyncVar`, `NetworkTransform` or `NetworkAnimator` on a body component outside it, with an allowlist that only shrinks (tech-debt Decision 8).
 2. **Everything replicated carries the tick it belongs to.** Observers show the body at one render tick, a fixed interpolation delay behind the newest data, and apply every value and event at the tick stamped on it. Arrival order, declaration order and hand-tuned delays stop mattering.
@@ -82,6 +82,12 @@ Settled with the owner on 2026-12-03, from Phase 1's review:
 16. **The counters log one line a minute.** One `BodyNet` line for all bodies together (bytes per second per channel, update time, the busiest body's share, the server's traffic and physics time), always on. Per body every 10 s was about 100k lines a day on the 24/7 server; playtest numbers still sum from the minute lines.
 17. **A swing on a highlighted body needs a real hit on its colliders.** `henkhooft/SS3D#1596` dropped the closest-point fallback that aimed swings at the sky; clicking just beside a lying body's limb now aims at the floor beside it although the body shows highlighted. The trade stays; revisit if playtesters miss lying bodies.
 18. **The server guards an owner's pose until Phase 5.** `PoseRelayGuard` relays at most two poses a tick on average (a burst of 8) and drops one stamped more than a second ahead of the server's tick, so a modified client can't flood watchers or hold their clock on its fall. Phase 5 removes owner poses.
+
+Settled with the owner on 2026-12-04, after the Phase 4 spike and two feel tests:
+
+19. **Phase 4 is a go (Decision 15).** Walking with prediction felt "quite good" at 150 ms, and with soft contact running into others was "working quite fine". Phase 5 follows after Phase 4.
+20. **The owner predicts only its own body.** FishNet's state forwarding is off: no client gets other bodies' inputs or replays them. Observers see every other body through the Phase 2 timeline, now produced by the server. Forwarding cost about 4.2 kB/s per body per observer, and replaying 30 bodies took the client 4.4 ms a tick.
+21. **Bodies don't block each other in the predicted step.** Capsules of two bodies ignore each other, and overlapping bodies drift apart, at up to a speed above the run speed, scaled by the overlap. Hard contact corrected the owner against its late copy of the other body and popped it through. Bumping, swapping places and shoving come later as server rules, following /tg/.
 
 **Depends on the Roslyn analyzer gate** (tech-debt P9.1's analyzer, being built in a separate effort to land first). This effort assumes it runs in CI before any of its phases merge, and adds rules to it rather than writing source-scanning tests.
 
@@ -204,6 +210,34 @@ FishNet 3.10.7 → **4.7.4**, stacked on the SS3D0006 guard. FishNet ships no co
 The owner sends input per tick; the server and the owner both simulate it with FishNet 4's prediction v2; the server's result wins.
 
 - **Go/no-go spike first (Decision 15):** one predicted `CharacterController` body on the current map, measuring how it feels at 100–150 ms round trip and how often it corrects, and the server cost per predicted body from the Phase 1 counters, scaled by the player counts playtests actually saw. The owner decides after reading the numbers.
+- **Spike results (2026-12-04, `spike/phase4-prediction`, for the owner's go/no-go):** a capsule `CharacterController` (`PredictedWalkerSpike`) on FishNet 4.7.4 prediction v2, stepped with SS3D's `MovementInertia` and the human's walk and run speeds at the 30 Hz tick. `mppm:prediction-spike` puts a separate client process on a bare floor far from the station, with FishNet's latency simulator on both sides, and walks a fixed 16 s path (walk, run, turn, stop, reverse, run into a wall). A correction is how far the owner's present position jumps across one reconcile and replay.
+
+  | Window | Owner corrections ≥1 cm | Worst | Owner reconcile+replay a tick |
+  |---|---|---|---|
+  | 0, 100, 150 ms round trip | 0 of ~410 | 0.0 cm | 0.09–0.11 ms |
+  | 150 ms, 2 % packet loss each way | 0 of 402 | 0.0 cm | 0.10 ms |
+  | 150 ms, standing and sweeping bot in the path (contact at 0.61 m) | 0 of 480 | 0.0 cm | 0.21 ms |
+  | 150 ms, server alone shoves the walker 0.5 m once | 1 | 49.5 cm (the whole shove, one tick) | 0.11 ms |
+  | 150 ms, client steps 1.5× as fast as allowed | 312 of 411 (76 %) | 6.7 cm (mean 3.5) | 0.11 ms |
+  | 150 ms with 9 / 29 server-driven bots | 0 | 0.0 cm | 0.59 / 2.0 ms |
+
+  - **Corrections:** an honest client is never corrected, even at 150 ms with loss: inputs travel redundantly and the step is deterministic. A desync is corrected in the one tick it reaches the owner, and a speed cheat is pulled back every tick, so the server's result wins (the "corrected" half of Done-when). Feel isn't measured: the owner should drive it at 150 ms.
+  - **Server cost:** 6–7 µs a walker a tick once warm (20 µs for a lone one): 30 walkers cost 0.19 ms a tick, about 6 ms a second of one core. Measured in the editor host, so a dedicated server should be no slower.
+  - **Traffic, the real cost:** with FishNet's default state forwarding, every client gets every walker's inputs and reconciles, about **4.2 kB/s per walker per observing client** (30 walkers: 126 kB/s to one client), the same at 0 and 150 ms. Forwarding also makes each client replay every walker: 2.0 ms a tick on the owner with 29 others, so ~60 ms a second of client CPU.
+  - **Scaled to assumed counts** (no playtest player counts are recorded; these assume everyone sees everyone): 8 players ≈ 0.27 MB/s server out, 16 ≈ 1.1 MB/s, 32 ≈ 4.3 MB/s; server CPU stays under 0.25 ms a tick.
+  - **Recommendation:** go, with **state forwarding off**. The owner predicts only its own body (its traffic stays ~3.6 kB/s), and observers keep the Phase 2 timeline, as this section already plans. That removes both the N² traffic and the client replay cost. Not covered by the spike: the real Human (animator, procedural rig, `HumanoidSpaceSupport`), floating, crawling and wind, jitter, or a real network.
+  - **Noise:** the first window's server traffic (38 kB/s) includes round-start traffic; the later solo windows read 3.6 kB/s.
+- **Feel test (owner's hands-on check before go/no-go):** with the editor open on `spike/phase4-prediction`, run `artifacts/unity-mcp/venv/bin/python Testing/ui/prediction_feel.py` from the repo root. The main editor hosts and Player2 is the client to play (`prediction-feel-host` / `prediction-feel-client`). Once Player2 embarks, a predicted walker spawns beside its body on the station, with one bot standing ahead and one pacing beside it. Player2's camera follows the walker and the field of view is off. WASD walks the walker relative to the camera and Caps Lock toggles run; the body itself stays put. `[` and `]` step the simulated round trip through 0/50/100/150/250/400 ms (starts at 150), `K` has the server shove the walker so you can see a correction, and `J` zeroes the counters. A panel shows the latency, measured RTT, reconciles and corrections (red for half a second after each ≥1 cm one). Stop Play in the main editor to end it. `PredictionFeelDriver` holds the keyboard, camera and panel.
+- **Owner feel test and soft contact (2026-12-04):** the owner found walking "quite good". Running into another walker bumped, though, and sometimes popped the owner out behind it. The first contact window never really touched (closest 0.61 m against 0.6 m of capsules), so it missed this. Cause: the owner collides with its own late copy of the other body while the server collides with the real one, and `CharacterController` depenetration pops through. The owner picked **soft contact**: walkers ignore each other's capsules in the predicted step (`Physics.IgnoreCollision`), and `PredictedWalkerSpike.Separate` pushes overlapping walkers apart at up to 4.5 m/s, scaled by the overlap. Bump, swap and shove become server rules later, as in /tg/. The contact bot now stands on the path. The walker prefab now runs as the recommendation would: **state forwarding off**, and a server-authoritative `NetworkTransform` that skips the owner shows other walkers to observers, standing in for the Phase 2 timeline. With forwarding off and no transform, the client saw the bots frozen at spawn.
+
+  | Window (forwarding off, soft contact) | Owner corrections ≥1 cm | Worst | Server out |
+  |---|---|---|---|
+  | 150 ms, standing and pacing bot on the path (closest 0.26 m) | 6 of 412 (1.5 %) | 3.3 cm | 3.3 kB/s |
+  | 0 ms, same | 11 of 412 (2.7 %) | 3.3 cm | 3.3 kB/s |
+  | 150 ms, 9 / 29 bots | 0 | 0.0 cm | 7.8 / 18.5 kB/s |
+  | Nudge, cheat, loss | unchanged | | 2.7 kB/s |
+
+  Per observed walker about 0.57 kB/s instead of 4.2 kB/s with forwarding, and the client's reconcile+replay with 30 walkers drops from 4.4 ms to 0.28 ms. A contact correction is a few centimetres that the graphic smoothing absorbs, not a snap. Second feel test (2026-12-04): the owner found running into the bots "working quite fine".
 - **Input:** movement intent, sprint, aim, combat mode, jump or push-off. Everything else the owner sends today as a position or velocity goes away.
 - **Replicated state:** position, velocity, floating and support state, the Downed crawl.
 - **Moves into the simulated step:** wind and zero-G drift (`Ragdoll.Wind`, `HumanoidSpaceSupport`), the Downed fall's root motion, sprint drain. [Atmos edge flow](2026-11_atmos-edge-flow.md) already notes wind must move.
