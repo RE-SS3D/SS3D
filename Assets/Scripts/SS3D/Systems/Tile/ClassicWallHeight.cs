@@ -15,8 +15,8 @@ namespace SS3D.Systems.Tile
     /// is thrown over a wall, keep RE:SS3D's full height whatever any player picks. On a wall, window, girder or door
     /// wall cap (<see cref="ClassicWallMode.Squash"/>) each mesh is swapped for a squashed copy (made once per mesh
     /// and shared), and swapped again after the wall changes shape. On a light fixture
-    /// (<see cref="ClassicWallMode.Lower"/>) the children that carry no collider (the fixture's mesh and its light)
-    /// come down by the height the walls lose; <see cref="VisualOffsetOf"/> lets gameplay that reads a renderer
+    /// (<see cref="ClassicWallMode.Lower"/>) the children, at any depth, that carry no collider (the fixture's mesh and
+    /// its light) come down by the height the walls lose; <see cref="VisualOffsetOf"/> lets gameplay that reads a renderer
     /// (a bulb's glass) undo that. Mounts at eye level fit under a classic wall as they are and don't carry this.
     /// </para>
     /// </summary>
@@ -117,14 +117,7 @@ namespace SS3D.Systems.Tile
             if (on)
             {
                 _lowered.Clear();
-                foreach (Transform child in transform)
-                {
-                    if (child.GetComponentInChildren<Collider>(true) == null)
-                    {
-                        _lowered.Add(child);
-                        child.localPosition += new Vector3(0f, -Drop, 0f);
-                    }
-                }
+                LowerVisualsUnder(transform);
             }
             else
             {
@@ -137,6 +130,27 @@ namespace SS3D.Systems.Tile
                 }
 
                 _lowered.Clear();
+            }
+        }
+
+        /// <summary>
+        /// Lowers each child that has no collider anywhere under it. A child that has one is looked through, so a fixture
+        /// wrapped in a root object (its mesh and light beside its reach volume) still comes down; a child that is a
+        /// collider itself stays.
+        /// </summary>
+        private void LowerVisualsUnder(Transform parent)
+        {
+            foreach (Transform child in parent)
+            {
+                if (child.GetComponentInChildren<Collider>(true) == null)
+                {
+                    _lowered.Add(child);
+                    child.localPosition += new Vector3(0f, -Drop, 0f);
+                }
+                else if (child.GetComponent<Collider>() == null)
+                {
+                    LowerVisualsUnder(child);
+                }
             }
         }
 

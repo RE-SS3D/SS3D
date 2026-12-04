@@ -183,8 +183,22 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             if (_spawnPointsBefore.Count > 0)
                 ctx.NotifySpawnPointsChanged();
 
-            Changed = _placed.Count > 0 || _itemsLanded.Count > 0 || _removed.Count > 0 || _rooms != null
-                      || spawnPointsMoving.Count > 0 || gasMarkersMoving.Count > 0;
+            // Anything the edit took off the map counts too, not only what landed: a move of empty cells onto a marker,
+            // an item or a decal wipes it, and that must be an undo step or it is lost for good.
+            Changed = _placed.Count > 0 || _removed.Count > 0 || _rooms != null
+                      || _itemsMoved.Count > 0 || _itemsLanded.Count > 0 || _itemsReplaced.Count > 0
+                      || _spawnPointsBefore.Count > 0 || _gasMarkersBefore.Count > 0 || HasDecor(_cellsBefore);
+        }
+
+        private static bool HasDecor(Dictionary<Vector2Int, CellState> cells)
+        {
+            foreach (CellState state in cells.Values)
+            {
+                if (!state.IsEmpty)
+                    return true;
+            }
+
+            return false;
         }
 
         public void Revert(MapEditorCommandContext ctx)

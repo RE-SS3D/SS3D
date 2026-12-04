@@ -107,6 +107,24 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void MoveCells_OfAnEmptyCellOntoAMarker_IsAnUndoStepThatBringsTheMarkerBack()
+        {
+            // Nothing stands on the moved cell, so nothing lands: the only change is the marker it wipes at the destination.
+            TileMapTestUtilities.MapContext map = TileMapTestUtilities.CreateContext(_instantiated);
+            MapEditorCommandService service = CreateService(map, out SpawnPointRegistry spawns, out GasMarkerRegistry gas);
+            Assert.IsTrue(spawns.TryPlace(SpawnPointRecord.ForJob("Janitor", To, Direction.North)));
+            Assert.IsTrue(gas.TryPlace(Marker(To, GasMarkerKind.Source)));
+
+            Assert.IsTrue(service.Execute(Move()), "wiping a marker is an edit, so it is one undo step");
+            Assert.IsFalse(spawns.HasAt(To));
+            Assert.IsFalse(gas.HasAt(To));
+
+            Assert.IsTrue(service.Undo());
+            Assert.IsTrue(spawns.HasAt(To));
+            Assert.IsTrue(gas.HasAt(To));
+        }
+
+        [Test]
         public void MoveCells_ForASandboxBuilder_LeavesTheSpawnPointsWhereTheyAre()
         {
             TileMapTestUtilities.MapContext map = TileMapTestUtilities.CreateContext(_instantiated);

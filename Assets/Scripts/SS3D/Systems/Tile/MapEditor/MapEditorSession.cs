@@ -22,7 +22,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private const float MaxDistance = 80f;
         // The camera turns and zooms about a point this far above the ground focus (chest height), so orbiting
         // swings around the walls and furniture instead of the floor under them. Panning stays on the ground plane.
-        private const float PivotHeight = 1.25f;
+        public const float PivotHeight = 1.25f;
         // Mouse.delta is pixels/frame — do not multiply by deltaTime.
         private const float OrbitDegreesPerPixel = 0.25f;
         // WASD speed per metre of camera distance: the view crosses the screen in the same time at any zoom.
@@ -158,6 +158,19 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
 
             _distanceTarget = Mathf.Clamp(_distanceTarget - amount, MinDistance, MaxDistance);
+        }
+
+        /// <summary>Finishes the eased steps at once: the camera sits where <see cref="CenterOn"/>, <see cref="RotateStep"/> and <see cref="ZoomStep"/> were taking it.</summary>
+        public void Settle()
+        {
+            if (!_active || _camera == null)
+                return;
+
+            _focus = _focusTarget;
+            _distance = _distanceTarget;
+            _pitch = _pitchTarget;
+            _yaw = _yawTarget;
+            ApplyCamera();
         }
 
         /// <summary>
