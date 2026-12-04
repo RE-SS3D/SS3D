@@ -10,41 +10,41 @@ namespace SS3D.UI.MachineInterface
         {
             writer.WriteInt32(snapshot.MachineObjectId);
             writer.WriteString(snapshot.InterfaceId);
-            writer.WriteByte(snapshot.Kind);
+            writer.WriteUInt8Unpacked(snapshot.Kind);
             writer.WriteString(snapshot.Title);
             writer.WriteString(snapshot.Subtitle);
             writer.WriteString(snapshot.StateLine);
-            writer.WriteByte(snapshot.HeldTool);
+            writer.WriteUInt8Unpacked(snapshot.HeldTool);
             writer.WriteBoolean(snapshot.Insulated);
             writer.WriteString(snapshot.KnownReason);
             writer.WriteBoolean(snapshot.Live);
 
             int wireCount = Math.Min(snapshot.Wires?.Length ?? 0, WirePanelSnapshot.MaxWires);
-            writer.WriteByte((byte)wireCount);
+            writer.WriteUInt8Unpacked((byte)wireCount);
             for (int i = 0; i < wireCount; i++)
             {
                 WirePanelWireSnapshot wire = snapshot.Wires[i];
-                writer.WriteByte(wire.Colour);
-                writer.WriteByte(wire.Top);
-                writer.WriteByte(wire.Bottom);
+                writer.WriteUInt8Unpacked(wire.Colour);
+                writer.WriteUInt8Unpacked(wire.Top);
+                writer.WriteUInt8Unpacked(wire.Bottom);
                 writer.WriteBoolean(wire.Cut);
                 writer.WriteString(wire.Name);
             }
 
             int lampCount = Math.Min(Math.Min(snapshot.LampLabels?.Length ?? 0, snapshot.LampTones?.Length ?? 0), WirePanelSnapshot.MaxLamps);
-            writer.WriteByte((byte)lampCount);
+            writer.WriteUInt8Unpacked((byte)lampCount);
             for (int i = 0; i < lampCount; i++)
             {
                 writer.WriteString(snapshot.LampLabels[i]);
-                writer.WriteByte(snapshot.LampTones[i]);
+                writer.WriteUInt8Unpacked(snapshot.LampTones[i]);
             }
 
             writer.WriteInt32(snapshot.SaySequence);
             writer.WriteString(snapshot.SayText);
             writer.WriteInt32(snapshot.ZapSequence);
             writer.WriteBoolean(snapshot.ZapHurt);
-            writer.WriteSByte(snapshot.ZapWire);
-            writer.WriteByte(snapshot.ZapAt);
+            writer.WriteInt8Unpacked(snapshot.ZapWire);
+            writer.WriteUInt8Unpacked(snapshot.ZapAt);
         }
 
         public static WirePanelSnapshot ReadWirePanelSnapshot(this Reader reader)
@@ -52,45 +52,45 @@ namespace SS3D.UI.MachineInterface
             WirePanelSnapshot snapshot = new()
             {
                 MachineObjectId = reader.ReadInt32(),
-                InterfaceId = reader.ReadString(),
-                Kind = reader.ReadByte(),
-                Title = reader.ReadString(),
-                Subtitle = reader.ReadString(),
-                StateLine = reader.ReadString(),
-                HeldTool = reader.ReadByte(),
+                InterfaceId = reader.ReadStringAllocated(),
+                Kind = reader.ReadUInt8Unpacked(),
+                Title = reader.ReadStringAllocated(),
+                Subtitle = reader.ReadStringAllocated(),
+                StateLine = reader.ReadStringAllocated(),
+                HeldTool = reader.ReadUInt8Unpacked(),
                 Insulated = reader.ReadBoolean(),
-                KnownReason = reader.ReadString(),
+                KnownReason = reader.ReadStringAllocated(),
                 Live = reader.ReadBoolean(),
             };
 
-            snapshot.Wires = new WirePanelWireSnapshot[Math.Min((int)reader.ReadByte(), WirePanelSnapshot.MaxWires)];
+            snapshot.Wires = new WirePanelWireSnapshot[Math.Min((int)reader.ReadUInt8Unpacked(), WirePanelSnapshot.MaxWires)];
             for (int i = 0; i < snapshot.Wires.Length; i++)
             {
                 snapshot.Wires[i] = new WirePanelWireSnapshot
                 {
-                    Colour = reader.ReadByte(),
-                    Top = reader.ReadByte(),
-                    Bottom = reader.ReadByte(),
+                    Colour = reader.ReadUInt8Unpacked(),
+                    Top = reader.ReadUInt8Unpacked(),
+                    Bottom = reader.ReadUInt8Unpacked(),
                     Cut = reader.ReadBoolean(),
-                    Name = reader.ReadString(),
+                    Name = reader.ReadStringAllocated(),
                 };
             }
 
-            int lampCount = Math.Min((int)reader.ReadByte(), WirePanelSnapshot.MaxLamps);
+            int lampCount = Math.Min((int)reader.ReadUInt8Unpacked(), WirePanelSnapshot.MaxLamps);
             snapshot.LampLabels = new string[lampCount];
             snapshot.LampTones = new byte[lampCount];
             for (int i = 0; i < lampCount; i++)
             {
-                snapshot.LampLabels[i] = reader.ReadString();
-                snapshot.LampTones[i] = reader.ReadByte();
+                snapshot.LampLabels[i] = reader.ReadStringAllocated();
+                snapshot.LampTones[i] = reader.ReadUInt8Unpacked();
             }
 
             snapshot.SaySequence = reader.ReadInt32();
-            snapshot.SayText = reader.ReadString();
+            snapshot.SayText = reader.ReadStringAllocated();
             snapshot.ZapSequence = reader.ReadInt32();
             snapshot.ZapHurt = reader.ReadBoolean();
-            snapshot.ZapWire = reader.ReadSByte();
-            snapshot.ZapAt = reader.ReadByte();
+            snapshot.ZapWire = reader.ReadInt8Unpacked();
+            snapshot.ZapAt = reader.ReadUInt8Unpacked();
             return snapshot;
         }
     }

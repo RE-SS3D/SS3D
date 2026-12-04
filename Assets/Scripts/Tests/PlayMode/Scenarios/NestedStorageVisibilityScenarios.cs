@@ -41,7 +41,7 @@ namespace SS3D.Tests
                 yield return null;
 
                 Locker locker = placed.GetComponent<Locker>();
-                locker.IsOpen = true;
+                locker.IsOpen.Value = true;
                 AttachedContainer storage = placed.GetComponentsInChildren<AttachedContainer>().First();
 
                 ItemSubSystem items = SubSystems.Get<ItemSubSystem>();

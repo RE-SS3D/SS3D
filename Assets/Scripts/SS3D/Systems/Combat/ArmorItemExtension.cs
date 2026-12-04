@@ -14,17 +14,16 @@ namespace SS3D.Systems.Combat
     {
         [SerializeField] private ArmorProfile _profile = ArmorProfile.SecurityJumpsuit;
 
-        [SyncVar]
-        private float _integrity;
+        private readonly SyncVar<float> _integrity = new();
 
         public ArmorProfile Profile => _profile;
 
-        public float Integrity => _integrity;
+        public float Integrity => _integrity.Value;
 
         public override void OnStartServer()
         {
             base.OnStartServer();
-            _integrity = _profile.MaxIntegrity;
+            _integrity.Value = _profile.MaxIntegrity;
         }
 
         /// <summary>
@@ -35,9 +34,9 @@ namespace SS3D.Systems.Combat
         public (float RemainingBrute, float RemainingBurn) ServerAbsorb(float incomingBrute, float incomingBurn)
         {
             (float remainingBrute, float remainingBurn, float integrityLoss) =
-                ArmorSimulation.ResolveAbsorption(_profile, _integrity, incomingBrute, incomingBurn);
+                ArmorSimulation.ResolveAbsorption(_profile, _integrity.Value, incomingBrute, incomingBurn);
 
-            _integrity -= integrityLoss;
+            _integrity.Value -= integrityLoss;
             return (remainingBrute, remainingBurn);
         }
     }

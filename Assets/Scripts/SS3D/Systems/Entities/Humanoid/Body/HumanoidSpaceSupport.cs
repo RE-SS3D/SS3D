@@ -41,7 +41,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 // Empty chunk: only the server may treat this as open space, and only after the
                 // station template is loaded. Before TileMapLoaded the map is empty → every cell
                 // misses — that must not pack Floating SyncVars onto joining clients.
-                if (InstanceFinder.IsServer && IsServerTileWorldReady(tiles))
+                if (InstanceFinder.IsServerStarted && IsServerTileWorldReady(tiles))
                 {
                     return HumanoidSupportState.Unsupported;
                 }
@@ -56,7 +56,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
             // Server: known cell with no plenum = open lattice / hole.
             // Client: other layers often arrive before Plenum via AOI — !HasPlenum is incomplete, not space.
-            return InstanceFinder.IsServer
+            return InstanceFinder.IsServerStarted
                 ? HumanoidSupportState.Unsupported
                 : HumanoidSupportState.Unknown;
         }

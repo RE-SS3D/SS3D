@@ -13,8 +13,8 @@ namespace SS3D.Systems.Entities.Editor
     /// (Documents/architecture/2026-12_body-network-state.md): the ragdoll pose as one snapshot a tick (Phase 1), the root in
     /// the motion stream (Phase 2, S4), every Animator parameter written on each peer from the timeline (S5). Removes every
     /// <see cref="NetworkTransform"/> from <c>Human.prefab</c>, the root's and each <see cref="RagdollPart"/> bone's, and its
-    /// <see cref="NetworkAnimator"/>, puts <see cref="BodyTimeline"/> on the root, and rebuilds the root NetworkObject's
-    /// behaviour list. Idempotent: a second run changes nothing.
+    /// <see cref="NetworkAnimator"/>, and puts <see cref="BodyTimeline"/> on the root.
+    /// Idempotent: a second run changes nothing.
     /// </summary>
     public static class BodyTimelinePrefabSetup
     {
@@ -46,7 +46,6 @@ namespace SS3D.Systems.Entities.Editor
 
                 if (removed > 0 || added)
                 {
-                    HumanPrefabHygiene.RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
                     PrefabUtility.SaveAsPrefabAsset(root, BodyDraggablePrefabSetup.HumanPrefabPath);
                     UnityEngine.Debug.Log($"[BodyTimelinePrefabSetup] Removed {transforms.Length} NetworkTransform(s), {animators.Length} NetworkAnimator(s); "
                         + $"BodyTimeline {(added ? "added" : "already present")}");

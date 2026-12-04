@@ -23,7 +23,7 @@ namespace SS3D.Systems
         public static Trait ReadTrait(this Reader reader)
         {
             var category = (TraitCategories) reader.ReadInt32();
-            var name = reader.ReadString();
+            var name = reader.ReadStringAllocated();
             // Should that really create a new instance or get from an asset database a trait scriptable object.
             var trait = ScriptableObject.CreateInstance<Trait>();
             trait.Name = name;

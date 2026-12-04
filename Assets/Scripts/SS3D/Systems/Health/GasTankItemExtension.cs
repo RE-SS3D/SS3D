@@ -14,14 +14,13 @@ namespace SS3D.Systems.Health
     {
         [SerializeField] private GasTankMix _contents;
 
-        [SyncVar]
-        private float _fill = 1f;
+        private readonly SyncVar<float> _fill = new(1f);
 
         private float _capacity;
 
-        public float Fill => _fill;
+        public float Fill => _fill.Value;
 
-        public bool IsEmpty => _fill <= 0f;
+        public bool IsEmpty => _fill.Value <= 0f;
 
         /// <summary>Current mix. Server only: clients keep the prefab's starting values.</summary>
         public GasTankMix Contents => _contents;
@@ -36,14 +35,14 @@ namespace SS3D.Systems.Health
         public void ServerDraw(float moles)
         {
             _contents = _contents.Without(moles);
-            _fill = _capacity > 0f ? _contents.TotalMoles / _capacity : 0f;
+            _fill.Value = _capacity > 0f ? _contents.TotalMoles / _capacity : 0f;
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
             // Level is fine print (examine.md §2/§7); below a quarter it reads as low.
-            bool low = _fill < ExamineTankKeys.LowFraction;
-            int percent = Mathf.CeilToInt(_fill * 100f);
+            bool low = _fill.Value < ExamineTankKeys.LowFraction;
+            int percent = Mathf.CeilToInt(_fill.Value * 100f);
             sections.Add(new ExamineSection(
                 ExamineText.Get(
                     low ? ExamineTankKeys.FillLow : ExamineTankKeys.Fill,

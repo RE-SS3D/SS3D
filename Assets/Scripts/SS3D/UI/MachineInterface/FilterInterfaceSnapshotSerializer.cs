@@ -14,7 +14,7 @@ namespace SS3D.UI.MachineInterface
             writer.WriteBoolean(snapshot.PowerOk);
             writer.WriteBoolean(snapshot.Powered);
             writer.WriteBoolean(snapshot.Connected);
-            writer.WriteByte(snapshot.Scenario);
+            writer.WriteUInt8Unpacked(snapshot.Scenario);
             writer.WriteBoolean(snapshot.AccessGranted);
             writer.WriteBoolean(snapshot.AccessScanning);
             writer.WriteBoolean(snapshot.AccessDenied);
@@ -32,14 +32,14 @@ namespace SS3D.UI.MachineInterface
             return new FilterInterfaceSnapshot
             {
                 MachineObjectId = reader.ReadInt32(),
-                InterfaceId = reader.ReadString(),
-                ModelLabel = reader.ReadString(),
-                DeviceTitle = reader.ReadString(),
-                Subtitle = reader.ReadString(),
+                InterfaceId = reader.ReadStringAllocated(),
+                ModelLabel = reader.ReadStringAllocated(),
+                DeviceTitle = reader.ReadStringAllocated(),
+                Subtitle = reader.ReadStringAllocated(),
                 PowerOk = reader.ReadBoolean(),
                 Powered = reader.ReadBoolean(),
                 Connected = reader.ReadBoolean(),
-                Scenario = reader.ReadByte(),
+                Scenario = reader.ReadUInt8Unpacked(),
                 AccessGranted = reader.ReadBoolean(),
                 AccessScanning = reader.ReadBoolean(),
                 AccessDenied = reader.ReadBoolean(),

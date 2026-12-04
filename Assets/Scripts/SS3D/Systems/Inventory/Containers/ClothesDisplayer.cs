@@ -41,7 +41,6 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// Synced list of body part associated to the clothes on them.
         /// </summary>
-        [SyncObject]
         private readonly SyncList<ClothDisplayData> _clothedBodyParts = new SyncList<ClothDisplayData>();
 
         private readonly HashSet<Renderer> _occludedRenderers = new();

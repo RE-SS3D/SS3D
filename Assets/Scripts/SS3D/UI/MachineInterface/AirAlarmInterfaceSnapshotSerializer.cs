@@ -17,9 +17,9 @@ namespace SS3D.UI.MachineInterface
             writer.WriteString(snapshot.Subtitle);
             writer.WriteString(snapshot.AreaName);
             writer.WriteBoolean(snapshot.PowerOk);
-            writer.WriteByte(snapshot.Scenario);
-            writer.WriteByte(snapshot.AlarmState);
-            writer.WriteByte(snapshot.Indicator);
+            writer.WriteUInt8Unpacked(snapshot.Scenario);
+            writer.WriteUInt8Unpacked(snapshot.AlarmState);
+            writer.WriteUInt8Unpacked(snapshot.Indicator);
             writer.WriteBoolean(snapshot.AccessGranted);
             writer.WriteBoolean(snapshot.AccessScanning);
             writer.WriteBoolean(snapshot.AccessDenied);
@@ -30,7 +30,7 @@ namespace SS3D.UI.MachineInterface
             writer.WriteSingle(snapshot.PlasmaFraction);
             writer.WriteSingle(snapshot.TemperatureKelvin);
             writer.WriteBoolean(snapshot.HasSample);
-            writer.WriteByte(snapshot.ActiveMode);
+            writer.WriteUInt8Unpacked(snapshot.ActiveMode);
             writer.WriteString(snapshot.SelectedDeviceId ?? string.Empty);
             writer.WriteUInt16((ushort)devices.Count);
 
@@ -45,16 +45,16 @@ namespace SS3D.UI.MachineInterface
             AirAlarmInterfaceSnapshot snapshot = new()
             {
                 MachineObjectId = reader.ReadInt32(),
-                InterfaceId = reader.ReadString(),
-                Title = reader.ReadString(),
-                ModelLabel = reader.ReadString(),
-                DeviceTitle = reader.ReadString(),
-                Subtitle = reader.ReadString(),
-                AreaName = reader.ReadString(),
+                InterfaceId = reader.ReadStringAllocated(),
+                Title = reader.ReadStringAllocated(),
+                ModelLabel = reader.ReadStringAllocated(),
+                DeviceTitle = reader.ReadStringAllocated(),
+                Subtitle = reader.ReadStringAllocated(),
+                AreaName = reader.ReadStringAllocated(),
                 PowerOk = reader.ReadBoolean(),
-                Scenario = reader.ReadByte(),
-                AlarmState = reader.ReadByte(),
-                Indicator = reader.ReadByte(),
+                Scenario = reader.ReadUInt8Unpacked(),
+                AlarmState = reader.ReadUInt8Unpacked(),
+                Indicator = reader.ReadUInt8Unpacked(),
                 AccessGranted = reader.ReadBoolean(),
                 AccessScanning = reader.ReadBoolean(),
                 AccessDenied = reader.ReadBoolean(),
@@ -65,8 +65,8 @@ namespace SS3D.UI.MachineInterface
                 PlasmaFraction = reader.ReadSingle(),
                 TemperatureKelvin = reader.ReadSingle(),
                 HasSample = reader.ReadBoolean(),
-                ActiveMode = reader.ReadByte(),
-                SelectedDeviceId = reader.ReadString(),
+                ActiveMode = reader.ReadUInt8Unpacked(),
+                SelectedDeviceId = reader.ReadStringAllocated(),
             };
 
             ushort deviceCount = reader.ReadUInt16();
@@ -120,7 +120,7 @@ namespace SS3D.UI.MachineInterface
         {
             writer.WriteString(device.Id ?? string.Empty);
             writer.WriteString(device.Name ?? string.Empty);
-            writer.WriteByte(device.Kind);
+            writer.WriteUInt8Unpacked(device.Kind);
             writer.WriteBoolean(device.Powered);
             writer.WriteSingle(device.TargetKpa);
             writer.WriteBoolean(device.FilterO2);
@@ -133,9 +133,9 @@ namespace SS3D.UI.MachineInterface
         {
             return new AirAlarmDeviceSnapshot
             {
-                Id = reader.ReadString(),
-                Name = reader.ReadString(),
-                Kind = reader.ReadByte(),
+                Id = reader.ReadStringAllocated(),
+                Name = reader.ReadStringAllocated(),
+                Kind = reader.ReadUInt8Unpacked(),
                 Powered = reader.ReadBoolean(),
                 TargetKpa = reader.ReadSingle(),
                 FilterO2 = reader.ReadBoolean(),

@@ -14,6 +14,7 @@
         "SS3D.Data",
         "SS3D.Permissions",
         "FishNet.Runtime",
+        "GameKit.Dependencies",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Universal.Runtime",
         "SS3D.Editor",

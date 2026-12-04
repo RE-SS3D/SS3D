@@ -16,24 +16,23 @@ namespace SS3D.Systems.Combat
     {
         [SerializeField, Range(0f, 1f)] private float _heatProtection = 0.7f;
 
-        [SyncVar]
-        private bool _breached;
+        private readonly SyncVar<bool> _breached = new();
 
-        public bool IsBreached => _breached;
+        public bool IsBreached => _breached.Value;
 
         /// <summary>Share of heat and fire exposure stopped while the seal holds.</summary>
         public float HeatProtection => _heatProtection;
 
         [Server]
-        public void ServerBreach() => _breached = true;
+        public void ServerBreach() => _breached.Value = true;
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
             sections.Add(new ExamineSection(LocalizedTextService.GetFormattedString(
                 ExamineCanonicalKeyGenerator.ExamineTableName,
-                _breached ? ExamineSealKeys.Breached : ExamineSealKeys.Intact,
+                _breached.Value ? ExamineSealKeys.Breached : ExamineSealKeys.Intact,
                 null,
-                _breached ? ExamineSealKeys.BreachedFallback : ExamineSealKeys.IntactFallback)));
+                _breached.Value ? ExamineSealKeys.BreachedFallback : ExamineSealKeys.IntactFallback)));
         }
     }
 }

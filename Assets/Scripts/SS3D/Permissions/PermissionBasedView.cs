@@ -38,9 +38,9 @@ namespace SS3D.Permissions
         {
             PermissionSubSystem permissionSystem = SubSystems.Get<PermissionSubSystem>();
 
-            if (!permissionSystem.HasLoadedPermissions)
+            if (!permissionSystem.HasLoadedPermissions.Value)
             {
-                yield return new WaitUntil(() => permissionSystem.HasLoadedPermissions);
+                yield return new WaitUntil(() => permissionSystem.HasLoadedPermissions.Value);
             }
 
             string ckey = Core.Settings.LocalPlayer.Ckey;

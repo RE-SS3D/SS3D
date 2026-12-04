@@ -206,8 +206,8 @@ namespace SS3D.Systems.Health
             foreach (HumanHealthController candidate in _targets)
             {
                 if (candidate.TryGetComponent(out Entity entity)
-                    && entity.Mind?.player != null
-                    && entity.Mind.player.IsLocalConnection)
+                    && entity.Mind?.player.Value != null
+                    && entity.Mind.player.Value.IsLocalConnection)
                 {
                     health = candidate;
                     return true;
@@ -224,9 +224,9 @@ namespace SS3D.Systems.Health
             {
                 HumanHealthController target = targets[i];
                 string name = target.gameObject.name;
-                if (target.TryGetComponent(out Entity entity) && entity.Mind?.player != null)
+                if (target.TryGetComponent(out Entity entity) && entity.Mind?.player.Value != null)
                 {
-                    name = $"{entity.Mind.player.Ckey} ({target.gameObject.name})";
+                    name = $"{entity.Mind.player.Value.Ckey} ({target.gameObject.name})";
                 }
 
                 labels[i] = name;

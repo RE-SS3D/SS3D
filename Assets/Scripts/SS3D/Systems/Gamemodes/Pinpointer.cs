@@ -39,8 +39,7 @@ namespace SS3D.Systems.Gamemodes
 
         private Item _item;
 
-        [SyncVar]
-        private bool _on;
+        private readonly SyncVar<bool> _on = new();
 
         // Server.
         private NetworkConnection _holderConnection;
@@ -52,10 +51,10 @@ namespace SS3D.Systems.Gamemodes
         private PinpointerReading _clientReading = PinpointerReading.Unknown;
 
         /// <summary>Whether it is switched on (synced).</summary>
-        public bool IsOn => _on;
+        public bool IsOn => _on.Value;
 
         /// <summary>Client: what this pinpointer shows the local holder: Off while switched off, Unknown until the first reading.</summary>
-        public PinpointerReading ClientReading => _on ? _clientReading : PinpointerReading.Off;
+        public PinpointerReading ClientReading => _on.Value ? _clientReading : PinpointerReading.Off;
 
         protected override void OnAwake()
         {
@@ -63,15 +62,15 @@ namespace SS3D.Systems.Gamemodes
             _item = GetComponent<Item>();
         }
 
-        public bool GetState() => _on;
+        public bool GetState() => _on.Value;
 
         /// <summary>Server (the toggle interaction runs there): switches it on or off and sends at once.</summary>
         public void Toggle()
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
                 return;
 
-            _on = !_on;
+            _on.Value = !_on.Value;
             _nextSendAt = 0f;
         }
 
@@ -80,7 +79,7 @@ namespace SS3D.Systems.Gamemodes
 
         private void Update()
         {
-            if (!IsServer || Time.time < _nextSendAt)
+            if (!IsServerInitialized || Time.time < _nextSendAt)
                 return;
 
             _nextSendAt = Time.time + 1f / PinpointerRules.UpdatesPerSecond;
@@ -96,7 +95,7 @@ namespace SS3D.Systems.Gamemodes
         [Server]
         private void ServerTick()
         {
-            Entity holder = _on ? HoldingEntity() : null;
+            Entity holder = _on.Value ? HoldingEntity() : null;
             NetworkConnection connection = holder != null && holder.Owner != null && holder.Owner.IsActive
                 ? holder.Owner
                 : null;

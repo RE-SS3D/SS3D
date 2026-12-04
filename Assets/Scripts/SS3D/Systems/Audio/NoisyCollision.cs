@@ -36,7 +36,7 @@ namespace SS3D.Systems.Audio
 
         private void OnCollisionEnter(Collision other)
         {
-            if (!InstanceFinder.IsServer)
+            if (!InstanceFinder.IsServerStarted)
             {
                 return;
             }

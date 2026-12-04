@@ -1520,7 +1520,7 @@ namespace SS3D.Editor.Automation
         {
             Require(SubSystems.Get<EntitySubSystem>().TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity entity),
                 "Local spawned entity found");
-            Require(entity.Mind.CharacterName == PilotCharacterName && entity.Mind.DisplayName == PilotCharacterName,
+            Require(entity.Mind.CharacterName.Value == PilotCharacterName && entity.Mind.DisplayName == PilotCharacterName,
                 "Spawned mind carries the saved character name");
             Require(entity is Human, "Spawned entity is a Human");
 

@@ -10,6 +10,7 @@
         "SS3D.Core",
         "SS3D.Application",
         "FishNet.Runtime",
+        "GameKit.Dependencies",
         "SS3D.UI",
         "SS3D.UI.MachineInterface",
         "SS3D.UI.MainHud",

@@ -151,31 +151,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26b716c41e9b56b4baafaf13a523ba2e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _localLevelOfDetailCalculationType: 0
+  _useLevelOfDetail: 0
+  _useRootLevelOfDetail: 1
   NetworkObserver: {fileID: 0}
+  _enablePrediction: 0
+  _predictionType: 0
+  _localReconcileCorrectionType: 2
+  _graphicalObject: {fileID: 0}
+  _detachGraphicalObject: 0
+  _enableStateForwarding: 1
+  _networkTransform: {fileID: 0}
+  _ownerInterpolation: 1
+  _ownerSmoothedProperties: 255
+  _adaptiveInterpolation: 3
+  _spectatorSmoothedProperties: 255
+  _spectatorInterpolation: 2
+  _enableTeleport: 0
+  _teleportThreshold: 1
   <PrefabId>k__BackingField: 150
   <SpawnableCollectionId>k__BackingField: 0
-  _scenePathHash: 0
-  <SceneId>k__BackingField: 0
-  <AssetPathHash>k__BackingField: 17413457544041092998
-  <IsNested>k__BackingField: 0
-  <ComponentIndex>k__BackingField: 0
-  <PredictedSpawn>k__BackingField: {fileID: 0}
-  _networkBehaviours:
-  - {fileID: -8800000000000000001}
-  - {fileID: -8800000000000000002}
-  - {fileID: -8800000000000000004}
-  - {fileID: -8800000000000000005}
-  - {fileID: 3715665413234286169}
-  <ParentNetworkObject>k__BackingField: {fileID: 0}
-  <ChildNetworkObjects>k__BackingField: []
+  <AssetPathHash>k__BackingField: 1070409982612644111
+  SceneId: 0
   SerializedTransformProperties:
     Position: {x: 0, y: 0, z: 0}
     Rotation: {x: 0, y: 0, z: 0, w: 0}
-    LocalScale: {x: 0, y: 0, z: 0}
+    Scale: {x: 0, y: 0, z: 0}
+    IsValid: 0
+  <IsNested>k__BackingField: 0
+  WasActiveDuringEdit: 0
+  WasActiveDuringEdit_Set1: 1
+  <ComponentIndex>k__BackingField: 0
+  <PredictedSpawn>k__BackingField: {fileID: 0}
+  <PredictedOwner>k__BackingField: {fileID: 0}
+  NetworkBehaviours: []
+  InitializedParentNetworkBehaviour: {fileID: 0}
+  InitializedNestedNetworkObjects: []
+  RuntimeParentNetworkBehaviour: {fileID: 0}
+  RuntimeChildNetworkBehaviours: []
   _isNetworked: 1
+  _isSpawnable: 1
   _isGlobal: 0
   _initializeOrder: 0
+  _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
+  _initializedTimestamp: 0
 --- !u!114 &-125513957344249411
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -234,7 +254,6 @@ MonoBehaviour:
   _networkObjectCache: {fileID: -752502555905215929}
   _powerConsumption: 0.15
   _channel: 2
-  _powerStatus: 0
 --- !u!114 &-8800000000000000002
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -284,16 +303,6 @@ MonoBehaviour:
   _powerConsumer: {fileID: -8800000000000000001}
   _emissiveRenderers:
   - {fileID: 6757050621484211566}
-  _alarmState: 0
-  _indicator: 0
-  _samplePressureKpa: 0
-  _sampleOxygenFraction: 0
-  _sampleCarbonDioxideFraction: 0
-  _sampleNitrogenFraction: 0
-  _samplePlasmaFraction: 0
-  _sampleTemperatureKelvin: 0
-  _hasSample: 0
-  _activeMode: 0
 --- !u!114 &-8800000000000000005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -309,9 +318,6 @@ MonoBehaviour:
   _componentIndexCache: 3
   _addedNetworkObject: {fileID: -752502555905215929}
   _networkObjectCache: {fileID: -752502555905215929}
-  _accessGranted: 0
-  _accessScanning: 0
-  _accessDenied: 0
   _title: "AIR ALARM \xB7 ATMOSPHERICS"
   _modelLabel: "AA-07 \xB7 atmospheric alarm control unit"
   _deviceTitle: AA-07
@@ -334,16 +340,6 @@ MonoBehaviour:
   _networkObjectCache: {fileID: -752502555905215929}
   _asset: {fileID: 0}
   _tileObjectSo: {fileID: 0}
-  _syncAssetId: 65535
-  _syncOriginX: 0
-  _syncOriginY: 0
-  _syncWorldOriginX: 0
-  _syncWorldOriginY: 0
-  _syncDirection: 0
-  _syncLayer: 0
-  _syncMapId: 0
-  _syncIntegrityRemaining: -1
-  _syncIntegrityStage: 0
 --- !u!114 &6086683748230013247
 MonoBehaviour:
   m_ObjectHideFlags: 0

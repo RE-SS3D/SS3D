@@ -47,7 +47,7 @@ namespace SS3D.Tests.EditMode
         {
             RagdollPoseSnapshot sent = Pose(123456, 2.5f, 7, 40f);
             sent.RootRotation = Quaternion.Euler(0f, 90f, 0f);
-            PooledWriter writer = WriterPool.GetWriter();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteRagdollPoseSnapshot(sent);
             Reader reader = new(writer.GetArraySegment(), null);
             RagdollPoseSnapshot received = reader.ReadRagdollPoseSnapshot();

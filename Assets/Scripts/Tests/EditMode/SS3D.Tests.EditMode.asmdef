@@ -5,6 +5,7 @@
         "SS3D.Core",
         "ConstructionEditorAssembly",
         "FishNet.Runtime",
+        "GameKit.Dependencies",
         "SS3D.Attributes",
         "SS3D.Systems",
         "SS3D.Hacks",

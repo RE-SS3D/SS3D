@@ -250,13 +250,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6f48f002b825cbd45a19bd96d90f9edb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _unreliableMTU: 1023
+  _stopSocketsOnThread: 0
+  _dontRoute: 0
+  _reuseAddress: 0
   _ipv4BindAddress: 0.0.0.0
+  _enableIpv6: 1
   _ipv6BindAddress: 
   _port: 4538
   _maximumClients: 100
   _clientAddress: localhost
-  _timeout: 15
 --- !u!114 &340427416
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -272,6 +274,8 @@ MonoBehaviour:
   _authenticator: {fileID: 0}
   _remoteClientTimeout: 2
   _remoteClientTimeoutDuration: 60
+  _allowPredictedSpawning: 0
+  _reservedObjectIds: 15
   _syncTypeRate: 0.1
   SpawnPacking:
     Position: 0
@@ -281,7 +285,6 @@ MonoBehaviour:
   _frameRate: 60
   _shareIds: 1
   _startOnHeadless: 0
-  _limitClientMTU: 1
 --- !u!114 &340427417
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -314,6 +317,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Transport: {fileID: 340427415}
+  _maximumClientPacketSize: 20480
   _intermediateLayer: {fileID: 0}
   _latencySimulator:
     _enabled: 0
@@ -333,8 +337,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 756c28cd3141c4140ae776188ee26729, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  NetworkTraffic:
-    _updateInteval: 1
+  _runInRelease: 1
+  _networkTraffic:
+    _enableMode: 3
     _updateClient: 1
     _updateServer: 1
 --- !u!114 &340427420

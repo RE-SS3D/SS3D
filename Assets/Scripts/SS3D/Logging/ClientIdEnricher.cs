@@ -16,12 +16,12 @@ namespace SS3D.Logging
     {
         public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
         {
-            if (InstanceFinder.IsServerOnly)
+            if (InstanceFinder.IsServerOnlyStarted)
             {
                 logEvent.AddPropertyIfAbsent(propertyFactory.CreateProperty(
                    "ID", "Server"));
             }
-            else if (InstanceFinder.IsHost)
+            else if (InstanceFinder.IsHostStarted)
             {
                 logEvent.AddPropertyIfAbsent(propertyFactory.CreateProperty("ID", "Host"));
             }

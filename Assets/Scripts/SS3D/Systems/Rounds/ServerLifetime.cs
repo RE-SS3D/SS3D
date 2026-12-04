@@ -110,7 +110,7 @@ namespace SS3D.Systems.Rounds
         [Server]
         private void ExitIfRoundLimitReached()
         {
-            if (!_lifetime.ShouldExit(_roundId))
+            if (!_lifetime.ShouldExit(_roundId.Value))
                 return;
 
             Log.Information(this, "Round limit {rounds} reached; exiting for a fresh process", Logs.ServerOnly, _lifetime.ExitAfterRounds);

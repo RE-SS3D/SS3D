@@ -75,7 +75,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 so.FindProperty("_contents.PlasmaMoles").floatValue = contents.PlasmaMoles;
                 so.ApplyModifiedPropertiesWithoutUndo();
 
-                StorageContainerPrefabSetup.RebuildNetworkBehaviours(root.GetComponent<FishNet.Object.NetworkObject>());
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }

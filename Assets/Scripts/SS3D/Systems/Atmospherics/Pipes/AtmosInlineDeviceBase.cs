@@ -18,15 +18,20 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [SerializeField]
         private GameObject _outletCap;
 
-        [SyncVar(OnChange = nameof(HandlePortJoinedChanged))]
-        private bool _inletJoined;
+        private readonly SyncVar<bool> _inletJoined = new();
 
-        [SyncVar(OnChange = nameof(HandlePortJoinedChanged))]
-        private bool _outletJoined;
+        private readonly SyncVar<bool> _outletJoined = new();
 
         private GasPipeNetworkId _inletId = GasPipeNetworkId.None;
         private GasPipeNetworkId _outletId = GasPipeNetworkId.None;
         private int _resolvedPortsVersion = -1;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _inletJoined.OnChange += HandlePortJoinedChanged;
+            _outletJoined.OnChange += HandlePortJoinedChanged;
+        }
 
         public override TileLayer[] PipeLayers => AtmosDevicePipeResolver.InlineLayers;
 
@@ -34,9 +39,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         public abstract PumpRegulation Regulation { get; }
 
-        public bool InletJoined => _inletJoined;
+        public bool InletJoined => _inletJoined.Value;
 
-        public bool OutletJoined => _outletJoined;
+        public bool OutletJoined => _outletJoined.Value;
 
         public override void OnStartClient()
         {
@@ -117,11 +122,11 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 out _outletId);
             _resolvedPortsVersion = topologyVersion;
 
-            if (_inletJoined != !_inletId.IsNone)
-                _inletJoined = !_inletId.IsNone;
+            if (_inletJoined.Value != !_inletId.IsNone)
+                _inletJoined.Value = !_inletId.IsNone;
 
-            if (_outletJoined != !_outletId.IsNone)
-                _outletJoined = !_outletId.IsNone;
+            if (_outletJoined.Value != !_outletId.IsNone)
+                _outletJoined.Value = !_outletId.IsNone;
         }
 
         private void HandlePortJoinedChanged(bool _, bool __, bool asServer)
@@ -133,10 +138,10 @@ namespace SS3D.Systems.Atmospherics.Pipes
         private void ApplyPortCaps()
         {
             if (_inletCap != null)
-                _inletCap.SetActive(_inletJoined);
+                _inletCap.SetActive(_inletJoined.Value);
 
             if (_outletCap != null)
-                _outletCap.SetActive(_outletJoined);
+                _outletCap.SetActive(_outletJoined.Value);
         }
     }
 }

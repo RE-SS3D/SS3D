@@ -48,10 +48,10 @@ MonoBehaviour:
   _componentIndexCache: 6
   _addedNetworkObject: {fileID: 171912613050136349}
   _networkObjectCache: {fileID: 171912613050136349}
+  _saveContents: 1
   _automaticContainerSetUp: 1
   ContainerInteractive: {fileID: 0}
   ContainerItemDisplay: {fileID: 0}
-  ContainerUi: {fileID: 0}
   _attachmentOffset: {x: 0, y: 0, z: 0}
   _onlyStoreWhenOpen: 0
   _openWhenContainerViewed: 0
@@ -70,6 +70,8 @@ MonoBehaviour:
   _hideItems: 1
   _type: 2048
   _startFilter: {fileID: 11400000, guid: 36efdbb409cb0324d8b49d7d85fccffc, type: 2}
+  _maxSizeClass: 4
+  _maxWeight: 20
 --- !u!114 &8777769590427729744
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -287,33 +289,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26b716c41e9b56b4baafaf13a523ba2e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _localLevelOfDetailCalculationType: 0
+  _useLevelOfDetail: 0
+  _useRootLevelOfDetail: 1
   NetworkObserver: {fileID: 0}
+  _enablePrediction: 0
+  _predictionType: 0
+  _localReconcileCorrectionType: 2
+  _graphicalObject: {fileID: 0}
+  _detachGraphicalObject: 0
+  _enableStateForwarding: 1
+  _networkTransform: {fileID: 0}
+  _ownerInterpolation: 1
+  _ownerSmoothedProperties: 255
+  _adaptiveInterpolation: 3
+  _spectatorSmoothedProperties: 255
+  _spectatorInterpolation: 2
+  _enableTeleport: 0
+  _teleportThreshold: 1
   <PrefabId>k__BackingField: 0
   <SpawnableCollectionId>k__BackingField: 0
-  _scenePathHash: 0
-  <SceneId>k__BackingField: 0
-  <AssetPathHash>k__BackingField: 63366572448909465
-  <IsNested>k__BackingField: 0
-  <ComponentIndex>k__BackingField: 0
-  <PredictedSpawn>k__BackingField: {fileID: 0}
-  _networkBehaviours:
-  - {fileID: 7380375041138074868}
-  - {fileID: 3804509484627004799}
-  - {fileID: 2043125828508283566}
-  - {fileID: 1996247818362525544}
-  - {fileID: 636696804841796911}
-  - {fileID: 3617335994165229519}
-  - {fileID: 9077970806922634082}
-  <ParentNetworkObject>k__BackingField: {fileID: 0}
-  <ChildNetworkObjects>k__BackingField: []
+  <AssetPathHash>k__BackingField: 14636969794321757824
+  SceneId: 0
   SerializedTransformProperties:
     Position: {x: 0, y: 0, z: 0}
     Rotation: {x: -0.00000008146034, y: -0, z: -0, w: 1}
-    LocalScale: {x: 1, y: 1, z: 1}
+    Scale: {x: 0, y: 0, z: 0}
+    IsValid: 0
+  <IsNested>k__BackingField: 0
+  WasActiveDuringEdit: 0
+  WasActiveDuringEdit_Set1: 1
+  <ComponentIndex>k__BackingField: 0
+  <PredictedSpawn>k__BackingField: {fileID: 0}
+  <PredictedOwner>k__BackingField: {fileID: 0}
+  NetworkBehaviours: []
+  InitializedParentNetworkBehaviour: {fileID: 0}
+  InitializedNestedNetworkObjects: []
+  RuntimeParentNetworkBehaviour: {fileID: 0}
+  RuntimeChildNetworkBehaviours: []
   _isNetworked: 1
+  _isSpawnable: 1
   _isGlobal: 0
   _initializeOrder: 0
+  _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
+  _initializedTimestamp: 0
 --- !u!114 &7380375041138074868
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -335,16 +355,17 @@ MonoBehaviour:
     Position: 1
     Rotation: 1
     Scale: 0
+  _useScaledTime: 1
   _interpolation: 2
   _extrapolation: 2
   _enableTeleport: 0
   _teleportThreshold: 1
-  _scaleThreshold: 1
   _clientAuthoritative: 1
   _sendToOwner: 1
-  _enableNetworkLod: 1
+  _useLevelOfDetail: 0
   _interval: 1
   _synchronizePosition: 1
+  _positionSensitivity: 0.001
   _positionSnapping:
     X: 0
     Y: 0
@@ -355,6 +376,7 @@ MonoBehaviour:
     Y: 0
     Z: 0
   _synchronizeScale: 1
+  _scaleSensitivity: 0.001
   _scaleSnapping:
     X: 0
     Y: 0
@@ -514,11 +536,18 @@ MonoBehaviour:
   _asset: {fileID: 11400000, guid: 2f63d1bb2710f984d8cfde0a9693d36b, type: 2}
   _name: human hand left
   _weight: 1
+  _sizeClass: 2
+  _tooHeavyToLift: 0
+  _maxStackSize: 1
+  _initialStackCount: 1
   _startingTraits: []
   _rigidbody: {fileID: 6209280579436442931}
   AttachmentPoint: {fileID: 2213116588677504453}
   AttachmentPointAlt: {fileID: 2213116588677504453}
-  _container: {fileID: 0}
+  _restRotation: {x: 0, y: 0, z: 0}
+  _restsUpright: 0
+  _overrideIconRotation: 0
+  _iconRotation: {x: 0, y: 0, z: 0}
 --- !u!114 &2043125828508283566
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -531,16 +560,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d25aaf3a871b3d1438c1a27c2c6b57c6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _componentIndexCache: 2
-  _addedNetworkObject: {fileID: 171912613050136349}
-  _networkObjectCache: {fileID: 171912613050136349}
-  _skinnedMeshRenderer: {fileID: 4001260357921928063}
-  _bodyPartItem: {fileID: 5774385816057912484, guid: df85b75fd341a244c8364ebb9c4fcfef, type: 3}
-  _internalBodyParts: {fileID: 0}
-  _bodyCollider: {fileID: 0}
   _primaryZone: 2
   _isDetachable: 1
-  _hand: {fileID: 636696804841796911}
+  _skinnedMeshRenderer: {fileID: 4001260357921928063}
+  _severAnchor: {fileID: 0}
+  _severedDropPrefab: {fileID: 0}
 --- !u!114 &1996247818362525544
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -556,10 +580,10 @@ MonoBehaviour:
   _componentIndexCache: 3
   _addedNetworkObject: {fileID: 171912613050136349}
   _networkObjectCache: {fileID: 171912613050136349}
+  _saveContents: 1
   _automaticContainerSetUp: 0
   ContainerInteractive: {fileID: 0}
   ContainerItemDisplay: {fileID: 0}
-  ContainerUi: {fileID: 0}
   _attachmentOffset: {x: 0, y: 0, z: 0}
   _onlyStoreWhenOpen: 0
   _openWhenContainerViewed: 0
@@ -579,6 +603,8 @@ MonoBehaviour:
   _hideItems: 0
   _type: 2
   _startFilter: {fileID: 0}
+  _maxSizeClass: 4
+  _maxWeight: 20
 --- !u!114 &6613978413244681577
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -593,6 +619,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   attachedContainer: {fileID: 1996247818362525544}
   Mirrored: 1
+  ItemPoint: 
 --- !u!114 &636696804841796911
 MonoBehaviour:
   m_ObjectHideFlags: 0

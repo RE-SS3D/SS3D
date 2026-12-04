@@ -13,7 +13,7 @@ namespace SS3D.UI.MachineInterface
             writer.WriteString(snapshot.Subtitle);
             writer.WriteString(snapshot.LineLabel);
             writer.WriteBoolean(snapshot.Connected);
-            writer.WriteByte(snapshot.LinesOnTile);
+            writer.WriteUInt8Unpacked(snapshot.LinesOnTile);
             writer.WriteSingle(snapshot.TemperatureKelvin);
             writer.WriteSingle(snapshot.Moles);
             writer.WriteSingle(snapshot.VolumeLitres);
@@ -21,7 +21,7 @@ namespace SS3D.UI.MachineInterface
             GasPanelSnapshotSerializer.WriteLine(writer, snapshot.Line);
 
             int historyCount = snapshot.History?.Length ?? 0;
-            writer.WriteByte((byte)historyCount);
+            writer.WriteUInt8Unpacked((byte)historyCount);
             for (int i = 0; i < historyCount; i++)
             {
                 writer.WriteSingle(snapshot.History[i]);
@@ -33,13 +33,13 @@ namespace SS3D.UI.MachineInterface
             var snapshot = new MeterInterfaceSnapshot
             {
                 MachineObjectId = reader.ReadInt32(),
-                InterfaceId = reader.ReadString(),
-                ModelLabel = reader.ReadString(),
-                DeviceTitle = reader.ReadString(),
-                Subtitle = reader.ReadString(),
-                LineLabel = reader.ReadString(),
+                InterfaceId = reader.ReadStringAllocated(),
+                ModelLabel = reader.ReadStringAllocated(),
+                DeviceTitle = reader.ReadStringAllocated(),
+                Subtitle = reader.ReadStringAllocated(),
+                LineLabel = reader.ReadStringAllocated(),
                 Connected = reader.ReadBoolean(),
-                LinesOnTile = reader.ReadByte(),
+                LinesOnTile = reader.ReadUInt8Unpacked(),
                 TemperatureKelvin = reader.ReadSingle(),
                 Moles = reader.ReadSingle(),
                 VolumeLitres = reader.ReadSingle(),
@@ -47,7 +47,7 @@ namespace SS3D.UI.MachineInterface
                 Line = GasPanelSnapshotSerializer.ReadLine(reader),
             };
 
-            snapshot.History = new float[reader.ReadByte()];
+            snapshot.History = new float[reader.ReadUInt8Unpacked()];
             for (int i = 0; i < snapshot.History.Length; i++)
             {
                 snapshot.History[i] = reader.ReadSingle();

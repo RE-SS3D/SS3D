@@ -17,7 +17,7 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
 
         public static void WriteSystemsViewDelta(this Writer writer, SystemsViewDelta delta)
         {
-            writer.WriteByte((byte)delta.View);
+            writer.WriteUInt8Unpacked((byte)delta.View);
             writer.WriteBoolean(delta.Reset);
             WriteArray(writer, delta.SegmentsSet, WriteSegment);
             WriteArray(writer, delta.SegmentsRemoved, WriteKey);
@@ -33,7 +33,7 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
 
         public static SystemsViewDelta ReadSystemsViewDelta(this Reader reader) => new()
         {
-            View = (SystemsViewKind)reader.ReadByte(),
+            View = (SystemsViewKind)reader.ReadUInt8Unpacked(),
             Reset = reader.ReadBoolean(),
             SegmentsSet = ReadArray(reader, ReadSegment),
             SegmentsRemoved = ReadArray(reader, ReadKey),
@@ -50,7 +50,7 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
         /// <summary>The live stream's message (<see cref="SystemsViewLive"/>): a few networks of a few rows each.</summary>
         public static void WriteSystemsViewLive(this Writer writer, SystemsViewLive live)
         {
-            writer.WriteByte((byte)live.View);
+            writer.WriteUInt8Unpacked((byte)live.View);
             writer.WriteInt32(live.TraceId);
             writer.WriteBoolean(live.Paused);
             WriteArray(writer, live.Networks, WriteLiveNetwork);
@@ -58,7 +58,7 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
 
         public static SystemsViewLive ReadSystemsViewLive(this Reader reader) => new()
         {
-            View = (SystemsViewKind)reader.ReadByte(),
+            View = (SystemsViewKind)reader.ReadUInt8Unpacked(),
             TraceId = reader.ReadInt32(),
             Paused = reader.ReadBoolean(),
             Networks = ReadArray(reader, ReadLiveNetwork),
@@ -132,7 +132,7 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
                 int count = 0;
                 for (; count < items.Length; count++)
                 {
-                    _scratch.Reset();
+                    _scratch.Clear();
                     write(_scratch, items[count]);
                     if (_scratch.Length > _left && _tookAny)
                         break;
@@ -175,50 +175,50 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
         {
             writer.WriteInt32(key.Tile.x);
             writer.WriteInt32(key.Tile.y);
-            writer.WriteByte(key.Slot);
+            writer.WriteUInt8Unpacked(key.Slot);
         }
 
         private static SystemsViewKey ReadKey(Reader reader)
         {
             int x = reader.ReadInt32();
             int y = reader.ReadInt32();
-            return new SystemsViewKey(new Vector2Int(x, y), reader.ReadByte());
+            return new SystemsViewKey(new Vector2Int(x, y), reader.ReadUInt8Unpacked());
         }
 
         private static void WriteSegment(Writer writer, SystemsViewSegment segment)
         {
             WriteKey(writer, segment.Key);
             writer.WriteInt32(segment.ViewId);
-            writer.WriteByte(segment.Links);
+            writer.WriteUInt8Unpacked(segment.Links);
         }
 
         private static SystemsViewSegment ReadSegment(Reader reader) => new()
         {
             Key = ReadKey(reader),
             ViewId = reader.ReadInt32(),
-            Links = reader.ReadByte(),
+            Links = reader.ReadUInt8Unpacked(),
         };
 
         private static void WriteNetwork(Writer writer, SystemsViewNetwork network)
         {
             writer.WriteInt32(network.ViewId);
             writer.WriteString(network.Label);
-            writer.WriteByte(network.Family);
+            writer.WriteUInt8Unpacked(network.Family);
         }
 
         private static SystemsViewNetwork ReadNetwork(Reader reader) => new()
         {
             ViewId = reader.ReadInt32(),
-            Label = reader.ReadString(),
-            Family = reader.ReadByte(),
+            Label = reader.ReadStringAllocated(),
+            Family = reader.ReadUInt8Unpacked(),
         };
 
         private static void WriteBadge(Writer writer, SystemsViewBadge badge)
         {
             WriteKey(writer, badge.Key);
-            writer.WriteByte(badge.Kind);
-            writer.WriteByte(badge.State);
-            writer.WriteByte((byte)badge.Facing);
+            writer.WriteUInt8Unpacked(badge.Kind);
+            writer.WriteUInt8Unpacked(badge.State);
+            writer.WriteUInt8Unpacked((byte)badge.Facing);
             writer.WriteInt32(badge.ViewId);
             writer.WriteInt32(badge.OtherViewId);
             writer.WriteInt32(badge.SideViewId);
@@ -227,9 +227,9 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
         private static SystemsViewBadge ReadBadge(Reader reader) => new()
         {
             Key = ReadKey(reader),
-            Kind = reader.ReadByte(),
-            State = reader.ReadByte(),
-            Facing = (Direction)reader.ReadByte(),
+            Kind = reader.ReadUInt8Unpacked(),
+            State = reader.ReadUInt8Unpacked(),
+            Facing = (Direction)reader.ReadUInt8Unpacked(),
             ViewId = reader.ReadInt32(),
             OtherViewId = reader.ReadInt32(),
             SideViewId = reader.ReadInt32(),
@@ -254,8 +254,8 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
         private static SystemsViewLiveNetwork ReadLiveNetwork(Reader reader) => new()
         {
             ViewId = reader.ReadInt32(),
-            Rows = ReadArray(reader, r => new SystemsViewLiveRow(r.ReadString(), r.ReadString())),
-            Devices = ReadArray(reader, r => new SystemsViewLiveDevice { Key = ReadKey(r), Label = r.ReadString(), Detail = r.ReadString() }),
+            Rows = ReadArray(reader, r => new SystemsViewLiveRow(r.ReadStringAllocated(), r.ReadStringAllocated())),
+            Devices = ReadArray(reader, r => new SystemsViewLiveDevice { Key = ReadKey(r), Label = r.ReadStringAllocated(), Detail = r.ReadStringAllocated() }),
         };
 
         private static void WriteRoom(Writer writer, SystemsViewRoom room)
@@ -263,7 +263,7 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
             writer.WriteUInt16(room.AreaId);
             writer.WriteInt32(room.ViewId);
             writer.WriteInt32(room.CircuitViewId);
-            writer.WriteByte(room.Flags);
+            writer.WriteUInt8Unpacked(room.Flags);
         }
 
         private static SystemsViewRoom ReadRoom(Reader reader) => new()
@@ -271,7 +271,7 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
             AreaId = reader.ReadUInt16(),
             ViewId = reader.ReadInt32(),
             CircuitViewId = reader.ReadInt32(),
-            Flags = reader.ReadByte(),
+            Flags = reader.ReadUInt8Unpacked(),
         };
 
         private static void WriteMarker(Writer writer, SystemsViewMarker marker)
@@ -283,7 +283,7 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
         private static SystemsViewMarker ReadMarker(Reader reader) => new()
         {
             Key = ReadKey(reader),
-            IssueId = reader.ReadString(),
+            IssueId = reader.ReadStringAllocated(),
         };
     }
 }

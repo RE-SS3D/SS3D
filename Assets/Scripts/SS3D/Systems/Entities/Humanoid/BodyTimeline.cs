@@ -79,7 +79,7 @@ namespace SS3D.Systems.Entities.Humanoid
             long started = Stopwatch.GetTimestamp();
             PosePostTick();
             MotionPostTick();
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 BodyNetworkCounters.AddUpdateTime(this, Stopwatch.GetTimestamp() - started);
             }
@@ -96,12 +96,12 @@ namespace SS3D.Systems.Entities.Humanoid
             long started = Stopwatch.GetTimestamp();
             PoseBeforeClock();
             EventsBeforeClock();
-            _clock.Delay = IsServer ? BodyRenderClock.ServerDelayTicks : BodyRenderClock.DelayTicks;
+            _clock.Delay = IsServerInitialized ? BodyRenderClock.ServerDelayTicks : BodyRenderClock.DelayTicks;
             _clockRunning = _clock.Advance(Time.deltaTime, TimeManager.TickRate);
             EventsUpdate();
             MotionUpdate();
             PoseUpdate();
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 BodyNetworkCounters.AddUpdateTime(this, Stopwatch.GetTimestamp() - started);
                 BodyNetworkCounters.Tick(NetworkManager);

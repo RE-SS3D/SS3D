@@ -562,7 +562,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                         continue;
                     }
 
-                    FishNet.Managing.Object.ManagedObjects.InitializePrefab(root.GetComponent<FishNet.Object.NetworkObject>(), -1);
                     PrefabUtility.SaveAsPrefabAsset(root, path);
                     done++;
                 }

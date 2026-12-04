@@ -39,7 +39,7 @@ namespace SS3D.Permissions
 
             PermissionSubSystem permissionSystem = SubSystems.Get<PermissionSubSystem>();
 
-            if (!permissionSystem.HasLoadedPermissions)
+            if (!permissionSystem.HasLoadedPermissions.Value)
             {
                 return;
             }

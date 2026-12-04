@@ -47,12 +47,12 @@ namespace SS3D.Systems.StructuralDamage
         /// <summary>Loud enough to carry into the rooms next door.</summary>
         public const float BeepRange = 25f;
 
-        [SyncVar] private bool _armed;
-        [SyncVar] private bool _panelOpen;
-        [SyncVar] private bool _anchored;
-        [SyncVar] private bool _spent;
-        [SyncVar] private double _deadline;
-        [SyncVar] private float _timerSeconds = SyndicateBombState.MinTimerSeconds;
+        private readonly SyncVar<bool> _armed = new();
+        private readonly SyncVar<bool> _panelOpen = new();
+        private readonly SyncVar<bool> _anchored = new();
+        private readonly SyncVar<bool> _spent = new();
+        private readonly SyncVar<double> _deadline = new();
+        private readonly SyncVar<float> _timerSeconds = new(SyndicateBombState.MinTimerSeconds);
 
         [SerializeField] private string _wrenchSoundId;
         [SerializeField] private Light _lamp;
@@ -61,7 +61,7 @@ namespace SS3D.Systems.StructuralDamage
         private double _nextBeepAt;
         private float _lampOffAt;
 
-        public SyndicateBombState State => new(_armed, _panelOpen, _anchored, _spent, _deadline, _timerSeconds);
+        public SyndicateBombState State => new(_armed.Value, _panelOpen.Value, _anchored.Value, _spent.Value, _deadline.Value, _timerSeconds.Value);
 
         public float Remaining => State.Remaining(Now);
 
@@ -91,7 +91,7 @@ namespace SS3D.Systems.StructuralDamage
                 return;
             }
 
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 KeepBolted();
                 if (State.ShouldDetonate(Now))
@@ -101,7 +101,7 @@ namespace SS3D.Systems.StructuralDamage
                 }
             }
 
-            if (IsClient)
+            if (IsClientInitialized)
             {
                 TickBeep();
             }
@@ -111,7 +111,7 @@ namespace SS3D.Systems.StructuralDamage
         private void KeepBolted()
         {
             Rigidbody body = GetComponent<Rigidbody>();
-            if (body == null || !_anchored || body.isKinematic)
+            if (body == null || !_anchored.Value || body.isKinematic)
             {
                 return;
             }
@@ -153,7 +153,7 @@ namespace SS3D.Systems.StructuralDamage
 
         private void PlayAtBomb(string clipId, float maxRange, float volume = 0.7f)
         {
-            if (IsServer && !string.IsNullOrEmpty(clipId) && SubSystems.TryGet(out AudioSubSystem audio))
+            if (IsServerInitialized && !string.IsNullOrEmpty(clipId) && SubSystems.TryGet(out AudioSubSystem audio))
             {
                 audio.PlayAudioSource(AudioType.Sfx, clipId, transform.position, NetworkObject,
                     volume: volume, minRange: 1f, maxRange: maxRange);
@@ -251,7 +251,7 @@ namespace SS3D.Systems.StructuralDamage
         [Server]
         public void Detonate()
         {
-            if (_spent)
+            if (_spent.Value)
             {
                 return;
             }
@@ -292,12 +292,12 @@ namespace SS3D.Systems.StructuralDamage
 
         private void Apply(SyndicateBombState state)
         {
-            _armed = state.Armed;
-            _panelOpen = state.PanelOpen;
-            _anchored = state.Anchored;
-            _spent = state.Spent;
-            _deadline = state.Deadline;
-            _timerSeconds = state.TimerSeconds;
+            _armed.Value = state.Armed;
+            _panelOpen.Value = state.PanelOpen;
+            _anchored.Value = state.Anchored;
+            _spent.Value = state.Spent;
+            _deadline.Value = state.Deadline;
+            _timerSeconds.Value = state.TimerSeconds;
         }
 
         private static bool IsTool(InteractionEvent e, string itemId)

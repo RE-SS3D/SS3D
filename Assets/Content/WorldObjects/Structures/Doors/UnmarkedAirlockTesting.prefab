@@ -62,12 +62,44 @@ PrefabInstance:
     m_TransformParent: {fileID: 2079395355536659087}
     m_Modifications:
     - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: _initializedTimestamp
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: <PrefabId>k__BackingField
+      value: 120
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: NetworkBehaviours.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
       propertyPath: _networkBehaviours.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
       propertyPath: '_networkBehaviours.Array.data[0]'
       value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.IsValid
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Rotation.w
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1492278076387892290, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
       propertyPath: _networkObjectCache
@@ -175,12 +207,44 @@ PrefabInstance:
     m_TransformParent: {fileID: 2079395355536659087}
     m_Modifications:
     - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: _initializedTimestamp
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: <PrefabId>k__BackingField
+      value: 120
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: NetworkBehaviours.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
       propertyPath: _networkBehaviours.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
       propertyPath: '_networkBehaviours.Array.data[0]'
       value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.IsValid
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Rotation.w
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1492278076387892290, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
       propertyPath: _networkObjectCache
@@ -292,12 +356,44 @@ PrefabInstance:
     m_TransformParent: {fileID: 2079395355536659087}
     m_Modifications:
     - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: _initializedTimestamp
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: <PrefabId>k__BackingField
+      value: 120
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: NetworkBehaviours.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
       propertyPath: _networkBehaviours.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
       propertyPath: '_networkBehaviours.Array.data[0]'
       value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.IsValid
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Rotation.w
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1492278076387892290, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
       propertyPath: _networkObjectCache
@@ -409,12 +505,44 @@ PrefabInstance:
     m_TransformParent: {fileID: 2079395355536659087}
     m_Modifications:
     - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: _initializedTimestamp
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: <PrefabId>k__BackingField
+      value: 120
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: NetworkBehaviours.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
       propertyPath: _networkBehaviours.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
       propertyPath: '_networkBehaviours.Array.data[0]'
       value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.IsValid
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2900075557854325373, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
+      propertyPath: SerializedTransformProperties.Rotation.w
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1492278076387892290, guid: 45d13347efae0f54882e0e56dd770bb1, type: 3}
       propertyPath: _networkObjectCache
@@ -568,6 +696,34 @@ PrefabInstance:
     - target: {fileID: 7133738675197207439, guid: 84a5596b28f449e49bb34741abf89d30, type: 3}
       propertyPath: m_Name
       value: CivillianAirlock
+      objectReference: {fileID: 0}
+    - target: {fileID: 7942135432533076774, guid: 84a5596b28f449e49bb34741abf89d30, type: 3}
+      propertyPath: _initializedTimestamp
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7942135432533076774, guid: 84a5596b28f449e49bb34741abf89d30, type: 3}
+      propertyPath: <PrefabId>k__BackingField
+      value: 81
+      objectReference: {fileID: 0}
+    - target: {fileID: 7942135432533076774, guid: 84a5596b28f449e49bb34741abf89d30, type: 3}
+      propertyPath: NetworkBehaviours.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7942135432533076774, guid: 84a5596b28f449e49bb34741abf89d30, type: 3}
+      propertyPath: SerializedTransformProperties.IsValid
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7942135432533076774, guid: 84a5596b28f449e49bb34741abf89d30, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7942135432533076774, guid: 84a5596b28f449e49bb34741abf89d30, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7942135432533076774, guid: 84a5596b28f449e49bb34741abf89d30, type: 3}
+      propertyPath: SerializedTransformProperties.Scale.z
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -178,7 +178,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return null;
             }
 
-            return (IsServer ? NetworkManager.ServerManager.Objects.Spawned : NetworkManager.ClientManager.Objects.Spawned)
+            return (IsServerInitialized ? NetworkManager.ServerManager.Objects.Spawned : NetworkManager.ClientManager.Objects.Spawned)
                 .TryGetValue(id, out NetworkObject spawned) ? spawned : null;
         }
 
@@ -272,7 +272,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 ApplyDragger(pending, _pendingDraggerHand);
             }
 
-            if (IsServer && Dragged)
+            if (IsServerInitialized && Dragged)
             {
                 ServerTick(Time.deltaTime);
             }

@@ -248,7 +248,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         private void HandleUpdate(ref Coimbra.Services.Events.EventContext context, in Coimbra.Services.PlayerLoopEvents.UpdateEvent updateEvent)
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }
@@ -283,7 +283,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// </summary>
         public void SetLocomotionVelocity(float velX, float velZ)
         {
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 ServerApplyLocomotionVelocity(velX, velZ);
                 return;
@@ -300,7 +300,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>The owner's aim, for combat facing and melee connect raycasts; the body's timeline sends it each tick it changes.</summary>
         public void SubmitAim(float aimYaw, float aimPitch)
         {
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 ServerSetAim(aimYaw, aimPitch);
             }
@@ -369,7 +369,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return;
             }
 
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 ApplyLocalSnapshot();
             }
@@ -458,7 +458,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>Server: kneels the body for a delayed interaction until cleared.</summary>
         public void SetInteractKneel(bool kneel)
         {
-            if (!IsServer || _snapshot.InteractKneel == kneel)
+            if (!IsServerInitialized || _snapshot.InteractKneel == kneel)
             {
                 return;
             }
@@ -470,7 +470,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>Server: holds the wall-work loop for a construction step until cleared.</summary>
         public void SetInteractWork(bool work)
         {
-            if (!IsServer || _snapshot.InteractWork == work)
+            if (!IsServerInitialized || _snapshot.InteractWork == work)
             {
                 return;
             }
@@ -482,7 +482,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>Server: someone started or stopped dragging this body (M15 Decision 24).</summary>
         public void SetBeingDragged(bool dragged)
         {
-            if (!IsServer || _snapshot.IsBeingDragged == dragged)
+            if (!IsServerInitialized || _snapshot.IsBeingDragged == dragged)
             {
                 return;
             }
@@ -494,7 +494,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public void SetInjuredArms(float left, float right)
         {
             // Server-set from health: a pure client gets the weights as an event.
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }
@@ -515,7 +515,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         public void SetInjuredLeg(float injuredLeg)
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }
@@ -770,7 +770,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         private void PublishSnapshot()
         {
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 ApplyLocalSnapshot();
                 return;

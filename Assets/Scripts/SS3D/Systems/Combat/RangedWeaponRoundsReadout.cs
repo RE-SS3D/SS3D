@@ -16,17 +16,16 @@ namespace SS3D.Systems.Combat
     [RequireComponent(typeof(RangedWeaponItemExtension))]
     public sealed class RangedWeaponRoundsReadout : NetworkBehaviour, IExamineContentProvider
     {
-        [SyncVar]
-        private int _rounds = -1;
+        private readonly SyncVar<int> _rounds = new(-1);
 
         private RangedWeaponItemExtension _weapon;
 
         /// <summary>Server: publish the current count. A pure client or unspawned object ignores it.</summary>
         public void ServerPublish(int rounds)
         {
-            if (NetworkObject != null && NetworkObject.IsSpawned && IsServer && _rounds != rounds)
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized && _rounds.Value != rounds)
             {
-                _rounds = rounds;
+                _rounds.Value = rounds;
             }
         }
 
@@ -38,7 +37,7 @@ namespace SS3D.Systems.Combat
             }
 
             // Before the first publish (fresh spawn) the gun is full.
-            int rounds = _rounds >= 0 ? _rounds : _weapon.MagazineSize;
+            int rounds = _rounds.Value >= 0 ? _rounds.Value : _weapon.MagazineSize;
             string line = _weapon.Profile.VisualStyle == RangedVisualStyle.Flame
                 ? ExamineText.Get(ExamineWeaponKeys.Fuel, ExamineWeaponKeys.FuelFallback, rounds)
                 : Line(_weapon.Profile.VisualStyle != RangedVisualStyle.Ballistic, rounds);

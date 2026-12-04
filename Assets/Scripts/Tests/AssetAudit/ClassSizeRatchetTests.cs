@@ -36,7 +36,9 @@ namespace SS3D.Tests.AssetAudit
             // Subfloor). Their logic lives in MapEditorPlacementRules, ConstructionRoomTool and ConstructionAutoFacing.
             { "MapEditorSubSystem", 2761 },
             { "MapEditorView", 2072 },
-            { "InteractionController", 1663 },
+            // 2026-12-03: +168 over 1663. All but one line is earlier drift (1830 before this change); the FishNet 4
+            // port subscribes the intent SyncVar's OnChange in OnAwake.
+            { "InteractionController", 1831 },
             { "MainHudSubSystem", 1628 },
             { "CombatInteractionNetwork", 1483 },
             { "AreaSubSystem", 1439 },

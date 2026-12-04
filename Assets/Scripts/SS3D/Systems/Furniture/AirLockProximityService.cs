@@ -113,7 +113,7 @@ namespace SS3D.Systems.Furniture
 
         private void FixedUpdate()
         {
-            if (NetworkManager.Instances.Count == 0 || !InstanceFinder.IsServer || _openerCells.Count == 0)
+            if (NetworkManager.Instances.Count == 0 || !InstanceFinder.IsServerStarted || _openerCells.Count == 0)
                 return;
 
             if (SubSystems.TryGet(out MapEditorSubSystem editor) && editor.IsActive)

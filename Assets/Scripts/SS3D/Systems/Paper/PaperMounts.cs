@@ -116,7 +116,7 @@ namespace SS3D.Systems.Paper
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (CanInteract(interactionEvent) && _mounts.Mounts.Count > 0 && _mounts.Mounts[0].Container.IsServer)
+                if (CanInteract(interactionEvent) && _mounts.Mounts.Count > 0 && _mounts.Mounts[0].Container.IsServerInitialized)
                 {
                     Hand hand = HandOf(interactionEvent);
                     _mounts.Facing(hand.InteractionOrigin).ServerStick(hand, interactionEvent.Source as Item);
@@ -159,7 +159,7 @@ namespace SS3D.Systems.Paper
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (CanInteract(interactionEvent) && _mounts.Mounts[0].Container.IsServer)
+                if (CanInteract(interactionEvent) && _mounts.Mounts[0].Container.IsServerInitialized)
                 {
                     Hand hand = HandOf(interactionEvent);
                     _mounts.Facing(hand.InteractionOrigin).Held.GetComponent<Paper>().Canvas.ServerOpenEditor(hand, null);
@@ -193,7 +193,7 @@ namespace SS3D.Systems.Paper
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (CanInteract(interactionEvent) && _mounts.Mounts[0].Container.IsServer)
+                if (CanInteract(interactionEvent) && _mounts.Mounts[0].Container.IsServerInitialized)
                 {
                     Hand hand = HandOf(interactionEvent);
                     _mounts.Facing(hand.InteractionOrigin).ServerTakeOff(hand);

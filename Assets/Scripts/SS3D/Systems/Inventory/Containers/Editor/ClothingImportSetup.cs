@@ -469,7 +469,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             SetRestPose(root, garment);
             if (root.GetComponent<SimpleExaminable>() == null) root.AddComponent<SimpleExaminable>();
             Hardsuit.WireExamine(root, garment.Name, garment.Key);
-            StorageContainerPrefabSetup.RebuildNetworkBehaviours(root.GetComponent<FishNet.Object.NetworkObject>());
             PrefabUtility.SaveAsPrefabAsset(root, path);
         }
     }

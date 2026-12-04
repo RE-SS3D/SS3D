@@ -50,7 +50,7 @@ namespace SS3D.Systems.Substances
 
         private void Update()
         {
-            if (!IsServer || _temperatureContainers.Count == 0)
+            if (!IsServerInitialized || _temperatureContainers.Count == 0)
             {
                 return;
             }

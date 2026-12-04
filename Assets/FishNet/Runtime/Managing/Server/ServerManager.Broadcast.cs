@@ -1,4 +1,7 @@
-﻿using FishNet.Broadcast;
+﻿#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#define DEVELOPMENT
+#endif
+using FishNet.Broadcast;
 using FishNet.Broadcast.Helping;
 using FishNet.Connection;
 using FishNet.Managing.Logging;
@@ -7,12 +10,11 @@ using FishNet.Object;
 using FishNet.Serializing;
 using FishNet.Serializing.Helping;
 using FishNet.Transporting;
-using FishNet.Utility.Extension;
-using GameKit.Utilities;
+using GameKit.Dependencies.Utilities;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.CompilerServices;
+using FishNet.Managing.Transporting;
 using UnityEngine;
 
 namespace FishNet.Managing.Server
@@ -21,186 +23,98 @@ namespace FishNet.Managing.Server
     {
         #region Private.
         /// <summary>
-        /// Delegate to read received broadcasts.
+        /// Handler for registered broadcasts.
         /// </summary>
-        /// <param name="connection"></param>
-        /// <param name="reader"></param>
-        private delegate void ClientBroadcastDelegate(NetworkConnection connection, PooledReader reader);
-        /// <summary>
-        /// Delegates for each key.
-        /// </summary>
-        private readonly Dictionary<ushort, HashSet<ClientBroadcastDelegate>> _broadcastHandlers = new Dictionary<ushort, HashSet<ClientBroadcastDelegate>>();
-        /// <summary>
-        /// Delegate targets for each key.
-        /// </summary>
-        private Dictionary<ushort, HashSet<(int, ClientBroadcastDelegate)>> _handlerTargets = new Dictionary<ushort, HashSet<(int, ClientBroadcastDelegate)>>();
+        private readonly Dictionary<ushort, BroadcastHandlerBase> _broadcastHandlers = new();
         /// <summary>
         /// Connections which can be broadcasted to after having excluded removed.
         /// </summary>
-        private HashSet<NetworkConnection> _connectionsWithoutExclusions = new HashSet<NetworkConnection>();
+        private HashSet<NetworkConnection> _connectionsWithoutExclusionsCache = new();
         #endregion
 
         /// <summary>
         /// Registers a method to call when a Broadcast arrives.
         /// </summary>
-        /// <typeparam name="T">Type of broadcast being registered.</typeparam>
-        /// <param name="handler">Method to call.</param>
-        /// <param name="requireAuthentication">True if the client must be authenticated for the method to call.</param>
-        public void RegisterBroadcast<T>(Action<NetworkConnection, T> handler, bool requireAuthentication = true) where T : struct, IBroadcast
+        /// <typeparam name = "T">Type of broadcast being registered.</typeparam>
+        /// <param name = "handler">Method to call.</param>
+        /// <param name = "requireAuthentication">True if the client must be authenticated for the method to call.</param>
+        public void RegisterBroadcast<T>(Action<NetworkConnection, T, Channel> handler, bool requireAuthentication = true) where T : struct, IBroadcast
         {
-            ushort key = BroadcastHelper.GetKey<T>();
-
-            /* Create delegate and add for
-             * handler method. */
-            HashSet<ClientBroadcastDelegate> handlers;
-            if (!_broadcastHandlers.TryGetValueIL2CPP(key, out handlers))
+            if (handler == null)
             {
-                handlers = new HashSet<ClientBroadcastDelegate>();
-                _broadcastHandlers.Add(key, handlers);
-            }
-            ClientBroadcastDelegate del = CreateBroadcastDelegate(handler, requireAuthentication);
-            handlers.Add(del);
-
-            /* Add hashcode of target for handler.
-             * This is so we can unregister the target later. */
-            int handlerHashCode = handler.GetHashCode();
-            HashSet<(int, ClientBroadcastDelegate)> targetHashCodes;
-            if (!_handlerTargets.TryGetValueIL2CPP(key, out targetHashCodes))
-            {
-                targetHashCodes = new HashSet<(int, ClientBroadcastDelegate)>();
-                _handlerTargets.Add(key, targetHashCodes);
+                NetworkManager.LogError($"Broadcast cannot be registered because handler is null. This may occur when trying to register to objects which require initialization, such as events.");
+                return;
             }
 
-            targetHashCodes.Add((handlerHashCode, del));
+            ushort key = BroadcastExtensions.GetKey<T>();
+
+#if DEVELOPMENT && !UNITY_SERVER
+            NetworkManager.SetBroadcastName<T>(key);
+#endif
+
+            // Create new IBroadcastHandler if needed.
+            BroadcastHandlerBase bhs;
+            if (!_broadcastHandlers.TryGetValueIL2CPP(key, out bhs))
+            {
+                bhs = new ClientBroadcastHandler<T>(requireAuthentication);
+                _broadcastHandlers.Add(key, bhs);
+            }
+            // Register handler to IBroadcastHandler.
+            bhs.RegisterHandler(handler);
         }
 
         /// <summary>
         /// Unregisters a method call from a Broadcast type.
         /// </summary>
-        /// <typeparam name="T">Type of broadcast being unregistered.</typeparam>
-        /// <param name="handler">Method to unregister.</param>
-        public void UnregisterBroadcast<T>(Action<NetworkConnection, T> handler) where T : struct, IBroadcast
+        /// <typeparam name = "T">Type of broadcast being unregistered.</typeparam>
+        /// <param name = "handler">Method to unregister.</param>
+        public void UnregisterBroadcast<T>(Action<NetworkConnection, T, Channel> handler) where T : struct, IBroadcast
         {
-            ushort key = BroadcastHelper.GetKey<T>();
-
-            /* If key is found for T then look for
-             * the appropriate handler to remove. */
-            if (_broadcastHandlers.TryGetValueIL2CPP(key, out HashSet<ClientBroadcastDelegate> handlers))
-            {
-                HashSet<(int, ClientBroadcastDelegate)> targetHashCodes;
-                if (_handlerTargets.TryGetValueIL2CPP(key, out targetHashCodes))
-                {
-                    int handlerHashCode = handler.GetHashCode();
-                    ClientBroadcastDelegate result = null;
-                    foreach ((int targetHashCode, ClientBroadcastDelegate del) in targetHashCodes)
-                    {
-                        if (targetHashCode == handlerHashCode)
-                        {
-                            result = del;
-                            targetHashCodes.Remove((targetHashCode, del));
-                            break;
-                        }
-                    }
-                    //If no more in targetHashCodes then remove from handlerTarget.
-                    if (targetHashCodes.Count == 0)
-                        _handlerTargets.Remove(key);
-
-                    if (result != null)
-                        handlers.Remove(result);
-                }
-
-                //If no more in handlers then remove broadcastHandlers.
-                if (handlers.Count == 0)
-                    _broadcastHandlers.Remove(key);
-            }
-        }
-
-        /// <summary>
-        /// Creates a ClientBroadcastDelegate.
-        /// </summary>
-        /// <typeparam name="T"></typeparam>
-        /// <param name="handler"></param>
-        /// <param name="requireAuthentication"></param>
-        /// <returns></returns>
-        private ClientBroadcastDelegate CreateBroadcastDelegate<T>(Action<NetworkConnection, T> handler, bool requireAuthentication)
-        {
-            void LogicContainer(NetworkConnection connection, PooledReader reader)
-            {
-                //If requires authentication and client isn't authenticated.
-                if (requireAuthentication && !connection.Authenticated)
-                {
-                    connection.Kick(KickReason.ExploitAttempt, LoggingType.Common, $"ConnectionId {connection.ClientId} sent broadcast {typeof(T).Name} which requires authentication, but client was not authenticated. Client has been disconnected.");
-                    return;
-                }
-
-                T broadcast = reader.Read<T>();
-                handler?.Invoke(connection, broadcast);
-            }
-            return LogicContainer;
+            ushort key = BroadcastExtensions.GetKey<T>();
+            if (_broadcastHandlers.TryGetValueIL2CPP(key, out BroadcastHandlerBase bhs))
+                bhs.UnregisterHandler(handler);
         }
 
         /// <summary>
         /// Parses a received broadcast.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void ParseBroadcast(PooledReader reader, NetworkConnection conn, Channel channel)
         {
+            int readerPositionAfterDebug = reader.Position;
+
             ushort key = reader.ReadUInt16();
             int dataLength = Packets.GetPacketLength((ushort)PacketId.Broadcast, reader, channel);
 
-            //Try to invoke the handler for that message
-            if (_broadcastHandlers.TryGetValueIL2CPP(key, out HashSet<ClientBroadcastDelegate> handlers))
+            // try to invoke the handler for that message
+            if (_broadcastHandlers.TryGetValueIL2CPP(key, out BroadcastHandlerBase bhs))
             {
-                int readerStartPosition = reader.Position;
-                /* //muchlater resetting the position could be better by instead reading once and passing in
-                 * the object to invoke with. */
-                bool rebuildHandlers = false;
-                //True if data is read at least once. Otherwise it's length will have to be purged.
-                bool dataRead = false;
-                foreach (ClientBroadcastDelegate handler in handlers)
-                {
-                    if (handler.Target == null)
-                    {
-                        NetworkManager.LogWarning($"A Broadcast handler target is null. This can occur when a script is destroyed but does not unregister from a Broadcast.");
-                        rebuildHandlers = true;
-                    }
-                    else
-                    {
-                        reader.Position = readerStartPosition;
-                        handler.Invoke(conn, reader);
-                        dataRead = true;
-                    }
-                }
-
-                //If rebuilding handlers...
-                if (rebuildHandlers)
-                {
-                    List<ClientBroadcastDelegate> dels = handlers.ToList();
-                    handlers.Clear();
-                    for (int i = 0; i < dels.Count; i++)
-                    {
-                        if (dels[i].Target != null)
-                            handlers.Add(dels[i]);
-                    }
-                }
-                //Make sure data was read as well.
-                if (!dataRead)
-                    reader.Skip(dataLength);
+                if (bhs.RequireAuthentication && !conn.IsAuthenticated)
+                    conn.Kick(KickReason.ExploitAttempt, LoggingType.Common, $"ConnectionId {conn.ClientId} sent a broadcast which requires authentication, but client was not authenticated. Client has been disconnected.");
+                else
+                    bhs.InvokeHandlers(conn, reader, channel);
             }
             else
             {
                 reader.Skip(dataLength);
             }
+
+#if DEVELOPMENT && !UNITY_SERVER
+            if (_networkTrafficStatistics != null)
+            {
+                string broadcastName = NetworkManager.GetBroadcastName(key);
+                _networkTrafficStatistics.AddInboundPacketIdData(PacketId.Broadcast, broadcastName, reader.Position - readerPositionAfterDebug + TransportManager.PACKETID_LENGTH,gameObject: null,  asServer: true);
+            }
+#endif
         }
 
         /// <summary>
         /// Sends a broadcast to a connection.
         /// </summary>
-        /// <typeparam name="T">Type of broadcast to send.</typeparam>
-        /// <param name="connection">Connection to send to.</param>
-        /// <param name="message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
-        /// <param name="requireAuthenticated">True if the client must be authenticated for this broadcast to send.</param>
-        /// <param name="channel">Channel to send on.</param>
+        /// <typeparam name = "T">Type of broadcast to send.</typeparam>
+        /// <param name = "connection">Connection to send to.</param>
+        /// <param name = "message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
+        /// <param name = "requireAuthenticated">True if the client must be authenticated for this broadcast to send.</param>
+        /// <param name = "channel">Channel to send on.</param>
         public void Broadcast<T>(NetworkConnection connection, T message, bool requireAuthenticated = true, Channel channel = Channel.Reliable) where T : struct, IBroadcast
         {
             if (!Started)
@@ -208,28 +122,30 @@ namespace FishNet.Managing.Server
                 NetworkManager.LogWarning($"Cannot send broadcast to client because server is not active.");
                 return;
             }
-            if (requireAuthenticated && !connection.Authenticated)
+            if (requireAuthenticated && !connection.IsAuthenticated)
             {
                 NetworkManager.LogWarning($"Cannot send broadcast to client because they are not authenticated.");
                 return;
             }
 
             PooledWriter writer = WriterPool.Retrieve();
-            Broadcasts.WriteBroadcast<T>(writer, message, channel);
+            BroadcastsSerializers.WriteBroadcast(writer, message);
             ArraySegment<byte> segment = writer.GetArraySegment();
+
+            AddOutboundNetworkTraffic<T>(segment.Count);
+
             NetworkManager.TransportManager.SendToClient((byte)channel, segment, connection);
             writer.Store();
         }
 
-
         /// <summary>
         /// Sends a broadcast to connections.
         /// </summary>
-        /// <typeparam name="T">Type of broadcast to send.</typeparam>
-        /// <param name="connections">Connections to send to.</param>
-        /// <param name="message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
-        /// <param name="requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
-        /// <param name="channel">Channel to send on.</param>
+        /// <typeparam name = "T">Type of broadcast to send.</typeparam>
+        /// <param name = "connections">Connections to send to.</param>
+        /// <param name = "message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
+        /// <param name = "requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
+        /// <param name = "channel">Channel to send on.</param>
         public void Broadcast<T>(HashSet<NetworkConnection> connections, T message, bool requireAuthenticated = true, Channel channel = Channel.Reliable) where T : struct, IBroadcast
         {
             if (!Started)
@@ -240,35 +156,42 @@ namespace FishNet.Managing.Server
 
             bool failedAuthentication = false;
             PooledWriter writer = WriterPool.Retrieve();
-            Broadcasts.WriteBroadcast<T>(writer, message, channel);
+            BroadcastsSerializers.WriteBroadcast(writer, message);
             ArraySegment<byte> segment = writer.GetArraySegment();
+
+            int sentBytes = 0;
+            int segmentCount = segment.Count;
 
             foreach (NetworkConnection conn in connections)
             {
-                if (requireAuthenticated && !conn.Authenticated)
+                if (requireAuthenticated && !conn.IsAuthenticated)
+                {
                     failedAuthentication = true;
+                }
                 else
+                {
                     NetworkManager.TransportManager.SendToClient((byte)channel, segment, conn);
+                    sentBytes += segmentCount;
+                }
             }
+
             writer.Store();
 
-            if (failedAuthentication)
-            {
-                NetworkManager.LogWarning($"One or more broadcast did not send to a client because they were not authenticated.");
-                return;
-            }
-        }
+            AddOutboundNetworkTraffic<T>(sentBytes);
 
+            if (failedAuthentication)
+                NetworkManager.LogWarning($"One or more broadcast did not send to a client because they were not authenticated.");
+        }
 
         /// <summary>
         /// Sends a broadcast to connections except excluded.
         /// </summary>
-        /// <typeparam name="T">Type of broadcast to send.</typeparam>
-        /// <param name="connections">Connections to send to.</param>
-        /// <param name="excludedConnection">Connection to exclude.</param>
-        /// <param name="message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
-        /// <param name="requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
-        /// <param name="channel">Channel to send on.</param>
+        /// <typeparam name = "T">Type of broadcast to send.</typeparam>
+        /// <param name = "connections">Connections to send to.</param>
+        /// <param name = "excludedConnection">Connection to exclude.</param>
+        /// <param name = "message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
+        /// <param name = "requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
+        /// <param name = "channel">Channel to send on.</param>
         public void BroadcastExcept<T>(HashSet<NetworkConnection> connections, NetworkConnection excludedConnection, T message, bool requireAuthenticated = true, Channel channel = Channel.Reliable) where T : struct, IBroadcast
         {
             if (!Started)
@@ -277,7 +200,7 @@ namespace FishNet.Managing.Server
                 return;
             }
 
-            //Fast exit if no exclusions.
+            // Fast exit if no exclusions.
             if (excludedConnection == null || !excludedConnection.IsValid)
             {
                 Broadcast(connections, message, requireAuthenticated, channel);
@@ -288,16 +211,15 @@ namespace FishNet.Managing.Server
             Broadcast(connections, message, requireAuthenticated, channel);
         }
 
-
         /// <summary>
         /// Sends a broadcast to connections except excluded.
         /// </summary>
-        /// <typeparam name="T">Type of broadcast to send.</typeparam>
-        /// <param name="connections">Connections to send to.</param>
-        /// <param name="excludedConnections">Connections to exclude.</param>
-        /// <param name="message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
-        /// <param name="requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
-        /// <param name="channel">Channel to send on.</param>
+        /// <typeparam name = "T">Type of broadcast to send.</typeparam>
+        /// <param name = "connections">Connections to send to.</param>
+        /// <param name = "excludedConnections">Connections to exclude.</param>
+        /// <param name = "message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
+        /// <param name = "requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
+        /// <param name = "channel">Channel to send on.</param>
         public void BroadcastExcept<T>(HashSet<NetworkConnection> connections, HashSet<NetworkConnection> excludedConnections, T message, bool requireAuthenticated = true, Channel channel = Channel.Reliable) where T : struct, IBroadcast
         {
             if (!Started)
@@ -306,7 +228,7 @@ namespace FishNet.Managing.Server
                 return;
             }
 
-            //Fast exit if no exclusions.
+            // Fast exit if no exclusions.
             if (excludedConnections == null || excludedConnections.Count == 0)
             {
                 Broadcast(connections, message, requireAuthenticated, channel);
@@ -325,11 +247,11 @@ namespace FishNet.Managing.Server
         /// <summary>
         /// Sends a broadcast to all connections except excluded.
         /// </summary>
-        /// <typeparam name="T">Type of broadcast to send.</typeparam>
-        /// <param name="excludedConnection">Connection to exclude.</param>
-        /// <param name="message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
-        /// <param name="requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
-        /// <param name="channel">Channel to send on.</param>
+        /// <typeparam name = "T">Type of broadcast to send.</typeparam>
+        /// <param name = "excludedConnection">Connection to exclude.</param>
+        /// <param name = "message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
+        /// <param name = "requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
+        /// <param name = "channel">Channel to send on.</param>
         public void BroadcastExcept<T>(NetworkConnection excludedConnection, T message, bool requireAuthenticated = true, Channel channel = Channel.Reliable) where T : struct, IBroadcast
         {
             if (!Started)
@@ -338,32 +260,32 @@ namespace FishNet.Managing.Server
                 return;
             }
 
-            //Fast exit if there are no excluded.
+            // Fast exit if there are no excluded.
             if (excludedConnection == null || !excludedConnection.IsValid)
             {
                 Broadcast(message, requireAuthenticated, channel);
                 return;
             }
 
-            _connectionsWithoutExclusions.Clear();
+            _connectionsWithoutExclusionsCache.Clear();
             /* It will be faster to fill the entire list then
              * remove vs checking if each connection is contained within excluded. */
             foreach (NetworkConnection c in Clients.Values)
-                _connectionsWithoutExclusions.Add(c);
+                _connectionsWithoutExclusionsCache.Add(c);
             //Remove
-            _connectionsWithoutExclusions.Remove(excludedConnection);
+            _connectionsWithoutExclusionsCache.Remove(excludedConnection);
 
-            Broadcast(_connectionsWithoutExclusions, message, requireAuthenticated, channel);
+            Broadcast(_connectionsWithoutExclusionsCache, message, requireAuthenticated, channel);
         }
 
         /// <summary>
         /// Sends a broadcast to all connections except excluded.
         /// </summary>
-        /// <typeparam name="T">Type of broadcast to send.</typeparam>
-        /// <param name="excludedConnections">Connections to send to.</param>
-        /// <param name="message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
-        /// <param name="requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
-        /// <param name="channel">Channel to send on.</param>
+        /// <typeparam name = "T">Type of broadcast to send.</typeparam>
+        /// <param name = "excludedConnections">Connections to send to.</param>
+        /// <param name = "message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
+        /// <param name = "requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
+        /// <param name = "channel">Channel to send on.</param>
         public void BroadcastExcept<T>(HashSet<NetworkConnection> excludedConnections, T message, bool requireAuthenticated = true, Channel channel = Channel.Reliable) where T : struct, IBroadcast
         {
             if (!Started)
@@ -379,27 +301,26 @@ namespace FishNet.Managing.Server
                 return;
             }
 
-            _connectionsWithoutExclusions.Clear();
+            _connectionsWithoutExclusionsCache.Clear();
             /* It will be faster to fill the entire list then
              * remove vs checking if each connection is contained within excluded. */
             foreach (NetworkConnection c in Clients.Values)
-                _connectionsWithoutExclusions.Add(c);
+                _connectionsWithoutExclusionsCache.Add(c);
             //Remove
             foreach (NetworkConnection c in excludedConnections)
-                _connectionsWithoutExclusions.Remove(c);
+                _connectionsWithoutExclusionsCache.Remove(c);
 
-            Broadcast(_connectionsWithoutExclusions, message, requireAuthenticated, channel);
+            Broadcast(_connectionsWithoutExclusionsCache, message, requireAuthenticated, channel);
         }
 
         /// <summary>
         /// Sends a broadcast to observers.
         /// </summary>
-        /// <typeparam name="T">Type of broadcast to send.</typeparam>
-        /// <param name="networkObject">NetworkObject to use Observers from.</param>
-        /// <param name="message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
-        /// <param name="requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
-        /// <param name="channel">Channel to send on.</param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        /// <typeparam name = "T">Type of broadcast to send.</typeparam>
+        /// <param name = "networkObject">NetworkObject to use Observers from.</param>
+        /// <param name = "message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
+        /// <param name = "requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
+        /// <param name = "channel">Channel to send on.</param>
         public void Broadcast<T>(NetworkObject networkObject, T message, bool requireAuthenticated = true, Channel channel = Channel.Reliable) where T : struct, IBroadcast
         {
             if (networkObject == null)
@@ -411,14 +332,13 @@ namespace FishNet.Managing.Server
             Broadcast(networkObject.Observers, message, requireAuthenticated, channel);
         }
 
-
         /// <summary>
         /// Sends a broadcast to all clients.
         /// </summary>
-        /// <typeparam name="T">Type of broadcast to send.</typeparam>
-        /// <param name="message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
-        /// <param name="requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
-        /// <param name="channel">Channel to send on.</param>
+        /// <typeparam name = "T">Type of broadcast to send.</typeparam>
+        /// <param name = "message">Broadcast data being sent; for example: an instance of your broadcast type.</param>
+        /// <param name = "requireAuthenticated">True if the clients must be authenticated for this broadcast to send.</param>
+        /// <param name = "channel">Channel to send on.</param>
         public void Broadcast<T>(T message, bool requireAuthenticated = true, Channel channel = Channel.Reliable) where T : struct, IBroadcast
         {
             if (!Started)
@@ -429,27 +349,52 @@ namespace FishNet.Managing.Server
 
             bool failedAuthentication = false;
             PooledWriter writer = WriterPool.Retrieve();
-            Broadcasts.WriteBroadcast<T>(writer, message, channel);
+            BroadcastsSerializers.WriteBroadcast(writer, message);
             ArraySegment<byte> segment = writer.GetArraySegment();
+
+            int sentBytes = 0;
+            int segmentCount = segment.Count;
 
             foreach (NetworkConnection conn in Clients.Values)
             {
                 //
-                if (requireAuthenticated && !conn.Authenticated)
+                if (requireAuthenticated && !conn.IsAuthenticated)
+                {
                     failedAuthentication = true;
+                }
                 else
+                {
                     NetworkManager.TransportManager.SendToClient((byte)channel, segment, conn);
+                    sentBytes += segmentCount;
+                }
             }
+
+            AddOutboundNetworkTraffic<T>(sentBytes);
+
             writer.Store();
 
             if (failedAuthentication)
-            {
                 NetworkManager.LogWarning($"One or more broadcast did not send to a client because they were not authenticated.");
-                return;
-            }
         }
 
+        /// <summary>
+        /// Adds data for an outbound broadcast.
+        /// </summary>
+        private void AddOutboundNetworkTraffic<T>(int bytes) where T : struct, IBroadcast
+        {
+#if DEVELOPMENT && !UNITY_SERVER
+            if (_networkTrafficStatistics != null)
+            {
+                if (bytes <= 0)
+                    return;
+
+                ushort key = BroadcastExtensions.GetKey<T>();
+                string broadcastName = NetworkManager.GetBroadcastName(key);
+
+                /* Do not include packetId length -- its written in the 'WriteBroadcast' method. */
+                _networkTrafficStatistics.AddOutboundPacketIdData(PacketId.Broadcast, broadcastName, bytes, gameObject: null, asServer: true);
+            }
+#endif
+        }
     }
-
-
 }

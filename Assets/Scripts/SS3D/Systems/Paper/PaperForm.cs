@@ -50,12 +50,10 @@ namespace SS3D.Systems.Paper
         [SerializeField]
         private Vector3 _planeNose = Vector3.forward;
 
-        [SyncVar(OnChange = nameof(HandleShapeChanged))]
-        private PaperShape _shape;
+        private readonly SyncVar<PaperShape> _shape = new();
 
         /// <summary>Crumpled once and smoothed out again: the page stays a little grey.</summary>
-        [SyncVar(OnChange = nameof(HandleWrinkledChanged))]
-        private bool _wrinkled;
+        private readonly SyncVar<bool> _wrinkled = new();
 
         private Item _item;
         private Rigidbody _body;
@@ -66,27 +64,27 @@ namespace SS3D.Systems.Paper
         /// <summary>Client and server: the shape changed (after the visuals are swapped).</summary>
         public event Action<PaperShape> ShapeChanged;
 
-        public PaperShape Shape => _shape;
+        public PaperShape Shape => _shape.Value;
 
-        public bool IsFlat => _shape == PaperShape.Flat;
+        public bool IsFlat => _shape.Value == PaperShape.Flat;
 
-        public bool Wrinkled => _wrinkled;
+        public bool Wrinkled => _wrinkled.Value;
 
-        public float RangeMultiplier => _shape switch
+        public float RangeMultiplier => _shape.Value switch
         {
             PaperShape.Flat => 0.15f,
             PaperShape.Plane => 1.3f,
             _ => 1f,
         };
 
-        public float FlightTimeMultiplier => _shape switch
+        public float FlightTimeMultiplier => _shape.Value switch
         {
             PaperShape.Flat => 1.6f,
             PaperShape.Plane => 1.5f,
             _ => 1f,
         };
 
-        public float GravityScale => _shape switch
+        public float GravityScale => _shape.Value switch
         {
             PaperShape.Flat => 0.3f,
             PaperShape.Plane => 0.2f,
@@ -123,6 +121,8 @@ namespace SS3D.Systems.Paper
 
         private void Awake()
         {
+            _shape.OnChange += HandleShapeChanged;
+            _wrinkled.OnChange += HandleWrinkledChanged;
             _body = GetComponent<Rigidbody>();
             // No Apply here: the prefab starts flat, and an icon clone (Item.GenerateIcon) keeps the shape it was cloned in.
         }
@@ -131,18 +131,18 @@ namespace SS3D.Systems.Paper
         [Server]
         public void SetShape(PaperShape shape)
         {
-            if (shape == _shape)
+            if (shape == _shape.Value)
             {
                 return;
             }
 
-            if (_shape == PaperShape.Crumpled && shape == PaperShape.Flat)
+            if (_shape.Value == PaperShape.Crumpled && shape == PaperShape.Flat)
             {
-                _wrinkled = true;
+                _wrinkled.Value = true;
             }
 
-            PaperShape previous = _shape;
-            _shape = shape;
+            PaperShape previous = _shape.Value;
+            _shape.Value = shape;
             // The SyncVar callback doesn't run on the server for a change made there, so apply it here too.
             Apply(previous, shape);
         }
@@ -155,7 +155,7 @@ namespace SS3D.Systems.Paper
             }
         }
 
-        private void HandleWrinkledChanged(bool previous, bool next, bool asServer) => ShapeChanged?.Invoke(_shape);
+        private void HandleWrinkledChanged(bool previous, bool next, bool asServer) => ShapeChanged?.Invoke(_shape.Value);
 
         /// <summary>Shows the shape's child, sets the collider and the grip, and re-seats the item if it's held.</summary>
         private void Apply(PaperShape previous, PaperShape next)
@@ -272,7 +272,7 @@ namespace SS3D.Systems.Paper
 
         public void ServerOnThrown()
         {
-            if (_body == null || _shape == PaperShape.Crumpled)
+            if (_body == null || _shape.Value == PaperShape.Crumpled)
             {
                 return;
             }
@@ -280,7 +280,7 @@ namespace SS3D.Systems.Paper
             _airborne = true;
             _airborneUntil = Time.time + AirborneSeconds;
             _flutterSeed = UnityEngine.Random.value * 100f;
-            if (_shape == PaperShape.Plane)
+            if (_shape.Value == PaperShape.Plane)
             {
                 _body.angularVelocity = Vector3.zero;
                 AlignNose();
@@ -311,7 +311,7 @@ namespace SS3D.Systems.Paper
                 _body.AddForce(-Physics.gravity * (1f - GravityScale), ForceMode.Acceleration);
             }
 
-            if (_shape == PaperShape.Plane)
+            if (_shape.Value == PaperShape.Plane)
             {
                 AlignNose();
             }
@@ -343,7 +343,7 @@ namespace SS3D.Systems.Paper
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
-            switch (_shape)
+            switch (_shape.Value)
             {
                 case PaperShape.Crumpled:
                     sections.Add(new ExamineSection("It's crumpled into a ball."));
@@ -352,7 +352,7 @@ namespace SS3D.Systems.Paper
                     sections.Add(new ExamineSection("It's folded into a paper plane."));
                     break;
                 default:
-                    if (_wrinkled)
+                    if (_wrinkled.Value)
                     {
                         sections.Add(new ExamineSection("It's been crumpled and smoothed out again."));
                     }

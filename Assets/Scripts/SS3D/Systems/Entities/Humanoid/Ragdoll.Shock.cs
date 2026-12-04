@@ -68,7 +68,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             // The body timeline's presentation event may land after this RPC, and a spasm on still-kinematic bones is lost.
-            if (presentation != BodyPresentationState.Locomotion && presentation != _presentation && !IsServer)
+            if (presentation != BodyPresentationState.Locomotion && presentation != _presentation && !IsServerInitialized)
             {
                 ApplyPresentation(presentation, false);
             }
@@ -89,7 +89,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _shockStiffSeconds = Mathf.Max(0.1f, stiffSeconds);
             _shockJitterSeconds = Mathf.Max(_shockStiffSeconds + 0.1f, jitterSeconds);
             // The standing shake is only something to look at: a dedicated server has nobody to show it to.
-            if (!IsClient)
+            if (!IsClientInitialized)
             {
                 return;
             }

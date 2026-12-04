@@ -133,7 +133,8 @@ namespace EditorTests
             // Exercise the same list and client callback used for equip and initial observer sync.
             Type dataType = typeof(ClothesDisplayer).GetNestedType("ClothDisplayData", BindingFlags.NonPublic);
             object data = Activator.CreateInstance(dataType, new object[] { type, item });
-            object list = typeof(ClothesDisplayer).GetField("_clothedBodyParts", Private).GetValue(display);
+            // FishNet 4 codegen makes SyncType fields public.
+            object list = typeof(ClothesDisplayer).GetField("_clothedBodyParts", Private | BindingFlags.Public).GetValue(display);
             list.GetType().GetMethod(add ? "Add" : "Remove", new[] { dataType }).Invoke(list, new[] { data });
             MethodInfo callback = typeof(ClothesDisplayer).GetMethod("ClothedBodyPartsOnChange", Private);
             Type operationType = callback.GetParameters()[0].ParameterType;

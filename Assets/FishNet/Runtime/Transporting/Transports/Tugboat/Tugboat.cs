@@ -3,6 +3,7 @@ using FishNet.Managing.Transporting;
 using LiteNetLib.Layers;
 using System;
 using System.Runtime.CompilerServices;
+using LiteNetLib;
 using UnityEngine;
 
 namespace FishNet.Transporting.Tugboat
@@ -17,22 +18,41 @@ namespace FishNet.Transporting.Tugboat
         }
 
         #region Serialized.
-        [Header("Channels")]
+        /* Settings / Misc. */
         /// <summary>
-        /// Maximum transmission unit for the unreliable channel.
+        /// True to stop local server and client sockets using a new thread.
         /// </summary>
-        [Tooltip("Maximum transmission unit for the unreliable channel.")]
-        [Range(MINIMUM_UDP_MTU, MAXIMUM_UDP_MTU)]
+        internal bool StopSocketsOnThread => _stopSocketsOnThread;
+        [Tooltip("True to stop local server and client sockets using a new thread.")]
         [SerializeField]
-        private int _unreliableMTU = 1023;
-
-        [Header("Server")]
+        private bool _stopSocketsOnThread = false;
+        /// <summary>
+        /// While true, forces sockets to send data directly to interface without routing.
+        /// </summary>
+        internal bool DontRoute => _dontRoute;
+        [Tooltip("While true, forces sockets to send data directly to interface without routing.")]
+        [SerializeField]
+        private bool _dontRoute;
+        /// <summary>
+        /// Allows the same address and port to be used multiple times by the server. This can be useful if you wish to launch multiple builds or server instances on the same machine using the same configuration.
+        /// </summary>
+        internal bool ReuseAddress => _reuseAddress;
+        [Tooltip("Allows the same address and port to be used multiple times by the server. This can be useful if you wish to launch multiple builds or server instances on the same machine using the same configuration.")]
+        [SerializeField]
+        private bool _reuseAddress;
+        /* Server. */
         /// <summary>
         /// IPv4 address to bind server to.
         /// </summary>
         [Tooltip("IPv4 Address to bind server to.")]
         [SerializeField]
         private string _ipv4BindAddress;
+        /// <summary>
+        /// Enable IPv6 only on demand to avoid problems in Linux environments where it may have been disabled on host
+        /// </summary>
+        [Tooltip("Enable IPv6, Server listens on IPv4 and IPv6 address")]
+        [SerializeField]
+        private bool _enableIpv6 = true;
         /// <summary>
         /// IPv6 address to bind server to.
         /// </summary>
@@ -52,24 +72,13 @@ namespace FishNet.Transporting.Tugboat
         [Range(1, 9999)]
         [SerializeField]
         private int _maximumClients = 4095;
-
-
-        [Header("Client")]
+        /* Client. */
         /// <summary>
         /// Address to connect.
         /// </summary>
         [Tooltip("Address to connect.")]
         [SerializeField]
         private string _clientAddress = "localhost";
-
-        [Header("Misc")]
-        /// <summary>
-        /// How long in seconds until either the server or client socket must go without data before being timed out. Use 0f to disable timing out.
-        /// </summary>
-        [Tooltip("How long in seconds until either the server or client socket must go without data before being timed out. Use 0f to disable timing out.")]
-        [Range(0, MAX_TIMEOUT_SECONDS)]
-        [SerializeField]
-        private ushort _timeout = 15;
         #endregion
 
         #region Private.
@@ -78,36 +87,46 @@ namespace FishNet.Transporting.Tugboat
         /// </summary>
         private PacketLayerBase _packetLayer;
         /// <summary>
-        /// Server socket and handler.
+        /// Server socket and handler. This field is exposed for advanced-use. Use caution when accessing this outside of this class.
         /// </summary>
-        private Server.ServerSocket _server = new Server.ServerSocket();
+        public Server.ServerSocket ServerSocket = new();
         /// <summary>
-        /// Client socket and handler.
+        /// Client socket and handler. This field is exposed for advanced-use. Use caution when accessing this outside of this class.
         /// </summary>
-        private Client.ClientSocket _client = new Client.ClientSocket();
+        public Client.ClientSocket ClientSocket = new();
+        /// <summary>
+        /// Current timeout for the client.
+        /// </summary>
+        private int _clientTimeout = MAX_TIMEOUT_SECONDS;
+        /// <summary>
+        /// Current timeout for the server.
+        /// </summary>
+        private int _serverTimeout = MAX_TIMEOUT_SECONDS;
         #endregion
 
         #region Const.
-        private const ushort MAX_TIMEOUT_SECONDS = 1800;
         /// <summary>
-        /// Minimum UDP packet size allowed.
+        /// Maximum timeout value to use.
         /// </summary>
-        private const int MINIMUM_UDP_MTU = 576;
+        private const ushort MAX_TIMEOUT_SECONDS = 1800;
         /// <summary>
         /// Maximum UDP packet size allowed.
         /// </summary>
-        private const int MAXIMUM_UDP_MTU = 1023;
+        private const int MAXIMUM_UDP_MTU = 1350;
         #endregion
 
         #region Initialization and unity.
         public override void Initialize(NetworkManager networkManager, int transportIndex)
         {
             base.Initialize(networkManager, transportIndex);
+            networkManager.TimeManager.OnUpdate += TimeManager_OnUpdate;
         }
 
         protected void OnDestroy()
         {
             Shutdown();
+            if (NetworkManager != null)
+                NetworkManager.TimeManager.OnUpdate -= TimeManager_OnUpdate;
         }
         #endregion
 
@@ -115,12 +134,13 @@ namespace FishNet.Transporting.Tugboat
         /// <summary>
         /// Gets the address of a remote connection Id.
         /// </summary>
-        /// <param name="connectionId"></param>
+        /// <param name = "connectionId"></param>
         /// <returns></returns>
         public override string GetConnectionAddress(int connectionId)
         {
-            return _server.GetConnectionAddress(connectionId);
+            return ServerSocket.GetConnectionAddress(connectionId);
         }
+
         /// <summary>
         /// Called when a connection state changes for the local client.
         /// </summary>
@@ -133,46 +153,50 @@ namespace FishNet.Transporting.Tugboat
         /// Called when a connection state changes for a remote client.
         /// </summary>
         public override event Action<RemoteConnectionStateArgs> OnRemoteConnectionState;
+
         /// <summary>
         /// Gets the current local ConnectionState.
         /// </summary>
-        /// <param name="server">True if getting ConnectionState for the server.</param>
+        /// <param name = "server">True if getting ConnectionState for the server.</param>
         public override LocalConnectionState GetConnectionState(bool server)
         {
             if (server)
-                return _server.GetConnectionState();
+                return ServerSocket.GetConnectionState();
             else
-                return _client.GetConnectionState();
+                return ClientSocket.GetConnectionState();
         }
+
         /// <summary>
         /// Gets the current ConnectionState of a remote client on the server.
         /// </summary>
-        /// <param name="connectionId">ConnectionId to get ConnectionState for.</param>
+        /// <param name = "connectionId">ConnectionId to get ConnectionState for.</param>
         public override RemoteConnectionState GetConnectionState(int connectionId)
         {
-            return _server.GetConnectionState(connectionId);
+            return ServerSocket.GetConnectionState(connectionId);
         }
+
         /// <summary>
         /// Handles a ConnectionStateArgs for the local client.
         /// </summary>
-        /// <param name="connectionStateArgs"></param>
+        /// <param name = "connectionStateArgs"></param>
         public override void HandleClientConnectionState(ClientConnectionStateArgs connectionStateArgs)
         {
             OnClientConnectionState?.Invoke(connectionStateArgs);
         }
+
         /// <summary>
         /// Handles a ConnectionStateArgs for the local server.
         /// </summary>
-        /// <param name="connectionStateArgs"></param>
+        /// <param name = "connectionStateArgs"></param>
         public override void HandleServerConnectionState(ServerConnectionStateArgs connectionStateArgs)
         {
             OnServerConnectionState?.Invoke(connectionStateArgs);
-            UpdateTimeout();
         }
+
         /// <summary>
         /// Handles a ConnectionStateArgs for a remote client.
         /// </summary>
-        /// <param name="connectionStateArgs"></param>
+        /// <param name = "connectionStateArgs"></param>
         public override void HandleRemoteConnectionState(RemoteConnectionStateArgs connectionStateArgs)
         {
             OnRemoteConnectionState?.Invoke(connectionStateArgs);
@@ -181,54 +205,36 @@ namespace FishNet.Transporting.Tugboat
 
         #region Iterating.
         /// <summary>
+        /// Called every update to poll for data.
+        /// </summary>
+        private void TimeManager_OnUpdate()
+        {
+            ServerSocket?.PollSocket();
+            ClientSocket?.PollSocket();
+        }
+
+        /// <summary>
         /// Processes data received by the socket.
         /// </summary>
-        /// <param name="server">True to process data received on the server.</param>
-        public override void IterateIncoming(bool server)
+        /// <param name = "asServer">True to read data from clients, false to read data from the server.
+        public override void IterateIncoming(bool asServer)
         {
-            if (server)
-                _server.IterateIncoming();
+            if (asServer)
+                ServerSocket.IterateIncoming();
             else
-                _client.IterateIncoming();
+                ClientSocket.IterateIncoming();
         }
 
         /// <summary>
         /// Processes data to be sent by the socket.
         /// </summary>
-        /// <param name="server">True to process data received on the server.</param>
-        public override void IterateOutgoing(bool server)
+        /// <param name = "asServer">True to send data from the local server to clients, false to send from the local client to server.
+        public override void IterateOutgoing(bool asServer)
         {
-            if (server)
-                _server.IterateOutgoing();
+            if (asServer)
+                ServerSocket.IterateOutgoing();
             else
-                _client.IterateOutgoing();
-        }
-        #endregion
-
-        #region ReceivedData.
-        /// <summary>
-        /// Called when client receives data.
-        /// </summary>
-        public override event Action<ClientReceivedDataArgs> OnClientReceivedData;
-        /// <summary>
-        /// Handles a ClientReceivedDataArgs.
-        /// </summary>
-        /// <param name="receivedDataArgs"></param>
-        public override void HandleClientReceivedDataArgs(ClientReceivedDataArgs receivedDataArgs)
-        {
-            OnClientReceivedData?.Invoke(receivedDataArgs);
-        }
-        /// <summary>
-        /// Called when server receives data.
-        /// </summary>
-        public override event Action<ServerReceivedDataArgs> OnServerReceivedData;
-        /// <summary>
-        /// Handles a ClientReceivedDataArgs.
-        /// </summary>
-        /// <param name="receivedDataArgs"></param>
-        public override void HandleServerReceivedDataArgs(ServerReceivedDataArgs receivedDataArgs)
-        {
-            OnServerReceivedData?.Invoke(receivedDataArgs);
+                ClientSocket.IterateOutgoing();
         }
         #endregion
 
@@ -236,25 +242,74 @@ namespace FishNet.Transporting.Tugboat
         /// <summary>
         /// Sends to the server or all clients.
         /// </summary>
-        /// <param name="channelId">Channel to use.</param>
-        /// <param name="segment">Data to send.</param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        /// <param name = "channelId">Channel to use.</param>
+        /// <param name = "segment">Data to send.</param>
         public override void SendToServer(byte channelId, ArraySegment<byte> segment)
         {
             SanitizeChannel(ref channelId);
-            _client.SendToServer(channelId, segment);
+            ClientSocket.SendToServer(channelId, segment);
         }
+
         /// <summary>
         /// Sends data to a client.
         /// </summary>
-        /// <param name="channelId"></param>
-        /// <param name="segment"></param>
-        /// <param name="connectionId"></param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        /// <param name = "channelId"></param>
+        /// <param name = "segment"></param>
+        /// <param name = "connectionId"></param>
         public override void SendToClient(byte channelId, ArraySegment<byte> segment, int connectionId)
         {
             SanitizeChannel(ref channelId);
-            _server.SendToClient(channelId, segment, connectionId);
+            ServerSocket.SendToClient(channelId, segment, connectionId);
+        }
+        #endregion
+
+        #region Receiving.
+        /// <summary>
+        /// Called when client receives data.
+        /// </summary>
+        public override event Action<ClientReceivedDataArgs> OnClientReceivedData;
+
+        /// <summary>
+        /// Handles a ClientReceivedDataArgs.
+        /// </summary>
+        /// <param name = "receivedDataArgs"></param>
+        public override void HandleClientReceivedDataArgs(ClientReceivedDataArgs receivedDataArgs)
+        {
+            OnClientReceivedData?.Invoke(receivedDataArgs);
+        }
+
+        /// <summary>
+        /// Called when server receives data.
+        /// </summary>
+        public override event Action<ServerReceivedDataArgs> OnServerReceivedData;
+
+        /// <summary>
+        /// Handles a ClientReceivedDataArgs.
+        /// </summary>
+        /// <param name = "receivedDataArgs"></param>
+        public override void HandleServerReceivedDataArgs(ServerReceivedDataArgs receivedDataArgs)
+        {
+            OnServerReceivedData?.Invoke(receivedDataArgs);
+        }
+
+        /// <summary>
+        /// Returns packet loss percentage. This transport supports this feature.
+        /// </summary>
+        /// <param name = "asServer">True to return packet loss on the server, false to return packet loss on the client.</param>
+        public override float GetPacketLoss(bool asServer)
+        {
+            NetManager nm;
+            if (asServer && ServerSocket != null)
+                nm = ServerSocket.NetManager;
+            else if (!asServer && ClientSocket != null)
+                nm = ClientSocket.NetManager;
+            else
+                nm = null;
+
+            if (nm == null)
+                return 0f;
+
+            return nm.Statistics.PacketLossPercent;
         }
         #endregion
 
@@ -262,61 +317,73 @@ namespace FishNet.Transporting.Tugboat
         /// <summary>
         /// Sets which PacketLayer to use with LiteNetLib.
         /// </summary>
-        /// <param name="packetLayer"></param>
+        /// <param name = "packetLayer"></param>
         public void SetPacketLayer(PacketLayerBase packetLayer)
         {
             _packetLayer = packetLayer;
             if (GetConnectionState(true) != LocalConnectionState.Stopped)
-                base.NetworkManager.LogWarning("PacketLayer is set but will not be applied until the server stops.");
+                NetworkManager.LogWarning("PacketLayer is set but will not be applied until the server stops.");
             if (GetConnectionState(false) != LocalConnectionState.Stopped)
-                base.NetworkManager.LogWarning("PacketLayer is set but will not be applied until the client stops.");
+                NetworkManager.LogWarning("PacketLayer is set but will not be applied until the client stops.");
 
-            _server.Initialize(this, _unreliableMTU, _packetLayer);
-            _client.Initialize(this, _unreliableMTU, _packetLayer);
+            InitializeSocket(asServer: true);
+            InitializeSocket(asServer: false);
         }
+
         /// <summary>
         /// How long in seconds until either the server or client socket must go without data before being timed out.
         /// </summary>
-        /// <param name="asServer">True to get the timeout for the server socket, false for the client socket.</param>
+        /// <param name = "asServer">True to get the timeout for the server socket, false for the client socket.</param>
         /// <returns></returns>
         public override float GetTimeout(bool asServer)
         {
-            //Server and client uses the same timeout.
-            return (float)_timeout;
+            // Server and client uses the same timeout.
+            return (float)MAX_TIMEOUT_SECONDS;
         }
+
         /// <summary>
         /// Sets how long in seconds until either the server or client socket must go without data before being timed out.
         /// </summary>
-        /// <param name="asServer">True to set the timeout for the server socket, false for the client socket.</param>
+        /// <param name = "asServer">True to set the timeout for the server socket, false for the client socket.</param>
         public override void SetTimeout(float value, bool asServer)
         {
-            _timeout = (ushort)value;
+            int timeoutValue = (int)Math.Ceiling(value);
+            if (asServer)
+                _serverTimeout = timeoutValue;
+            else
+                _clientTimeout = timeoutValue;
+
+            UpdateTimeout();
         }
+
         /// <summary>
         /// Returns the maximum number of clients allowed to connect to the server. If the transport does not support this method the value -1 is returned.
         /// </summary>
         /// <returns></returns>
         public override int GetMaximumClients()
         {
-            return _server.GetMaximumClients();
+            return ServerSocket.GetMaximumClients();
         }
+
         /// <summary>
         /// Sets maximum number of clients allowed to connect to the server. If applied at runtime and clients exceed this value existing clients will stay connected but new clients may not connect.
         /// </summary>
-        /// <param name="value"></param>
+        /// <param name = "value"></param>
         public override void SetMaximumClients(int value)
         {
             _maximumClients = value;
-            _server.SetMaximumClients(value);
+            ServerSocket.SetMaximumClients(value);
         }
+
         /// <summary>
         /// Sets which address the client will connect to.
         /// </summary>
-        /// <param name="address"></param>
+        /// <param name = "address"></param>
         public override void SetClientAddress(string address)
         {
             _clientAddress = address;
         }
+
         /// <summary>
         /// Gets which address the client will connect to.
         /// </summary>
@@ -328,7 +395,7 @@ namespace FishNet.Transporting.Tugboat
         /// <summary>
         /// Sets which address the server will bind to.
         /// </summary>
-        /// <param name="address"></param>
+        /// <param name = "address"></param>
         public override void SetServerBindAddress(string address, IPAddressType addressType)
         {
             if (addressType == IPAddressType.IPv4)
@@ -336,10 +403,11 @@ namespace FishNet.Transporting.Tugboat
             else
                 _ipv6BindAddress = address;
         }
+
         /// <summary>
         /// Gets which address the server will bind to.
         /// </summary>
-        /// <param name="address"></param>
+        /// <param name = "address"></param>
         public override string GetServerBindAddress(IPAddressType addressType)
         {
             if (addressType == IPAddressType.IPv4)
@@ -347,20 +415,31 @@ namespace FishNet.Transporting.Tugboat
             else
                 return _ipv6BindAddress;
         }
+
         /// <summary>
         /// Sets which port to use.
         /// </summary>
-        /// <param name="port"></param>
+        /// <param name = "port"></param>
         public override void SetPort(ushort port)
         {
             _port = port;
         }
+
         /// <summary>
         /// Gets which port to use.
         /// </summary>
-        /// <param name="port"></param>
+        /// <param name = "port"></param>
         public override ushort GetPort()
         {
+            // Server.
+            ushort? result = ServerSocket?.GetPort();
+            if (result.HasValue)
+                return result.Value;
+            // Client.
+            result = ClientSocket?.GetPort();
+            if (result.HasValue)
+                return result.Value;
+
             return _port;
         }
         #endregion
@@ -369,37 +448,38 @@ namespace FishNet.Transporting.Tugboat
         /// <summary>
         /// Starts the local server or client using configured settings.
         /// </summary>
-        /// <param name="server">True to start server.</param>
+        /// <param name = "server">True to start server.</param>
         public override bool StartConnection(bool server)
         {
             if (server)
                 return StartServer();
-            else
-                return StartClient(_clientAddress);
+
+            return StartClient(_clientAddress);
         }
 
         /// <summary>
         /// Stops the local server or client.
         /// </summary>
-        /// <param name="server">True to stop server.</param>
+        /// <param name = "server">True to stop server.</param>
         public override bool StopConnection(bool server)
         {
             if (server)
                 return StopServer();
-            else
-                return StopClient();
+
+            return StopClient();
         }
 
         /// <summary>
         /// Stops a remote client from the server, disconnecting the client.
         /// </summary>
-        /// <param name="connectionId">ConnectionId of the client to disconnect.</param>
-        /// <param name="immediately">True to abrutly stop the client socket. The technique used to accomplish immediate disconnects may vary depending on the transport.
+        /// <param name = "connectionId">ConnectionId of the client to disconnect.</param>
+        /// <param name = "immediately">
+        /// True to abrutly stop the client socket. The technique used to accomplish immediate disconnects may vary depending on the transport.
         /// When not using immediate disconnects it's recommended to perform disconnects using the ServerManager rather than accessing the transport directly.
         /// </param>
         public override bool StopConnection(int connectionId, bool immediately)
         {
-            return _server.StopConnection(connectionId);
+            return ServerSocket.StopConnection(connectionId);
         }
 
         /// <summary>
@@ -407,20 +487,31 @@ namespace FishNet.Transporting.Tugboat
         /// </summary>
         public override void Shutdown()
         {
-            //Stops client then server connections.
+            // Stops client then server connections.
             StopConnection(false);
             StopConnection(true);
         }
 
         #region Privates.
         /// <summary>
+        /// Initializes client or server socket.
+        /// </summary>
+        private void InitializeSocket(bool asServer)
+        {
+            if (asServer)
+                ServerSocket.Initialize(this, MAXIMUM_UDP_MTU, _packetLayer, _enableIpv6);
+            else
+                ClientSocket.Initialize(this, MAXIMUM_UDP_MTU, _packetLayer);
+        }
+
+        /// <summary>
         /// Starts server.
         /// </summary>
         private bool StartServer()
         {
-            _server.Initialize(this, _unreliableMTU, _packetLayer);
+            InitializeSocket(asServer: true);
             UpdateTimeout();
-            return _server.StartConnection(_port, _maximumClients, _ipv4BindAddress, _ipv6BindAddress);
+            return ServerSocket.StartConnection(_port, _maximumClients, _ipv4BindAddress, _ipv6BindAddress);
         }
 
         /// <summary>
@@ -428,21 +519,21 @@ namespace FishNet.Transporting.Tugboat
         /// </summary>
         private bool StopServer()
         {
-            if (_server == null)
+            if (ServerSocket == null)
                 return false;
-            else
-                return _server.StopConnection();
+
+            return ServerSocket.StopConnection();
         }
 
         /// <summary>
         /// Starts the client.
         /// </summary>
-        /// <param name="address"></param>
+        /// <param name = "address"></param>
         private bool StartClient(string address)
         {
-            _client.Initialize(this, _unreliableMTU, _packetLayer);
+            InitializeSocket(asServer: false);
             UpdateTimeout();
-            return _client.StartConnection(address, _port);
+            return ClientSocket.StartConnection(address, _port);
         }
 
         /// <summary>
@@ -450,21 +541,19 @@ namespace FishNet.Transporting.Tugboat
         /// </summary>
         private void UpdateTimeout()
         {
-            //If server is running set timeout to max. This is for host only.
-            //int timeout = (GetConnectionState(true) != LocalConnectionState.Stopped) ? MAX_TIMEOUT_SECONDS : _timeout;
-            int timeout = (Application.isEditor) ? MAX_TIMEOUT_SECONDS : _timeout;
-            _client.UpdateTimeout(timeout);
-            _server.UpdateTimeout(timeout);
+            ClientSocket.UpdateTimeout(_clientTimeout);
+            ServerSocket.UpdateTimeout(_serverTimeout);
         }
+
         /// <summary>
         /// Stops the client.
         /// </summary>
         private bool StopClient()
         {
-            if (_client == null)
+            if (ClientSocket == null)
                 return false;
-            else
-                return _client.StopConnection();
+
+            return ClientSocket.StopConnection();
         }
         #endregion
         #endregion
@@ -473,37 +562,26 @@ namespace FishNet.Transporting.Tugboat
         /// <summary>
         /// If channelId is invalid then channelId becomes forced to reliable.
         /// </summary>
-        /// <param name="channelId"></param>
+        /// <param name = "channelId"></param>
         private void SanitizeChannel(ref byte channelId)
         {
-            if (channelId < 0 || channelId >= TransportManager.CHANNEL_COUNT)
+            if (channelId >= TransportManager.CHANNEL_COUNT)
             {
                 NetworkManager.LogWarning($"Channel of {channelId} is out of range of supported channels. Channel will be defaulted to reliable.");
                 channelId = 0;
             }
         }
+
         /// <summary>
         /// Gets the MTU for a channel. This should take header size into consideration.
         /// For example, if MTU is 1200 and a packet header for this channel is 10 in size, this method should return 1190.
         /// </summary>
-        /// <param name="channel"></param>
+        /// <param name = "channel"></param>
         /// <returns></returns>
         public override int GetMTU(byte channel)
         {
-            return _unreliableMTU;
+            return MAXIMUM_UDP_MTU - NetConstants.MaxUdpHeaderSize;
         }
-        #endregion
-
-        #region Editor.
-#if UNITY_EDITOR
-        private void OnValidate()
-        {
-            if (_unreliableMTU < 0)
-                _unreliableMTU = MINIMUM_UDP_MTU;
-            else if (_unreliableMTU > MAXIMUM_UDP_MTU)
-                _unreliableMTU = MAXIMUM_UDP_MTU;
-        }
-#endif
         #endregion
     }
 }

@@ -25,13 +25,18 @@ namespace SS3D.Systems.Electricity
         private const string OnBlendShapeName = "On";
         private const string OutputBlendShapeName = "Output";
         private const string LowFuel = "LowFuel";
-        public float PowerProduction => _enabled ? _onPowerProduction : 0f;
+        public float PowerProduction => _enabled.Value ? _onPowerProduction : 0f;
 
-        [SyncVar(OnChange = nameof(SyncGeneratorToggle))]
-        private bool _enabled = false; // If the generator is working.
+        private readonly SyncVar<bool> _enabled = new(false); // If the generator is working.
         private float _onPowerProduction = 10f;
 
         private bool _ratingCaptured;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _enabled.OnChange += SyncGeneratorToggle;
+        }
 
         /// <summary>
         /// What it gives while running, off or on: the prefab's output, until starting copies it aside (toggling then
@@ -67,7 +72,7 @@ namespace SS3D.Systems.Electricity
         [Server]
         private void HandleGeneratorToggle(bool isEnabled)
         {
-            _enabled = isEnabled;
+            _enabled.Value = isEnabled;
             _powerProduction = isEnabled ? _onPowerProduction : 0f;
         }
 

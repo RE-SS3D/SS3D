@@ -89,7 +89,7 @@ namespace SS3D.Systems.Construction.Editor
 
         /// <summary>
         /// Strips the prefab to <paramref name="keep"/> children, turns their renderers on, points the
-        /// multi-connector at them and rewrites the NetworkObject behaviour list.
+        /// multi-connector at them.
         /// </summary>
         private static bool KeepOnly(string path, string rootName, string[] keep, TileObjectSo tile)
         {
@@ -181,16 +181,6 @@ namespace SS3D.Systems.Construction.Editor
                     return false;
                 }
 
-                if (root.TryGetComponent(out NetworkObject networkObject))
-                {
-                    RebuildNetworkBehaviours(networkObject);
-                    if (rootName != null)
-                    {
-                        // A copy carries the source's prefab id; let FishNet assign the copy its own.
-                        FishNet.Managing.Object.ManagedObjects.InitializePrefab(networkObject, -1);
-                    }
-                }
-
                 PrefabUtility.SaveAsPrefabAsset(root, path);
                 return true;
             }
@@ -266,45 +256,6 @@ namespace SS3D.Systems.Construction.Editor
             DB.SaveAssets();
         }
 
-        /// <summary>FishNet's UpdateNetworkBehaviours for prefab assets (same as the hub and storage recipes).</summary>
-        private static void RebuildNetworkBehaviours(NetworkObject networkObject)
-        {
-            List<NetworkBehaviour> behaviours = new();
-            CollectNetworkBehaviours(networkObject.transform, behaviours);
-
-            SerializedObject nobSo = new(networkObject);
-            SerializedProperty listProp = nobSo.FindProperty("_networkBehaviours");
-            listProp.arraySize = behaviours.Count;
-            for (int i = 0; i < behaviours.Count; i++)
-            {
-                listProp.GetArrayElementAtIndex(i).objectReferenceValue = behaviours[i];
-
-                SerializedObject behaviourSo = new(behaviours[i]);
-                behaviourSo.FindProperty("_addedNetworkObject").objectReferenceValue = networkObject;
-                behaviourSo.FindProperty("_networkObjectCache").objectReferenceValue = networkObject;
-                behaviourSo.FindProperty("_componentIndexCache").intValue = i;
-                behaviourSo.ApplyModifiedPropertiesWithoutUndo();
-                EditorUtility.SetDirty(behaviours[i]);
-            }
-
-            nobSo.ApplyModifiedPropertiesWithoutUndo();
-            EditorUtility.SetDirty(networkObject);
-        }
-
-        private static void CollectNetworkBehaviours(Transform transform, List<NetworkBehaviour> behaviours)
-        {
-            behaviours.AddRange(transform.GetComponents<NetworkBehaviour>());
-            for (int i = 0; i < transform.childCount; i++)
-            {
-                Transform child = transform.GetChild(i);
-                if (child.TryGetComponent(out NetworkObject _))
-                {
-                    continue;
-                }
-
-                CollectNetworkBehaviours(child, behaviours);
-            }
-        }
     }
 }
 #endif

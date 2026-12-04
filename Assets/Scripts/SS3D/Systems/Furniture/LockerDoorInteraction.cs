@@ -18,10 +18,10 @@ namespace SS3D.Systems.Furniture
             _locker = locker;
         }
 
-        public int Priority => _locker.IsOpen ? 15 : 30;
+        public int Priority => _locker.IsOpen.Value ? 15 : 30;
 
         /// <summary>True when running this opens the door, false when it shuts it.</summary>
-        public bool OpensDoor => !_locker.IsOpen;
+        public bool OpensDoor => !_locker.IsOpen.Value;
 
         public string GetName(InteractionEvent interactionEvent)
         {
@@ -30,7 +30,7 @@ namespace SS3D.Systems.Furniture
                 return Name;
             }
 
-            return _locker.IsOpen ? "Close Locker" : "Open Locker";
+            return _locker.IsOpen.Value ? "Close Locker" : "Open Locker";
         }
 
         public string GetGenericName() => "OpenLocker";
@@ -42,13 +42,13 @@ namespace SS3D.Systems.Furniture
                 return Icon;
             }
 
-            string iconId = _locker.IsOpen ? InteractionIcons.Close : InteractionIcons.Open;
+            string iconId = _locker.IsOpen.Value ? InteractionIcons.Close : InteractionIcons.Open;
             return Assets.Get<Sprite>(AssetDatabases.InteractionIcons, iconId);
         }
 
         public bool CanInteract(InteractionEvent interactionEvent)
         {
-            if (_locker.IsLocked)
+            if (_locker.IsLocked.Value)
             {
                 return false;
             }
@@ -58,8 +58,8 @@ namespace SS3D.Systems.Furniture
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            bool wasOpen = _locker.IsOpen;
-            _locker.IsOpen = !wasOpen;
+            bool wasOpen = _locker.IsOpen.Value;
+            _locker.IsOpen.Value = !wasOpen;
 
             // Closing the door must tear down any open storage panels (server closes viewers → UI).
             if (wasOpen)

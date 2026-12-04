@@ -1,3 +1,4 @@
+using FishNet.Transporting;
 using System;
 using System.Globalization;
 using System.IO;
@@ -170,7 +171,7 @@ namespace SS3D.Systems.BugReports
         }
 
         /// <summary>Server: a report from the dialog. The client's text is clamped again; its context is kept as sent.</summary>
-        private void OnServerReceiveBugReport(NetworkConnection conn, BugReportSubmitMessage message)
+        private void OnServerReceiveBugReport(NetworkConnection conn, BugReportSubmitMessage message, Channel channel)
         {
             string ckey = SubSystems.TryGet(out PlayerSubSystem players) ? players.GetCkey(conn) : null;
             if (string.IsNullOrEmpty(ckey))

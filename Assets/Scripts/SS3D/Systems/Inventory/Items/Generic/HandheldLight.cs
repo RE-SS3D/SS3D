@@ -20,18 +20,17 @@ namespace SS3D.Systems.Inventory.Items.Generic
         /// </summary>
         private const int TogglePriority = 20;
 
-        [SyncVar]
-        private bool _isOn;
+        private readonly SyncVar<bool> _isOn = new();
 
         private IInteraction[] _interactions;
         private Item _item;
 
-        public bool IsOn => _isOn;
+        public bool IsOn => _isOn.Value;
 
-        public bool GetState() => _isOn;
+        public bool GetState() => _isOn.Value;
 
         [Server]
-        public void Toggle() => _isOn = !_isOn;
+        public void Toggle() => _isOn.Value = !_isOn.Value;
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
             _interactions ??= new IInteraction[]

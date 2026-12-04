@@ -97,7 +97,7 @@ namespace SS3D.Systems.StructuralDamage
             public bool CanInteract(InteractionEvent e) => _beacon != null && !_beacon._used && _beacon.HeldHand(e) != null;
             public bool Start(InteractionEvent e, InteractionReference reference)
             {
-                if (!CanInteract(e) || !_beacon.IsServer)
+                if (!CanInteract(e) || !_beacon.IsServerInitialized)
                 {
                     return false;
                 }

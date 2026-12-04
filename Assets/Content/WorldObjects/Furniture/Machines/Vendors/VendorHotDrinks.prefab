@@ -143,33 +143,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26b716c41e9b56b4baafaf13a523ba2e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _localLevelOfDetailCalculationType: 0
+  _useLevelOfDetail: 0
+  _useRootLevelOfDetail: 1
   NetworkObserver: {fileID: 0}
+  _enablePrediction: 0
+  _predictionType: 0
+  _localReconcileCorrectionType: 2
+  _graphicalObject: {fileID: 0}
+  _detachGraphicalObject: 0
+  _enableStateForwarding: 1
+  _networkTransform: {fileID: 0}
+  _ownerInterpolation: 1
+  _ownerSmoothedProperties: 255
+  _adaptiveInterpolation: 3
+  _spectatorSmoothedProperties: 255
+  _spectatorInterpolation: 2
+  _enableTeleport: 0
+  _teleportThreshold: 1
   <PrefabId>k__BackingField: 41
   <SpawnableCollectionId>k__BackingField: 0
-  _scenePathHash: 0
-  <SceneId>k__BackingField: 0
-  <AssetPathHash>k__BackingField: 2097375067128656164
-  <IsNested>k__BackingField: 0
-  <ComponentIndex>k__BackingField: 0
-  <PredictedSpawn>k__BackingField: {fileID: 0}
-  _networkBehaviours:
-  - {fileID: 8905492951320375787}
-  - {fileID: 8320483876716032414}
-  - {fileID: -6290800912275539549}
-  - {fileID: 7822853192344291767}
-  - {fileID: 5554550000886772480}
-  - {fileID: 3961538505020312936}
-  - {fileID: 2017516129216249910}
-  <ParentNetworkObject>k__BackingField: {fileID: 0}
-  <ChildNetworkObjects>k__BackingField: []
+  <AssetPathHash>k__BackingField: 16103713404572102798
+  SceneId: 0
   SerializedTransformProperties:
     Position: {x: 0, y: 0, z: 0}
     Rotation: {x: 0, y: 0, z: 0, w: 0}
-    LocalScale: {x: 0, y: 0, z: 0}
+    Scale: {x: 0, y: 0, z: 0}
+    IsValid: 0
+  <IsNested>k__BackingField: 0
+  WasActiveDuringEdit: 0
+  WasActiveDuringEdit_Set1: 1
+  <ComponentIndex>k__BackingField: 0
+  <PredictedSpawn>k__BackingField: {fileID: 0}
+  <PredictedOwner>k__BackingField: {fileID: 0}
+  NetworkBehaviours: []
+  InitializedParentNetworkBehaviour: {fileID: 0}
+  InitializedNestedNetworkObjects: []
+  RuntimeParentNetworkBehaviour: {fileID: 0}
+  RuntimeChildNetworkBehaviours: []
   _isNetworked: 1
+  _isSpawnable: 1
   _isGlobal: 0
   _initializeOrder: 0
+  _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
+  _initializedTimestamp: 0
 --- !u!114 &8905492951320375787
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -237,7 +255,6 @@ MonoBehaviour:
   _powerConsumptionIdle: 0.5
   _powerConsumptionInUse: 10
   isIdle: 1
-  _powerStatus: 0
 --- !u!114 &-6290800912275539549
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -302,16 +319,6 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 1871071288925904272}
   _asset: {fileID: 11400000, guid: 147f3795b10839d4cbcc1d34086d1b1f, type: 2}
   _tileObjectSo: {fileID: 0}
-  _syncAssetId: 65535
-  _syncOriginX: 0
-  _syncOriginY: 0
-  _syncWorldOriginX: 0
-  _syncWorldOriginY: 0
-  _syncDirection: 0
-  _syncLayer: 0
-  _syncMapId: 0
-  _syncIntegrityRemaining: -1
-  _syncIntegrityStage: 0
 --- !u!114 &1045389300213292022
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -358,7 +365,6 @@ MonoBehaviour:
   - {fileID: 5223262861450433750}
   _shapeRenderer: {fileID: 0}
   _openShapeName: 
-  _open: 0
 --- !u!114 &3961538505020312936
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -377,10 +383,6 @@ MonoBehaviour:
   _kind: 1
   _wireGroup: vending
   _panel: {fileID: 5554550000886772480}
-  _mainPowerOff: 0
-  _backupPowerOff: 0
-  _bolted: 0
-  _electrified: 0
 --- !u!114 &2017516129216249910
 MonoBehaviour:
   m_ObjectHideFlags: 0

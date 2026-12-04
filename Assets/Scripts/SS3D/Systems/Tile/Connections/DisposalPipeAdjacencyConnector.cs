@@ -24,11 +24,16 @@ namespace SS3D.Systems.Tile.Connections
         private bool _verticalConnection;
         private Direction _direction;
 
-        [SyncVar(OnChange = nameof(SyncAdjacencyPayload))]
-        private uint _syncedAdjacencyPayload;
+        private readonly SyncVar<uint> _syncedAdjacencyPayload = new();
 
         private uint _pendingAdjacencyPayload;
         private bool _hasPendingAdjacency;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _syncedAdjacencyPayload.OnChange += SyncAdjacencyPayload;
+        }
 
         public PlacedTileObject PlacedObject => _placedObject;
 
@@ -74,8 +79,8 @@ namespace SS3D.Systems.Tile.Connections
             base.OnStartClient();
             Setup();
 
-            if (!IsServer)
-                ApplyAdjacency(AdjacencyPayload.UnpackDisposal(_syncedAdjacencyPayload));
+            if (!IsServerInitialized)
+                ApplyAdjacency(AdjacencyPayload.UnpackDisposal(_syncedAdjacencyPayload.Value));
         }
 
         public void SetAdjacencyConnections(byte horizontalConnections)
@@ -214,9 +219,9 @@ namespace SS3D.Systems.Tile.Connections
             _hasPendingAdjacency = true;
 
             // NetworkObject first — IsServer NREs when _networkObjectCache is null (EditMode).
-            if (NetworkObject != null && NetworkObject.IsSpawned && IsServer)
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
             {
-                _syncedAdjacencyPayload = _pendingAdjacencyPayload;
+                _syncedAdjacencyPayload.Value = _pendingAdjacencyPayload;
                 _hasPendingAdjacency = false;
             }
         }

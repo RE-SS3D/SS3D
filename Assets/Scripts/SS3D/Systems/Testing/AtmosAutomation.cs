@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using FishNet;
+using FishNet.Editing.NetworkProfiler;
 using FishNet.Managing.Statistic;
 using SS3D.Core;
 using SS3D.Data.Generated;
@@ -204,9 +205,7 @@ namespace SS3D.Systems.Testing
             int maxActive = 0;
             int maxPushed = 0;
             var sent = new List<float>();
-            void OnTraffic(NetworkTrafficArgs traffic) => sent.Add(traffic.FromServerBytes / 1024f);
-            NetworkTraficStatistics statistics = InstanceFinder.NetworkManager.StatisticsManager.NetworkTraffic;
-            statistics.OnServerNetworkTraffic += OnTraffic;
+            var sentMeter = new TrafficPerSecond(sent, asServer: true);
             int lastTick = atmos.TickCount;
             IReadOnlyList<SimulationChannel> channels = SimulationClock.All;
             var channelTicks = new long[channels.Count];
@@ -228,7 +227,7 @@ namespace SS3D.Systems.Testing
                 maxPushed = Mathf.Max(maxPushed, atmos.LooseBodies.PushedCount);
             }
 
-            statistics.OnServerNetworkTraffic -= OnTraffic;
+            sentMeter.Dispose();
             int totalChunks = 0;
             int maxChunks = 0;
             foreach (int count in chunks)
@@ -258,15 +257,59 @@ namespace SS3D.Systems.Testing
         private static IEnumerator SampleClientTraffic(object sender, float seconds)
         {
             var received = new List<float>();
-            void OnTraffic(NetworkTrafficArgs traffic) => received.Add(traffic.FromServerBytes / 1024f);
-            NetworkTraficStatistics statistics = InstanceFinder.NetworkManager.StatisticsManager.NetworkTraffic;
-            statistics.OnClientNetworkTraffic += OnTraffic;
-            yield return new WaitForSeconds(seconds);
-            statistics.OnClientNetworkTraffic -= OnTraffic;
+            using (new TrafficPerSecond(received, asServer: false))
+            {
+                yield return new WaitForSeconds(seconds);
+            }
+
             string series = string.Join(" ", received.ConvertAll(kilobytes => kilobytes.ToString("F0")));
             string report = $"received p50/p90/max={Percentile(received, 0.5f):F0}/{Percentile(received, 0.9f):F0}/{Percentile(received, 1f):F0} KB/s";
             Debug.Log($"[atmos-budget] client {report} per second: {series}");
             TestSignal.Emit(sender, "ClientTraffic", report);
+        }
+
+        /// <summary>
+        /// Adds the KB the local server sent (or the local client received) in each whole second to a list, as
+        /// FishNet 3's one-second traffic event did. FishNet 4 reports traffic every tick.
+        /// </summary>
+        private sealed class TrafficPerSecond : IDisposable
+        {
+            private readonly List<float> _kilobytes;
+            private readonly bool _asServer;
+            private readonly NetworkTrafficStatistics _statistics;
+            private ulong _bytes;
+            private float _windowEnd = Time.realtimeSinceStartup + 1f;
+
+            public TrafficPerSecond(List<float> kilobytes, bool asServer)
+            {
+                _kilobytes = kilobytes;
+                _asServer = asServer;
+                if (InstanceFinder.NetworkManager.StatisticsManager.TryGetNetworkTrafficStatistics(out _statistics))
+                {
+                    _statistics.OnNetworkTraffic += OnTraffic;
+                }
+            }
+
+            public void Dispose()
+            {
+                if (_statistics != null)
+                {
+                    _statistics.OnNetworkTraffic -= OnTraffic;
+                }
+            }
+
+            private void OnTraffic(uint tick, BidirectionalNetworkTraffic server, BidirectionalNetworkTraffic client)
+            {
+                _bytes += _asServer ? server.OutboundBytes : client.InboundBytes;
+                if (Time.realtimeSinceStartup < _windowEnd)
+                {
+                    return;
+                }
+
+                _kilobytes.Add(_bytes / 1024f);
+                _bytes = 0;
+                _windowEnd += 1f;
+            }
         }
 
         private static float Percentile(List<float> samples, float fraction)

@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using FishNet.CodeGenerating;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -28,19 +29,19 @@ namespace SS3D.Systems.Rounds
         /// The current round state.
         /// </summary>
         [Header("Round Information")]
-        [SyncVar(OnChange = nameof(SyncRoundState))] [SerializeField] private RoundState _roundState;
+        [AllowMutableSyncType] [SerializeField] private SyncVar<RoundState> _roundState = new();
 
         /// <summary>
         /// How much time has passed.
         /// </summary>
-        [SyncVar(OnChange = nameof(SyncCurrentTimerSeconds))] [SerializeField] private int _currentTimerSeconds;
+        [AllowMutableSyncType] [SerializeField] private SyncVar<int> _currentTimerSeconds = new();
 
         /// <summary>
         /// How many seconds of warmup.
         /// </summary>
         [Header("Warmup")]
-        [SyncVar] [SerializeField]
-        protected int _warmupSeconds = 5;
+        [AllowMutableSyncType] [SerializeField]
+        protected SyncVar<int> _warmupSeconds = new(5);
 
         /// <summary>
         /// The cancellation token for the round system, it cancels the tick count.
@@ -54,13 +55,20 @@ namespace SS3D.Systems.Rounds
 
         private int _roundOperationGeneration;
 
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _roundState.OnChange += SyncRoundState;
+            _currentTimerSeconds.OnChange += SyncCurrentTimerSeconds;
+        }
+
         /// <summary>
         /// The current round state.
         /// </summary>
         protected RoundState RoundState
         {
-            get => _roundState;
-            set => _roundState = value;
+            get => _roundState.Value;
+            set => _roundState.Value = value;
         }
 
         /// <summary>
@@ -68,8 +76,8 @@ namespace SS3D.Systems.Rounds
         /// </summary>
         protected int RoundSeconds
         {
-            get => _currentTimerSeconds;
-            set => _currentTimerSeconds = value;
+            get => _currentTimerSeconds.Value;
+            set => _currentTimerSeconds.Value = value;
         }
 
         /// <summary>
@@ -85,9 +93,9 @@ namespace SS3D.Systems.Rounds
         /// <summary>
         /// Authoritative round state replicated to clients.
         /// </summary>
-        public RoundState CurrentRoundState => _roundState;
+        public RoundState CurrentRoundState => _roundState.Value;
 
-        public int CurrentTimerSeconds => _currentTimerSeconds;
+        public int CurrentTimerSeconds => _currentTimerSeconds.Value;
 
         public override void OnStartServer()
         {
@@ -119,7 +127,7 @@ namespace SS3D.Systems.Rounds
         }
 
         [Server]
-        private void HandleRequestStartRound(NetworkConnection conn, ChangeRoundStateMessage m)
+        private void HandleRequestStartRound(NetworkConnection conn, ChangeRoundStateMessage m, FishNet.Transporting.Channel channel)
         {
             AuthorizeChangeRoundState(conn, m);
         }
@@ -248,7 +256,7 @@ namespace SS3D.Systems.Rounds
         /// </summary>
         private void SyncCurrentTimerSeconds(int oldValue, int newValue, bool asServer)
         {
-            if (!asServer && IsHost)
+            if (!asServer && IsHostInitialized)
             {
                 return;
             }
@@ -262,7 +270,7 @@ namespace SS3D.Systems.Rounds
         /// </summary>
         private void SyncRoundState(RoundState oldValue, RoundState newValue, bool asServer)
         {
-            if (!asServer && IsHost)
+            if (!asServer && IsHostInitialized)
             {
                 return;
             }
@@ -273,7 +281,7 @@ namespace SS3D.Systems.Rounds
                 Health.BloodDecalSpawner.Clear();
             }
 
-            Log.Information(this, _roundState.ToString(), Logs.ServerOnly);
+            Log.Information(this, _roundState.Value.ToString(), Logs.ServerOnly);
 
             RoundStateUpdated roundStateUpdated = new(newValue);
             roundStateUpdated.Invoke(this);

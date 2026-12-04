@@ -533,11 +533,9 @@ See §6.
 
 - Related: [inventory.md](systems/inventory.md), [examine.md](systems/examine.md)
 
-### 1.32 Recipes copy FishNet's behaviour-list rebuild
+### 1.32 Recipes copy FishNet's behaviour-list rebuild — resolved 2026-12-03
 
-**Blast radius: low — trend: growing (one copy per recipe that adds a NetworkBehaviour)**
-
-`RebuildNetworkBehaviours` has eight copies: private in `GirderStageRecipe`, `SolarPrefabSetup`, `BodyPartContainerInteractiveStrip` and `SessionWorldLifecycleEditorMenus`; internal in `CombatInteractionNetworkPrefabSetup` (reused by `RangedPrefabSetup`) and `ConstructionHubRecipe` (reused by `ActionMessageHubRecipe`); public in `StorageContainerPrefabSetup` and `HumanPrefabHygiene`. Forgetting it is silent ([combat.md](systems/combat.md) Pitfalls). Fix: one shared editor helper (S).
+See §6.
 
 ## 2. Hot-path GC / performance debt (tracked, partially paid down)
 
@@ -752,3 +750,7 @@ contributor reads its own payload type. No schema change.
 - **Not in this close:** the Persistence↔Tile folder cycle: `PersistenceSubSystem` and the Tile contributors still
   use Tile types directly, and `TileSubSystem` still imports Persistence (P8.6).
 - Related: [persistence.md](systems/persistence.md)
+
+### 1.32 Recipes copy FishNet's behaviour-list rebuild — 2026-12-03
+
+- **Closed by:** the FishNet 4 port ([body network state](2026-12_body-network-state.md) Phase 3). FishNet 4 lists a NetworkObject's behaviours at runtime, so the eight `RebuildNetworkBehaviours` copies and the `ManagedObjects.InitializePrefab(nob, -1)` calls had nothing left to write and were removed.

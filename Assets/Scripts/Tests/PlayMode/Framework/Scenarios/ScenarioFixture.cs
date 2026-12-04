@@ -286,7 +286,7 @@ namespace SS3D.Tests
         private static IEnumerator WaitForClientSpawn(Entity entity, string what)
         {
             float start = Time.time;
-            while (!entity.NetworkObject.ClientInitialized)
+            while (!entity.NetworkObject.IsClientInitialized)
             {
                 Assert.Less(Time.time - start, 10f, what);
                 yield return null;

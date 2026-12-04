@@ -139,13 +139,6 @@ namespace SS3D.Systems.Entities.Humanoid
                 UnsubscribeFromInput();
             }
         }
-// Must have, Unity doesn't invoke Awake() in NetworkActor and therefore doesn't call OnAwake() without it
-
-        protected void Awake()
-        {
-            base.Awake();
-        }
-
         protected override void OnAwake()
         {
             base.OnAwake();
@@ -247,7 +240,7 @@ namespace SS3D.Systems.Entities.Humanoid
 	        }
 
             // Dedicated server never owns the body — still pack Floating from full-map support.
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 ServerReconcileSpaceSupport();
             }

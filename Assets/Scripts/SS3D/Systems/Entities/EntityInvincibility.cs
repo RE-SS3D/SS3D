@@ -53,7 +53,7 @@ namespace SS3D.Systems.Entities
             if (networkObject == null || !networkObject.Owner.IsValid)
                 return false;
 
-            if (InstanceFinder.IsServer && ServerClientIds.Contains(networkObject.Owner.ClientId))
+            if (InstanceFinder.IsServerStarted && ServerClientIds.Contains(networkObject.Owner.ClientId))
                 return true;
 
             return networkObject.IsOwner && LocalPlayerInvincible;

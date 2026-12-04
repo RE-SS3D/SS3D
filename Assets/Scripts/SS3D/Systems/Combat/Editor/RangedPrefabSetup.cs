@@ -104,7 +104,6 @@ namespace SS3D.Systems.Combat.Editor
             if (!root.TryGetComponent(out RangedWeaponRoundsReadout _))
             {
                 root.AddComponent<RangedWeaponRoundsReadout>();
-                CombatInteractionNetworkPrefabSetup.RebuildNetworkBehaviours(root.GetComponent<FishNet.Object.NetworkObject>());
             }
 
             SerializedObject so = new(extension);

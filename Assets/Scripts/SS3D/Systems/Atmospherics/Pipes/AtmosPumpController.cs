@@ -23,11 +23,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [SerializeField]
         private float _maxDifferentialKpa = AtmosPortConstants.PumpMaxDifferentialKpa;
 
-        [SyncVar]
-        private int _targetOutletPressureKpa = AtmosPortConstants.PumpDefaultTargetKpa;
+        private readonly SyncVar<int> _targetOutletPressureKpa = new(AtmosPortConstants.PumpDefaultTargetKpa);
 
-        [SyncVar]
-        private int _targetLitresPerSecond = AtmosPortConstants.VolumePumpDefaultLitresPerSecond;
+        private readonly SyncVar<int> _targetLitresPerSecond = new(AtmosPortConstants.VolumePumpDefaultLitresPerSecond);
 
         public override PumpRegulation Regulation => _pumpRegulation;
 
@@ -37,9 +35,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
         public float MaxDifferentialKpa =>
             _maxDifferentialKpa > 0f ? _maxDifferentialKpa : AtmosPortConstants.PumpMaxDifferentialKpa;
 
-        public int TargetOutletPressureKpa => _targetOutletPressureKpa;
+        public int TargetOutletPressureKpa => _targetOutletPressureKpa.Value;
 
-        public int TargetLitresPerSecond => _targetLitresPerSecond;
+        public int TargetLitresPerSecond => _targetLitresPerSecond.Value;
 
         public static bool ShouldPumpToOutlet(float outletPressureKpa, int targetOutletPressureKpa) =>
             targetOutletPressureKpa > 0 && outletPressureKpa < targetOutletPressureKpa;
@@ -113,7 +111,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Server]
         public void ServerSetTargetOutletPressureKpa(int targetKpa)
         {
-            _targetOutletPressureKpa = Mathf.Clamp(targetKpa, 0, 9000);
+            _targetOutletPressureKpa.Value = Mathf.Clamp(targetKpa, 0, 9000);
         }
 
         [Serializable]
@@ -128,8 +126,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
         protected override PortSetup CurrentSetup() => new PumpSetup
         {
             enabled = IsEnabled,
-            targetOutletPressureKpa = _targetOutletPressureKpa,
-            targetLitresPerSecond = _targetLitresPerSecond,
+            targetOutletPressureKpa = _targetOutletPressureKpa.Value,
+            targetLitresPerSecond = _targetLitresPerSecond.Value,
         };
 
         protected override void ApplySetup(PortSetup setup)
@@ -145,7 +143,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Server]
         public void ServerSetTargetLitresPerSecond(int litresPerSecond)
         {
-            _targetLitresPerSecond = Mathf.Clamp(litresPerSecond, 0, AtmosPortConstants.VolumePumpMaxLitresPerSecond);
+            _targetLitresPerSecond.Value = Mathf.Clamp(litresPerSecond, 0, AtmosPortConstants.VolumePumpMaxLitresPerSecond);
         }
 
         protected override bool ShouldAnimateWhileIdle() => false;
@@ -165,7 +163,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 ? ComputeVolumeMoles(
                     inlet,
                     outletPressure,
-                    _targetLitresPerSecond,
+                    _targetLitresPerSecond.Value,
                     RatedMaxFlowMolesPerSecond,
                     MaxDifferentialKpa,
                     deltaTime,
@@ -174,7 +172,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 : ComputePressureMoles(
                     inletPressure,
                     outlet,
-                    _targetOutletPressureKpa,
+                    _targetOutletPressureKpa.Value,
                     RatedMaxFlowMolesPerSecond,
                     MaxDifferentialKpa,
                     deltaTime,

@@ -7,6 +7,7 @@
         "SS3D.Data",
         "SS3D.Interactions",
         "FishNet.Runtime",
+        "GameKit.Dependencies",
         "Unity.Addressables.Editor",
         "Unity.Addressables",
         "Unity.ResourceManager",

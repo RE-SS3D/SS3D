@@ -11,7 +11,7 @@ namespace SS3D.Systems.Comms
     public static class LocalChatRole
     {
         public static bool IsAdmin() => SubSystems.TryGet(out PermissionSubSystem permissions)
-            && permissions.HasLoadedPermissions
+            && permissions.HasLoadedPermissions.Value
             && !string.IsNullOrEmpty(LocalPlayer.Ckey)
             && permissions.IsAtLeast(LocalPlayer.Ckey, ServerRoleTypes.Administrator);
     }

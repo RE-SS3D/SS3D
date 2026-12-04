@@ -90,17 +90,13 @@ namespace SS3D.Systems.Engineering
         [SerializeField]
         private MaintenancePanel _panel;
 
-        [SyncVar]
-        private bool _mainPowerOff;
+        private readonly SyncVar<bool> _mainPowerOff = new();
 
-        [SyncVar]
-        private bool _backupPowerOff;
+        private readonly SyncVar<bool> _backupPowerOff = new();
 
-        [SyncVar]
-        private bool _bolted;
+        private readonly SyncVar<bool> _bolted = new();
 
-        [SyncVar]
-        private bool _electrified;
+        private readonly SyncVar<bool> _electrified = new();
 
         private WireBoard _board;
         private IWiredMachine _machine;
@@ -152,13 +148,13 @@ namespace SS3D.Systems.Engineering
         public int WireCount => WireSets.For(_kind).Count;
 
         /// <summary>An airlock runs on main or backup power; cut (or pulse) both and the door is dead.</summary>
-        public bool HasWirePower => !(_mainPowerOff && _backupPowerOff);
+        public bool HasWirePower => !(_mainPowerOff.Value && _backupPowerOff.Value);
 
-        public bool OnBackupOnly => _mainPowerOff && !_backupPowerOff;
+        public bool OnBackupOnly => _mainPowerOff.Value && !_backupPowerOff.Value;
 
-        public bool Bolted => _bolted;
+        public bool Bolted => _bolted.Value;
 
-        public bool Electrified => _electrified;
+        public bool Electrified => _electrified.Value;
 
         /// <summary>Server: the timer wire isn't cut, so an opened door closes by itself.</summary>
         public bool AutoCloseEnabled => Board.AutoCloseEnabled;
@@ -175,7 +171,7 @@ namespace SS3D.Systems.Engineering
         public bool Powered => Machine == null || Machine.WiringPowered;
 
         /// <summary>Electrified with power behind it: touching the panel, or the machine, shocks.</summary>
-        public bool IsLive => _electrified && Powered;
+        public bool IsLive => _electrified.Value && Powered;
 
         bool IWireBoardHost.DoorOpen => Airlock != null && Airlock.IsOpen;
 
@@ -259,10 +255,10 @@ namespace SS3D.Systems.Engineering
         /// <summary>Copies the board's flags into the synced ones, then tells the door.</summary>
         void IWireBoardHost.WiringChanged()
         {
-            _mainPowerOff = Board.MainPowerOff;
-            _backupPowerOff = Board.BackupPowerOff;
-            _bolted = Board.Bolted;
-            _electrified = Board.Electrified;
+            _mainPowerOff.Value = Board.MainPowerOff;
+            _backupPowerOff.Value = Board.BackupPowerOff;
+            _bolted.Value = Board.Bolted;
+            _electrified.Value = Board.Electrified;
 
             if (Airlock != null)
             {

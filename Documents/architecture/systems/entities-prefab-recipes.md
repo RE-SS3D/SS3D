@@ -27,13 +27,13 @@ hand-tool recipes belong to their own domain aggregators.
 - `Assets/Scripts/SS3D/Systems/Substances/Editor/HumanSubstanceContainerStrip.cs` — obsolete root substance-container strip
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/SuitStoragePrefabSetup.cs` — suit storage slot and its two storage conditions, `EvaGearController` on Human, and the pocket size limit on HumanTorso (run after ExoSuitPrefabSetup)
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/ExoSuitPrefabSetup.cs` — ExoSuit container/filter (without the jumpsuit belt lock) and type-addressed worn Overwear renderer (requires inventory content assets first)
-- `Assets/Scripts/SS3D/Systems/Entities/Editor/BodyDraggablePrefabSetup.cs` — `BodyDraggable` on Human's root and the root NetworkObject's behaviour list ([dragging](dragging.md)); apply it on its own through `execute_code`, Run All can open a modal
+- `Assets/Scripts/SS3D/Systems/Entities/Editor/BodyDraggablePrefabSetup.cs` — `BodyDraggable` on Human's root ([dragging](dragging.md)); apply it on its own through `execute_code`, Run All can open a modal
 - `Assets/Scripts/Tests/EditMode/HumanPrefabIntegrityTests.cs` — committed prefab integrity assertions
 
 ## Extension points
 
 - Add a repeatable `PrefabUtility` static for a domain concern; register it in **both** `RunAllMenu` and `RunAllBatch`. Do not add a permanent per-recipe MenuItem or hand-edit mega-prefab YAML.
-- Rebuild FishNet's serialized behaviour list when adding/removing `NetworkBehaviour`s. Preserve nested body-part behaviours; stop collection only at genuine separate spawn roots.
+- Adding or removing a `NetworkBehaviour` needs no list rewrite: FishNet 4 lists each NetworkObject's behaviours at runtime, and each nested body-part NetworkObject lists its own.
 - Keep `ResyncNestedPrefabInstances` last after body-part mutations.
 - `Hands.PlayerHands` must contain Left then Right; the first entry is the initial active hand.
 - In-body organ meshes are rigged visual children. `HumanOrgans` item prefabs represent removed organs and carry networking/physics; do not substitute those item prefabs into the body's visual rig.

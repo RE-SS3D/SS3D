@@ -79,7 +79,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private void HandleReadinessPhaseChanged(WorldReadyPhase phase)
         {
-            if (phase != WorldReadyPhase.None || !IsServer)
+            if (phase != WorldReadyPhase.None || !IsServerInitialized)
             {
                 return;
             }
@@ -99,7 +99,7 @@ namespace SS3D.Systems.Furniture.Disposal
             await UniTask.WaitUntil(() => SubSystems.TryGet(out readiness), cancellationToken: ct);
             await readiness.WaitUntilAsync(WorldReadyPhase.TileMapLoaded, ct);
 
-            if (!IsServer || ct.IsCancellationRequested)
+            if (!IsServerInitialized || ct.IsCancellationRequested)
                 return;
 
             TileSubSystem tileSubSystem = SubSystems.Get<TileSubSystem>();
@@ -146,7 +146,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private void Update()
         {
-            if (!IsServer || _registry == null)
+            if (!IsServerInitialized || _registry == null)
                 return;
 
             _observer?.FlushPendingRebuilds();

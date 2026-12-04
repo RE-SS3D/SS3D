@@ -97,7 +97,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         protected override void OnDisabled()
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }

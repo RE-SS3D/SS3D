@@ -31,8 +31,8 @@ namespace SS3D.Systems.Rounds
         /// <summary>Set by the squad draw (<see cref="FallBackToExtended"/>) when Secret/Nuclear Emergency ran as Extended.</summary>
         private bool _roundFellBackToExtended;
 
-        [SyncVar] private int _endSecondsLeft;
-        [SyncVar] private bool _endHeld;
+        private readonly SyncVar<int> _endSecondsLeft = new();
+        private readonly SyncVar<bool> _endHeld = new();
 
         /// <summary>Client: the last round's outcome, kept until the next round ends. Null before any round ended.</summary>
         public RoundOutcome LastOutcome { get; private set; }
@@ -41,10 +41,10 @@ namespace SS3D.Systems.Rounds
         public event Action<RoundOutcome> OutcomeReceived;
 
         /// <summary>Seconds left on the summary beat; frozen while <see cref="EndHeld"/>.</summary>
-        public int EndSecondsLeft => _endSecondsLeft;
+        public int EndSecondsLeft => _endSecondsLeft.Value;
 
         /// <summary>An admin is holding the summary beat.</summary>
-        public bool EndHeld => _endHeld;
+        public bool EndHeld => _endHeld.Value;
 
         /// <summary>Server: this round runs without antagonists, configured as Extended or fallen back to it.</summary>
         public bool IsExtendedRound => Settings.Mode == "Extended" || _roundFellBackToExtended;
@@ -106,8 +106,8 @@ namespace SS3D.Systems.Rounds
             string mode = hasGamemodes ? gamemodes.CurrentGamemodeName : "";
             // Objectives resolve here, at the trigger instant, like everything else on the outcome.
             IEnumerable<RoundOutcomeObjective> objectives = hasGamemodes ? gamemodes.ResolveObjectives(request) : null;
-            return RoundOutcomeBuilder.Build(request, _roundId, Settings.Mode, ModeDisplayName(mode),
-                _stationName, RoundSeconds, CollectRoster(), "Operatives", objectives);
+            return RoundOutcomeBuilder.Build(request, _roundId.Value, Settings.Mode, ModeDisplayName(mode),
+                _stationName.Value, RoundSeconds, CollectRoster(), "Operatives", objectives);
         }
 
         /// <summary>The gamemode asset name, as players know the mode.</summary>
@@ -131,7 +131,7 @@ namespace SS3D.Systems.Rounds
             SubSystems.TryGet(out RoleSubSystem roles);
             foreach (Entity entity in entities.SpawnedPlayers)
             {
-                Player player = entity != null && entity.Mind != null ? entity.Mind.player : null;
+                Player player = entity != null && entity.Mind != null ? entity.Mind.player.Value : null;
                 // Observers never took a body; the summary shows them as not having played.
                 if (player == null || entities.IsObserver(player))
                     continue;
@@ -187,8 +187,8 @@ namespace SS3D.Systems.Rounds
         [Server]
         private void SyncEndBeat()
         {
-            _endSecondsLeft = _endBeat.SecondsLeft;
-            _endHeld = _endBeat.Held;
+            _endSecondsLeft.Value = _endBeat.SecondsLeft;
+            _endHeld.Value = _endBeat.Held;
         }
 
         /// <summary>Admin hold/resume of the summary beat; the same wedge as holding the countdown.</summary>

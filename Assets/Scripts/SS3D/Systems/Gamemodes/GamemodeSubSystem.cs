@@ -42,7 +42,7 @@ namespace SS3D.Systems.Gamemodes
         {
             get
             {
-                if (IsServer && SubSystems.TryGet(out RoundSubSystem rounds)
+                if (IsServerInitialized && SubSystems.TryGet(out RoundSubSystem rounds)
                     && rounds.IsExtendedRound) return "Extended";
                 return _gamemode != null ? _gamemode.name : "unknown";
             }
@@ -51,7 +51,7 @@ namespace SS3D.Systems.Gamemodes
         protected override void OnStart()
         {
             base.OnStart();
-            if (base.IsServer) Setup();
+            if (base.IsServerInitialized) Setup();
         }
 
         public override void OnStartClient()
@@ -169,7 +169,7 @@ namespace SS3D.Systems.Gamemodes
             Dictionary<Player, string> names = new();
             foreach (Entity entity in entities.SpawnedPlayers)
             {
-                Player player = entity != null && entity.Mind != null ? entity.Mind.player : null;
+                Player player = entity != null && entity.Mind != null ? entity.Mind.player.Value : null;
                 if (player != null && squad.Contains(player))
                 {
                     names[player] = entity.Mind.DisplayName;

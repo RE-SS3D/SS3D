@@ -19,8 +19,7 @@ namespace SS3D.Systems.Tile.Editor
     public static class TilePlacedObjectPrefabSetup
     {
         /// <summary>
-        /// Adds the component where missing and refreshes the NetworkObject behaviour list where it is
-        /// not yet registered. Returns the number of prefabs changed.
+        /// Adds the component where missing. Returns the number of prefabs changed.
         /// </summary>
         public static int SetupAll()
         {
@@ -35,25 +34,19 @@ namespace SS3D.Systems.Tile.Editor
                 if (prefab == null)
                     continue;
 
-                if (!prefab.TryGetComponent(out NetworkObject prefabNob))
+                if (!prefab.TryGetComponent(out NetworkObject _))
                 {
                     Debug.LogWarning($"[TilePlacedObjectPrefabSetup] {prefabPath} has no NetworkObject; skipped.");
                     continue;
                 }
 
-                PlacedTileObject existing = prefab.GetComponent<PlacedTileObject>();
-                if (existing != null && IsRegistered(prefabNob, existing))
+                if (prefab.GetComponent<PlacedTileObject>() != null)
                     continue;
 
                 GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
                 try
                 {
-                    if (root.GetComponent<PlacedTileObject>() == null)
-                        root.AddComponent<PlacedTileObject>();
-
-                    // Same refresh FishNet runs on prefab registration; keeps the serialized
-                    // NetworkBehaviour list and component indices canonical so Play does not churn them.
-                    FishNet.Managing.Object.ManagedObjects.InitializePrefab(root.GetComponent<NetworkObject>(), -1);
+                    root.AddComponent<PlacedTileObject>();
                     PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
                     updated++;
                 }
@@ -86,9 +79,6 @@ namespace SS3D.Systems.Tile.Editor
 
             return paths.ToList();
         }
-
-        private static bool IsRegistered(NetworkObject nob, NetworkBehaviour behaviour) =>
-            nob.NetworkBehaviours != null && System.Array.IndexOf(nob.NetworkBehaviours, behaviour) >= 0;
 
         private static bool IsVariant(string prefabPath)
         {

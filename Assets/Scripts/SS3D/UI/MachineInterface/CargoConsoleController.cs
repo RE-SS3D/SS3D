@@ -84,7 +84,7 @@ namespace SS3D.UI.MachineInterface
 
         private void Update()
         {
-            if (!IsServer || _catalog == null)
+            if (!IsServerInitialized || _catalog == null)
             {
                 return;
             }
@@ -496,7 +496,7 @@ namespace SS3D.UI.MachineInterface
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (CanInteract(interactionEvent) && _console.IsServer)
+                if (CanInteract(interactionEvent) && _console.IsServerInitialized)
                 {
                     _console.ServerReturnPaperwork(interactionEvent.Source.GetRootSource() as Hand, interactionEvent.Source as Item);
                 }

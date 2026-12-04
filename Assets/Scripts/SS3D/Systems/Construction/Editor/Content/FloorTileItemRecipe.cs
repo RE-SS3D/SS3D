@@ -179,12 +179,6 @@ namespace SS3D.Systems.Construction.Editor
                     return false;
                 }
 
-                if (created && root.TryGetComponent(out NetworkObject networkObject))
-                {
-                    // A copy carries the source's prefab id; let FishNet assign the copy its own.
-                    FishNet.Managing.Object.ManagedObjects.InitializePrefab(networkObject, -1);
-                }
-
                 PrefabUtility.SaveAsPrefabAsset(root, path);
                 return true;
             }

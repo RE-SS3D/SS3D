@@ -1149,7 +1149,7 @@ namespace SS3D.Systems.Tile
             // Host may have had empty Observers during the first pass (debug: all outOfAoi).
             // Rebuild then refresh so in-AOI cells take the cover-hide branch after AOI show.
             if (InstanceFinder.ServerManager != null
-                && InstanceFinder.IsClient
+                && InstanceFinder.IsClientStarted
                 && InstanceFinder.ClientManager != null)
             {
                 NetworkConnection conn = InstanceFinder.ClientManager.Connection;

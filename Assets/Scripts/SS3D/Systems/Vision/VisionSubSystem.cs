@@ -156,7 +156,7 @@ namespace SS3D.Systems.Vision
                 return;
             }
 
-            if (InstanceFinder.IsServerOnly)
+            if (InstanceFinder.IsServerOnlyStarted)
                 return;
 
             _clientVisionInitialized = true;

@@ -308,4 +308,63 @@ class Sample : UnityEngine.MonoBehaviour { }", Harness.BodyPath));
         public void HonoursMemberSuppression() =>
             Assert.Empty(Run("[System.Diagnostics.CodeAnalysis.SuppressMessage(\"SS3D\", \"SS3D0006\", Justification = \"Phase 2\")]\n[SyncVar] private float _aim;"));
     }
+
+    public sealed class FishNet3Tests
+    {
+        private static string[] Run(string members, string path = Harness.RuntimePath) =>
+            Harness.Run(new FishNet3Analyzer(), @"
+using FishNet.Object;
+using FishNet.Object.Synchronizing;
+using FishNet.Serializing;
+class Sample : NetworkBehaviour
+{
+" + members + @"
+}", path);
+
+        [Fact]
+        public void FlagsSyncVarAndSyncObjectAttributes() =>
+            Assert.Equal(new[] { "SS3D0007:7", "SS3D0007:8" },
+                Run("[SyncVar] private float _aim;\n[SyncObject] private readonly SyncList<int> _list = new();"));
+
+        [Fact]
+        public void FlagsObsoleteFishNetMembers() =>
+            Assert.Equal(new[] { "SS3D0007:7" }, Run("private bool Server => IsServer;"));
+
+        [Fact]
+        public void AllowsTheirReplacements() =>
+            Assert.Empty(Run("private bool Server => IsServerInitialized;"));
+
+        [Fact]
+        public void FlagsSyncVarUsedAsItsValue() =>
+            Assert.Equal(new[] { "SS3D0007:8", "SS3D0007:9" }, Run(@"private readonly SyncVar<float> _aim = new(1f);
+private bool Unset => _aim == null;
+private string Text => $""{_aim}"";"));
+
+        [Fact]
+        public void AllowsValueAndOnChange() =>
+            Assert.Empty(Run(@"private readonly SyncVar<float> _aim = new(1f);
+private float Aim { get => _aim.Value; set => this._aim.Value = value; }
+private void Awake() { _aim.OnChange += (a, b, s) => { }; }
+private string Name => nameof(_aim);"));
+
+        [Fact]
+        public void FlagsPredictionV1Signatures() =>
+            Assert.Equal(new[] { "SS3D0007:7" }, Run("[Replicate] private void Move(int data, bool asServer, bool replaying = false) { }"));
+
+        [Fact]
+        public void FlagsUsingOnPooledWriters() =>
+            Assert.Equal(new[] { "SS3D0007:7", "SS3D0007:8" }, Run(@"private void A() { using PooledWriter w = WriterPool.Retrieve(); }
+private void B() { using (PooledWriter w = WriterPool.Retrieve()) { } }"));
+
+        [Fact]
+        public void AppliesToTestsAndEditorCode()
+        {
+            Assert.Equal(new[] { "SS3D0007:7" }, Run("[SyncVar] private float _aim;", Harness.TestPath));
+            Assert.Equal(new[] { "SS3D0007:7" }, Run("[SyncVar] private float _aim;", Harness.EditorPath));
+        }
+
+        [Fact]
+        public void ExternalCodeIsOutOfScope() =>
+            Assert.Empty(Run("[SyncVar] private float _aim;", Harness.ExternalPath));
+    }
 }

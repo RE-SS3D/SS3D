@@ -168,31 +168,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26b716c41e9b56b4baafaf13a523ba2e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _localLevelOfDetailCalculationType: 0
+  _useLevelOfDetail: 0
+  _useRootLevelOfDetail: 1
   NetworkObserver: {fileID: 0}
+  _enablePrediction: 0
+  _predictionType: 0
+  _localReconcileCorrectionType: 2
+  _graphicalObject: {fileID: 0}
+  _detachGraphicalObject: 0
+  _enableStateForwarding: 1
+  _networkTransform: {fileID: 0}
+  _ownerInterpolation: 1
+  _ownerSmoothedProperties: 255
+  _adaptiveInterpolation: 3
+  _spectatorSmoothedProperties: 255
+  _spectatorInterpolation: 2
+  _enableTeleport: 0
+  _teleportThreshold: 1
   <PrefabId>k__BackingField: 128
   <SpawnableCollectionId>k__BackingField: 0
-  _scenePathHash: 0
-  <SceneId>k__BackingField: 0
-  <AssetPathHash>k__BackingField: 16214646633029637825
-  <IsNested>k__BackingField: 0
-  <ComponentIndex>k__BackingField: 0
-  <PredictedSpawn>k__BackingField: {fileID: 0}
-  _networkBehaviours:
-  - {fileID: 7557035266214818404}
-  - {fileID: 2879199971665368988}
-  - {fileID: 8261818893875537478}
-  - {fileID: 583132518431860780}
-  - {fileID: 6503579652515287345}
-  <ParentNetworkObject>k__BackingField: {fileID: 0}
-  <ChildNetworkObjects>k__BackingField: []
+  <AssetPathHash>k__BackingField: 3191638474853031650
+  SceneId: 0
   SerializedTransformProperties:
     Position: {x: -0.17795245, y: 0.047633782, z: -0.015619919}
     Rotation: {x: -0.00000008146034, y: -0, z: -0, w: 1}
-    LocalScale: {x: 1, y: 1, z: 1}
+    Scale: {x: 0, y: 0, z: 0}
+    IsValid: 0
+  <IsNested>k__BackingField: 0
+  WasActiveDuringEdit: 0
+  WasActiveDuringEdit_Set1: 1
+  <ComponentIndex>k__BackingField: 0
+  <PredictedSpawn>k__BackingField: {fileID: 0}
+  <PredictedOwner>k__BackingField: {fileID: 0}
+  NetworkBehaviours: []
+  InitializedParentNetworkBehaviour: {fileID: 0}
+  InitializedNestedNetworkObjects: []
+  RuntimeParentNetworkBehaviour: {fileID: 0}
+  RuntimeChildNetworkBehaviours: []
   _isNetworked: 1
+  _isSpawnable: 1
   _isGlobal: 0
   _initializeOrder: 0
+  _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
+  _initializedTimestamp: 0
 --- !u!114 &7557035266214818404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -214,16 +234,17 @@ MonoBehaviour:
     Position: 1
     Rotation: 1
     Scale: 0
+  _useScaledTime: 1
   _interpolation: 2
   _extrapolation: 2
   _enableTeleport: 0
   _teleportThreshold: 1
-  _scaleThreshold: 1
   _clientAuthoritative: 1
   _sendToOwner: 1
-  _enableNetworkLod: 1
+  _useLevelOfDetail: 0
   _interval: 1
   _synchronizePosition: 1
+  _positionSensitivity: 0.001
   _positionSnapping:
     X: 0
     Y: 0
@@ -234,6 +255,7 @@ MonoBehaviour:
     Y: 0
     Z: 0
   _synchronizeScale: 1
+  _scaleSensitivity: 0.001
   _scaleSnapping:
     X: 0
     Y: 0
@@ -393,11 +415,18 @@ MonoBehaviour:
   _asset: {fileID: 11400000, guid: a6c966d7bdccf4e48990e5da87ba0aab, type: 2}
   _name: human foot left
   _weight: 0
+  _sizeClass: 2
+  _tooHeavyToLift: 0
+  _maxStackSize: 1
+  _initialStackCount: 1
   _startingTraits: []
   _rigidbody: {fileID: 2361096681520740580}
   AttachmentPoint: {fileID: 2112901755417256178}
   AttachmentPointAlt: {fileID: 2112901755417256178}
-  _container: {fileID: 0}
+  _restRotation: {x: 0, y: 0, z: 0}
+  _restsUpright: 0
+  _overrideIconRotation: 0
+  _iconRotation: {x: 0, y: 0, z: 0}
 --- !u!114 &8261818893875537478
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -413,10 +442,10 @@ MonoBehaviour:
   _componentIndexCache: 2
   _addedNetworkObject: {fileID: 6603268689893490928}
   _networkObjectCache: {fileID: 6603268689893490928}
+  _saveContents: 1
   _automaticContainerSetUp: 1
   ContainerInteractive: {fileID: 0}
   ContainerItemDisplay: {fileID: 0}
-  ContainerUi: {fileID: 0}
   _attachmentOffset: {x: 0, y: 0, z: 0}
   _onlyStoreWhenOpen: 0
   _openWhenContainerViewed: 0
@@ -435,6 +464,8 @@ MonoBehaviour:
   _hideItems: 1
   _type: 16
   _startFilter: {fileID: 11400000, guid: 3ff74273cf0d21d489aee138d842de56, type: 2}
+  _maxSizeClass: 4
+  _maxWeight: 20
 --- !u!114 &583132518431860780
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -447,15 +478,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d25aaf3a871b3d1438c1a27c2c6b57c6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _componentIndexCache: 3
-  _addedNetworkObject: {fileID: 6603268689893490928}
-  _networkObjectCache: {fileID: 6603268689893490928}
-  _skinnedMeshRenderer: {fileID: 5353836970676556405}
-  _bodyPartItem: {fileID: 5774385816057912484, guid: 60890cc80962a7e44b97b4ba3b0518e3, type: 3}
-  _internalBodyParts: {fileID: 0}
   _primaryZone: 4
   _isDetachable: 0
-  _bodyCollider: {fileID: 0}
+  _skinnedMeshRenderer: {fileID: 5353836970676556405}
+  _severAnchor: {fileID: 0}
+  _severedDropPrefab: {fileID: 0}
 --- !u!114 &7155506955987011765
 MonoBehaviour:
   m_ObjectHideFlags: 0

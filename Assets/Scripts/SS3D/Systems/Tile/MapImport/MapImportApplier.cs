@@ -198,7 +198,7 @@ namespace SS3D.Systems.Tile.MapImport
         private static void RebuildHostObservers(TileMap map)
         {
             if (InstanceFinder.ServerManager != null
-                && InstanceFinder.IsClient
+                && InstanceFinder.IsClientStarted
                 && InstanceFinder.ClientManager != null)
             {
                 NetworkConnection conn = InstanceFinder.ClientManager.Connection;

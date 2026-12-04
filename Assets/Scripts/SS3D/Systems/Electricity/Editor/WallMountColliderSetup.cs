@@ -27,9 +27,6 @@ namespace SS3D.Systems.Electricity.Editor
                 try
                 {
                     FitToMesh(root);
-                    // Loading re-adds components the scripts require but the prefab lacked (the air alarm's
-                    // PlacedTileObject and AuthLogDeviceBehaviour), so the network list must cover them.
-                    StorageContainerPrefabSetup.RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
                     PrefabUtility.SaveAsPrefabAsset(root, path);
                 }
                 finally

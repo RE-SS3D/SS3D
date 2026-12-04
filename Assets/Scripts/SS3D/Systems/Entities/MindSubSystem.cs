@@ -21,7 +21,6 @@ namespace SS3D.Systems.Entities
         [SerializeField]
         private Mind _emptyMind;
 
-        [SyncObject]
         private readonly SyncList<Mind> _spawnedMinds = new();
 
         public Mind EmptyMind => _emptyMind;
@@ -38,7 +37,7 @@ namespace SS3D.Systems.Entities
             // todo inspect do we really need to GetPlayer when we pass a player already?
             Player actualPlayer = playerSystem.GetPlayer(player.Owner);
 
-            mind = _spawnedMinds.Find(spawnedMind => spawnedMind.player == actualPlayer);
+            mind = _spawnedMinds.Find(spawnedMind => spawnedMind.player.Value == actualPlayer);
 
             if (mind != null)
             {
@@ -56,7 +55,7 @@ namespace SS3D.Systems.Entities
         /// <returns></returns>
         public bool HasMind(Player player)
         {
-            Mind mind = _spawnedMinds.Find(spawnedMind => spawnedMind.player == player);
+            Mind mind = _spawnedMinds.Find(spawnedMind => spawnedMind.player.Value == player);
 
             return mind != null;
         }

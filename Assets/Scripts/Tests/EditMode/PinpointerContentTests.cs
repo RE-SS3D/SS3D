@@ -18,17 +18,16 @@ namespace EditorTests
         private const string PrefabPath = "Assets/Content/WorldObjects/Items/Functional/Tools/Generic/Pinpointer.prefab";
 
         [Test]
-        public void Prefab_NetworkObjectListsThePinpointer_AtItsOwnIndex()
+        public void Prefab_NetworkObjectCarriesThePinpointer()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             Assert.IsNotNull(prefab, PrefabPath);
             Assert.IsTrue(prefab.TryGetComponent(out Pinpointer pinpointer), "Pinpointer on the root (Run Inventory Content Prefab Recipes)");
 
-            NetworkObject networkObject = prefab.GetComponent<NetworkObject>();
-            int index = System.Array.IndexOf(networkObject.NetworkBehaviours, pinpointer);
-            Assert.GreaterOrEqual(index, 0, "Its NetworkObject lists the Pinpointer; without it the readings never arrive");
-            Assert.AreEqual(index, (int)pinpointer.ComponentIndex, "The Pinpointer's component index matches its place in the list");
-            CollectionAssert.AllItemsAreNotNull(networkObject.NetworkBehaviours, "No behaviour left over from the scanner template");
+            // FishNet 4 lists a NetworkObject's behaviours at runtime: those on its own object always count.
+            Assert.AreSame(prefab.GetComponent<NetworkObject>(), pinpointer.GetComponentInParent<NetworkObject>(true),
+                "The Pinpointer sits on the root NetworkObject; without one the readings never arrive");
+            CollectionAssert.AllItemsAreNotNull(prefab.GetComponentsInChildren<MonoBehaviour>(true), "No missing script left over from the scanner template");
         }
 
         [TestCase(90f, 0f, 90f)]

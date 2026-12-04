@@ -91,7 +91,7 @@ namespace SS3D.Systems.StructuralDamage
                         Logs.Generic, coord);
                 }
 
-                if (clear.Success && SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServer)
+                if (clear.Success && SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
                 {
                     // Steel's breakup carries its break sound. Anything else has no message of its
                     // own, so it borrows the impact message with no surface and no particles.

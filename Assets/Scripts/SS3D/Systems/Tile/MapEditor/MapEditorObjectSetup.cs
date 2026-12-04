@@ -24,7 +24,7 @@ namespace SS3D.Systems.Tile.MapEditor
         {
             get
             {
-                if (NetworkObject == null || !IsServer)
+                if (NetworkObject == null || !IsServerInitialized)
                     return null;
 
                 if (_setupTracker == null)
@@ -47,7 +47,7 @@ namespace SS3D.Systems.Tile.MapEditor
             if (conn == null || !conn.IsValid || NetworkObject == null)
                 return false;
 
-            return IsServer ? SetupTracker.IsEditing(conn.ClientId) : _active && conn == LocalConnection;
+            return IsServerInitialized ? SetupTracker.IsEditing(conn.ClientId) : _active && conn == LocalConnection;
         }
 
         /// <summary>Whether the player owning <paramref name="actor"/> (a body, a hand) has the editor open.</summary>
@@ -77,7 +77,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>Client: tells the server the editor opened or closed, so it knows whose in-world changes to track.</summary>
         private void ReportEditorOpen(bool open)
         {
-            if (NetworkObject != null && NetworkObject.IsSpawned && IsClient)
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsClientInitialized)
                 RpcSetEditorOpen(open, LocalConnection);
         }
 

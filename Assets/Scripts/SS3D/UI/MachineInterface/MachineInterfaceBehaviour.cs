@@ -227,7 +227,7 @@ namespace SS3D.UI.MachineInterface
 
         protected override void OnDestroyed()
         {
-            if (IsServer && ServerManager != null)
+            if (IsServerInitialized && ServerManager != null)
             {
                 ServerManager.OnRemoteConnectionState -= HandleRemoteConnectionState;
             }
@@ -375,7 +375,7 @@ namespace SS3D.UI.MachineInterface
 
         private void EnsureTickSubscription()
         {
-            if (!IsServer || _viewers.Count != 1)
+            if (!IsServerInitialized || _viewers.Count != 1)
             {
                 return;
             }
@@ -388,7 +388,7 @@ namespace SS3D.UI.MachineInterface
 
         private void ReleaseTickSubscription()
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }

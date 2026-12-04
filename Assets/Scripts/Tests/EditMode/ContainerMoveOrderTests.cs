@@ -127,8 +127,7 @@ namespace EditorTests
             Assert.IsNotNull(handler, "AttachedContainer.HandleStoredItemsChanged");
 
             // As FishNet's client read does: the list changes first, then the callback runs.
-            IList<StoredItem> stored = ((SyncList<StoredItem>)typeof(AttachedContainer)
-                .GetField("_storedItems", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(container)).Collection;
+            IList<StoredItem> stored = ((SyncList<StoredItem>)SS3D.Tests.PrivateFields.Get(container, "_storedItems")).Collection;
             if (op == SyncListOperation.Add)
             {
                 stored.Add(newItem);

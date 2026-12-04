@@ -18,14 +18,14 @@ namespace SS3D.UI.MachineInterface
             writer.WriteBoolean(snapshot.Powered);
 
             int categoryCount = Math.Min(snapshot.Categories?.Length ?? 0, CargoConsoleSnapshot.MaxCategories);
-            writer.WriteByte((byte)categoryCount);
+            writer.WriteUInt8Unpacked((byte)categoryCount);
             for (int i = 0; i < categoryCount; i++)
             {
                 writer.WriteString(snapshot.Categories[i]);
             }
 
             int packCount = Math.Min(snapshot.Packs?.Length ?? 0, CargoConsoleSnapshot.MaxPacks);
-            writer.WriteByte((byte)packCount);
+            writer.WriteUInt8Unpacked((byte)packCount);
             for (int i = 0; i < packCount; i++)
             {
                 CargoPackSnapshot pack = snapshot.Packs[i];
@@ -40,7 +40,7 @@ namespace SS3D.UI.MachineInterface
 
             int orderLength = snapshot.Orders?.Length ?? 0;
             int orderCount = Math.Min(orderLength, CargoConsoleSnapshot.MaxOrders);
-            writer.WriteByte((byte)orderCount);
+            writer.WriteUInt8Unpacked((byte)orderCount);
             for (int i = orderLength - orderCount; i < orderLength; i++)
             {
                 CargoOrderSnapshot order = snapshot.Orders[i];
@@ -48,20 +48,20 @@ namespace SS3D.UI.MachineInterface
                 writer.WriteString(order.PackName);
                 writer.WriteInt32(order.Cost);
                 writer.WriteString(order.OrderedBy);
-                writer.WriteByte(order.State);
+                writer.WriteUInt8Unpacked(order.State);
                 writer.WriteString(order.DecidedBy);
                 writer.WriteInt32(order.ArrivesInSeconds);
             }
 
             int ledgerLength = snapshot.Ledger?.Length ?? 0;
             int ledgerCount = Math.Min(ledgerLength, CargoConsoleSnapshot.MaxLedgerEntries);
-            writer.WriteByte((byte)ledgerCount);
+            writer.WriteUInt8Unpacked((byte)ledgerCount);
             for (int i = ledgerLength - ledgerCount; i < ledgerLength; i++)
             {
                 CargoLedgerSnapshot entry = snapshot.Ledger[i];
                 writer.WriteInt32(entry.Number);
                 writer.WriteInt32(entry.RoundSeconds);
-                writer.WriteByte(entry.Kind);
+                writer.WriteUInt8Unpacked(entry.Kind);
                 writer.WriteString(entry.Text);
                 writer.WriteInt32(entry.Delta);
                 writer.WriteInt32(entry.BalanceAfter);
@@ -78,69 +78,69 @@ namespace SS3D.UI.MachineInterface
             CargoConsoleSnapshot snapshot = new()
             {
                 MachineObjectId = reader.ReadInt32(),
-                InterfaceId = reader.ReadString(),
-                ModelLabel = reader.ReadString(),
-                LocationLabel = reader.ReadString(),
+                InterfaceId = reader.ReadStringAllocated(),
+                ModelLabel = reader.ReadStringAllocated(),
+                LocationLabel = reader.ReadStringAllocated(),
                 Balance = reader.ReadInt32(),
                 ApprovalThreshold = reader.ReadInt32(),
-                ApprovalAccess = reader.ReadString(),
+                ApprovalAccess = reader.ReadStringAllocated(),
                 Powered = reader.ReadBoolean(),
             };
 
-            snapshot.Categories = new string[Math.Min((int)reader.ReadByte(), CargoConsoleSnapshot.MaxCategories)];
+            snapshot.Categories = new string[Math.Min((int)reader.ReadUInt8Unpacked(), CargoConsoleSnapshot.MaxCategories)];
             for (int i = 0; i < snapshot.Categories.Length; i++)
             {
-                snapshot.Categories[i] = reader.ReadString();
+                snapshot.Categories[i] = reader.ReadStringAllocated();
             }
 
-            snapshot.Packs = new CargoPackSnapshot[Math.Min((int)reader.ReadByte(), CargoConsoleSnapshot.MaxPacks)];
+            snapshot.Packs = new CargoPackSnapshot[Math.Min((int)reader.ReadUInt8Unpacked(), CargoConsoleSnapshot.MaxPacks)];
             for (int i = 0; i < snapshot.Packs.Length; i++)
             {
                 snapshot.Packs[i] = new CargoPackSnapshot
                 {
-                    Name = reader.ReadString(),
-                    Category = reader.ReadString(),
+                    Name = reader.ReadStringAllocated(),
+                    Category = reader.ReadStringAllocated(),
                     Cost = reader.ReadInt32(),
-                    Description = reader.ReadString(),
-                    Manifest = reader.ReadString(),
-                    LockedTo = reader.ReadString(),
+                    Description = reader.ReadStringAllocated(),
+                    Manifest = reader.ReadStringAllocated(),
+                    LockedTo = reader.ReadStringAllocated(),
                     NeedsApproval = reader.ReadBoolean(),
                 };
             }
 
-            snapshot.Orders = new CargoOrderSnapshot[Math.Min((int)reader.ReadByte(), CargoConsoleSnapshot.MaxOrders)];
+            snapshot.Orders = new CargoOrderSnapshot[Math.Min((int)reader.ReadUInt8Unpacked(), CargoConsoleSnapshot.MaxOrders)];
             for (int i = 0; i < snapshot.Orders.Length; i++)
             {
                 snapshot.Orders[i] = new CargoOrderSnapshot
                 {
                     Id = reader.ReadInt32(),
-                    PackName = reader.ReadString(),
+                    PackName = reader.ReadStringAllocated(),
                     Cost = reader.ReadInt32(),
-                    OrderedBy = reader.ReadString(),
-                    State = reader.ReadByte(),
-                    DecidedBy = reader.ReadString(),
+                    OrderedBy = reader.ReadStringAllocated(),
+                    State = reader.ReadUInt8Unpacked(),
+                    DecidedBy = reader.ReadStringAllocated(),
                     ArrivesInSeconds = reader.ReadInt32(),
                 };
             }
 
-            snapshot.Ledger = new CargoLedgerSnapshot[Math.Min((int)reader.ReadByte(), CargoConsoleSnapshot.MaxLedgerEntries)];
+            snapshot.Ledger = new CargoLedgerSnapshot[Math.Min((int)reader.ReadUInt8Unpacked(), CargoConsoleSnapshot.MaxLedgerEntries)];
             for (int i = 0; i < snapshot.Ledger.Length; i++)
             {
                 snapshot.Ledger[i] = new CargoLedgerSnapshot
                 {
                     Number = reader.ReadInt32(),
                     RoundSeconds = reader.ReadInt32(),
-                    Kind = reader.ReadByte(),
-                    Text = reader.ReadString(),
+                    Kind = reader.ReadUInt8Unpacked(),
+                    Text = reader.ReadStringAllocated(),
                     Delta = reader.ReadInt32(),
                     BalanceAfter = reader.ReadInt32(),
                 };
             }
 
             snapshot.RefusalSequence = reader.ReadInt32();
-            snapshot.RefusalText = reader.ReadString();
+            snapshot.RefusalText = reader.ReadStringAllocated();
             snapshot.NoticeSequence = reader.ReadInt32();
-            snapshot.NoticeText = reader.ReadString();
+            snapshot.NoticeText = reader.ReadStringAllocated();
             return snapshot;
         }
     }

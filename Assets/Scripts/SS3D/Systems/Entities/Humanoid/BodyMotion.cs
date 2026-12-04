@@ -212,7 +212,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             writer.WriteUInt32(sample.Tick);
             writer.WriteVector3(sample.RootPosition);
-            writer.WriteQuaternion(sample.RootRotation);
+            writer.WriteQuaternion32(sample.RootRotation);
             writer.WriteSingle(sample.AimYaw);
             writer.WriteSingle(sample.AimPitch);
             writer.WriteSingle(sample.VelX);
@@ -224,7 +224,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             Tick = reader.ReadUInt32(),
             RootPosition = reader.ReadVector3(),
-            RootRotation = reader.ReadQuaternion(),
+            RootRotation = reader.ReadQuaternion32(),
             AimYaw = reader.ReadSingle(),
             AimPitch = reader.ReadSingle(),
             VelX = reader.ReadSingle(),

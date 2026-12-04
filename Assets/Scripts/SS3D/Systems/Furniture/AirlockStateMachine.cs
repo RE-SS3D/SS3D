@@ -35,7 +35,7 @@ namespace SS3D.Systems.Furniture
             // every door cycle. The server's animator is unculled while the panels move, so it
             // reaches this state too and its RPC plays the sound for clients.
             Vector3 position = animator.transform.position;
-            bool playSound = InstanceFinder.IsServer;
+            bool playSound = InstanceFinder.IsServerStarted;
             AirLockOpener opener = animator.GetComponent<AirLockOpener>();
 
             // A crowbar forced it: the forced sound plays instead of the motors (/tg/ animation_effects, BYPASS_DOOR_CHECKS).

@@ -18,8 +18,13 @@ namespace SS3D.Systems.Electricity
         public bool isIdle = true;
         private bool _machineUsedOnce;
 
-        [SyncVar(OnChange = nameof(SyncPowerStatus))]
-        private PowerStatus _powerStatus;
+        private readonly SyncVar<PowerStatus> _powerStatus = new();
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _powerStatus.OnChange += SyncPowerStatus;
+        }
         public float PowerNeeded 
         {
             get
@@ -33,17 +38,17 @@ namespace SS3D.Systems.Electricity
         public event EventHandler<PowerStatus> OnPowerStatusUpdated;
         public PowerStatus PowerStatus
         {
-            get => _powerStatus;
+            get => _powerStatus.Value;
             set
             {
                 // Allow EditMode/offline; block pure clients only.
                 // NetworkObject first — IsServer NREs when _networkObjectCache is null.
-                if (NetworkObject != null && NetworkObject.IsSpawned && !IsServer)
+                if (NetworkObject != null && NetworkObject.IsSpawned && !IsServerInitialized)
                 {
                     return;
                 }
 
-                _powerStatus = value;
+                _powerStatus.Value = value;
             }
         }
 
@@ -52,7 +57,7 @@ namespace SS3D.Systems.Electricity
         public override void OnStartClient()
         {
             base.OnStartClient();
-            OnPowerStatusUpdated?.Invoke(this, _powerStatus);
+            OnPowerStatusUpdated?.Invoke(this, _powerStatus.Value);
         }
 
         private void SyncPowerStatus(PowerStatus oldValue, PowerStatus newValue, bool asServer)

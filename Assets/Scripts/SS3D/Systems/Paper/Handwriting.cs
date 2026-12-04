@@ -43,7 +43,7 @@ namespace SS3D.Systems.Paper
             }
 
             string role = null;
-            if (mind.player != null && SubSystems.TryGet(out RoleSubSystem roles) && roles.TryGetRole(mind.player, out RoleData data))
+            if (mind.player.Value != null && SubSystems.TryGet(out RoleSubSystem roles) && roles.TryGetRole(mind.player.Value, out RoleData data))
             {
                 role = data.Name;
             }

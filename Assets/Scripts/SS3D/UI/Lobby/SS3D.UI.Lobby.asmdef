@@ -9,6 +9,7 @@
         "Unity.InputSystem",
         "SS3D.Permissions",
         "FishNet.Runtime",
+        "GameKit.Dependencies",
         "SS3D.Networking"
     ],
     "includePlatforms": [],

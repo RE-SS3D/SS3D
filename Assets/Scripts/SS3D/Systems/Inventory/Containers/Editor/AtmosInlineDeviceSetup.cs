@@ -71,7 +71,6 @@ namespace SS3D.Systems.Atmospherics.Editor
                 scrubber.FindProperty("_isAirIntake").boolValue = true;
                 scrubber.ApplyModifiedPropertiesWithoutUndo();
                 ClearAssetReference(root);
-                FishNet.Managing.Object.ManagedObjects.InitializePrefab(root.GetComponent<NetworkObject>(), -1);
                 PrefabUtility.SaveAsPrefabAsset(root, AirIntakePrefab);
             }
             finally
@@ -378,7 +377,6 @@ namespace SS3D.Systems.Atmospherics.Editor
             examinable.ApplyModifiedPropertiesWithoutUndo();
 
             ClearAssetReference(root);
-            FishNet.Managing.Object.ManagedObjects.InitializePrefab(root.GetComponent<NetworkObject>(), -1);
             string path = DeviceFolder + name + ".prefab";
             PrefabUtility.SaveAsPrefabAsset(root, path);
             // Floor-standing devices (meter, injector) file under Machines › Atmos like the scrubber intake.

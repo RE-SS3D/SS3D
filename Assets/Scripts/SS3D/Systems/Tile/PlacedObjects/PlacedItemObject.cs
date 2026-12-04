@@ -144,7 +144,7 @@ namespace SS3D.Systems.Tile
         {
             // Pure clients hit this during teardown after StopConnection; ServerManager.Despawn
             // then spam-logs "Cannot despawn object because server nor client are active."
-            if (InstanceFinder.ServerManager == null || !InstanceFinder.IsServer)
+            if (InstanceFinder.ServerManager == null || !InstanceFinder.IsServerStarted)
             {
                 gameObject.Dispose(true);
                 return;

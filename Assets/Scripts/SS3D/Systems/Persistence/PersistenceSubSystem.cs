@@ -67,7 +67,7 @@ namespace SS3D.Systems.Persistence
             AddHandle(UserPermissionsChangedEvent.AddListener(HandleUserPermissionsChanged));
 
             // Own server-meta boot here — do not call from Tile or other domains.
-            if (InstanceFinder.IsServer)
+            if (InstanceFinder.IsServerStarted)
             {
                 LoadServerMeta();
             }
@@ -240,7 +240,7 @@ namespace SS3D.Systems.Persistence
 
         private void HandleUserPermissionsChanged(ref EventContext context, in UserPermissionsChangedEvent e)
         {
-            if (!InstanceFinder.IsServer)
+            if (!InstanceFinder.IsServerStarted)
             {
                 return;
             }

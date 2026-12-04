@@ -30,12 +30,12 @@ namespace SS3D.Systems.Electricity
         private int _updateLightPeriod = 3;
         private int _updateCount = 0;
 
-        public bool IsLoopRunning => _isOn && StoredEnergyKwh > 0f;
+        public bool IsLoopRunning => _isOn.Value && StoredEnergyKwh > 0f;
 
         public override void OnStartClient()
         {
             base.OnStartClient();
-            HandleSyncEnabled(false, _isOn, false);
+            HandleSyncEnabled(false, _isOn.Value, false);
 
             SubSystems.Get<ElectricitySubSystem>().OnTick += HandleTick;
         }

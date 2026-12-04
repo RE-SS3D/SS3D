@@ -1,6 +1,7 @@
 using Coimbra;
 using Coimbra.Services.Events;
 using FishNet;
+using FishNet.Component.Scenes;
 using FishNet.Managing;
 using FishNet.Transporting;
 using SS3D.Application;

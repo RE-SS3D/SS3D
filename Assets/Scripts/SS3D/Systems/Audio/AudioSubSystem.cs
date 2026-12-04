@@ -60,8 +60,9 @@ namespace SS3D.Systems.Audio
             SubSystems.Unregister(this);
         }
 
-        private void Start()
+        protected override void OnStart()
         {
+            base.OnStart();
 #if !UNITY_SERVER
             // Audio playback (RpcPlayAudioSource et al.) is [ObserversRpc] and only ever runs on
             // observing clients, so the server never needs its own local AudioSource pool.

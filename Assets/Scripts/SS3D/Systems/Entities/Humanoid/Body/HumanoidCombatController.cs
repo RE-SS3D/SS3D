@@ -124,7 +124,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public void OnHitReceived(float staggerDuration, Vector3? hitFrom = null)
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }

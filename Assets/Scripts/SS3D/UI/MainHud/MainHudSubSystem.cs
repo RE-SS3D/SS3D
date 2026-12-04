@@ -799,7 +799,7 @@ namespace SS3D.UI.MainHud
                 return true;
             }
 
-            return entity.Mind?.player != null && entity.Mind.player.IsLocalConnection;
+            return entity.Mind?.player.Value != null && entity.Mind.player.Value.IsLocalConnection;
         }
 
         private static bool IsRoundInGame()

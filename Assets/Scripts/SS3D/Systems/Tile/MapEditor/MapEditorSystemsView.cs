@@ -36,7 +36,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private void UpdateSystemsViewClient()
         {
-            bool online = NetworkObject != null && NetworkObject.IsSpawned && IsClient;
+            bool online = NetworkObject != null && NetworkObject.IsSpawned && IsClientInitialized;
             if (_systemsViewClient.Update(_viewModel.ActiveSystemsView, _viewModel.IsLayerCategoryVisible(TileLayerCategory.Areas)) && online)
                 RpcSetSystemsView(_systemsViewClient.Requested, LocalConnection);
             // After the view request, so the server has the subscription the trace belongs to.
@@ -91,7 +91,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>Client: an admin's Pause, Resume or Step; the server decides (<see cref="RpcSystemsSimulation"/>).</summary>
         internal void RequestSystemsSimulation(SystemsViewSimulationAction action)
         {
-            if (NetworkObject != null && NetworkObject.IsSpawned && IsClient)
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsClientInitialized)
                 RpcSystemsSimulation(action, LocalConnection);
         }
 
@@ -178,7 +178,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private void HandleSystemsRoundState(ref EventContext context, in RoundStateUpdated e)
         {
-            if (IsServer)
+            if (IsServerInitialized)
                 SystemsViewServer.RoundStateChanged(e.RoundState);
         }
 
@@ -210,11 +210,11 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private void HandleSystemsViewServerUpdate()
         {
-            if (IsServer)
+            if (IsServerInitialized)
                 ResendValidationOnceSystemsSettle();
-            if (IsServer)
+            if (IsServerInitialized)
                 SystemsViewServer.Update(Time.unscaledTime);
-            if (!IsServer || !SystemsViews.HasSubscribers || Time.unscaledTime < _systemsViewNextPoll)
+            if (!IsServerInitialized || !SystemsViews.HasSubscribers || Time.unscaledTime < _systemsViewNextPoll)
                 return;
 
             _systemsViewNextPoll = Time.unscaledTime + SystemsViewPollSeconds;

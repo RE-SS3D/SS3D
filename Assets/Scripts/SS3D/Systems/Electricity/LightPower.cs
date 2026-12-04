@@ -54,11 +54,10 @@ namespace SS3D.Systems.Electricity
         [Tooltip("How long a flat fixture cell takes to fill again while lit from mains.")]
         private float _cellRechargeSeconds = 60f;
 
-        [SyncVar(OnChange = nameof(SyncFixtureVisual))]
-        private FixtureVisual _fixtureVisual;
+        private readonly SyncVar<FixtureVisual> _fixtureVisual = new();
 
         /// <summary>The fixture's replicated lit mode (what clients render).</summary>
-        public FixtureVisual Visual => _fixtureVisual;
+        public FixtureVisual Visual => _fixtureVisual.Value;
 
         /// <summary>Server: the fixture's own battery, under the APC's cell.</summary>
         public FixtureEmergencyCell EmergencyCell => _cell ??= new FixtureEmergencyCell(_cellRunSeconds, _cellRechargeSeconds);
@@ -83,6 +82,12 @@ namespace SS3D.Systems.Electricity
         private bool _electricityTickSubscribed;
         private bool _baselineCached;
 
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _fixtureVisual.OnChange += SyncFixtureVisual;
+        }
+
         public override void OnStartServer()
         {
             base.OnStartServer();
@@ -95,7 +100,7 @@ namespace SS3D.Systems.Electricity
         {
             base.OnStartClient();
             EnsureBaselineCached();
-            ApplyFixtureVisual(_fixtureVisual);
+            ApplyFixtureVisual(_fixtureVisual.Value);
         }
 
         protected override void OnEnabled()
@@ -123,7 +128,7 @@ namespace SS3D.Systems.Electricity
 
         private void Update()
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }
@@ -193,7 +198,7 @@ namespace SS3D.Systems.Electricity
 
         private void SubscribeServerDrivers()
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }
@@ -262,7 +267,7 @@ namespace SS3D.Systems.Electricity
 
         private void HandlePowerStatusUpdated(object sender, PowerStatus newStatus)
         {
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 RefreshVisuals();
             }
@@ -270,7 +275,7 @@ namespace SS3D.Systems.Electricity
 
         private void HandleAreaLightingStateChanged(AreaId areaId, AreaLightingState state)
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }
@@ -310,7 +315,7 @@ namespace SS3D.Systems.Electricity
 
         private void HandleElectricityTick()
         {
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }
@@ -335,7 +340,7 @@ namespace SS3D.Systems.Electricity
             {
                 EmergencyCell.Drain(seconds);
             }
-            else if (_fixtureVisual == FixtureVisual.Normal)
+            else if (_fixtureVisual.Value == FixtureVisual.Normal)
             {
                 EmergencyCell.OnMains(seconds);
             }
@@ -356,16 +361,16 @@ namespace SS3D.Systems.Electricity
         {
             EnsureBaselineCached();
 
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
-                ApplyFixtureVisual(_fixtureVisual);
+                ApplyFixtureVisual(_fixtureVisual.Value);
                 return;
             }
 
             FixtureVisual next = ComputeFixtureVisual();
-            if (_fixtureVisual != next)
+            if (_fixtureVisual.Value != next)
             {
-                _fixtureVisual = next;
+                _fixtureVisual.Value = next;
             }
 
             ApplyFixtureVisual(next);

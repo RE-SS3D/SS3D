@@ -198,13 +198,13 @@ namespace SS3D.Systems.Testing
 
         private static void Prepare()
         {
-            if (!InstanceFinder.IsServer)
+            if (!InstanceFinder.IsServerStarted)
             {
                 throw new InvalidOperationException("The performance run spawns bodies, so it runs on a host or a server.");
             }
 
             UnityEngine.Application.runInBackground = true;
-            bool client = InstanceFinder.IsClient;
+            bool client = InstanceFinder.IsClientStarted;
             if (client)
             {
                 // Uncapped, so frame times show the work. A headless server keeps its own frame cap.
@@ -229,7 +229,7 @@ namespace SS3D.Systems.Testing
                 yield break;
             }
 
-            if (InstanceFinder.IsClient
+            if (InstanceFinder.IsClientStarted
                 && SubSystems.Get<EntitySubSystem>().TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity own))
             {
                 Centre = own.transform.position;

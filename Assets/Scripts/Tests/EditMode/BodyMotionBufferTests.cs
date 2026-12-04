@@ -66,7 +66,7 @@ namespace SS3D.Tests.EditMode
                 AimYaw = 120f, AimPitch = -12f, VelX = 0.3f, VelZ = -1f, Intent = 4321,
             };
 
-            PooledWriter writer = WriterPool.GetWriter();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteBodyMotionSample(sent);
             Reader reader = new(writer.GetArraySegment(), null);
             BodyMotionSample received = reader.ReadBodyMotionSample();

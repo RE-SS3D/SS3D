@@ -9,6 +9,7 @@
         "SS3D.UI.Shell",
         "SS3D.Localization",
         "FishNet.Runtime",
+        "GameKit.Dependencies",
         "Unity.InputSystem",
         "Coimbra",
         "Coimbra.Services.Events"

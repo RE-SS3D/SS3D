@@ -56,16 +56,21 @@ namespace SS3D.Systems.Tile.Connections
             : TryGetComponent(out PlacedTileObject placed) && placed.tileObjectSO != null ? Mathf.Max(1, placed.tileObjectSO.width) : 1;
 
         /// <summary>Tile asset id of the floor in front of the door (its facing side); invalid when there is none to copy.</summary>
-        [SyncVar(OnChange = nameof(SyncSideFloor))]
-        private ushort _frontFloorId = TileAssetCatalog.InvalidAssetId;
+        private readonly SyncVar<ushort> _frontFloorId = new(TileAssetCatalog.InvalidAssetId);
 
         /// <summary>Tile asset id of the floor behind the door; invalid when there is none to copy.</summary>
-        [SyncVar(OnChange = nameof(SyncSideFloor))]
-        private ushort _backFloorId = TileAssetCatalog.InvalidAssetId;
+        private readonly SyncVar<ushort> _backFloorId = new(TileAssetCatalog.InvalidAssetId);
 
         private ushort _pendingFrontFloorId = TileAssetCatalog.InvalidAssetId;
         private ushort _pendingBackFloorId = TileAssetCatalog.InvalidAssetId;
         private bool _hasPendingSideFloors;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _frontFloorId.OnChange += SyncSideFloor;
+            _backFloorId.OnChange += SyncSideFloor;
+        }
 
         public override IConnectionRule ConnectionRule => DoorRule;
 
@@ -77,9 +82,9 @@ namespace SS3D.Systems.Tile.Connections
             || (FrontFloorId != TileAssetCatalog.InvalidAssetId && BackFloorId != TileAssetCatalog.InvalidAssetId);
 
         // Unspawned on the server, the latest values wait in the pending fields until OnStartServer.
-        private ushort FrontFloorId => _hasPendingSideFloors ? _pendingFrontFloorId : _frontFloorId;
+        private ushort FrontFloorId => _hasPendingSideFloors ? _pendingFrontFloorId : _frontFloorId.Value;
 
-        private ushort BackFloorId => _hasPendingSideFloors ? _pendingBackFloorId : _backFloorId;
+        private ushort BackFloorId => _hasPendingSideFloors ? _pendingBackFloorId : _backFloorId.Value;
 
         public override void OnStartServer()
         {
@@ -93,7 +98,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             base.OnStartClient();
 
-            if (!IsServer)
+            if (!IsServerInitialized)
                 ApplySideFloors();
         }
 
@@ -128,7 +133,7 @@ namespace SS3D.Systems.Tile.Connections
             _hasPendingSideFloors = true;
 
             // NetworkObject first — IsServer NREs when _networkObjectCache is null (EditMode).
-            bool spawnedServer = NetworkObject != null && NetworkObject.IsSpawned && IsServer;
+            bool spawnedServer = NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized;
             if (spawnedServer || !UnityEngine.Application.isPlaying)
                 PublishSideFloors(frontId, backId);
 
@@ -205,8 +210,8 @@ namespace SS3D.Systems.Tile.Connections
 
         private void PublishSideFloors(ushort frontId, ushort backId)
         {
-            _frontFloorId = frontId;
-            _backFloorId = backId;
+            _frontFloorId.Value = frontId;
+            _backFloorId.Value = backId;
             _hasPendingSideFloors = false;
         }
 

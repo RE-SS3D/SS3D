@@ -134,12 +134,6 @@ namespace SS3D.Systems.Construction.Editor
                 }
 
                 panels.EditorSet(pieces, window);
-                if (added && root.TryGetComponent(out NetworkObject networkObject))
-                {
-                    // A new NetworkBehaviour: let FishNet rebuild the object's behaviour cache.
-                    FishNet.Managing.Object.ManagedObjects.InitializePrefab(networkObject, -1);
-                }
-
                 PrefabUtility.SaveAsPrefabAsset(root, path);
                 return true;
             }

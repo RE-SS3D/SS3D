@@ -18,9 +18,9 @@ namespace EditorTests
         {
             FilterInterfaceSnapshot original = CreateFilter();
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteFilterInterfaceSnapshot(original);
-            using PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
             FilterInterfaceSnapshot read = reader.ReadFilterInterfaceSnapshot();
 
             Assert.AreEqual(original.SelectedGases, read.SelectedGases);
@@ -31,6 +31,9 @@ namespace EditorTests
             Assert.AreEqual(Gases[0].Color, read.Gases[0].Color);
             Assert.That(read.Inlet.Fractions[1], Is.EqualTo(0.8f).Within(0.005f));
             Assert.AreEqual(original.FilterOutletPressureKpa, read.FilterOutletPressureKpa);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]
@@ -39,15 +42,18 @@ namespace EditorTests
             MixerInterfaceSnapshot original = CreateMixer();
             original.Inlet2Dry = true;
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteMixerInterfaceSnapshot(original);
-            using PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
             MixerInterfaceSnapshot read = reader.ReadMixerInterfaceSnapshot();
 
             Assert.AreEqual(original.Inlet1Percent, read.Inlet1Percent);
             Assert.AreEqual(original.TargetOutletPressureKpa, read.TargetOutletPressureKpa);
             Assert.IsTrue(read.Inlet2Dry);
             Assert.AreEqual(original.Outlet.PressureKpa, read.Outlet.PressureKpa);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]
@@ -58,9 +64,9 @@ namespace EditorTests
             original.Subtitle = "Atmospherics — Pipe Gas Meter";
             original.LinesOnTile = 3;
 
-            using PooledWriter writer = WriterPool.Retrieve();
+            PooledWriter writer = WriterPool.Retrieve();
             writer.WriteMeterInterfaceSnapshot(original);
-            using PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
             MeterInterfaceSnapshot read = reader.ReadMeterInterfaceSnapshot();
 
             Assert.AreEqual(original.Subtitle, read.Subtitle);
@@ -68,6 +74,9 @@ namespace EditorTests
             Assert.AreEqual(original.LinesOnTile, read.LinesOnTile);
             Assert.AreEqual(original.TemperatureKelvin, read.TemperatureKelvin);
             CollectionAssert.AreEqual(original.History, read.History);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]

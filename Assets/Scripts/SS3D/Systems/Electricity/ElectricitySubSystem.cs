@@ -156,7 +156,7 @@ namespace SS3D.Systems.Electricity
 
         private void HandleReadinessPhaseChanged(WorldReadyPhase phase)
         {
-            if (phase != WorldReadyPhase.None || !IsServer)
+            if (phase != WorldReadyPhase.None || !IsServerInitialized)
             {
                 return;
             }
@@ -265,10 +265,10 @@ namespace SS3D.Systems.Electricity
         private void HandleChannelTick()
         {
             // Between the transport dropping and OnStopNetwork, a client's objects are already going away.
-            if (!IsServer && (ClientManager == null || !ClientManager.Started)) return;
+            if (!IsServerInitialized && (ClientManager == null || !ClientManager.Started)) return;
             using (TickPerformanceMarker.Auto())
             {
-                if (IsServer && _circuits != null)
+                if (IsServerInitialized && _circuits != null)
                 {
                     HandleCircuitsUpdate();
                     EnsureSystemsViewRegistered();

@@ -108,7 +108,7 @@ namespace SS3D.Systems.Inventory.Items.Generic
 
         private void LateUpdate()
         {
-            if (!_state.IsSpawned || !_state.IsClient)
+            if (!_state.IsSpawned || !_state.IsClientInitialized)
             {
                 return;
             }

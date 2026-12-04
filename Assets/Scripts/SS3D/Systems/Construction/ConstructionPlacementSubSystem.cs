@@ -128,12 +128,12 @@ namespace SS3D.Systems.Construction
 
         private void Update()
         {
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 UpdateServerActions();
             }
 
-            if (IsClient)
+            if (IsClientInitialized)
             {
                 UpdateGhost();
                 UpdateWorkCues();
@@ -276,7 +276,7 @@ namespace SS3D.Systems.Construction
                 rule = candidate;
                 result = ResolveResult(tiles, candidate);
                 // Area ids are server-only; the server repeats the station check.
-                message = ConstructionCellRules.Validate(map, candidate, grid, result, checkStation: IsServer, tiles.HasWreckage)
+                message = ConstructionCellRules.Validate(map, candidate, grid, result, checkStation: IsServerInitialized, tiles.HasWreckage)
                     ?? CheckHolder(candidate, hands, item, grid);
                 valid = message == null;
                 message = FormatGhostText(candidate, item, message);

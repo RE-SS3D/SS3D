@@ -279,7 +279,6 @@ namespace SS3D.Systems.StructuralDamage.Editor
                 examinable.FindProperty("key").objectReferenceValue = examine;
                 examinable.ApplyModifiedPropertiesWithoutUndo();
 
-                FishNet.Managing.Object.ManagedObjects.InitializePrefab(root.GetComponent<NetworkObject>(), -1);
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             finally

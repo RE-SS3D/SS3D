@@ -50,7 +50,7 @@ namespace SS3D.Systems.Rounds
             }
 
             _nextRefresh = Time.unscaledTime + RefreshSeconds;
-            if (NetworkManager.Instances.Count > 0 && InstanceFinder.IsServer)
+            if (NetworkManager.Instances.Count > 0 && InstanceFinder.IsServerStarted)
             {
                 ServerStatus status = CurrentStatus();
                 Reply = ServerStatusPacket.EncodeReply(status);

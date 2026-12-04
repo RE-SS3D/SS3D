@@ -49,7 +49,7 @@ namespace SS3D.Systems.Interactions
         private ArmedInteractionSubSystem _armedSystem;
         private SelectionSubSystem _selectionSystem;
 
-        [SyncVar(OnChange = nameof(SyncIntent))] private IntentType _currentIntent = IntentType.Help;
+        private readonly SyncVar<IntentType> _currentIntent = new(IntentType.Help);
 
         private IntentType _ownerIntent = IntentType.Help;
 
@@ -60,7 +60,7 @@ namespace SS3D.Systems.Interactions
         private readonly InteractionOutlineDriver _outlineDriver = new();
         private readonly DelayedInteractionTracker _delayedTracker = new();
 
-        public IntentType CurrentIntent => IsOwner ? _ownerIntent : _currentIntent;
+        public IntentType CurrentIntent => IsOwner ? _ownerIntent : _currentIntent.Value;
 
         /// <summary>The local player's controller (owning client), or null.</summary>
         public static InteractionController Local { get; private set; }
@@ -78,7 +78,7 @@ namespace SS3D.Systems.Interactions
         /// <summary>
         /// True while the owning client is tracking an active delayed interaction (including take-from-character).
         /// </summary>
-        public bool HasActiveDelayedInteraction => IsClient && _delayedTracker.HasClientActive;
+        public bool HasActiveDelayedInteraction => IsClientInitialized && _delayedTracker.HasClientActive;
 
         /// <summary>Owner: the hovered target has its own interaction for the held item (its outline is Available).</summary>
         public bool HoveredTargetHasInteraction => _outlineDriver.HoveredHasInteraction;
@@ -109,6 +109,7 @@ namespace SS3D.Systems.Interactions
         protected override void OnAwake()
         {
             base.OnAwake();
+            _currentIntent.OnChange += SyncIntent;
 
             // Wire inputs before camera — a missing PlayerCamera must not leave _controls null
             // (OnOwnershipClient → SubscribeToInput would cascade-NRE).
@@ -143,7 +144,7 @@ namespace SS3D.Systems.Interactions
 
         private void Update()
         {
-            if (IsServer)
+            if (IsServerInitialized)
             {
                 RefreshServerDelayedInteractionTracking();
                 TickPendingHandAction();
@@ -563,7 +564,7 @@ namespace SS3D.Systems.Interactions
 
             if (IsOwner)
             {
-                _ownerIntent = _currentIntent;
+                _ownerIntent = _currentIntent.Value;
                 ApplyCombatModeForIntent(_ownerIntent);
             }
         }
@@ -854,7 +855,7 @@ namespace SS3D.Systems.Interactions
         [ServerRpc]
         private void CmdSetIntent(IntentType intent)
         {
-            _currentIntent = intent;
+            _currentIntent.Value = intent;
         }
 
         [Client]
@@ -1491,7 +1492,7 @@ namespace SS3D.Systems.Interactions
 
         private bool TryValidateGameplayGates(IInteraction interaction, InteractionEvent interactionEvent)
         {
-            if (!InteractionPipeline.MatchesIntent(interaction, _currentIntent))
+            if (!InteractionPipeline.MatchesIntent(interaction, _currentIntent.Value))
             {
                 return false;
             }

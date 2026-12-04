@@ -48,7 +48,6 @@ namespace SS3D.Systems.Entities.Editor
                 ClothedBodyPart suitPart = root.GetComponentsInChildren<ClothedBodyPart>(true).First(c => c.Type == ClothType.ExoSuit);
                 // Clothing is addressed by ClothType; a new empty nested NetworkObject cannot resolve reliably.
                 if (suitPart.TryGetComponent(out NetworkObject suitNetworkObject)) Object.DestroyImmediate(suitNetworkObject);
-                HumanPrefabHygiene.RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
                 PrefabUtility.SaveAsPrefabAsset(root, SyndicateHardsuitSetup.HumanPath);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }

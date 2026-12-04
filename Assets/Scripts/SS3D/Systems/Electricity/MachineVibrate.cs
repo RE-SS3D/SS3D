@@ -28,7 +28,7 @@ public class MachineVibrate : Actor
     {
         base.OnStart();
         // do not need to show the vibrating stuff on server
-        if (InstanceFinder.IsServerOnly) return;
+        if (InstanceFinder.IsServerOnlyStarted) return;
 
         AddHandle(FixedUpdateEvent.AddListener(HandleFixedUpdate));
     }

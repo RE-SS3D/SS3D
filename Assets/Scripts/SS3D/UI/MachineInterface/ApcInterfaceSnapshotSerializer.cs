@@ -10,12 +10,12 @@ namespace SS3D.UI.MachineInterface
             writer.WriteString(snapshot.InterfaceId);
             writer.WriteString(snapshot.Title);
             writer.WriteString(snapshot.AreaName);
-            writer.WriteByte((byte)snapshot.Channels);
-            writer.WriteByte(snapshot.PowerState);
+            writer.WriteUInt8Unpacked((byte)snapshot.Channels);
+            writer.WriteUInt8Unpacked(snapshot.PowerState);
             writer.WriteSingle(snapshot.GridInputKw);
             writer.WriteSingle(snapshot.LoadOutputKw);
             writer.WriteSingle(snapshot.BatteryCharge);
-            writer.WriteByte(snapshot.BatteryState);
+            writer.WriteUInt8Unpacked(snapshot.BatteryState);
             writer.WriteSingle(snapshot.LightingLoadKw);
             writer.WriteSingle(snapshot.EquipmentLoadKw);
             writer.WriteSingle(snapshot.EnvironmentLoadKw);
@@ -42,15 +42,15 @@ namespace SS3D.UI.MachineInterface
             ApcInterfaceSnapshot snapshot = new()
             {
                 MachineObjectId = reader.ReadInt32(),
-                InterfaceId = reader.ReadString(),
-                Title = reader.ReadString(),
-                AreaName = reader.ReadString(),
-                Channels = (SS3D.Systems.Electricity.ApcControlFlags)reader.ReadByte(),
-                PowerState = reader.ReadByte(),
+                InterfaceId = reader.ReadStringAllocated(),
+                Title = reader.ReadStringAllocated(),
+                AreaName = reader.ReadStringAllocated(),
+                Channels = (SS3D.Systems.Electricity.ApcControlFlags)reader.ReadUInt8Unpacked(),
+                PowerState = reader.ReadUInt8Unpacked(),
                 GridInputKw = reader.ReadSingle(),
                 LoadOutputKw = reader.ReadSingle(),
                 BatteryCharge = reader.ReadSingle(),
-                BatteryState = reader.ReadByte(),
+                BatteryState = reader.ReadUInt8Unpacked(),
                 LightingLoadKw = reader.ReadSingle(),
                 EquipmentLoadKw = reader.ReadSingle(),
                 EnvironmentLoadKw = reader.ReadSingle(),
@@ -80,16 +80,16 @@ namespace SS3D.UI.MachineInterface
             ApcDiagnosticSnapshot diagnostic = GetDiagnostic(snapshot, index);
             writer.WriteString(diagnostic.Glyph);
             writer.WriteString(diagnostic.Text);
-            writer.WriteByte(diagnostic.Tone);
+            writer.WriteUInt8Unpacked(diagnostic.Tone);
         }
 
         private static ApcDiagnosticSnapshot ReadDiagnostic(Reader reader)
         {
             return new ApcDiagnosticSnapshot
             {
-                Glyph = reader.ReadString(),
-                Text = reader.ReadString(),
-                Tone = reader.ReadByte(),
+                Glyph = reader.ReadStringAllocated(),
+                Text = reader.ReadStringAllocated(),
+                Tone = reader.ReadUInt8Unpacked(),
             };
         }
 

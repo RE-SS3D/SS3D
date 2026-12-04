@@ -118,15 +118,13 @@ namespace SS3D.Systems.Furniture
         [SerializeField]
         private string _closeSoundId;
 
-        [SyncVar(OnChange = nameof(OnOpenChanged))]
-        private bool _isOpen;
+        private readonly SyncVar<bool> _isOpen = new();
 
         /// <summary>The weld beads shown across the seam while the door is welded shut.</summary>
         [SerializeField]
         private GameObject[] _weldMarks = System.Array.Empty<GameObject>();
 
-        [SyncVar(OnChange = nameof(OnWeldedChanged))]
-        private bool _welded;
+        private readonly SyncVar<bool> _welded = new();
 
         /// <summary>Server: the next door movement was forced (a crowbar), so it plays the forced sound, not the motors.</summary>
         private bool _forcedMotion;
@@ -163,7 +161,7 @@ namespace SS3D.Systems.Furniture
 
         public ReadOnlyCollection<SkinnedMeshRenderer> SkinnedMeshesToColor => _skinnedMeshesToColor.AsReadOnly();
 
-        public bool IsOpen => _isOpen;
+        public bool IsOpen => _isOpen.Value;
 
         public string OpenSoundId => string.IsNullOrEmpty(_openSoundId) ? Sounds.AirlockOpen : _openSoundId;
 
@@ -182,12 +180,12 @@ namespace SS3D.Systems.Furniture
         private bool _boltedHeard;
 
         /// <summary>Welded shut (/tg/ welded): nothing opens it until it's unwelded.</summary>
-        public bool IsWelded => _welded;
+        public bool IsWelded => _welded.Value;
 
         bool IWiredMachine.WiringPowered => IsPowered;
 
         /// <summary>Examine: a line each for welds and dropped bolts (<see cref="AirlockExamineLines"/>).</summary>
-        public void AppendSections(IExaminable examinable, List<ExamineSection> sections) => AirlockExamineLines.Append(sections, _welded, IsBolted);
+        public void AppendSections(IExaminable examinable, List<ExamineSection> sections) => AirlockExamineLines.Append(sections, _welded.Value, IsBolted);
 
         /// <summary>False for external airlocks, which open only when used (and so lead to space).</summary>
         public bool OpensOnApproach => _opensOnApproach;
@@ -202,6 +200,8 @@ namespace SS3D.Systems.Furniture
 
         private void Awake()
         {
+            _isOpen.OnChange += OnOpenChanged;
+            _welded.OnChange += OnWeldedChanged;
             // Every peer needs it, not only the server: the door light reads IsPowered on clients too.
             if (_powerConsumer == null)
             {
@@ -376,10 +376,10 @@ namespace SS3D.Systems.Furniture
 
             CancelCloseTimer();
             _closeHeldOccupants.Clear();
-            bool was = _isOpen;
+            bool was = _isOpen.Value;
             _forcedMotion = true;
-            SetOpen(!_isOpen, ignorePower: true);
-            if (_isOpen == was)
+            SetOpen(!_isOpen.Value, ignorePower: true);
+            if (_isOpen.Value == was)
             {
                 // It didn't move (a body in the doorway holds a closing door): no forced sound later.
                 _forcedMotion = false;
@@ -434,7 +434,7 @@ namespace SS3D.Systems.Furniture
                 return "The door strains against its welds.";
             }
 
-            if (_isOpen)
+            if (_isOpen.Value)
             {
                 ServerCloseFromInteraction();
                 return "The door slides shut.";
@@ -451,7 +451,7 @@ namespace SS3D.Systems.Furniture
         [Server]
         public string ServerPulseShut()
         {
-            if (!_isOpen || !IsPowered || IsBolted || IsWelded)
+            if (!_isOpen.Value || !IsPowered || IsBolted || IsWelded)
             {
                 return string.Empty;
             }
@@ -475,12 +475,12 @@ namespace SS3D.Systems.Furniture
         [Server]
         public bool ServerSetWelded(bool welded)
         {
-            if (welded && (_isOpen || PanelsInMotion))
+            if (welded && (_isOpen.Value || PanelsInMotion))
             {
                 return false;
             }
 
-            _welded = welded;
+            _welded.Value = welded;
             ApplyWeldMarks();
             return true;
         }
@@ -501,7 +501,7 @@ namespace SS3D.Systems.Furniture
                 }
             }
 
-            if (!IsPowered && _isOpen)
+            if (!IsPowered && _isOpen.Value)
             {
                 ScheduleCloseAfterDelay();
             }
@@ -597,7 +597,7 @@ namespace SS3D.Systems.Furniture
                 // or keeps it open if the close is still waiting for the doorway to clear.
                 if (!_closeHeldOccupants.IsSupersetOf(_authorizedOccupants))
                 {
-                    if (!_isOpen)
+                    if (!_isOpen.Value)
                     {
                         _closeHeldOccupants.Clear();
                         SetOpen(true);
@@ -687,7 +687,7 @@ namespace SS3D.Systems.Furniture
             {
                 CancelBlockedClose();
             }
-            else if (_isOpen && IsDoorwayBlocked())
+            else if (_isOpen.Value && IsDoorwayBlocked())
             {
                 // The panels' colliders slide across the doorway. Closing them on a body made the
                 // character controller push it out sideways, into the wall beside the door, where it
@@ -696,7 +696,7 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            _isOpen = open;
+            _isOpen.Value = open;
             UpdateAnimator();
         }
 
@@ -716,7 +716,7 @@ namespace SS3D.Systems.Furniture
                 yield break;
             }
 
-            _isOpen = false;
+            _isOpen.Value = false;
             UpdateAnimator();
         }
 
@@ -801,7 +801,7 @@ namespace SS3D.Systems.Furniture
             {
                 if (mark != null)
                 {
-                    mark.SetActive(_welded);
+                    mark.SetActive(_welded.Value);
                 }
             }
         }
@@ -819,10 +819,10 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            _animator.SetBool(OpenId, _isOpen);
-            if (_animatedOpen != _isOpen)
+            _animator.SetBool(OpenId, _isOpen.Value);
+            if (_animatedOpen != _isOpen.Value)
             {
-                _animatedOpen = _isOpen;
+                _animatedOpen = _isOpen.Value;
                 AnimatePanelMotion();
             }
         }
@@ -849,7 +849,7 @@ namespace SS3D.Systems.Furniture
 
         private void HandlePowerStatusUpdated(object sender, PowerStatus newStatus)
         {
-            if (!IsServer || newStatus == PowerStatus.Powered)
+            if (!IsServerInitialized || newStatus == PowerStatus.Powered)
             {
                 return;
             }

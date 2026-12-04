@@ -21,9 +21,9 @@ namespace SS3D.Systems.StructuralDamage
     {
         public const float FuseSeconds = 15f;
         public const float DefuseSeconds = 3f;
-        [SyncVar] private bool _armed;
-        [SyncVar] private double _deadline;
-        [SyncVar] private bool _attached;
+        private readonly SyncVar<bool> _armed = new();
+        private readonly SyncVar<double> _deadline = new();
+        private readonly SyncVar<bool> _attached = new();
         [SerializeField] private ExplosiveKind _kind;
         [SerializeField] private ChargeCountdownDisplay _display;
         [SerializeField] private string _countdownId;
@@ -46,8 +46,8 @@ namespace SS3D.Systems.StructuralDamage
         }
         public ExplosiveKind Kind => _kind;
         public float FuseDuration => _kind == ExplosiveKind.Minibomb ? 5f : FuseSeconds;
-        public bool Armed => _armed;
-        public float Remaining => _armed ? Mathf.Max(0f, (float)(_deadline - Now)) : FuseDuration;
+        public bool Armed => _armed.Value;
+        public float Remaining => _armed.Value ? Mathf.Max(0f, (float)(_deadline.Value - Now)) : FuseDuration;
         public string Label => _kind == ExplosiveKind.Minibomb ? "minibomb" : _kind.ToString();
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent e) =>
@@ -57,7 +57,7 @@ namespace SS3D.Systems.StructuralDamage
         {
             // The minibomb is thrown like any held item (throw mode) and arms at release.
             if (HeldHand(context) == null || _kind == ExplosiveKind.Minibomb) return;
-            if (_armed || _spent) return;
+            if (_armed.Value || _spent) return;
             HashSet<PlacedTileObject> seen = new();
             foreach (IInteractionTarget target in targets)
             {
@@ -71,31 +71,31 @@ namespace SS3D.Systems.StructuralDamage
         private void Update()
         {
             if (!GetComponent<NetworkObject>().IsSpawned) return;
-            if (IsServer && _attached && GetComponent<Item>().Container != null) _attached = false;
+            if (IsServerInitialized && _attached.Value && GetComponent<Item>().Container != null) _attached.Value = false;
             // The wall or door it was stuck to is gone (often blown by another charge in the same pile): fall
             // instead of hanging in the air.
-            if (IsServer && _attached && !AttachedSurfaceStands())
+            if (IsServerInitialized && _attached.Value && !AttachedSurfaceStands())
             {
-                _attached = false;
+                _attached.Value = false;
                 GetComponent<Rigidbody>().isKinematic = false;
             }
-            if (_attached && GetComponent<Item>().Container == null)
+            if (_attached.Value && GetComponent<Item>().Container == null)
                 GetComponent<Rigidbody>().isKinematic = true;
-            if (IsServer && _armed && !_spent && Now >= _deadline)
+            if (IsServerInitialized && _armed.Value && !_spent && Now >= _deadline.Value)
             {
                 Detonate();
                 return;
             }
-            if (!IsClient) return;
-            _display?.Show(Remaining, _armed, Now);
-            if (!_armed) { StopCountdown(); return; }
-            if (Remaining <= 0f || _playingDeadline == _deadline) return;
+            if (!IsClientInitialized) return;
+            _display?.Show(Remaining, _armed.Value, Now);
+            if (!_armed.Value) { StopCountdown(); return; }
+            if (Remaining <= 0f || _playingDeadline == _deadline.Value) return;
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
                 _countdown = audio.PlayAudioSourceLocal(AudioType.Sfx, _countdownId, transform.position,
                     GetComponent<NetworkObject>(), volume: 0.7f, minRange: 1f, maxRange: 12f,
                     startTime: Mathf.Max(0f, FuseDuration - Remaining));
-                if (_countdown != null) _playingDeadline = _deadline;
+                if (_countdown != null) _playingDeadline = _deadline.Value;
             }
         }
 
@@ -129,16 +129,16 @@ namespace SS3D.Systems.StructuralDamage
         [Server]
         private void Arm()
         {
-            if (_armed || _spent) return;
-            _deadline = Now + FuseDuration;
-            _armed = true;
+            if (_armed.Value || _spent) return;
+            _deadline.Value = Now + FuseDuration;
+            _armed.Value = true;
         }
 
         [Server]
         private void Defuse()
         {
-            if (!_armed || _spent || Now >= _deadline || _kind == ExplosiveKind.Minibomb) return;
-            _armed = false;
+            if (!_armed.Value || _spent || Now >= _deadline.Value || _kind == ExplosiveKind.Minibomb) return;
+            _armed.Value = false;
             RpcConfirm();
         }
 
@@ -155,13 +155,13 @@ namespace SS3D.Systems.StructuralDamage
         private void Detonate()
         {
             _spent = true;
-            _armed = false;
+            _armed.Value = false;
             if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null
                 && tiles.QueryService != null && SubSystems.TryGet(out StructuralDamageSubSystem damage))
             {
-                TileCoord tile = _attached ? _targetTile
+                TileCoord tile = _attached.Value ? _targetTile
                     : tiles.QueryService.WorldToTile(transform.position, tiles.CurrentMap.MapId);
-                if (_kind == ExplosiveKind.X4 && _attached)
+                if (_kind == ExplosiveKind.X4 && _attached.Value)
                     damage.ResolveShapedCharge(tile, _coneDirection);
                 else
                     damage.ResolveBlast(tile, _kind == ExplosiveKind.Minibomb ? 90f : _kind == ExplosiveKind.X4 ? 240f : 180f,
@@ -242,8 +242,8 @@ namespace SS3D.Systems.StructuralDamage
             public string GetName(InteractionEvent e) => $"Arm {_charge.Label} ({_charge.FuseDuration:0} seconds)";
             public string GetGenericName() => "ArmC4";
             public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Power;
-            public bool CanInteract(InteractionEvent e) => _charge != null && !_charge._armed && !_charge._spent
-                && (_charge._kind != ExplosiveKind.X4 || _charge._attached)
+            public bool CanInteract(InteractionEvent e) => _charge != null && !_charge._armed.Value && !_charge._spent
+                && (_charge._kind != ExplosiveKind.X4 || _charge._attached.Value)
                 && (_charge.GetComponent<Item>().Container == null
                     || (_charge._kind == ExplosiveKind.Minibomb && _charge.HeldHand(e) != null))
                 && InteractionExtensions.RangeCheck(e);
@@ -265,7 +265,7 @@ namespace SS3D.Systems.StructuralDamage
             public bool TryGetNarration(InteractionEvent e, out InteractionNarration narration)
             {
                 narration = default;
-                if (_actor == null || !_charge._attached || !_charge._armed)
+                if (_actor == null || !_charge._attached.Value || !_charge._armed.Value)
                 {
                     return false;
                 }
@@ -278,7 +278,7 @@ namespace SS3D.Systems.StructuralDamage
             public string GetName(InteractionEvent e) => $"Attach and arm {_charge.Label}";
             public string GetGenericName() => "AttachCharge";
             public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Power;
-            public bool CanInteract(InteractionEvent e) => _charge != null && !_charge._armed && !_charge._spent
+            public bool CanInteract(InteractionEvent e) => _charge != null && !_charge._armed.Value && !_charge._spent
                 && _charge.HeldHand(e) != null && AttachmentTarget(e) != null && InteractionExtensions.RangeCheck(e);
             public bool Start(InteractionEvent e, InteractionReference reference)
             {
@@ -296,7 +296,7 @@ namespace SS3D.Systems.StructuralDamage
                 // ItemUtility.Place lifts floor drops; a wall charge needs the exact contact pose.
                 ItemUtility.SetWorldPose(item.transform, contact + normal * (thickness * 0.5f + 0.01f), rotation);
                 item.GetComponent<Rigidbody>().isKinematic = true;
-                _charge._attached = true;
+                _charge._attached.Value = true;
                 _charge.Arm();
                 return false;
             }
@@ -311,7 +311,7 @@ namespace SS3D.Systems.StructuralDamage
             public override string GetGenericName() => "DefuseC4";
             public override Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Power;
             public override bool CanInteract(InteractionEvent e) => _charge != null && _charge._kind != ExplosiveKind.Minibomb
-                && _charge._armed && !_charge._spent && _charge.Remaining > 0f && _charge.HasCutters(e)
+                && _charge._armed.Value && !_charge._spent && _charge.Remaining > 0f && _charge.HasCutters(e)
                 && InteractionExtensions.RangeCheck(e);
             protected override void StartDelayed(InteractionEvent e, InteractionReference reference) => _charge.Defuse();
             public override void Cancel(InteractionEvent e, InteractionReference reference) { }

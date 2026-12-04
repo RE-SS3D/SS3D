@@ -30,6 +30,9 @@ namespace SS3D.Networking
             false;
 #endif
 
+        /// <summary>How long a socket goes without data before it drops the peer (Boot.unity's Tugboat had 15 on FishNet 3).</summary>
+        public const float SocketTimeoutSeconds = 15f;
+
         public NetworkType NetworkType;
 
         public string ServerAddress;
@@ -39,6 +42,17 @@ namespace SS3D.Networking
 
         /// <summary>Set while a host waits for its server to start before connecting the local client.</summary>
         private NetworkManager _hostServerManager;
+
+        /// <summary>
+        /// How many times a host starts its own client. Its server loads the station on the main thread right after it
+        /// starts (6-7 s in the editor), longer than the client's ~5 s of connection attempts, so the first one can fail.
+        /// </summary>
+        private const int HostClientAttempts = 4;
+
+        /// <summary>Set while a host watches its own client's first connection.</summary>
+        private NetworkManager _hostClientManager;
+
+        private int _hostClientAttemptsLeft;
 
         protected override void OnAwake()
         {
@@ -93,6 +107,10 @@ namespace SS3D.Networking
                 Log.Error(this, "No NetworkManager found; cannot start network session", Logs.Important);
                 return;
             }
+
+            // Tugboat 4.x no longer serializes a timeout and defaults both sockets to 1800 s; keep FishNet 3's 15 s.
+            networkManager.TransportManager.Transport.SetTimeout(SocketTimeoutSeconds, true);
+            networkManager.TransportManager.Transport.SetTimeout(SocketTimeoutSeconds, false);
 
             ClientConnectionRecovery.EnsureOn(networkManager);
             ProtocolVersionAuthenticator.EnsureOn(networkManager);
@@ -188,16 +206,70 @@ namespace SS3D.Networking
             {
                 NetworkManager networkManager = _hostServerManager;
                 StopWaitingForHostServer();
-                if (!networkManager.ClientManager.StartConnection(ServerAddress, Port))
-                {
-                    LogIfConnectionFailedToStart("client", false);
-                    networkManager.GetComponent<ClientConnectionRecovery>()?.NotifySessionStartFailed();
-                }
+                _hostClientAttemptsLeft = HostClientAttempts;
+                StartHostClient(networkManager);
             }
             else if (args.ConnectionState == LocalConnectionState.Stopped)
             {
                 // The server failed or was stopped before it started; ClientConnectionRecovery handles the state.
                 StopWaitingForHostServer();
+            }
+        }
+
+        private void StartHostClient(NetworkManager networkManager)
+        {
+            _hostClientAttemptsLeft--;
+            StopWatchingHostClient();
+            _hostClientManager = networkManager;
+            networkManager.ClientManager.OnClientConnectionState += HandleHostClientConnectionState;
+            if (!networkManager.ClientManager.StartConnection(ServerAddress, Port))
+            {
+                StopWatchingHostClient();
+                LogIfConnectionFailedToStart("client", false);
+                networkManager.GetComponent<ClientConnectionRecovery>()?.NotifySessionStartFailed();
+            }
+        }
+
+        /// <summary>The host's client stopped before it connected while its server still runs: try again next frame.</summary>
+        private void HandleHostClientConnectionState(ClientConnectionStateArgs args)
+        {
+            NetworkManager networkManager = _hostClientManager;
+            if (args.ConnectionState == LocalConnectionState.Started)
+            {
+                StopWatchingHostClient();
+                return;
+            }
+
+            if (args.ConnectionState != LocalConnectionState.Stopped)
+            {
+                return;
+            }
+
+            StopWatchingHostClient();
+            if (_leaving || _hostClientAttemptsLeft <= 0 || networkManager == null || !networkManager.IsServerStarted)
+            {
+                return;
+            }
+
+            Log.Warning(this, "The local client couldn't reach its own server (busy loading); starting it again, {left} attempts left", Logs.Important, _hostClientAttemptsLeft);
+            StartCoroutine(StartHostClientNextFrame(networkManager));
+        }
+
+        private IEnumerator StartHostClientNextFrame(NetworkManager networkManager)
+        {
+            yield return null;
+            if (!_leaving && networkManager != null && networkManager.IsServerStarted)
+            {
+                StartHostClient(networkManager);
+            }
+        }
+
+        private void StopWatchingHostClient()
+        {
+            if (_hostClientManager != null)
+            {
+                _hostClientManager.ClientManager.OnClientConnectionState -= HandleHostClientConnectionState;
+                _hostClientManager = null;
             }
         }
 
@@ -303,6 +375,7 @@ namespace SS3D.Networking
         {
             base.OnDestroyed();
             StopWaitingForHostServer();
+            StopWatchingHostClient();
         }
 
         private void OnApplicationQuit()

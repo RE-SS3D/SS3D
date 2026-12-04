@@ -31,7 +31,7 @@ namespace SS3D.Editor.Automation
         /// <summary>Resumes what an aborted run paused.</summary>
         internal static void Reset()
         {
-            if (SubSystems.TryGet(out MapEditorSubSystem editor) && FishNet.InstanceFinder.IsServer)
+            if (SubSystems.TryGet(out MapEditorSubSystem editor) && FishNet.InstanceFinder.IsServerStarted)
                 editor.SimulationPause.ResumeAll();
         }
 

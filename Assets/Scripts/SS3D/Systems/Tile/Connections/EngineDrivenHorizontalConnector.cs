@@ -13,11 +13,17 @@ namespace SS3D.Systems.Tile.Connections
     {
         private TileAdjacencyView _adjacencyView;
 
-        [SyncVar(OnChange = nameof(SyncEngineConnections))]
-        private byte _syncedEngineConnections;
+        private readonly SyncVar<byte> _syncedEngineConnections = new();
 
         private byte _pendingEngineConnections;
         private bool _hasPendingEngineConnections;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _syncedEngineConnections.OnChange += SyncEngineConnections;
+            ConfigureAdjacencyView();
+        }
 
         public abstract IConnectionRule ConnectionRule { get; }
 
@@ -26,12 +32,7 @@ namespace SS3D.Systems.Tile.Connections
         /// </summary>
         protected virtual IMeshAndDirectionResolver EngineMeshResolver => AdjacencyResolver;
 
-        protected byte SyncedEngineConnections => _syncedEngineConnections;
-
-        protected virtual void Awake()
-        {
-            ConfigureAdjacencyView();
-        }
+        protected byte SyncedEngineConnections => _syncedEngineConnections.Value;
 
         public override void OnStartServer()
         {
@@ -46,8 +47,8 @@ namespace SS3D.Systems.Tile.Connections
             base.OnStartClient();
             ConfigureAdjacencyView();
 
-            if (!IsServer)
-                ApplyEngineConnections(_syncedEngineConnections);
+            if (!IsServerInitialized)
+                ApplyEngineConnections(_syncedEngineConnections.Value);
         }
 
         public virtual void SetAdjacencyConnections(byte horizontalConnections)
@@ -57,7 +58,7 @@ namespace SS3D.Systems.Tile.Connections
             ApplyEngineConnections(horizontalConnections);
 
             // NetworkObject first — IsServer NREs when _networkObjectCache is null (EditMode).
-            if (NetworkObject != null && NetworkObject.IsSpawned && IsServer)
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
                 PublishEngineConnections(horizontalConnections);
         }
 
@@ -121,7 +122,7 @@ namespace SS3D.Systems.Tile.Connections
 
         private void PublishEngineConnections(byte connections)
         {
-            _syncedEngineConnections = connections;
+            _syncedEngineConnections.Value = connections;
             _hasPendingEngineConnections = false;
         }
 

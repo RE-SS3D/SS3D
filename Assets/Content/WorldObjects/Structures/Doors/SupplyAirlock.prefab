@@ -68,36 +68,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26b716c41e9b56b4baafaf13a523ba2e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _localLevelOfDetailCalculationType: 0
+  _useLevelOfDetail: 0
+  _useRootLevelOfDetail: 1
   NetworkObserver: {fileID: 0}
+  _enablePrediction: 0
+  _predictionType: 0
+  _localReconcileCorrectionType: 2
+  _graphicalObject: {fileID: 0}
+  _detachGraphicalObject: 0
+  _enableStateForwarding: 1
+  _networkTransform: {fileID: 0}
+  _ownerInterpolation: 1
+  _ownerSmoothedProperties: 255
+  _adaptiveInterpolation: 3
+  _spectatorSmoothedProperties: 255
+  _spectatorInterpolation: 2
+  _enableTeleport: 0
+  _teleportThreshold: 1
   <PrefabId>k__BackingField: 78
   <SpawnableCollectionId>k__BackingField: 0
-  _scenePathHash: 0
-  <SceneId>k__BackingField: 0
-  <AssetPathHash>k__BackingField: 3893878750252855487
-  <IsNested>k__BackingField: 0
-  <ComponentIndex>k__BackingField: 0
-  <PredictedSpawn>k__BackingField: {fileID: 0}
-  _networkBehaviours:
-  - {fileID: 6109011986133786196}
-  - {fileID: 227489003263222532}
-  - {fileID: 5260427982231084216}
-  - {fileID: 300090612485059418}
-  - {fileID: 2801166707831913560}
-  - {fileID: 2951525794539062810}
-  - {fileID: 5080926221986267081}
-  - {fileID: 1796809017788653273}
-  - {fileID: 7681482091328374844}
-  - {fileID: 7546153041734143567}
-  <ParentNetworkObject>k__BackingField: {fileID: 0}
-  <ChildNetworkObjects>k__BackingField: []
+  <AssetPathHash>k__BackingField: 9954275908320657208
+  SceneId: 0
   SerializedTransformProperties:
     Position: {x: 0, y: 0, z: 0}
     Rotation: {x: 0, y: 1, z: 0, w: 0}
-    LocalScale: {x: 1, y: 1, z: 1}
+    Scale: {x: 0, y: 0, z: 0}
+    IsValid: 0
+  <IsNested>k__BackingField: 0
+  WasActiveDuringEdit: 0
+  WasActiveDuringEdit_Set1: 1
+  <ComponentIndex>k__BackingField: 0
+  <PredictedSpawn>k__BackingField: {fileID: 0}
+  <PredictedOwner>k__BackingField: {fileID: 0}
+  NetworkBehaviours: []
+  InitializedParentNetworkBehaviour: {fileID: 0}
+  InitializedNestedNetworkObjects: []
+  RuntimeParentNetworkBehaviour: {fileID: 0}
+  RuntimeChildNetworkBehaviours: []
   _isNetworked: 1
+  _isSpawnable: 1
   _isGlobal: 0
   _initializeOrder: 0
+  _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
+  _initializedTimestamp: 0
 --- !u!114 &6109011986133786196
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -113,13 +128,9 @@ MonoBehaviour:
   _componentIndexCache: 0
   _addedNetworkObject: {fileID: 5865861434982079232}
   _networkObjectCache: {fileID: 5865861434982079232}
-  _syncedConnections: 0
-  _syncedEngineConnections: 0
   wallCapPrefab: {fileID: 3591147544166670882, guid: 9682b163cae64f74a93b6e84ce84ae5b, type: 3}
   doorType: 0
   floorPrefab: {fileID: 6767447678079105841, guid: 778e6f90a9ad89d4b856955961745b56, type: 3}
-  _frontFloorId: 65535
-  _backFloorId: 65535
 --- !u!95 &4530547987010006179
 Animator:
   serializedVersion: 7
@@ -174,11 +185,9 @@ MonoBehaviour:
   _autoCloseDelay: 2
   _openSoundId: 
   _closeSoundId: 
-  _isOpen: 0
   _weldMarks:
   - {fileID: 2120664651881833077}
   - {fileID: 2576693611270673649}
-  _welded: 0
 --- !u!65 &5672410703195815099
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -259,7 +268,6 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 5865861434982079232}
   _powerConsumption: 0.3
   _channel: 2
-  _powerStatus: 0
 --- !u!114 &300090612485059418
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -341,16 +349,6 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 5865861434982079232}
   _asset: {fileID: 11400000, guid: 4d4d4a54db75ab8dbb9026ef9864aac5, type: 2}
   _tileObjectSo: {fileID: 0}
-  _syncAssetId: 65535
-  _syncOriginX: 0
-  _syncOriginY: 0
-  _syncWorldOriginX: 0
-  _syncWorldOriginY: 0
-  _syncDirection: 0
-  _syncLayer: 0
-  _syncMapId: 0
-  _syncIntegrityRemaining: -1
-  _syncIntegrityStage: 0
 --- !u!114 &4878443989316896422
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -415,7 +413,6 @@ MonoBehaviour:
   - {fileID: 347726636456720366}
   _shapeRenderer: {fileID: 0}
   _openShapeName: 
-  _open: 0
 --- !u!114 &5080926221986267081
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -434,10 +431,6 @@ MonoBehaviour:
   _kind: 0
   _wireGroup: cargo
   _panel: {fileID: 2951525794539062810}
-  _mainPowerOff: 0
-  _backupPowerOff: 0
-  _bolted: 0
-  _electrified: 0
 --- !u!114 &1796809017788653273
 MonoBehaviour:
   m_ObjectHideFlags: 0

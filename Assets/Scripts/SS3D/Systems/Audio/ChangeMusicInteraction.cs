@@ -39,7 +39,7 @@ namespace SS3D.Systems.Audio
                     return false;
                 }
 
-                return boom.AudioOn;
+                return boom.AudioOn.Value;
             }
 
             return false;

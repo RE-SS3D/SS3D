@@ -74,8 +74,7 @@ namespace SS3D.Systems.Construction
         private bool _window;
 
         /// <summary>A <see cref="WallPanelKind"/> per side, side n in bits 8n..8n+7.</summary>
-        [SyncVar(OnChange = nameof(SyncSides))]
-        private uint _sides;
+        private readonly SyncVar<uint> _sides = new();
 
         private byte _connections;
         private bool _hasConnections;
@@ -83,10 +82,16 @@ namespace SS3D.Systems.Construction
         private Vector2Int _cell;
         private Transform _holder;
 
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _sides.OnChange += SyncSides;
+        }
+
         public bool IsWindow => _window;
 
         /// <summary>Whether any side is panelled.</summary>
-        public bool HasAny => _sides != 0;
+        public bool HasAny => _sides.Value != 0;
 
         public string SetupKey => "wallPanels";
 
@@ -106,7 +111,7 @@ namespace SS3D.Systems.Construction
         public static bool IsPanelled(PlacedTileObject placed) =>
             placed != null && placed.TryGetComponent(out WallPanels panels) && panels.HasAny;
 
-        public WallPanelKind Get(int side) => (WallPanelKind)((_sides >> (side * 8)) & 0xFF);
+        public WallPanelKind Get(int side) => (WallPanelKind)((_sides.Value >> (side * 8)) & 0xFF);
 
         /// <summary>Whether the wall at <paramref name="cell"/> is panelled on <paramref name="side"/> (for wall mounts).</summary>
         public static bool IsPanelledAt(Vector2Int cell, int side) =>
@@ -291,17 +296,17 @@ namespace SS3D.Systems.Construction
         /// <summary>Server: sets every side in <paramref name="sides"/> to <paramref name="kind"/>.</summary>
         public void ServerSet(IEnumerable<int> sides, WallPanelKind kind)
         {
-            uint value = _sides;
+            uint value = _sides.Value;
             foreach (int side in sides)
             {
                 value &= ~(0xFFu << (side * 8));
                 value |= (uint)kind << (side * 8);
             }
 
-            _sides = value;
+            _sides.Value = value;
         }
 
-        public string CaptureSetup() => _sides == 0 ? null : JsonUtility.ToJson(new Setup { sides = unchecked((int)_sides) });
+        public string CaptureSetup() => _sides.Value == 0 ? null : JsonUtility.ToJson(new Setup { sides = unchecked((int)_sides.Value) });
 
         public void RestoreSetup(string json)
         {
@@ -311,7 +316,7 @@ namespace SS3D.Systems.Construction
                 JsonUtility.FromJsonOverwrite(json, setup);
             }
 
-            _sides = unchecked((uint)setup.sides);
+            _sides.Value = unchecked((uint)setup.sides);
             RefreshAround();
         }
 
@@ -350,7 +355,7 @@ namespace SS3D.Systems.Construction
 
         private bool PanelFaces()
         {
-            if (_sides == 0)
+            if (_sides.Value == 0)
             {
                 return false;
             }
@@ -573,7 +578,7 @@ namespace SS3D.Systems.Construction
 
         private static int BeginCue(InteractionEvent interactionEvent, WallPanels panels, ConstructionInput input, float seconds)
         {
-            if (!panels.IsServer || !SubSystems.TryGet(out ConstructionPlacementSubSystem cues))
+            if (!panels.IsServerInitialized || !SubSystems.TryGet(out ConstructionPlacementSubSystem cues))
             {
                 return 0;
             }
@@ -672,7 +677,7 @@ namespace SS3D.Systems.Construction
             protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
             {
                 EndCue(ref _cueId);
-                if (_panels.IsServer && Resolve(interactionEvent, out Item tile, out WallPanelKind kind, out int side)
+                if (_panels.IsServerInitialized && Resolve(interactionEvent, out Item tile, out WallPanelKind kind, out int side)
                     && tile.TryConsume(1))
                 {
                     _panels.ServerSet(_panels.GroupOf(side), kind);
@@ -734,7 +739,7 @@ namespace SS3D.Systems.Construction
             protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
             {
                 EndCue(ref _cueId);
-                if (!_panels.IsServer || !Resolve(interactionEvent, out int side, out Hand hand))
+                if (!_panels.IsServerInitialized || !Resolve(interactionEvent, out int side, out Hand hand))
                 {
                     return;
                 }

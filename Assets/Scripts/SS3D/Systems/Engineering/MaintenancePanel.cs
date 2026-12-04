@@ -40,18 +40,19 @@ namespace SS3D.Systems.Engineering
         [Tooltip("Name of the blend shape on the renderer above that shows the hatch open.")]
         private string _openShapeName = string.Empty;
 
-        [SyncVar(OnChange = nameof(OnOpenChanged))]
-        private bool _open;
+        private readonly SyncVar<bool> _open = new();
 
         private ScrewPanelInteraction _interaction;
         private IInteraction[] _interactions;
 
-        public bool IsOpen => _open;
+        public bool IsOpen => _open.Value;
+
+        private void Awake() => _open.OnChange += OnOpenChanged;
 
         /// <summary>Examine: a line when the hatch is off (/tg/ "Its maintenance panel is open").</summary>
         public void AppendSections(IExaminable examinable, System.Collections.Generic.List<ExamineSection> sections)
         {
-            if (_open)
+            if (_open.Value)
             {
                 sections.Add(new ExamineSection(ExamineText.Get(OpenExamineKey, OpenExamineFallback)));
             }
@@ -82,12 +83,12 @@ namespace SS3D.Systems.Engineering
         [Server]
         public void ServerSetOpen(bool open)
         {
-            if (_open == open)
+            if (_open.Value == open)
             {
                 return;
             }
 
-            _open = open;
+            _open.Value = open;
             ApplyVisual();
             ServerOpenChanged?.Invoke(open);
 
@@ -117,7 +118,7 @@ namespace SS3D.Systems.Engineering
                 {
                     if (cover != null)
                     {
-                        cover.SetActive(!_open);
+                        cover.SetActive(!_open.Value);
                     }
                 }
             }
@@ -130,7 +131,7 @@ namespace SS3D.Systems.Engineering
             int shape = _shapeRenderer.sharedMesh.GetBlendShapeIndex(_openShapeName);
             if (shape >= 0)
             {
-                _shapeRenderer.SetBlendShapeWeight(shape, _open ? 100f : 0f);
+                _shapeRenderer.SetBlendShapeWeight(shape, _open.Value ? 100f : 0f);
             }
         }
 

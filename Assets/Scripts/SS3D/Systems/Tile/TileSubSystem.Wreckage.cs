@@ -7,7 +7,7 @@ namespace SS3D.Systems.Tile
 {
     public partial class TileSubSystem
     {
-        [SyncObject] private readonly SyncList<SteelWreckageRecord> _steelWreckage = new();
+        private readonly SyncList<SteelWreckageRecord> _steelWreckage = new();
         private SteelWreckageView _wreckageView;
         private StructuralAudioPresenter _structuralAudio;
 
@@ -33,7 +33,7 @@ namespace SS3D.Systems.Tile
         private void OnWreckageChanged(SyncListOperation op, int index, SteelWreckageRecord oldItem,
             SteelWreckageRecord newItem, bool asServer)
         {
-            if (!asServer || IsClient) RefreshWreckage();
+            if (!asServer || IsClientInitialized) RefreshWreckage();
         }
 
         private void RefreshWreckage()
@@ -47,15 +47,15 @@ namespace SS3D.Systems.Tile
             RemoveWreckage(record.Coord, record.Layer);
             _steelWreckage.Add(record);
             // Host presentation must not depend on a SyncList client callback.
-            if (IsClient) RefreshWreckage();
+            if (IsClientInitialized) RefreshWreckage();
             RpcSteelBreakup(record);
         }
 
         [ObserversRpc(RunLocally = true)]
         private void RpcSteelBreakup(SteelWreckageRecord record)
         {
-            if (IsClient && _wreckageView != null) _wreckageView.BreakApart(record);
-            if (IsClient && _structuralAudio != null)
+            if (IsClientInitialized && _wreckageView != null) _wreckageView.BreakApart(record);
+            if (IsClientInitialized && _structuralAudio != null)
                 _structuralAudio.OnSteelBreakup(record.Position + Vector3.up * Mathf.Min(record.Size.y * 0.5f, 1f));
         }
 
@@ -82,7 +82,7 @@ namespace SS3D.Systems.Tile
                 }
             }
 
-            if (IsClient) RefreshWreckage();
+            if (IsClientInitialized) RefreshWreckage();
             return removed;
         }
 
@@ -117,7 +117,7 @@ namespace SS3D.Systems.Tile
             public WreckageMutationObserver(TileSubSystem owner) => _owner = owner;
             public void OnTilePlaced(ITileOccupant occupant, TileCoord coord)
             {
-                if (_owner.IsServer && _owner._keepWreckageDepth == 0 && occupant is PlacedTileObject placed)
+                if (_owner.IsServerInitialized && _owner._keepWreckageDepth == 0 && occupant is PlacedTileObject placed)
                     _owner.RemoveWreckage(coord, placed.Layer);
             }
             public void OnTileCleared(ITileOccupant occupant, TileCoord coord, TileLayer layer) { }

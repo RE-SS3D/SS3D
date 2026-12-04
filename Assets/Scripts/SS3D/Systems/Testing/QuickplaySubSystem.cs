@@ -78,7 +78,7 @@ namespace SS3D.Systems.Testing
             ReadyPlayersSubSystem readyPlayers = null;
             RoundSubSystem rounds = null;
             yield return new WaitUntil(() => SubSystems.TryGet(out readyPlayers)
-                && SubSystems.TryGet(out rounds) && rounds.IsServer
+                && SubSystems.TryGet(out rounds) && rounds.IsServerInitialized
                 && TryGetLocalPlayer(out player));
 
             InstanceFinder.ClientManager.Broadcast(new ChangePlayerReadyMessage(player.Ckey, true));

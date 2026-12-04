@@ -271,6 +271,8 @@ GameObject:
   - component: {fileID: 8139887722852006663}
   - component: {fileID: -3766456295137581405}
   - component: {fileID: 8800000000000000901}
+  - component: {fileID: 6066574939489207751}
+  - component: {fileID: 6059506836752434242}
   m_Layer: 0
   m_Name: Ghost
   m_TagString: Untagged
@@ -310,30 +312,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26b716c41e9b56b4baafaf13a523ba2e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _localLevelOfDetailCalculationType: 0
+  _useLevelOfDetail: 0
+  _useRootLevelOfDetail: 1
   NetworkObserver: {fileID: 0}
+  _enablePrediction: 0
+  _predictionType: 0
+  _localReconcileCorrectionType: 2
+  _graphicalObject: {fileID: 0}
+  _detachGraphicalObject: 0
+  _enableStateForwarding: 1
+  _networkTransform: {fileID: 0}
+  _ownerInterpolation: 1
+  _ownerSmoothedProperties: 255
+  _adaptiveInterpolation: 3
+  _spectatorSmoothedProperties: 255
+  _spectatorInterpolation: 2
+  _enableTeleport: 0
+  _teleportThreshold: 1
   <PrefabId>k__BackingField: 90
   <SpawnableCollectionId>k__BackingField: 0
-  _scenePathHash: 0
-  <SceneId>k__BackingField: 0
-  <AssetPathHash>k__BackingField: 9723184679420334987
-  <IsNested>k__BackingField: 0
-  <ComponentIndex>k__BackingField: 0
-  <PredictedSpawn>k__BackingField: {fileID: 0}
-  _networkBehaviours:
-  - {fileID: 3280694038082445949}
-  - {fileID: 6740096083906303264}
-  - {fileID: 8139887722852006663}
-  - {fileID: -3766456295137581405}
-  <ParentNetworkObject>k__BackingField: {fileID: 0}
-  <ChildNetworkObjects>k__BackingField: []
+  <AssetPathHash>k__BackingField: 9276612944799991488
+  SceneId: 0
   SerializedTransformProperties:
     Position: {x: 0, y: 0, z: 0}
     Rotation: {x: 0, y: 0, z: 0, w: 0}
-    LocalScale: {x: 0, y: 0, z: 0}
+    Scale: {x: 0, y: 0, z: 0}
+    IsValid: 0
+  <IsNested>k__BackingField: 0
+  WasActiveDuringEdit: 0
+  WasActiveDuringEdit_Set1: 1
+  <ComponentIndex>k__BackingField: 0
+  <PredictedSpawn>k__BackingField: {fileID: 0}
+  <PredictedOwner>k__BackingField: {fileID: 0}
+  NetworkBehaviours: []
+  InitializedParentNetworkBehaviour: {fileID: 0}
+  InitializedNestedNetworkObjects: []
+  RuntimeParentNetworkBehaviour: {fileID: 0}
+  RuntimeChildNetworkBehaviours: []
   _isNetworked: 1
+  _isSpawnable: 1
   _isGlobal: 0
   _initializeOrder: 0
+  _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
+  _initializedTimestamp: 0
 --- !u!114 &3280694038082445949
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -355,16 +378,17 @@ MonoBehaviour:
     Position: 1
     Rotation: 1
     Scale: 0
+  _useScaledTime: 1
   _interpolation: 2
   _extrapolation: 2
   _enableTeleport: 0
   _teleportThreshold: 1
-  _scaleThreshold: 1
   _clientAuthoritative: 1
   _sendToOwner: 1
-  _enableNetworkLod: 1
+  _useLevelOfDetail: 0
   _interval: 1
   _synchronizePosition: 1
+  _positionSensitivity: 0.001
   _positionSnapping:
     X: 0
     Y: 0
@@ -375,6 +399,7 @@ MonoBehaviour:
     Y: 0
     Z: 0
   _synchronizeScale: 1
+  _scaleSensitivity: 0.001
   _scaleSnapping:
     X: 0
     Y: 0
@@ -417,7 +442,10 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 3227132888119106738}
   _networkObjectCache: {fileID: 3227132888119106738}
   ViewPoint: {fileID: 2286802132471542845}
-  _mind: {fileID: 0}
+  _mind:
+    NetworkManager: {fileID: 0}
+    NetworkBehaviour: {fileID: 0}
+    _value: {fileID: 0}
 --- !u!114 &-824690604824484445
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -430,9 +458,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3d5b55979c88fb642b4c73c577686e56, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _movementController: {fileID: -3766456295137581405}
-  _animator: {fileID: -4088739754747855438}
-  _lerpMultiplier: 2
 --- !u!114 &8139887722852006663
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -450,6 +475,7 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 3227132888119106738}
   IgnoredParameters: []
   _animator: {fileID: -4088739754747855438}
+  _synchronizeWhenDisabled: 0
   _smoothFloats: 1
   _interpolation: 2
   _clientAuthoritative: 1
@@ -471,10 +497,79 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 3227132888119106738}
   _entity: {fileID: 6740096083906303264}
   _movementSpeed: 8
-  _lerpMultiplier: 2
-  _rotationLerpMultiplier: 5
+  _movementFeel:
+    AccelerationSmoothTime: 0.18
+    DecelerationSmoothTime: 0.12
+    StandingTurnRate: 480
+    WalkTurnRate: 360
+    RunTurnRate: 270
+    TurnSmoothTime: 0.08
+    SharpTurnSpeedShare: 0.2
+    FullSlowdownDegrees: 90
+    SharpTurnBrakeTime: 0.05
+    FacingTurnRate: 720
+  _facingTurnRate: 15
+  _combatRotationLerpMultiplier: 3.5
+  _turnVelocityScale: 4
+  _combatWalkSpeedFactor: 0.7
+  _combatRunSpeedFactor: 0.5
+  _peacefulRunSpeedFactor: 0.8
   _movementTarget: {fileID: 4985541985952727430}
   TargetMovement: {x: 0, y: 0, z: 0}
+--- !u!114 &8800000000000000901
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2798955099631966591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c71fd7f855ec523429999fc4e14a1928, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _overrideType: 3
+  _updateHostVisibility: 1
+  _observerConditions:
+  - {fileID: 11400000, guid: a9002eb77e5249e9a23cdaa117b8c744, type: 2}
+--- !u!114 &6066574939489207751
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2798955099631966591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 238520f2809946c6b50ad9024d01c556, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.AnimationOrchestrator
+  _movementController: {fileID: 0}
+  _bodyStateMachine: {fileID: 0}
+  _animator: {fileID: 0}
+  _remoteLocomotionLerp: 14
+  _turnLerp: 10
+  _ikController: {fileID: 0}
+  _upperBodyWeightLerp: 6
+  _additiveWeightLerp: 8
+--- !u!114 &6059506836752434242
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2798955099631966591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17c4844e35914520b1d5e04f845b5f0a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.Body.HumanoidBodyStateMachine
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3227132888119106738}
+  _networkObjectCache: {fileID: 0}
+  _staggerDuration: 0.3
+  _seatProximityDistance: 0.5
+  _seatFacingAngle: 45
 --- !u!1 &2858841725742773226
 GameObject:
   m_ObjectHideFlags: 0
@@ -1531,19 +1626,3 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7893446946821249961}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8800000000000000901
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2798955099631966591}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c71fd7f855ec523429999fc4e14a1928, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _overrideType: 3
-  _updateHostVisibility: 1
-  _observerConditions:
-  - {fileID: 11400000, guid: a9002eb77e5249e9a23cdaa117b8c744, type: 2}

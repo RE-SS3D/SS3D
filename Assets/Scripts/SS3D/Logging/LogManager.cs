@@ -85,15 +85,15 @@ namespace SS3D.Logging
             {
                 path = overrideLogPath;
             }
-            else if (InstanceFinder.IsHost)
+            else if (InstanceFinder.IsHostStarted)
             {
                 path = "LogHost.json";
             }
-            else if (InstanceFinder.IsClientOnly)
+            else if (InstanceFinder.IsClientOnlyStarted)
             {
                 path = $"LogClient_{InstanceFinder.NetworkManager.ClientManager.Connection.ClientId}.json";
             }
-            else if (InstanceFinder.IsServerOnly)
+            else if (InstanceFinder.IsServerOnlyStarted)
             {
                 path = "LogServer.json";
             }

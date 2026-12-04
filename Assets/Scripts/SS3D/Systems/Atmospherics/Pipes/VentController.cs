@@ -17,10 +17,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         private const int DefaultTargetPressureKpa = 101;
 
-        [SyncVar]
-        private int _targetPressureKpa = DefaultTargetPressureKpa;
+        private readonly SyncVar<int> _targetPressureKpa = new(DefaultTargetPressureKpa);
 
-        public int TargetPressureKpa => _targetPressureKpa;
+        public int TargetPressureKpa => _targetPressureKpa.Value;
 
         public static bool ShouldVentToTurf(float turfPressureKpa, int targetPressureKpa) =>
             targetPressureKpa > 0 && turfPressureKpa < targetPressureKpa;
@@ -28,7 +27,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Server]
         public void ServerSetTargetPressureKpa(int targetKpa)
         {
-            _targetPressureKpa = Mathf.Clamp(targetKpa, 0, 200);
+            _targetPressureKpa.Value = Mathf.Clamp(targetKpa, 0, 200);
         }
 
         [Serializable]
@@ -39,7 +38,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         protected override PortSetup DefaultSetup() => new VentSetup();
 
-        protected override PortSetup CurrentSetup() => new VentSetup { enabled = IsEnabled, targetPressureKpa = _targetPressureKpa };
+        protected override PortSetup CurrentSetup() => new VentSetup { enabled = IsEnabled, targetPressureKpa = _targetPressureKpa.Value };
 
         protected override void ApplySetup(PortSetup setup)
         {
@@ -80,7 +79,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             TileCoord turfCell = OriginTile;
             float networkPressure = network.GetPressure(AtmosConstants.DefaultGasCount);
             float turfPressure = turfSimulation.GetCellPressure(turfCell);
-            if (!ShouldVentToTurf(turfPressure, _targetPressureKpa))
+            if (!ShouldVentToTurf(turfPressure, _targetPressureKpa.Value))
             {
                 return false;
             }

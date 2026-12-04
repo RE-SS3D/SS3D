@@ -51,14 +51,12 @@ namespace SS3D.Systems.Paper
         [SerializeField]
         private Color32 _paperColor = new(244, 241, 232, 255);
 
-        [SyncObject]
         private readonly SyncList<byte[]> _sides = new();
 
         /// <summary>
         /// Flags stamps have set on this document (approved, denied…). Cargo reads these on packing slips. Only the
         /// flags travel: who stamped stays on the server (<see cref="_stampers"/>), as examine never names them.
         /// </summary>
-        [SyncObject]
         private readonly SyncHashSet<string> _flags = new();
 
         /// <summary>Server only: who set each flag. Never sent to clients.</summary>

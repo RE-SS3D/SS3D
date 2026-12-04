@@ -17,25 +17,21 @@ namespace SS3D.Systems.Inventory.Items.Generic
     /// </summary>
     public class IDCard : Item, IIdentification
     {
-        [SyncVar]
-        private uint _boundRecordId;
+        private readonly SyncVar<uint> _boundRecordId = new();
 
-        [SyncVar]
-        private string _ownerName;
+        private readonly SyncVar<string> _ownerName = new();
 
-        [SyncVar]
-        private string _roleName;
+        private readonly SyncVar<string> _roleName = new();
 
-        [SyncVar]
-        private Department _department;
+        private readonly SyncVar<Department> _department = new();
 
-        public CrewRecordId BoundRecordId => new(_boundRecordId);
+        public CrewRecordId BoundRecordId => new(_boundRecordId.Value);
 
-        public string OwnerName => _ownerName;
+        public string OwnerName => _ownerName.Value;
 
-        public string RoleName => _roleName;
+        public string RoleName => _roleName.Value;
 
-        public Department Department => _department;
+        public Department Department => _department.Value;
 
         public bool HasPermission(IDPermission permission)
         {
@@ -68,16 +64,16 @@ namespace SS3D.Systems.Inventory.Items.Generic
         [Server]
         public void ServerBind(CrewRecord record)
         {
-            _boundRecordId = record.Id.Value;
+            _boundRecordId.Value = record.Id.Value;
             ServerRefreshView(record);
         }
 
         [Server]
         public void ServerRefreshView(CrewRecord record)
         {
-            _ownerName = record.Name;
-            _roleName = record.JobName;
-            _department = record.Department;
+            _ownerName.Value = record.Name;
+            _roleName.Value = record.JobName;
+            _department.Value = record.Department;
         }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)

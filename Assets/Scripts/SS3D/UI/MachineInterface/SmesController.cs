@@ -27,19 +27,24 @@ namespace SS3D.UI.MachineInterface
         [Tooltip("Device kind shown after the room name, e.g. \"Engineering — Substation Storage Bank\".")]
         private string _deviceKind = SmesInterfaceViewModel.DefaultDeviceKind;
 
-        [SyncVar(OnChange = nameof(OnBoolControlChanged))]
-        private bool _inputEnabled = true;
+        private readonly SyncVar<bool> _inputEnabled = new(true);
 
-        [SyncVar(OnChange = nameof(OnBoolControlChanged))]
-        private bool _outputEnabled = true;
+        private readonly SyncVar<bool> _outputEnabled = new(true);
 
-        [SyncVar(OnChange = nameof(OnFloatControlChanged))]
-        private float _inputMaxKw = 10f;
+        private readonly SyncVar<float> _inputMaxKw = new(10f);
 
-        [SyncVar(OnChange = nameof(OnFloatControlChanged))]
-        private float _outputMaxKw = 10f;
+        private readonly SyncVar<float> _outputMaxKw = new(10f);
 
         private SmesBattery _battery;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _inputEnabled.OnChange += OnBoolControlChanged;
+            _outputEnabled.OnChange += OnBoolControlChanged;
+            _inputMaxKw.OnChange += OnFloatControlChanged;
+            _outputMaxKw.OnChange += OnFloatControlChanged;
+        }
 
         public override string InterfaceId => MachineInterfaceIds.Smes;
 
@@ -49,7 +54,7 @@ namespace SS3D.UI.MachineInterface
         {
             _battery = GetComponent<SmesBattery>();
             base.OnStartServer();
-            ApplyOutputEnabled(_outputEnabled);
+            ApplyOutputEnabled(_outputEnabled.Value);
             ApplyInputSettings();
         }
 
@@ -74,13 +79,13 @@ namespace SS3D.UI.MachineInterface
             {
                 case MachineInterfaceControlIds.Smes.Input:
                 {
-                    _inputEnabled = value;
+                    _inputEnabled.Value = value;
                     return true;
                 }
 
                 case MachineInterfaceControlIds.Smes.Output:
                 {
-                    _outputEnabled = value;
+                    _outputEnabled.Value = value;
                     ApplyOutputEnabled(value);
                     return true;
                 }
@@ -103,16 +108,16 @@ namespace SS3D.UI.MachineInterface
             {
                 case MachineInterfaceControlIds.Smes.Input:
                 {
-                    _inputMaxKw = Mathf.Clamp(_inputMaxKw + delta, MinRateKw, MaxRateKw);
+                    _inputMaxKw.Value = Mathf.Clamp(_inputMaxKw.Value + delta, MinRateKw, MaxRateKw);
                     return true;
                 }
 
                 case MachineInterfaceControlIds.Smes.Output:
                 {
-                    _outputMaxKw = Mathf.Clamp(_outputMaxKw + delta, MinRateKw, MaxRateKw);
+                    _outputMaxKw.Value = Mathf.Clamp(_outputMaxKw.Value + delta, MinRateKw, MaxRateKw);
                     if (_battery != null)
                     {
-                        _battery.Init(_outputMaxKw, _battery.MaxCapacityKwh, _battery.StoredEnergyKwh, _inputEnabled ? _inputMaxKw : 0f);
+                        _battery.Init(_outputMaxKw.Value, _battery.MaxCapacityKwh, _battery.StoredEnergyKwh, _inputEnabled.Value ? _inputMaxKw.Value : 0f);
                     }
 
                     return true;
@@ -199,10 +204,10 @@ namespace SS3D.UI.MachineInterface
                 ? _battery.StoredEnergyKwh / _battery.MaxCapacityKwh
                 : 0f;
 
-            float inputKw = Mathf.Min(stats.TotalSupplyKw, _inputMaxKw);
-            float outputKw = Mathf.Min(stats.TotalDemandKw, _outputMaxKw);
-            bool inputActive = _inputEnabled && stats.TotalSupplyKw > 0f;
-            bool outputActive = _outputEnabled && _battery is { IsOn: true } && outputKw > 0f;
+            float inputKw = Mathf.Min(stats.TotalSupplyKw, _inputMaxKw.Value);
+            float outputKw = Mathf.Min(stats.TotalDemandKw, _outputMaxKw.Value);
+            bool inputActive = _inputEnabled.Value && stats.TotalSupplyKw > 0f;
+            bool outputActive = _outputEnabled.Value && _battery is { IsOn: true } && outputKw > 0f;
 
             SmesPowerState powerState = DerivePowerState(chargePct, stats, inputActive, outputActive);
             SmesChargeTrend chargeTrend = DeriveChargeTrend(powerState, stats);
@@ -218,10 +223,10 @@ namespace SS3D.UI.MachineInterface
                 ChargeTrend = (byte)chargeTrend,
                 InputCurrentKw = inputActive ? inputKw : 0f,
                 OutputCurrentKw = outputActive ? outputKw : 0f,
-                InputMaxKw = _inputMaxKw,
-                OutputMaxKw = _outputMaxKw,
-                InputEnabled = _inputEnabled,
-                OutputEnabled = _outputEnabled,
+                InputMaxKw = _inputMaxKw.Value,
+                OutputMaxKw = _outputMaxKw.Value,
+                InputEnabled = _inputEnabled.Value,
+                OutputEnabled = _outputEnabled.Value,
                 InputActive = inputActive,
                 OutputActive = outputActive,
                 ConnectionStateText = BuildConnectionStateText(powerState, inputActive, outputActive),
@@ -242,7 +247,7 @@ namespace SS3D.UI.MachineInterface
 
             if (_battery != null)
             {
-                ApplyOutputEnabled(_outputEnabled);
+                ApplyOutputEnabled(_outputEnabled.Value);
                 ApplyInputSettings();
             }
 
@@ -258,7 +263,7 @@ namespace SS3D.UI.MachineInterface
 
             if (_battery != null)
             {
-                _battery.Init(_outputMaxKw, _battery.MaxCapacityKwh, _battery.StoredEnergyKwh, _inputEnabled ? _inputMaxKw : 0f);
+                _battery.Init(_outputMaxKw.Value, _battery.MaxCapacityKwh, _battery.StoredEnergyKwh, _inputEnabled.Value ? _inputMaxKw.Value : 0f);
             }
 
             RefreshAllViewers();
@@ -279,7 +284,7 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
-            _battery.MaxChargeRateKw = _inputEnabled ? _inputMaxKw : 0f;
+            _battery.MaxChargeRateKw = _inputEnabled.Value ? _inputMaxKw.Value : 0f;
         }
     }
 }

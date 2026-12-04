@@ -64,16 +64,16 @@ namespace SS3D.Systems.Rounds
         private readonly AutoStartCountdown _autoStart = new();
         private CancellationTokenSource _autoStartCts;
 
-        [SyncVar] private bool _autoStartEnabled;
-        [SyncVar] private bool _autoStartHeld;
-        [SyncVar] private int _autoStartSeconds;
+        private readonly SyncVar<bool> _autoStartEnabled = new();
+        private readonly SyncVar<bool> _autoStartHeld = new();
+        private readonly SyncVar<int> _autoStartSeconds = new();
 
         /// <summary>The server starts rounds on its own (<see cref="ServerSettings.AutoStart"/>).</summary>
-        public bool AutoStartEnabled => _autoStartEnabled;
+        public bool AutoStartEnabled => _autoStartEnabled.Value;
         /// <summary>An admin hold or failed load paused auto-start until an admin starts a round.</summary>
-        public bool AutoStartHeld => _autoStartHeld;
+        public bool AutoStartHeld => _autoStartHeld.Value;
         /// <summary>Seconds left on the lobby auto-start countdown; 0 when not counting.</summary>
-        public int AutoStartSecondsLeft => _autoStartSeconds;
+        public int AutoStartSecondsLeft => _autoStartSeconds.Value;
 
         [Server]
         private void StartAutoStartLoop()
@@ -113,9 +113,9 @@ namespace SS3D.Systems.Rounds
                 : 0;
             bool start = _autoStart.Tick(Settings.AutoStart, idle, connected, Settings.MinimumConnected,
                 Settings.CountdownSeconds);
-            _autoStartEnabled = Settings.AutoStart;
-            _autoStartHeld = _autoStart.Held;
-            _autoStartSeconds = _autoStart.SecondsLeft;
+            _autoStartEnabled.Value = Settings.AutoStart;
+            _autoStartHeld.Value = _autoStart.Held;
+            _autoStartSeconds.Value = _autoStart.SecondsLeft;
             if (!start)
                 return;
 
@@ -135,8 +135,8 @@ namespace SS3D.Systems.Rounds
                 return;
 
             _autoStart.Held = held;
-            _autoStartHeld = held;
-            _autoStartSeconds = held ? 0 : _autoStartSeconds;
+            _autoStartHeld.Value = held;
+            _autoStartSeconds.Value = held ? 0 : _autoStartSeconds.Value;
             Log.Information(this, held ? "Auto-start held: {reason}" : "Auto-start resumed: {reason}", Logs.ServerOnly, reason);
             if (held && SubSystems.TryGet(out CommsSubSystem comms))
                 comms.PostOocSystem(OocChannel.Admin, $"Auto-start is held ({reason}). Start a round to resume it.");

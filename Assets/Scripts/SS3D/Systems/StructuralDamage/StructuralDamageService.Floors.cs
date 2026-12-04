@@ -37,7 +37,7 @@ namespace SS3D.Systems.StructuralDamage
             Vector3 world = _query.TileToWorld(coord);
             StructuralMaterial material = StructuralMaterials.Resolve(placed.tileObjectSO);
             ClearResult result = _construction.TryClearTile(world, layer, placed.Direction);
-            if (result.Success && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServer)
+            if (result.Success && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
                 tiles.ServerNotifyStructuralImpact(world + Vector3.up * 0.05f, Vector3.zero,
                     material, StructuralImpactCue.Break);
         }

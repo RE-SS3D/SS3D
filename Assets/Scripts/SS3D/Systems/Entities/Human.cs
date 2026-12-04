@@ -22,8 +22,13 @@ namespace SS3D.Systems.Entities
 		private GameObject _spawnedGhost;
         private bool _killStarted;
 
-        [SyncVar(OnChange = nameof(SyncAppearance))]
-        private CharacterAppearance _appearance;
+        private readonly SyncVar<CharacterAppearance> _appearance = new();
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _appearance.OnChange += SyncAppearance;
+        }
 
         /// <summary>
         /// Applies the player's lobby character. Server sets it once after spawn; observers apply
@@ -32,13 +37,13 @@ namespace SS3D.Systems.Entities
         [Server]
         public void SetAppearance(CharacterAppearance appearance)
         {
-            _appearance = appearance;
+            _appearance.Value = appearance;
         }
 
         /// <summary>Re-applies body morphs after a worn mesh swap (clothes share the body's shape keys).</summary>
         public void ReapplyBodyMorphs()
         {
-            if (!_appearance.IsSet)
+            if (!_appearance.Value.IsSet)
             {
                 return;
             }
@@ -46,12 +51,12 @@ namespace SS3D.Systems.Entities
             HumanoidRigReferences rig = GetComponent<HumanoidRigReferences>();
             HumanoidMorphApplier.Apply(
                 gameObject,
-                _appearance.Female,
-                _appearance.Breasts,
-                _appearance.Fat,
-                _appearance.Muscle,
-                _appearance.Jaw,
-                _appearance.Height,
+                _appearance.Value.Female,
+                _appearance.Value.Breasts,
+                _appearance.Value.Fat,
+                _appearance.Value.Muscle,
+                _appearance.Value.Jaw,
+                _appearance.Value.Height,
                 rig != null ? rig.ArmatureRoot : null);
         }
 
@@ -59,7 +64,7 @@ namespace SS3D.Systems.Entities
         {
             base.OnStartClient();
 
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 ApplyAppearance();
             }
@@ -68,7 +73,7 @@ namespace SS3D.Systems.Entities
         private void SyncAppearance(CharacterAppearance oldAppearance, CharacterAppearance newAppearance, bool asServer)
         {
             // Host: the server pass already applied it to this shared instance.
-            if (!asServer && IsServer)
+            if (!asServer && IsServerInitialized)
             {
                 return;
             }
@@ -78,7 +83,7 @@ namespace SS3D.Systems.Entities
 
         private void ApplyAppearance()
         {
-            if (!_appearance.IsSet)
+            if (!_appearance.Value.IsSet)
             {
                 return;
             }
@@ -86,16 +91,16 @@ namespace SS3D.Systems.Entities
             ReapplyBodyMorphs();
 
             IHumanoidStyleSource styles = HumanoidStyleSource.Current;
-            HumanoidStyleApplier.ApplyFace(gameObject, _appearance.SkinColor, _appearance.EyeColor,
-                styles?.GetEyebrowStyle(_appearance.EyebrowStyle), _appearance.EyebrowColor);
+            HumanoidStyleApplier.ApplyFace(gameObject, _appearance.Value.SkinColor, _appearance.Value.EyeColor,
+                styles?.GetEyebrowStyle(_appearance.Value.EyebrowStyle), _appearance.Value.EyebrowColor);
             if (styles == null) return;
 
             HumanoidStyleApplier.Apply(
                 gameObject,
-                styles.GetHairStyle(_appearance.HairStyle),
-                styles.GetBeardStyle(_appearance.BeardStyle),
-                _appearance.HairColor,
-                _appearance.BeardColor);
+                styles.GetHairStyle(_appearance.Value.HairStyle),
+                styles.GetBeardStyle(_appearance.Value.BeardStyle),
+                _appearance.Value.HairColor,
+                _appearance.Value.BeardColor);
             // The hair was just respawned; a hat already worn has to hide the new one.
             if (TryGetComponent(out ClothesDisplayer clothes)) clothes.RefreshOcclusion();
         }

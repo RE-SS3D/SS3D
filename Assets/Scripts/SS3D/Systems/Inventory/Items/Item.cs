@@ -75,8 +75,7 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>
         /// How many units this item instance currently represents. Only meaningful when MaxStackSize > 1.
         /// </summary>
-        [SyncVar]
-        private int _stackCount = 1;
+        private readonly SyncVar<int> _stackCount = new(1);
 
         [FormerlySerializedAs("Traits")]
         [SerializeField] private List<Trait> _startingTraits;
@@ -120,14 +119,12 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>
         /// The list of characteristics this Item has
         /// </summary>
-        [SyncObject]
         private readonly SyncList<Trait> _traits = new();
 
         /// <summary>
         /// Where the item is stored
         /// </summary>
-        [SyncVar]
-        private AttachedContainer _container;
+        private readonly SyncVar<AttachedContainer> _container = new();
 
         public string Name
         {
@@ -170,7 +167,7 @@ namespace SS3D.Systems.Inventory.Items
 
         public bool IsStackable => _maxStackSize > 1;
 
-        public int StackCount => _stackCount;
+        public int StackCount => _stackCount.Value;
 
         public int InitialStackCount => _initialStackCount;
 
@@ -179,7 +176,7 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>
         /// Where the item is stored
         /// </summary>
-        public AttachedContainer Container => _container;
+        public AttachedContainer Container => _container.Value;
 
         /// <summary>
         /// On this peer, the container whose add callback last took the item in (hid, froze and parented it).
@@ -333,7 +330,7 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             // Clients don't need to calculate physics for rigidbodies as this is handled by the server
-            if (_rigidbody != null && IsClientOnly)
+            if (_rigidbody != null && IsClientOnlyInitialized)
             {
                 _rigidbody.isKinematic = true;
             }
@@ -363,9 +360,9 @@ namespace SS3D.Systems.Inventory.Items
             base.OnStartServer();
             _traits.AddRange(_startingTraits);
             // Salvage and merges call SetStackCount after spawn, which overrides this.
-            if (_initialStackCount > 1 && _stackCount == 1)
+            if (_initialStackCount > 1 && _stackCount.Value == 1)
             {
-                _stackCount = ItemStackRules.ClampCount(_initialStackCount, _maxStackSize);
+                _stackCount.Value = ItemStackRules.ClampCount(_initialStackCount, _maxStackSize);
             }
             if (_rigidbody != null) AtmosLooseBodies.Register(_rigidbody);
         }
@@ -380,7 +377,7 @@ namespace SS3D.Systems.Inventory.Items
         {
             base.Update();
 
-            if (!IsServer || _rigidbody == null || _rigidbody.isKinematic)
+            if (!IsServerInitialized || _rigidbody == null || _rigidbody.isKinematic)
             {
                 return;
             }
@@ -502,7 +499,7 @@ namespace SS3D.Systems.Inventory.Items
         {
             if (_rigidbody != null)
             {
-                if (IsServer)
+                if (IsServerInitialized)
                 {
                     _rigidbody.isKinematic = false;
                     // Take effect on the first physics step, before the item can start falling
@@ -664,7 +661,7 @@ namespace SS3D.Systems.Inventory.Items
         [ServerOrClient]
         public bool IsInContainer()
         {
-            return _container != null;
+            return _container.Value != null;
         }
 
         /// <summary>
@@ -678,7 +675,7 @@ namespace SS3D.Systems.Inventory.Items
             {
                 traits += trait.Name + " ";
             }
-            return $"{Name}, weight = {_weight}, traits = {traits}, container is {_container?.ContainerName}";
+            return $"{Name}, weight = {_weight}, traits = {traits}, container is {_container.Value?.ContainerName}";
         }
 
         /// <summary>
@@ -715,7 +712,7 @@ namespace SS3D.Systems.Inventory.Items
         [Server]
         public void SetContainer(AttachedContainer newContainer)
         {
-            _container = newContainer;
+            _container.Value = newContainer;
         }
 
         /// <summary>
@@ -736,7 +733,7 @@ namespace SS3D.Systems.Inventory.Items
         [Server]
         public void SetStackCount(int count)
         {
-            _stackCount = ItemStackRules.ClampCount(count, _maxStackSize);
+            _stackCount.Value = ItemStackRules.ClampCount(count, _maxStackSize);
         }
 
         /// <summary>
@@ -746,7 +743,7 @@ namespace SS3D.Systems.Inventory.Items
         [Server]
         public bool TryConsume(int amount)
         {
-            if (!ItemStackRules.TryResolveConsume(_stackCount, amount, out int remaining, out bool deleteItem))
+            if (!ItemStackRules.TryResolveConsume(_stackCount.Value, amount, out int remaining, out bool deleteItem))
             {
                 return false;
             }
@@ -757,7 +754,7 @@ namespace SS3D.Systems.Inventory.Items
                 return true;
             }
 
-            _stackCount = remaining;
+            _stackCount.Value = remaining;
             return true;
         }
 

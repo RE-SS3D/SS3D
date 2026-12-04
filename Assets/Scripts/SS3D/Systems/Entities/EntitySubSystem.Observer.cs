@@ -61,7 +61,7 @@ namespace SS3D.Systems.Entities
             }
 
             RoundSubSystem rounds = SubSystems.Get<RoundSubSystem>();
-            bool hasEntity = _spawnedPlayers.FindIndex(e => e != null && e.Mind != null && e.Mind.player == player) >= 0;
+            bool hasEntity = _spawnedPlayers.FindIndex(e => e != null && e.Mind != null && e.Mind.player.Value == player) >= 0;
             refusal = ObserveRules.Refusal(
                 ObserveRules.StationLoaded(rounds.CurrentRoundState, rounds.CurrentStationLoadState), hasEntity);
             if (refusal != null)

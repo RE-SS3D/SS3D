@@ -57,6 +57,16 @@ To send new body state instead (Protocol-Bump: yes either way):
 The rule's scope is the folder: a body-motion SyncVar on a `Human.prefab` component that lives outside `Entities/Humanoid/` gets past both
 checks.
 
+#### SS3D0007
+No FishNet 3 patterns in SS3D code (game, editor and tests): the project is on FishNet 4 ([body network state](../2026-12_body-network-state.md)
+Decision 12). Each diagnostic names the 4.x replacement, so code written from 3.x examples is turned around rather than shimmed. It flags
+`[SyncVar]` and `[SyncObject]` (a `readonly SyncVar<T>` field read through `.Value`; a synced collection needs no attribute); a
+`SyncVar<T>` field used as its value (compared, interpolated or passed on without `.Value`); any FishNet member FishNet marks
+`[Obsolete]`, with the replacement its message names (`IsServer`, `IsClient`, `IsHost` → `…Initialized`, `ReadString` →
+`ReadStringAllocated`, `ReadByte`/`WriteByte` → `…UInt8Unpacked`, …); prediction v1 (`PredictedObject`, a `[Replicate]` or
+`[Reconcile]` method with an `asServer` parameter); and `using` on a `PooledWriter` or `PooledReader` (FishNet 4's go back with
+`Store()`). Some of these are compile errors on FishNet 4 as well. It landed with the port, with no suppressions, and allows none.
+
 ## Start here
 
 - `Tools/Analyzers/SS3D.Analyzers/` — one `DiagnosticAnalyzer` per rule; `Descriptors.cs` (ids, messages), `Scope.cs` (path scope)
@@ -89,6 +99,10 @@ checks.
   `PackagingTests.AnalyzerTargetsUnitysRoslyn` pins the reference.
 - **The SDK stamps the git commit into the DLL's informational version**, so no commit matched its own DLL;
   `IncludeSourceRevisionInInformationalVersion` is off. A rebuild from any path must be byte-identical.
+- **The source order and the SDK change the DLL's bytes too.** The default `**/*.cs` glob returns files in file-system
+  order, which differed between a local checkout and CI's (#1610's DLL check failed with identical sources), so the
+  csproj lists its files alphabetically: add a new rule file there. `build.sh` runs from `Tools/Analyzers`, so
+  `global.json`'s SDK pin (8.0.4xx) applies; with only another band installed it fails instead of building other bytes.
 - **A new analyzer DLL is only picked up after an asset refresh and a script compile request**; the runner reads
   rsp files, which go stale when files are added without a Unity compile (it warns).
 - **Assemblies without a ruleset** (`CargoEditorAssembly`, `VisionEditor`, …) run UNT rules at their default severity;

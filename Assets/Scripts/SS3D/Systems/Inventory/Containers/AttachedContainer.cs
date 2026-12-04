@@ -216,7 +216,6 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// The items stored in this container, including information on how they are stored
         /// </summary>
-        [SyncObject]
         private readonly SyncList<StoredItem> _storedItems = new();
 
         /// <summary>
@@ -245,7 +244,7 @@ namespace SS3D.Systems.Inventory.Containers
         {
             // Mostly used to allow inventory to update accessible containers.
             base.OnDisabled();
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }
@@ -256,7 +255,7 @@ namespace SS3D.Systems.Inventory.Containers
         {
             // Mostly used to allow inventory to update accessible containers.
             base.OnEnabled();
-            if (!IsServer)
+            if (!IsServerInitialized)
             {
                 return;
             }
@@ -277,7 +276,7 @@ namespace SS3D.Systems.Inventory.Containers
         protected override void OnDestroyed()
         {
             base.OnDestroyed();
-            if(!IsServer) { return; }
+            if(!IsServerInitialized) { return; }
             Purge();
         }
 
@@ -322,7 +321,7 @@ namespace SS3D.Systems.Inventory.Containers
             // client reads the broadcast, grouped per container. The server pass already hid, froze and parented
             // the item in the right order; replaying a quick hand → slot → hand round trip out of order would
             // unfreeze the item in the hand and drop it to the floor (#1536).
-            if (!asServer && NetworkObject != null && IsServer)
+            if (!asServer && NetworkObject != null && IsServerInitialized)
             {
                 return;
             }
@@ -1005,7 +1004,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             public ItemsView(SyncList<StoredItem> storedItems) => _storedItems = storedItems;
 
-            public Enumerator GetEnumerator() => new(_storedItems.GetEnumerator());
+            public Enumerator GetEnumerator() => new(_storedItems.Collection.GetEnumerator());
 
             IEnumerator<Item> IEnumerable<Item>.GetEnumerator() => GetEnumerator();
 
@@ -1013,9 +1012,9 @@ namespace SS3D.Systems.Inventory.Containers
 
             public struct Enumerator : IEnumerator<Item>
             {
-                private SyncList<StoredItem>.Enumerator _inner;
+                private List<StoredItem>.Enumerator _inner;
 
-                public Enumerator(SyncList<StoredItem>.Enumerator inner) => _inner = inner;
+                public Enumerator(List<StoredItem>.Enumerator inner) => _inner = inner;
 
                 public Item Current => _inner.Current.Item;
 
@@ -1023,7 +1022,7 @@ namespace SS3D.Systems.Inventory.Containers
 
                 public bool MoveNext() => _inner.MoveNext();
 
-                public void Reset() => _inner.Reset();
+                public void Reset() => ((IEnumerator)_inner).Reset();
 
                 public void Dispose() => _inner.Dispose();
             }

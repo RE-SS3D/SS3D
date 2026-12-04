@@ -54,7 +54,7 @@ namespace SS3D.Systems.Gamemodes
         {
             foreach (Entity entity in entities.SpawnedPlayers)
             {
-                if (entity != null && entity.Mind != null && entity.Mind.player == player)
+                if (entity != null && entity.Mind != null && entity.Mind.player.Value == player)
                     return entity;
             }
 
