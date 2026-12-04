@@ -18,7 +18,7 @@ do end to end. Each goal is split into **slices**, the smaller pieces that have 
 | [Nuclear Operatives round](#nuclear-operatives-round) | Play a full Nuke Ops round from spawn to end screen | 13 of 17 done, 4 partial |
 | [Station round](#station-round) | Job by job: basics, then full shift | Basics: 16 of 33 things done · Full shift: 9 of 46 things done |
 | [Test server](#test-server) | Download a release, click join, play with others on a live server | 7 of 8 done, 1 partial |
-| [Map authoring](#map-authoring) | Build your own station in a release build and hand it in | 11 of 14 done, 3 partial |
+| [Map authoring](#map-authoring) | Build your own station in a release build and hand it in | 11 of 15 done, 3 partial |
 
 What already works, system by system, is in the
 [coverage table](Documents/architecture/INDEX.md#coverage-table).
@@ -260,6 +260,7 @@ What each job can do (click to expand):
 | ✅ | A10 | Turn on the Atmos or Power view to see what every pipe and cable is connected to, click one to follow it with live numbers, and see what won't work before a round shows you: a red marker sits on each clear mistake, worded as Map Check words it. The Power view tints each room by the circuit that feeds it and shows which machines have power; Room air shows rooms filling, and an admin can pause and step the station to watch it tick by tick |
 | 🟡 | A11 | Building feels like a house builder: floors and walls bring their own subfloor, doors drop into walls, and a Room tool draws a walled, floored room in one drag (built, waiting for its first hand test) |
 | 🟡 | A12 | Paint department colours onto the floor square by square, the way a station marks its departments (built, waiting for its first hand test) |
+| ⬜ | A13 | Tag a room's department and its lights pick the right colour on their own: sodium-orange maintenance, a warm bar, a cold medbay. Set a different Lighting on any room that should differ |
 
 ## Not on the roadmap yet
 
