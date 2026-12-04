@@ -6,69 +6,61 @@ namespace SS3D.Tests.EditMode
 {
     /// <summary>
     /// Body network state Phase 4, P4.2 (Documents/architecture/2026-12_body-network-state.md): the pure parts of predicted
-    /// walking. The server takes a move the owner reports only while something besides the step moves the body
-    /// (<see cref="OuterRootPermit"/>); walking bodies drift apart instead of blocking each other (<see cref="BodySoftContact"/>,
+    /// walking. The server takes a get-up's root and drift the owner reports only around a ragdoll (<see cref="GetUpWindow"/>, P4.5),
+    /// and adds the Downed fall's travel up for its step (<see cref="ServerRootMotion"/>); walking bodies drift apart instead of blocking each other (<see cref="BodySoftContact"/>,
     /// Decision 21); a late input is stood in for by the last (<see cref="ServerMoveInputs"/>); and a modified client's input
     /// is made safe before it is stepped (<see cref="BodyMoveReplicate.Sanitize"/>).
     /// </summary>
     public class BodyMoveNetTests
     {
         [Test]
-        public void Permit_TakesATinyMove_Always()
+        public void DriftWindow_IsOpen_WhileTheBodyLies_AndForItsGrace()
         {
-            OuterRootPermit permit = new();
+            GetUpWindow window = new();
+            Assert.IsFalse(window.IsOpen(10f), "nothing knocked the body down: a drift is a cheat");
 
-            Assert.IsTrue(permit.Allows(new Vector3(0.01f, 0f, 0f), 10f));
+            window.Open(10f);
+            Assert.IsTrue(window.IsOpen(10f + GetUpWindow.GraceSeconds - 0.01f), "a get-up's drift is taken after the ragdoll");
+            Assert.IsFalse(window.IsOpen(10f + GetUpWindow.GraceSeconds + 0.01f), "the grace ran out");
         }
 
         [Test]
-        public void Permit_RefusesAMove_WhenNothingMovesTheBody()
+        public void DriftWindow_Reset_ForgetsTheGetUp()
         {
-            OuterRootPermit permit = new();
+            GetUpWindow window = new();
+            window.Open(10f);
+            window.Reset();
 
-            Assert.IsFalse(permit.Allows(new Vector3(0.5f, 0f, 0f), 10f), "a cheat: nothing moves the body");
+            Assert.IsFalse(window.IsOpen(10f));
         }
 
         [Test]
-        public void Permit_TakesAMove_WhileAMoverWorks_AndForItsGrace()
+        public void GetUpRoot_IsTakenOnce_AWindow_AndNotTooFar()
         {
-            OuterRootPermit permit = new();
-            permit.Open(10f);
-            Vector3 dragged = new(0.5f, 0f, 0f);
+            GetUpWindow window = new();
+            Vector3 server = new(5f, 0f, 5f);
+            Vector3 near = server + new Vector3(0.2f, 0f, 0f);
+            Assert.IsFalse(window.TakeRoot(near, server, 10f), "no ragdoll, no get-up: a cheat");
 
-            Assert.IsTrue(permit.Allows(dragged, 10f));
-            Assert.IsTrue(permit.Allows(dragged, 10f + OuterRootPermit.GraceSeconds - 0.01f), "a get-up's drift ends after its pose");
-            Assert.IsFalse(permit.Allows(dragged, 10f + OuterRootPermit.GraceSeconds + 0.01f), "the grace ran out");
+            window.Open(10f);
+            Assert.IsFalse(window.TakeRoot(server + new Vector3(GetUpWindow.MaxRootMetres + 0.1f, 0f, 0f), server, 10f), "too far");
+            Assert.IsTrue(window.TakeRoot(near, server, 10f));
+            window.Open(10.1f);
+            Assert.IsFalse(window.TakeRoot(near, server, 10.2f), "once a window, however long it is held open");
+
+            window.Open(10f + GetUpWindow.GraceSeconds + 1f);
+            Assert.IsTrue(window.TakeRoot(near, server, 10f + GetUpWindow.GraceSeconds + 1f), "the next ragdoll's get-up");
         }
 
         [Test]
-        public void Permit_IsOpen_WhileAMoverWorks_AndForItsGrace()
+        public void ServerRootMotion_GivesTheTravelSinceTheLastStep_Once()
         {
-            OuterRootPermit permit = new();
-            Assert.IsFalse(permit.IsOpen(10f));
+            ServerRootMotion fall = new();
+            fall.Add(new Vector3(0.1f, 0f, 0f));
+            fall.Add(new Vector3(0.2f, 0f, 0.1f));
 
-            permit.Open(10f);
-            Assert.IsTrue(permit.IsOpen(10f + OuterRootPermit.GraceSeconds - 0.01f), "a get-up's drift is taken after the ragdoll");
-            Assert.IsFalse(permit.IsOpen(10f + OuterRootPermit.GraceSeconds + 0.01f));
-        }
-
-        [Test]
-        public void Permit_RefusesTooLongAMove_EvenWhileAMoverWorks()
-        {
-            OuterRootPermit permit = new();
-            permit.Open(10f);
-
-            Assert.IsFalse(permit.Allows(new Vector3(OuterRootPermit.MaxMetres + 0.1f, 0f, 0f), 10f));
-        }
-
-        [Test]
-        public void Permit_Reset_ForgetsTheMover()
-        {
-            OuterRootPermit permit = new();
-            permit.Open(10f);
-            permit.Reset();
-
-            Assert.IsFalse(permit.Allows(new Vector3(0.5f, 0f, 0f), 10f));
+            Assert.That(fall.Take(), Is.EqualTo(new Vector3(0.3f, 0f, 0.1f)), "every frame's travel adds up");
+            Assert.That(fall.Take(), Is.EqualTo(Vector3.zero), "and the next step starts afresh");
         }
 
         [Test]
@@ -99,14 +91,13 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void ServerInputs_StandInForALateInput_WithTheLast_WithoutItsRoot()
+        public void ServerInputs_StandInForALateInput_WithTheLast_WithoutItsGetUp()
         {
             ServerMoveInputs inputs = new();
             BodyMoveReplicate sent = new()
             {
                 Intent = Vector3.forward,
-                Flags = BodyMoveFlags.Walks | BodyMoveFlags.HasRoot | BodyMoveFlags.Drift,
-                RootOffset = Vector3.one,
+                Flags = BodyMoveFlags.Walks | BodyMoveFlags.Drift | BodyMoveFlags.GetUp,
                 Drift = Vector3.right,
                 MotionTick = 40,
             };
@@ -118,8 +109,8 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(inputs.HasInput);
             Assert.That(late.Intent, Is.EqualTo(Vector3.forward), "keeps walking the way it went");
             Assert.IsTrue(late.Has(BodyMoveFlags.Walks));
-            Assert.IsFalse(late.Has(BodyMoveFlags.HasRoot), "a reported root is taken once");
-            Assert.IsFalse(late.Has(BodyMoveFlags.Drift), "and so is a get-up's drift");
+            Assert.IsFalse(late.Has(BodyMoveFlags.Drift), "a get-up's drift is taken once");
+            Assert.IsFalse(late.Has(BodyMoveFlags.GetUp), "and so is its root");
             Assert.That(late.MotionTick, Is.EqualTo(41u));
             Assert.That(later.MotionTick, Is.EqualTo(42u));
         }

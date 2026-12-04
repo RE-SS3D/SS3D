@@ -14,11 +14,11 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <summary>
     /// Lets any body be dragged on a rope, standing, SSD, Downed, Critical or dead (Documents/archive/plans/drag-and-zero-g.plan.md,
     /// M15, Decision 86). A standing player walks out of it by moving (<see cref="RequestBreakFree"/>). The server
-    /// runs the drag and checks the end rules. Whichever peer simulates the body (<see cref="BodyPhysicsAuthority"/>: the
-    /// owner while alive, the server for corpses and orphans) moves it with collision, toward the rope's tether, which it
-    /// works out itself from where it sees the dragger. A standing or Downed body's controller steps toward the tether; a
-    /// ragdoll's bones are pulled along.
-    /// The server never teleports the body, so a client that ignores the drag drifts off and snags (owner question 1).
+    /// runs the drag and checks the end rules. A standing or Downed body's controller steps toward the rope's tether, and
+    /// the server moves it: in the step of a body an owner steps (<see cref="TryServerPull"/>, body network state P4.5), so
+    /// the owner sees it with the reconcile, and here for a body no one owns. A ragdoll's bones are pulled along by
+    /// whichever peer simulates them (<see cref="BodyPhysicsAuthority"/>: the owner while alive until Phase 5, the server for
+    /// corpses and orphans), toward the tether it works out itself from where it sees the dragger.
     /// </summary>
     public sealed class BodyDraggable : NetworkBehaviour, IDragTarget, IInteractionTarget, IGameObjectProvider
     {
@@ -286,7 +286,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _limbLift.Watch(_draggerObject.transform, Time.deltaTime);
             }
-            else if (IsOnController())
+            else if (IsOnController() && !Owner.IsValid)
             {
                 StepController(Time.deltaTime);
             }
@@ -436,7 +436,10 @@ namespace SS3D.Systems.Entities.Humanoid
             (dragger.TryGetComponent(out HumanoidBodyStateMachine state) && state.Snapshot.IsFloating)
             || HumanoidSpaceSupport.IsUnsupportedAt(position);
 
-        /// <summary>A standing or Downed body slides on its controller, so walls and doors stop it.</summary>
+        /// <summary>
+        /// Nobody owns the body (SSD or a corpse-to-be): the server slides it on its controller, so walls and doors stop it,
+        /// with the controller on only for the move (see Ragdoll.MoveUpright), and leaves it as it found it.
+        /// </summary>
         private void StepController(float seconds)
         {
             if (_characterController == null)
@@ -444,25 +447,35 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            Vector3 turning = TurnAfterPull(seconds);
-            Vector3 step = DragRules.MoverStep(transform.position, Tether(), DragRules.CatchUpSpeed, seconds) + turning;
-            step.y = -2f * seconds; // stay on the deck
-            if (IsOwner)
-            {
-                if (_characterController.enabled)
-                {
-                    _characterController.Move(step);
-                }
-
-                return;
-            }
-
-            // Nobody owns it (SSD or a corpse-to-be): the server moves it, with the controller on only for the move (see
-            // Ragdoll.MoveUpright), and leaves it as it found it.
             bool wasEnabled = _characterController.enabled;
             _characterController.enabled = true;
-            _characterController.Move(step);
+            _characterController.Move(PullStep(seconds));
             _characterController.enabled = wasEnabled;
+        }
+
+        /// <summary>
+        /// Server, from the step of a body an owner steps (P4.5): the rope's move on its controller this tick, turning it after
+        /// the dragger. The step runs on the tick, with every stepped body back at its stepped root, so the tether reads where
+        /// the dragger's step left it, not where a frame drew it.
+        /// </summary>
+        internal bool TryServerPull(float seconds, out Vector3 step)
+        {
+            step = default;
+            if (!IsServerInitialized || _draggerObject == null || !Cache() || _ragdoll.IsKnockedDown || !IsOnController())
+            {
+                return false;
+            }
+
+            step = PullStep(seconds);
+            return true;
+        }
+
+        /// <summary>The planar move toward the tether, with the turn after the dragger, held to the deck.</summary>
+        private Vector3 PullStep(float seconds)
+        {
+            Vector3 step = DragRules.MoverStep(transform.position, Tether(), DragRules.CatchUpSpeed, seconds) + TurnAfterPull(seconds);
+            step.y = -2f * seconds; // stay on the deck
+            return step;
         }
 
         /// <summary>

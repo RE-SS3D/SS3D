@@ -97,8 +97,11 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Server: a blast's shove on the upright body, taken by its next step and dying away there (P4.4).</summary>
         public void ServerShove(Vector3 velocity) => _serverPushes.Shove(velocity);
 
-        /// <summary>Owner: the ragdoll it just got up from drifted this fast; the next input carries it (<see cref="BodyMoveFlags.Drift"/>).</summary>
-        public void ReportRecoveryDrift(Vector3 drift) => _ownerDrift = drift;
+        /// <summary>
+        /// Owner: a get-up or lie-down blend gave the root back to the step, and the ragdoll drifted this fast; the next input
+        /// carries both (<see cref="BodyMoveFlags.GetUp"/>, <see cref="BodyMoveFlags.Drift"/>).
+        /// </summary>
+        public void ReportGetUp(Vector3 drift) => _ownerGetUp = drift;
 
         private bool HasStructureInReach() => ZeroGravityReach.IsStructureInReach(
             transform.position + Vector3.up * (_characterController != null ? _characterController.height * 0.5f : 0.9f));

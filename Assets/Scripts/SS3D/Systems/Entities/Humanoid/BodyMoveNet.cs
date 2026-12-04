@@ -24,8 +24,11 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The body faces its aim (a combat stance or a throw), so it strafes at the combat speeds.</summary>
         FacesAim = 1 << 2,
 
-        /// <summary>Something besides the step moved the root since the last one, by <see cref="BodyMoveReplicate.RootOffset"/>.</summary>
-        HasRoot = 1 << 3,
+        /// <summary>
+        /// A ragdoll's get-up or lie-down blend just gave the root back to the step: <see cref="BodyMoveReplicate.GetUpRoot"/>
+        /// is where the owner's left it (<see cref="GetUpWindow"/>).
+        /// </summary>
+        GetUp = 1 << 3,
 
         /// <summary>The owner has no floor colliders under it yet (its map is still arriving): it walks without gravity.</summary>
         NoGravity = 1 << 4,
@@ -53,20 +56,16 @@ namespace SS3D.Systems.Entities.Humanoid
         public float FacingYaw;
 
         /// <summary>
-        /// With <see cref="BodyMoveFlags.HasRoot"/>: how far another mover (a drag, wind, a float, a get-up) moved the root
-        /// since the last step. An offset, not a place: one the server refuses drops out of the owner's replays, so it
-        /// converges on the server's root.
-        /// </summary>
-        public Vector3 RootOffset;
-
-        public float RootYaw;
-
-        /// <summary>
         /// With <see cref="BodyMoveFlags.Drift"/>: the ragdoll's velocity at the get-up, m/s, so a body standing up over open
         /// space keeps drifting (M15 R2). The owner simulates the ragdoll until Phase 5; the server takes it only while it
-        /// knows the body lay ragdolled (<see cref="OuterRootPermit"/>), capped at run speed.
+        /// knows the body lay ragdolled (<see cref="GetUpWindow"/>), capped at run speed.
         /// </summary>
         public Vector3 Drift;
+
+        /// <summary>With <see cref="BodyMoveFlags.GetUp"/>: the root and its yaw (degrees) where the owner's get-up left them.</summary>
+        public Vector3 GetUpRoot;
+
+        public float GetUpYaw;
 
         /// <summary>The owner's <c>TimeManager.Tick</c> when it made this input: its motion sample of the same tick has it too.</summary>
         public uint MotionTick;
@@ -86,8 +85,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Server: the input made safe to step (finite, at most a run, a known facing); false drops it.</summary>
         public bool Sanitize()
         {
-            if (!RpcInput.IsFinite(Intent) || !RpcInput.IsFinite(FacingYaw) || !RpcInput.IsFinite(RootOffset) || !RpcInput.IsFinite(RootYaw)
-                || !RpcInput.IsFinite(Drift))
+            if (!RpcInput.IsFinite(Intent) || !RpcInput.IsFinite(FacingYaw) || !RpcInput.IsFinite(Drift)
+                || !RpcInput.IsFinite(GetUpRoot) || !RpcInput.IsFinite(GetUpYaw))
             {
                 return false;
             }
@@ -165,38 +164,75 @@ namespace SS3D.Systems.Entities.Humanoid
     }
 
     /// <summary>
-    /// Server: when it takes a root the owner reports instead of the one its own step reached (<see cref="BodyMoveFlags.HasRoot"/>).
-    /// Until P4.5 puts them in the step, drags, the Downed fall and a get-up still move an owner's root on the owner (P4.4
-    /// moved floating, wind and blasts into the step). The server takes such a move only while it knows one of those is moving the body, or for
-    /// <see cref="GraceSeconds"/> after, and never one over <see cref="MaxMetres"/> in a tick. A move it doesn't take (a
-    /// cheat) is corrected on the owner. Pure, so EditMode tests it (<c>BodyMoveNetTests</c>).
+    /// Server: when it takes what an owner reports at a get-up. The owner simulates the ragdoll until Phase 5, so only it knows
+    /// how fast the body drifted (<see cref="BodyMoveFlags.Drift"/>) and where its get-up left the root
+    /// (<see cref="BodyMoveFlags.GetUp"/>): the server starts its own get-up from its copy of the pose, which the owner's
+    /// ragdoll has moved on from by the time the owner hears of it (0.2 m in <c>mppm:ragdoll-observer</c>). The server takes
+    /// either while the body lies ragdolled or gets up, or for <see cref="GraceSeconds"/> after, and the root once a window,
+    /// at most <see cref="MaxRootMetres"/> from its own. No other root the owner reports is taken: since P4.5 the server's
+    /// step alone moves an owned body. Pure, so EditMode tests it (<c>BodyMoveNetTests</c>).
     /// </summary>
-    public sealed class OuterRootPermit
+    public sealed class GetUpWindow
     {
-        /// <summary>A reported move this short is taken anyway: it changes nothing worth guarding (metres).</summary>
-        public const float SameMetres = 0.02f;
-
-        /// <summary>The longest reported move in one tick (metres): a drag or a gust doesn't move a body further.</summary>
-        public const float MaxMetres = 1.5f;
-
-        /// <summary>How long after the last outside mover the server still takes a reported root: a get-up's drift ends after its pose.</summary>
+        /// <summary>How long after the ragdoll and its get-up the server still takes a drift: the owner hears of the get-up late.</summary>
         public const float GraceSeconds = 1.5f;
 
+        /// <summary>The furthest an owner's get-up root may be from the server's (metres).</summary>
+        public const float MaxRootMetres = 1.5f;
+
         private float _until = float.NegativeInfinity;
+        private bool _rootTaken;
 
-        /// <summary>Something moves the body on its owner now (<paramref name="now"/>, seconds).</summary>
-        public void Open(float now) => _until = Mathf.Max(_until, now + GraceSeconds);
+        /// <summary>The body lies ragdolled or is getting up now (<paramref name="now"/>, seconds).</summary>
+        public void Open(float now)
+        {
+            if (!IsOpen(now))
+            {
+                _rootTaken = false;
+            }
 
-        public void Reset() => _until = float.NegativeInfinity;
+            _until = Mathf.Max(_until, now + GraceSeconds);
+        }
 
-        /// <summary>Whether an outside mover is at work, or was within <see cref="GraceSeconds"/>.</summary>
+        public void Reset()
+        {
+            _until = float.NegativeInfinity;
+            _rootTaken = false;
+        }
+
+        /// <summary>Whether the body lay ragdolled, or got up, within <see cref="GraceSeconds"/>.</summary>
         public bool IsOpen(float now) => now < _until;
 
-        /// <summary>Whether the server takes a reported move of <paramref name="offset"/>.</summary>
-        public bool Allows(Vector3 offset, float now)
+        /// <summary>Whether the server takes the owner's get-up root <paramref name="reported"/> over its own <paramref name="server"/>.</summary>
+        public bool TakeRoot(Vector3 reported, Vector3 server, float now)
         {
-            float distance = offset.magnitude;
-            return distance <= SameMetres || (IsOpen(now) && distance <= MaxMetres);
+            if (_rootTaken || !IsOpen(now) || (reported - server).magnitude > MaxRootMetres)
+            {
+                return false;
+            }
+
+            _rootTaken = true;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Server: the Downed fall's root motion for a body an owner steps (P4.5, Decision 23). The server's animator plays the
+    /// fall, each frame's travel adds up here, and the body's next step moves its controller by it, so walls stop it and the
+    /// reconcile brings the owner the result.
+    /// </summary>
+    public sealed class ServerRootMotion
+    {
+        private Vector3 _pending;
+
+        public void Add(Vector3 delta) => _pending += delta;
+
+        /// <summary>The travel since the last step, cleared.</summary>
+        public Vector3 Take()
+        {
+            Vector3 taken = _pending;
+            _pending = Vector3.zero;
+            return taken;
         }
     }
 
@@ -252,7 +288,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
     /// <summary>
     /// Server: an owner's inputs as the step uses them. One that is late (or unusable) is stood in for by the last, without
-    /// its reported root and drift, so a lost packet costs a small correction rather than a stop.
+    /// its drift and get-up, so a lost packet costs a small correction rather than a stop.
     /// </summary>
     public sealed class ServerMoveInputs
     {
@@ -278,7 +314,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             input = _last;
-            input.Flags &= ~(BodyMoveFlags.HasRoot | BodyMoveFlags.Drift);
+            input.Flags &= ~(BodyMoveFlags.Drift | BodyMoveFlags.GetUp);
             input.MotionTick = ++_last.MotionTick;
             return input;
         }

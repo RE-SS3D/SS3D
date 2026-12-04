@@ -16,33 +16,29 @@ namespace SS3D.Systems.Entities.Humanoid
     /// state forwarding off: no other client gets the input). Watchers see the server's root through the body's timeline.
     /// <para>
     /// Floating, wind, a blast's shove and a throw's recoil are the step's (P4.4): the server decides floating from its map
-    /// and takes each push at a tick, and the reconcile carries them (<see cref="BodyPushStep"/>). Until P4.5 moves them
-    /// into the step, other movers (a drag, the Downed fall, a get-up) still move the root on the owner. The next input
-    /// carries where they left it (<see cref="BodyMoveFlags.HasRoot"/>), and the server takes it only while it knows such a
-    /// mover is at work
-    /// (<see cref="OuterRootPermit"/>). A root it doesn't take, a cheat, is corrected on the owner.
+    /// and takes each push at a tick, and the reconcile carries them (<see cref="BodyPushStep"/>). The movers the owner
+    /// doesn't control are the server's alone (P4.5): its step pulls a dragged body on its controller and plays the Downed
+    /// fall's root motion, and the owner sees them when the reconcile brings them. The owner never reports a root: one it
+    /// moved itself (a cheat, its own get-up) is corrected when the reconcile comes. Until Phase 5 the owner simulates a
+    /// ragdoll, so the server's root follows the owner's pose while the body lies, and its step goes on from there.
     /// </para>
     /// </summary>
     public partial class HumanoidLivingController
     {
-        private readonly OuterRootPermit _outerRootPermit = new();
+        private readonly GetUpWindow _getUpWindow = new();
+        private readonly ServerRootMotion _serverFall = new();
+        private BodyDraggable _draggable;
         private Ragdoll _ragdoll;
         private TickHandlers _ticks;
 
         /// <summary>Where the last step, its own or a replay, left the root: anything else moved it since.</summary>
         private Vector3 _steppedPosition;
-        private Quaternion _steppedRotation = Quaternion.identity;
-
-        /// <summary>Owner: what another mover did to the root since the last step, kept across a reconcile that rewrites it.</summary>
-        private Vector3 _outerOffset;
-        private Quaternion _outerTurn = Quaternion.identity;
-        private bool _reconciled;
 
         private readonly ServerMoveInputs _serverInputs = new();
         private readonly ServerBodyPushes _serverPushes = new();
 
-        /// <summary>Owner: a get-up's drift for the next input (<see cref="BodyMoveFlags.Drift"/>).</summary>
-        private Vector3? _ownerDrift;
+        /// <summary>Owner: a get-up for the next input, with its drift (<see cref="BodyMoveFlags.GetUp"/>).</summary>
+        private Vector3? _ownerGetUp;
 
         /// <summary>Server: a step ran this tick, for the owner's motion sample of <see cref="_serverStepMotionTick"/>.</summary>
         private bool _serverStepped;
@@ -56,8 +52,11 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private Ragdoll BodyRagdoll => _ragdoll != null ? _ragdoll : _ragdoll = GetComponent<Ragdoll>();
 
-        /// <summary>The root is a ragdoll's: its pose places it, and no step or reported root moves it.</summary>
+        /// <summary>The root is a ragdoll's: its pose places it, and no step moves it.</summary>
         private bool RootIsRagdolls => BodyRagdoll != null && BodyRagdoll.IsRagdollPhase;
+
+        /// <summary>The step moves the root this tick: the walk's, or the server's Downed fall with the walk off (P4.5).</summary>
+        private bool StepMovesRoot => !RootIsRagdolls && (enabled || (BodyRagdoll != null && BodyRagdoll.IsPlayingDownedFall));
 
         public override void OnStartNetwork()
         {
@@ -108,10 +107,11 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             // FishNet still calls ownership changes on this component after a death destroyed it.
             if (this == null) return;
-            _outerRootPermit.Reset();
+            _getUpWindow.Reset();
+            _serverFall.Take();
             _serverInputs.Reset();
             _serverPushes.Reset();
-            _ownerDrift = null;
+            _ownerGetUp = null;
             _serverStepped = false;
             _rootSmoother.Stop(transform);
             RememberStepped();
@@ -138,17 +138,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Before the tick and any reconcile: the root goes back to the stepped pose, keeping another mover's.</summary>
         private void HandlePreTick()
         {
-            if (!StepsHere)
+            if (StepsHere)
             {
-                return;
-            }
-
-            _rootSmoother.BeginStep(transform);
-            _reconciled = false;
-            if (IsOwner)
-            {
-                _outerOffset = transform.position - _steppedPosition;
-                _outerTurn = transform.rotation * Quaternion.Inverse(_steppedRotation);
+                _rootSmoother.BeginStep(transform);
             }
         }
 
@@ -165,20 +157,15 @@ namespace SS3D.Systems.Entities.Humanoid
             BodyMoveReplicate input = default;
             if (IsOwner)
             {
-                if (_reconciled)
-                {
-                    CarryOuterMove();
-                }
-
                 input = OwnerMoveInput();
             }
             else
             {
-                ServerWatchOuterMovers();
+                ServerWatchGetUp();
             }
 
             Move(input);
-            if (RootIsRagdolls || !enabled)
+            if (!StepMovesRoot)
             {
                 _rootSmoother.Stop(transform);
             }
@@ -217,21 +204,9 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>Owner: a reconcile rewrote the root, so what another mover did since the last step goes back on top.</summary>
-        private void CarryOuterMove()
-        {
-            if (_outerOffset.sqrMagnitude < 1e-12f && _outerTurn == Quaternion.identity)
-            {
-                return;
-            }
-
-            transform.SetPositionAndRotation(transform.position + _outerOffset, _outerTurn * transform.rotation);
-            Physics.SyncTransforms();
-        }
-
         /// <summary>
-        /// Owner: this tick's input. Gravity, the walk and the float are the replicate's step; the input reports where any other
-        /// mover left the root.
+        /// Owner: this tick's input. Gravity, the walk and the float are the replicate's step; a root another mover left
+        /// isn't reported, so the reconcile corrects it.
         /// </summary>
         private BodyMoveReplicate OwnerMoveInput()
         {
@@ -252,18 +227,13 @@ namespace SS3D.Systems.Entities.Humanoid
                 FillWalkInput(ref input);
             }
 
-            if (transform.position != _steppedPosition || transform.rotation != _steppedRotation)
+            if (_ownerGetUp.HasValue)
             {
-                input.Flags |= BodyMoveFlags.HasRoot;
-                input.RootOffset = transform.position - _steppedPosition;
-                input.RootYaw = transform.eulerAngles.y;
-            }
-
-            if (_ownerDrift.HasValue)
-            {
-                input.Flags |= BodyMoveFlags.Drift;
-                input.Drift = _ownerDrift.Value;
-                _ownerDrift = null;
+                input.Flags |= BodyMoveFlags.GetUp | (_ownerGetUp.Value != Vector3.zero ? BodyMoveFlags.Drift : BodyMoveFlags.None);
+                input.Drift = _ownerGetUp.Value;
+                input.GetUpRoot = transform.position;
+                input.GetUpYaw = transform.eulerAngles.y;
+                _ownerGetUp = null;
             }
 
             return input;
@@ -320,21 +290,38 @@ namespace SS3D.Systems.Entities.Humanoid
             return !BodyGround.HasFloorUnder(_characterController, transform.position);
         }
 
-        /// <summary>Server: while it knows something besides the step moves an owner's body, it takes the root the owner reports.</summary>
-        private void ServerWatchOuterMovers()
+        /// <summary>Server: while the body lies ragdolled or gets up, it takes the root and drift the owner reports at the get-up.</summary>
+        private void ServerWatchGetUp()
         {
-            bool moved = !enabled
-                || (BodyStateMachine != null && BodyStateMachine.Snapshot.IsBeingDragged)
-                || (BodyRagdoll != null && (BodyRagdoll.Presentation != BodyPresentationState.Locomotion || BodyRagdoll.IsRagdollPhase));
-            if (moved)
+            if (!enabled || RootIsRagdolls || (BodyRagdoll != null && BodyRagdoll.Presentation.IsRagdolled()))
             {
-                _outerRootPermit.Open(Time.time);
+                _getUpWindow.Open(Time.time);
             }
         }
 
         /// <summary>
-        /// One movement step, on the owner (ticked and replayed) and on the server: a reported root, then gravity and the walk,
-        /// or the walk easing to rest. The same input from the same state gives the same step on both.
+        /// Server: the Downed fall's travel its animator played since the last step (<see cref="Ragdoll"/>), for a body an
+        /// owner steps; the step moves the controller by it (P4.5, Decision 23).
+        /// </summary>
+        internal void ServerAddFallMotion(Vector3 delta) => _serverFall.Add(delta);
+
+        /// <summary>
+        /// Server: the movers the owner doesn't control, after the walk. The Downed fall's root motion, and a drag's pull on a
+        /// body on its controller, toward where the dragger's step left it (<see cref="BodyDraggable.TryServerPull"/>).
+        /// </summary>
+        private void ServerOnlyMovers(float deltaTime)
+        {
+            MoveController(_serverFall.Take());
+            if ((_draggable != null || TryGetComponent(out _draggable)) && _draggable.TryServerPull(deltaTime, out Vector3 pull))
+            {
+                MoveController(pull);
+            }
+        }
+
+        /// <summary>
+        /// One movement step, on the owner (ticked and replayed) and on the server: the pushes, then gravity and the walk, or the
+        /// walk easing to rest. The same input from the same state gives the same step on both. The server then adds the movers
+        /// that are its alone (<see cref="ServerOnlyMovers"/>).
         /// </summary>
         [Replicate]
         private void Move(BodyMoveReplicate input, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
@@ -351,19 +338,16 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             float deltaTime = (float)TimeManager.TickDelta;
-            // From where the last step left the root: on the owner's tick another mover may already have moved it, by the
-            // offset the input reports.
-            Vector3 start = _steppedPosition;
+            Vector3 start = transform.position;
             float sprint = 0f;
             bool sideEffects = IsOwner && !state.ContainsReplayed();
             if (enabled && !RootIsRagdolls)
             {
-                if (input.Has(BodyMoveFlags.HasRoot))
+                if (input.Has(BodyMoveFlags.GetUp) && (!server || _getUpWindow.TakeRoot(input.GetUpRoot, start, Time.time)))
                 {
-                    // The facing is the owner's to set; the move only while the server knows why it moved.
-                    bool taken = !server || _outerRootPermit.Allows(input.RootOffset, Time.time);
-                    transform.SetPositionAndRotation(taken ? start + input.RootOffset : transform.position, Quaternion.Euler(0f, input.RootYaw, 0f));
+                    transform.SetPositionAndRotation(input.GetUpRoot, Quaternion.Euler(0f, input.GetUpYaw, 0f));
                     Physics.SyncTransforms();
+                    start = input.GetUpRoot;
                 }
 
                 TakePushes(input, server, deltaTime);
@@ -384,6 +368,11 @@ namespace SS3D.Systems.Entities.Humanoid
                 {
                     PushStep(deltaTime);
                 }
+            }
+
+            if (IsServerInitialized && StepMovesRoot)
+            {
+                ServerOnlyMovers(deltaTime);
             }
 
             BodyExertion.Step(_staminaController, sprint, deltaTime);
@@ -418,7 +407,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _serverPushes.ApplyTo(ref _move, RunSpeed);
             }
 
-            if (input.Has(BodyMoveFlags.Drift) && (!server || _outerRootPermit.IsOpen(Time.time)))
+            if (input.Has(BodyMoveFlags.Drift) && (!server || _getUpWindow.IsOpen(Time.time)))
             {
                 _move.CoastVelocity = ZeroGravityRules.AddImpulse(_move.CoastVelocity, input.Drift, RunSpeed);
             }
@@ -550,7 +539,6 @@ namespace SS3D.Systems.Entities.Humanoid
         private void RememberStepped()
         {
             _steppedPosition = transform.position;
-            _steppedRotation = transform.rotation;
         }
 
         public override void CreateReconcile()
@@ -571,11 +559,14 @@ namespace SS3D.Systems.Entities.Humanoid
             });
         }
 
-        /// <summary>Owner: the server's step at a past tick; FishNet replays the owner's inputs since from here.</summary>
+        /// <summary>
+        /// Owner: the server's step at a past tick; FishNet replays the owner's inputs since from here. Not while a ragdoll or
+        /// a get-up has the root: the first reconcile after it brings the server's.
+        /// </summary>
         [Reconcile]
         private void ReconcileMove(BodyMoveReconcile data, Channel channel = Channel.Unreliable)
         {
-            if (!IsOwner || IsServerInitialized || !enabled || RootIsRagdolls)
+            if (!IsOwner || IsServerInitialized || !StepMovesRoot)
             {
                 return;
             }
@@ -592,7 +583,6 @@ namespace SS3D.Systems.Entities.Humanoid
             transform.SetPositionAndRotation(data.Position, data.Rotation);
             Physics.SyncTransforms();
             RememberStepped();
-            _reconciled = true;
         }
     }
 }
