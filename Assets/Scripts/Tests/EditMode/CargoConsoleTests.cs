@@ -19,7 +19,10 @@ namespace EditorTests
             writer.WriteCargoConsoleSnapshot(original);
             ArraySegment<byte> segment = writer.GetArraySegment();
             PooledReader reader = ReaderPool.Retrieve(segment, null);
-            return reader.ReadCargoConsoleSnapshot();
+            CargoConsoleSnapshot copy = reader.ReadCargoConsoleSnapshot();
+            reader.Store();
+            writer.Store();
+            return copy;
         }
 
         [Test]

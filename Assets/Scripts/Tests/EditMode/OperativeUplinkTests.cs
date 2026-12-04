@@ -273,6 +273,9 @@ namespace EditorTests
             Assert.AreEqual("C4 charge", copy.DeliveryName);
             Assert.AreEqual(2, copy.DeliveryListingIndex);
             Assert.IsTrue(copy.DeliveredToHand);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]

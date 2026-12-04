@@ -31,6 +31,9 @@ namespace EditorTests
             Assert.AreEqual(Gases[0].Color, read.Gases[0].Color);
             Assert.That(read.Inlet.Fractions[1], Is.EqualTo(0.8f).Within(0.005f));
             Assert.AreEqual(original.FilterOutletPressureKpa, read.FilterOutletPressureKpa);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]
@@ -48,6 +51,9 @@ namespace EditorTests
             Assert.AreEqual(original.TargetOutletPressureKpa, read.TargetOutletPressureKpa);
             Assert.IsTrue(read.Inlet2Dry);
             Assert.AreEqual(original.Outlet.PressureKpa, read.Outlet.PressureKpa);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]
@@ -68,6 +74,9 @@ namespace EditorTests
             Assert.AreEqual(original.LinesOnTile, read.LinesOnTile);
             Assert.AreEqual(original.TemperatureKelvin, read.TemperatureKelvin);
             CollectionAssert.AreEqual(original.History, read.History);
+
+            reader.Store();
+            writer.Store();
         }
 
         [Test]

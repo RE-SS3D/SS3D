@@ -27,7 +27,6 @@ namespace SS3D.Systems.Furniture
     {
         private static readonly int ColorPropertyIndex = Shader.PropertyToID("_Color");
 
-        [FormerlySerializedAs("Locked")]
         public readonly SyncVar<bool> IsLocked = new();
 
         public readonly SyncVar<bool> IsOpen = new();

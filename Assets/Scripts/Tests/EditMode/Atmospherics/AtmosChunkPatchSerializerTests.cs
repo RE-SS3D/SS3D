@@ -41,6 +41,9 @@ namespace EditorTests.Atmospherics
 
             for (int i = 0; i < AtmosChunkPatch.CellCount * 2; i++)
                 Assert.AreEqual(original.Flow[i], roundTripped.Flow[i], 0.5f / 254f);
+
+            reader.Store();
+            writer.Store();
         }
 
         private static AtmosChunkPatch CreatePatch()
