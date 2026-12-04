@@ -87,7 +87,7 @@ Nothing here is a hidden number ticking down unseen — every row of that chain 
 
 ## 7. Hazards — electrocution
 
-A live, exposed, or damaged cable (or a device with a compromised ground, e.g. after water contact — reusing whatever wet/conductive interaction already exists for atmospherics/liquids if that's in scope elsewhere) can shock whoever touches it. Reuses the existing per-limb burn damage type wholesale (`health.md` §2) — no new damage pool invented for this. A brief stagger/knockback on contact is the same general hard-hit response already flagged as existing elsewhere and reused, not redesigned, by the shuttles doc (`shuttles.md` §6).
+A live, exposed, or damaged cable (or a device with a compromised ground, e.g. after water contact — reusing whatever wet/conductive interaction already exists for atmospherics/liquids if that's in scope elsewhere) can shock whoever touches it. Reuses the existing per-limb burn damage type wholesale (`health.md` §2) — no new damage pool invented for this. A shock follows /tg/'s `electrocute_act`: sparks, a burn on the touching arm, 8 s on the floor, 20 s of shaking, a 4 s speech stutter, and a stopped heart restarts. Whoever is being dragged with the victim takes three quarters of it, and insulated gloves stop all but the sparks. It floors someone longer than a stun baton (`combat.md` §5), which is why wiring is engineers' work.
 
 ## 8. HUD touchpoints
 
