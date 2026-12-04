@@ -233,10 +233,13 @@ namespace SS3D.Tests
             Assert.IsTrue(note.Canvas.IsBlank(0), "Nothing landed on it");
 
             // With an empty hand a click opens the door; taking the note off is in the radial menu. The test room's
-            // door is a Security door and the body's job card follows the host's saved character, so grant the access.
-            Assert.IsTrue(AccessCredentialResolver.TryResolveBoundRecord(Body.GetComponent<HumanInventory>(), out _, out _),
-                "The body's job kit carries an ID");
-            yield return Console.Expect("accessgrant me Security", "Granted");
+            // door is a Security door and the body's job card follows the host's saved character, so grant the access
+            // unless the job has it. ChangesRoom reloads the room afterwards, so a failure here leaks no grant.
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            Assert.IsTrue(AccessCredentialResolver.TryResolveBoundRecord(inventory, out _, out _), "The body's job kit carries an ID");
+            bool granted = !door.GetComponent<SS3D.Systems.Furniture.AirLockAccessGate>().TryAuthorizeInventory(inventory, out _);
+            if (granted)
+                yield return Console.Expect("accessgrant me Security", "Granted");
             EmptyHands(Body);
             yield return null;
             List<SS3D.Interactions.InteractionEntry> onDoor = ViableEntries(door.gameObject);
@@ -250,7 +253,8 @@ namespace SS3D.Tests
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => door.IsOpen, "the door opens", 3f);
             Assert.IsTrue(note.IsStuckOn, "and the note stays up");
-            yield return Console.Expect("accessrevoke me Security", "Revoked");
+            if (granted)
+                yield return Console.Expect("accessrevoke me Security", "Revoked");
 
             refusal = Run(door.gameObject, "PaperMountTakeOff");
             Assert.IsNull(refusal, refusal);

@@ -89,5 +89,6 @@ and stay in force. Code, CI and `AGENTS.md` cite them by number.
   nightly `sandbox-reset` smoke scenario. They are under review against rules 2–4.
 - **Nightly CI** on the self-hosted runner runs every PlayMode test in a batchmode editor, then the curated smoke
   set; a weekly run drives the graphical pilots through `validate.sh --weekly`. A batchmode editor never repaints the
-  Game view, so no camera renders and `WaitForEndOfFrame` never resumes; scenarios get the player camera rendered
-  offscreen by `BatchModeCameraDriver`, the view is 640x480, and a scenario that screenshots skips it there.
+  Game view, so no camera renders and `WaitForEndOfFrame` never resumes. A scenario that hovers or clicks the world
+  opts in with `using (BatchModeCameraDriver.Render())`; rendering every scenario slowed frames enough to fail timing
+  checks. The view is 640x480, and a scenario that screenshots skips it there.

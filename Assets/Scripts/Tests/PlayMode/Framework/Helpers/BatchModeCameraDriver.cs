@@ -6,10 +6,10 @@ using UnityEngine.PlayerLoop;
 namespace SS3D.Tests
 {
     /// <summary>
-    /// Renders the player camera every frame in a batchmode editor. Batchmode never repaints the Game view, so in
-    /// Play Mode no camera renders on its own: the selection pick (hover, clicks on the world) never runs and
-    /// WaitForEndOfFrame never resumes. The nightly runs PlayMode tests in batchmode on a real GPU, so scenarios
-    /// that hover or click the world need this; in a windowed editor the Game view already renders and it stays off.
+    /// Renders the player camera every frame in a batchmode editor, for a scenario that hovers or clicks the world.
+    /// Batchmode never repaints the Game view, so in Play Mode no camera renders on its own and the selection pick
+    /// never runs. Opt-in (<c>using (BatchModeCameraDriver.Render())</c>): rendering every scenario made frames slow
+    /// enough to fail the timing checks of others. In a windowed editor the Game view already renders and it stays off.
     /// </summary>
     public sealed class BatchModeCameraDriver : MonoBehaviour
     {
@@ -17,22 +17,36 @@ namespace SS3D.Tests
         {
         }
 
+        private sealed class Session : System.IDisposable
+        {
+            public void Dispose()
+            {
+                if (Instance != null)
+                {
+                    DestroyImmediate(Instance.gameObject);
+                    Instance = null;
+                }
+            }
+        }
+
         private static BatchModeCameraDriver Instance;
 
         private RenderTexture _target;
 
-        /// <summary>Starts the driver once per Play session; does nothing outside batchmode or without a graphics device.</summary>
-        public static void EnsureRunning()
+        /// <summary>
+        /// Renders the main camera until disposed; does nothing outside batchmode or without a graphics device.
+        /// </summary>
+        public static System.IDisposable Render()
         {
-            if (Instance != null || !UnityEngine.Application.isBatchMode
-                || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            if (Instance == null && UnityEngine.Application.isBatchMode
+                && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
-                return;
+                GameObject host = new("BatchModeCameraDriver") { hideFlags = HideFlags.HideAndDontSave };
+                DontDestroyOnLoad(host);
+                Instance = host.AddComponent<BatchModeCameraDriver>();
             }
 
-            GameObject host = new("BatchModeCameraDriver") { hideFlags = HideFlags.HideAndDontSave };
-            DontDestroyOnLoad(host);
-            Instance = host.AddComponent<BatchModeCameraDriver>();
+            return new Session();
         }
 
         // Last in PostLateUpdate, where a frame renders: after LateUpdate camera moves and after skinned meshes are

@@ -34,6 +34,8 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator Hover_FindsFloorWallAndItem_AcrossQualityChanges()
         {
+            // The pick is a render pass; a batchmode editor renders no camera unless asked.
+            using System.IDisposable rendering = BatchModeCameraDriver.Render();
             int quality = QualitySettings.GetQualityLevel();
             Mouse mouse = InputSystem.AddDevice<Mouse>("SelectionHoverScenarioMouse");
             CameraFollow follow = Object.FindFirstObjectByType<CameraFollow>();
