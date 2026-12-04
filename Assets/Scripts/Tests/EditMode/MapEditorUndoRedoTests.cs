@@ -338,6 +338,95 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(HasOccupant(mapCtx, TileLayer.WallMountHigh, pos, Direction.South));
         }
 
+        // Review of the dual-grid walls PR: the select tool's move places its movers without the build check, which
+        // skipped "Someone is standing there", so a moved wall or closed airlock could land on a player.
+        [TestCase(TileObjectGenericType.Wall)]
+        [TestCase(TileObjectGenericType.Door)]
+        public void MoveCells_SolidTurfOntoABody_IsRefused_AndNothingLeavesTheMap(TileObjectGenericType type)
+        {
+            TileMapTestUtilities.MapContext mapCtx = TileMapTestUtilities.CreateContext(_instantiated);
+            Vector3 from = new(3, 0, 3);
+            Vector3 to = new(4, 0, 3);
+            TileMapTestUtilities.PlacePlenum(mapCtx, from);
+            TileMapTestUtilities.PlacePlenum(mapCtx, to);
+            TileObjectSo solid = RegisterTile(TileLayer.Turf, "SolidMovedOntoBody", type);
+            PlaceWithoutChecks(mapCtx, solid, from);
+            mapCtx.Map.IsBodyInCell = cell => cell == to;
+            MapEditorCommandService service = CreateService(mapCtx);
+            MoveCellsCommand move = new(new[] { from }, from, to);
+
+            Assert.IsFalse(service.Execute(move), "a body on the target refuses the move");
+            Assert.AreEqual(BuildFailMessages.Format(BuildFailReason.BodyInTheWay), move.Refusal);
+            Assert.AreEqual(0, service.UndoDepth, "a refused move is no undo step");
+            Assert.AreEqual("SolidMovedOntoBody", GetOccupantName(mapCtx, TileLayer.Turf, from), "the mover stays put");
+            Assert.IsFalse(HasOccupant(mapCtx, TileLayer.Turf, to));
+        }
+
+        [Test]
+        public void MoveCells_OneWallOnABody_RefusesTheWholeSelection()
+        {
+            TileMapTestUtilities.MapContext mapCtx = TileMapTestUtilities.CreateContext(_instantiated);
+            Vector3 a = new(3, 0, 5);
+            Vector3 b = new(3, 0, 6);
+            Vector3 step = new(1, 0, 0);
+            foreach (Vector3 cell in new[] { a, b, a + step, b + step })
+                TileMapTestUtilities.PlacePlenum(mapCtx, cell);
+            TileObjectSo wall = RegisterTile(TileLayer.Turf, "WallInASelection", TileObjectGenericType.Wall);
+            PlaceWithoutChecks(mapCtx, wall, a);
+            PlaceWithoutChecks(mapCtx, wall, b);
+            mapCtx.Map.IsBodyInCell = cell => cell == b + step;
+            MapEditorCommandService service = CreateService(mapCtx);
+
+            Assert.IsFalse(service.Execute(new MoveCellsCommand(new[] { a, b }, a, a + step)));
+            Assert.IsTrue(HasOccupant(mapCtx, TileLayer.Turf, a), "the wall beside the clear cell stays too");
+            Assert.IsTrue(HasOccupant(mapCtx, TileLayer.Turf, b));
+            Assert.IsFalse(HasOccupant(mapCtx, TileLayer.Turf, a + step));
+        }
+
+        [Test]
+        public void MoveCells_WallWithABodyBesideTheTarget_MovesAndUndoes()
+        {
+            TileMapTestUtilities.MapContext mapCtx = TileMapTestUtilities.CreateContext(_instantiated);
+            Vector3 from = new(3, 0, 8);
+            Vector3 to = new(4, 0, 8);
+            TileMapTestUtilities.PlacePlenum(mapCtx, from);
+            TileMapTestUtilities.PlacePlenum(mapCtx, to);
+            TileObjectSo wall = RegisterTile(TileLayer.Turf, "WallBesideBodyMoved", TileObjectGenericType.Wall);
+            PlaceWithoutChecks(mapCtx, wall, from);
+            mapCtx.Map.IsBodyInCell = cell => cell == new Vector3(5, 0, 8);
+            MapEditorCommandService service = CreateService(mapCtx);
+
+            Assert.IsTrue(service.Execute(new MoveCellsCommand(new[] { from }, from, to)));
+            Assert.IsFalse(HasOccupant(mapCtx, TileLayer.Turf, from));
+            Assert.IsTrue(HasOccupant(mapCtx, TileLayer.Turf, to));
+
+            Assert.IsTrue(service.Undo());
+            Assert.IsTrue(HasOccupant(mapCtx, TileLayer.Turf, from));
+            Assert.IsFalse(HasOccupant(mapCtx, TileLayer.Turf, to));
+        }
+
+        [Test]
+        public void MoveCells_FloorOntoABody_Moves()
+        {
+            TileMapTestUtilities.MapContext mapCtx = TileMapTestUtilities.CreateContext(_instantiated);
+            Vector3 from = new(3, 0, 10);
+            Vector3 to = new(4, 0, 10);
+            TileMapTestUtilities.PlacePlenum(mapCtx, from);
+            TileMapTestUtilities.PlacePlenum(mapCtx, to);
+            TileObjectSo floor = RegisterTile(TileLayer.Turf, "FloorMovedOntoBody", TileObjectGenericType.Floor);
+            PlaceWithoutChecks(mapCtx, floor, from);
+            mapCtx.Map.IsBodyInCell = cell => cell == to;
+            MapEditorCommandService service = CreateService(mapCtx);
+
+            Assert.IsTrue(service.Execute(new MoveCellsCommand(new[] { from }, from, to)), "a floor under a body is fine");
+            Assert.IsTrue(HasOccupant(mapCtx, TileLayer.Turf, to));
+        }
+
+        /// <summary>Sets a tile up the way a loaded map does, so the test's setup never trips the build rules.</summary>
+        private static void PlaceWithoutChecks(TileMapTestUtilities.MapContext mapCtx, TileObjectSo tile, Vector3 pos) =>
+            Assert.IsTrue(mapCtx.Map.PlaceTileObject(tile, pos, Direction.North, skipBuildCheck: true, replaceExisting: false,
+                skipAdjacency: true, out GameObject _));
+
         private static IMapEditorCommand Replace(MapEditorCommandService service, TileObjectSo tile, Vector3 pos) =>
             MapEditorCommandFactory.FromDto(new MapEditorCommandDto
             {

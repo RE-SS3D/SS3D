@@ -1886,6 +1886,8 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 if (command is BuildRoomCommand room)
                     TargetToast(conn, room.Summary);
+                else if (command is MoveCellsCommand { Refusal: not null } refused)
+                    TargetToast(conn, refused.Refusal);
             }
         }
 
