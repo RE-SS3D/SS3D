@@ -87,6 +87,11 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
+            if (!ServerAllowOpen(interactionEvent))
+            {
+                return;
+            }
+
             OpenInterfaceForViewer(conn);
         }
 
@@ -151,6 +156,36 @@ namespace SS3D.UI.MachineInterface
         }
 
         protected abstract bool ApplyControl(byte controlId, bool value);
+
+        /// <summary>
+        /// Server: a last say on an open request that passed the range check, e.g. an electrified machine that shocks
+        /// whoever reaches for it instead of opening. Default: allow.
+        /// </summary>
+        [Server]
+        protected virtual bool ServerAllowOpen(InteractionEvent interactionEvent) => true;
+
+        /// <summary>The connections with this interface open, for per-viewer checks (range, tool in hand).</summary>
+        protected IReadOnlyCollection<NetworkConnection> Viewers => _viewers;
+
+        /// <summary>Server: closes the interface for one viewer, as if they had pressed close.</summary>
+        [Server]
+        protected void ServerCloseForViewer(NetworkConnection conn)
+        {
+            if (conn == null || !_viewers.Remove(conn))
+            {
+                return;
+            }
+
+            if (conn.IsValid)
+            {
+                TargetCloseInterface(conn);
+            }
+
+            if (_viewers.Count == 0)
+            {
+                ReleaseTickSubscription();
+            }
+        }
 
         protected virtual bool ApplyNumericControl(byte controlId, float delta)
         {

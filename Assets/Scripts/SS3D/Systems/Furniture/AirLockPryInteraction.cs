@@ -38,6 +38,8 @@ namespace SS3D.Systems.Furniture
         public bool CanInteract(InteractionEvent interactionEvent) =>
             _airLock != null
             && !_airLock.IsPowered
+            && !_airLock.IsBolted
+            && !_airLock.IsWelded
             && ConstructionTool.Is(interactionEvent.Source as Item, ConstructionToolKind.Crowbar)
             && InteractionExtensions.RangeCheck(interactionEvent);
 

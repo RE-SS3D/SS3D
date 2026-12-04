@@ -20,6 +20,19 @@ namespace SS3D.Systems.Comms
     {
         private Entity _entity;
 
+        /// <summary>Server: speech stutters until this time (<see cref="SpeechStutter"/>).</summary>
+        private float _stutterUntil;
+
+        /// <summary>Server: whether this speaker's words come out stuttered right now (/tg/ <c>adjust_stutter</c>).</summary>
+        public bool IsStuttering => Time.time < _stutterUntil;
+
+        /// <summary>Server: stutter for at least <paramref name="seconds"/> from now; a longer stutter already running is kept.</summary>
+        [Server]
+        public void ServerStutterFor(float seconds)
+        {
+            _stutterUntil = Mathf.Max(_stutterUntil, Time.time + seconds);
+        }
+
         /// <summary>Health gates in-character speech on the server, including radio and announcements.</summary>
         public bool CanSpeak => (!TryGetComponent(out Ragdoll ragdoll) || ragdoll.Presentation != BodyPresentationState.Dead)
             && (!TryGetComponent(out HumanHealthController health)

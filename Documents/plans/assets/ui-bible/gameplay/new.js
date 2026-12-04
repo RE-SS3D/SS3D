@@ -562,6 +562,39 @@
         ];
     });
 
+    // ══ Maintenance panels ══════════════════════════════════════════════════
+    // The wires behind a machine's hatch (owner's sketch, 2026-12-01, after /tg/'s wires). This lays out the panel;
+    // wires.js draws the wires into the bay and runs them, so every state can be cut, pulsed and mended.
+    define('wire-panel', () => {
+        const TOOLS = [['hand', 'Hand', 'hand'], ['cutters', 'Wirecutters', 'cutters'], ['multitool', 'Multitool', 'multitool']];
+        // `known`: why you can name the wires (an engineer knows airlock wiring, as in /tg/); the bay labels them.
+        const panel = (machine, icon, name, sub, lights, { cut = '', held = 'cutters', known = '' } = {}) => with_(box('n-wires',
+            row('n-wires__top', ic(icon, 'n-wires__icon'), col('n-grow n-wires__who', cap('n-wires__name', name), txt('n-wires__sub', sub)),
+                known && tag('brain', known, 'ok'), tag('screwdriver', 'Hatch open', 'warn'), row('n-x', ic('x'))),
+            row('n-wires__main',
+                box('n-wires__bay'),
+                col('n-wires__lights', lights.map(([key, label]) => with_(row('n-wires__light', box('n-lamp', box('n-lamp__core')),cap('n-wires__label', label)), { attr: { light: key } })))),
+            row('n-wires__foot', cap('n-wires__held', 'In hand'),
+                TOOLS.map(([key, label, i]) => with_(row('n-wires__tool' + (key === held ? ' is-on' : ''), ic(i), cap('', label)), { attr: { tool: key } })),
+                box('n-grow'),
+                with_(row('n-wires__tool n-wires__gloves', ic('gloves'), cap('', 'Insulated')), { attr: { tool: 'gloves' } })),
+            txt('n-wires__say', 'Pick a tool, then work the wires.')), { attr: { machine, cut, known } });
+        // /tg/'s airlock lights. The bolts are mechanical, not a light: the line under the name says whether they're down.
+        const AIRLOCK = [['power', 'Power'], ['ai', 'AI link'], ['safety', 'Check wiring'], ['timer', 'Timer'], ['speed', 'Speed']];
+        const VENDING = [['charge', 'Charge'], ['feed', 'Feed'], ['stock', 'Extra stock'], ['id', 'ID check'], ['speaker', 'Speaker']];
+        const s = (id, label, content, note) => state(id, label, [700, 480], content, { note });
+        const HOW = 'Wirecutters: click a wire to snip it there. Drag a cut wire’s node onto its other node to mend it. Multitool: click a wire to pulse it. Hover a wire for what it does (the bible only).';
+        return [
+            s('airlock', 'airlock', panel('airlock', 'door', 'Airlock', 'Engineering Bay 3', AIRLOCK), HOW),
+            s('airlock-cut', 'airlock, two cut', panel('airlock', 'door', 'Airlock', 'Engineering Bay 3', AIRLOCK, { cut: 'power,bolts', held: 'hand' }),
+                'Main power and bolts cut: the door runs on backup (amber) and its bolts are down. Mending the bolt wire won’t lift them; a pulse will, while there’s power.'),
+            s('airlock-known', 'airlock, as an engineer', panel('airlock', 'door', 'Airlock', 'Engineering Bay 3', AIRLOCK, { known: 'You know this wiring' }),
+                'An engineer knows airlock wiring by sight, so every wire is named under its node. The dud has no name, as in /tg/: a wire you can’t name on a panel you know is the dud. Anyone else sees colours only, unless they hold the station blueprints.'),
+            s('vending', 'vending machine', panel('vending', 'cart', 'Vending machine', 'Robust Softdrinks', VENDING, { held: 'multitool' }),
+                'The same machine type wires the same way all round, so what you learn on one vendor holds for the next. Pulse the extra-stock wire for the hidden stock.'),
+        ];
+    });
+
     // ══ HUD ═════════════════════════════════════════════════════════════════
     // The OOC column (comms.md §7, the ooc-column plan; built in game, this is its look). Everything out of character
     // sits beside one small tab the player can drag anywhere: lines stack from the tab toward the middle of the screen,

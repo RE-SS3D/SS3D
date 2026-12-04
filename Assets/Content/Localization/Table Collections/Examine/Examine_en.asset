@@ -3009,6 +3009,35 @@ MonoBehaviour:
       you see through.
     m_Metadata:
       m_Items: []
+  - m_Id: 306057236778815488
+    m_Localized: secure airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 306057237059833856
+    m_Localized: A heavy airtight hatch. Its four leaves fold back into the frame.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 306057239668690944
+    m_Localized: secure maintenance airlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 306057239668690945
+    m_Localized: A heavy airtight hatch into maintenance. Its four leaves fold back
+      into the frame.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 306070863674052608
+    m_Localized: Its maintenance hatch is open.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 306070863749550080
+    m_Localized: It has been welded shut.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 306070863749550081
+    m_Localized: Its bolts are down.
+    m_Metadata:
+      m_Items: []
   - m_Id: 305837315450970112
     m_Localized: I'm short of breath.
     m_Metadata:

@@ -19,6 +19,8 @@ window.GpDress = (() => {
         // power
         bolt: game('sbed/electric'), battery: game('priorblue/battery-75'), plug: game('delapouite/plug'), grid: game('delapouite/power-generator'),
         bulb: game('lorc/light-bulb'), wrench: game('sbed/wrench'),
+        cutters: game('delapouite/bolt-cutter'), multitool: game('lorc/lightning-spanner'), screwdriver: game('lorc/screwdriver'),
+        gloves: game('delapouite/gloves'), zap: game('lorc/lightning-arc'),
         // atmos
         gauge: game('delapouite/speedometer'), thermo: game('lorc/thermometer-scale'), wind: game('lorc/whirlwind'), fan: game('delapouite/computer-fan'),
         valve: game('delapouite/valve'), pipe: game('delapouite/pipes'), gas: game('lorc/poison-gas'), mask: game('skoll/gas-mask'),

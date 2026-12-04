@@ -43,7 +43,10 @@ namespace SS3D.Tests.AssetAudit
             { "ConstructionHologramManager", 1408 },
             { "AutomationSubSystem", 1098 },
             { "TileMap", 1219 },
-            { "Ragdoll", 1204 },
+            // 2026-12-03: +341 over 1204. About 112 lines are earlier drift (1316 before this change); 229 are the electric
+            // shock (Ragdoll.Shock: the server RPC, and the stiff spasm and twitch on the physics authority's bones, which
+            // need the ragdoll's parts, joints and state). The standing shake lives in ShockJitterView.
+            { "Ragdoll", 1545 },
             { "MainMenuSubSystem", 1014 },
             { "StoragePanelHost", 972 },
             // Over the cap but not yet planned for a split.

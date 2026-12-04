@@ -252,3 +252,5 @@ MonoBehaviour:
   - {fileID: 7433441132597879392, guid: 5051dc4d3239c2f7c818b19f0921a499, type: 3}
   - {fileID: 7433441132597879392, guid: 18953952b936d3e31b09d0b121fda12d, type: 3}
   - {fileID: 7433441132597879392, guid: e7dc176e2babd6a668c2f7a325c6baf8, type: 3}
+  _wirePanelTemplate: {fileID: 9197481963319205126, guid: 697e033906d0f5b4193902a99fe4d937, type: 3}
+  _wirePanelTemplateStyle: {fileID: 7433441132597879392, guid: 8a01f3aefc9679342a58c576ec0b225f, type: 3}

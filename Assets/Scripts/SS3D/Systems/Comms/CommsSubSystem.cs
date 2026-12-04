@@ -223,6 +223,12 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
+            // A shock leaves the speaker stuttering for a few seconds (/tg/ adjust_stutter).
+            if (emitter.IsStuttering)
+            {
+                text = SpeechStutter.Apply(text);
+            }
+
             if (!Enum.IsDefined(typeof(SpeechMode), mode)
                 || mode is SpeechMode.Radio or SpeechMode.Announcement)
             {
@@ -252,6 +258,12 @@ namespace SS3D.Systems.Comms
             if (!TryNormalizeText(text, out text))
             {
                 return;
+            }
+
+            // A shock leaves the speaker stuttering for a few seconds (/tg/ adjust_stutter).
+            if (emitter.IsStuttering)
+            {
+                text = SpeechStutter.Apply(text);
             }
 
             if (!TryGetChannel(channelId, out CommsChannel channel)

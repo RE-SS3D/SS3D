@@ -154,6 +154,12 @@ namespace SS3D.UI.MachineInterface
         [SerializeField]
         private StyleSheet[] _cargoConsoleComponentStyles;
 
+        [SerializeField]
+        private VisualTreeAsset _wirePanelTemplate;
+
+        [SerializeField]
+        private StyleSheet _wirePanelTemplateStyle;
+
         public PanelSettings PanelSettings => _panelSettings;
         public StyleSheet MachineWindowStyle => _machineWindowStyle;
         public StyleSheet Ss3dTokensStyle => _ss3dTokensStyle;
@@ -206,6 +212,8 @@ namespace SS3D.UI.MachineInterface
                 CargoConsoleTemplate = _cargoConsoleTemplate,
                 CargoConsoleTemplateStyle = _cargoConsoleTemplateStyle,
                 CargoConsoleComponentStyles = _cargoConsoleComponentStyles,
+                WirePanelTemplate = _wirePanelTemplate,
+                WirePanelTemplateStyle = _wirePanelTemplateStyle,
             };
         }
 
@@ -292,7 +300,9 @@ namespace SS3D.UI.MachineInterface
             StyleSheet[] healthScannerComponentStyles,
             VisualTreeAsset cargoConsoleTemplate,
             StyleSheet cargoConsoleTemplateStyle,
-            StyleSheet[] cargoConsoleComponentStyles)
+            StyleSheet[] cargoConsoleComponentStyles,
+            VisualTreeAsset wirePanelTemplate,
+            StyleSheet wirePanelTemplateStyle)
         {
             _panelSettings = panelSettings;
             _machineWindowStyle = machineWindowStyle;
@@ -341,6 +351,8 @@ namespace SS3D.UI.MachineInterface
             _cargoConsoleTemplate = cargoConsoleTemplate;
             _cargoConsoleTemplateStyle = cargoConsoleTemplateStyle;
             _cargoConsoleComponentStyles = cargoConsoleComponentStyles;
+            _wirePanelTemplate = wirePanelTemplate;
+            _wirePanelTemplateStyle = wirePanelTemplateStyle;
         }
 #endif
     }

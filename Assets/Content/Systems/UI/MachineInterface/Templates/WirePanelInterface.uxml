@@ -1,0 +1,55 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/WirePanelInterface.uss" />
+
+    <!-- The UI bible's wire-panel card (gameplay/new.js, new.css "Wire panel"). -->
+    <ui:VisualElement name="wire-panel" class="wire-panel">
+        <ui:VisualElement class="wire-panel__top">
+            <ui:VisualElement class="wire-panel__icon" />
+            <ui:VisualElement class="wire-panel__who">
+                <ui:Label name="name" class="wire-panel__name font-body" text="Airlock" />
+                <ui:Label name="sub" class="wire-panel__sub font-body" text="" />
+            </ui:VisualElement>
+            <ui:VisualElement name="known" class="wire-panel__tag wire-panel__tag--ok">
+                <ui:VisualElement class="wire-panel__tag-icon wire-panel__tag-icon--known" />
+                <ui:Label name="known-text" class="wire-panel__tag-text font-body" text="You know this wiring" />
+            </ui:VisualElement>
+            <ui:VisualElement class="wire-panel__tag wire-panel__tag--warn">
+                <ui:VisualElement class="wire-panel__tag-icon wire-panel__tag-icon--hatch" />
+                <ui:Label class="wire-panel__tag-text font-body" text="Hatch open" />
+            </ui:VisualElement>
+            <ui:Button name="close" class="wire-panel__close" text="" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="wire-panel__main">
+            <ss3d:WireBay name="bay" class="wire-panel__bay" />
+            <ui:VisualElement name="lamps" class="wire-panel__lights" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="wire-panel__foot">
+            <ui:Label class="wire-panel__held font-body" text="IN HAND" />
+            <ui:VisualElement name="tool-hand" class="wire-panel__tool">
+                <ui:VisualElement class="wire-panel__tool-icon wire-panel__tool-icon--hand" />
+                <ui:Label class="wire-panel__tool-text font-body" text="Hand" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tool-cutters" class="wire-panel__tool">
+                <ui:VisualElement class="wire-panel__tool-icon wire-panel__tool-icon--cutters" />
+                <ui:Label class="wire-panel__tool-text font-body" text="Wirecutters" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tool-multitool" class="wire-panel__tool">
+                <ui:VisualElement class="wire-panel__tool-icon wire-panel__tool-icon--multitool" />
+                <ui:Label class="wire-panel__tool-text font-body" text="Multitool" />
+            </ui:VisualElement>
+            <ui:Label name="tool-other" class="wire-panel__tool-other font-body" text="Something else" />
+            <ui:VisualElement class="wire-panel__grow" />
+            <ui:VisualElement name="gloves" class="wire-panel__tool wire-panel__gloves">
+                <ui:VisualElement class="wire-panel__tool-icon wire-panel__tool-icon--gloves" />
+                <ui:Label class="wire-panel__tool-text font-body" text="Insulated" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:Label name="say" class="wire-panel__say font-body" text="" />
+        <ui:VisualElement name="flash" class="wire-panel__flash" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

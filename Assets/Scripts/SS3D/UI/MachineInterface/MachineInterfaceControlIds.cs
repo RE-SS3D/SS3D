@@ -49,6 +49,18 @@ namespace SS3D.UI.MachineInterface
             public const byte Deny = 2;
         }
 
+        /// <summary>The wire panel. Each packs the wire index in the low byte and where along it was clicked in the next.</summary>
+        public static class WirePanel
+        {
+            public const byte Cut = 0;
+
+            public const byte Mend = 1;
+
+            public const byte Pulse = 2;
+
+            public const byte Pluck = 3;
+        }
+
         public static class IdConsole
         {
             public const byte ToggleAccessLevel = 0;

@@ -589,6 +589,73 @@
 .gp .gn.n-timer { align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 28px; background: radial-gradient(closest-side, var(--ui-viewport) 74%, transparent 76%), conic-gradient(var(--ui-info) 62%, var(--ui-cell-edge) 0); } /* web-only: the shipped progress ring */
 .gp .gn.n-timer .u-text { --gp-fs: 11px; }
 
+/* ══ Wire panel: wires.js draws the bay; the lamps and the tool in hand are plain parts ═════════════════════════ */
+.gp .gn.n-wires { position: relative; width: 660px; row-gap: 8px; padding: 10px; border: 2px solid var(--ui-panel-edge); border-top: 3px solid var(--ui-dept-engineering); border-radius: 12px; background-color: var(--ui-float); animation: n-pop 200ms ease-out both; }
+.gp .gn.n-wires::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background-color: var(--ui-danger); opacity: 0; pointer-events: none; } /* the port: a red overlay element */
+.gp .gn.n-wires.is-zap { animation: n-zap 260ms ease-out; }
+.gp .gn.n-wires.is-zap::after { animation: n-zap-flash 360ms ease-out; }
+.gp .gn.n-wires__top { column-gap: 8px; }
+.gp .gn.n-wires__icon { width: 20px; height: 20px; color: var(--ui-dept-engineering); }
+.gp .gn.n-wires__who { row-gap: 0; }
+.gp .gn.n-wires__name { --gp-fs: 14px; }
+.gp .gn.n-wires__sub { color: var(--ui-text-dim); }
+.gp .gn.n-wires__main { align-items: stretch; column-gap: 10px; }
+.gp .gn.n-wires__bay { flex: 1 1 0; height: 330px; padding: 6px; border-radius: 8px; background-color: var(--ui-viewport); box-shadow: inset 0 0 0 2px var(--ui-cell-edge); }
+.gp .gn.n-wires.is-live .n-wires__bay { box-shadow: inset 0 0 0 2px var(--ui-warn); }
+.gp .gn.n-wires__lights { width: 168px; row-gap: 6px; justify-content: center; padding: 10px 12px; border-radius: 8px; background-color: var(--ui-viewport); }
+.gp .gn.n-wires__light { column-gap: 10px; min-height: 30px; }
+.gp .gn.n-wires__label { --gp-fs: 11px; color: var(--ui-text-dim); }
+.gp .gn.n-lamp { width: 16px; height: 16px; flex: 0 0 auto; align-items: center; justify-content: center; border: 2px solid var(--ui-cell-edge); border-radius: 50%; background-color: var(--ui-well); }
+.gp .gn.n-lamp__core { width: 6px; height: 6px; border-radius: 50%; }
+.gp .gn.n-wires__light[data-tone="ok"] { --lamp: var(--ui-ok); }
+.gp .gn.n-wires__light[data-tone="warn"] { --lamp: var(--ui-warn); }
+.gp .gn.n-wires__light[data-tone="danger"] { --lamp: var(--ui-danger); }
+.gp .gn.n-wires__light[data-tone]:not([data-tone=""]) .n-lamp { border-color: var(--lamp); background-color: var(--lamp); }
+.gp .gn.n-wires__light[data-tone]:not([data-tone=""]) .n-lamp__core { background-color: color-mix(in srgb, var(--lamp) 45%, white); } /* the port bakes the tint per tone */
+.gp .gn.n-wires__light[data-tone]:not([data-tone=""]) .n-wires__label { color: var(--ui-text); }
+.gp .gn.n-wires__light.is-flick .n-lamp { animation: n-flick 320ms steps(2, jump-none) 2; } /* web-only */
+.gp .gn.n-wires__foot { column-gap: 6px; }
+.gp .gn.n-wires__held { --gp-fs: 9px; color: var(--ui-text-faint); margin-right: 2px; }
+.gp .gn.n-wires__tool { column-gap: 5px; padding: 4px 9px; border: 2px solid transparent; border-radius: var(--ui-cell-radius); background-color: var(--ui-editor-field); cursor: pointer; }
+.gp .gn.n-wires__tool .u-text { --gp-fs: 10px; color: var(--ui-text-dim); }
+.gp .gn.n-wires__tool .gp-icon { width: 14px; height: 14px; color: var(--ui-text-dim); }
+.gp .gn.n-wires__tool:hover { background-color: var(--ui-editor-button-hover); }
+.gp .gn.n-wires__tool.is-on { background-color: var(--ui-menu-selected); }
+.gp .gn.n-wires__tool.is-on .u-text, .gp .gn.n-wires__tool.is-on .gp-icon { color: var(--ui-text-on-light); }
+.gp .gn.n-wires__gloves.is-on { border-color: var(--ui-ok); background-color: var(--ui-ok-soft); }
+.gp .gn.n-wires__gloves.is-on .u-text, .gp .gn.n-wires__gloves.is-on .gp-icon { color: var(--ui-ok); }
+.gp .gn.n-wires__say { min-height: 16px; color: var(--ui-text-dim); }
+.gp .gn.n-wires__say.is-fresh { animation: n-rise 200ms ease-out both; color: var(--ui-text); }
+/* The bay's SVG (web-only: the port paints it). */
+.gp .n-wires__svg { width: 100%; height: 100%; overflow: visible; user-select: none; touch-action: none; }
+.gp .n-wires__frame { fill: var(--ui-well); stroke: var(--ui-cell-edge); stroke-width: 2; }
+.gp .n-wire path, .gp .n-wire line { fill: none; stroke-linecap: round; }
+.gp .n-wire__under, .gp .n-wire__stub-under { stroke: rgba(0, 0, 0, 0.6); stroke-width: 10; }
+.gp .n-wire__core, .gp .n-wire__stub { stroke: var(--wire); stroke-width: 6; }
+.gp .n-wire__shine { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1.6; translate: -1.4px 0; }
+.gp .n-wire__copper { stroke-width: 3.4; stroke-linecap: butt; }
+.gp .n-wire__hit { stroke: transparent; stroke-width: 22; pointer-events: stroke; }
+.gp .n-wire path:not(.n-wire__hit), .gp .n-wire__stubs { pointer-events: none; }
+.gp .n-wire__stubs { display: none; }
+.gp .n-wire.is-cut > path { display: none; }
+.gp .n-wire.is-cut .n-wire__stubs { display: inline; }
+.gp .n-wire:not(.is-cut):hover .n-wire__core { stroke-width: 7.5; filter: brightness(1.2); }
+.gp .n-wire--drag .n-wire__core { stroke-dasharray: none; }
+.gp .n-node { stroke: rgba(0, 0, 0, 0.65); stroke-width: 2.5; }
+.gp .n-node.is-loose { cursor: grab; stroke: var(--ui-text); stroke-dasharray: 3 3; animation: n-node-wait 1.4s linear infinite; }
+.gp .n-node.is-target { stroke: var(--ui-text); stroke-width: 3.5; stroke-dasharray: none; r: 11px; }
+.gp .n-wires__fx { pointer-events: none; }
+.gp .n-wires__arc, .gp .n-wires__arc-core { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.gp .n-wires__arc { stroke: var(--ui-info); stroke-width: 4; stroke-opacity: 0.55; }
+.gp .n-wires__arc-core { stroke: #fff; stroke-width: 1.6; }
+.gp .n-wires__fleck { stroke: #fff6c8; stroke-width: 1.6; stroke-linecap: round; }
+.gp .n-wires__names { pointer-events: none; }
+.gp .n-wire__name { fill: var(--ui-text-dim); font: 600 10px/1 var(--ui-font-text), monospace; text-anchor: middle; }
+.gp .n-wires__spark { fill: #fff; filter: drop-shadow(0 0 4px var(--ui-info)) drop-shadow(0 0 8px var(--ui-info)); }
+.gp .n-wires[data-held="cutters"] .n-wire:not(.is-cut) .n-wire__hit { cursor: crosshair; }
+.gp .n-wires[data-held="multitool"] .n-wire:not(.is-cut) .n-wire__hit { cursor: cell; }
+.gp .n-wires[data-held="hand"] .n-wire:not(.is-cut) .n-wire__hit { cursor: pointer; }
+
 /* ══ Motion (web-only; the build writes it with UiMotion) ════════════════════════════════════════════════════════ */
 @keyframes n-pop { from { opacity: 0; scale: 0.94; } }
 @keyframes n-rise { from { opacity: 0; translate: 0 6px; } }
@@ -598,6 +665,10 @@
 @keyframes n-grow-x { from { scale: 0 1; } }
 @keyframes n-grow-y { from { scale: 1 0; } }
 @keyframes n-breathe { 50% { filter: brightness(1.35); } }
+@keyframes n-zap { 20% { translate: 3px 0; } 45% { translate: -2px 0; } 70% { translate: 1px 0; } }
+@keyframes n-zap-flash { 0%, 15% { opacity: 0.55; } to { opacity: 0; } }
+@keyframes n-flick { 50% { opacity: 0.25; } }
+@keyframes n-node-wait { to { stroke-dashoffset: -12; } }
 @keyframes n-blink { 50% { opacity: 0.2; } }
 @keyframes n-ping { 0% { box-shadow: 0 0 0 0 currentColor; } 40% { scale: 1.45; } 100% { scale: 1; } }
 @keyframes n-ring { 0% { box-shadow: 0 0 0 0 var(--tone, var(--ui-danger)); } 100% { box-shadow: 0 0 0 10px transparent; } }

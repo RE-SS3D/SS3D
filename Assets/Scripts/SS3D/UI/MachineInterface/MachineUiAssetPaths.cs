@@ -136,6 +136,12 @@ namespace SS3D.UI.MachineInterface
         public const string CargoConsoleTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/CargoConsoleInterface.uss";
 
+        public const string WirePanelTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/WirePanelInterface.uxml";
+
+        public const string WirePanelTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/WirePanelInterface.uss";
+
         public static readonly string[] CargoConsoleComponentStyles =
         {
             "Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss",
