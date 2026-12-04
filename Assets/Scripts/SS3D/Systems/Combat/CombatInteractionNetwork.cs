@@ -623,14 +623,8 @@ namespace SS3D.Systems.Combat
         [ServerOrClient]
         private float GetHorizontalMoveSpeed()
         {
-            if (TryGetComponent(out CharacterController character) && character != null)
-            {
-                Vector3 v = character.velocity;
-                v.y = 0f;
-                return v.magnitude;
-            }
-
-            return 0f;
+            // The step's, on the server too: an owner's controller is off there between its steps (Phase 4, P4.2).
+            return TryGetComponent(out HumanoidLivingController living) ? living.StepVelocity.magnitude : 0f;
         }
 
         [Client]

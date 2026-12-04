@@ -6,23 +6,20 @@ using FishNet.Transporting;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// The motion stream (Documents/architecture/2026-12_body-network-state.md Phase 2, S3 and S4): the root, the aim, the
-    /// gait velocity and the movement input, which replaced the root's <c>NetworkTransform</c>, five
-    /// <c>HumanoidBodyStateMachine</c> SyncVars and their owner RPCs.
-    /// <para>
-    /// The producer, the owner or the server for a body no one owns, sends a <see cref="BodyMotionSample"/> unreliably after
-    /// each tick it changed, with the one before it when that was held back, and one a second anyway for a lost packet. An
-    /// owner's goes through the server, which takes it at once for gameplay (melee and throws read the newest aim), puts it
-    /// on its own ticks (<see cref="OwnerTickOffset"/>) and passes it on. Every peer but the producer buffers it
-    /// (<see cref="BodyMotionBuffer"/>) and shows it at the body's render tick, the server included: there the root, and the
-    /// aim and gait the body is drawn with, are the render tick's, so a host sees remote players move as smoothly as a
-    /// watcher does. While the body is a ragdoll the pose stream places the root instead. A late joiner gets the newest with
-    /// its spawn.
-    /// </para>
+    /// The motion stream (Documents/architecture/2026-12_body-network-state.md Phase 2, S3 and S4; Phase 4, P4.2): the root,
+    /// the aim, the gait velocity and the movement input. The producer, the owner or the server for a body no one owns, sends
+    /// a <see cref="BodyMotionSample"/> unreliably after each tick it changed, with the one held back before it, and one a
+    /// second anyway. The server takes an owner's at once for gameplay (melee and throws read the newest aim) and puts it on
+    /// its own ticks (<see cref="OwnerTickOffset"/>); watchers get the root the server's step reached with the owner's aim of
+    /// the same tick (<see cref="ServerStepMotion"/>). Every peer but the producer buffers it (<see cref="BodyMotionBuffer"/>)
+    /// and shows it at the body's render tick, the server too for all but the root, which its step owns. While the body is a
+    /// ragdoll the pose stream places the root instead. A late joiner gets the newest with its spawn.
     /// </summary>
     public sealed partial class BodyTimeline
     {
         private readonly BodyMotionBuffer _motionBuffer = new();
+        /// <summary>Server, for a body an owner steps: the owner's samples, for the aim of each tick it steps.</summary>
+        private readonly BodyMotionBuffer _ownerMotion = new();
         private readonly OwnerTickOffset _motionOffset = new();
 
         /// <summary>Server: how far the owner's packet ticks (its <c>LocalTick</c>) run behind the server's, for its actions.</summary>
@@ -45,19 +42,27 @@ namespace SS3D.Systems.Entities.Humanoid
             _motionOffset.Reset();
             _packetOffset.Reset();
             _motionBuffer.Clear();
+            _ownerMotion.Clear();
             _serverMotionTick = 0;
             _hasMotionSent = false;
         }
 
-        /// <summary>The producer: after each tick, sends the motion if it changed, with the one before it if that was held back.</summary>
+        /// <summary>
+        /// After each tick, the producer sends the motion if it changed, with the one before it if that was held back. The
+        /// server sends the root its own step reached for a body an owner steps (Phase 4, P4.2).
+        /// </summary>
         private void MotionPostTick()
         {
-            if (!ProducesMotion)
+            if (ProducesMotion)
+            {
+                _motionCapture = CaptureMotion(TimeManager.Tick);
+            }
+            else if (!IsServerInitialized || !ServerStepMotion.TryCapture(GetComponent<HumanoidLivingController>(), _motionOffset,
+                _ownerMotion, _body, TimeManager.Tick, out _motionCapture))
             {
                 return;
             }
 
-            _motionCapture = CaptureMotion(TimeManager.Tick);
             bool keyframe = !_hasMotionSent || _motionCapture.Tick - _motionSent.Tick >= KeyframeTicks;
             bool changed = !_hasMotionSent || _motionCapture.Differs(_motionSent);
             if (keyframe || changed)
@@ -99,7 +104,8 @@ namespace SS3D.Systems.Entities.Humanoid
             if (IsServerInitialized)
             {
                 RpcMotion(sample);
-                CountMotionSent(sample, excludeOwner: false);
+                ReceiveMotion(sample);
+                CountMotionSent(sample, excludeOwner: !ProducesMotion);
             }
             else
             {
@@ -107,7 +113,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>The owner's motion: the server takes it, puts it on its own ticks and passes it on.</summary>
+        /// <summary>The owner's motion: the server takes it and puts it on its own ticks; its root is the server's step's.</summary>
         [ServerRpc]
         private void CmdMotion(BodyMotionSample sample, Channel channel = Channel.Unreliable)
         {
@@ -125,16 +131,11 @@ namespace SS3D.Systems.Entities.Humanoid
                 _body.ApplyMotion(sample);
             }
 
-            ReceiveMotion(sample);
-            RpcRelayMotion(sample);
-            CountMotionSent(sample, excludeOwner: true);
+            _ownerMotion.Add(sample);
         }
 
         [ObserversRpc(ExcludeServer = true)]
         private void RpcMotion(BodyMotionSample sample, Channel channel = Channel.Unreliable) => ReceiveMotion(sample);
-
-        [ObserversRpc(ExcludeOwner = true, ExcludeServer = true)]
-        private void RpcRelayMotion(BodyMotionSample sample, Channel channel = Channel.Unreliable) => ReceiveMotion(sample);
 
         private void ReceiveMotion(BodyMotionSample sample)
         {
@@ -174,8 +175,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (!_ragdoll.IsRagdollPhase)
             {
-                // A ragdoll's root comes with its pose.
-                transform.SetPositionAndRotation(shown.RootPosition, shown.RootRotation);
+                // A ragdoll's root comes with its pose. On the server the step owns the root and puts it back before each step.
+                ServerStepMotion.ShowRoot(this, IsServerInitialized, shown.RootPosition, shown.RootRotation);
             }
 
             if (IsServerInitialized)

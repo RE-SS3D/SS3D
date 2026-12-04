@@ -1,6 +1,7 @@
 using System.Linq;
 using FishNet.Component.Animating;
 using FishNet.Component.Transforming;
+using FishNet.Object;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -38,6 +39,22 @@ namespace SS3D.Tests.EditMode
             Assert.That(animators.Length, Is.EqualTo(AllowedNetworkAnimators),
                 $"NetworkAnimators on Human.prefab: {string.Join(", ", animators)}. Body state goes on the body's timeline; "
                 + "when one goes, lower AllowedNetworkAnimators to match.");
+        }
+
+        /// <summary>
+        /// Phase 4, P4.2: the body's walk is predicted (Decision 19), and no client gets another body's input (Decision 20):
+        /// state forwarding off. <c>BodyPredictionPrefabSetup</c> sets it.
+        /// </summary>
+        [Test]
+        public void HumanPrefab_PredictsItsWalk_WithoutStateForwarding()
+        {
+            GameObject human = AssetDatabase.LoadAssetAtPath<GameObject>(HumanPrefabPath);
+            Assert.IsNotNull(human, HumanPrefabPath);
+
+            NetworkObject networkObject = human.GetComponent<NetworkObject>();
+            Assert.IsTrue(networkObject.EnablePrediction, "Human.prefab's NetworkObject must predict: run SS3D > Entities > Run All Human Prefab Recipes.");
+            Assert.IsFalse(new SerializedObject(networkObject).FindProperty("_enableStateForwarding").boolValue,
+                "State forwarding sends every body's input to every client (Decision 20): run the Human prefab recipes.");
         }
     }
 }

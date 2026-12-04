@@ -1,0 +1,477 @@
+using Coimbra.Services.Events;
+using Coimbra.Services.PlayerLoopEvents;
+using FishNet.Object.Prediction;
+using FishNet.Transporting;
+using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Health;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid
+{
+    /// <summary>
+    /// Predicted walking (Documents/architecture/2026-12_body-network-state.md Phase 4, P4.2). Each tick the owner turns its
+    /// keys, camera and mouse into a <see cref="BodyMoveReplicate"/> and steps the body with it; the server steps the same
+    /// input, and its result comes back as a <see cref="BodyMoveReconcile"/> the owner replays from (FishNet prediction v2,
+    /// state forwarding off: no other client gets the input). Watchers see the server's root through the body's timeline.
+    /// <para>
+    /// Until P4.4 and P4.5 move them into the step, other movers (a drag, wind, a blast's shove, a float, the Downed fall, a
+    /// get-up) still move the root on the owner. The next input carries where they left it
+    /// (<see cref="BodyMoveFlags.HasRoot"/>), and the server takes it only while it knows such a mover is at work
+    /// (<see cref="OuterRootPermit"/>). A root it doesn't take, a cheat, is corrected on the owner.
+    /// </para>
+    /// </summary>
+    public partial class HumanoidLivingController
+    {
+        private readonly OuterRootPermit _outerRootPermit = new();
+        private Ragdoll _ragdoll;
+        private bool _ticksSubscribed;
+
+        /// <summary>Where the last step, its own or a replay, left the root: anything else moved it since.</summary>
+        private Vector3 _steppedPosition;
+        private Quaternion _steppedRotation = Quaternion.identity;
+
+        /// <summary>Owner: what another mover did to the root since the last step, kept across a reconcile that rewrites it.</summary>
+        private Vector3 _outerOffset;
+        private Quaternion _outerTurn = Quaternion.identity;
+        private bool _reconciled;
+
+        private readonly ServerMoveInputs _serverInputs = new();
+
+        /// <summary>Server: a step ran this tick, for the owner's motion sample of <see cref="_serverStepMotionTick"/>.</summary>
+        private bool _serverStepped;
+        private uint _serverStepMotionTick;
+
+        /// <summary>The planar velocity of the last step, m/s, on the owner and on the server: what ranged spread reads.</summary>
+        public Vector3 StepVelocity { get; private set; }
+
+        /// <summary>This peer steps the body: its owner, and the server for a body someone owns.</summary>
+        private bool StepsHere => IsOwner || (IsServerInitialized && Owner.IsValid);
+
+        private Ragdoll BodyRagdoll => _ragdoll != null ? _ragdoll : _ragdoll = GetComponent<Ragdoll>();
+
+        /// <summary>The root is a ragdoll's: its pose places it, and no step or reported root moves it.</summary>
+        private bool RootIsRagdolls => BodyRagdoll != null && BodyRagdoll.IsRagdollPhase;
+
+        public override void OnStartNetwork()
+        {
+            base.OnStartNetwork();
+            if (_characterController == null)
+            {
+                _characterController = GetComponent<CharacterController>();
+            }
+
+            if (_characterController != null)
+            {
+                // Soft contact (Decision 21): bodies don't block each other in the step.
+                _characterController.excludeLayers = BodySoftContact.ExcludedLayers;
+            }
+
+            BodySoftContact.Bodies.Add(this);
+            TimeManager.OnPreTick += HandlePreTick;
+            TimeManager.OnTick += HandleTick;
+            TimeManager.OnPostTick += HandlePostTick;
+            _ticksSubscribed = true;
+            ResetPrediction();
+        }
+
+        public override void OnStopNetwork()
+        {
+            BodySoftContact.Bodies.Remove(this);
+            if (_ticksSubscribed && TimeManager != null)
+            {
+                TimeManager.OnPreTick -= HandlePreTick;
+                TimeManager.OnTick -= HandleTick;
+                TimeManager.OnPostTick -= HandlePostTick;
+            }
+
+            _ticksSubscribed = false;
+            _rootSmoother.Stop(transform);
+            base.OnStopNetwork();
+        }
+
+        /// <summary>A new owner: nothing learned from the last one carries over.</summary>
+        private void ResetPrediction()
+        {
+            _outerRootPermit.Reset();
+            _serverInputs.Reset();
+            _serverStepped = false;
+            _rootSmoother.Stop(transform);
+            RememberStepped();
+        }
+
+        /// <summary>Server: wind or a blast's shove moves the body on its owner, so take the moves it reports for a while.</summary>
+        public void ServerOpenOuterRoot() => _outerRootPermit.Open(Time.time);
+
+        /// <summary>The server put the body here (a placement, a rescue): the server's step already starts from it, so it isn't reported.</summary>
+        public void TakeServerMove() => RememberStepped();
+
+        /// <summary>Server: where the step left the body; a host draws a remote one behind it, so ground checks read this.</summary>
+        private Vector3 ServerRoot => StepsHere && !IsOwner ? _steppedPosition : transform.position;
+
+        /// <summary>
+        /// Server, after the tick: whether a step ran, and the owner's tick it stepped (its motion sample of that tick carries the
+        /// aim drawn with this root). Clears it.
+        /// </summary>
+        internal bool TakeServerStep(out uint motionTick)
+        {
+            motionTick = _serverStepMotionTick;
+            bool stepped = _serverStepped && _serverInputs.HasInput;
+            _serverStepped = false;
+            return stepped;
+        }
+
+        /// <summary>Before the tick and any reconcile: the root goes back to the stepped pose, keeping another mover's.</summary>
+        private void HandlePreTick()
+        {
+            if (!StepsHere)
+            {
+                return;
+            }
+
+            _rootSmoother.BeginStep(transform);
+            _reconciled = false;
+            if (IsOwner)
+            {
+                _outerOffset = transform.position - _steppedPosition;
+                _outerTurn = transform.rotation * Quaternion.Inverse(_steppedRotation);
+            }
+        }
+
+        /// <summary>Once per tick: the owner makes its input, and the owner and the server step it.</summary>
+        private void HandleTick()
+        {
+            _serverStepped = false;
+            if (!StepsHere)
+            {
+                _rootSmoother.Stop(transform);
+                return;
+            }
+
+            BodyMoveReplicate input = default;
+            if (IsOwner)
+            {
+                if (_reconciled)
+                {
+                    CarryOuterMove();
+                }
+
+                input = OwnerMoveInput();
+            }
+            else
+            {
+                ServerWatchOuterMovers();
+            }
+
+            Move(input);
+            if (RootIsRagdolls || !enabled)
+            {
+                _rootSmoother.Stop(transform);
+            }
+            else
+            {
+                _rootSmoother.EndStep(transform);
+            }
+        }
+
+        private void HandlePostTick()
+        {
+            if (StepsHere)
+            {
+                CreateReconcile();
+            }
+        }
+
+        /// <summary>
+        /// Server, each frame, for a body an owner steps: the root drawn where the body's timeline shows it at the render tick,
+        /// as a watcher sees it, so the aim and one-shots drawn on that clock match it (<see cref="BodyTimeline"/>).
+        /// </summary>
+        internal void DrawServerRoot(Vector3 position, Quaternion rotation)
+        {
+            if (StepsHere && !IsOwner)
+            {
+                _rootSmoother.DrawAt(transform, position, rotation);
+            }
+        }
+
+        /// <summary>Each frame, after the tick: the owner's root drawn between its last two steps.</summary>
+        private void HandleDraw(ref EventContext context, in PreLateUpdateEvent e)
+        {
+            if (IsOwner && TimeManager != null)
+            {
+                _rootSmoother.Draw(transform, (float)TimeManager.GetTickPercentAsDouble());
+            }
+        }
+
+        /// <summary>Owner: a reconcile rewrote the root, so what another mover did since the last step goes back on top.</summary>
+        private void CarryOuterMove()
+        {
+            if (_outerOffset.sqrMagnitude < 1e-12f && _outerTurn == Quaternion.identity)
+            {
+                return;
+            }
+
+            transform.SetPositionAndRotation(transform.position + _outerOffset, _outerTurn * transform.rotation);
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>
+        /// Owner: this tick's input. Gravity's and the walk's step are the replicate's; a float still moves the body here (until
+        /// P4.4), and the input reports where it, or any other mover, left the root.
+        /// </summary>
+        private BodyMoveReplicate OwnerMoveInput()
+        {
+            BodyMoveReplicate input = new() { MotionTick = TimeManager.Tick };
+            if (!enabled || !PrepareOwnerMovement())
+            {
+                // The body can't move: the walk eases to rest.
+            }
+            else if (_healthController != null && BodyPresentationIntent.FromSnapshot(_healthController.Snapshot).IsRagdolled())
+            {
+                Input = Vector2.zero;
+                TargetMovement = Vector3.zero;
+                IntendedMovement = Vector3.zero;
+                input.Flags = BodyMoveFlags.Halt;
+            }
+            else if (BodyRagdoll == null || !BodyRagdoll.Presentation.IsRagdolled())
+            {
+                FillWalkInput(ref input);
+            }
+
+            if (transform.position != _steppedPosition || transform.rotation != _steppedRotation)
+            {
+                input.Flags |= BodyMoveFlags.HasRoot;
+                input.RootOffset = transform.position - _steppedPosition;
+                input.RootYaw = transform.eulerAngles.y;
+            }
+
+            return input;
+        }
+
+        /// <summary>Owner: the keys, the run toggle and the facing; a float moves the body here and doesn't walk.</summary>
+        private void FillWalkInput(ref BodyMoveReplicate input)
+        {
+            HumanoidSupportState support = HumanoidSpaceSupport.GetSupportFor(this, transform.position);
+            bool coasting = ShouldCoast(support);
+            // Avoid publishing walk Speed the same tick we enter space float (clears Floating via gait).
+            ProcessPlayerInput(publishSpeed: !coasting);
+            if (BodyStateMachine != null && BodyStateMachine.Snapshot.IsBeingDragged)
+            {
+                if (BodyRagdoll != null && BodyRagdoll.IsDowned)
+                {
+                    // A dragged Downed body holds still: the rope moves it (M15 Decision 14).
+                    Input = Vector2.zero;
+                }
+                else if (Input.sqrMagnitude > 0.0001f && TryGetComponent(out BodyDraggable draggable))
+                {
+                    // A standing player walks out of a drag (M15 Decision 86); the server ends it.
+                    draggable.RequestBreakFree();
+                }
+            }
+
+            bool wasF = BodyStateMachine != null && BodyStateMachine.Snapshot.IsFloating;
+            bool floats = TryProcessSpaceFloat(support, out bool noGravity);
+            input.Facing = ResolveFacing(!floats && Input.magnitude != 0, out float facingYaw);
+            input.FacingYaw = facingYaw;
+            if (base.IsRunning)
+            {
+                input.Flags |= BodyMoveFlags.Run;
+            }
+
+            if (FacesAim)
+            {
+                input.Flags |= BodyMoveFlags.FacesAim;
+            }
+
+            if (!floats)
+            {
+                input.Flags |= BodyMoveFlags.Walks | (noGravity ? BodyMoveFlags.NoGravity : BodyMoveFlags.None);
+                input.Intent = InputToWorld(Input);
+            }
+        }
+
+        /// <summary>Server: while it knows something besides the step moves an owner's body, it takes the root the owner reports.</summary>
+        private void ServerWatchOuterMovers()
+        {
+            bool moved = !enabled
+                || (BodyStateMachine != null && (BodyStateMachine.Snapshot.IsFloating || BodyStateMachine.Snapshot.IsBeingDragged))
+                || (BodyRagdoll != null && (BodyRagdoll.Presentation != BodyPresentationState.Locomotion || BodyRagdoll.IsRagdollPhase));
+            if (moved)
+            {
+                _outerRootPermit.Open(Time.time);
+            }
+        }
+
+        /// <summary>
+        /// One movement step, on the owner (ticked and replayed) and on the server: a reported root, then gravity and the walk,
+        /// or the walk easing to rest. The same input from the same state gives the same step on both.
+        /// </summary>
+        [Replicate]
+        private void Move(BodyMoveReplicate input, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
+        {
+            if (!StepsHere)
+            {
+                return;
+            }
+
+            bool server = !IsOwner;
+            if (server)
+            {
+                input = _serverInputs.Take(input, state.ContainsCreated());
+            }
+
+            float deltaTime = (float)TimeManager.TickDelta;
+            // From where the last step left the root: on the owner's tick another mover may already have moved it, by the
+            // offset the input reports.
+            Vector3 start = _steppedPosition;
+            bool sideEffects = IsOwner && !state.ContainsReplayed();
+            if (enabled && !RootIsRagdolls)
+            {
+                if (input.Has(BodyMoveFlags.HasRoot))
+                {
+                    // The facing is the owner's to set; the move only while the server knows why it moved.
+                    bool taken = !server || _outerRootPermit.Allows(input.RootOffset, Time.time);
+                    transform.SetPositionAndRotation(taken ? start + input.RootOffset : transform.position, Quaternion.Euler(0f, input.RootYaw, 0f));
+                    Physics.SyncTransforms();
+                }
+
+                if (input.Has(BodyMoveFlags.Halt))
+                {
+                    ResetMove();
+                }
+                else if (input.Has(BodyMoveFlags.Walks) && (!server || ServerMayWalk()) && (server || _characterController.enabled))
+                {
+                    WalkStep(input, server, sideEffects, deltaTime);
+                }
+                else
+                {
+                    RestStep(input, sideEffects, deltaTime);
+                }
+            }
+
+            Vector3 moved = transform.position - start;
+            StepVelocity = new Vector3(moved.x, 0f, moved.z) / deltaTime;
+            RememberStepped();
+            if (server)
+            {
+                _serverStepped = true;
+                _serverStepMotionTick = input.MotionTick;
+            }
+        }
+
+        /// <summary>Server: the body may walk now (it isn't held, lying or ragdolled).</summary>
+        private bool ServerMayWalk() => (BodyStateMachine == null || BodyStateMachine.Capabilities.CanMove)
+            && !(_healthController != null && BodyPresentationIntent.FromSnapshot(_healthController.Snapshot).IsRagdolled())
+            && (BodyRagdoll == null || !BodyRagdoll.Presentation.IsRagdolled());
+
+        /// <summary>
+        /// Gravity, then the walk: <see cref="BodyMoveStep"/> eases the movement toward the input and turns the body, and the
+        /// controller moves it. Facing where it goes (Peaceful, not dragging), the movement turns with the heading, so the body
+        /// turns round in an arc; strafing (a combat stance, a throw's aim) or pulling a body, it doesn't
+        /// (<see cref="MovementInertia"/>). The server's controller is on only for its step, so it never blocks a raycast or
+        /// a teleport between steps.
+        /// </summary>
+        private void WalkStep(in BodyMoveReplicate input, bool server, bool sideEffects, float deltaTime)
+        {
+            bool wasEnabled = _characterController.enabled;
+            _characterController.enabled = true;
+            if (server || !input.Has(BodyMoveFlags.NoGravity))
+            {
+                BodyGround.Step(_characterController, transform, deltaTime);
+            }
+
+
+            bool facesAim = input.Has(BodyMoveFlags.FacesAim);
+            bool running = RunsWith(input.Has(BodyMoveFlags.Run));
+            Vector3 intent = Vector3.ClampMagnitude(new Vector3(input.Intent.x, 0f, input.Intent.z),
+                running ? RunAnimatorValue : WalkAnimatorValue);
+            BodyMoveInput step = new()
+            {
+                Intent = intent,
+                TurnsWithHeading = !facesAim && !IsDragging,
+                Facing = input.Facing,
+                FacingYaw = input.FacingYaw,
+            };
+
+            float worldSpeedPerGait = WorldSpeedPerGaitFor(facesAim, running);
+            _move.Position = transform.position;
+            _move.Rotation = transform.rotation;
+            Vector3 walk = BodyMoveStep.Plan(ref _move, step, _movementFeel, _combatRotationLerpMultiplier, worldSpeedPerGait, deltaTime);
+            transform.rotation = _move.Rotation;
+            Vector3 before = transform.position;
+            _characterController.Move(walk + BodySoftContact.PushOn(this, transform.position, 2f * _characterController.radius) * deltaTime);
+            BodyMoveStep.Settle(ref _move, walk, transform.position - before, deltaTime);
+            _move.Position = transform.position;
+            _characterController.enabled = wasEnabled;
+            if (!sideEffects)
+            {
+                return;
+            }
+
+            IntendedMovement = intent;
+            WorldSpeedPerGait = worldSpeedPerGait;
+            TargetMovement = _move.Movement;
+            MovedShare = _move.MovedShare;
+            PlaceMovementTarget();
+            // Eased magnitude, not the gait target: animation and world speed ramp together (scaled to the share actually
+            // moved, see MovedShare).
+            PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
+        }
+
+        /// <summary>No walk this tick (a float, or the body can't move): the walk eases to rest, and the body turns only to an aim.</summary>
+        private void RestStep(in BodyMoveReplicate input, bool sideEffects, float deltaTime)
+        {
+            BodyMoveInput rest = new() { Facing = input.Facing, FacingYaw = input.FacingYaw };
+            _move.Rotation = transform.rotation;
+            BodyMoveStep.Plan(ref _move, rest, _movementFeel, _combatRotationLerpMultiplier, 0f, deltaTime);
+            transform.rotation = _move.Rotation;
+            _move.Position = transform.position;
+            if (sideEffects)
+            {
+                TargetMovement = _move.Movement;
+                PlaceMovementTarget();
+            }
+        }
+
+        /// <summary>Whether another walker drifts away from this body: it stands (a lying body is walked over).</summary>
+        internal bool StandsForContact => isActiveAndEnabled
+            && (BodyRagdoll == null || BodyRagdoll.Presentation == BodyPresentationState.Locomotion);
+
+        private void RememberStepped()
+        {
+            _steppedPosition = transform.position;
+            _steppedRotation = transform.rotation;
+        }
+
+        public override void CreateReconcile()
+        {
+            ReconcileMove(new BodyMoveReconcile
+            {
+                Position = transform.position,
+                Rotation = transform.rotation,
+                Movement = _move.Movement,
+                Inertia = _move.Inertia,
+                ThrowTurnRate = _move.ThrowTurnRate,
+                MovedShare = _move.MovedShare,
+            });
+        }
+
+        /// <summary>Owner: the server's step at a past tick; FishNet replays the owner's inputs since from here.</summary>
+        [Reconcile]
+        private void ReconcileMove(BodyMoveReconcile data, Channel channel = Channel.Unreliable)
+        {
+            if (!IsOwner || IsServerInitialized || !enabled || RootIsRagdolls)
+            {
+                return;
+            }
+
+            _move.Movement = data.Movement;
+            _move.Inertia = data.Inertia;
+            _move.ThrowTurnRate = data.ThrowTurnRate;
+            _move.MovedShare = data.MovedShare;
+            transform.SetPositionAndRotation(data.Position, data.Rotation);
+            Physics.SyncTransforms();
+            RememberStepped();
+            _reconciled = true;
+        }
+    }
+}

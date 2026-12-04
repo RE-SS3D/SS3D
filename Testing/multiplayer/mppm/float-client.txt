@@ -1,4 +1,4 @@
-# Client side of mppm:float: drifts out over open space, floats, and feels the host's wind push it along.
+# Client side of mppm:float: the host puts it out over open space (float_client); it floats, and feels the host's wind push it along.
 wait_timeout 60
 wait_connected
 wait_round Ongoing

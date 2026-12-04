@@ -75,6 +75,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             return packed;
         }
 
+        /// <summary>The Floating bit of a packed snapshot: a peer reads what the server says without unpacking the rest.</summary>
+        public static bool PackedIsFloating(uint packed) => (packed & (1u << 17)) != 0;
+
         public static BodyAnimationSnapshot Unpack(
             uint packed,
             float aimYaw,
@@ -95,7 +98,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 LimpSide = (LimpSide)((packed >> 13) & 0x3),
                 IsSeated = (packed & (1u << 15)) != 0,
                 IsCrawling = (packed & (1u << 16)) != 0,
-                IsFloating = (packed & (1u << 17)) != 0,
+                IsFloating = PackedIsFloating(packed),
                 IsDragging = (packed & (1u << 18)) != 0,
                 AttackVariant = (byte)((packed >> 19) & 0x3),
                 MirrorUpperBody = (packed & (1u << 21)) != 0,

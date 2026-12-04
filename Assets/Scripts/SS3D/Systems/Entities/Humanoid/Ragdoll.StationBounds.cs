@@ -107,6 +107,8 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 controller.enabled = true;
             }
+
+            if (TryGetComponent(out HumanoidLivingController living)) living.TakeServerMove();
         }
     }
 }

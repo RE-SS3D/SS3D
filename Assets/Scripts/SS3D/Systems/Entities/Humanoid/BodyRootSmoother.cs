@@ -106,9 +106,35 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             share = Mathf.Clamp01(share);
-            _drawnPosition = Vector3.Lerp(_fromPosition, _toPosition, share);
-            _drawnRotation = Quaternion.Slerp(_fromRotation, _toRotation, share);
-            root.SetPositionAndRotation(_drawnPosition, _drawnRotation);
+            Show(root, Vector3.Lerp(_fromPosition, _toPosition, share), Quaternion.Slerp(_fromRotation, _toRotation, share));
+        }
+
+        /// <summary>
+        /// Each frame on the server, for a body an owner steps: draws the root at <paramref name="position"/> (the body's
+        /// timeline at its render tick), over the stepped pose the next step starts from, unless another mover has it.
+        /// </summary>
+        public void DrawAt(Transform root, Vector3 position, Quaternion rotation)
+        {
+            if (!_easing)
+            {
+                return;
+            }
+
+            if (root.position != (_drew ? _drawnPosition : _toPosition))
+            {
+                _easing = false;
+                _drew = false;
+                return;
+            }
+
+            Show(root, position, rotation);
+        }
+
+        private void Show(Transform root, Vector3 position, Quaternion rotation)
+        {
+            _drawnPosition = position;
+            _drawnRotation = rotation;
+            root.SetPositionAndRotation(position, rotation);
             _drew = true;
         }
     }

@@ -9,6 +9,9 @@ wait_round Ongoing
 embark
 assert_embarked
 wait_players 2
-wait_seconds 8
+wait_seconds 2
+float_client
+# Floating arrives within a second; an unsuited body suffocates in vacuum after about 6 s.
+wait_seconds 2
 wind_on_clients 30 6
 wait_seconds 4

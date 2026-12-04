@@ -29,7 +29,7 @@ namespace SS3D.Systems.Testing
         private const float DoorStandOff = 1.8f;
 
         public static bool Handles(string opcode) => opcode is "stand_by_airlock" or "drag_client_through_airlock"
-            or "drag_client_until_disconnect" or "assert_dragged" or "float_self" or "assert_floating_wind";
+            or "drag_client_until_disconnect" or "assert_dragged" or "float_client" or "float_self" or "assert_floating_wind";
 
         public static IEnumerator Run(string opcode, float timeoutSeconds) => opcode switch
         {
@@ -37,6 +37,7 @@ namespace SS3D.Systems.Testing
             "drag_client_through_airlock" => DragRemoteThroughAirlock(timeoutSeconds),
             "drag_client_until_disconnect" => DragRemoteUntilOwnerLeaves(timeoutSeconds),
             "assert_dragged" => AssertOwnBodyDragged(timeoutSeconds),
+            "float_client" => FloatRemoteBody(),
             "float_self" => FloatOwnBody(timeoutSeconds),
             "assert_floating_wind" => AssertFloatingWind(timeoutSeconds),
             _ => throw new InvalidOperationException($"DragAutomation has no step {opcode}"),
@@ -174,13 +175,25 @@ namespace SS3D.Systems.Testing
             TestSignal.Emit(own, "DragSeen");
         }
 
-        /// <summary>Client: moves the owned body far out over open space and waits for the server's Floating to arrive.</summary>
+        /// <summary>
+        /// Server: puts the first remote body far out over open space. The server moves it, not its owner: since body network
+        /// state P4.2 the server steps an owned body and holds back a root its owner moves for no reason it knows.
+        /// </summary>
+        private static IEnumerator FloatRemoteBody()
+        {
+            Transform body = RemoteBody("float_client").transform;
+            body.GetComponent<Ragdoll>().ServerPlaceStanding(body.position + new Vector3(300f, 0f, 300f), body.eulerAngles.y);
+            yield return null;
+        }
+
+        /// <summary>Client: waits for the server's Floating to arrive once the host put the body out over open space (float_client).</summary>
         private static IEnumerator FloatOwnBody(float timeoutSeconds)
         {
             Entity own = OwnBody();
             HumanoidBodyStateMachine state = own.GetComponent<HumanoidBodyStateMachine>();
-            Teleport(own.transform, own.transform.position + new Vector3(300f, 0f, 300f));
-            yield return Wait(() => state.Snapshot.IsFloating, timeoutSeconds, "float_self: the body floating");
+            Vector3 start = own.transform.position;
+            yield return Wait(() => state.Snapshot.IsFloating && Planar(own.transform.position - start) > 100f, timeoutSeconds,
+                "float_self: the body put out over open space, floating");
             TestSignal.Emit(own, "Floating");
         }
 

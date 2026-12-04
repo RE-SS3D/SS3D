@@ -56,7 +56,11 @@ namespace SS3D.Systems.Entities.Humanoid
                 FeelWind(wind);
             }
             else
+            {
+                // The owner moves its body in the gust until P4.4: the server takes the root it reports.
+                if (TryGetComponent(out HumanoidLivingController living)) living.ServerOpenOuterRoot();
                 RpcWind(Owner, wind, _presentation);
+            }
         }
 
         [TargetRpc]

@@ -44,6 +44,8 @@ namespace SS3D.Systems.Entities.Humanoid
             }
             else
             {
+                // A standing owner's shove moves its body there until P4.4: the server takes the root it reports.
+                if (TryGetComponent(out HumanoidLivingController living)) living.ServerOpenOuterRoot();
                 RpcBlast(Owner, velocity, _presentation);
             }
         }
