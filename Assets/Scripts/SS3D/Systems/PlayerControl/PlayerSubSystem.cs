@@ -191,6 +191,14 @@ namespace SS3D.Systems.PlayerControl
         [Server]
         private void ProcessAuthorizePlayer(NetworkConnection conn, UserAuthorizationMessage userAuthorizationMessage, Channel channel)
         {
+            // Only a connection still holding its UnauthorizedPlayer is logging in. Anything else is a repeat
+            // from a client that is already in: answering it would hand that client its body again.
+            if (!HasPendingLogin(conn))
+            {
+                Log.Warning(this, "Ignored a repeated login from client {clientId}", Logs.ServerOnly, conn.ClientId);
+                return;
+            }
+
             if (SubSystems.TryGet(out SS3D.Systems.Rounds.ServerSettingsService settings)
                 && _onlinePlayers.Count >= settings.PlayerCap
                 && !_onlinePlayers.ContainsKey(userAuthorizationMessage.Ckey))
@@ -269,6 +277,20 @@ namespace SS3D.Systems.PlayerControl
 
             DespawnUnauthorizedPlayer(conn);
             ConnectionNotices.AcceptLogin(conn);
+        }
+
+        [Server]
+        private static bool HasPendingLogin(NetworkConnection conn)
+        {
+            foreach (NetworkObject networkObject in conn.Objects)
+            {
+                if (networkObject != null && networkObject.IsSpawned && networkObject.GetComponent<UnauthorizedPlayer>() != null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         [Server]

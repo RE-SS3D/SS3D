@@ -386,6 +386,16 @@ The owner sends input per tick; the server and the owner both simulate it with F
   2. **Downed fall.** Settled 2026-12-04: the fall's root motion plays on the server only, and the owner sees the result (Decision 23).
   3. **Ghosts and silicons.** They keep their client-side movers in Phase 4. Ghosts have no gameplay effect, and the borg's `ThreadController` is its own mover. Recommended: leave both for later.
   4. **A margin for reach while moving.** Settled 2026-12-04: the server leads a moving client's reach origin (Decision 24, P4.8).
+- **One writer for the root** ([TECH_DEBT §1.40](TECH_DEBT.md#140-state-with-no-single-owner), 2026-12-04 audit). The simulated step becomes the only code that writes the body's root position, rotation and `CharacterController.enabled`. Besides movement, wind and the Downed fall above, these write them directly today and must become requests (teleport, displacement or yaw) into the step:
+  - the seat snap (`HumanoidBodyStateMachine.cs:651`, `:726-727`; a server-only write the owner's motion stream overwrites on a pure client);
+  - station-bounds recovery (`Ragdoll.StationBounds.cs:64`, `:105`);
+  - the get-up align and turn (`Ragdoll.AlignToHips` `:616`, `TurnToHips` `:631`, `RagdollPoseBlend.cs:90`);
+  - the procedural floor layer (`Procedural/FloorLayer.MoveRoot` `:376`);
+  - the controller toggles: `HumanoidLivingController.ApplyCharacterControllerOwnership` (`:157-172`), `Ragdoll.ToggleController` (`:760`), and the temporary on/off moves in `BodyDraggable` (`:463-465`), `Ragdoll.Wind.MoveUpright` and `Ragdoll.StationBounds.MoveBodyTo`. Drag goes with Phase 5.
+
+  The rule "controller on only for an upright owned body" is written out in two places today; after this phase it is computed once.
+  Status after P4.8 (2026-12-05): the seat snap and the station-bounds rescue of a standing body go through `BodyMover.ServerTeleport` (P4.6), and a dragged body's tether and the Downed fall are in the server's step (P4.5). Still written directly: the get-up align and turn (each peer blends its own bones; the server takes the owner's get-up root once, `GetUpWindow`, until Phase 5), the procedural floor layer's `MoveRoot`, and the controller toggles. The rule "controller on only for an upright owned body" is not yet computed in one place. §1.40 stays open for these.
+- **If the spike is no-go:** (not taken: the spike was a go, Decision 19) the single writer still ships without prediction. One `BodyMover` per body owns the root and the controller, picks its source from authority and phase (owner input, remote motion stream, ragdoll pose, server move of an unowned body), and takes the same teleport, displacement and yaw requests. The prediction work then builds on it instead of replacing it.
 - **Done when:** a client with simulated latency walks, sprints, floats and crawls with no visible correction at 150 ms; a client sending a position the server would not reach is corrected; `Protocol-Bump: yes`.
 
 ## Phase 5 — Ragdolls on the server
