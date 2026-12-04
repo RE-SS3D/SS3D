@@ -22,7 +22,7 @@ Avoid creating a new history document just to preserve prose already recoverable
 
 | Path | Answers | Who updates |
 |------|---------|-------------|
-| `Documents/design/` | WHAT and WHY (gameplay specs) | **Owner only** — agents read, never write |
+| `Documents/design/` | WHAT and WHY (gameplay specs) | Whoever changes the gameplay, in the same PR, judged on SS13 fit; `vision.md` is the owner's |
 | `Documents/plans/` | HOW for in-flight work (temporary plans) | Agents — mark todos done on ship |
 | `Documents/architecture/YYYY-MM_*.md` | HOW and IN WHAT ORDER for one effort | Agents — set header `Status` when shipping |
 | `Documents/architecture/INDEX.md` | Navigation hub for agents; project-wide coverage table (what's designed, what's architected, what's mapped) | Agents via `update-system-docs` |
@@ -38,11 +38,11 @@ This table is canonical. `AGENTS.md` inlines only the hard prohibitions drawn fr
 
 Gameplay design specs. Stable. One file per system (e.g. `health.md`, `combat.md`).
 
-**Agents must not create or edit design docs.** Read for context; link from system maps. If implementation diverges from design, note the divergence in a system map, plan, or architecture effort doc — do not "fix" the design doc to match code.
+**Design docs follow the gameplay, and the gameplay follows SS13.** Many were written quickly and leave gaps, so they are a guide, not a contract. A PR that decides or changes gameplay updates the domain's doc, and the test for every change is whether it fits a game built on Space Station 13 ([vision](design/vision.md) §2–§3, the [expected-content catalog](milestones/expected-content.md) with /tg/station as the default spec). A change that only makes the doc describe what the code happens to do, with no SS13 case for it, doesn't fit: fix the code or argue the case. The independent review gives each design change a verdict. [vision.md](design/vision.md) is the yardstick and stays the owner's.
 
 **Design docs are pure spec — WHAT and WHY only, never HOW.** Two things deliberately do not live here:
 
-- **No prototyping prompts.** A design doc never ends with Claude Design or Cursor seed prompts. Those go stale the moment they're written (they reference a codebase snapshot that keeps moving) and they're implementation instruction, which doesn't belong in the one folder agents can't touch. When a design doc is actually commissioned for a build, generate the prompt fresh from the design doc plus the current system map — that's a `Documents/plans/` artifact, not a `Documents/design/` one.
+- **No prototyping prompts.** A design doc never ends with Claude Design or Cursor seed prompts. Those go stale the moment they're written (they reference a codebase snapshot that keeps moving) and they're implementation instruction, which doesn't belong in a spec. When a design doc is actually commissioned for a build, generate the prompt fresh from the design doc plus the current system map — that's a `Documents/plans/` artifact, not a `Documents/design/` one.
 - **No implementation-status field.** `Status: draft | active | deferred | superseded` answers "is this still the intended design," never "has this been built." `deferred` means the design still stands but no milestone up to the next planned gate needs it, so agents shouldn't plan work against it or treat its cross-references as near-term commitments. Build status lives in the architecture effort and system map for that domain, surfaced project-wide in `Documents/architecture/INDEX.md`'s coverage table (below) — not duplicated into the design doc.
 
 **Design docs cite other design docs only.** Never link a design doc to an architecture effort, a plan, or a system map — that direction of reference only goes the other way. This keeps design docs stable regardless of how implementation churns.
@@ -192,28 +192,30 @@ drift apart. This rule binds these governance docs too: `AGENTS.md` and the
 
 A domain sitting at "none yet / none yet" in INDEX.md's coverage table goes from design-only to navigable in a fixed order — the cold-start path, distinct from the steady-state `update-system-docs` loop:
 
-1. **Owner** authors `Documents/design/<domain>.md` (agents never create design docs).
+1. Write `Documents/design/<domain>.md` from /tg/station's version of the system (SS14 for numbers), per [Before writing or revising a design doc](#before-writing-or-revising-a-design-doc).
 2. When the build is commissioned, create the first architecture effort `Documents/architecture/YYYY-MM_<domain>-<slice>.md`. Header per template above; `Implements:` the specific design-doc sections; read those sections in full first (see below).
 3. Create the first system map `Documents/architecture/systems/<domain>.md` at `Status: stub`, `Verified` stamped with the current `HEAD`. It grows from stub → partial → shipped as slices land.
-4. Fill in the domain's row in INDEX.md's coverage table — the **Architecture** and **System map** columns only. Never touch the **Design** column; that's owner-authored.
+4. Fill in the domain's row in INDEX.md's coverage table: **Design**, **Architecture** and **System map**.
 5. From here on it's the normal loop: implement, then run `update-system-docs`.
 
 ## Before writing an architecture effort doc
 
 1. Read every design doc listed in the effort's `Implements:` line, in full.
 2. Cite specific sections when a plan decision follows from a design decision.
-3. If the effort requires deviating from a design doc, say so explicitly in the
-   architecture doc ("deviates from health.md §4 because...") rather than silently
-   building something different from spec.
+3. If the effort departs from a design doc, decide which is right by SS13 fit. When the
+   effort is, revise the design section in the same PR; when it isn't, follow the doc.
 
-## Before writing or revising a design doc (owner)
+## Before writing or revising a design doc
 
-1. Check `Documents/design/` for existing docs on adjacent systems and cross-link
+1. Check the change against [vision](design/vision.md) §2–§3 and the
+   [expected-content catalog](milestones/expected-content.md), and cite the /tg/station (or SS14)
+   precedent it rests on. A deliberate departure from SS13 states its reason in the doc.
+2. Check `Documents/design/` for existing docs on adjacent systems and cross-link
    rather than re-explain (this codebase's docs already do this well — follow that
    pattern, e.g. armor.md citing combat.md §6).
-2. Mark old/superseded docs explicitly rather than deleting silently — set
+3. Mark old/superseded docs explicitly rather than deleting silently — set
    `Status: superseded`, point to the replacement.
 
 ## After implementing a feature (agents)
 
-Run the `update-system-docs` skill (`.cursor/skills/update-system-docs/SKILL.md`) to sync INDEX, affected system maps (status, `Verified` stamp, new **Pitfalls**), linked plans, architecture effort status, archiving of what shipped, and any [milestones](milestones/) slice status / hub current focus the work advanced. Never edit `Documents/design/` unless the owner explicitly asks.
+Run the `update-system-docs` skill (`.cursor/skills/update-system-docs/SKILL.md`) to sync INDEX, affected system maps (status, `Verified` stamp, new **Pitfalls**), linked plans, architecture effort status, archiving of what shipped, and any [milestones](milestones/) slice status / hub current focus the work advanced. Gameplay the feature decided belongs in its design doc, written in the same PR.

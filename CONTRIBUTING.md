@@ -45,7 +45,7 @@ Every change takes the same loop. The skill column is what to ask your agent for
 
 | Step | What happens | Skill |
 |---|---|---|
-| 1. **Design** | Gameplay lives in [Documents/design/](Documents/design/) as WHAT and WHY. Design docs belong to the maintainers: propose new gameplay in Discussions, and stress-test the idea before you do. | `grilling` |
+| 1. **Design** | Gameplay lives in [Documents/design/](Documents/design/) as WHAT and WHY. They are a guide and often thin: update the doc in the PR that changes the gameplay. The test is whether it fits a game built on Space Station 13 ([vision](Documents/design/vision.md), the [expected-content catalog](Documents/milestones/expected-content.md) with /tg/station as the default). For a new system, stress-test the idea first, and raise it in Discussions. | `grilling` |
 | 2. **Plan** | Decide HOW and IN WHAT ORDER: an architecture effort (`Documents/architecture/YYYY-MM_*.md`) for multi-system work, a plan (`Documents/plans/`) for a smaller piece. [Documents/SKILL.md](Documents/SKILL.md) defines both. | `grilling` |
 | 3. **Build** | Start from [architecture/INDEX.md](Documents/architecture/INDEX.md) and the system map for your domain, and read its **Pitfalls** first. Write the test before the fix where you can. | `tdd`, `diagnosing-bugs` |
 | 4. **Validate** | Run targeted checks: `Testing/ui/validate.sh --steps compile,editmode` plus the steps for what you touched; add `visual` for visual changes. Which tier a test belongs in: [testing philosophy](Documents/architecture/2026-11_testing-philosophy.md). | |
@@ -67,19 +67,26 @@ The rules agents follow apply to you as well. The ones that cost the most when b
 
 ## What a mergeable PR looks like
 
-- **One feature or fix**, with no unrelated changes, stray Unity reserialization or generated churn.
-- **Matches its design doc**, or the PR says where it deviates and the system map or effort records it.
+- **One delivery**: one feature, fix or refactor, or several steps of one plan or effort, at any size. Refactors,
+  tests and doc syncs the change needs belong with it; unrelated work doesn't. Another feature or behaviour change,
+  or a separate doc, tool or research artifact, goes in its own PR, however small. A small fix to a bug in a system
+  you're already changing may ride along. No stray files either: notes or reports at the repo root, scratch files,
+  Unity reserialization of assets you didn't change, generated churn. The **Independent review** check fails on
+  bundled deliveries, stray files, and new tech debt of a kind the [register](Documents/architecture/TECH_DEBT.md)
+  names, such as a second writer of state that has an owner
+  ([decisions 34–35](Documents/architecture/2026-11_independent-review.md#decisions)).
+- **Fits an SS13 game, and its design doc says so.** Gameplay the PR decides or changes is written into the domain's design doc in the same PR, with the /tg/ precedent or the reason for departing from it ([decision 36](Documents/architecture/2026-11_independent-review.md#decisions)).
 - **Docs synced** (step 6).
-- **Validated** with the targeted checks above. Anything networked works for host, dedicated server and a
-  remote client, and stays in sync between clients (the PR template has the checklist).
+- **Validated**: the tests you added or touched have run, after your last rebase. Anything networked is checked
+  from a remote client watching it happen, not only the host; the template's **Remote client** line says what it saw.
 - **Versioned**: bump `PersistenceEnvelope.CurrentSchemaVersion` when old saves break, and end a commit with a
   `Protocol-Bump: yes` trailer when old clients break (the build counts these, so nobody edits the number); end the commit with a `Version-Bump: minor` trailer when it completes a player-visible feature
   ([game versioning](Documents/architecture/2026-10_game-versioning.md)).
 - **Green checks**: `develop` requires the **EditMode** and **Independent review** checks on the PR's latest
   commit, plus a human approval. A push after the review needs a new review; another maintainer can waive one with the
   `review-waived` label, which records who did it.
-- **Honest about AI help**: name the agent you used in the PR. You have read and understood the whole diff, and
-  you can explain any line of it.
+- **Honest**: name the agent you used. Every line of the PR body is a fact the diff backs; what you didn't check
+  goes under **Not checked**. You can explain any line of the diff.
 
 PRs are squash-merged, so the PR title becomes the commit message on `develop`.
 

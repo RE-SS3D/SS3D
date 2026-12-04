@@ -9,7 +9,7 @@ disable-model-invocation: true
 Sync navigation documentation after implementation work. Update current sections in place; leave session history and test-run timelines in git/artifacts (see Documents/SKILL.md, Live-reference principle). Updates INDEX, system maps, plans,
 architecture effort status, and playable milestone slice/focus status.
 
-**Never edit:** `Documents/design/*` (unless the owner explicitly asks).
+**Design docs:** when the work decided or changed gameplay that its domain's `Documents/design/` doc doesn't state, write it there (WHAT/WHY, with the /tg/ or catalog precedent; see Documents/SKILL.md "Before writing or revising a design doc"). `vision.md` stays the owner's.
 
 ## Checklist
 
@@ -70,8 +70,7 @@ In [Documents/architecture/INDEX.md](../../../Documents/architecture/INDEX.md):
 - Add a new row if a new domain was introduced (see [Documents/SKILL.md](../../../Documents/SKILL.md) "Starting a new domain")
 - Add architecture effort or plan links if new docs were created
 - Update the **Coverage table**: if this work shipped or created an architecture effort
-  or system map for a domain, update that domain's row (never touch its Design column —
-  that's owner-authored)
+  or system map for a domain, update that domain's row, the Design column included
 
 ## Step 5: Update implementation plans
 
@@ -89,7 +88,7 @@ If work completed a dated effort in `Documents/architecture/YYYY-MM_*.md`:
 
 Then archive every effort and plan that is now `shipped` or fully completed, per [Documents/SKILL.md](../../../Documents/SKILL.md) Archive:
 
-1. **Harvest**: move known issues to the map's Pitfalls or TECH_DEBT, deferred phases to the milestone slice, and design deviations to the map.
+1. **Harvest**: move known issues to the map's Pitfalls or TECH_DEBT, deferred phases to the milestone slice, and gameplay the effort settled to the design doc.
 2. Keep current policies/runbooks active. If a completed effort is cited from code, CI, tests, skills or governance, harvest its live guidance and retarget the citations before archiving it (Documents/SKILL.md, Live-reference principle).
 3. `git mv` the rest into `Documents/archive/architecture/` or `Documents/archive/plans/`, then fix relative links into and out of each moved file.
 4. In INDEX, drop the doc from **Active efforts and plans** and repoint its coverage-table link at the archive path.
@@ -115,7 +114,7 @@ Do not restate design rules or implementation HOW in milestone docs — cite onl
 - Every `Verified` stamp you bumped points at a commit you actually checked the map against, and that commit is on `develop` (`git merge-base --is-ancestor <sha> origin/develop`)
 - Any `Pitfalls` entry you added describes real, current behavior
 - Milestone links resolve; hub current focus matches the active gate header
-- No edits were made to `Documents/design/`
+- Every design-doc edit states gameplay the work decided, with its SS13 precedent or the reason for departing from it
 - No active doc links into a moved file's old path (`git grep` the old filename)
 
 ## System map template

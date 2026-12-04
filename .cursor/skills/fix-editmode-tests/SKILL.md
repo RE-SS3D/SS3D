@@ -17,7 +17,7 @@ Prefer the CLI scripts over asking the user to paste Test Runner output.
 - [ ] Run Tools/run_editmode_tests.sh (full or --filter)
 - [ ] Read summarizer output; open only the failing test + SUT files
 - [ ] Docs-first: INDEX → system map for the failing domain (AGENTS.md)
-- [ ] Fix minimally; do not edit Documents/design/*
+- [ ] Fix minimally; the gameplay stays as designed
 - [ ] Re-run with --filter until green; then full suite if the change is broad
 ```
 
@@ -58,7 +58,7 @@ From the summarizer, for each failure:
 
 - Prefer fixing production code when the test correctly encodes intended behavior.
 - Update the test only when the contract intentionally changed (and note divergence in the
-  system map / plan — never in `Documents/design/*`).
+  system map / plan; a gameplay change belongs in its own PR with its design doc).
 - Match existing test style (`EditModeTest` base in `Assets/Scripts/Tests/Common/`).
 - Keep changes scoped; no drive-by refactors.
 
@@ -82,7 +82,7 @@ If the fix touches shared infrastructure, run the full suite once more before cl
 
 - Treat PlayMode / multiplayer smoke as part of this skill (use **run-multiplayer-smoke** /
   **triage-multiplayer-smoke**).
-- Edit `Documents/design/*` unless the owner asks.
+- Change gameplay or `Documents/design/*`: this skill restores behaviour, it doesn't redesign.
 - Commit `artifacts/` or Unity mat/font/URP dirt from opening the Editor.
 - Loop forever on the same failure — after two unsuccessful fix attempts, stop and report
   hypothesis + evidence.

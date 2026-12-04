@@ -1,54 +1,40 @@
-<!-- Notes inside these arrows are for you and can be deleted. Remove optional sections you don't use. -->
-<!-- Add "[WIP]" to the start of the title if this isn't ready for review. The title becomes the squash commit message. -->
+<!-- Fill each line with a fact; delete these notes. The independent review checks every line against the diff:
+"not checked, because ..." is fine, a claim the diff doesn't back is a finding. The title becomes the squash commit.
+Keep the PR a draft until the tests below have run. -->
 
 # Summary
 
-<!-- What does this change do for players or contributors, and why? Link the milestone slice, design doc section, effort or plan it implements. -->
+<!-- What changes for players or contributors, and why. Link what it implements: milestone slice, design doc section, effort or plan. -->
 
-#### Decisions
-<!-- Choices this PR makes that no design doc, effort or system map already settles: numbers and rules players will notice, who can do what, a new code pattern or dependency. For each, say where it is now recorded. Write "None" if there are none. -->
+**Delivery:** <!-- One line naming the one feature, fix or refactor (any size, or steps of one plan). A second feature, look tweak, tool or doc artifact goes in its own PR. -->
+
+#### Gameplay decisions
+<!-- Each rule or number players will notice: the choice, its /tg/station file or catalog row (or "no SS13 precedent", and why it still fits), and the design doc line that now states it. "None" if nothing player-facing changed. -->
 - 
 
-#### Checklist
-- [ ] One feature or fix: no unrelated changes, stray Unity reserialization or trash files.
-- [ ] `Testing/ui/validate.sh --steps compile,editmode` passes, plus the focused steps for what I touched (`visual` for visual changes).
-- [ ] Follows its design doc, or the deviation is recorded in the system map or effort (say where below).
-- [ ] Docs synced with `update-system-docs`: system maps (`Verified` stamp, new Pitfalls), INDEX, plan or effort, milestone slice.
-- [ ] Save version bumped if old saves break; `Protocol-Bump: yes` trailer if old clients break; `Version-Bump: minor` trailer if this completes a player-visible feature.
-
-#### AI assistance
-<!-- Name the agent(s) you used: Claude Code, Cursor, another, or none. -->
-- Agent used:
-- [ ] I have read and understood every change in this PR.
-
-<!-- optional -->
-# Pictures/Videos
-
-<!-- Screenshots or clips help reviewers, and may end up in a devblog. -->
+#### Code decisions
+<!-- A new pattern, dependency direction or registration, and any raised guardrail (class-size ratchet, folder cycle, analyzer suppression) with the split it defers. Where each is recorded. "None" if there are none. -->
+- 
 
 # Testing
 
-<!-- How can a reviewer check this? Which validate.sh steps, scenarios or manual steps did you run? -->
+- **Ran:** <!-- validate.sh steps, or on Windows the Test Runner fixtures by name, and their result. -->
+- **Remote client:** <!-- Networked change: what a second client saw while it happened (mppm:<scenario>, or a client build against a host or server). Otherwise "not networked". -->
+- **Not checked:** <!-- What you didn't verify, and why. "Nothing" only if that's true. -->
 
-<!-- The networking checklist is for anything networked. Remove it otherwise. -->
-#### Networking checklist
-<!-- (ex. The host can open a door.) -->
-- [ ] Works from host in host mode.
-<!-- (ex. The server can open a door, even if not interacting directly.) -->
-- [ ] Works from server in server mode.
-<!-- (ex. The client tries to open a door, and the server opens it. The client and the server have to see the same thing. This would fail if only the client sees this interaction.) -->
-- [ ] Works on server in client mode.
-<!-- (ex. The client tries to open a door, the server opens it, and another client sees that interaction.) -->
-- [ ] Works and is synchronized across different clients.
-<!-- (ex. The client opens a door, the server opens it. The client closes the game, reopens it, and rejoins the server. The client sees the door open.) -->
-- [ ] Is persistent.
+# Compatibility and docs
 
-<!-- optional, but encouraged for technical context -->
-# Changes
+- **Saves:** <!-- unchanged, or CurrentSchemaVersion bumped -->
+- **Clients:** <!-- unchanged, or a commit ends with `Protocol-Bump: yes` -->
+- **Version:** <!-- patch, or a commit ends with `Version-Bump: minor` because it completes a player-visible feature -->
+- **Docs:** <!-- the maps, plan, effort and milestone lines update-system-docs changed, or "none needed" -->
 
-<!-- Major asset, script or scene changes and why. Anything not working correctly, in this change or elsewhere. -->
+**Agent used:** <!-- Claude Code, Cursor, another, or none. -->
+
+<!-- optional: screenshots or clips help reviewers, and may end up in a devblog -->
+# Pictures/Videos
 
 <!-- optional -->
 # Related issues/PRs
 
-<!-- If this PR closes an issue, write "Closes #123". -->
+<!-- "Closes #123" closes the issue on merge. -->

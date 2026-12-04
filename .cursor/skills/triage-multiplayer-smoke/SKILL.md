@@ -71,4 +71,4 @@ CI artifacts unpack to the same layout.
 - Dump entire `unity.log` or staged `SS3D_Data/` into chat.
 - Treat triage `total_size` as unique disk use — staging hardlinks player binaries; apparent
   size stays large while free-space cost across runs stays small.
-- Edit `Documents/design/*`.
+- Change gameplay or `Documents/design/*`: this skill restores behaviour, it doesn't redesign.

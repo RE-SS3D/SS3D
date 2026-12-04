@@ -640,8 +640,9 @@ throws on a GPU-less dedicated server and kicks the player (`43f096fad`). Found 
 
 The independent review rated scope 🟡 and passed RE-SS3D/SS3D#1615 (about ten features, 11,654 lines, ~2,870
 read) and #1569 (~50,700 lines, ~2,000 read, a UI bible and research notes beside the animation work). Most of
-each PR got no reviewer but the human approver, and a split was only a suggestion. [Review decision
-34](2026-11_independent-review.md#decisions), in review with A1, makes a bundled delivery a confirmed blocker.
+each PR got no reviewer but the human approver, and a split was only a suggestion. Since [review decision
+34](2026-11_independent-review.md#decisions) a bundled delivery is a confirmed blocker. Still open: the regression
+re-run with both PRs added.
 
 ### 1.38 Renderer and URP config has no contract
 

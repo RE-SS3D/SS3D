@@ -2,7 +2,7 @@
 > Touches systems: analyzer-gate, core-subsystems, networking-session, inventory, entities, interactions-runtime, combat, machine-interface, data-codegen, audio, examine, persistence, ui-shell, rendering; CI (`.github/workflows/`), review skill (`.claude/skills/independent-review/`)
 > Status: in-progress
 
-**Progress:** Planned 2026-12-04 from a re-audit of the 734 commits since the November register (`06316a98` → `f4f13891`). A same-day ownership and analyzer audit added A4–A6, D4 and Phase I. A1 is in review on `contributor-scale/3-review-steering` (its regression re-run is open) and A2 on `contributor-scale/2-class-size-ratchet`. Everything else is planned. The [November paydown](2026-11_tech-debt-paydown.md) hands its open Phase 4 and P8.1/P8.5 to this effort and defers Phases 5 and 7.
+**Progress:** Planned 2026-12-04 from a re-audit of the 734 commits since the November register (`06316a98` → `f4f13891`). A same-day ownership and analyzer audit added A4–A6, D4 and Phase I. A1 is done (its regression re-run is open) and A2 on `contributor-scale/2-class-size-ratchet`. Everything else is planned. The [November paydown](2026-11_tech-debt-paydown.md) hands its open Phase 4 and P8.1/P8.5 to this effort and defers Phases 5 and 7.
 
 # Contributor-scale debt (Dec 2026)
 
@@ -73,7 +73,7 @@ A and B can run in parallel. C, D, E and I can run in parallel once their depend
 
 ### Phase A — Guardrails that hold
 
-- **A1 — The review blocks bundled deliveries, stray files and named tech debt, and takes a stand instead of asking.** In review on `contributor-scale/3-review-steering`: [independent-review](2026-11_independent-review.md) decisions 34–35, the skill's deliveries list, verdicts and blocker bar, plus `CONTRIBUTING.md` and the PR template. Open: re-run the regression set with RE-SS3D/SS3D#1569 and #1615 added.
+- **A1 — The review blocks bundled deliveries, stray files and named tech debt, and takes a stand instead of asking.** Done: [independent-review](2026-11_independent-review.md) decisions 34–35, the skill's deliveries list, verdicts and blocker bar, plus `CONTRIBUTING.md` and the PR template. Open: re-run the regression set with RE-SS3D/SS3D#1569 and #1615 added.
 - **A2 — Class-size ratchet.**
   - `ClassSizeRatchetTests` sums every file that declares `partial class X` toward X. A file no longer counts only toward its first type, so `ThrowReadyState` can't hide `CombatInteractionNetwork.Throw.cs`.
   - Add or correct entries at the real sizes:
