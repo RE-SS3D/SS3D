@@ -99,6 +99,10 @@ Decision 12). Each diagnostic names the 4.x replacement, so code written from 3.
   `PackagingTests.AnalyzerTargetsUnitysRoslyn` pins the reference.
 - **The SDK stamps the git commit into the DLL's informational version**, so no commit matched its own DLL;
   `IncludeSourceRevisionInInformationalVersion` is off. A rebuild from any path must be byte-identical.
+- **The source order and the SDK change the DLL's bytes too.** The default `**/*.cs` glob returns files in file-system
+  order, which differed between a local checkout and CI's (#1610's DLL check failed with identical sources), so the
+  csproj lists its files alphabetically: add a new rule file there. `build.sh` runs from `Tools/Analyzers`, so
+  `global.json`'s SDK pin (8.0.4xx) applies; with only another band installed it fails instead of building other bytes.
 - **A new analyzer DLL is only picked up after an asset refresh and a script compile request**; the runner reads
   rsp files, which go stale when files are added without a Unity compile (it warns).
 - **Assemblies without a ruleset** (`CargoEditorAssembly`, `VisionEditor`, …) run UNT rules at their default severity;

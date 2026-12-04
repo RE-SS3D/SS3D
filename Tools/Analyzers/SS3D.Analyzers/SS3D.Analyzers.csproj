@@ -10,8 +10,21 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <PathMap>$(MSBuildProjectDirectory)=/SS3D.Analyzers</PathMap>
+    <!-- The default **/*.cs glob comes back in file-system order, which differs between machines (ext4 hashes names), and the
+         order of the sources changes the DLL's bytes: CI's rebuild then disagrees with the committed DLL. Listed in
+         alphabetical order instead. A new rule file goes here too; its rule tests won't compile until it does. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="AuthorityCheckAnalyzer.cs" />
+    <Compile Include="BodyChannelAnalyzer.cs" />
+    <Compile Include="Descriptors.cs" />
+    <Compile Include="FindObjectAnalyzer.cs" />
+    <Compile Include="FishNet3Analyzer.cs" />
+    <Compile Include="LegacyUiAnalyzer.cs" />
+    <Compile Include="NamingAnalyzer.cs" />
+    <Compile Include="Scope.cs" />
+    <Compile Include="SubSystemNullPropagationAnalyzer.cs" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" PrivateAssets="all" />
   </ItemGroup>
 </Project>

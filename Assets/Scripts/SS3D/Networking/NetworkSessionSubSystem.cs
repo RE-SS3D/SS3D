@@ -30,6 +30,9 @@ namespace SS3D.Networking
             false;
 #endif
 
+        /// <summary>How long a socket goes without data before it drops the peer (Boot.unity's Tugboat had 15 on FishNet 3).</summary>
+        public const float SocketTimeoutSeconds = 15f;
+
         public NetworkType NetworkType;
 
         public string ServerAddress;
@@ -90,6 +93,10 @@ namespace SS3D.Networking
                 Log.Error(this, "No NetworkManager found; cannot start network session", Logs.Important);
                 return;
             }
+
+            // Tugboat 4.x no longer serializes a timeout and defaults both sockets to 1800 s; keep FishNet 3's 15 s.
+            networkManager.TransportManager.Transport.SetTimeout(SocketTimeoutSeconds, true);
+            networkManager.TransportManager.Transport.SetTimeout(SocketTimeoutSeconds, false);
 
             ClientConnectionRecovery.EnsureOn(networkManager);
             ProtocolVersionAuthenticator.EnsureOn(networkManager);
