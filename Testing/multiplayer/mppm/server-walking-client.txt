@@ -1,0 +1,13 @@
+# Client side of mppm:server-walking: at 75 ms each way, asks the server for open floor and walks a path with key presses (walk, run, stop, walk back, stop), then again with a cheat that moves its own root 1.5 m in one frame.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+walking_latency 75
+walk_server_path honest honest
+walk_server_path cheat cheat
+wait_seconds 3
+disconnect

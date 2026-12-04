@@ -1,0 +1,502 @@
+using FishNet;
+using SS3D.Core;
+using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Screens;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+namespace SS3D.Systems.Testing
+{
+    /// <summary>
+    /// Automation steps for mppm:server-walking (Documents/architecture/2026-12_body-network-state.md Phase 4, P4.0, Decision
+    /// 10): a client at a simulated round trip walks its body with real key presses on the station, and the server checks the
+    /// walk it got against the one the owner made.
+    /// <list type="bullet">
+    /// <item><c>walking_latency oneWayMs</c>, both sides: FishNet's latency simulator on what this peer sends.</item>
+    /// <item><c>walk_server_path label honest|cheat</c>, the client: asks the server for open floor, walks a fixed path,
+    /// and writes what it saw (its root each frame and every reconcile's correction) to the shared result folder.
+    /// <c>cheat</c> moves its own root 1.5 m in one frame, a root the server wouldn't reach.</item>
+    /// <item><c>check_server_walk label honest|hole|held</c>, the host: places the walker, records the server's copy until
+    /// the owner's file is in, and checks the two. <c>honest</c>: the server's walk follows the owner's and both come to
+    /// rest at the same spot, with no correction a player could see. <c>hole</c>: the server took the cheat (true before
+    /// P4.2; the step fails when that changes, so the test is seen to see it). <c>held</c>: the server held the cheater
+    /// back and the owner was corrected.</item>
+    /// </list>
+    /// The owner's corrections are counted the way the Phase 4 spike counted them: how far its root moved across each
+    /// reconcile and replay. Before P4.2 nothing is predicted, so there are none.
+    /// </summary>
+    public static class ServerWalkingAutomation
+    {
+        /// <summary>The walker's aim pitch, all through: how the server knows which body walks (degrees).</summary>
+        private const float WalkerPitch = -17f;
+        /// <summary>
+        /// A walker asks the server to place it with aim yaw this minus the way its W key walks (so at most this); 0 says it
+        /// stands placed (degrees).
+        /// </summary>
+        private const float PlaceMeYaw = -1000f;
+        /// <summary>The straight, clear line each path needs, with room for a stop's slide (metres).</summary>
+        private const float ClearDistance = 5f;
+        /// <summary>How far the cheat moves the root in one frame (metres).</summary>
+        private const float CheatMetres = 1.5f;
+        /// <summary>How long the server keeps recording after the owner is done: the round trip and the render delay (seconds).</summary>
+        private const float SettleSeconds = 1.5f;
+        /// <summary>The most the server's walk may stray from the owner's route (metres).</summary>
+        private const float MaxPathGap = 0.05f;
+        /// <summary>The most the two rest spots at the end may differ (metres).</summary>
+        private const float MaxRestGap = 0.01f;
+        /// <summary>A correction under this is noise, not one a player could see (metres; the spike's threshold).</summary>
+        private const float VisibleCorrection = 0.01f;
+        /// <summary>The most an honest walk's worst correction may be: what the drawn body's smoothing hides (metres).</summary>
+        private const float MaxHonestCorrection = 0.05f;
+        /// <summary>The least a held-back cheat must have pulled the owner back (metres).</summary>
+        private const float MinCheatCorrection = 1f;
+
+        /// <summary>One leg of a path: the keys held, whether to run, and for how long. No keys stands still.</summary>
+        private readonly struct Leg
+        {
+            public readonly Key Key;
+            public readonly bool Run;
+            public readonly float Seconds;
+            public readonly bool Cheat;
+
+            public Leg(Key key, bool run, float seconds, bool cheat = false)
+            {
+                Key = key;
+                Run = run;
+                Seconds = seconds;
+                Cheat = cheat;
+            }
+        }
+
+        /// <summary>Walk, run, stop, walk back (a reversal turns the body round in Peaceful), stop.</summary>
+        private static readonly Leg[] HonestPath =
+        {
+            new(Key.W, false, 1.2f),
+            new(Key.W, true, 0.6f),
+            new(Key.None, false, 1f),
+            new(Key.S, false, 1.6f),
+            new(Key.None, false, 1f),
+        };
+
+        /// <summary>Walk, jump the root ahead in one frame, walk on, stop.</summary>
+        private static readonly Leg[] CheatPath =
+        {
+            new(Key.W, false, 1f),
+            new(Key.W, false, 0f, cheat: true),
+            new(Key.W, false, 0.5f),
+            new(Key.None, false, 1f),
+        };
+
+        private static readonly List<float> Corrections = new();
+        private static Vector3 BeforeReconcile;
+        private static Transform Measured;
+        private static bool Subscribed;
+
+        public static bool Handles(string opcode) => opcode is "walking_latency" or "walk_server_path" or "check_server_walk";
+
+        public static IEnumerator Run(string opcode, string[] args, float timeoutSeconds) => opcode switch
+        {
+            "walking_latency" => SetLatency(int.Parse(args[0], CultureInfo.InvariantCulture)),
+            "walk_server_path" => Walk(args[0], args[1], timeoutSeconds),
+            "check_server_walk" => Check(args[0], args[1], timeoutSeconds),
+            _ => throw new InvalidOperationException($"ServerWalkingAutomation has no step {opcode}"),
+        };
+
+        private static IEnumerator SetLatency(int oneWayMs)
+        {
+            FishNet.Managing.Transporting.LatencySimulator simulator = InstanceFinder.TransportManager.LatencySimulator;
+            simulator.SetLatency(oneWayMs);
+            simulator.SetPacketLoss(0f);
+            simulator.SetEnabled(oneWayMs > 0);
+            Debug.Log($"[server-walking] latency simulator: {oneWayMs} ms each way from this peer");
+            yield break;
+        }
+
+        private static string OwnerFile(string label) => Path.Combine(SS3D.Application.MultiplayerPlayModePlayer.ResultDirectory, $"server-walking-{label}-owner.csv");
+
+        private static string ServerFile(string label) => Path.Combine(SS3D.Application.MultiplayerPlayModePlayer.ResultDirectory, $"server-walking-{label}-server.csv");
+
+        /// <summary>Client: holds the camera still (the keys walk along it), then walks <paramref name="mode"/>'s path.</summary>
+        private static IEnumerator Walk(string label, string mode, float timeoutSeconds)
+        {
+            Leg[] path = mode switch
+            {
+                "honest" => HonestPath,
+                "cheat" => CheatPath,
+                _ => throw new ArgumentException($"walk_server_path: no path {mode}"),
+            };
+
+            CameraFollow follow = SubSystems.Get<CameraSubSystem>().PlayerCamera is { } camera ? camera.GetComponent<CameraFollow>() : null;
+            bool wasEnabled = follow != null && follow.enabled;
+            if (follow != null)
+            {
+                follow.enabled = false;
+            }
+
+            try
+            {
+                yield return WalkWithStillCamera(label, path, timeoutSeconds);
+            }
+            finally
+            {
+                if (follow != null)
+                {
+                    follow.enabled = wasEnabled;
+                }
+            }
+        }
+
+        private static IEnumerator WalkWithStillCamera(string label, Leg[] path, float timeoutSeconds)
+        {
+            Entity own = OwnBody();
+            HumanoidBodyStateMachine body = own.GetComponent<HumanoidBodyStateMachine>();
+            HumanoidController controller = own.GetComponent<HumanoidController>();
+            float keyYaw = WalkLineFinder.KeyYaw();
+            Vector3 forward = Quaternion.Euler(0f, keyYaw, 0f) * Vector3.forward;
+
+            // The server has the whole map, so it picks open floor along the W key and puts the body there.
+            Vector3 before = own.transform.position;
+            float start = Time.time;
+            body.SubmitAim(PlaceMeYaw - keyYaw, WalkerPitch);
+            while (Flat(own.transform.position - before).magnitude < 0.5f)
+            {
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException($"walk_server_path {label}: the server never placed the walker");
+                }
+
+                yield return null;
+            }
+
+            body.SubmitAim(0f, WalkerPitch);
+            yield return new WaitForSeconds(1f);
+            Debug.Log($"[server-walking] {label}: placed at {own.transform.position}, walks along {keyYaw:F0}");
+
+            WatchReconciles(own.transform);
+            List<ServerWalkingCheck.Sample> samples = new();
+            InputSettings.BackgroundBehavior background = InputSystem.settings.backgroundBehavior;
+            InputSettings.EditorInputBehaviorInPlayMode editor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                foreach (Leg leg in path)
+                {
+                    if (leg.Cheat)
+                    {
+                        // A hacked client: the root goes where no step would take it.
+                        own.GetComponent<CharacterController>().Move(forward * CheatMetres);
+                        Debug.Log($"[server-walking] {label}: cheated the root to {own.transform.position}");
+                        continue;
+                    }
+
+                    if (leg.Run != controller.IsRunning)
+                    {
+                        // Caps Lock toggles the run: a press, then a release.
+                        Press(keyboard, leg.Key, Key.CapsLock);
+                        yield return null;
+                        samples.Add(new ServerWalkingCheck.Sample(Time.time, own.transform.position));
+                    }
+
+                    Press(keyboard, leg.Key);
+                    float until = Time.time + leg.Seconds;
+                    while (Time.time < until)
+                    {
+                        yield return null;
+                        samples.Add(new ServerWalkingCheck.Sample(Time.time, own.transform.position));
+                    }
+                }
+            }
+            finally
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.backgroundBehavior = background;
+                InputSystem.settings.editorInputBehaviorInPlayMode = editor;
+                Measured = null;
+            }
+
+            Vector3 rest = own.transform.position;
+            Debug.Log($"[server-walking] {label}: owner done, {samples.Count} frames, rests at {rest}, {Report()}");
+            WriteOwner(label, samples, rest);
+        }
+
+        private static void Press(Keyboard keyboard, params Key[] keys)
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys.Where(k => k != Key.None).ToArray()));
+        }
+
+        /// <summary>Owner: from now, counts how far each reconcile and replay moves <paramref name="root"/>.</summary>
+        private static void WatchReconciles(Transform root)
+        {
+            Corrections.Clear();
+            Measured = root;
+            if (Subscribed || InstanceFinder.PredictionManager == null)
+            {
+                return;
+            }
+
+            Subscribed = true;
+            InstanceFinder.PredictionManager.OnPreReconcile += (_, _) =>
+            {
+                if (Measured != null)
+                {
+                    BeforeReconcile = Measured.position;
+                }
+            };
+            InstanceFinder.PredictionManager.OnPostReconcile += (_, _) =>
+            {
+                if (Measured != null)
+                {
+                    Corrections.Add(Vector3.Distance(BeforeReconcile, Measured.position));
+                }
+            };
+        }
+
+        private static string Report()
+        {
+            int visible = Corrections.Count(c => c >= VisibleCorrection);
+            return FormattableString.Invariant(
+                $"{Corrections.Count} reconciles, {visible} moved it ≥1 cm, worst {(Corrections.Count > 0 ? Corrections.Max() : 0f) * 100f:F1} cm");
+        }
+
+        /// <summary>The owner's file: a header with the corrections and the rest spot, then the root each frame.</summary>
+        private static void WriteOwner(string label, List<ServerWalkingCheck.Sample> samples, Vector3 rest)
+        {
+            StringBuilder csv = new();
+            int visible = Corrections.Count(c => c >= VisibleCorrection);
+            float worst = Corrections.Count > 0 ? Corrections.Max() : 0f;
+            csv.Append(FormattableString.Invariant($"# reconciles={Corrections.Count} visible={visible} worst={worst:F4} rest={rest.x:F4},{rest.y:F4},{rest.z:F4}\n"));
+            AppendSamples(csv, samples);
+            string path = OwnerFile(label);
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            // Written whole, then moved in: the host waits for the file and must never read half of one.
+            File.WriteAllText(path + ".part", csv.ToString());
+            File.Move(path + ".part", path);
+        }
+
+        private static void AppendSamples(StringBuilder csv, List<ServerWalkingCheck.Sample> samples)
+        {
+            foreach (ServerWalkingCheck.Sample s in samples)
+            {
+                csv.Append(FormattableString.Invariant($"{s.Time:F4},{s.Position.x:F4},{s.Position.y:F4},{s.Position.z:F4}\n"));
+            }
+        }
+
+        /// <summary>
+        /// Host: once the walker asks, places it on open floor along its W key, records the server's copy each frame until
+        /// the owner's file is in and the last of the walk has arrived, then checks the two.
+        /// </summary>
+        private static IEnumerator Check(string label, string expect, float timeoutSeconds)
+        {
+            if (expect is not ("honest" or "hole" or "held"))
+            {
+                throw new ArgumentException($"check_server_walk: no expectation {expect}");
+            }
+
+            float start = Time.time;
+            HumanoidBodyStateMachine walker = null;
+            while (walker == null || walker.AimYaw > PlaceMeYaw + 1f)
+            {
+                walker = FindWalker();
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException($"check_server_walk {label}: no walker asked to be placed");
+                }
+
+                yield return null;
+            }
+
+            Entity body = walker.GetComponent<Entity>();
+            float keyYaw = PlaceMeYaw - walker.AimYaw;
+            if (!WalkLineFinder.TryFindWalk(body, keyYaw, ClearDistance, out Vector3 spot, out float yaw, out string rejected))
+            {
+                throw new InvalidOperationException(
+                    $"check_server_walk {label}: no open {ClearDistance} m straight line with floor within {WalkLineFinder.SearchRadius} m of {body.transform.position} ({rejected})");
+            }
+
+            Debug.Log($"[server-walking] {label}: server places the walker at {spot}, facing {yaw}");
+            walker.GetComponent<Ragdoll>().ServerPlaceStanding(spot, yaw);
+            while (Mathf.Abs(walker.AimYaw) > 0.01f)
+            {
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException($"check_server_walk {label}: the walker never stood ready");
+                }
+
+                yield return null;
+            }
+
+            yield return new WaitForSeconds(0.5f);
+            Transform root = walker.transform;
+            List<ServerWalkingCheck.Sample> server = new();
+            string ownerFile = OwnerFile(label);
+            float doneAt = -1f;
+            while (doneAt < 0f || Time.time - doneAt < SettleSeconds)
+            {
+                yield return null;
+                server.Add(new ServerWalkingCheck.Sample(Time.time, root.position));
+                if (doneAt < 0f && File.Exists(ownerFile))
+                {
+                    doneAt = Time.time;
+                }
+
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException($"check_server_walk {label}: the owner never finished its walk");
+                }
+            }
+
+            WriteServer(label, server);
+            ReadOwner(ownerFile, out List<ServerWalkingCheck.Sample> owner, out OwnerSummary summary);
+            float runSpeed = walker.GetComponent<HumanoidLivingController>().RunSpeed;
+            float reach = ServerWalkingCheck.HonestReach(runSpeed);
+            float jump = ServerWalkingCheck.FurthestIn(server, ServerWalkingCheck.JumpWindowSeconds);
+            float pathGap = ServerWalkingCheck.WorstPathGap(owner, server);
+            float restGap = Vector3.Distance(Flat(summary.Rest), Flat(server[^1].Position));
+            string report = FormattableString.Invariant(
+                $"{label} ({expect}): server {server.Count} frames, owner {owner.Count}; furthest in {ServerWalkingCheck.JumpWindowSeconds} s {jump:F2} m (honest reach {reach:F2} m); ")
+                + FormattableString.Invariant($"route gap {pathGap * 100f:F1} cm; rest gap {restGap * 100f:F2} cm; owner {summary.Reconciles} reconciles, {summary.Visible} ≥1 cm, worst {summary.Worst * 100f:F1} cm");
+            TestSignal.Emit(null, "ServerWalkingMeasured", report);
+
+            List<string> failed = new();
+            switch (expect)
+            {
+                case "honest":
+                    if (jump > reach)
+                    {
+                        failed.Add("an honest walk moved further than a run can");
+                    }
+
+                    if (pathGap > MaxPathGap)
+                    {
+                        failed.Add("the server's walk strayed from the owner's");
+                    }
+
+                    if (restGap > MaxRestGap)
+                    {
+                        failed.Add("the two came to rest apart");
+                    }
+
+                    if (summary.Worst > MaxHonestCorrection)
+                    {
+                        failed.Add("the owner saw a correction bigger than smoothing hides");
+                    }
+
+                    break;
+                case "hole":
+                    if (jump <= reach)
+                    {
+                        failed.Add("the server no longer takes the cheat: if P4.2 has landed, expect held instead of hole");
+                    }
+
+                    break;
+                case "held":
+                    if (jump > reach)
+                    {
+                        failed.Add("the server took a root no step reaches");
+                    }
+
+                    if (summary.Worst < MinCheatCorrection)
+                    {
+                        failed.Add("the owner was never pulled back");
+                    }
+
+                    break;
+            }
+
+            if (failed.Count > 0)
+            {
+                throw new InvalidOperationException($"server walking: {string.Join("; ", failed)}. {report}");
+            }
+        }
+
+        private struct OwnerSummary
+        {
+            public int Reconciles;
+            public int Visible;
+            public float Worst;
+            public Vector3 Rest;
+        }
+
+        private static void ReadOwner(string file, out List<ServerWalkingCheck.Sample> samples, out OwnerSummary summary)
+        {
+            samples = new List<ServerWalkingCheck.Sample>();
+            summary = default;
+            foreach (string line in File.ReadAllLines(file))
+            {
+                if (line.StartsWith("#"))
+                {
+                    foreach (string pair in line.TrimStart('#', ' ').Split(' '))
+                    {
+                        string[] kv = pair.Split('=');
+                        switch (kv[0])
+                        {
+                            case "reconciles": summary.Reconciles = int.Parse(kv[1], CultureInfo.InvariantCulture); break;
+                            case "visible": summary.Visible = int.Parse(kv[1], CultureInfo.InvariantCulture); break;
+                            case "worst": summary.Worst = float.Parse(kv[1], CultureInfo.InvariantCulture); break;
+                            case "rest": summary.Rest = ParseVector(kv[1].Split(','), 0); break;
+                        }
+                    }
+
+                    continue;
+                }
+
+                string[] cells = line.Split(',');
+                if (cells.Length == 4)
+                {
+                    samples.Add(new ServerWalkingCheck.Sample(float.Parse(cells[0], CultureInfo.InvariantCulture), ParseVector(cells, 1)));
+                }
+            }
+        }
+
+        private static Vector3 ParseVector(string[] cells, int from) => new(
+            float.Parse(cells[from], CultureInfo.InvariantCulture),
+            float.Parse(cells[from + 1], CultureInfo.InvariantCulture),
+            float.Parse(cells[from + 2], CultureInfo.InvariantCulture));
+
+        /// <summary>Keeps the server's copy beside the owner's, for reading a red run.</summary>
+        private static void WriteServer(string label, List<ServerWalkingCheck.Sample> samples)
+        {
+            StringBuilder csv = new();
+            AppendSamples(csv, samples);
+            File.WriteAllText(ServerFile(label), csv.ToString());
+        }
+
+        private static HumanoidBodyStateMachine FindWalker()
+        {
+            foreach (Entity player in SubSystems.Get<EntitySubSystem>().SpawnedPlayers)
+            {
+                if (player != null && player.TryGetComponent(out HumanoidBodyStateMachine body) && Mathf.Abs(body.AimPitch - WalkerPitch) < 0.5f)
+                {
+                    return body;
+                }
+            }
+
+            return null;
+        }
+
+        private static Entity OwnBody()
+        {
+            if (!SubSystems.Get<EntitySubSystem>().TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity entity))
+            {
+                throw new InvalidOperationException("No owned body");
+            }
+
+            return entity;
+        }
+
+        private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
+    }
+}

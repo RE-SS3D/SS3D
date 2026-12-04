@@ -529,6 +529,11 @@ namespace SS3D.Systems.Testing
                     yield return LateJoinPoseAutomation.Run(poseStep, instruction.Args, _waitTimeoutSeconds);
                     break;
 
+                // Server-authoritative walking (mppm:server-walking): a client walks at a simulated round trip, the server checks what it got.
+                case var walkingStep when ServerWalkingAutomation.Handles(walkingStep):
+                    yield return ServerWalkingAutomation.Run(walkingStep, instruction.Args, _waitTimeoutSeconds);
+                    break;
+
                 // Server: shoots the first remote body Downed (mppm:downed); heal_clients undoes it.
                 case "down_client":
                     yield return DownedAutomation.DownRemoteBody(_waitTimeoutSeconds);
