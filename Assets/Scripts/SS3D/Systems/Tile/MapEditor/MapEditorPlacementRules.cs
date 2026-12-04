@@ -58,16 +58,20 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>Cells that get a subfloor first; empty when the footprint already has one.</summary>
         public IReadOnlyList<SubfloorCell> Subfloor { get; init; }
 
+        /// <summary>A wall painted over the glass panel's grille: the grille is cleared first (<see cref="MapEditorPlacementRules.PaintsOverGrille"/>).</summary>
+        public bool ClearsGrille { get; init; }
+
         public bool CanPlace => Outcome == PlacementOutcome.Place;
 
         public string PrimaryMessage => BuildFailMessages.FormatPrimary(Failures);
 
-        public static PlacementPlan Place(bool replace, IReadOnlyList<SubfloorCell> subfloor = null) => new()
+        public static PlacementPlan Place(bool replace, IReadOnlyList<SubfloorCell> subfloor = null, bool clearsGrille = false) => new()
         {
             Outcome = PlacementOutcome.Place,
             Replace = replace,
             Failures = NoFailures,
             Subfloor = subfloor ?? NoSubfloor,
+            ClearsGrille = clearsGrille,
         };
 
         public static PlacementPlan AlreadyThere => new()
@@ -94,6 +98,7 @@ namespace SS3D.Systems.Tile.MapEditor
     /// <item>Paint-over: floors repaint floors, walls go over floors and walls, doors go into floors, walls and doors,
     /// all without Alt. Floors never replace walls or doors, and walls never replace doors, unless Alt is held.</item>
     /// <item>Placing the same object where it already is does nothing, silently.</item>
+    /// <item>A wall painted over the glass panel's grille clears the grille first; the glass panel stands on it.</item>
     /// </list>
     /// Editor only: in-round construction still uses <see cref="BuildChecker"/> as is.
     /// </summary>
@@ -264,8 +269,14 @@ namespace SS3D.Systems.Tile.MapEditor
             }
 
             BuildFailReason[] failures = map.EvaluateBuild(tile, cell, direction, replace);
+
+            // The grille is the one furniture a wall may be painted over: it goes first, as a wall painted over would.
+            bool clearsGrille = PaintsOverGrille(map, tile, cell);
+            if (clearsGrille)
+                failures = Array.FindAll(failures, failure => failure != BuildFailReason.NoWallsOnFurniture);
+
             if (failures.Length == 0)
-                return PlacementPlan.Place(replace);
+                return PlacementPlan.Place(replace, clearsGrille: clearsGrille);
 
             if (!autoSubfloor || tile.layer == TileLayer.Plenum || !OnlySubfloorFailures(failures))
                 return PlacementPlan.Blocked(failures, replace);
@@ -285,9 +296,30 @@ namespace SS3D.Systems.Tile.MapEditor
             }
 
             return subfloor.Count > 0
-                ? PlacementPlan.Place(replace, subfloor)
+                ? PlacementPlan.Place(replace, subfloor, clearsGrille)
                 : PlacementPlan.Blocked(failures, replace);
         }
+
+        /// <summary>
+        /// Whether placing <paramref name="tile"/> in <paramref name="cell"/> paints over the grille standing there
+        /// (<see cref="GlassPanelRules"/>). The grille is a wall piece in the editor, so any wall placed on it takes
+        /// its place, as walls do each other. The glass panel stands on it instead, and other furniture still blocks a wall.
+        /// </summary>
+        public static bool PaintsOverGrille(TileMap map, TileObjectSo tile, Vector3 cell) =>
+            KindOf(tile) == TurfKind.Wall && !tile.IsMultiTile && !GlassPanelRules.TakesGrille(tile.NameString)
+            && GrilleAt(map, cell) != null
+            && map.TryGetTileLocation(TileLayer.FurnitureTop, cell, out ITileLocation top)
+            && top.IsFullyEmpty();
+
+        /// <summary>The grille standing in <paramref name="cell"/>, or null.</summary>
+        public static PlacedTileObject GrilleAt(TileMap map, Vector3 cell) =>
+            map != null
+            && map.TryGetTileLocation(TileLayer.FurnitureBase, cell, out ITileLocation furniture)
+            && furniture.TryGetPlacedObject(out PlacedTileObject placed)
+            && placed != null
+            && GlassPanelRules.IsGrille(placed.NameString)
+                ? placed
+                : null;
 
         /// <summary>
         /// The same asset already in the slot. Floors and walls have no facing worth keeping, so any direction

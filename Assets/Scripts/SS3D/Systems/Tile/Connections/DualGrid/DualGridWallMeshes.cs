@@ -15,6 +15,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         private static readonly Dictionary<(DualGridWallKit Kit, ushort Quarters, ushort Panels), Mesh> PanelCache = new();
 
+        private static readonly Dictionary<(DualGridWallKit Kit, DualGridTilePiece Piece, int Turns), Mesh> TileCache = new();
+
         /// <summary>Bits of the four side neighbours in an adjacency byte.</summary>
         private const byte SideBits = (1 << (int)Direction.North) | (1 << (int)Direction.East) | (1 << (int)Direction.South)
             | (1 << (int)Direction.West);
@@ -143,6 +145,24 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
                     arms |= Bit(DualGridQuarterPicker.Turn(corner, Direction.North));
             }
 
+            return PieceFor(arms, Has(arms, Direction.North) || Has(arms, Direction.South), out turns);
+        }
+
+        /// <summary>
+        /// The whole-tile piece for a tile joined on the sides in <paramref name="connections"/> (an adjacency byte), as
+        /// the grille draws it (<see cref="DualGridGrilleConnector"/>), and its clockwise quarter turns. One side draws the
+        /// straight piece along it; none, along the tile's facing (north–south unless <paramref name="loneEastWest"/>).
+        /// </summary>
+        public static DualGridTilePiece TileFrameOf(byte connections, bool loneEastWest, out int turns)
+        {
+            byte arms = (byte)(connections & SideBits);
+            bool northSouth = arms == 0 ? !loneEastWest : Has(arms, Direction.North) || Has(arms, Direction.South);
+            return PieceFor(arms, northSouth, out turns);
+        }
+
+        /// <summary>The piece whose arms, turned, are <paramref name="arms"/>; else a straight piece, turned north–south when <paramref name="northSouth"/>.</summary>
+        private static DualGridTilePiece PieceFor(byte arms, bool northSouth, out int turns)
+        {
             foreach (DualGridTilePiece piece in new[] { DualGridTilePiece.Cross, DualGridTilePiece.Junction, DualGridTilePiece.Corner, DualGridTilePiece.Straight })
             {
                 for (turns = 0; turns < DualGridQuarterPicker.Corners; turns++)
@@ -153,8 +173,49 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             }
 
             // One side or none: a straight piece along it.
-            turns = Has(arms, Direction.North) || Has(arms, Direction.South) ? 1 : 0;
+            turns = northSouth ? 1 : 0;
             return DualGridTilePiece.Straight;
+        }
+
+        /// <summary>
+        /// The kit's whole-tile frame for a tile joined on <paramref name="connections"/>
+        /// (<see cref="TileFrameOf(byte, bool, out int)"/>), turned and shared like the frames; null when the kit has none.
+        /// </summary>
+        public static Mesh TileFrame(DualGridWallKit kit, byte connections, bool loneEastWest)
+        {
+            if (kit == null || !kit.HasTileFrames)
+                return null;
+
+            DualGridTilePiece piece = TileFrameOf(connections, loneEastWest, out int turns);
+            (DualGridWallKit, DualGridTilePiece, int) key = (kit, piece, turns);
+            if (TileCache.TryGetValue(key, out Mesh cached) && (ReferenceEquals(cached, null) || cached != null))
+                return cached;
+
+            Mesh mesh = BuildTileFrame(kit, piece, turns);
+            if (mesh != null)
+                mesh.hideFlags = HideFlags.DontUnloadUnusedAsset | HideFlags.DontSave;
+
+            TileCache[key] = mesh;
+            return mesh;
+        }
+
+        /// <summary><paramref name="piece"/> of the kit turned <paramref name="turns"/> times 90° clockwise; not cached (recipes bake the lone grille with it).</summary>
+        public static Mesh BuildTileFrame(DualGridWallKit kit, DualGridTilePiece piece, int turns)
+        {
+            Mesh source = kit != null ? kit.TileFrameOf(piece) : null;
+            if (source == null)
+                return null;
+
+            Matrix4x4 sink = kit.Clear ? Matrix4x4.Scale(new Vector3(1f, ClearHeight, 1f)) : Matrix4x4.identity;
+            Mesh mesh = new()
+            {
+                name = $"{kit.name} {piece} {90 * turns}",
+            };
+            mesh.CombineMeshes(new[]
+            {
+                new CombineInstance { mesh = source, transform = sink * Matrix4x4.Rotate(Quaternion.Euler(0f, 90f * turns, 0f)) },
+            }, true, true);
+            return mesh;
         }
 
         private static bool JoinsEast(DualGridQuarter quarter) =>

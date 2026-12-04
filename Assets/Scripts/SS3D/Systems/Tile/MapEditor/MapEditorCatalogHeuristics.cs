@@ -21,6 +21,12 @@ namespace SS3D.Systems.Tile.MapEditor
             "Furniture/Storage/",
         };
 
+        /// <summary>Furniture-layer folders filed with the walls: the grille, which stands under the glass panel or alone.</summary>
+        private static readonly string[] WallFolders =
+        {
+            "Structures/Walls/",
+        };
+
         /// <summary><c>Items/</c> folder → sub-tab. First match wins; anything unlisted is Misc.</summary>
         private static readonly (string Folder, MapEditorSubcategory SubTab)[] ItemFolders =
         {
@@ -88,7 +94,9 @@ namespace SS3D.Systems.Tile.MapEditor
                 TileLayer.WallMountLow or TileLayer.WallMountHigh => MapEditorSubcategory.WallMounts,
                 TileLayer.FurnitureBase or TileLayer.FurnitureTop => IsUnderAny(assetPath, FurnitureFolders)
                     ? MapEditorSubcategory.Furniture
-                    : MapEditorSubcategory.Machines,
+                    : IsUnderAny(assetPath, WallFolders)
+                        ? MapEditorSubcategory.WallsAndWindows
+                        : MapEditorSubcategory.Machines,
                 TileLayer.Plenum => MapEditorSubcategory.Subfloor,
                 TileLayer.Wire => MapEditorSubcategory.Cables,
                 TileLayer.PipeLeft or TileLayer.PipeRight or TileLayer.PipeMiddle

@@ -80,14 +80,18 @@ namespace SS3D.Systems.Tile
                 case TileLayer.FurnitureBase:
                 case TileLayer.FurnitureTop:
                 {
-                    if (IsWall((SingleTileLocation)tileLocations[(int)TileLayer.Turf]))
+                    SingleTileLocation turf = (SingleTileLocation)tileLocations[(int)TileLayer.Turf];
+                    if (IsWall(turf) && !IsGrilleUnderGlass(placedLayer, tileObjectSo.NameString, turf.PlacedObject.NameString))
                         failures.Add(BuildFailReason.NoFurnitureInWalls);
                     break;
                 }
                 case TileLayer.Turf when tileObjectSo.genericType == TileObjectGenericType.Wall:
                 {
-                    if (!tileLocations[(int)TileLayer.FurnitureBase].IsFullyEmpty() ||
-                        !tileLocations[(int)TileLayer.FurnitureTop].IsFullyEmpty())
+                    if (!tileLocations[(int)TileLayer.FurnitureTop].IsFullyEmpty()
+                        || (!tileLocations[(int)TileLayer.FurnitureBase].IsFullyEmpty()
+                            && !IsGrilleUnderGlass(TileLayer.FurnitureBase,
+                                ((SingleTileLocation)tileLocations[(int)TileLayer.FurnitureBase]).PlacedObject.NameString,
+                                tileObjectSo.NameString)))
                     {
                         failures.Add(BuildFailReason.NoWallsOnFurniture);
                     }
@@ -135,6 +139,10 @@ namespace SS3D.Systems.Tile
         {
             return !wallLocation.IsEmpty() && wallLocation.PlacedObject.GenericType == TileObjectGenericType.Wall;
         }
+
+        /// <summary>The one furniture a wall shares its cell with: the grille under the glass panel (<see cref="GlassPanelRules"/>).</summary>
+        private static bool IsGrilleUnderGlass(TileLayer furnitureLayer, string furnitureName, string wallName) =>
+            furnitureLayer == TileLayer.FurnitureBase && GlassPanelRules.IsGrille(furnitureName) && GlassPanelRules.TakesGrille(wallName);
 
         /// <summary>
         /// Check that no wall mount on a side neighbour faces the tile at the grid position, since a wall

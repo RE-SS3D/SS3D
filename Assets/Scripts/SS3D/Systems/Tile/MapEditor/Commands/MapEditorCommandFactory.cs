@@ -165,6 +165,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             MapEditorCommandContext ctx,
             List<IMapEditorCommand> into)
         {
+            if (GlassPanelRules.IsSet(dto.AssetName))
+                return TryCreatePlaceSetCommands(dto, ctx, into);
+
             GenericObjectSo asset = ctx.ResolveAsset(dto.AssetName);
             if (asset is not TileObjectSo tile || ctx.Map == null || ctx.Construction == null)
                 return false;
@@ -175,6 +178,17 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 ctx.Map, tile, dto.Position, dto.Direction, dto.ReplaceExisting, dto.AutoSubfloor, dto.Yaw);
             if (!plan.CanPlace)
                 return false;
+
+            // A wall painted over the grille clears it first; undo puts it back after the wall comes off.
+            if (plan.ClearsGrille)
+            {
+                Vector3 cell = TileHelper.GetClosestPosition(dto.Position);
+                PlacedTileObject grille = MapEditorPlacementRules.GrilleAt(ctx.Map, cell);
+                if (grille == null)
+                    return false;
+
+                into.Add(new ClearTileCommand(grille.NameString, cell, grille.Direction));
+            }
 
             if (plan.Subfloor.Count > 0)
             {
@@ -196,6 +210,38 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
             dto.ReplaceExisting = plan.Replace;
             into.Add(CreatePlaceTile(dto, ctx));
+            return true;
+        }
+
+        /// <summary>
+        /// The glass + grille set (<see cref="GlassPanelRules.Set"/>) is a library entry only: it places the glass, then
+        /// the grille under it, in the gesture's one compound. Every plan reads the map before any place runs, so the
+        /// grille's own plan would still see a wall the glass is about to replace. Where the glass is placed, the grille
+        /// goes in after it on an empty furniture slot instead; the glass's check already refused any furniture but a
+        /// grille, and a grille already there stays. Where the glass isn't placed (it is already there, or blocked), the
+        /// grille is planned on its own, so the set over a lone glass panel adds the grille.
+        /// </summary>
+        private static bool TryCreatePlaceSetCommands(
+            MapEditorCommandDto dto,
+            MapEditorCommandContext ctx,
+            List<IMapEditorCommand> into)
+        {
+            MapEditorCommandDto glass = dto;
+            glass.AssetName = GlassPanelRules.GlassPanel;
+            MapEditorCommandDto grille = dto;
+            grille.AssetName = GlassPanelRules.Grille;
+            grille.Yaw = 0f;
+
+            if (!TryCreatePlaceTileCommands(glass, ctx, into))
+                return TryCreatePlaceTileCommands(grille, ctx, into);
+
+            if (ctx.Map.TryGetTileLocation(TileLayer.FurnitureBase, TileHelper.GetClosestPosition(dto.Position), out ITileLocation furniture)
+                && furniture.IsFullyEmpty())
+            {
+                grille.ReplaceExisting = false;
+                into.Add(CreatePlaceTile(grille, ctx));
+            }
+
             return true;
         }
 

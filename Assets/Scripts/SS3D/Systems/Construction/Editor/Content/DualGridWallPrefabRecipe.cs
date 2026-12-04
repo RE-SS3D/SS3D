@@ -19,7 +19,7 @@ namespace SS3D.Systems.Construction.Editor
     /// Tier-B recipe for the experimental dual-grid walls (<see cref="DualGridWallConnector"/>, owner 2026-12-02). From
     /// <c>DualGridWalls.fbx</c> (<c>Tools/export_dual_grid_walls.py</c>) it fills a <see cref="DualGridWallKit"/> per kind,
     /// copies the classic prefab (SteelWall, SteelWindow and their reinforced versions) and swaps its connector for the
-    /// dual-grid one, gives glass a <c>Pane</c> child and the panelled kinds a <c>PanelShell</c> child for their panelling
+    /// dual-grid one (the grille, a FurnitureBase piece, takes <see cref="DualGridGrilleConnector"/>), gives glass a <c>Pane</c> child and the panelled kinds a <c>PanelShell</c> child for their panelling
     /// (<see cref="WallPanels"/>, drawn as shells over the quarters; the reinforced kinds take no panels, like the classic
     /// ones), and registers each as a tile: reference, tile asset, Addressables entry,
     /// Items database row and FishNet prefab. Then it sizes the steel wall's sight blocker (<see cref="VisionOccluderRecipe"/>)
@@ -47,11 +47,19 @@ namespace SS3D.Systems.Construction.Editor
             new("DualGridSteelWindowReinforced", "ReinforcedGlass_", "SteelWindowReinforced", true, false),
 
             // The glass panel (owner, 2026-12-03): the steel wall's shape without its top lip, all of it in glass (its
-            // pane), over a grille (its frame). Tools/split_wall_quarters.py cuts the glass into the blend, where the owner
-            // edits it ("the blend file is the single source here"); the grille is the artist's whole-tile pieces
-            // (owner, 2026-12-04), one per tile (DualGridTilePiece). Other walls cap themselves where they meet one
-            // (DualGridWallKit.CapsAgainst). "Window" in the name: sight and mounts go by name.
-            new("DualGridGlassPanelWindow", "GlassPanel_", "SteelWindow", true, false, true),
+            // pane). Tools/split_wall_quarters.py cuts the glass into the blend, where the owner edits it ("the blend
+            // file is the single source here"). Its frame is only a floor, one per tile: it hides the plating under it
+            // like any airtight wall. Other walls cap themselves where they meet one (DualGridWallKit.CapsAgainst).
+            // "Window" in the name: sight and mounts go by name.
+            new("DualGridGlassPanelWindow", "GlassPanel_", "SteelWindow", true, false, true, "GlassPanel_Floor"),
+
+            // The grille (owner, 2026-12-04: "the glass can stand on its own and the grille too"): the artist's
+            // whole-tile pieces (DualGridTilePiece) on FurnitureBase, under the glass panel or alone (GlassPanelRules).
+            new("DualGridGrille", null, "SteelWindow", false, false, true, "Grille_Tile_{0}", grille: true),
+
+            // The map editor's glass + grille set: the glass over the grille, as one library entry and ghost. Placing
+            // it places the two pieces (MapEditorCommandFactory).
+            new(GlassPanelRules.Set, "GlassPanel_", "SteelWindow", true, false, true, "Grille_Tile_{0}"),
         };
 
         public static int SetupAll()
@@ -144,17 +152,27 @@ namespace SS3D.Systems.Construction.Editor
             for (int i = 0; i < DualGridWallKit.QuarterCount; i++)
             {
                 DualGridQuarter quarter = (DualGridQuarter)i;
-                string name = kind.MeshPrefix + "Q_" + MeshName(quarter);
-                meshes.TryGetValue(name, out Mesh frame);
-                meshes.TryGetValue(name + "_Pane", out Mesh pane);
+                Mesh frame = null;
+                Mesh pane = null;
+                if (kind.MeshPrefix != null)
+                {
+                    string name = kind.MeshPrefix + "Q_" + MeshName(quarter);
+                    meshes.TryGetValue(name, out frame);
+                    meshes.TryGetValue(name + "_Pane", out pane);
+                }
+
                 kit.EditorSet(quarter, frame, kind.HasPane ? pane : null);
             }
 
-            // Whole-tile frames, where the kind has them (the glass panel's grille: Tile_I, Tile_L, Tile_T, Tile_X).
+            // Whole-tile frames, where the kind has them: the grille's Tile_I, Tile_L, Tile_T and Tile_X, or the glass
+            // panel's floor for all four.
             for (int i = 0; i < DualGridWallKit.TilePieceCount; i++)
             {
                 DualGridTilePiece piece = (DualGridTilePiece)i;
-                meshes.TryGetValue(kind.MeshPrefix + "Tile_" + TileMeshName(piece), out Mesh frame);
+                Mesh frame = null;
+                if (kind.TileFrames != null)
+                    meshes.TryGetValue(string.Format(kind.TileFrames, TileMeshName(piece)), out frame);
+
                 kit.EditorSetTileFrame(piece, frame);
             }
 
@@ -176,9 +194,12 @@ namespace SS3D.Systems.Construction.Editor
                 }
             }
 
-            // A lone wall facing north: a short north–south wall capped at both ends.
+            // A lone wall facing north: a short north–south wall capped at both ends. A lone grille facing north: its
+            // straight piece turned north–south, as DualGridGrilleConnector draws it.
             uint lone = DualGridWallMeshes.ShapeOf(kit, 0, 0, 0);
-            Mesh loneFrame = StoreSubMesh(kit, "Lone Frame", DualGridWallMeshes.Build(kit, lone, false));
+            Mesh loneFrame = StoreSubMesh(kit, "Lone Frame", kind.Grille
+                ? DualGridWallMeshes.BuildTileFrame(kit, DualGridTilePiece.Straight, 1)
+                : DualGridWallMeshes.Build(kit, lone, false));
             Mesh lonePane = kind.HasPane ? StoreSubMesh(kit, "Lone Pane", DualGridWallMeshes.Build(kit, lone, true)) : null;
             kit.EditorSetLone(loneFrame, lonePane);
             EditorUtility.SetDirty(kit);
@@ -254,6 +275,20 @@ namespace SS3D.Systems.Construction.Editor
             tile.airtight = source.airtight;
             tile.blocksVision = source.blocksVision;
             tile.reinforced = source.reinforced;
+            if (kind.Grille)
+            {
+                // Furniture, so it can stand under the glass: air and sight pass it (occupancy reads Turf only), its
+                // collider still blocks walking, and damage reaches it once the glass on Turf is gone.
+                tile.layer = TileLayer.FurnitureBase;
+                tile.genericType = TileObjectGenericType.None;
+                tile.specificType = TileObjectSpecificType.None;
+                tile.structuralDamageEnabled = true;
+                tile.impactMaterial = StructuralMaterialOverride.Metal;
+                tile.airtight = false;
+                tile.blocksVision = false;
+                tile.reinforced = false;
+            }
+
             EditorUtility.SetDirty(tile);
 
             if (database != null && database.AssetGroup != null)
@@ -315,11 +350,10 @@ namespace SS3D.Systems.Construction.Editor
                     changed |= Remove<WallPanels>(root);
                 }
 
-                if (!root.TryGetComponent(out DualGridWallConnector connector))
-                {
-                    connector = root.AddComponent<DualGridWallConnector>();
-                    changed = true;
-                }
+                // The grille draws its whole-tile pieces with its own connector; every other kind is a dual-grid wall.
+                Component connector = kind.Grille
+                    ? Swap<DualGridGrilleConnector, DualGridWallConnector>(root, ref changed)
+                    : Swap<DualGridWallConnector, DualGridGrilleConnector>(root, ref changed);
 
                 // Every pane, the glass panel's too, is the palette glass: the blend's UVs give it its colour (owner,
                 // 2026-12-03: "keep the palette").
@@ -500,6 +534,19 @@ namespace SS3D.Systems.Construction.Editor
             return true;
         }
 
+        /// <summary>Removes any <typeparamref name="TOld"/> and returns the root's <typeparamref name="TNew"/>, added if missing.</summary>
+        private static TNew Swap<TNew, TOld>(GameObject root, ref bool changed)
+            where TNew : Component
+            where TOld : Component
+        {
+            changed |= Remove<TOld>(root);
+            if (root.TryGetComponent(out TNew component))
+                return component;
+
+            changed = true;
+            return root.AddComponent<TNew>();
+        }
+
         private static bool Remove<T>(GameObject root) where T : Component
         {
             bool removed = false;
@@ -604,7 +651,17 @@ namespace SS3D.Systems.Construction.Editor
             /// </summary>
             public readonly bool Clear;
 
-            public Kind(string name, string meshPrefix, string source, bool hasPane, bool hasPanels, bool clear = false)
+            /// <summary>
+            /// The model's whole-tile frames, <c>{0}</c> standing for the piece's letter (I, L, T, X); a name without
+            /// <c>{0}</c> is one mesh for all four. Null for kinds drawn by quarters alone.
+            /// </summary>
+            public readonly string TileFrames;
+
+            /// <summary>The grille: a FurnitureBase piece drawn by <see cref="DualGridGrilleConnector"/>, with no quarters.</summary>
+            public readonly bool Grille;
+
+            public Kind(string name, string meshPrefix, string source, bool hasPane, bool hasPanels, bool clear = false,
+                string tileFrames = null, bool grille = false)
             {
                 Name = name;
                 MeshPrefix = meshPrefix;
@@ -612,6 +669,8 @@ namespace SS3D.Systems.Construction.Editor
                 HasPane = hasPane;
                 HasPanels = hasPanels;
                 Clear = clear;
+                TileFrames = tileFrames;
+                Grille = grille;
             }
 
             public string PrefabPath => PrefabFolder + Name + ".prefab";
