@@ -153,7 +153,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-12_body-network-state](2026-12_body-network-state.md) | in-progress |
 | [2026-11_object-setup-persistence](2026-11_object-setup-persistence.md) | in-progress (both slices built; owner hand test pending) |
 | [2026-11_tech-debt-paydown](2026-11_tech-debt-paydown.md) | in-progress (Phases 0–3 and 6 shipped; Phase 4, P7.8, P8.1, P8.5 moved to contributor-scale debt; 5 and 7 deferred) |
-| [2026-12_contributor-scale-debt](2026-12_contributor-scale-debt.md) | planned (A1 and A2 in review) |
+| [2026-12_contributor-scale-debt](2026-12_contributor-scale-debt.md) | in-progress (A2 done: no ratchet slack; A1 in review) |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
 | [2026-11_independent-review](2026-11_independent-review.md) | in-progress (go 2026-11-18; Phase 3 CI next) |

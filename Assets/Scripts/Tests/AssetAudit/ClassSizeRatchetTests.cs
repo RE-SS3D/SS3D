@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -10,63 +9,61 @@ namespace SS3D.Tests.AssetAudit
 {
     /// <summary>
     /// Guardrail G3 of the tech-debt paydown (Documents/architecture/2026-11_tech-debt-paydown.md, Phase 0): class sizes.
-    /// It reads source, not assemblies, and ratchets: today's sizes are stored here and may only fall. The point is a
-    /// visible diff at review time. Shrinking a number is welcome; raising one needs a reason in the PR.
+    /// It reads source, not assemblies, and ratchets: today's sizes are stored here and may only fall. There is no slack
+    /// (Documents/architecture/2026-12_contributor-scale-debt.md, Decision 3): a listed type that grows by one line fails
+    /// until its entry is raised in the same PR, which the independent review blocks until a maintainer waives it. Shrinking
+    /// is welcome; lower the entry when a type shrinks by more than <see cref="ShrinkTolerance"/> lines.
     /// </summary>
     public sealed class ClassSizeRatchetTests
     {
         /// <summary>A class not listed in <see cref="GrandfatheredClassLines"/> may not grow past this many lines.</summary>
         private const int MaxUnlistedClassLines = 900;
 
-        /// <summary>A listed class may grow this much past its entry before the entry must be updated in the same PR.</summary>
-        private const float GrandfatherSlack = 0.10f;
+        /// <summary>
+        /// A listed type may shrink this far below its entry before the entry must come down too. It keeps small edits from
+        /// conflicting on this file, without letting much room to regrow pile up unseen.
+        /// </summary>
+        private const int ShrinkTolerance = 50;
 
         /// <summary>
-        /// G3: lines per type (summed over its partial files) on 2026-11-10, for every type over
-        /// <see cref="MaxUnlistedClassLines"/>. Lower an entry when a split lands; delete it once the type is under the cap.
+        /// G3: lines per type (summed over its partial files) for every type over <see cref="MaxUnlistedClassLines"/>.
+        /// Reset to exact sizes on 2026-12-04, when the slack went. Lower an entry when a split lands; delete it once the
+        /// type is under the cap. Raise one only with the owner's decision, and say why next to it.
         /// </summary>
         private static readonly Dictionary<string, int> GrandfatheredClassLines = new()
         {
-            // TECH_DEBT §1.9 and the plan's Phase 4-7 splits.
-            // 2026-11-14: +266 over 2200. About 202 lines are earlier drift (2402 before this change); about 64 are the
-            // systems view hub partial, which map-editor-systems-views (Code split) puts on the hub. Its logic lives in
-            // SystemsViewPublisher and MapEditorSystemsViewClient.
-            // 2026-11-18: +295 over 2466. About 222 lines are earlier drift (2688 before this change); 73 are the map
-            // editor build-mode conveniences' tool wiring (room tool, right-click drop, palette pick to Construct, Auto
-            // Subfloor). Their logic lives in MapEditorPlacementRules, ConstructionRoomTool and ConstructionAutoFacing.
-            { "MapEditorSubSystem", 2761 },
-            { "MapEditorView", 2072 },
-            // 2026-12-03: +168 over 1663. All but one line is earlier drift (1830 before this change); the FishNet 4
-            // port subscribes the intent SyncVar's OnChange in OnAwake.
+            // Planned splits: TECH_DEBT §1.9, §1.20, §1.21, §1.40 and the contributor-scale debt phases D, F, G, I.
+            { "MapEditorSubSystem", 2842 },
+            { "MapEditorView", 2191 },
             { "InteractionController", 1831 },
-            { "MainHudSubSystem", 1628 },
-            { "CombatInteractionNetwork", 1483 },
-            { "AreaSubSystem", 1439 },
-            { "ConstructionHologramManager", 1408 },
-            { "AutomationSubSystem", 1098 },
-            { "TileMap", 1219 },
-            // 2026-12-03: +341 over 1204. About 112 lines are earlier drift (1316 before this change); 229 are the electric
-            // shock (Ragdoll.Shock: the server RPC, and the stiff spasm and twitch on the physics authority's bones, which
-            // need the ragdoll's parts, joints and state). The standing shake lives in ShockJitterView.
-            { "Ragdoll", 1545 },
-            { "MainMenuSubSystem", 1014 },
-            { "StoragePanelHost", 972 },
+            { "MainHudSubSystem", 1781 },
+            { "CombatInteractionNetwork", 1622 },
+            { "Ragdoll", 1554 },
+            { "ConstructionHologramManager", 1530 },
+            { "AreaSubSystem", 1444 },
+            { "TileMap", 1337 },
+            { "AutomationSubSystem", 1125 },
+            { "AttachedContainer", 1073 },
+            { "MainMenuSubSystem", 1065 },
+            { "StoragePanelHost", 1048 },
+            { "Item", 975 },
             // Over the cap but not yet planned for a split.
-            { "LobbyLifecyclePilot", 2398 },
-            // +~130 for the hand-keyed Peaceful locomotion (its own partial file, HandKeyed.cs; 2026-11).
-            { "HumanoidLocomotionBlendSetup", 2470 },
-            { "HumanHealthController", 1150 },
+            { "HumanoidLocomotionBlendSetup", 2683 },
+            { "LobbyLifecyclePilot", 2410 },
+            { "HumanHealthController", 1221 },
+            { "EntitySubSystem", 1046 },
+            { "LocalSpeechBubbleView", 1006 },
+            { "RoundSubSystem", 1000 },
             { "AtmosSimulation", 975 },
-            { "LocalSpeechBubbleView", 955 },
-            // 2026-12-04: +142 over 932. About 90 lines are earlier drift (1022 before this change); 52 are the #1536
-            // replay-order fix (host skips its client replay, a late remove hands the item back). Once presentation follows
-            // the item's synced container after the FishNet 4 port, the LocalHolder order fixes go and this can drop again.
-            { "AttachedContainer", 1074 },
-            { "Item", 901 },
+            { "CommsSubSystem", 959 },
         };
 
         private static readonly Regex TypeDeclaration = new(
             @"^\s*(?:(?:public|internal|private|protected|static|sealed|abstract|partial|unsafe|readonly)\s+)*(?:class|struct|interface|record|enum)\s+(\w+)",
+            RegexOptions.Compiled);
+
+        private static readonly Regex PartialTypeDeclaration = new(
+            @"^\s*(?:(?:public|internal|private|protected|static|sealed|abstract|unsafe|readonly)\s+)*partial\s+(?:(?:public|internal|private|protected|static|sealed|abstract|unsafe|readonly)\s+)*(?:class|struct|interface|record)\s+(\w+)",
             RegexOptions.Compiled);
 
         private static string ScriptsRoot => Path.Combine(Application.dataPath, "Scripts", "SS3D");
@@ -82,10 +79,13 @@ namespace SS3D.Tests.AssetAudit
             {
                 if (GrandfatheredClassLines.TryGetValue(size.Key, out int allowed))
                 {
-                    int limit = (int)Math.Ceiling(allowed * (1f + GrandfatherSlack));
-                    if (size.Value > limit)
+                    if (size.Value > allowed)
                     {
-                        failures.Add($"{size.Key}: {size.Value} lines, more than 10 % over its entry ({allowed}). Split it, or update its entry in this PR and say why.");
+                        failures.Add($"{size.Key}: {size.Value} lines, over its entry ({allowed}). Move the new code into its own type, or raise the entry in this PR with the owner's decision and the reason beside it.");
+                    }
+                    else if (size.Value < allowed - ShrinkTolerance)
+                    {
+                        failures.Add($"{size.Key}: {size.Value} lines, well under its entry ({allowed}). Lower the entry to {size.Value} so the room can't regrow unseen.");
                     }
                 }
                 else if (size.Value > MaxUnlistedClassLines)
@@ -120,8 +120,11 @@ namespace SS3D.Tests.AssetAudit
                     continue;
                 }
 
-                // A file counts toward the first type it declares: partial files of one class sum together.
-                string type = lines.Select(l => TypeDeclaration.Match(l)).FirstOrDefault(m => m.Success)?.Groups[1].Value;
+                // A file counts toward the first partial type it declares, else the first type, so partial files of one class
+                // sum together even when a helper struct is declared above the class (ThrowReadyState in
+                // CombatInteractionNetwork.Throw.cs used to hide that file).
+                string type = lines.Select(l => PartialTypeDeclaration.Match(l)).FirstOrDefault(m => m.Success)?.Groups[1].Value
+                    ?? lines.Select(l => TypeDeclaration.Match(l)).FirstOrDefault(m => m.Success)?.Groups[1].Value;
                 if (type == null)
                 {
                     continue;

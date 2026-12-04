@@ -2,7 +2,7 @@
 > Touches systems: analyzer-gate, core-subsystems, networking-session, inventory, entities, interactions-runtime, combat, machine-interface, data-codegen, audio, examine, persistence, ui-shell, rendering; CI (`.github/workflows/`), review skill (`.claude/skills/independent-review/`)
 > Status: in-progress
 
-**Progress:** Planned 2026-12-04 from a re-audit of the 734 commits since the November register (`06316a98` → `f4f13891`). A same-day ownership and analyzer audit added A4–A6, D4 and Phase I. A1 is in review on `contributor-scale/3-review-steering` (its regression re-run is open) and A2 on `contributor-scale/2-class-size-ratchet`. Everything else is planned. The [November paydown](2026-11_tech-debt-paydown.md) hands its open Phase 4 and P8.1/P8.5 to this effort and defers Phases 5 and 7.
+**Progress:** Planned 2026-12-04 from a re-audit of the 734 commits since the November register (`06316a98` → `f4f13891`). A same-day ownership and analyzer audit added A4–A6, D4 and Phase I. A1 is in review on `contributor-scale/3-review-steering` (its regression re-run is open) and A2 is done. Everything else is planned. The [November paydown](2026-11_tech-debt-paydown.md) hands its open Phase 4 and P8.1/P8.5 to this effort and defers Phases 5 and 7.
 
 # Contributor-scale debt (Dec 2026)
 
@@ -81,7 +81,7 @@ A and B can run in parallel. C, D, E and I can run in parallel once their depend
     - `EntitySubSystem` 1,046
     - `RoundSubSystem` 995
     - `CommsSubSystem` 956
-  - Apply Decision 3: no slack, entries reset to exact sizes, and a shrink of more than 50 lines lowers its entry. An entry's comment names the owner decision that raised it. In review on `contributor-scale/2-class-size-ratchet`, with every entry reset to exact sizes and the four missing types added.
+  - Apply Decision 3: no slack, entries reset to exact sizes, and a shrink of more than 50 lines lowers its entry. An entry's comment names the owner decision that raised it. **Done 2026-12-04**, with every entry reset to exact sizes and the four missing types added.
 - **A3 — Folder-cycle ratchet.**
   - `SystemsFolderCycleTests` also counts fully qualified `SS3D.Systems.X.` references, which takes the count from 50 to 55.
   - Store 55, then cut it in C and G. Start with the new Electricity↔StructuralDamage pair and the hidden Combat↔Tile pair (`TileMap.cs:534`, `:900`, `:952`).
