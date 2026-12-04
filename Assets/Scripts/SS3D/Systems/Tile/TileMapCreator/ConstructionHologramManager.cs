@@ -523,7 +523,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
         /// <summary>Gives the held object's ghosts the joined shape they take once placed (walls, pipes, tables).</summary>
         private void ShapeGhosts() =>
-            ConstructionGhostAdjacency.Apply(SubSystems.Get<TileSubSystem>()?.CurrentMap, _selectedObject as TileObjectSo, _holograms);
+            ConstructionGhostAdjacency.Apply(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap, _selectedObject as TileObjectSo, _holograms);
 
         /// <summary>Lays the room tool's ghosts over the dragged rectangle; the cursor's wall ghost gives way to them.</summary>
         private void SyncRoomHolograms()
