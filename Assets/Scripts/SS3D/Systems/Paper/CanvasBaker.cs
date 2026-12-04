@@ -114,7 +114,9 @@ namespace SS3D.Systems.Paper
             root.Add(page);
 
             // The panel lays out and renders into _work during this frame's UI update; copy once it has.
-            yield return new WaitForEndOfFrame();
+            // A batchmode editor never reaches the end of a frame, so there wait a frame instead; otherwise the
+            // bake never finishes and _busy blocks every later one.
+            yield return UnityEngine.Application.isBatchMode ? null : new WaitForEndOfFrame();
 
             if (request.Target != null)
             {

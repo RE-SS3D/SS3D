@@ -61,6 +61,9 @@ namespace SS3D.UI.MachineInterface
         public VisualTreeAsset CargoConsoleTemplate { get; init; }
         public StyleSheet CargoConsoleTemplateStyle { get; init; }
         public StyleSheet[] CargoConsoleComponentStyles { get; init; }
+
+        public VisualTreeAsset WirePanelTemplate { get; init; }
+        public StyleSheet WirePanelTemplateStyle { get; init; }
     }
 
     /// <summary>
@@ -213,6 +216,18 @@ namespace SS3D.UI.MachineInterface
                     ComponentStyles = assets.CargoConsoleComponentStyles,
                     ShellKind = MachineInterfaceShellKind.DiegeticDevice,
                     CreateBinder = root => new CargoConsoleBinder(root),
+                });
+            }
+
+            if (assets.WirePanelTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.WirePanel,
+                    Template = assets.WirePanelTemplate,
+                    TemplateStyle = assets.WirePanelTemplateStyle,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new WirePanelBinder(root),
                 });
             }
         }

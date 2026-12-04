@@ -1,0 +1,340 @@
+/* The wire panel (UI bible gameplay/new.css "Wire panel"). UI Toolkit has no gap, so spacing is margins. */
+
+.wire-panel {
+    width: 660px;
+    padding: 10px;
+    border-width: 2px;
+    border-top-width: 3px;
+    border-color: var(--ui-panel-edge);
+    border-top-color: var(--ui-dept-engineering);
+    border-radius: 12px;
+    background-color: var(--ui-float);
+    align-self: center;
+}
+
+/* ── top ── */
+.wire-panel__top {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.wire-panel__icon {
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/door.svg");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-dept-engineering);
+}
+
+.wire-panel--vending .wire-panel__icon {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/vending-machine.svg");
+}
+
+.wire-panel__who {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.wire-panel__name {
+    font-size: 14px;
+    height: 18px;
+    color: var(--ui-text);
+    -unity-font-style: bold;
+}
+
+.wire-panel__sub {
+    font-size: 11px;
+    height: 15px;
+    color: var(--ui-text-dim);
+}
+
+.wire-panel__tag {
+    flex-direction: row;
+    align-items: center;
+    padding: 3px 8px;
+    margin-left: 6px;
+    border-radius: 6px;
+    border-width: 1px;
+}
+
+.wire-panel__tag--ok {
+    border-color: var(--ui-ok);
+    background-color: var(--ui-ok-soft);
+}
+
+.wire-panel__tag--warn {
+    border-color: var(--ui-warn);
+    background-color: var(--ui-warn-soft);
+}
+
+.wire-panel__tag-icon {
+    width: 12px;
+    height: 12px;
+    margin-right: 5px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.wire-panel__tag--ok .wire-panel__tag-icon {
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.wire-panel__tag--warn .wire-panel__tag-icon {
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.wire-panel__tag-icon--known {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/brain.svg");
+}
+
+.wire-panel__tag-icon--hatch {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/screwdriver.svg");
+}
+
+.wire-panel__tag-text {
+    font-size: 10px;
+    height: 13px;
+}
+
+.wire-panel__tag--ok .wire-panel__tag-text {
+    color: var(--ui-ok);
+}
+
+.wire-panel__tag--warn .wire-panel__tag-text {
+    color: var(--ui-warn);
+}
+
+.wire-panel__close {
+    width: 22px;
+    height: 22px;
+    margin: 0 0 0 8px;
+    padding: 0;
+    border-width: 0;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Solid/X.png");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.wire-panel__close:hover {
+    background-color: var(--ui-editor-button-hover);
+    -unity-background-image-tint-color: var(--ui-text);
+}
+
+/* ── bay and lamps ── */
+.wire-panel__main {
+    flex-direction: row;
+    align-items: stretch;
+    margin-bottom: 8px;
+}
+
+.wire-panel__bay {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    height: 330px;
+    padding: 6px;
+    margin-right: 10px;
+    border-width: 2px;
+    border-color: var(--ui-cell-edge);
+    border-radius: 8px;
+    background-color: var(--ui-viewport);
+    --wire-bay-frame: var(--ui-well);
+    --wire-bay-frame-edge: var(--ui-cell-edge);
+    --wire-bay-highlight: var(--ui-text);
+}
+
+.wire-panel.is-live .wire-panel__bay {
+    border-color: var(--ui-warn);
+}
+
+.wire-bay__name {
+    font-size: 10px;
+    height: 13px;
+    padding: 0;
+    margin: 0;
+    color: var(--ui-text-dim);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.wire-panel__lights {
+    width: 168px;
+    justify-content: center;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: var(--ui-viewport);
+}
+
+.wire-panel__light {
+    flex-direction: row;
+    align-items: center;
+    min-height: 30px;
+    margin-bottom: 6px;
+}
+
+.wire-panel__lamp {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-right: 10px;
+    align-items: center;
+    justify-content: center;
+    border-width: 2px;
+    border-color: var(--ui-cell-edge);
+    border-radius: 8px;
+    background-color: var(--ui-well);
+}
+
+.wire-panel__lamp-core {
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+}
+
+/* A lit lamp: solid in its tone, with a lighter core (the bible mixes 45% white in; this lays white over it). */
+.wire-panel__light--ok .wire-panel__lamp {
+    border-color: var(--ui-ok);
+    background-color: var(--ui-ok);
+}
+
+.wire-panel__light--warn .wire-panel__lamp {
+    border-color: var(--ui-warn);
+    background-color: var(--ui-warn);
+}
+
+.wire-panel__light--danger .wire-panel__lamp {
+    border-color: var(--ui-danger);
+    background-color: var(--ui-danger);
+}
+
+.wire-panel__light--ok .wire-panel__lamp-core,
+.wire-panel__light--warn .wire-panel__lamp-core,
+.wire-panel__light--danger .wire-panel__lamp-core {
+    background-color: rgba(255, 255, 255, 0.55);
+}
+
+.wire-panel__lamp-label {
+    font-size: 11px;
+    height: 14px;
+    color: var(--ui-text-dim);
+}
+
+.wire-panel__light--ok .wire-panel__lamp-label,
+.wire-panel__light--warn .wire-panel__lamp-label,
+.wire-panel__light--danger .wire-panel__lamp-label {
+    color: var(--ui-text);
+}
+
+/* ── foot: what's in hand ── */
+.wire-panel__foot {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.wire-panel__held {
+    font-size: 9px;
+    height: 12px;
+    margin-right: 8px;
+    color: var(--ui-text-faint);
+}
+
+.wire-panel__tool {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 9px;
+    margin-right: 6px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-editor-field);
+}
+
+.wire-panel__tool-icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 5px;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.wire-panel__tool-icon--hand {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/hand.svg");
+}
+
+.wire-panel__tool-icon--cutters {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/bolt-cutter.svg");
+}
+
+.wire-panel__tool-icon--multitool {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/lightning-spanner.svg");
+}
+
+.wire-panel__tool-icon--gloves {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/gloves.svg");
+}
+
+.wire-panel__tool-text {
+    font-size: 10px;
+    height: 13px;
+    color: var(--ui-text-dim);
+}
+
+.wire-panel__tool.is-on {
+    background-color: var(--ui-menu-selected);
+}
+
+.wire-panel__tool.is-on .wire-panel__tool-text {
+    color: var(--ui-text-on-light);
+}
+
+.wire-panel__tool.is-on .wire-panel__tool-icon {
+    -unity-background-image-tint-color: var(--ui-text-on-light);
+}
+
+.wire-panel__gloves.is-on {
+    border-color: var(--ui-ok);
+    background-color: var(--ui-ok-soft);
+}
+
+.wire-panel__gloves.is-on .wire-panel__tool-text {
+    color: var(--ui-ok);
+}
+
+.wire-panel__gloves.is-on .wire-panel__tool-icon {
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.wire-panel__tool-other {
+    display: none;
+    font-size: 10px;
+    height: 13px;
+    color: var(--ui-text-faint);
+}
+
+.wire-panel__grow {
+    flex-grow: 1;
+}
+
+.wire-panel__say {
+    min-height: 16px;
+    font-size: 12px;
+    color: var(--ui-text);
+    white-space: normal;
+}
+
+/* A shock that got through: the binder fades this red layer in and out. */
+.wire-panel__flash {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 10px;
+    background-color: var(--ui-danger);
+    opacity: 0;
+}

@@ -2899,6 +2899,34 @@ MonoBehaviour:
     m_Key: structures.doors.supply_airlock_double_glass.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 306057236778815488
+    m_Key: structures.doors.secure_airlock.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 306057237059833856
+    m_Key: structures.doors.secure_airlock.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 306057239668690944
+    m_Key: structures.doors.secure_maintenance_airlock.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 306057239668690945
+    m_Key: structures.doors.secure_maintenance_airlock.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 306070863674052608
+    m_Key: examine.engineering.hatch_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 306070863749550080
+    m_Key: examine.airlock.welded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 306070863749550081
+    m_Key: examine.airlock.bolted
+    m_Metadata:
+      m_Items: []
   - m_Id: 305837315450970112
     m_Key: examine.health.feel.short_of_breath
     m_Metadata:

@@ -28,5 +28,8 @@ namespace SS3D.UI.MachineInterface
         public const string HealthScanner = "medical.health-scanner";
 
         public const string CargoConsole = "cargo.ordering-console";
+
+        /// <summary>The wires behind a machine's maintenance hatch (airlocks, vending machines).</summary>
+        public const string WirePanel = "engineering.wire-panel";
     }
 }

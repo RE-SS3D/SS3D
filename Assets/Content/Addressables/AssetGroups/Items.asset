@@ -455,6 +455,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 47faad209e7f53247aa358e4e15d2fa5
+    m_Address: SecureMaintenanceAirlock
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 48efd00c91c310e4bb965d025c63b3ba
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/AtmosPipesSurface.prefab
     m_ReadOnly: 0
@@ -577,6 +582,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 54b3efe03ab48ac4c82e6fabc8c46084
     m_Address: StampWarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 54bf211ec01518046b7031dda299a827
+    m_Address: SecureAirlock
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

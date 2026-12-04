@@ -92,7 +92,8 @@ The changeset `c` is the hash in `m_EditorVersionWithRevision` in `ProjectSettin
 ### Workflow
 
 - [`.github/workflows/multiplayer-smoke-test.yml`](../../.github/workflows/multiplayer-smoke-test.yml):
-  `runs-on: [self-hosted, linux, x64, unity]`; restore the Library stash with `cp -a`, save it with `mv` after a green job;
+  `runs-on: [self-hosted, linux, x64, unity]`; restore the Library stash with `cp -a` (shared
+  [`restore-library-stash`](../../.github/actions/restore-library-stash/action.yml) action), save it with `mv` after a green job;
   **one** `unity-builder` step with `ClientAndServerBuildScript.BuildBothForCi`;
   `runAsHostUser: true`; nightly `cron: "0 4 * * *"`.
 - [`.github/workflows/editmodetestrunner.yml`](../../.github/workflows/editmodetestrunner.yml):
@@ -186,6 +187,11 @@ try/catch turns into a `ScriptFailed` the harness already fails on — no new DS
   no error. Verify cache reuse in run logs. **Never stash a failed build's Library** — a
   half-written `PackageCache` poisons the next warm run. Wipe leftover workspace `Library/`
   before restore.
+- **A cancelled job leaves its Unity container running.** Cancelling kills game-ci's `docker run`
+  client, not the container, which keeps writing `Library/` in the reused workspace. The next
+  job's restore then fails (`cp: cannot create directory 'Library/Bee': File exists`, nightly
+  2026-12-04). `restore-library-stash` removes any running container that mounts
+  `$GITHUB_WORKSPACE` before it touches `Library/`.
 - **One Editor session for server+client.** Two sequential `unity-builder` steps (server then
   client) restart Docker/Unity against a shared Library and race `PackageCache` on this host
   (missing localization sources → CS2001; missing `Unity.Cecil.Awesome.dll` → CS0006). Smoke

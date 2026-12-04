@@ -15,8 +15,8 @@ namespace SS3D.Systems.Entities.Humanoid
     /// toss goes a little further forward or out, and a little bigger or smaller, than the last.
     /// <para>
     /// It plays on every client from the hand's container change, so it shows when the item actually leaves the hand: a drop,
-    /// a throw's release, a put-down's contact. A host hears that change twice (as the server, then as a client a frame or
-    /// two later), so a second start that soon is the same release. It runs after every animation layer (the Animator, the
+    /// a throw's release, a put-down's contact. Every peer hears that change once (a host runs container changes as the
+    /// server only), and a second start that soon is still the same release. It runs after every animation layer (the Animator, the
     /// procedural body at 10, the reach at 20), from what they posed this frame, turning about the body's own axes. A bone
     /// nothing posed again since its last write (a ragdoll) moves from the pose it had before, so the gesture never builds
     /// up. <see cref="Hands"/> adds it on clients.
@@ -51,7 +51,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private const float LiftShoulder = 0.8f;
         private const float LiftForearm = 0.5f;
 
-        /// <summary>A second start this soon after the first is the same release (a host hears it twice), seconds.</summary>
+        /// <summary>A second start this soon after the first is the same release, seconds.</summary>
         private const float SameReleaseSeconds = 0.25f;
 
         private const float OpenBy = 0.09f;
@@ -246,8 +246,8 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             if (Time.time < _predictedUntil[(int)side])
             {
-                // A host hears it twice: ignore the second as well, then listen again.
-                _predictedUntil[(int)side] = Mathf.Min(_predictedUntil[(int)side], Time.time + SameReleaseSeconds);
+                // The confirmation of the release already played: every peer hears it once, so listen again at once.
+                _predictedUntil[(int)side] = float.NegativeInfinity;
                 return;
             }
 
@@ -277,7 +277,7 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Lets go with that hand now, unless it only just did (a host hears each release twice): tossing (out to the side,
+        /// Lets go with that hand now, unless it only just did: tossing (out to the side,
         /// or toward <paramref name="toward"/>), or putting something away (<paramref name="tuck"/>: the fingers only).
         /// </summary>
         public void Play(HandSide side, bool tuck = false, Vector3 toward = default)

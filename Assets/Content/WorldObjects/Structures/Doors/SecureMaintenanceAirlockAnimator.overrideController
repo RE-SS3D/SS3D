@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: SecureMaintenanceAirlockAnimator
+  m_Controller: {fileID: 9100000, guid: 43b3d57cceffaa5498e91901477ba8c9, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: f1a31e3d05ed92542ae4f12ab127f6d8, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 43ecbfdaca8ab2646a439f976c83f816, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 2f15f2acf94fa4247840e6ccff2be97c, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: abfdc8dff9a27f848bd1143c2cd1658b, type: 2}
