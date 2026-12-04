@@ -42,7 +42,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7185800136590388098}
-  m_Mesh: {fileID: -998078814759815831, guid: 1528e9fa549079a49b493ee928b398c2, type: 3}
+  m_Mesh: {fileID: 165084773596814742, guid: 1528e9fa549079a49b493ee928b398c2, type: 3}
 --- !u!23 &3237387854875997696
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -365,7 +365,7 @@ SkinnedMeshRenderer:
   m_Quality: 0
   m_UpdateWhenOffscreen: 1
   m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: 8560272865520313511, guid: 1528e9fa549079a49b493ee928b398c2, type: 3}
+  m_Mesh: {fileID: 6257491512586631849, guid: 1528e9fa549079a49b493ee928b398c2, type: 3}
   m_Bones: []
   m_BlendShapeWeights:
   - 0
