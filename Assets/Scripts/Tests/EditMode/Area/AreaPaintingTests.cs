@@ -124,6 +124,46 @@ namespace EditorTests
             Assert.AreEqual("morgue", restored.AmbienceProfileId);
         }
 
+        [Test]
+        public void LightingOverrideSurvivesSaveAndLoad()
+        {
+            Assert.IsTrue(_registry.TryGet(new AreaId(2), out AreaRecord vault));
+            vault.LightProfileId = LightProfiles.Warm;
+            _painting.TryPaint(2, new[] { Vector2Int.zero }, out _, out _);
+
+            SavedAreaChunkPayload payload = new() { authored = true, records = _painting.CaptureRecords() };
+            SavedAreaChunkPayload loaded = JsonUtility.FromJson<SavedAreaChunkPayload>(JsonUtility.ToJson(payload));
+            _painting.RestoreRecords(loaded.records, loaded.authored);
+
+            Assert.IsTrue(_registry.TryGet(new AreaId(2), out AreaRecord restored));
+            Assert.AreEqual(LightProfiles.Warm, restored.LightProfileId);
+            Assert.AreEqual(LightProfiles.Warm, restored.EffectiveLightProfileId);
+        }
+
+        [Test]
+        public void SaveWithoutLightingLoadsAsTheDepartmentDefault()
+        {
+            SavedAreaRecord legacy = JsonUtility.FromJson<SavedAreaRecord>(
+                "{\"id\":5,\"displayName\":\"Tunnel\",\"parentTag\":\"Maintenance\"}");
+            _painting.RestoreRecords(new[] { legacy });
+
+            Assert.IsTrue(_registry.TryGet(new AreaId(5), out AreaRecord room));
+            Assert.AreEqual(string.Empty, room.LightProfileId);
+            Assert.AreEqual(LightProfiles.Sodium, room.EffectiveLightProfileId);
+        }
+
+        [Test]
+        public void UnknownSavedLightingLoadsAsTheDepartmentDefault()
+        {
+            _painting.RestoreRecords(new[]
+            {
+                new SavedAreaRecord { id = 5, displayName = "Bay", parentTag = "Medical", lightProfileId = "disco" },
+            });
+
+            Assert.IsTrue(_registry.TryGet(new AreaId(5), out AreaRecord room));
+            Assert.AreEqual(LightProfiles.Cold, room.EffectiveLightProfileId);
+        }
+
         [TestCase("ENGINEERING", "Engineering")]
         [TestCase("Civilian", "")]
         [TestCase("eng", "")]

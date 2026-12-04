@@ -30,6 +30,7 @@ namespace SS3D.Systems.Area
         private readonly Dictionary<ushort, Color> _tints = new();
         private readonly Dictionary<Vector2Int, ushort[]> _chunkAreaIds = new();
         private readonly Dictionary<ushort, string> _ambienceProfileIds = new();
+        private readonly Dictionary<ushort, string> _lightProfileIds = new();
 
         public void Clear()
         {
@@ -37,6 +38,7 @@ namespace SS3D.Systems.Area
             _tints.Clear();
             _chunkAreaIds.Clear();
             _ambienceProfileIds.Clear();
+            _lightProfileIds.Clear();
             OnDirty?.Invoke();
         }
 
@@ -118,6 +120,29 @@ namespace SS3D.Systems.Area
             {
                 foreach ((ushort areaId, string profileId) in profiles)
                     SetAmbienceProfileId(areaId, profileId);
+            }
+
+            OnDirty?.Invoke();
+        }
+
+        /// <summary>
+        /// Server-populated (host) or ObserversRpc-synced (client) effective light profile id per area
+        /// (<c>AreaRecord.EffectiveLightProfileId</c>). Its own broadcast channel, like ambience.
+        /// </summary>
+        public bool TryGetLightProfileId(ushort areaId, out string profileId) =>
+            _lightProfileIds.TryGetValue(areaId, out profileId);
+
+        public void ReplaceLightProfileIds(IReadOnlyList<(ushort areaId, string profileId)> profiles)
+        {
+            _lightProfileIds.Clear();
+
+            if (profiles != null)
+            {
+                foreach ((ushort areaId, string profileId) in profiles)
+                {
+                    if (areaId != AreaId.None && !string.IsNullOrEmpty(profileId))
+                        _lightProfileIds[areaId] = profileId;
+                }
             }
 
             OnDirty?.Invoke();

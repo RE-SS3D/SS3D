@@ -13,11 +13,12 @@ namespace SS3D.Systems.Tile.MapEditor.UI
     {
         private Vector3 _areaPosition;
         private const string DepartmentAmbience = "Department default";
+        private const string DepartmentLighting = "Department default";
 
-        private string _areaName, _areaDepartment, _areaAmbience;
+        private string _areaName, _areaDepartment, _areaAmbience, _areaLighting;
         private ulong _areaAccess;
-        /// <summary>Position, room name, department, ambience override (empty for none), access.</summary>
-        public event Action<Vector3, string, string, string, ulong> AreaApplyRequested;
+        /// <summary>Position, room name, department, ambience override, lighting override (empty for none), access.</summary>
+        public event Action<Vector3, string, string, string, string, ulong> AreaApplyRequested;
         public event Action<ushort> RoomPaletteSelected;
         private readonly Dictionary<ushort, string> _roomPaletteNames = new();
 
@@ -79,12 +80,14 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (_vm.IsRoomCategory) RebuildGrid();
         }
 
-        public void ShowAreaProperties(Vector3 position, string roomName, string department, ulong access, string ambience = "")
+        public void ShowAreaProperties(Vector3 position, string roomName, string department, ulong access, string ambience = "",
+            string lighting = "")
         {
             _areaPosition = position;
             _areaName = roomName;
             _areaDepartment = department;
             _areaAmbience = ambience;
+            _areaLighting = lighting;
             _areaAccess = access;
             OpenPopover("area");
         }
@@ -156,6 +159,12 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             DropdownField ambience = new(ambiences, Math.Max(0, ambiences.IndexOf(_areaAmbience ?? ""))) { name = "area-ambience" };
             ambience.AddToClassList("map-editor-area-field");
             container.Add(ambience);
+            List<string> lightings = new() { DepartmentLighting };
+            lightings.AddRange(LightProfiles.Ids);
+            container.Add(new Label("Lighting"));
+            DropdownField lighting = new(lightings, Math.Max(0, lightings.IndexOf(_areaLighting ?? ""))) { name = "area-lighting" };
+            lighting.AddToClassList("map-editor-area-field");
+            container.Add(lighting);
             SwitchRow useDefault = AddSwitchRow(container, "Use department access", _areaAccess == 0, null);
             useDefault.name = "area-default-access";
             Label hint = new("All selected access levels are required. Department access applies when no override is selected.");
@@ -196,7 +205,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                     return;
                 }
                 AreaApplyRequested?.Invoke(_areaPosition, name.value, department.value,
-                    ambience.index == 0 ? "" : ambience.value, useDefault.Value ? 0 : bits);
+                    ambience.index == 0 ? "" : ambience.value, lighting.index == 0 ? "" : lighting.value,
+                    useDefault.Value ? 0 : bits);
             }) { text = "Apply room properties", name = "area-apply" };
             apply.AddToClassList("map-editor-action-btn");
             apply.AddToClassList("map-editor-action-btn--primary");

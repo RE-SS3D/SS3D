@@ -18,6 +18,14 @@ namespace SS3D.Systems.Area
             ? AmbienceProfileId
             : ParentTag?.ToLowerInvariant() ?? string.Empty;
 
+        /// <summary>Optional override of the department's light profile (<see cref="LightProfiles"/>). Empty follows the department.</summary>
+        public string LightProfileId;
+
+        /// <summary>The light profile this room's fixtures use: its override, else its department's default, else neutral.</summary>
+        public string EffectiveLightProfileId => !string.IsNullOrEmpty(LightProfileId)
+            ? LightProfiles.Resolve(LightProfileId).Id
+            : LightProfiles.DefaultIdFor(ParentTag);
+
         public bool HasDepartmentalLightTint;
 
         public UnityEngine.Color DepartmentalLightTint;

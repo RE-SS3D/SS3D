@@ -22,7 +22,7 @@
 | Later | **Departments with depth, then the full crew**: 14 more jobs and then 10 | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ |
 
 Each bar shows how much of what players should be able to do already works: ✅ works · 🟡 partly · ⬜ not yet.
-Infrastructure: Test server, 7 of 8 steps done · Map authoring, 11 of 15 steps done.
+Infrastructure: Test server, 7 of 8 steps done · Map authoring, 11 of 14 steps done.
 
 **[Read the roadmap →](ROADMAP.md)**, with the station round job by job.
 <!-- roadmap:end -->

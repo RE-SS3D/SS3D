@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SS3D.Systems.Area
+{
+    /// <summary>A room's light: the colour its fixtures shine in Normal and how bright they run (rendering-lighting.md §6).</summary>
+    public readonly struct LightProfile
+    {
+        public readonly string Id;
+
+        /// <summary>Light and fixture-glass colour in Normal. Emergency keeps the fixture's own tint (§4).</summary>
+        public readonly Color LightColor;
+
+        /// <summary>Multiplies the fixture's own intensity, so a dimmer colour can be brought back up.</summary>
+        public readonly float IntensityMultiplier;
+
+        /// <summary>0..1: how much colour the room's light washes out of what the viewer sees (sodium).</summary>
+        public readonly float Desaturate;
+
+        public LightProfile(string id, Color lightColor, float intensityMultiplier, float desaturate)
+        {
+            Id = id;
+            LightColor = lightColor;
+            IntensityMultiplier = intensityMultiplier;
+            Desaturate = desaturate;
+        }
+    }
+
+    /// <summary>
+    /// The room light profiles and each department's default (plan room-light-profiles). Values are tuning
+    /// (rendering-lighting.md §11): change them here.
+    /// </summary>
+    public static class LightProfiles
+    {
+        public const string Warm = "warm";
+        public const string Neutral = "neutral";
+        public const string Cold = "cold";
+        public const string Fluorescent = "fluorescent";
+        public const string Sodium = "sodium";
+
+        /// <summary>For a room with no department, no room at all, or an id that no longer exists.</summary>
+        public const string FallbackId = Neutral;
+
+        // Warm: /tg/ LIGHT_COLOR_TUNGSTEN. Neutral: the fixtures' prefab colour the station look was tuned on.
+        // Cold: /tg/ LIGHT_COLOR_FAINT_BLUE. Sodium: SS14 SodiumLightTube. Fluorescent green has no source.
+        private static readonly LightProfile[] Profiles =
+        {
+            new(Warm, new Color32(0xFF, 0xD6, 0xAA, 0xFF), 1f, 0f),
+            new(Neutral, new Color(1f, 0.96f, 0.9f), 1f, 0f),
+            new(Cold, new Color32(0xDE, 0xEF, 0xFF, 0xFF), 1f, 0f),
+            new(Fluorescent, new Color32(0xE0, 0xF5, 0xC8, 0xFF), 1f, 0f),
+            new(Sodium, new Color32(0xFF, 0xAF, 0x38, 0xFF), 1f, 0.6f),
+        };
+
+        // Q2/Q5 of the plan: Engineering is warm per rendering-lighting.md §6; the rest follow the request.
+        private static readonly Dictionary<string, string> DepartmentDefaults = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Command"] = Cold,
+            ["Security"] = Cold,
+            ["Engineering"] = Warm,
+            ["Medical"] = Cold,
+            ["Science"] = Cold,
+            ["Service"] = Warm,
+            ["Cargo"] = Fluorescent,
+            ["Maintenance"] = Sodium,
+            ["Hallways"] = Neutral,
+        };
+
+        public static IReadOnlyList<LightProfile> All => Profiles;
+
+        public static IEnumerable<string> Ids
+        {
+            get
+            {
+                foreach (LightProfile profile in Profiles)
+                {
+                    yield return profile.Id;
+                }
+            }
+        }
+
+        public static bool TryGet(string id, out LightProfile profile)
+        {
+            foreach (LightProfile candidate in Profiles)
+            {
+                if (string.Equals(candidate.Id, id?.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    profile = candidate;
+                    return true;
+                }
+            }
+
+            profile = default;
+            return false;
+        }
+
+        /// <summary>The profile named <paramref name="id"/>, or the fallback when there's no such profile.</summary>
+        public static LightProfile Resolve(string id)
+        {
+            if (TryGet(id, out LightProfile profile))
+            {
+                return profile;
+            }
+
+            TryGet(FallbackId, out profile);
+            return profile;
+        }
+
+        /// <summary>The listed id for <paramref name="id"/>, or empty for anything unknown (meaning "department default").</summary>
+        public static string Normalize(string id) => TryGet(id, out LightProfile profile) ? profile.Id : string.Empty;
+
+        /// <summary>The profile a department's rooms get unless they override it.</summary>
+        public static string DefaultIdFor(string department) =>
+            !string.IsNullOrWhiteSpace(department) && DepartmentDefaults.TryGetValue(department.Trim(), out string id)
+                ? id
+                : FallbackId;
+
+        /// <summary>
+        /// Colour, intensity and glass tint a fixture shows in Normal under <paramref name="profile"/>. The glass tint
+        /// is relative to Neutral, so a neutral room's glass keeps its material's own emission (white tint).
+        /// </summary>
+        public static void ComposeNormal(LightProfile profile, float baseIntensity, out Color lightColor,
+            out float intensity, out Color emissionTint)
+        {
+            lightColor = profile.LightColor;
+            intensity = baseIntensity * Mathf.Max(0f, profile.IntensityMultiplier);
+
+            Color neutral = Resolve(Neutral).LightColor;
+            emissionTint = new Color(
+                Ratio(lightColor.r, neutral.r),
+                Ratio(lightColor.g, neutral.g),
+                Ratio(lightColor.b, neutral.b),
+                1f);
+        }
+
+        private static float Ratio(float channel, float neutralChannel) =>
+            neutralChannel > 0f ? Mathf.Clamp01(channel / neutralChannel) : channel;
+    }
+}

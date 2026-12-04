@@ -27,6 +27,9 @@ namespace SS3D.Systems.Area
 
         public event Action OnAreaVisualsDirty;
 
+        /// <summary>Raised on host and clients after the per-area light profile snapshot changes.</summary>
+        public event Action AreaLightProfilesChanged;
+
         public bool IsReady { get; private set; }
 
         public AreaFloorVisualCache FloorVisualCache { get; } = new();
@@ -332,6 +335,21 @@ namespace SS3D.Systems.Area
             }
 
             return FloorVisualCache.TryGetTint(areaId.Value, out tint);
+        }
+
+        /// <summary>
+        /// Effective light profile id (<see cref="LightProfiles"/>) from the live registry (host) or the synced
+        /// snapshot (clients). False for an area neither knows; callers then use <see cref="LightProfiles.FallbackId"/>.
+        /// </summary>
+        public bool TryGetLightProfileId(AreaId areaId, out string profileId)
+        {
+            if (_registry.TryGet(areaId, out AreaRecord record))
+            {
+                profileId = record.EffectiveLightProfileId;
+                return true;
+            }
+
+            return FloorVisualCache.TryGetLightProfileId(areaId.Value, out profileId);
         }
 
         /// <summary>
@@ -642,6 +660,7 @@ namespace SS3D.Systems.Area
 
             record.ParentTag = AreaDepartments.Normalize(tag);
             SyncAreaAmbience();
+            SyncAreaLightProfiles();
         }
 
         [Server]
@@ -667,6 +686,17 @@ namespace SS3D.Systems.Area
 
             record.AmbienceProfileId = profileId ?? string.Empty;
             SyncAreaAmbience();
+        }
+
+        /// <summary>Authors the room's light profile override. Empty or unknown goes back to the department.</summary>
+        [Server]
+        public void SetAreaLightProfileId(AreaId areaId, string profileId)
+        {
+            if (!_registry.TryGet(areaId, out AreaRecord record))
+                return;
+
+            record.LightProfileId = LightProfiles.Normalize(profileId);
+            SyncAreaLightProfiles();
         }
 
         [Server]
@@ -1225,6 +1255,31 @@ namespace SS3D.Systems.Area
             RpcSyncAreaFloorVisuals(rpcTints, rpcChunks.ToArray());
 
             SyncAreaAmbience();
+            SyncAreaLightProfiles();
+        }
+
+        /// <summary>
+        /// Separate broadcast channel for each area's resolved light profile id. Fixtures' on/off stays on
+        /// <c>LightPower</c>'s own SyncVar; this only carries colour.
+        /// </summary>
+        [Server]
+        private void SyncAreaLightProfiles()
+        {
+            if (_map == null)
+                return;
+
+            var profileList = new List<(ushort areaId, string profileId)>();
+            var rpcProfiles = new List<SyncedAreaLightProfile>();
+            foreach (AreaRecord record in _registry.GetAllAreas())
+            {
+                string profileId = record.EffectiveLightProfileId;
+                profileList.Add((record.Id.Value, profileId));
+                rpcProfiles.Add(new SyncedAreaLightProfile { areaId = record.Id.Value, profileId = profileId });
+            }
+
+            FloorVisualCache.ReplaceLightProfileIds(profileList);
+            RpcSyncAreaLightProfiles(rpcProfiles.ToArray());
+            AreaLightProfilesChanged?.Invoke();
         }
 
         /// <summary>
@@ -1303,6 +1358,23 @@ namespace SS3D.Systems.Area
         }
 
         [ObserversRpc(BufferLast = true)]
+        private void RpcSyncAreaLightProfiles(SyncedAreaLightProfile[] profiles)
+        {
+            if (IsServerInitialized)
+                return;
+
+            var profileList = new List<(ushort areaId, string profileId)>();
+            if (profiles != null)
+            {
+                foreach (SyncedAreaLightProfile profile in profiles)
+                    profileList.Add((profile.areaId, profile.profileId));
+            }
+
+            FloorVisualCache.ReplaceLightProfileIds(profileList);
+            AreaLightProfilesChanged?.Invoke();
+        }
+
+        [ObserversRpc(BufferLast = true)]
         private void RpcSyncAreaFloorVisuals(SyncedAreaTint[] tints, SyncedChunkAreaIds[] chunks)
         {
             if (IsServerInitialized)
@@ -1357,6 +1429,13 @@ namespace SS3D.Systems.Area
 
         [Serializable]
         private struct SyncedAreaAmbience
+        {
+            public ushort areaId;
+            public string profileId;
+        }
+
+        [Serializable]
+        private struct SyncedAreaLightProfile
         {
             public ushort areaId;
             public string profileId;

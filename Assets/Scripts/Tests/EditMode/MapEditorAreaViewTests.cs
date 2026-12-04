@@ -185,7 +185,7 @@ namespace EditorTests
             EditorWindow window = ScriptableObject.CreateInstance<EditorWindow>();
             window.Show();
             ulong submitted = ulong.MaxValue;
-            view.AreaApplyRequested += (_, _, _, _, bits) => submitted = bits;
+            view.AreaApplyRequested += (_, _, _, _, _, bits) => submitted = bits;
             try
             {
                 view.Build(window.rootVisualElement);
@@ -207,7 +207,7 @@ namespace EditorTests
             EditorWindow window = ScriptableObject.CreateInstance<EditorWindow>();
             window.Show();
             string submitted = null;
-            view.AreaApplyRequested += (_, _, _, ambience, _) => submitted = ambience;
+            view.AreaApplyRequested += (_, _, _, ambience, _, _) => submitted = ambience;
             try
             {
                 view.Build(window.rootVisualElement);
@@ -218,6 +218,31 @@ namespace EditorTests
                 Submit(view.Root.Q<Button>("area-apply"));
                 Assert.AreEqual(AmbienceProfileCatalog.GenericProfileId, submitted);
                 ambience.index = 0;
+                Submit(view.Root.Q<Button>("area-apply"));
+                Assert.AreEqual("", submitted);
+            }
+            finally { view.Destroy(); window.Close(); }
+        }
+
+        [Test]
+        public void RoomFormOffersTheLightProfilesAndSubmitsTheLighting()
+        {
+            MapEditorViewModel model = new();
+            MapEditorView view = new(null, null, model, new MapEditorCatalog(), null);
+            EditorWindow window = ScriptableObject.CreateInstance<EditorWindow>();
+            window.Show();
+            string submitted = null;
+            view.AreaApplyRequested += (_, _, _, _, lighting, _) => submitted = lighting;
+            try
+            {
+                view.Build(window.rootVisualElement);
+                view.ShowAreaProperties(Vector3.zero, "Tunnel", "Maintenance", 0, "", LightProfiles.Sodium);
+                DropdownField lighting = view.Root.Q<DropdownField>("area-lighting");
+                CollectionAssert.AreEqual(LightProfiles.Ids.Prepend("Department default"), lighting.choices);
+                Assert.AreEqual(LightProfiles.Sodium, lighting.value);
+                Submit(view.Root.Q<Button>("area-apply"));
+                Assert.AreEqual(LightProfiles.Sodium, submitted);
+                lighting.index = 0;
                 Submit(view.Root.Q<Button>("area-apply"));
                 Assert.AreEqual("", submitted);
             }

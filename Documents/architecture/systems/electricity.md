@@ -48,7 +48,7 @@ Power circuit simulation, APC channel gating, SMES storage, and tile-linked elec
 - `Assets/Scripts/SS3D/Systems/Electricity/ElectricCableConnectivity.cs` — HV cable links only grid backbone devices
 - `Assets/Scripts/SS3D/Systems/Electricity/Circuit.cs` — cable-grid power distribution; per-consumer channel resolver
 - `Assets/Scripts/SS3D/Systems/Electricity/GameplayLightGuard.cs` — station startup disables orphan lights; preserves `LightPower` fixtures and isolated `CharacterPreviewBooth` lights
-- `Assets/Scripts/SS3D/Systems/Electricity/LightPower.cs` — fixture visuals from power + area lighting state; client path uses floor-cache area id + lighting snapshot
+- `Assets/Scripts/SS3D/Systems/Electricity/LightPower.cs` — fixture visuals from power + area lighting state; client path uses floor-cache area id + lighting snapshot. Normal takes the room's light profile colour and intensity (`_followRoomLightProfile`, on by default) and re-applies on `AreaLightProfilesChanged` / `OnAreaVisualsDirty`; Emergency keeps `_emergencyTint`
 - `Assets/Scripts/SS3D/Systems/Electricity/FixtureEmergencyCell.cs` — a fixture's own battery (arm on mains, drain while it carries the light); `LightPower` ticks it on the electricity tick
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/BreakableDevice.cs` — machine integrity → broken (APC); `BreakableDeviceResolver` finds one along a shot or swing
 - `Assets/Scripts/SS3D/Systems/Electricity/LightFixtureBulb.cs` — bulb socket SyncVar, glass hit box (`TryFindStruck`), break / remove / insert; `LightBulbRules.cs` holds the pure rules

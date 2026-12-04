@@ -33,7 +33,8 @@ namespace SS3D.Systems.Electricity
         [SerializeField]
         private bool _respectDevBypass = true;
         [SerializeField]
-        private bool _applyDepartmentalLightTint;
+        [Tooltip("Normal light takes its colour and intensity from the room's light profile (LightProfiles).")]
+        private bool _followRoomLightProfile = true;
         [SerializeField]
         private LightFixtureCapability _fixtureCapability = LightFixtureCapability.NormalOnly;
 
@@ -79,6 +80,7 @@ namespace SS3D.Systems.Electricity
         private AreaId _areaId;
         private bool _hasArea;
         private bool _areaLightingSubscribed;
+        private bool _lightProfilesSubscribed;
         private bool _electricityTickSubscribed;
         private bool _baselineCached;
 
@@ -100,6 +102,7 @@ namespace SS3D.Systems.Electricity
         {
             base.OnStartClient();
             EnsureBaselineCached();
+            TrySubscribeLightProfiles();
             ApplyFixtureVisual(_fixtureVisual.Value);
         }
 
@@ -123,11 +126,18 @@ namespace SS3D.Systems.Electricity
             }
 
             UnsubscribeServerDrivers();
+            UnsubscribeLightProfiles();
             base.OnDestroyed();
         }
 
         private void Update()
         {
+            // SubSystems may register after OnStartClient/OnStartServer.
+            if (!_lightProfilesSubscribed && _followRoomLightProfile && (IsServerInitialized || IsClientInitialized))
+            {
+                TrySubscribeLightProfiles();
+            }
+
             if (!IsServerInitialized)
             {
                 return;
@@ -211,6 +221,7 @@ namespace SS3D.Systems.Electricity
 
             TrySubscribeAreaLighting();
             TrySubscribeElectricityTick();
+            TrySubscribeLightProfiles();
         }
 
         private void UnsubscribeServerDrivers()
@@ -252,6 +263,44 @@ namespace SS3D.Systems.Electricity
             areaSubSystem.OnAreaLightingStateChanged += HandleAreaLightingStateChanged;
             _areaLightingSubscribed = true;
             CacheAreaId();
+        }
+
+        /// <summary>Host and clients: re-colour when the room's profile or the fixture's room changes. Never per tick.</summary>
+        private void TrySubscribeLightProfiles()
+        {
+            if (_lightProfilesSubscribed || !_followRoomLightProfile || !SubSystems.TryGet(out AreaSubSystem areaSubSystem))
+            {
+                return;
+            }
+
+            areaSubSystem.AreaLightProfilesChanged += HandleRoomLightChanged;
+            areaSubSystem.OnAreaVisualsDirty += HandleRoomLightChanged;
+            _lightProfilesSubscribed = true;
+            HandleRoomLightChanged();
+        }
+
+        private void UnsubscribeLightProfiles()
+        {
+            if (!_lightProfilesSubscribed || !SubSystems.TryGet(out AreaSubSystem areaSubSystem))
+            {
+                return;
+            }
+
+            areaSubSystem.AreaLightProfilesChanged -= HandleRoomLightChanged;
+            areaSubSystem.OnAreaVisualsDirty -= HandleRoomLightChanged;
+            _lightProfilesSubscribed = false;
+        }
+
+        private void HandleRoomLightChanged()
+        {
+            if (!_baselineCached)
+            {
+                return;
+            }
+
+            // Membership may have changed (repaint, reflood): find the room again, then re-apply colour only.
+            CacheAreaId();
+            ApplyFixtureVisual(_fixtureVisual.Value);
         }
 
         private void UnsubscribeAreaLighting()
@@ -517,19 +566,40 @@ namespace SS3D.Systems.Electricity
 
         private void TurnLightOnNormal()
         {
-            Color emissionTint = Color.white;
-            if (_applyDepartmentalLightTint
-                && _hasArea
-                && SubSystems.TryGet(out AreaSubSystem areaSubSystem)
-                && areaSubSystem.TryGetDepartmentalLightTint(_areaId, out Color tint))
+            if (!_followRoomLightProfile)
             {
-                emissionTint = tint;
+                ApplyLightState(_light, _poweredIntensity, _poweredRange, _poweredLightColor);
+                ApplyLightState(_fillLight, _poweredFillIntensity, _poweredFillRange, _poweredLightColor);
+                SetEmissiveState(1f, Color.white);
+                return;
             }
 
-            ApplyLightState(_light, _poweredIntensity, _poweredRange, _poweredLightColor);
-            ApplyLightState(_fillLight, _poweredFillIntensity, _poweredFillRange, _poweredLightColor);
+            LightProfile profile = LightProfiles.Resolve(ResolveRoomLightProfileId());
+            LightProfiles.ComposeNormal(profile, _poweredIntensity, out Color lightColor, out float intensity, out Color emissionTint);
+            LightProfiles.ComposeNormal(profile, _poweredFillIntensity, out _, out float fillIntensity, out _);
+
+            ApplyLightState(_light, intensity, _poweredRange, lightColor);
+            ApplyLightState(_fillLight, fillIntensity, _poweredFillRange, lightColor);
 
             SetEmissiveState(1f, emissionTint);
+        }
+
+        /// <summary>The room's effective profile id; clients find their room from the synced floor cache.</summary>
+        private string ResolveRoomLightProfileId()
+        {
+            if (!_hasArea)
+            {
+                CacheAreaId();
+            }
+
+            if (_hasArea
+                && SubSystems.TryGet(out AreaSubSystem areaSubSystem)
+                && areaSubSystem.TryGetLightProfileId(_areaId, out string profileId))
+            {
+                return profileId;
+            }
+
+            return LightProfiles.FallbackId;
         }
 
         private void TurnLightOnEmergency()

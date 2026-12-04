@@ -1,30 +1,33 @@
 ---
 name: Room light profiles
-overview: Each room's fixtures light in a colour temperature chosen by its department, with a per-room override (Warm, Neutral, Cold, Fluorescent green, Sodium). Maintenance gets a sodium look with a capped screen desaturation. Map authoring A13
+overview: Each room's fixtures light in a colour temperature chosen by its department, with a per-room override (Warm, Neutral, Cold, Fluorescent green, Sodium). Maintenance gets a sodium look with a capped screen desaturation. Off-roadmap initiative
 todos:
   - id: profile-catalog
-    content: "blind: LightProfile ScriptableObject + LightProfileCatalog (Resources) with Warm, Neutral, Cold, Fluorescent, Sodium; Resolve() falls back to neutral; department → profile default table"
-    status: pending
+    content: "blind: LightProfiles static catalog (code-defined, see Implementation notes) with Warm, Neutral, Cold, Fluorescent, Sodium; Resolve() falls back to neutral; department → profile default table"
+    status: completed
   - id: area-field
     content: "blind: AreaRecord.LightProfileId + EffectiveLightProfileId; SetAreaLightProfileId (server); TryGetLightProfileId (registry, else FloorVisualCache); SavedAreaRecord.lightProfileId + AreaPaintingService snapshot"
-    status: pending
+    status: completed
   - id: profile-sync
     content: "blind: BufferLast RpcSyncAreaLightProfiles into FloorVisualCache, sent on department/override/membership change and map clear; OnAreaLightProfilesChanged on server and client; Protocol-Bump: yes"
-    status: pending
+    status: completed
   - id: fixture-apply
     content: "blind: LightPower Normal state uses the profile (colour replaces baseline, intensity × multiplier, emissive colour, fill light too) through a static LightProfileColor helper; re-apply on OnAreaLightProfilesChanged, re-run CacheAreaId on membership change; remove _applyDepartmentalLightTint branch; Emergency/Dark unchanged"
-    status: pending
+    status: completed
   - id: editor-dropdown
     content: "blind: Map Editor room form 'Lighting' DropdownField (Department default + catalog ids) under Ambience; field joins the room-edit command's before/after state for undo/redo"
-    status: pending
+    status: completed
   - id: sodium-term
     content: "blind (Phase B): ScreenEffectsSubSystem adds −Desaturate×100 to its saturation sum when the camera's area (TryResolveAreaIdForWorldPosition) is Normal (TryGetLightingState); applied after the ghost-suppression gate; crossfaded"
     status: pending
   - id: editmode-tests
     content: "blind: EditMode tests for resolution (default, override, fallback, unknown id), snapshot cache, save round-trip, colour helper (Normal/Emergency/Off), sodium term incl. switch-off and Emergency gates"
+    status: in_progress
+  - id: compile-run
+    content: "rig: first Unity compile of Phase A (written without an editor) + validate.sh --steps compile,editmode"
     status: pending
   - id: docs
-    content: "blind: update-system-docs — area, electricity, screen-effects, area-authoring, persistence maps; map-authoring A13 status"
+    content: "blind: update-system-docs — area, electricity, screen-effects, area-authoring, persistence maps"
     status: pending
   - id: retag-template
     content: "rig: name and tag classic-ministation's rooms (Maintenance, Service bar, Medical, Hallways, …) in the Map Editor, set the overrides the requester listed, re-save the template"
@@ -44,7 +47,7 @@ todos:
 
 ## Implements
 
-- Milestone [map-authoring.md](../milestones/map-authoring.md) slice **A13** (new, unscheduled; gate placement is the owner's).
+- No milestone slice: the owner made this a separate off-roadmap initiative (2026-12-04).
 - [rendering-lighting.md](../design/rendering-lighting.md) §6 (departmental colour as colour temperature, an authored Area extension), §4 (Normal uses the authored colour; Emergency and Dark are their own states), §10 step 7, §11 (values are tuning).
 - [area.md](../design/area.md) §2 and §5, and [audio.md](../design/audio.md) §2: the light follows the same pattern as ambience, a department default plus a per-room override.
 - **Deviates from [area.md](../design/area.md) §5** ("an area's department also gives it a colour — tinted light and floor stripes"). The plan uses one colour per department for the floor stripes (`DepartmentalLightTint`, A12 floor paint) and a separate colour-temperature profile for the light. This reads §5 together with rendering-lighting.md §6, which describes temperature ("medbay clean and cool, engineering warm"), not a department's identity colour. Blocking owner question Q1.
@@ -61,13 +64,15 @@ Origin: a player request for lighting chosen by room type ("Incandescent warm: l
 
 ## Owner questions
 
+**Answered 2026-12-04:** the owner accepted every recommendation below (Q1 included, so the blocking point is cleared) and made this an off-roadmap initiative (Q7).
+
 1. **Blocking. Is the light colour separate from the department colour?** area.md §5 can be read as "the department colour tints both the light and the floor stripes". Recommendation: keep them separate. The stripes stay the department's identity hue, and the light is a colour-temperature profile per §6, since a red Security light or a blue Medical light would fight §6's "colder-toned". Touches `profile-catalog` (the department default table only). The rest of the build doesn't depend on the answer.
 2. **Engineering: Warm or Cold?** §6 says "engineering warm and industrial", and the requester puts work areas under Cold. Recommendation: Warm, per §6. Touches `profile-catalog`.
 3. **Sodium monochrome: accept the screen-space cheat?** Phase B greys the whole screen while the camera is in a Normal-lit sodium room, capped at −60 saturation. That includes flashlights, fire, and a lit hallway seen through the door, and the effect stops at the room boundary. Doing it per light means changing the station shader, which is deferred. Recommendation: ship it capped, because it is the requester's main wish and the cap keeps wire and blood hues readable. The alternative is to ship Phase A only. Touches `sodium-term`, `tune-values`.
 4. **Colours and intensities.** Warm #FFD6AA, Neutral #FFF5E6 (unchanged from today), Cold #DEEFFF, Fluorescent green #E0F5C8, Sodium #FFAF38. The intensity multipliers start at 1 and get tuned in the rig. Recommendation: the owner signs off in `tune-values`. Touches `profile-catalog`, `tune-values`.
 5. **Department defaults** (other than Q1 and Q2): Command Cold, Security Cold, Medical Cold, Science Cold, Service Warm, Cargo Fluorescent, Maintenance Sodium, Hallways Neutral, no department Neutral. Recommendation: as listed. Rooms that differ from their department (heads' offices → Warm, filing/bathrooms/prison/armory/storage → Fluorescent, lounges → Warm) use the override. Touches `profile-catalog`, `retag-template`.
 6. **Retag classic-ministation in this plan, or leave it to A6 testers?** Recommendation: retag it here. The Done when needs a station whose rooms are named and tagged, and nobody else is doing it. Touches `retag-template`.
-7. **Gate placement for A13.** Recommendation: leave it unscheduled, beside A12, off MVP1's critical path. Only the owner moves it.
+7. **Gate placement.** Answered: a separate off-roadmap initiative, no milestone slice.
 
 ## Proposed design rules
 
@@ -115,7 +120,7 @@ Origin: a player request for lighting chosen by room type ("Incandescent warm: l
 | 31 | `lightProfileId` is added to saves; a legacy save loads as the department default; no schema bump | SS3D | AGENTS.md versioning |
 | 32 | A new RPC, so `Protocol-Bump: yes`; the commit that finishes Phase A gets `Version-Bump: minor` | SS3D | 2026-10_game-versioning.md "changed RPC or broadcast signatures"; AGENTS.md |
 | 33 | Only the host authors rooms, and Lighting joins the room-edit command's undo state | SS3D | `MapEditorArea` room-edit command (server-local) |
-| 34 | The slice is A13 in map-authoring.md | SS3D | map-authoring.md scope (rooms, APCs and lights) |
+| 34 | No milestone slice; off-roadmap initiative | owner | owner answer to Q7, 2026-12-04 |
 | 35 | Retag classic-ministation in this plan | low-confidence | templates checked: 11 rooms, 1 tagged (Q6) |
 
 ## Phases
@@ -155,3 +160,14 @@ Origin: a player request for lighting chosen by room type ("Incandescent warm: l
 3. **A fixture's colour lags after a reflood or repaint** because `CacheAreaId` is sticky. This would show in the mp-smoke "repaint a room" step. Re-run `CacheAreaId` on the membership-change event.
 4. **Late joiners get the colour before the area cache knows their fixture's room**, so the fixture stays Neutral. This would show in the mp-smoke late-join step. Re-apply when the area/floor cache is first filled, not only on profile change.
 5. **The protocol bump lands alongside other work** and an old client connects. This would show in the release's version check. Keep the trailer on the PR that adds the RPC.
+
+## Implementation notes
+
+- **Phase A was written without a Unity editor** (cloud session, no compiler). `compile-run` is the first compile; expect small fixes there.
+- **Catalog is code, not a ScriptableObject** (`Assets/Scripts/SS3D/Systems/Area/LightProfiles.cs`). A Resources asset can't be authored blind without hand-written YAML, and a static table is testable in EditMode. Tuning means editing that file. If artists want to tune in the Inspector, move it to an asset with a tier-B recipe.
+- **No separate emissive colour per profile.** The glass tint is the profile's light colour divided by Neutral's (`LightProfiles.ComposeNormal`), so a neutral room's glass keeps its material's own emission, exactly as before.
+- **Fixtures opt out with `LightPower._followRoomLightProfile`** (on by default, so both existing prefabs follow rooms). It replaces the unused `_applyDepartmentalLightTint`. The stale serialized key on the two prefabs is ignored until they are next saved.
+- **Client room lookup:** pure clients never ran `CacheAreaId` before (only the server tick did). `LightPower` now resolves its room on clients from the synced floor cache when it applies Normal and on every `AreaLightProfilesChanged` / `OnAreaVisualsDirty`.
+- **Protocol:** `RpcSyncAreaLightProfiles` is new, and `RpcApplyArea` / `TargetAreaProperties` gained a `lighting` parameter. The PR carries `Protocol-Bump: yes`.
+- The room form gained a fourth dropdown. `visual-check` should look at the popover height.
+
