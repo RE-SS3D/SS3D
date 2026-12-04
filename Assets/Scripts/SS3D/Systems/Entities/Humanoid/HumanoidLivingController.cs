@@ -48,7 +48,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>Exhausted bodies move slower; feet slow by the same factor (ExertionPenalty is a SyncVar, so remotes match).</summary>
         public override float LocomotionPlaybackRate => GearSpeedFactor * (_staminaController != null
-            ? SprintExertion.MovementSpeedFactor(_staminaController.ExertionPenalty)
+            ? SprintExertion.MovementSpeedFactor(_staminaController.StepExertionPenalty)
             : 1f);
 
         /// <summary>
@@ -356,23 +356,9 @@ namespace SS3D.Systems.Entities.Humanoid
         public static Vector3 ResolveCoastVelocity(Vector3 captured, Vector3 lastGrounded) =>
             captured.sqrMagnitude > 0.0001f ? captured : lastGrounded;
 
-        private Vector3 CaptureLivingCoastVelocity()
-        {
-            if (TargetMovement.sqrMagnitude < 0.0001f)
-            {
-                return Vector3.zero;
-            }
-
-            float healthMultiplier = _healthController != null
-                ? _healthController.Snapshot.MovementSpeedMultiplier
-                : 1f;
-            float exertionFactor = _staminaController != null
-                ? SprintExertion.MovementSpeedFactor(_staminaController.ExertionPenalty)
-                : 1f;
-            float gait = FilterSpeed();
-            float speed = _movementSpeed * healthMultiplier * GaitSpeedFactor() * exertionFactor * gait;
-            return TargetMovement.normalized * speed;
-        }
+        /// <summary>The walk's velocity, gear included, as the body leaves the floor.</summary>
+        private Vector3 CaptureLivingCoastVelocity() => TargetMovement.sqrMagnitude < 0.0001f ? Vector3.zero
+            : TargetMovement.normalized * (WorldSpeedPerGaitFor(FacesAim, IsRunning) * FilterSpeed());
 
         protected override float FilterSpeed()
         {
@@ -394,19 +380,17 @@ namespace SS3D.Systems.Entities.Humanoid
                 ? _healthController.Snapshot.MovementSpeedMultiplier
                 : 1f;
             float exertionFactor = _staminaController != null
-                ? SprintExertion.MovementSpeedFactor(_staminaController.ExertionPenalty)
+                ? SprintExertion.MovementSpeedFactor(_staminaController.StepExertionPenalty)
                 : 1f;
 
             return _movementSpeed * healthMultiplier * GaitSpeedFactor(facesAim, running) * exertionFactor * GearSpeedFactor;
         }
 
         /// <summary>
-        /// World speed scale for the current stance and gait, so each matches its clips' cadence.
+        /// World speed scale for the stance and gait, so each matches its clips' cadence.
         /// Combat walk/run clips share a cadence across melee and ranged; peaceful walk is unscaled. A body aiming a throw
         /// strafes, at the combat stance's speeds.
         /// </summary>
-        private float GaitSpeedFactor() => GaitSpeedFactor(FacesAim, IsRunning);
-
         private float GaitSpeedFactor(bool facesAim, bool running)
         {
             if (facesAim)

@@ -4,6 +4,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Screens;
+using SS3D.Systems.Stamina;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -28,7 +29,8 @@ namespace SS3D.Systems.Testing
     /// <c>cheat</c> moves its own root 1.5 m in one frame, a root the server wouldn't reach.</item>
     /// <item><c>check_server_walk label honest|hole|held</c>, the host: places the walker, records the server's copy until
     /// the owner's file is in, and checks the two. <c>honest</c>: the server's walk follows the owner's and both come to
-    /// rest at the same spot, with no correction a player could see. <c>hole</c>: the server took the cheat (true before
+    /// rest at the same spot, with no correction a player could see; the server drained the run's stamina in its own step,
+    /// and the owner's predicted exertion followed it (P4.3). <c>hole</c>: the server took the cheat (true before
     /// P4.2; the step fails when that changes, so the test is seen to see it). <c>held</c>: the server held the cheater
     /// back and the owner was corrected.</item>
     /// </list>
@@ -60,6 +62,10 @@ namespace SS3D.Systems.Testing
         private const float MaxHonestCorrection = 0.05f;
         /// <summary>The least a held-back cheat must have pulled the owner back (metres).</summary>
         private const float MinCheatCorrection = 1f;
+        /// <summary>The least exertion the honest walk's run must leave on the server (0.6 s of run drains about 0.06).</summary>
+        private const float MinRunExertion = 0.02f;
+        /// <summary>How far the owner's predicted exertion may sit from the server's at their peaks.</summary>
+        private const float MaxExertionGap = 0.01f;
 
         /// <summary>One leg of a path: the keys held, whether to run, and for how long. No keys stands still.</summary>
         private readonly struct Leg
@@ -161,6 +167,8 @@ namespace SS3D.Systems.Testing
             Entity own = OwnBody();
             HumanoidBodyStateMachine body = own.GetComponent<HumanoidBodyStateMachine>();
             HumanoidController controller = own.GetComponent<HumanoidController>();
+            StaminaController stamina = own.GetComponentInChildren<StaminaController>();
+            float exertion = 0f;
             float keyYaw = WalkLineFinder.KeyYaw();
             Vector3 forward = Quaternion.Euler(0f, keyYaw, 0f) * Vector3.forward;
 
@@ -215,6 +223,7 @@ namespace SS3D.Systems.Testing
                     {
                         yield return null;
                         samples.Add(new ServerWalkingCheck.Sample(Time.time, own.transform.position));
+                        exertion = Mathf.Max(exertion, stamina.StepExertionPenalty);
                     }
                 }
             }
@@ -229,7 +238,7 @@ namespace SS3D.Systems.Testing
 
             Vector3 rest = own.transform.position;
             Debug.Log($"[server-walking] {label}: owner done, {samples.Count} frames, rests at {rest}, {Report()}");
-            WriteOwner(label, samples, rest);
+            WriteOwner(label, samples, rest, exertion);
         }
 
         private static void Press(Keyboard keyboard, params Key[] keys)
@@ -272,12 +281,12 @@ namespace SS3D.Systems.Testing
         }
 
         /// <summary>The owner's file: a header with the corrections and the rest spot, then the root each frame.</summary>
-        private static void WriteOwner(string label, List<ServerWalkingCheck.Sample> samples, Vector3 rest)
+        private static void WriteOwner(string label, List<ServerWalkingCheck.Sample> samples, Vector3 rest, float exertion)
         {
             StringBuilder csv = new();
             int visible = Corrections.Count(c => c >= VisibleCorrection);
             float worst = Corrections.Count > 0 ? Corrections.Max() : 0f;
-            csv.Append(FormattableString.Invariant($"# reconciles={Corrections.Count} visible={visible} worst={worst:F4} rest={rest.x:F4},{rest.y:F4},{rest.z:F4}\n"));
+            csv.Append(FormattableString.Invariant($"# reconciles={Corrections.Count} visible={visible} worst={worst:F4} rest={rest.x:F4},{rest.y:F4},{rest.z:F4} exertion={exertion:F4}\n"));
             AppendSamples(csv, samples);
             string path = OwnerFile(label);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -340,6 +349,8 @@ namespace SS3D.Systems.Testing
 
             yield return new WaitForSeconds(0.5f);
             Transform root = walker.transform;
+            StaminaController stamina = walker.GetComponentInChildren<StaminaController>();
+            float exertion = 0f;
             List<ServerWalkingCheck.Sample> server = new();
             string ownerFile = OwnerFile(label);
             float doneAt = -1f;
@@ -347,6 +358,7 @@ namespace SS3D.Systems.Testing
             {
                 yield return null;
                 server.Add(new ServerWalkingCheck.Sample(Time.time, root.position));
+                exertion = Mathf.Max(exertion, stamina.ExertionPenalty);
                 if (doneAt < 0f && File.Exists(ownerFile))
                 {
                     doneAt = Time.time;
@@ -367,7 +379,8 @@ namespace SS3D.Systems.Testing
             float restGap = Vector3.Distance(Flat(summary.Rest), Flat(server[^1].Position));
             string report = FormattableString.Invariant(
                 $"{label} ({expect}): server {server.Count} frames, owner {owner.Count}; furthest in {ServerWalkingCheck.JumpWindowSeconds} s {jump:F2} m (honest reach {reach:F2} m); ")
-                + FormattableString.Invariant($"route gap {pathGap * 100f:F1} cm; rest gap {restGap * 100f:F2} cm; owner {summary.Reconciles} reconciles, {summary.Visible} ≥1 cm, worst {summary.Worst * 100f:F1} cm");
+                + FormattableString.Invariant($"route gap {pathGap * 100f:F1} cm; rest gap {restGap * 100f:F2} cm; owner {summary.Reconciles} reconciles, {summary.Visible} ≥1 cm, worst {summary.Worst * 100f:F1} cm; ")
+                + FormattableString.Invariant($"peak exertion server {exertion:F3}, owner {summary.Exertion:F3}");
             TestSignal.Emit(null, "ServerWalkingMeasured", report);
 
             List<string> failed = new();
@@ -392,6 +405,16 @@ namespace SS3D.Systems.Testing
                     if (summary.Worst > MaxHonestCorrection)
                     {
                         failed.Add("the owner saw a correction bigger than smoothing hides");
+                    }
+
+                    if (exertion < MinRunExertion)
+                    {
+                        failed.Add("the server's step didn't drain the run");
+                    }
+
+                    if (Mathf.Abs(summary.Exertion - exertion) > MaxExertionGap)
+                    {
+                        failed.Add("the owner's predicted exertion strayed from the server's");
                     }
 
                     break;
@@ -428,6 +451,7 @@ namespace SS3D.Systems.Testing
             public int Visible;
             public float Worst;
             public Vector3 Rest;
+            public float Exertion;
         }
 
         private static void ReadOwner(string file, out List<ServerWalkingCheck.Sample> samples, out OwnerSummary summary)
@@ -447,6 +471,7 @@ namespace SS3D.Systems.Testing
                             case "visible": summary.Visible = int.Parse(kv[1], CultureInfo.InvariantCulture); break;
                             case "worst": summary.Worst = float.Parse(kv[1], CultureInfo.InvariantCulture); break;
                             case "rest": summary.Rest = ParseVector(kv[1].Split(','), 0); break;
+                            case "exertion": summary.Exertion = float.Parse(kv[1], CultureInfo.InvariantCulture); break;
                         }
                     }
 

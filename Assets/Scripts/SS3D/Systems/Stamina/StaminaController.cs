@@ -16,6 +16,11 @@ namespace SS3D.Systems.Stamina
     /// <summary>
     /// Phase 7a-core stamina: health- and posture-modulated regen, carried-weight encumbrance, sprint drain,
     /// push-past-empty → oxy debt. No permanent bar (Documents/design/stamina.md).
+    /// <para>
+    /// The sprint drains in the movement step (body network state P4.3): the server's step drains the pool from the run bit
+    /// (<see cref="StepSprint"/>), and the owner predicts it with <see cref="PredictedExertion"/>, which each reconcile resets to
+    /// the server's.
+    /// </para>
     /// </summary>
     public class StaminaController : NetworkActor, IHealthEffectModifier
     {
@@ -25,7 +30,6 @@ namespace SS3D.Systems.Stamina
         /// <summary>Oxy debt added per unit of stamina overdraw while pushing past empty.</summary>
         private const float OverdrawOxyDebtScale = 0.02f;
 
-        [SerializeField] private HumanoidController _player;
         [SerializeField] private Entity _entity;
 
         private readonly SyncVar<float> _currentStamina = new();
@@ -38,13 +42,11 @@ namespace SS3D.Systems.Stamina
         private readonly StillnessTracker _stillness = new();
         private float _pendingOxyDebt;
 
-        /// <summary>Owner-side sprint drain batched into one RPC per <see cref="DrainSendInterval"/> (was one per frame).</summary>
-        private float _pendingSprintDrain;
-        private float _sprintDrainSendTimer;
-        private const float DrainSendInterval = 0.2f;
-
-        /// <summary>Server: seconds since the last sprint drain arrived; regen waits <see cref="SprintExertion.RegenDelayAfterSprint"/>.</summary>
+        /// <summary>Server: seconds since the last sprint drain; regen waits <see cref="SprintExertion.RegenDelayAfterSprint"/>.</summary>
         private float _secondsSinceSprintDrain = float.MaxValue;
+
+        /// <summary>Owner on a client: its exertion stepped since the server's last reconcile.</summary>
+        private PredictedExertion _predicted;
 
         protected override void OnAwake()
         {
@@ -59,6 +61,13 @@ namespace SS3D.Systems.Stamina
 
         /// <summary>0 rested .. 1 exhausted. Synced for client movement.</summary>
         public float ExertionPenalty => IsServerOnlyInitialized && _stamina != null ? _stamina.ExertionPenalty : _exertionPenalty.Value;
+
+        /// <summary>
+        /// The exertion the movement step reads: the pool on the server, the predicted one on a client owner once the server has
+        /// reconciled it, the synced one otherwise.
+        /// </summary>
+        public float StepExertionPenalty => IsServerInitialized && _stamina != null ? _stamina.ExertionPenalty
+            : _predicted.Known ? _predicted.Penalty : _exertionPenalty.Value;
 
         public bool CanCommenceInteraction => _stamina?.CanCommenceInteraction ?? true;
 
@@ -97,13 +106,6 @@ namespace SS3D.Systems.Stamina
             _health?.RegisterModifier(this);
         }
 
-        public override void OnStartClient()
-        {
-            base.OnStartClient();
-            // Movement is still client-authoritative for sprint drain signalling.
-            SubscribeToEvents();
-        }
-
         private void HandleUpdate(ref EventContext context, in UpdateEvent updateEvent)
         {
             if (!IsServerInitialized || _stamina == null)
@@ -125,24 +127,7 @@ namespace SS3D.Systems.Stamina
         protected override void OnDestroyed()
         {
             base.OnDestroyed();
-            UnsubscribeFromEvents();
             _health?.UnregisterModifier(this);
-        }
-
-        private void SubscribeToEvents()
-        {
-            if (_player != null)
-            {
-                _player.OnSpeedChangeEvent += DepleteStamina;
-            }
-        }
-
-        private void UnsubscribeFromEvents()
-        {
-            if (_player != null)
-            {
-                _player.OnSpeedChangeEvent -= DepleteStamina;
-            }
         }
 
         [Server]
@@ -158,41 +143,40 @@ namespace SS3D.Systems.Stamina
             PublishState();
         }
 
-        private void DepleteStamina(float gaitSpeed)
+        /// <summary>
+        /// One movement step's sprint (<paramref name="drainFraction"/> from <see cref="SprintExertion.DrainFraction"/>): the
+        /// server drains the pool, and a client owner steps its prediction, replays included. Other peers don't step.
+        /// </summary>
+        public void StepSprint(float drainFraction, float deltaTime)
         {
-            if (!IsOwner || _player == null)
+            if (IsServerInitialized)
             {
-                return;
+                if (_stamina == null || drainFraction <= 0f)
+                {
+                    return;
+                }
+
+                _secondsSinceSprintDrain = 0f;
+                _stamina.ConsumeStamina(drainFraction * SprintExertion.SprintDrainPerSecond * deltaTime);
+                ApplyOverdrawOxyDebt();
+                PublishState();
             }
-
-            float fraction = SprintExertion.DrainFraction(gaitSpeed, _player.WalkAnimatorValue, _player.RunAnimatorValue);
-            // Once per movement step: a tick for a living body (body network state P4.1).
-            float deltaTime = _player.StepDeltaTime;
-            _pendingSprintDrain += fraction * SprintExertion.SprintDrainPerSecond * deltaTime;
-            _sprintDrainSendTimer += deltaTime;
-
-            // Flush on the interval, or at once when the sprint ends so the server stops draining promptly.
-            if (_pendingSprintDrain > 0f && (_sprintDrainSendTimer >= DrainSendInterval || fraction <= 0f))
+            else if (IsOwner && _predicted.Known)
             {
-                CmdDepleteStaminaScaled(_pendingSprintDrain);
-                _pendingSprintDrain = 0f;
-                _sprintDrainSendTimer = 0f;
+                _predicted.Step(drainFraction, deltaTime);
             }
         }
 
-        [ServerRpc]
-        private void CmdDepleteStaminaScaled(float amountToDeplete)
-        {
-            if (_stamina == null || !RpcInput.IsFinite(amountToDeplete) || amountToDeplete <= 0f)
-            {
-                return;
-            }
+        /// <summary>
+        /// The exertion a body's movement reconcile carries: on the server the pool, as the owner's replay from this tick needs
+        /// it; on a client owner its own prediction, for the state it keeps of its own steps.
+        /// </summary>
+        public PredictedExertion ExertionForReconcile() => IsServerInitialized
+            ? _stamina != null ? PredictedExertion.From(_stamina, _secondsSinceSprintDrain) : default
+            : _predicted;
 
-            _secondsSinceSprintDrain = 0f;
-            _stamina.ConsumeStamina(amountToDeplete);
-            ApplyOverdrawOxyDebt();
-            PublishState();
-        }
+        /// <summary>Client owner: the server's exertion at the reconciled tick; the replay steps on from it.</summary>
+        public void ReconcileExertion(PredictedExertion exertion) => _predicted = exertion;
 
         /// <summary>
         /// Accumulates overdraw as a pending health-effect delta instead of calling

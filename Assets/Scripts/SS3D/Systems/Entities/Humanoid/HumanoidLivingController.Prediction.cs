@@ -4,6 +4,7 @@ using FishNet.Object.Prediction;
 using FishNet.Transporting;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
+using SS3D.Systems.Stamina;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -323,6 +324,7 @@ namespace SS3D.Systems.Entities.Humanoid
             // From where the last step left the root: on the owner's tick another mover may already have moved it, by the
             // offset the input reports.
             Vector3 start = _steppedPosition;
+            float sprint = 0f;
             bool sideEffects = IsOwner && !state.ContainsReplayed();
             if (enabled && !RootIsRagdolls)
             {
@@ -340,7 +342,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
                 else if (input.Has(BodyMoveFlags.Walks) && (!server || ServerMayWalk()) && (server || _characterController.enabled))
                 {
-                    WalkStep(input, server, sideEffects, deltaTime);
+                    sprint = WalkStep(input, server, sideEffects, deltaTime);
                 }
                 else
                 {
@@ -348,6 +350,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
             }
 
+            BodyExertion.Step(_staminaController, sprint, deltaTime);
             Vector3 moved = transform.position - start;
             StepVelocity = new Vector3(moved.x, 0f, moved.z) / deltaTime;
             RememberStepped();
@@ -368,9 +371,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// controller moves it. Facing where it goes (Peaceful, not dragging), the movement turns with the heading, so the body
         /// turns round in an arc; strafing (a combat stance, a throw's aim) or pulling a body, it doesn't
         /// (<see cref="MovementInertia"/>). The server's controller is on only for its step, so it never blocks a raycast or
-        /// a teleport between steps.
+        /// a teleport between steps. Returns how hard the body sprinted (<see cref="SprintExertion.DrainFraction"/>).
         /// </summary>
-        private void WalkStep(in BodyMoveReplicate input, bool server, bool sideEffects, float deltaTime)
+        private float WalkStep(in BodyMoveReplicate input, bool server, bool sideEffects, float deltaTime)
         {
             bool wasEnabled = _characterController.enabled;
             _characterController.enabled = true;
@@ -378,7 +381,6 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 BodyGround.Step(_characterController, transform, deltaTime);
             }
-
 
             bool facesAim = input.Has(BodyMoveFlags.FacesAim);
             bool running = RunsWith(input.Has(BodyMoveFlags.Run));
@@ -402,9 +404,10 @@ namespace SS3D.Systems.Entities.Humanoid
             BodyMoveStep.Settle(ref _move, walk, transform.position - before, deltaTime);
             _move.Position = transform.position;
             _characterController.enabled = wasEnabled;
+            float sprint = BodyExertion.DrainFraction(intent, running, _move.MovedShare, WalkAnimatorValue, RunAnimatorValue);
             if (!sideEffects)
             {
-                return;
+                return sprint;
             }
 
             IntendedMovement = intent;
@@ -415,6 +418,7 @@ namespace SS3D.Systems.Entities.Humanoid
             // Eased magnitude, not the gait target: animation and world speed ramp together (scaled to the share actually
             // moved, see MovedShare).
             PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
+            return sprint;
         }
 
         /// <summary>No walk this tick (a float, or the body can't move): the walk eases to rest, and the body turns only to an aim.</summary>
@@ -452,6 +456,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 Inertia = _move.Inertia,
                 ThrowTurnRate = _move.ThrowTurnRate,
                 MovedShare = _move.MovedShare,
+                Exertion = BodyExertion.Save(_staminaController),
             });
         }
 
@@ -468,6 +473,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _move.Inertia = data.Inertia;
             _move.ThrowTurnRate = data.ThrowTurnRate;
             _move.MovedShare = data.MovedShare;
+            BodyExertion.Load(_staminaController, data.Exertion);
             transform.SetPositionAndRotation(data.Position, data.Rotation);
             Physics.SyncTransforms();
             RememberStepped();

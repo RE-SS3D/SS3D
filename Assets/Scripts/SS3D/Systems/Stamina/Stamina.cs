@@ -22,6 +22,9 @@ namespace SS3D.Systems.Stamina
         public float Max => Mathf.Max(_max, 0.01f);
 
         /// <inheritdoc />
+        public float RegenPerSecond => _recoveryRate;
+
+        /// <inheritdoc />
         public float Current => Mathf.Clamp01(CurrentAbsolute / Max);
 
         /// <inheritdoc />
