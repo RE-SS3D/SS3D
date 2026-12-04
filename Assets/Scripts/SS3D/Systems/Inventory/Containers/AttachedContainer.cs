@@ -342,11 +342,11 @@ namespace SS3D.Systems.Inventory.Containers
 					break;
                 case SyncListOperation.RemoveAt:
 					changeType = ContainerChangeType.Remove;
-					handleItemRemoved(oldItem.Item);
+					handleItemRemoved(oldItem.Item, asServer);
 					break;
 				case SyncListOperation.Clear:
                     changeType = ContainerChangeType.Remove;
-					handleItemRemoved(oldItem.Item);
+					handleItemRemoved(oldItem.Item, asServer);
 					break;
                 case SyncListOperation.Complete:
 					break;
@@ -380,7 +380,7 @@ namespace SS3D.Systems.Inventory.Containers
         [ServerOrClient]
         private static bool IsPrefabAsset(Item item) => item != null && !item.IsSceneInstance;
 
-        private void handleItemRemoved(Item item)
+        private void handleItemRemoved(Item item, bool asServer)
         {
 
 			if (item == null) return;
@@ -392,10 +392,11 @@ namespace SS3D.Systems.Inventory.Containers
             // unparenting or unfreezing it here would leave it visible, physical and stuck to the new holder.
             bool movedOn = item.LocalHolder != null && item.LocalHolder != this;
 
-            // A quick round trip (hand → shoe slot → hand) can replay as hand remove, hand add, slot add, slot
+            // A client can replay a quick round trip (hand → shoe slot → hand) as hand remove, hand add, slot add, slot
             // remove. The slot's add took the item last, but the hand still lists it: undo the slot's hiding and
-            // parenting, then let the hand take it in again rather than dropping it to the floor.
-            AttachedContainer stillHolding = movedOn ? null : FindOtherLocalHolder(item);
+            // parenting, then let the hand take it in again rather than dropping it to the floor. The server sees
+            // changes in their real order, so the last one stands there.
+            AttachedContainer stillHolding = movedOn || asServer ? null : FindOtherLocalHolder(item);
             if (!movedOn)
             {
                 item.LocalHolder = null;

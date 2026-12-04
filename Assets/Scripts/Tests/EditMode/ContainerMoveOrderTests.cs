@@ -84,6 +84,27 @@ namespace EditorTests
             Assert.AreEqual(hand, backpack.LocalHolder);
         }
 
+        // Guards: the same round trip in the other replay order (the back's packet first: back add, back remove, hand
+        // remove, hand add) also ends in the hand (RE-SS3D/SS3D#1536)
+        [Test]
+        public void RoundTripReplayedBackFirst_EndsInTheHand()
+        {
+            AttachedContainer hand = CreateContainer("Hand", attachItems: true, hideItems: false);
+            AttachedContainer back = CreateContainer("Back", attachItems: true);
+            Item backpack = CreateItem(out MeshRenderer renderer, out BoxCollider collider);
+            Sync(hand, SyncListOperation.Add, default, new StoredItem(backpack, Vector2Int.zero));
+
+            Sync(back, SyncListOperation.Add, default, new StoredItem(backpack, Vector2Int.zero));
+            Sync(back, SyncListOperation.RemoveAt, new StoredItem(backpack, Vector2Int.zero), default);
+            Sync(hand, SyncListOperation.RemoveAt, new StoredItem(backpack, Vector2Int.zero), default);
+            Sync(hand, SyncListOperation.Add, default, new StoredItem(backpack, Vector2Int.zero));
+
+            Assert.IsTrue(renderer.enabled, "Shown in the hand");
+            Assert.IsFalse(collider.enabled, "Still frozen in the hand");
+            Assert.AreEqual(hand.transform, backpack.transform.parent, "Parented to the hand again");
+            Assert.AreEqual(hand, backpack.LocalHolder);
+        }
+
         [Test]
         public void RemoveIntoTheWorld_ShowsAndReleasesTheItem()
         {

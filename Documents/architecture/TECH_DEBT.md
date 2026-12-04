@@ -411,7 +411,12 @@ NetworkTransform toggles, `:338-432`), `ContainerItemDisplay` (`:105-122`, `:171
 times: `Hand.PlaceHeldItemOutOfHand` (`:213-232`, registers TileMap tracking even for a throw),
 `HumanInventory.ServerPlaceItemInWorld` (`:429-438`), and `Hand.Dump` (`:193-199`, **skips** tracking).
 The henkhooft/SS3D#208 fix guards out-of-order network arrival with a per-peer `Item.LocalHolder`
-(`AttachedContainer.cs:368`) instead of one replicated holder.
+(`AttachedContainer.cs:368`) instead of one replicated holder. RE-SS3D/SS3D#1536 (a quick hand → back → hand
+round trip dropped the item while it stayed in hand) added a second order fix: a host skips its client replay of
+container changes, and a client's late remove hands the item back to a container that still lists it
+(`Item.LocalHolders`). Each fix covers one more arrival order. `Item.Container` is already a replicated SyncVar;
+nothing on a client reads it for presentation yet. Planned for after the FishNet 4 port, which keeps per-object
+write order and the host's second callback.
 
 Renderer visibility has the same problem one level down. Stored items are parented under their
 container, so every hierarchy-wide renderer writer also reaches them: `Item.SetVisibility`, FishNet's

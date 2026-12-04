@@ -17,8 +17,9 @@ namespace SS3D.Tests
     public class QuickEquipScenarios : ScenarioFixture
     {
         // Guards: the host runs each container change once, as server, not again in the host client's per-container replay
-        // (AttachedContainer.HandleStoredItemsChanged). Replayed out of order, the back's late remove unfroze the backpack in
-        // the hand · Not cheaper because: needs FishNet's real SyncList write and the host client's read
+        // (AttachedContainer.HandleStoredItemsChanged): one OnContentsChanged per change, and the backpack ends frozen in the
+        // hand. Replayed out of order, the back's late remove unfroze it there · Not cheaper because: needs FishNet's real
+        // SyncList write and the host client's read
         [UnityTest]
         public IEnumerator HandToBackToHandInOneTick_KeepsTheItemInTheHand()
         {
@@ -33,10 +34,22 @@ namespace SS3D.Tests
             Assert.IsNotNull(backpack, "the backpack spawns in the hand");
             yield return Hold(0.3f);
 
+            int handChanges = 0;
+            int backChanges = 0;
+            AttachedContainer.ContainerContentsHandler countHand = (_, _, _, _) => handChanges++;
+            AttachedContainer.ContainerContentsHandler countBack = (_, _, _, _) => backChanges++;
+            hand.OnContentsChanged += countHand;
+            back.OnContentsChanged += countBack;
+
             // Two clicks the server handles in one tick: on the back, and straight back into the hand.
             Assert.IsTrue(hand.TransferItemToOther(backpack, Vector2Int.zero, back), "the backpack goes on the back");
             Assert.IsTrue(back.TransferItemToOther(backpack, Vector2Int.zero, hand), "the backpack comes back to the hand");
             yield return Hold(0.5f);
+            hand.OnContentsChanged -= countHand;
+            back.OnContentsChanged -= countBack;
+
+            Assert.AreEqual(2, handChanges, "The host hears the hand's remove and add once each");
+            Assert.AreEqual(2, backChanges, "The host hears the back's add and remove once each");
 
             Assert.AreEqual(hand, backpack.Container, "The server keeps it in the hand");
             Assert.AreEqual(hand, backpack.LocalHolder, "The host shows it in the hand");
