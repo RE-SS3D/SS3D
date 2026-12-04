@@ -86,18 +86,8 @@ namespace SS3D.Systems.Tile.FloorVisuals
                     _all.Add(definition);
             }
 
-            if (_byId.Count == 0)
-            {
-                FloorDecalDefinition placeholder = ScriptableObject.CreateInstance<FloorDecalDefinition>();
-                // Cached across scene opens, which destroy runtime assets left at HideFlags.None.
-                placeholder.hideFlags = HideFlags.HideAndDontSave;
-                placeholder.Id = 1;
-                placeholder.DisplayName = "Department Corner";
-                placeholder.Texture = FloorVisualMesh.GetStripeCornerTexture();
-                placeholder.Tint = new Color(1f, 0.85f, 0.2f, 1f);
-                _byId[placeholder.Id] = placeholder;
-                _all.Add(placeholder);
-            }
+            // No stand-in when there are none: floor paint took over from the old department-corner decal, and the map
+            // editor hides its Decals sub-tab while it is empty.
         }
     }
 }

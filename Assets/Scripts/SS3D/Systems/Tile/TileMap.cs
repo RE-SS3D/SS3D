@@ -38,6 +38,9 @@ namespace SS3D.Systems.Tile
 
         public int MapId { get; private set; }
 
+        /// <summary>The map's tags (station template <c>map-info</c>); <see cref="Clear"/> drops them.</summary>
+        public MapTags Tags { get; } = new();
+
         public AdjacencyEngine AdjacencyEngine => _adjacencyEngine;
 
         public int ChunkCount => _chunks.Count;
@@ -220,7 +223,9 @@ namespace SS3D.Systems.Tile
             var record = new RemovedTileRecord(
                 placed.tileObjectSO,
                 new Vector3(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y),
-                placed.Direction);
+                placed.Direction,
+                null,
+                placed.YawOffset);
 
             // A multi-cell object is cleared once per cell; keep one record. The setup is read before the
             // clear destroys the object, so undo puts it back configured.
@@ -525,7 +530,8 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public Func<Vector3, bool> IsBodyInCell { get; set; } = IsSpawnedPlayerInCell;
 
-        private static bool IsSolidTurf(TileObjectSo tileObjectSo) =>
+        /// <summary>A wall or a door: what spawns colliders that push a body out (<see cref="IsBodyInCell"/>).</summary>
+        internal static bool IsSolidTurf(TileObjectSo tileObjectSo) =>
             tileObjectSo.layer == TileLayer.Turf
             && tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door;
 
@@ -554,6 +560,9 @@ namespace SS3D.Systems.Tile
             var failures = new List<BuildFailReason>();
             if (tileObjectSo.IsMultiTile && !TileHelper.IsCardinalDirection(dir))
                 failures.Add(BuildFailReason.MultiTileNeedsCardinalFacing);
+
+            if (!ExperimentalWallRules.AllowedOn(tileObjectSo.name, Tags.Has(ExperimentalWallRules.MapTag)))
+                failures.Add(BuildFailReason.WallSetNotForThisMap);
 
             foreach (Vector2Int gridOffset in gridPositionList)
             {
@@ -593,7 +602,14 @@ namespace SS3D.Systems.Tile
         /// <param name="reportSkipped">Receives what the setup couldn't restore.</param>
         public bool PlaceTileObject(TileObjectSo tileObjectSo, Vector3 placePosition, Direction dir,
             bool skipBuildCheck, bool replaceExisting, bool skipAdjacency, IReadOnlyList<SavedSetupEntry> setup,
-            Action<string> reportSkipped, out GameObject placedObjectGo)
+            Action<string> reportSkipped, out GameObject placedObjectGo) =>
+            PlaceTileObject(tileObjectSo, placePosition, dir, skipBuildCheck, replaceExisting, skipAdjacency, setup,
+                reportSkipped, 0f, out placedObjectGo);
+
+        /// <param name="yaw">Degrees the object is turned off <paramref name="dir"/> (a free-rotated chair or machine).</param>
+        public bool PlaceTileObject(TileObjectSo tileObjectSo, Vector3 placePosition, Direction dir,
+            bool skipBuildCheck, bool replaceExisting, bool skipAdjacency, IReadOnlyList<SavedSetupEntry> setup,
+            Action<string> reportSkipped, float yaw, out GameObject placedObjectGo)
         {
             bool canBuild = skipBuildCheck || CanBuild(tileObjectSo, placePosition, dir, replaceExisting);
             placedObjectGo = null;
@@ -603,9 +619,11 @@ namespace SS3D.Systems.Tile
                 TileChunk chunk = GetOrCreateChunk(placePosition);
                 Vector2Int origin = chunk.GetXY(placePosition);
                 PlacedTileObject placedObject = PlacedTileObject.Create(placePosition, origin, dir, tileObjectSo, MapId,
-                    setup, reportSkipped);
+                    setup, reportSkipped, yaw);
                 placedObject.transform.SetParent(chunk.transform);
 
+                // A door takes the turf slot, so a floor under it goes; the door remembers it and keeps wearing it.
+                TileObjectSo replacedFloor = null;
                 foreach (Vector2Int gridOffset in tileObjectSo.GetGridOffsetList(dir))
                 {
                     Vector3 gridPosition = new(placePosition.x + gridOffset.x, 0, placePosition.z + gridOffset.y);
@@ -614,7 +632,12 @@ namespace SS3D.Systems.Tile
                     // Swap out an existing object without the dependency cascade: the turf is
                     // only empty for this instant, so a wall swap must keep its wall mounts.
                     if (replaceExisting)
+                    {
+                        if (gridOffset == Vector2Int.zero && tileObjectSo.genericType == TileObjectGenericType.Door)
+                            replacedFloor = FloorAt(gridPosition);
+
                         ClearTileObject(gridPosition, tileObjectSo.layer, dir, cascade: false);
+                    }
 
                     // Place new object
                     chunk.GetTileObject(tileObjectSo.layer, gridPosition).AddPlacedObject(placedObject, dir);
@@ -626,6 +649,9 @@ namespace SS3D.Systems.Tile
                     UpdateAdjacenciesFor(placedObject);
                     _adjacencyEngine.ProcessQueue();
                 }
+
+                if (replacedFloor != null && placedObject.TryGetComponent(out DoorAdjacencyConnector door))
+                    door.KeepFloor(replacedFloor);
 
                 // Now drop the dependents the new object cannot hold (wall mounts on a floor).
                 if (replaceExisting)
@@ -646,12 +672,24 @@ namespace SS3D.Systems.Tile
                 {
                     TileUnderfloorVisibility.RefreshUnderfloorForTurf(this, placedObject);
                     if (!skipAdjacency)
+                    {
                         AirlockFloorSides.RefreshDoorsBeside(this, placedObject);
+                        QueueTurfFollowers(TileFootprint.WorldCells(placedObject));
+                    }
                 }
             }
 
             return canBuild;
         }
+
+        /// <summary>The floor standing in <paramref name="cell"/>, or null for none or a different turf (a wall, a door).</summary>
+        private TileObjectSo FloorAt(Vector3 cell) =>
+            TryGetTileLocation(TileLayer.Turf, cell, out ITileLocation location)
+            && location.TryGetPlacedObject(out PlacedTileObject turf)
+            && turf != null
+            && turf.GenericType == TileObjectGenericType.Floor
+                ? turf.tileObjectSO
+                : null;
 
         public void ClearTileObject(Vector3 placePosition, TileLayer layer, Direction dir) =>
             ClearTileObject(placePosition, layer, dir, cascade: true);
@@ -707,6 +745,14 @@ namespace SS3D.Systems.Tile
                 {
                     TileUnderfloorVisibility.RefreshUnderfloorAt(this, underfloorRefreshCells[i]);
                     AirlockFloorSides.RefreshDoorsBeside(this, underfloorRefreshCells[i]);
+                }
+
+                if (layer == TileLayer.Turf)
+                {
+                    for (int i = 0; i < underfloorRefreshCells.Count; i++)
+                        _adjacencyEngine.QueueTurfFollowers(underfloorRefreshCells[i]);
+
+                    _adjacencyEngine.ProcessQueue();
                 }
             }
 
@@ -921,6 +967,9 @@ namespace SS3D.Systems.Tile
             // points cannot survive a load that has no spawn-points contributor payload.
             if (SubSystems.TryGet(out TileSubSystem tileSubSystem) && tileSubSystem.CurrentMap == this)
                 tileSubSystem.ClearMarkers();
+
+            // Tags are the map's content too; a template's map-info chunk restores them after its tiles.
+            Tags.Clear();
         }
 
         /// <summary>
@@ -1073,7 +1122,8 @@ namespace SS3D.Systems.Tile
                     // Skipping build check here to allow loading tile objects in a non-valid order. A migrated
                     // asset is a different object, so the old one's setup doesn't apply to it.
                     PlaceTileObject(toBePlaced, placePosition, savedObject.dir, true, false, true,
-                        toBePlaced == so ? savedObject.setup : null, CountSkipped, out GameObject placedObject);
+                        toBePlaced == so ? savedObject.setup : null, CountSkipped, toBePlaced == so ? savedObject.yaw : 0f,
+                        out GameObject placedObject);
                     placedTiles++;
                     sinceYield++;
 
@@ -1220,6 +1270,15 @@ namespace SS3D.Systems.Tile
                 _adjacencyEngine.QueueCascadeFrom(placedObject);
             else
                 placedObject.UpdateAdjacencies();
+        }
+
+        /// <summary>Reshapes the grilles beside a Turf object's cells: they join the walls around them (<see cref="IFollowsTurfNeighbours"/>).</summary>
+        private void QueueTurfFollowers(List<Vector2Int> cells)
+        {
+            foreach (Vector2Int cell in cells)
+                _adjacencyEngine.QueueTurfFollowers(new Vector3(cell.x, 0f, cell.y));
+
+            _adjacencyEngine.ProcessQueue();
         }
 
         private void RedrawPipesBeside(TileLayer[] lines, Vector3 position)

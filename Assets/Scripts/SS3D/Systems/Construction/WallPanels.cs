@@ -10,6 +10,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
+using SS3D.Systems.Tile.Connections.DualGrid;
 using UnityEngine;
 
 namespace SS3D.Systems.Construction
@@ -78,6 +79,8 @@ namespace SS3D.Systems.Construction
 
         private byte _connections;
         private bool _hasConnections;
+        private uint _preview;
+        private bool _hasPreview;
         private bool _registered;
         private Vector2Int _cell;
         private Transform _holder;
@@ -92,6 +95,12 @@ namespace SS3D.Systems.Construction
 
         /// <summary>Whether any side is panelled.</summary>
         public bool HasAny => _sides.Value != 0;
+
+        /// <summary>A <see cref="WallPanelKind"/> per side, side n in bits 8n..8n+7 (as synced and saved).</summary>
+        public uint Sides => _sides.Value;
+
+        /// <summary>Whether a map editor preview is drawn instead of the real panels (<see cref="SetPreview"/>).</summary>
+        public bool HasPreview => _hasPreview;
 
         public string SetupKey => "wallPanels";
 
@@ -116,6 +125,29 @@ namespace SS3D.Systems.Construction
         /// <summary>Whether the wall at <paramref name="cell"/> is panelled on <paramref name="side"/> (for wall mounts).</summary>
         public static bool IsPanelledAt(Vector2Int cell, int side) =>
             Registry.TryGetValue(cell, out WallPanels wall) && wall != null && wall.Get(side) != WallPanelKind.None;
+
+        /// <summary>The panellable wall at <paramref name="cell"/> (x east, y north), or null.</summary>
+        public static WallPanels At(Vector2Int cell) =>
+            Registry.TryGetValue(cell, out WallPanels wall) && wall != null ? wall : null;
+
+        /// <summary><paramref name="sides"/> with every side in <paramref name="sideMask"/> (a bit per side) set to <paramref name="kind"/>.</summary>
+        public static uint With(uint sides, int sideMask, WallPanelKind kind)
+        {
+            for (int side = 0; side < 4; side++)
+            {
+                if ((sideMask & (1 << side)) == 0)
+                {
+                    continue;
+                }
+
+                sides &= ~(0xFFu << (side * 8));
+                sides |= (uint)kind << (side * 8);
+            }
+
+            return sides;
+        }
+
+        public static WallPanelKind KindOn(uint sides, int side) => (WallPanelKind)((sides >> (side * 8)) & 0xFF);
 
         public static string Describe(WallPanelKind kind) => kind switch
         {
@@ -217,6 +249,9 @@ namespace SS3D.Systems.Construction
 
         private bool Connected(int side) => (_connections & (1 << (side * 2))) != 0;
 
+        /// <summary>Whether <paramref name="side"/> faces open floor (not another wall), so it can take a panel.</summary>
+        public bool IsOpen(int side) => side is >= 0 and <= 3 && !Connected(side);
+
         /// <summary>Whether the diagonal between <paramref name="side"/> and the side clockwise of it holds a wall.</summary>
         private bool DiagonalWall(int side) => (_connections & (1 << ((side * 2) + 1))) != 0;
 
@@ -306,6 +341,41 @@ namespace SS3D.Systems.Construction
             _sides.Value = value;
         }
 
+        /// <summary>Server: every side at once (map editor undo).</summary>
+        public void ServerSetSides(uint sides) => _sides.Value = sides;
+
+        /// <summary>
+        /// This machine only: draws <paramref name="sides"/> instead of the real panels until <see cref="ClearPreview"/>
+        /// (the map editor's panel painter shows what a click does). Gameplay still reads the real sides.
+        /// </summary>
+        public void SetPreview(uint sides)
+        {
+            if (_hasPreview && _preview == sides)
+            {
+                return;
+            }
+
+            _preview = sides;
+            _hasPreview = true;
+            RefreshAround();
+        }
+
+        public void ClearPreview()
+        {
+            if (!_hasPreview)
+            {
+                return;
+            }
+
+            _hasPreview = false;
+            RefreshAround();
+        }
+
+        /// <summary>What is drawn: the preview while there is one, else the real sides.</summary>
+        private uint ShownSides => _hasPreview ? _preview : _sides.Value;
+
+        private WallPanelKind Shown(int side) => KindOn(ShownSides, side);
+
         public string CaptureSetup() => _sides.Value == 0 ? null : JsonUtility.ToJson(new Setup { sides = unchecked((int)_sides.Value) });
 
         public void RestoreSetup(string json)
@@ -334,7 +404,19 @@ namespace SS3D.Systems.Construction
 #if UNITY_SERVER
             return;
 #else
-            if (!_hasConnections || _pieces == null)
+            if (!_hasConnections)
+            {
+                return;
+            }
+
+            // A dual-grid wall draws its panels as shells over its quarters, one merged mesh on a child of its own.
+            if (TryGetComponent(out DualGridWallConnector dualGrid))
+            {
+                dualGrid.SetPanels(_connections, DualGridKey());
+                return;
+            }
+
+            if (_pieces == null)
             {
                 return;
             }
@@ -355,7 +437,7 @@ namespace SS3D.Systems.Construction
 
         private bool PanelFaces()
         {
-            if (_sides.Value == 0)
+            if (ShownSides == 0)
             {
                 return false;
             }
@@ -364,7 +446,7 @@ namespace SS3D.Systems.Construction
             bool[] done = new bool[4];
             for (int d = 0; d < 4; d++)
             {
-                WallPanelKind kind = Get(d);
+                WallPanelKind kind = Shown(d);
                 if (Connected(d) || done[d] || kind == WallPanelKind.None)
                 {
                     continue;
@@ -453,11 +535,11 @@ namespace SS3D.Systems.Construction
                 }
 
                 WallPanels arm = Neighbour(Dir[d]);
-                WallPanelKind kind = arm != null ? arm.Get(e) : WallPanelKind.None;
+                WallPanelKind kind = arm != null ? arm.Shown(e) : WallPanelKind.None;
                 if (kind == WallPanelKind.None)
                 {
                     arm = Neighbour(Dir[e]);
-                    kind = arm != null ? arm.Get(d) : WallPanelKind.None;
+                    kind = arm != null ? arm.Shown(d) : WallPanelKind.None;
                 }
 
                 if (kind != WallPanelKind.None)
@@ -468,6 +550,75 @@ namespace SS3D.Systems.Construction
 
             return any;
         }
+
+        /// <summary>
+        /// The panel styles a dual-grid wall's quarters wear (<see cref="DualGridPanelKey"/>). Corner c's quarter sits
+        /// between side c (its north) and the side clockwise of it (its east). An open side wears that side's panel; an
+        /// inside corner (both joined, open floor between) continues the faces of the two walls it joins, as
+        /// <see cref="InsideCorners"/> does: its north half the east neighbour's, its east half the north neighbour's.
+        /// </summary>
+        private ushort DualGridKey()
+        {
+            if (ShownSides == 0 && !AnyInsideCorner())
+            {
+                return 0;
+            }
+
+            ushort key = 0;
+            for (int corner = 0; corner < 4; corner++)
+            {
+                int n = corner, e = Turn(corner, 1);
+                WallPanelKind north, east;
+                if (Connected(n) && Connected(e))
+                {
+                    if (DiagonalWall(n))
+                    {
+                        continue;
+                    }
+
+                    WallPanels eastArm = Neighbour(Dir[e]), northArm = Neighbour(Dir[n]);
+                    north = eastArm != null ? eastArm.Shown(n) : WallPanelKind.None;
+                    east = northArm != null ? northArm.Shown(e) : WallPanelKind.None;
+                }
+                else
+                {
+                    north = Connected(n) ? WallPanelKind.None : Shown(n);
+                    east = Connected(e) ? WallPanelKind.None : Shown(e);
+                }
+
+                key = DualGridPanelKey.With(key, corner, StyleOf(north), StyleOf(east));
+            }
+
+            return key;
+        }
+
+        /// <summary>Whether a joined neighbour carries panelling into one of this wall's inside corners.</summary>
+        private bool AnyInsideCorner()
+        {
+            for (int d = 0; d < 4; d++)
+            {
+                if (!Connected(d))
+                {
+                    continue;
+                }
+
+                WallPanels arm = Neighbour(Dir[d]);
+                if (arm != null && arm.ShownSides != 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Dual-grid walls have one metal look (every shade, split or not) and wood.</summary>
+        private static DualGridPanelStyle StyleOf(WallPanelKind kind) => kind switch
+        {
+            WallPanelKind.None => DualGridPanelStyle.None,
+            WallPanelKind.Wood => DualGridPanelStyle.Wood,
+            _ => DualGridPanelStyle.Steel,
+        };
 
         private bool IsWindowAt(Vector2Int offset)
         {

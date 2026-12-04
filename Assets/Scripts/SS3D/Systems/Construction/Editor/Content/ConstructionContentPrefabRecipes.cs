@@ -36,12 +36,14 @@ namespace SS3D.Systems.Construction.Editor
             int stages = GirderStageRecipe.SetupAll();
             int floorTiles = FloorTileItemRecipe.SetupAll();
             int reinforced = ConstructionReinforcedRecipe.SetupAll();
+            int dualGridWalls = DualGridWallPrefabRecipe.SetupAll();
             bool purged = LoadingBarPurge.Run();
             return $"Construction items: updated {items} prefab(s).\n"
                 + $"NetworkSystemsHub: {(hub ? "added ConstructionPlacementSubSystem" : "already set up")}.\n"
                 + $"Girder stages: {stages} change(s).\n"
                 + $"Floor tile items: {floorTiles} change(s).\n"
                 + $"Reinforced flags: updated {reinforced} asset(s).\n"
+                + $"Dual-grid walls: {dualGridWalls} change(s).\n"
                 + $"LoadingBar purge: {(purged ? "cleaned up" : "nothing left")}.";
         }
     }

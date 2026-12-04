@@ -137,12 +137,24 @@ half3 Station_LightRadiance(Light light, float attenuation, float3 normalWS, hal
     return light.color * (attenuation * light.shadowAttenuation * diffuse);
 }
 
+// Blinn-Phong highlight, zero for light arriving from behind the surface: a tight core plus a soft
+// halo a quarter as sharp, so a lamp's reflection glows instead of being a dot. Only glass asks for it
+// (specularPower > 0); the opaque station shaders pass 0 and the compiler drops the term.
+half Station_Specular(float3 normalWS, half3 lightDirection, float3 viewDirWS, half power)
+{
+    half facing = saturate(dot(normalWS, lightDirection) * 4.0);
+    half3 halfDirection = normalize(lightDirection + half3(viewDirWS));
+    half alignment = saturate(dot(normalWS, halfDirection));
+    return facing * (pow(alignment, power) + 0.2 * pow(alignment, power * 0.25));
+}
+
 // One additional light, by the loop's index (cluster or per-object). Forward+ walks every
 // light whose range reaches the pixel's cluster, most of which miss it: outside a spot's
 // cone, past the range window, or arriving from behind. Those return before URP's
 // GetAdditionalLight, which samples (and filters) the light's shadow map.
 half3 Station_AdditionalLightRadiance(uint lightIndex, InputData inputData, half4 shadowMask,
-    AmbientOcclusionFactor aoFactor, float3 normalWS, StationLightingParams p)
+    AmbientOcclusionFactor aoFactor, float3 normalWS, StationLightingParams p,
+    half specularPower, inout half3 specular)
 {
     half3 lightDirection;
     float attenuation = Station_AdditionalLightAttenuation(lightIndex, inputData.positionWS, p.lightFalloff, lightDirection);
@@ -154,12 +166,22 @@ half3 Station_AdditionalLightRadiance(uint lightIndex, InputData inputData, half
     {
         Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, aoFactor);
         radiance = light.color * (unshadowed * light.shadowAttenuation);
+
+        if (specularPower > 0.0)
+        {
+            specular += light.color * (attenuation * light.shadowAttenuation
+                * Station_Specular(normalWS, lightDirection, inputData.viewDirectionWS, specularPower));
+        }
     }
     return radiance;
 }
 
-half3 Station_Shade(StationSurface surface)
+// The station shading: albedo × (ambient × AO + lights) + emission. Also sums the lights'
+// Blinn-Phong highlights into `specular` at the same light strength as the diffuse (not rolled
+// off); specularPower 0 skips them. Station_Shade below is the version without.
+half3 Station_ShadeSpecular(StationSurface surface, half specularPower, out half3 specular)
 {
+    specular = 0.0;
     float3 normalWS = normalize(surface.normalWS);
 
     if (_SS3DAuthoringFullbright > 0.5)
@@ -195,6 +217,11 @@ half3 Station_Shade(StationSurface surface)
 
     Light mainLight = GetMainLight(inputData, shadowMask, aoFactor);
     radiance += Station_LightRadiance(mainLight, mainLight.distanceAttenuation, normalWS, p.lightWrap);
+    if (specularPower > 0.0)
+    {
+        specular += mainLight.color * (mainLight.distanceAttenuation * mainLight.shadowAttenuation
+            * Station_Specular(normalWS, mainLight.direction, inputData.viewDirectionWS, specularPower));
+    }
 
 #if defined(_ADDITIONAL_LIGHTS)
     uint pixelLightCount = GetAdditionalLightsCount();
@@ -204,14 +231,16 @@ half3 Station_Shade(StationSurface surface)
     {
         CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
 
-        radiance += Station_AdditionalLightRadiance(lightIndex, inputData, shadowMask, aoFactor, normalWS, p);
+        radiance += Station_AdditionalLightRadiance(lightIndex, inputData, shadowMask, aoFactor, normalWS, p, specularPower, specular);
     }
     #endif
 
     LIGHT_LOOP_BEGIN(pixelLightCount)
-        radiance += Station_AdditionalLightRadiance(lightIndex, inputData, shadowMask, aoFactor, normalWS, p);
+        radiance += Station_AdditionalLightRadiance(lightIndex, inputData, shadowMask, aoFactor, normalWS, p, specularPower, specular);
     LIGHT_LOOP_END
 #endif
+
+    specular *= p.lightStrength;
 
     half3 lights = radiance * p.lightStrength * lerp(1.0, occlusion, p.lightOcclusion);
     // Contrast: light^γ keeps a lit pool (~1) where it is but sinks dim light
@@ -223,6 +252,12 @@ half3 Station_Shade(StationSurface surface)
 
     half ambient = p.ambient * lerp(1.0, occlusion, p.ambientOcclusion);
     return surface.albedo * (ambient + lights) + surface.emission;
+}
+
+half3 Station_Shade(StationSurface surface)
+{
+    half3 specular;
+    return Station_ShadeSpecular(surface, 0.0, specular);
 }
 
 #endif

@@ -18,11 +18,12 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             {
                 MapEditorCommandKind.PlaceTile => CreatePlaceTile(dto, ctx),
                 MapEditorCommandKind.PlaceItem =>
-                    new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup),
+                    new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup,
+                        MapEditorPlacementRules.SanitizeItemYaw(dto.Yaw)),
                 MapEditorCommandKind.ClearTile =>
                     new ClearTileCommand(dto.AssetName, dto.Position, dto.Direction),
                 MapEditorCommandKind.ClearItem =>
-                    new ClearItemCommand(dto.AssetName, dto.Position, dto.Direction),
+                    new ClearItemCommand(dto.AssetName, dto.Position, dto.Direction, MapEditorPlacementRules.SanitizeItemYaw(dto.Yaw)),
                 MapEditorCommandKind.MoveTile =>
                     new MoveTileCommand(dto.AssetName, dto.PreviousPosition, dto.Position, dto.Direction),
                 MapEditorCommandKind.SetFloorDecal =>
@@ -41,6 +42,14 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     new SetObjectSetupCommand(dto.AssetName, dto.Position, dto.Direction, dto.PreviousSetup, dto.Setup),
                 MapEditorCommandKind.SetFloorPaint =>
                     new SetFloorPaintCommand(dto.Position, dto.PaintMask, dto.PaintColor),
+                MapEditorCommandKind.MoveCells =>
+                    new MoveCellsCommand(dto.Cells, dto.PreviousPosition, dto.Position),
+                MapEditorCommandKind.BuildRoom =>
+                    new BuildRoomCommand(dto.PreviousPosition, dto.Position, dto.AssetName, dto.SecondaryAssetName, dto.AutoSubfloor),
+                MapEditorCommandKind.ClearCells =>
+                    new ClearCellsCommand(dto.Cells),
+                MapEditorCommandKind.SetWallPanels =>
+                    new SetWallPanelsCommand(dto.Position, dto.PanelSides, (Construction.WallPanelKind)dto.PanelKind),
                 _ => CreatePlaceTile(dto, ctx),
             };
         }
@@ -52,8 +61,34 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         {
             if (dto.Kind is not (MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem
                 or MapEditorCommandKind.SetFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
-                or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint))
+                or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint
+                or MapEditorCommandKind.SetWallPanels))
             {
+                into.Add(FromDto(dto, ctx));
+                return true;
+            }
+
+            if (dto.Kind == MapEditorCommandKind.SetWallPanels)
+            {
+                // Only real kinds, only a panellable wall, and only its faces that meet open floor.
+                if (!System.Enum.IsDefined(typeof(Construction.WallPanelKind), (Construction.WallPanelKind)dto.PanelKind))
+                    return false;
+
+                Construction.WallPanels wall = SetWallPanelsCommand.WallAt(dto.Position);
+                if (wall == null)
+                    return false;
+
+                int open = 0;
+                for (int side = 0; side < 4; side++)
+                {
+                    if ((dto.PanelSides & (1 << side)) != 0 && wall.IsOpen(side))
+                        open |= 1 << side;
+                }
+
+                if (open == 0)
+                    return false;
+
+                dto.PanelSides = (byte)open;
                 into.Add(FromDto(dto, ctx));
                 return true;
             }
@@ -114,7 +149,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 return true;
             }
 
-            into.Add(new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup));
+            into.Add(new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup,
+                MapEditorPlacementRules.SanitizeItemYaw(dto.Yaw)));
             return true;
         }
 
@@ -129,14 +165,30 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             MapEditorCommandContext ctx,
             List<IMapEditorCommand> into)
         {
+            if (GlassPanelRules.IsSet(dto.AssetName))
+                return TryCreatePlaceSetCommands(dto, ctx, into);
+
             GenericObjectSo asset = ctx.ResolveAsset(dto.AssetName);
             if (asset is not TileObjectSo tile || ctx.Map == null || ctx.Construction == null)
                 return false;
 
+            // Only furniture and machines may turn off the grid; anything else a client sends is placed square.
+            dto.Yaw = MapEditorPlacementRules.SanitizeYaw(tile, dto.Yaw);
             PlacementPlan plan = MapEditorPlacementRules.Plan(
-                ctx.Map, tile, dto.Position, dto.Direction, dto.ReplaceExisting, dto.AutoSubfloor);
+                ctx.Map, tile, dto.Position, dto.Direction, dto.ReplaceExisting, dto.AutoSubfloor, dto.Yaw);
             if (!plan.CanPlace)
                 return false;
+
+            // A wall painted over the grille clears it first; undo puts it back after the wall comes off.
+            if (plan.ClearsGrille)
+            {
+                Vector3 cell = TileHelper.GetClosestPosition(dto.Position);
+                PlacedTileObject grille = MapEditorPlacementRules.GrilleAt(ctx.Map, cell);
+                if (grille == null)
+                    return false;
+
+                into.Add(new ClearTileCommand(grille.NameString, cell, grille.Direction));
+            }
 
             if (plan.Subfloor.Count > 0)
             {
@@ -161,10 +213,43 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             return true;
         }
 
+        /// <summary>
+        /// The glass + grille set (<see cref="GlassPanelRules.Set"/>) is a library entry only: it places the glass, then
+        /// the grille under it, in the gesture's one compound. Every plan reads the map before any place runs, so the
+        /// grille's own plan would still see a wall the glass is about to replace. Where the glass is placed, the grille
+        /// goes in after it on an empty furniture slot instead; the glass's check already refused any furniture but a
+        /// grille, and a grille already there stays. Where the glass isn't placed (it is already there, or blocked), the
+        /// grille is planned on its own, so the set over a lone glass panel adds the grille.
+        /// </summary>
+        private static bool TryCreatePlaceSetCommands(
+            MapEditorCommandDto dto,
+            MapEditorCommandContext ctx,
+            List<IMapEditorCommand> into)
+        {
+            MapEditorCommandDto glass = dto;
+            glass.AssetName = GlassPanelRules.GlassPanel;
+            MapEditorCommandDto grille = dto;
+            grille.AssetName = GlassPanelRules.Grille;
+            grille.Yaw = 0f;
+
+            if (!TryCreatePlaceTileCommands(glass, ctx, into))
+                return TryCreatePlaceTileCommands(grille, ctx, into);
+
+            if (ctx.Map.TryGetTileLocation(TileLayer.FurnitureBase, TileHelper.GetClosestPosition(dto.Position), out ITileLocation furniture)
+                && furniture.IsFullyEmpty())
+            {
+                grille.ReplaceExisting = false;
+                into.Add(CreatePlaceTile(grille, ctx));
+            }
+
+            return true;
+        }
+
         private static PlaceTileCommand CreatePlaceTile(MapEditorCommandDto dto, MapEditorCommandContext ctx)
         {
             string previousName = null;
             Direction previousDir = Direction.North;
+            float previousYaw = 0f;
 
             if (dto.ReplaceExisting && ctx?.Map != null)
             {
@@ -176,6 +261,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 {
                     previousName = placed.NameString;
                     previousDir = placed.Direction;
+                    previousYaw = placed.YawOffset;
                 }
             }
 
@@ -186,7 +272,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 dto.ReplaceExisting,
                 previousName,
                 previousDir,
-                dto.Setup);
+                dto.Setup,
+                dto.Yaw,
+                previousYaw);
         }
 
         private static SetFloorDecalCommand CreateSetFloorDecal(

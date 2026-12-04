@@ -1,7 +1,8 @@
-﻿
+﻿using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Data;
+using SS3D.Data.Persistence;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections.AdjacencyTypes;
 using UnityEngine;
@@ -14,8 +15,9 @@ namespace SS3D.Systems.Tile.Connections
     /// side of the door. The server finds those floors and syncs their tile asset ids. A side with no
     /// floor to copy leaves its half open, and the door then stops covering the plenum
     /// (<see cref="CoversPlenum"/>, read by <see cref="TileUnderfloorVisibility"/>) so it shows through.
+    /// A door set over a floor keeps that floor instead (<see cref="KeepFloor"/>): it is saved with the door.
     /// </summary>
-    public class DoorAdjacencyConnector : EngineDrivenHorizontalConnector
+    public class DoorAdjacencyConnector : EngineDrivenHorizontalConnector, IPersistentSetup
     {
         private enum DoorType
         {
@@ -61,6 +63,22 @@ namespace SS3D.Systems.Tile.Connections
         /// <summary>Tile asset id of the floor behind the door; invalid when there is none to copy.</summary>
         private readonly SyncVar<ushort> _backFloorId = new(TileAssetCatalog.InvalidAssetId);
 
+        /// <summary>
+        /// A bit per direction where a dual-grid wall stands beside the door: that wall draws its own end there, so the
+        /// door adds no wall cap (owner, 2026-12-02: the cap belongs to the wall, not the airlock).
+        /// </summary>
+        private readonly SyncVar<byte> _selfCappedSides = new();
+
+        private byte _pendingSelfCappedSides;
+        private bool _hasPendingSelfCappedSides;
+
+        /// <summary>
+        /// The floor that stood in the door's cell when it was set there (server only), which both halves wear: an airlock
+        /// placed on a wood tile stays wood, whatever lies beside it. A door set into a wall replaced no floor, so it
+        /// copies the floors on its two sides.
+        /// </summary>
+        private TileObjectSo _keptFloor;
+
         private ushort _pendingFrontFloorId = TileAssetCatalog.InvalidAssetId;
         private ushort _pendingBackFloorId = TileAssetCatalog.InvalidAssetId;
         private bool _hasPendingSideFloors;
@@ -70,6 +88,7 @@ namespace SS3D.Systems.Tile.Connections
             base.OnAwake();
             _frontFloorId.OnChange += SyncSideFloor;
             _backFloorId.OnChange += SyncSideFloor;
+            _selfCappedSides.OnChange += SyncSelfCappedSides;
         }
 
         public override IConnectionRule ConnectionRule => DoorRule;
@@ -92,6 +111,9 @@ namespace SS3D.Systems.Tile.Connections
 
             if (_hasPendingSideFloors)
                 PublishSideFloors(_pendingFrontFloorId, _pendingBackFloorId);
+
+            if (_hasPendingSelfCappedSides)
+                PublishSelfCappedSides(_pendingSelfCappedSides);
         }
 
         public override void OnStartClient()
@@ -104,9 +126,16 @@ namespace SS3D.Systems.Tile.Connections
 
         public override void SetAdjacencyConnections(byte horizontalConnections)
         {
+            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+
+            // Before the caps are applied; published after, as the side floors are.
+            _pendingSelfCappedSides = SelfCappedSidesAround(map);
+            _hasPendingSelfCappedSides = true;
             base.SetAdjacencyConnections(horizontalConnections);
 
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
+                PublishSelfCappedSides(_pendingSelfCappedSides);
+
             if (map != null)
                 RefreshSideFloors(map);
         }
@@ -123,8 +152,11 @@ namespace SS3D.Systems.Tile.Connections
 
             Setup();
             Direction front = DoorDirection;
-            ushort frontId = FindCopyableFloorId(map, front);
-            ushort backId = FindCopyableFloorId(map, TileHelper.GetOpposite(front));
+            ushort keptId = _keptFloor != null
+                ? SubSystems.GetOrNull<TileSubSystem>()?.TryGetAssetId(_keptFloor) ?? TileAssetCatalog.InvalidAssetId
+                : TileAssetCatalog.InvalidAssetId;
+            ushort frontId = keptId != TileAssetCatalog.InvalidAssetId ? keptId : FindCopyableFloorId(map, front);
+            ushort backId = keptId != TileAssetCatalog.InvalidAssetId ? keptId : FindCopyableFloorId(map, TileHelper.GetOpposite(front));
             if (frontId == FrontFloorId && backId == BackFloorId)
                 return;
 
@@ -139,6 +171,40 @@ namespace SS3D.Systems.Tile.Connections
 
             ApplySideFloors();
             RefreshUnderfloor(map);
+        }
+
+        /// <summary>
+        /// Server: the floor this door replaced when it was set over it. Both halves wear it from now on, wherever the
+        /// neighbouring floors are. A floor a half tile can't copy (carpet, palette floors) is ignored, and the door
+        /// copies its sides as before.
+        /// </summary>
+        public void KeepFloor(TileObjectSo floor)
+        {
+            _keptFloor = floor != null && ResolveHalfMaterial(floor) != null ? floor : null;
+            RefreshSideFloors(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap);
+        }
+
+        public string SetupKey => "airlockFloor";
+
+        public string CaptureSetup() => _keptFloor == null ? null : JsonUtility.ToJson(new FloorSetup { floor = _keptFloor.NameString });
+
+        public void RestoreSetup(string json)
+        {
+            _keptFloor = null;
+            if (!string.IsNullOrEmpty(json))
+            {
+                FloorSetup setup = new();
+                JsonUtility.FromJsonOverwrite(json, setup);
+                _keptFloor = SubSystems.GetOrNull<TileSubSystem>()?.GetAsset(setup.floor) as TileObjectSo;
+            }
+
+            RefreshSideFloors(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap);
+        }
+
+        [System.Serializable]
+        private sealed class FloorSetup
+        {
+            public string floor;
         }
 
         /// <summary>Every tile the door covers shows or hides what runs under it.</summary>
@@ -334,12 +400,59 @@ namespace SS3D.Systems.Tile.Connections
                 return;
 
             Direction outFacing = TileHelper.GetNextCardinalDir(DoorDirection);
+            Direction inFacing = TileHelper.GetOpposite(outFacing);
+            CreateWallCaps(_adjacencyMap.HasConnection(outFacing) && !IsSelfCapped(outFacing), outFacing);
+            CreateWallCaps(_adjacencyMap.HasConnection(inFacing) && !IsSelfCapped(inFacing), inFacing);
+        }
 
-            bool isPresent = _adjacencyMap.HasConnection(outFacing);
-            CreateWallCaps(isPresent, outFacing);
+        private bool IsSelfCapped(Direction side)
+        {
+            byte sides = _hasPendingSelfCappedSides ? _pendingSelfCappedSides : _selfCappedSides.Value;
+            return (sides & (1 << (int)side)) != 0;
+        }
 
-            isPresent = _adjacencyMap.HasConnection(TileHelper.GetOpposite(outFacing));
-            CreateWallCaps(isPresent, TileHelper.GetOpposite(outFacing));
+        /// <summary>Server: the sides where a dual-grid wall stands beside any of the door's cells.</summary>
+        private byte SelfCappedSidesAround(TileMap map)
+        {
+            Setup();
+            if (map == null || _placedObject == null)
+                return 0;
+
+            List<Vector2Int> cells = TileFootprint.WorldCells(_placedObject);
+            byte sides = 0;
+            for (Direction side = Direction.North; side <= Direction.NorthWest; side += 2)
+            {
+                System.Tuple<int, int> step = TileHelper.ToCardinalVector(side);
+                foreach (Vector2Int cell in cells)
+                {
+                    Vector2Int beside = cell + new Vector2Int(step.Item1, step.Item2);
+                    if (cells.Contains(beside)
+                        || !map.TryGetTileLocation(_placedObject.Layer, new Vector3(beside.x, 0f, beside.y), out ITileLocation location)
+                        || !location.TryGetPlacedObject(out PlacedTileObject neighbour)
+                        || neighbour == null
+                        || !neighbour.TryGetComponent(out DualGrid.DualGridWallConnector _))
+                    {
+                        continue;
+                    }
+
+                    sides |= (byte)(1 << (int)side);
+                    break;
+                }
+            }
+
+            return sides;
+        }
+
+        private void PublishSelfCappedSides(byte sides)
+        {
+            _selfCappedSides.Value = sides;
+            _hasPendingSelfCappedSides = false;
+        }
+
+        private void SyncSelfCappedSides(byte _, byte __, bool asServer)
+        {
+            if (!asServer)
+                RefreshWallCapsFromSyncedAdjacencies();
         }
 
         private GameObject CreateWallCap(Direction direction)

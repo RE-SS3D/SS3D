@@ -21,14 +21,14 @@ namespace SS3D.Systems.Tile
         }
 
         public PlaceResult TryPlaceTile(TileObjectSo tileObject, Vector3 worldPosition, Direction direction, bool replaceExisting,
-            bool skipBuildCheck = false, IReadOnlyList<SavedSetupEntry> setup = null)
+            bool skipBuildCheck = false, IReadOnlyList<SavedSetupEntry> setup = null, float yaw = 0f)
         {
             if (_map == null || tileObject == null)
                 return PlaceResult.Failed;
 
             Vector3 gridPosition = TileHelper.GetClosestPosition(worldPosition);
             if (!_map.PlaceTileObject(tileObject, gridPosition, direction, skipBuildCheck, replaceExisting,
-                    skipAdjacency: false, setup, null, out GameObject instance))
+                    skipAdjacency: false, setup, null, yaw, out GameObject instance))
             {
                 return PlaceResult.Failed;
             }

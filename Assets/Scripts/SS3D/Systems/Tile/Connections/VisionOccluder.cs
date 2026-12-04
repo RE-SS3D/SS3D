@@ -50,11 +50,21 @@ namespace SS3D.Systems.Tile.Connections
             if (_holder == null)
                 return;
 
+            ApplyArms(map.HasConnection(Direction.North), map.HasConnection(Direction.East),
+                map.HasConnection(Direction.South), map.HasConnection(Direction.West));
+        }
+
+        /// <summary>Sets the arms directly (a dual-grid wall standing alone runs along its axis).</summary>
+        public void ApplyArms(bool north, bool east, bool south, bool west)
+        {
+            if (_holder == null)
+                return;
+
             _holder.rotation = Quaternion.identity;
-            SetArm(_north, map.HasConnection(Direction.North));
-            SetArm(_east, map.HasConnection(Direction.East));
-            SetArm(_south, map.HasConnection(Direction.South));
-            SetArm(_west, map.HasConnection(Direction.West));
+            SetArm(_north, north);
+            SetArm(_east, east);
+            SetArm(_south, south);
+            SetArm(_west, west);
         }
 
         private static void SetArm(GameObject arm, bool connected)

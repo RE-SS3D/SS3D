@@ -23,6 +23,8 @@ namespace SS3D.Systems.Tile
         TurfNeedsPlenum,
         /// <summary>A multi-cell object faces a diagonal; its footprint only turns to the four cardinals.</summary>
         MultiTileNeedsCardinalFacing,
+        /// <summary>A dual-grid wall on a map without the experimental walls tag, or a classic wall on one with it (<see cref="ExperimentalWallRules"/>).</summary>
+        WallSetNotForThisMap,
     }
 
     /// <summary>
@@ -46,6 +48,7 @@ namespace SS3D.Systems.Tile
                 BuildFailReason.WreckageInTheWay => "Clear the wreckage first",
                 BuildFailReason.TurfNeedsPlenum => "Floors and walls need a plenum underneath",
                 BuildFailReason.MultiTileNeedsCardinalFacing => "Turn it to face straight along the grid",
+                BuildFailReason.WallSetNotForThisMap => "This map uses the other set of walls",
                 _ => "Cannot place here",
             };
 

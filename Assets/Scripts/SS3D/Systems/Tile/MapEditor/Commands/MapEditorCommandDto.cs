@@ -29,6 +29,26 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>Paint or erase floor squares of one tile (<see cref="SetFloorPaintCommand"/>).</summary>
         SetFloorPaint,
+
+        /// <summary>
+        /// Move everything in <see cref="MapEditorCommandDto.Cells"/> by the step from
+        /// <see cref="MapEditorCommandDto.PreviousPosition"/> to <see cref="MapEditorCommandDto.Position"/>, replacing
+        /// what stands on the destination (<see cref="MoveCellsCommand"/>).
+        /// </summary>
+        MoveCells,
+
+        /// <summary>
+        /// The room tool's rectangle between <see cref="MapEditorCommandDto.PreviousPosition"/> and
+        /// <see cref="MapEditorCommandDto.Position"/>: clears it, then builds walls (<see cref="MapEditorCommandDto.AssetName"/>)
+        /// on its border and floor (<see cref="MapEditorCommandDto.SecondaryAssetName"/>) inside (<see cref="BuildRoomCommand"/>).
+        /// </summary>
+        BuildRoom,
+
+        /// <summary>Empty every cell in <see cref="MapEditorCommandDto.Cells"/> down to space (<see cref="ClearCellsCommand"/>).</summary>
+        ClearCells,
+
+        /// <summary>Panel or strip faces of one wall (<see cref="SetWallPanelsCommand"/>).</summary>
+        SetWallPanels,
     }
 
     [Serializable]
@@ -49,6 +69,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// <summary>Set floor paint: a bit per square of the tile (1 SW, 2 SE, 4 NW, 8 NE), and the palette index (0 erases).</summary>
         public byte PaintMask;
         public byte PaintColor;
+
+        /// <summary>Set wall panels: a bit per side of the wall (1 N, 2 E, 4 S, 8 W), and the <c>WallPanelKind</c> (0 strips).</summary>
+        public byte PanelSides;
+        public byte PanelKind;
         public GasMarkerRecord GasMarker;
 
         /// <summary>
@@ -58,6 +82,18 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>Set setup: the setup before the change.</summary>
         public SavedSetupEntry[] PreviousSetup;
+
+        /// <summary>Move cells: the grid cells (centres) to move.</summary>
+        public Vector3[] Cells;
+
+        /// <summary>Build room: the floor (<see cref="AssetName"/> is the wall).</summary>
+        public string SecondaryAssetName;
+
+        /// <summary>
+        /// Place tile or item, and clear item: degrees the object is turned off <see cref="Direction"/> (click and hold in
+        /// the map editor). Only furniture and machines (<see cref="MapEditorPlacementRules.AllowsFreeRotation"/>) and items take it.
+        /// </summary>
+        public float Yaw;
     }
 
     [Serializable]
