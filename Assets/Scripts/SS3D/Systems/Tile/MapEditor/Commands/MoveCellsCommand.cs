@@ -17,6 +17,11 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
     /// A multi-cell object moves when any of its cells is selected, as a whole. The movers are placed without the build
     /// check: they stood together a moment ago, and the check would refuse a wall whose floor is still on its way.
     /// </para>
+    /// <para>
+    /// That skips the "someone is standing there" check too, so it runs first, before anything leaves the map: a wall or
+    /// a door landing on a body would spawn its colliders on them and push them out into the next room. One such mover
+    /// refuses the whole move (<see cref="Refusal"/>), as the single-tile move's preview does.
+    /// </para>
     /// </summary>
     public sealed class MoveCellsCommand : IMapEditorCommand, IReportsChange
     {
@@ -58,6 +63,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// </summary>
         public bool MovesSpawnPoints { get; set; } = true;
 
+        /// <summary>Why the last <see cref="Apply"/> moved nothing, for a toast; null when it was not refused.</summary>
+        public string Refusal { get; private set; }
+
         public MapEditorCommandDto ToDto() =>
             new()
             {
@@ -70,6 +78,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         public void Apply(MapEditorCommandContext ctx)
         {
             Changed = false;
+            Refusal = null;
             _removed.Clear();
             _placed.Clear();
             _itemsMoved.Clear();
@@ -88,6 +97,13 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 source.Add(CellContents.CellOf(cell));
 
             List<Mover> movers = CollectMovers(ctx, source);
+            Vector3 shift = new(_step.x, 0f, _step.y);
+            if (movers.Exists(mover => LandsOnABody(ctx, mover, shift)))
+            {
+                Refusal = BuildFailMessages.Format(BuildFailReason.BodyInTheWay);
+                return;
+            }
+
             List<ItemRecord> items = CellContents.ItemsIn(ctx, source);
 
             // The cells that get cleared: the moved selection, and under every multi-cell mover its new footprint.
@@ -140,7 +156,6 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
             // Bottom layer first: a plenum before its turf, a wall before its mounts.
             movers.Sort((a, b) => a.Tile.layer.CompareTo(b.Tile.layer));
-            Vector3 shift = new(_step.x, 0f, _step.y);
             foreach (Mover mover in movers)
             {
                 Vector3 target = mover.Origin + shift;
@@ -243,6 +258,21 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             ctx.NotifyFloorDecalsChanged();
             if (_spawnPointsBefore.Count > 0)
                 ctx.NotifySpawnPointsChanged();
+        }
+
+        /// <summary>Whether a wall or a door mover would land, on any cell of its footprint, on a player's body.</summary>
+        private static bool LandsOnABody(MapEditorCommandContext ctx, Mover mover, Vector3 shift)
+        {
+            if (!TileMap.IsSolidTurf(mover.Tile))
+                return false;
+
+            foreach (Vector2Int offset in mover.Tile.GetGridOffsetList(mover.Direction))
+            {
+                if (ctx.Map.IsBodyInCell(mover.Origin + shift + new Vector3(offset.x, 0f, offset.y)))
+                    return true;
+            }
+
+            return false;
         }
 
         private static List<Mover> CollectMovers(MapEditorCommandContext ctx, HashSet<Vector2Int> source)

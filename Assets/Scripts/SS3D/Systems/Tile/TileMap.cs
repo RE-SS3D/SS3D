@@ -517,7 +517,8 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public Func<Vector3, bool> IsBodyInCell { get; set; } = IsSpawnedPlayerInCell;
 
-        private static bool IsSolidTurf(TileObjectSo tileObjectSo) =>
+        /// <summary>A wall or a door: what spawns colliders that push a body out (<see cref="IsBodyInCell"/>).</summary>
+        internal static bool IsSolidTurf(TileObjectSo tileObjectSo) =>
             tileObjectSo.layer == TileLayer.Turf
             && tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door;
 
