@@ -90,6 +90,7 @@ namespace SS3D.Tests
             ChangesRoom = false;
             Body = null;
             _setUpDone = false;
+            BatchModeCameraDriver.EnsureRunning();
             if (!RoomReady || !RoundRunning() || BootedMode != Mode || BootedStation != StationFixture)
             {
                 Stopwatch boot = Stopwatch.StartNew();
