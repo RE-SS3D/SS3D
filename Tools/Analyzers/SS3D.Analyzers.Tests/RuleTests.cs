@@ -245,4 +245,67 @@ class Sample
             Assert.Equal(new System.Version(4, 3, 0, 0), roslyn.Version);
         }
     }
+
+    public sealed class BodyChannelTests
+    {
+        private static string[] Run(string members, string path = Harness.BodyPath) =>
+            Harness.Run(new BodyChannelAnalyzer(), @"
+using FishNet.Component.Animating;
+using FishNet.Component.Transforming;
+using FishNet.Object;
+using FishNet.Object.Synchronizing;
+class Sample : NetworkBehaviour
+{
+" + members + @"
+}", path);
+
+        [Fact]
+        public void FlagsSyncVarAttribute() =>
+            Assert.Equal(new[] { "SS3D0006:8" }, Run("[SyncVar(OnChange = \"X\")] private float _aim;"));
+
+        [Fact]
+        public void FlagsSyncObjectAttribute() =>
+            Assert.Equal(new[] { "SS3D0006:8" }, Run("[SyncObject] private readonly SyncList<int> _list = new();"));
+
+        [Fact]
+        public void FlagsFishNet4SyncVarField() =>
+            Assert.Equal(new[] { "SS3D0006:8" }, Run("private readonly SyncVar<float> _aim = new();"));
+
+        [Fact]
+        public void FlagsChannelComponents() =>
+            Assert.Equal(new[] { "SS3D0006:8", "SS3D0006:9" },
+                Run("private NetworkAnimator _animator;\nprivate System.Type T => typeof(NetworkTransform);"));
+
+        [Fact]
+        public void FlagsGetComponentOfAChannel() =>
+            Assert.Equal(new[] { "SS3D0006:8" }, Run("private void Awake() => GetComponent<NetworkAnimator>();"));
+
+        [Fact]
+        public void FlagsAFullyQualifiedChannel() =>
+            Assert.Equal(new[] { "SS3D0006:8" }, Run("private FishNet.Component.Transforming.NetworkTransform _root;"));
+
+        [Fact]
+        public void AllowsPlainFieldsAndRpcs() =>
+            Assert.Empty(Run("private float _aim;\n[ServerRpc] private void CmdPose(float aim) { }"));
+
+        [Fact]
+        public void IgnoresOtherSystems() =>
+            Assert.Empty(Run("[SyncVar] private float _stamina;\nprivate NetworkAnimator _animator;", Harness.RuntimePath));
+
+        [Fact]
+        public void IgnoresBodyEditorCode() =>
+            Assert.Empty(Run("private NetworkTransform _bone;", Harness.BodyEditorPath));
+
+        [Fact]
+        public void HonoursTypeSuppressionOverItsAttributes() =>
+            Assert.Empty(Harness.Run(new BodyChannelAnalyzer(), @"
+using FishNet.Component.Transforming;
+[System.Diagnostics.CodeAnalysis.SuppressMessage(""SS3D"", ""SS3D0006"", Justification = ""Phase 1"")]
+[UnityEngine.RequireComponent(typeof(NetworkTransform))]
+class Sample : UnityEngine.MonoBehaviour { }", Harness.BodyPath));
+
+        [Fact]
+        public void HonoursMemberSuppression() =>
+            Assert.Empty(Run("[System.Diagnostics.CodeAnalysis.SuppressMessage(\"SS3D\", \"SS3D0006\", Justification = \"Phase 2\")]\n[SyncVar] private float _aim;"));
+    }
 }

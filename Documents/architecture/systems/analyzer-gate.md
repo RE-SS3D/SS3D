@@ -40,6 +40,23 @@ private constants PascalCase, except a private static `_camelCase` field backing
 events PascalCase (no `On` prefix required). Protected and public fields are out of scope. Applies to tests too.
 `.editorconfig` encodes the same convention for Rider.
 
+#### SS3D0006
+A humanoid body's replicated state goes through its one tick-stamped timeline ([body network state](../2026-12_body-network-state.md)
+Decision 1). Runtime code under `Systems/Entities/Humanoid/` declares no SyncVar or SyncObject (FishNet 3's attributes, or
+FishNet 4's `SyncVar<T>` and synced collections) and names no `NetworkTransform` or `NetworkAnimator`. It landed after
+that effort's Phase 2 had moved every body channel onto `BodyTimeline`, so it has no suppressions and allows none. The rule reads code only: the components on `Human.prefab`
+are checked by that effort's EditMode prefab test (`BodyChannelPrefabTests`).
+
+To send new body state instead (Protocol-Bump: yes either way):
+
+- **A discrete change** (something that happens at a tick): a new `EventKind` in `BodyTimeline.Events.cs`, a `[Server]` method that calls
+  `ServerEvent`, its case in `ApplyEvent`, and a line in `EventsOnSpawn` if a late joiner needs the current value.
+- **Continuous state** (a value every tick while it changes): a field on `BodyMotionSample` (`BodyMotion.cs`) with its `Differs` check and
+  its line in `BodyMotionSampleSerializer`, captured in `HumanoidBodyStateMachine.MotionNow` and shown in `ShowMotion`/`ApplyMotion`.
+
+The rule's scope is the folder: a body-motion SyncVar on a `Human.prefab` component that lives outside `Entities/Humanoid/` gets past both
+checks.
+
 ## Start here
 
 - `Tools/Analyzers/SS3D.Analyzers/` — one `DiagnosticAnalyzer` per rule; `Descriptors.cs` (ids, messages), `Scope.cs` (path scope)
