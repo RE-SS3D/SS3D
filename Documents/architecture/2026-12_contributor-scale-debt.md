@@ -1,0 +1,249 @@
+> Implements: infrastructure — structural debt that grows with the number of contributors, from the 2026-12-04 re-audit of [TECH_DEBT.md](TECH_DEBT.md); Documents/design/networking.md §10 (server authority over outcomes, for Phase H)
+> Touches systems: analyzer-gate, core-subsystems, networking-session, inventory, entities, interactions-runtime, combat, machine-interface, data-codegen, audio, examine, persistence, ui-shell, rendering; CI (`.github/workflows/`), review skill (`.claude/skills/independent-review/`)
+> Status: in-progress
+
+**Progress:** Planned 2026-12-04 from a re-audit of the 734 commits since the November register (`06316a98` → `f4f13891`). A same-day ownership and analyzer audit added A4–A6, D4 and Phase I. A1 is in review on `contributor-scale/3-review-steering` (its regression re-run is open) and A2 on `contributor-scale/2-class-size-ratchet`. Everything else is planned. The [November paydown](2026-11_tech-debt-paydown.md) hands its open Phase 4 and P8.1/P8.5 to this effort and defers Phases 5 and 7.
+
+# Contributor-scale debt (Dec 2026)
+
+Five people now commit to SS3D, and three of them are outside contributors working from forks. The November paydown ranked debt by how dangerous it was in the code. This effort ranks it by how fast it grows when more people add features at once. Since the November audit, `SS3D.Systems` grew 65 % (115k → 190k lines). Every Phase 4 target got bigger, and the guardrails were raised or worked around instead of holding. Most bugs that reached develop came from three places: network arrival order, state left over between sessions, and changes that pass in the Editor but break in builds. Contributor PRs also merged bugs that the scenarios would have caught, because the scenarios don't run on PRs.
+
+The order below puts the cheap measures that stop growth first (guardrails, merge gates, extension points), then the ownership fixes that remove the biggest bug clusters. Like the November effort, it changes no gameplay rule.
+
+## Starting state (2026-12-04, `f4f13891`)
+
+Evidence is in [TECH_DEBT.md](TECH_DEBT.md) §1.9, §1.10, §1.20, §1.21, §1.24, §1.31 and the new §1.33–§1.40. In summary:
+
+- **Bugs that reached develop**, out of ~180 fix commits since 2026-10-01:
+  - network arrival order or the host's second callback: ~14;
+  - state left over between sessions and rounds: ~10;
+  - test harness drift: ~9 (the nightly was red 8 days running);
+  - Editor passes but build breaks: ~8;
+  - shared assets dropped or overwritten in merges: ~10;
+  - "address the review" rounds: ~15.
+
+  Two contributor PRs merged regressions that the existing scenarios catch, because those scenarios run nightly, not on PRs.
+- **Central files every feature edits:**
+  - `ProtocolVersion.cs` (53 edits until trailers replaced it);
+  - `AutomationSubSystem` (23 edits; a 43-case switch);
+  - four per-item tables;
+  - six per-device machine-interface files;
+  - the `BodyTimeline` event enum;
+  - shared `Sounds.asset` / `Items.asset` / `DefaultPrefabObjects`.
+- **Guardrails eroding:**
+  - Class-size entries were raised five times in three weeks.
+  - The class-size test can't see a partial file whose first type is a struct; `CombatInteractionNetwork` really has 1,622 lines, but G3 sees 1,067.
+  - 18 files now sit at 800–899 lines, under the 900 cap.
+  - The folder-cycle count is exactly at its cap of 50, and fully qualified names hide 5 more.
+- **Review:** the review bot rated "about ten features in one PR" 🟡 and passed PRs where it had read 2–6 % of the lines (RE-SS3D/SS3D#1569, #1615).
+- **Contributor path:**
+  - Fork PRs wait on a maintainer for EditMode and for the review.
+  - `validate.sh` needs Linux, an MCP server and X11.
+  - Both fork-PR EditMode workflows failed on their first run.
+
+## Decisions
+
+Proposed by the agent; the owner confirms or overrides them in [Open questions](#open-questions-for-the-owner).
+
+1. **Rank by growth, not by size.** An item goes first when every new feature or contributor makes it worse (central files, missing gates). Large debt that stays still (Map Editor authority, condemned UI, Addressables) waits.
+2. **Gates before refactors.** Phases A and B land before C–H, so the refactors are reviewed and tested by gates that work.
+3. **A ratchet records today's exact size, with no slack** (owner, 2026-12-04). The 10 % slack let mega-classes creep up a few lines at a time until an entry was raised over growth nobody had questioned. Now a listed type that grows by one line fails G3 until its entry is raised in the same PR. The review blocks every raise until a maintainer waives it with `review-waived` (review decision 35). A type that shrinks by more than 50 lines must lower its entry, so room to regrow can't pile up; smaller shrinks don't force an edit, so the test file doesn't conflict on every touch.
+4. **Extend by adding a file, not by editing a list.** A new item, device, automation step or body event adds files in its own folder. Central lists are generated or found by reflection, and a CI check fails when a generated list is stale.
+5. **One writer per piece of state** (the November Decision 2, still in force). Phases D and F finish what its Phase 4 started.
+6. **One PR per phase item, behaviour-preserving, with a characterization test first** (November Decision 6). Several items of one phase may share a PR when they touch the same files. That is one delivery under review decision 34.
+7. **Versioning as in November Decision 7.** Phase D and H items that change the wire format carry `Protocol-Bump: yes`.
+
+## Phase overview
+
+| Phase | Goal | TECH_DEBT | Size | Depends on |
+|---|---|---|---|---|
+| [A](#phase-a--guardrails-that-hold) | Review and ratchets that actually hold | §1.9, §1.24, §1.36, §1.37 | S | — |
+| [B](#phase-b--merge-gates-for-every-pr) | Bugs caught on the PR, not on develop | §1.10, §1.35, §1.38 | M | — |
+| [C](#phase-c--extend-by-adding-files) | No central file per feature | §1.5, §1.33 | M | A |
+| [D](#phase-d--one-item-holder-and-one-visibility-owner) | One owner each for item holder, physics, release and visibility | §1.21, §1.40 | L | B1 |
+| [E](#phase-e--session-scope-and-start-order) | Nothing survives a session; nothing starts before its dependencies | §1.34 | M | B1 |
+| [F](#phase-f--hand-actions-and-upper-body-pose) | One owner for hand actions and pose | §1.20, §1.9 | L | D |
+| [G](#phase-g--outer-layers-out-of-ss3dsystems) | Automation and UI views leave `SS3D.Systems` | §1.24 | M | C3 |
+| [H](#phase-h--replicate-only-what-a-client-may-see) | Hidden state stays on the server | §1.31 | M | D |
+| [I](#phase-i--other-single-owners) | One owner for focus, knockdown, HUD visibility, property blocks | §1.40 | M | A6 |
+
+A and B can run in parallel. C, D, E and I can run in parallel once their dependencies land. The body's root transform and `CharacterController` get one owner in [body network state](2026-12_body-network-state.md) Phase 4, not here.
+
+## Phases
+
+### Phase A — Guardrails that hold
+
+- **A1 — The review blocks bundled deliveries, stray files and named tech debt, and takes a stand instead of asking.** In review on `contributor-scale/3-review-steering`: [independent-review](2026-11_independent-review.md) decisions 34–35, the skill's deliveries list, verdicts and blocker bar, plus `CONTRIBUTING.md` and the PR template. Open: re-run the regression set with RE-SS3D/SS3D#1569 and #1615 added.
+- **A2 — Class-size ratchet.**
+  - `ClassSizeRatchetTests` sums every file that declares `partial class X` toward X. A file no longer counts only toward its first type, so `ThrowReadyState` can't hide `CombatInteractionNetwork.Throw.cs`.
+  - Add or correct entries at the real sizes:
+    - `CombatInteractionNetwork` 1,622
+    - `EntitySubSystem` 1,046
+    - `RoundSubSystem` 995
+    - `CommsSubSystem` 956
+  - Apply Decision 3: no slack, entries reset to exact sizes, and a shrink of more than 50 lines lowers its entry. An entry's comment names the owner decision that raised it. In review on `contributor-scale/2-class-size-ratchet`, with every entry reset to exact sizes and the four missing types added.
+- **A3 — Folder-cycle ratchet.**
+  - `SystemsFolderCycleTests` also counts fully qualified `SS3D.Systems.X.` references, which takes the count from 50 to 55.
+  - Store 55, then cut it in C and G. Start with the new Electricity↔StructuralDamage pair and the hidden Combat↔Tile pair (`TileMap.cs:534`, `:900`, `:952`).
+- **A4 — Analyzer rules.** Each one can be decided inside one method from exact symbols, like SS3D0001–0007, and has close to zero false positives. They allow no suppressions, or keep a small ratchet:
+  - unsubscribing in teardown (`OnDestroy`, `OnStop*`, `OnDespawn*`) behind an `IsOwner` / `IsServerInitialized` / `IsClientInitialized` gate, which is already false there (`51dca3f2d`, `30419e64a`; 1 live site);
+  - an event subscription or lifecycle hook inside `#if UNITY_EDITOR` in runtime code (`dac17a6e1`; 2 sites);
+  - a struct `SyncVar<T>` / `SyncList<T>` value without `IEquatable<T>`, which allocates on every set (P6.2; 5 sites);
+  - `new WaitForEndOfFrame()` without an `Application.isBatchMode` guard (`e85ab7f05`, `53c938481`; about 6 sites);
+  - an ObserversRpc or TargetRpc sent from `OnSpawnServer`, which FishNet 4 drops for the joiner (0 sites);
+  - a serialized field of a `long`- or `ulong`-backed enum, which Unity drops silently (`1baf72247`; 0 sites);
+  - mutating a collection inside a `foreach` over it, unless a `break`, `return` or `throw` follows (`4378ee971`; 0 sites).
+
+  UNT0008 (`?.` on Unity objects, 321 sites) becomes an error only after its sites are fixed folder by folder. Don't suppress them, and don't codemod them blindly: a `ctrl?.Unsubscribe()` on a destroyed host is exactly the teardown leak E1 fixes.
+
+  Not analyzer rules: "server code calls a ServerRpc" and "client code calls a `[Server]` method" need a call graph, and both real bugs crossed a framework callback (B1 and the dedicated-server smoke test catch those); per-tick allocation (a budget in A5 instead); broad Unity setters (`SetParent`, `isKinematic`, `Renderer.enabled`), whose allowlists would only grow.
+- **A5 — EditMode audits** for what an analyzer can't see:
+  - a player-scripts compile (`PlayerBuildInterface.CompilePlayerScripts`), which catches every editor-only compile break, not only `using`s;
+  - every runtime `Shader.Find` literal (34 sites) resolves to an Always Included or referenced shader (`e496b5a3e`, `f61fdfab`);
+  - every networked component that holds placement state implements `IPersistentSetup`, or carries an attribute saying why not;
+  - `NetworkActorLifecycleAuditTests` widened to any `NetworkBehaviour` whose base declares a hand-written `Awake`.
+
+  - a GC budget: `mppm:breach-budget` already measures GC per `SS3D.Clock.*` channel; it fails over a per-channel limit instead of only logging (TECH_DEBT §2).
+
+  The mutable-statics audit belongs to E2.
+- **A6 — Lock single owners in.**
+  - `[SingleWriter(typeof(Owner))]` on a field, property or SyncType: an analyzer error for any write from another type, including `ref`/`out`, compound assignment and SyncType mutators. It is also allowed on methods, so a public mutator can't launder the write.
+  - An assembly-level table covers the few rare Unity and FishNet members that carry a convention: `Renderer.forceRenderingOff`, NetworkTransform enable, `NetworkObject.SetRenderersVisible` / `UpdateHostVisibility`.
+  - Each owner from Phases D, F and I gets the attribute in the PR that creates it. Existing writers are suppressed until that PR removes them.
+  - Each owner also gets a dev-build check: in `LateUpdate` it compares the state it applied with the actual state and logs any difference. That catches what the analyzer can't (FishNet, Unity, animation clips, inspector events).
+- **A7 — Protocol number.**
+  - `BuildInfoGenerator` counts trailers on first-parent, non-merge commits, so a merge that repeats a trailer isn't counted twice (`d4eac0c04`, `b2fb2a57e`, `a11867060`).
+  - A shallow clone fails the build with a message instead of falling back to 0.
+  - A PR check warns when the diff touches a `ServerRpc`, `ObserversRpc`, `TargetRpc`, SyncType or broadcast signature and no commit carries a trailer.
+- **Tests:** A2–A7 are tier 1; each analyzer rule has analyzer unit tests like SS3D0001–0007. `validate.sh --steps compile,editmode`.
+- **Done when:** a struct above a partial class can't hide lines from G3, the cycle count includes fully qualified references, and the merge-commit double count is gone.
+
+### Phase B — Merge gates for every PR
+
+- **B1 — PlayMode subset on PRs.** A `pr-smoke` scenario set of 10 minutes or less becomes a required check:
+  - the scenarios that caught post-merge bugs since October (AttachedCharge, the container round trips, the hover test, MapRepair);
+  - one host and one remote-client smoke test.
+
+  It runs automatically on every non-draft PR (owner, 2026-12-04: contributors don't consistently test before opening a PR, so the extra runner time per PR is worth it). Same-repo PRs and trusted contributors' fork PRs get it without a maintainer, the way EditMode is dispatched for them today. Other fork PRs get it when the maintainer dispatches EditMode. The full set stays nightly.
+- **B2 — A headless player and server build on PRs.** A script-only build (`BuildOptions.BuildScriptsOnly`) for the Linux client and the dedicated server, as a required check. It catches editor-only code, `#if` mistakes and shader stripping that throws on the server.
+- **B3 — Fix the fork-PR workflows.** "EditMode for trusted fork PRs" and "EditMode for docs-only PRs" both ended in `startup_failure` on their first run (2026-12-03).
+- **B4 — Hermetic tests.**
+  - PlayMode fixtures pin the character, job, quality tier and Game-view size, instead of reading the developer's saved ones (`e8db13ca`, `dc2624cb1`).
+  - Ban `WaitForEndOfFrame` in tests and in runtime code reached from batchmode, with an analyzer rule or a test (`e85ab7f05`, `53c938481`).
+- **B5 — Failure tracking where contributors look.**
+  - `nightly-failure` / `weekly-failure` issues open on RE-SS3D/SS3D, and `AGENTS.md`'s session-start command names `--repo`.
+  - Close henkhooft/SS3D#275 if `473c39ae6` fixed it.
+- **B6 — A validation path without MCP.** `Tools/run_tests.sh` / `.ps1` runs EditMode (and the `pr-smoke` set) through Unity batchmode `-runTests`, with the Editor closed, on Windows, macOS and Linux. `validate.sh` stays the in-Editor tool. `CONTRIBUTING.md` step 4 offers both.
+- **B7 — Renderer contract test.** One EditMode test asserts what the four URP tier assets and the renderer must hold:
+  - rendering path Forward+;
+  - the required renderer features present, each with a live material;
+  - the AO texture format;
+  - STP off where software GL can't run it.
+
+  Today each of these got its own test only after it broke (§1.38).
+- **Tests:** each gate proves itself once on a PR that breaks it on purpose: a red scenario, a broken player build, a `ulong` enum.
+- **Done when:** a fork PR by a trusted contributor gets EditMode, `pr-smoke` and the script build without a maintainer, and the same three checks are required on develop.
+
+### Phase C — Extend by adding files
+
+- **C1 — Per-item data on the item.** Size and weight (`ItemSizeWeightTable`), audio (`AudioContentPrefabRecipes`, keyed by prefab name) and the examine identification key (`ExamineIdentificationKeySetup`) move to serialized fields on the item prefab, or a per-domain ScriptableObject beside it. The tables' tests become audits ("every item prefab declares a size"). `Data/Generated/Items.cs` is generated in CI and checked, not edited by hand.
+- **C2 — Machine-interface devices register themselves.**
+  - A device is one folder: controller, snapshot, serializer, view model, binder and UXML.
+  - It registers through an attribute that `MachineInterfaceNetworkRegistry`, `MachineUiCatalog` and the catalog builder find by reflection or codegen, replacing the six central edits.
+  - The 15 device controllers move out of the UI assembly in the same pass (November P7.8, pulled forward because C2 touches the same files). `UiBinderBase` goes (November Decision 16).
+- **C3 — Automation steps register themselves.** Each `*Automation.cs` family declares its opcodes, and `AutomationSubSystem` dispatches through a table built at start, replacing the 43-case switch and the 9 `Handles(x)` guards. This is a prerequisite for G1.
+- **C4 — Body events: closed kinds, open handlers** (agent's call, owner deferred to it on 2026-12-04). `EventKind` stays a closed enum, because each kind is a byte on the wire: a fixed list keeps its numbers stable and makes adding one an obvious `Protocol-Bump` change. What moves out of the central file is the handling. Each kind registers its encoder and `ApplyEvent` handler in its own file, and `BodyTimeline` dispatches through that table instead of a switch. Adding an event then means appending one enum line, which merges trivially, plus a file of its own. `EventsOnSpawn` reads the same table.
+- **C5 — Shared registry assets in CI.**
+  - `Sounds.asset`, the `Items` database and Addressables group, `DefaultPrefabObjects` and `MapEditorCatalog` are rebuilt from folder scans by their existing recipes.
+  - A CI job (batchmode, the same runner as EditMode) runs the recipes and fails on a diff, so a merge that drops an entry is caught on the PR.
+  - This is the "did anyone run the menu?" check §1.5 asks for.
+- **Tests:** an audit test per moved table; the C5 drift job; `compile,editmode`, plus `scenarios` for the machine-UI devices C2 touches.
+- **Done when:** adding an item or a machine-UI device changes no file outside its own folders and generated output. This is checked by adding one of each on a scratch branch.
+
+### Phase D — One item holder and one visibility owner
+
+This is the November paydown's P4.4, widened by the 2026-12-04 ownership audit (physics holds, raw despawns, `Renderer.enabled`; [TECH_DEBT §1.40](TECH_DEBT.md#140-state-with-no-single-owner)) and now unblocked by the FishNet 4 port. The same arrival-order class has had two more order fixes since (RE-SS3D/SS3D#1536), and `Item.LocalHolder` has spread from 2 files to 6.
+
+- **D1 — A replicated holder on `Item`.** It is written only by the server's container add and remove, and applied on every peer by one `ItemPlacementApplier`. `LocalHolder` / `LocalHolders`, `PendingTransfers`' ordering guards and the host replay skip go away.
+- **D2 — One `ServerReleaseToWorld` and one `ServerDelete`.**
+  - `ServerReleaseToWorld(item, pose, launch?)` covers drop, place, throw, dump, `AttachedContainer.Dump` / `ReleaseForDestruction`, the disposal outlet and vending. It includes TileMap tracking, which several of them skip today.
+  - `ServerDelete(item)` untracks, then despawns. It replaces the six raw `ServerManager.Despawn` calls on tracked objects (`614056cd6`). An A4-style check forbids a raw despawn on an object that has `PlacedItemObject` or `PlacedTileObject`.
+- **D3 — `RendererHiding` owns `enabled` too.** `RendererHiding` already combines four reasons for `forceRenderingOff`. It gains `OutOfHostRange` and `Disabled`, and becomes the only writer of `Renderer.enabled` as well. FishNet's `UpdateHostVisibility` goes off, and `OnHostVisibilityUpdated` sets `OutOfHostRange` (November P4.4, second half). This removes `EnableAllChildRenderers` and the forced `SetRenderersVisible` in `PlacedTileObject`. Only D1's applier sets `Stored`; `PaperForm` asks it to re-apply after a shape swap. The writers that still bypass the arbiter (`StructuralIntegrityPresenter.cs:163`, `CharacterPreviewBooth.cs:241`, the `Item` preview clone) move onto it.
+- **D4 — Item physics holds.** `Item.Freeze` / `Unfreeze` become ref-counted hold reasons (`Stored`, `InTransit`, `Anchored`, `WallMounted`, `NukeSlot`). One routine on `Item` sets `isKinematic`, colliders and NetworkTransform from them. Throw and vending call `Item.ServerLaunch(velocity)` instead of writing `isKinematic`. Nuke, SyndicateBomb and TimedCharge add or remove their reason, so a container's unfreeze can't cancel a wall mount (`ca91e01dc`). Delete the unused `FrozenItem.cs`.
+- **D5 — Lock-in (A6).** `[SingleWriter]` on the holder, the physics holds and the visibility reasons, plus the dev-build divergence check on each.
+- **Tests:** EditMode on the applier with the out-of-order sequences from henkhooft/SS3D#208 and RE-SS3D/SS3D#1536; `mppm:late-join`; the B1 container scenarios; the owner hand check of locker, medkit and throw. `Protocol-Bump: yes`.
+
+### Phase E — Session scope and start order
+
+- **E1 — `ISessionScoped`.** Static state and process-wide singletons register with one registry, which the session state machine resets on Leave and before a new round. The ad-hoc resets go: `sceneUnloaded` handlers, `OnStopNetwork` unsubscribes gated on `IsOwner`, Unity-null checks on subscribed hosts (`ac6f264b`, `1d51ca7dc`, `51dca3f2d`, `6006293f3`).
+- **E2 — Guard against mutable statics.** An analyzer rule or audit test fails on a new mutable `static` field in `SS3D.Systems` that isn't `readonly`, isn't `[SessionScoped]`, and isn't on a grandfather list that only shrinks. There are 45 static `Instance` / event / collection sites today, against 23 in November.
+- **E3 — A start-order gate.** Spawned objects that need a SubSystem wait for it through one `WhenReady<T>` hook instead of assuming `Start` order (`1cae3c1aa`, `925b6a798`). On every peer, presentation `OnChange` handlers recompute from the replicated state they read instead of applying deltas.
+- **E4 — A leak test for every subsystem.** `LeavingToMainMenu_LeavesNoInputCallbacksBehind` generalizes to: after Leave, no registered `ISessionScoped` holds state, no DDOL object is left beyond the bootstrap set, and no SimulationClock channel fires.
+- **Tests:** E4 is the characterization test, written first and expected red on today's leaks; `lifecycle`; `mppm:reconnect`.
+
+### Phase F — Hand actions and upper-body pose
+
+This is the November paydown's P4.1–P4.3 and P4.5, in scope as written there, with two additions found since:
+
+- **F1 — One "can act" rule.** The new predicates join the merge: `Hand.CanActNow`, static `Hand.CanUse`, `BodyDraggable.CanDraggerAct`, `HumanoidDropPoint` / `HumanoidDragHold`'s `IsKnockedDown || reach`, and `HumanoidCombatController.cs:140`.
+- **F2 — The procedural pose layer gets an order.** Its seven per-frame pose writers (TurnLean −20 … HandRelease 30) are ordered by one pose pipeline that reads the upper-body activity model (P4.2), not by script execution order.
+- **F4 — `AnimationOrchestrator` is the only Animator writer.** `Ragdoll`, `RagdollPoseBlend` and `ProceduralHumanoidAnimator` stop setting `Animator.enabled`, layer weights and parameters. They request instead: `SuppressPosing(reason)` (enabled while the set is empty), a full-body request with its layer-3 weight, and a capture that restores layer weights. Layer 3 reads `Ragdoll.Presentation` directly, not a `BodyState` copy that can arrive late.
+- **F3 — Owner-sent pose state is validated.** `CmdSetThrowReady` accepts `Active` only when `CanThrow` holds, and `CmdSetMovementIntent` is clamped to legal values. Both pose the server's hit zones (review of RE-SS3D/SS3D#1569).
+- **Tests:** as November Phase 4; `visual` for any pose change.
+
+### Phase G — Outer layers out of `SS3D.Systems`
+
+This is the November P8.1 and P8.5, pulled forward because they cut compile time and the size of the cycle graph for everyone.
+
+- **G1 — `SS3D.Automation`.** `Systems/Testing` (5.7k lines, 11 `*Automation.cs` families) moves to an asmdef compiled under `SS3D_AUTOMATION`. The rest is as November P8.1 and its Decision 15.
+- **G2 — UI views out of Systems.** The 44 UI Toolkit files in `SS3D.Systems` (15.3k lines, up from 26) move to `SS3D.UI.*` feature assemblies (November P8.5).
+- **Tests:** as November Phase 8, including its Pitfalls list for moved types.
+
+### Phase H — Replicate only what a client may see
+
+- **H1 — Container contents** (§1.31): per-container observer conditions.
+- **H2 — Health debug detail:** `HealthDebugDetail` is sent only to admins and to a scanning player's target query, not to every observer. Health scanner data comes from a server reply.
+- **H3 — Paper pages:** `NetworkedCanvas` page sides go to a client when it opens or reads the paper, not to every observer. That is up to 96 KB per paper in pockets and bins.
+- **H4 — Read permissions on SyncTypes:** owner-only state uses FishNet 4 `SyncTypeSettings` read permissions. The review's dimension 3 asks about it for any new SyncType.
+- **Tests:** a hosted PlayMode test per item, where a non-owning client asserts it never receives the hidden state; `mppm:late-join`. `Protocol-Bump: yes`.
+
+### Phase I — Other single owners
+
+Each follows the pattern of the owners with a quiet bug history (doors, lights, `RendererHiding`): one owner combines requests or reasons, and nothing else writes the state. Each ships with A6's lock-in.
+
+- **I1 — Keyboard focus belongs to `InputArbiter`.**
+  - One global hook on UI Toolkit `FocusIn` / `FocusOut` pushes and pops the `TextEntry` context for any `TextField`, replacing the opt-in in each of 14 views.
+  - Panels in a gameplay context drop directional navigation at their root, which generalizes `MapEditorNavigationGuard`.
+  - Views declare "modal" or "holds text"; they never toggle input maps themselves (`07f6990aa`, `43caeff0d`).
+  - Small and high-value; it can go first.
+- **I2 — `KnockdownLedger` on `Ragdoll`.**
+  - Each source adds an entry `(source, until or untimed, hit direction)`: health floors, combat stun, blast, wind, shock, sprint trip, admin.
+  - Presentation is derived from the entries. This replaces the add / max / direct-write mix on `_knockdownTimer` and the `_healthOwnsFloor` latch.
+  - Combat applies stun through one `ServerApplyStun(zone, seconds)`, which holds the armor rule once. Today armor blocks stun on ranged hits but not on melee. The owner says that's probably not intended (2026-12-04), but armor hasn't been tuned yet. So I2 keeps today's behaviour, moves both into the one function with the difference flagged there, and the rule itself is settled in the armor tuning pass.
+- **I3 — `HudArbiter`** (November P7.2, pulled forward).
+  - One client-side owner of hide reasons (`MapEditor`, `MachineUi`, `Menu`, `NotInRound`, `Ghost`, `Examine`) and one sorting-order table.
+  - MainHud, StoragePanel and the overlays subscribe to its result, and the Map Editor, Machine UI and menu push reasons.
+  - Only the arbiter subscribes to per-session subsystems, so the `1d51ca7dc` re-subscribe bug can't recur.
+- **I4 — One property-block owner per renderer.** Writers set named slots, and the owner merges them into one `MaterialPropertyBlock`. `Selectable`'s `SetPropertyBlock(null)` can then no longer wipe emissive, power-light or paper properties (`faecf6894`).
+- **Lower, fix when touched:**
+  - the map editor restores the camera FOV it changed;
+  - one movement-speed function, so the coast copy stops dropping gear;
+  - Locker open and lock go through `Locker` methods like `SupplyCrate`'s;
+  - `SimulationChannel.Paused` becomes reasons, like `WorldSimSuspension`.
+- **Tests:** an EditMode test per owner on its combine rule (a fake clock for the ledger); `scenarios:Combat` for I2; `visual` for I3 and I4; a PlayMode focus test for I1 (WASD in a focused field moves nothing and walks no focus).
+
+## Out of scope
+
+Deferred, not dropped. These stay in the [November paydown](2026-11_tech-debt-paydown.md) and TECH_DEBT:
+
+- Map Editor and tile authority: November Phase 5; TECH_DEBT §1.17, §1.18, §1.22.
+- The UI consolidation beyond P7.8 and P7.2: November Phase 7; TECH_DEBT §1.4, §1.13, §1.29.
+- The Map Editor, console and bug-report assembly splits: November P8.2–P8.4, P8.6.
+- Addressables (§1.15), condemned UI (§1.8) and the asset taxonomy (§1.14).
+- Merge friction in `INDEX.md`, `ROADMAP.md` and the milestone files. They're generated or append-only, and review decision 32 already carries the review across those merges.
+
+## Open questions for the owner
+
+Settled on 2026-12-04: the ratchet slack goes (Decision 3); `pr-smoke` runs automatically on every PR (B1); body events keep a closed enum with self-registered handlers (C4, the owner deferred to the agent); the armor/stun difference is probably not intended, and waits for the armor tuning pass (I2).
+
+None. The A1 scope threshold was replaced by review decision 35 (2026-12-04): size never decides, an unrelated feature or artifact blocks at any size, and a coherent change stays one PR at any size.
