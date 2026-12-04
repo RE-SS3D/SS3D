@@ -44,7 +44,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 return Vector3.zero;
             }
 
-            long queued = (long)living.Owner.PacketTick.LastRemoteTick - living.ServerStepInputTick;
+            // One tick more than the gap between the newest packet and the last stepped input: measured in mppm:server-walking,
+            // the origin otherwise trailed the running owner by a tick's travel (12–16 cm) on the frame a packet arrives,
+            // which is when its request is checked. Overshoot only adds slack.
+            long queued = (long)living.Owner.PacketTick.LastRemoteTick - living.ServerStepInputTick + 1;
             return Lead(living.transform.position, living.ServerRoot, living.StepVelocity, queued, (float)living.TimeManager.TickDelta);
         }
 

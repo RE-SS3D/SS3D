@@ -75,8 +75,8 @@ namespace SS3D.Systems.Testing
         private const float MaxExertionGap = 0.01f;
 
         /// <summary>
-        /// How far short of the owner the server's reach origin may fall, lead included (P4.8; metres): 0.4–7 cm measured,
-        /// 36–57 cm without the lead. A run's first ticks fall short, accelerating past the last step's velocity.
+        /// How far short of the owner the server's reach origin may fall, lead included (P4.8; metres): 0.1–2.4 cm measured,
+        /// 24–66 cm without the lead. A run's first ticks fall short, accelerating past the last step's velocity.
         /// </summary>
         private const float MaxReachShortfall = 0.15f;
 
