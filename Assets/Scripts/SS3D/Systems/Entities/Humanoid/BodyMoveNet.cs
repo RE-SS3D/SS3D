@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FishNet.Managing.Timing;
 using FishNet.Object.Prediction;
 using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -31,6 +32,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>The body can't move (it lies ragdolled): the movement stops dead.</summary>
         Halt = 1 << 5,
+
+        /// <summary>The body just got up from a ragdoll that drifted: <see cref="BodyMoveReplicate.Drift"/> joins its coast.</summary>
+        Drift = 1 << 6,
     }
 
     /// <summary>
@@ -57,6 +61,13 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public float RootYaw;
 
+        /// <summary>
+        /// With <see cref="BodyMoveFlags.Drift"/>: the ragdoll's velocity at the get-up, m/s, so a body standing up over open
+        /// space keeps drifting (M15 R2). The owner simulates the ragdoll until Phase 5; the server takes it only while it
+        /// knows the body lay ragdolled (<see cref="OuterRootPermit"/>), capped at run speed.
+        /// </summary>
+        public Vector3 Drift;
+
         /// <summary>The owner's <c>TimeManager.Tick</c> when it made this input: its motion sample of the same tick has it too.</summary>
         public uint MotionTick;
 
@@ -75,7 +86,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Server: the input made safe to step (finite, at most a run, a known facing); false drops it.</summary>
         public bool Sanitize()
         {
-            if (!RpcInput.IsFinite(Intent) || !RpcInput.IsFinite(FacingYaw) || !RpcInput.IsFinite(RootOffset) || !RpcInput.IsFinite(RootYaw))
+            if (!RpcInput.IsFinite(Intent) || !RpcInput.IsFinite(FacingYaw) || !RpcInput.IsFinite(RootOffset) || !RpcInput.IsFinite(RootYaw)
+                || !RpcInput.IsFinite(Drift))
             {
                 return false;
             }
@@ -99,6 +111,13 @@ namespace SS3D.Systems.Entities.Humanoid
         public MovementInertia.State Inertia;
         public float ThrowTurnRate;
         public float MovedShare;
+
+        /// <summary>The float and the outside pushes at the tick (P4.4): the owner never decides floating itself.</summary>
+        public bool Floating;
+
+        public Vector3 CoastVelocity;
+        public Vector3 Wind;
+        public Vector3 Shove;
 
         /// <summary>The server's stamina at the tick, so the owner's replay drains and reads it as the server did (P4.3).</summary>
         public PredictedExertion Exertion;
@@ -147,8 +166,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
     /// <summary>
     /// Server: when it takes a root the owner reports instead of the one its own step reached (<see cref="BodyMoveFlags.HasRoot"/>).
-    /// Until P4.4 and P4.5 put them in the step, drags, wind, blasts, floating, the Downed fall and a get-up still move an
-    /// owner's root on the owner. The server takes such a move only while it knows one of those is moving the body, or for
+    /// Until P4.5 puts them in the step, drags, the Downed fall and a get-up still move an owner's root on the owner (P4.4
+    /// moved floating, wind and blasts into the step). The server takes such a move only while it knows one of those is moving the body, or for
     /// <see cref="GraceSeconds"/> after, and never one over <see cref="MaxMetres"/> in a tick. A move it doesn't take (a
     /// cheat) is corrected on the owner. Pure, so EditMode tests it (<c>BodyMoveNetTests</c>).
     /// </summary>
@@ -170,11 +189,14 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public void Reset() => _until = float.NegativeInfinity;
 
+        /// <summary>Whether an outside mover is at work, or was within <see cref="GraceSeconds"/>.</summary>
+        public bool IsOpen(float now) => now < _until;
+
         /// <summary>Whether the server takes a reported move of <paramref name="offset"/>.</summary>
         public bool Allows(Vector3 offset, float now)
         {
             float distance = offset.magnitude;
-            return distance <= SameMetres || (now < _until && distance <= MaxMetres);
+            return distance <= SameMetres || (IsOpen(now) && distance <= MaxMetres);
         }
     }
 
@@ -230,7 +252,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
     /// <summary>
     /// Server: an owner's inputs as the step uses them. One that is late (or unusable) is stood in for by the last, without
-    /// its reported root, so a lost packet costs a small correction rather than a stop.
+    /// its reported root and drift, so a lost packet costs a small correction rather than a stop.
     /// </summary>
     public sealed class ServerMoveInputs
     {
@@ -256,7 +278,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             input = _last;
-            input.Flags &= ~BodyMoveFlags.HasRoot;
+            input.Flags &= ~(BodyMoveFlags.HasRoot | BodyMoveFlags.Drift);
             input.MotionTick = ++_last.MotionTick;
             return input;
         }
@@ -347,6 +369,48 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 living.DrawServerRoot(position, rotation);
             }
+        }
+    }
+
+    /// <summary>
+    /// A component's pre-tick, tick and post-tick handlers on the one <see cref="TimeManager"/> it subscribed them to. Off
+    /// always leaves that source, even once the component's own <c>TimeManager</c> is gone: a handler left on a destroyed
+    /// component throws inside FishNet's tick, which skips every later tick handler.
+    /// </summary>
+    public sealed class TickHandlers
+    {
+        private readonly Action _preTick;
+        private readonly Action _tick;
+        private readonly Action _postTick;
+        private TimeManager _source;
+
+        public TickHandlers(Action preTick, Action tick, Action postTick)
+        {
+            _preTick = preTick;
+            _tick = tick;
+            _postTick = postTick;
+        }
+
+        /// <summary>Moves the handlers to <paramref name="source"/>, or off with null. True when subscribed.</summary>
+        public bool Set(TimeManager source)
+        {
+            if (_source != null)
+            {
+                _source.OnPreTick -= _preTick;
+                _source.OnTick -= _tick;
+                _source.OnPostTick -= _postTick;
+            }
+
+            _source = source;
+            if (_source == null)
+            {
+                return false;
+            }
+
+            _source.OnPreTick += _preTick;
+            _source.OnTick += _tick;
+            _source.OnPostTick += _postTick;
+            return true;
         }
     }
 }

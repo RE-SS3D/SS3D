@@ -1,7 +1,5 @@
-using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
-using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Health;
@@ -71,7 +69,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private BodyMoveState _move = new() { MovedShare = 1f };
         private readonly BodyRootSmoother _rootSmoother = new();
 
-        /// <summary>Planar coast velocity while floating; read by wind (<see cref="ZeroGravityRules.FloatingWindImpulse"/>).</summary>
+        /// <summary>Planar coast velocity while floating, as this peer's last step left it (the server's is the real one).</summary>
         public Vector3 CoastVelocity => _move.CoastVelocity;
 
         /// <summary>The owner steps once per tick (body network state Phase 4, P4.1).</summary>
@@ -91,24 +89,19 @@ namespace SS3D.Systems.Entities.Humanoid
         public float WalkAcceleration => _movementSpeed * RunAnimatorValue / TractionRampTime;
 
         /// <summary>
-        /// The single writer of outside pushes into the coast (Decision 19): wind, a throw's recoil, a ragdoll's drift.
-        /// Owner-side, because living movement is owner-driven. Only lands while floating: on the deck the next
-        /// supported frame clears the coast.
+        /// Server: a push on the coast (a throw's recoil), taken by the body's next step (P4.4). Only lands while floating:
+        /// on the deck there is no coast.
         /// </summary>
-        public void AddCoastImpulse(Vector3 impulse)
-        {
-            _move.CoastVelocity = ZeroGravityRules.AddImpulse(_move.CoastVelocity, impulse, RunSpeed);
-        }
+        public void ServerAddCoastImpulse(Vector3 impulse) => _serverPushes.CoastImpulse(impulse);
+
+        /// <summary>Server: a blast's shove on the upright body, taken by its next step and dying away there (P4.4).</summary>
+        public void ServerShove(Vector3 velocity) => _serverPushes.Shove(velocity);
+
+        /// <summary>Owner: the ragdoll it just got up from drifted this fast; the next input carries it (<see cref="BodyMoveFlags.Drift"/>).</summary>
+        public void ReportRecoveryDrift(Vector3 drift) => _ownerDrift = drift;
 
         private bool HasStructureInReach() => ZeroGravityReach.IsStructureInReach(
             transform.position + Vector3.up * (_characterController != null ? _characterController.height * 0.5f : 0.9f));
-
-        /// <summary>
-        /// Last frame's planar locomotion velocity while standing on support. A pure client never
-        /// sees <see cref="HumanoidSupportState.Unsupported"/> (its AOI cannot prove open space), so
-        /// when the server flips the Floating SyncVar first this is the velocity the body coasts with.
-        /// </summary>
-        private Vector3 _lastGroundedVelocity;
 
         public override void OnStartClient()
         {
@@ -198,11 +191,12 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Server packs Floating SyncVar from full-map support so pure clients / remotes see deep space.
+        /// Server packs Floating SyncVar from full-map support so pure clients / remotes see deep space. A body someone owns
+        /// floats in its step instead (<see cref="BodyPushStep.SetFloating"/>).
         /// </summary>
         protected override void ServerReconcileSpaceSupport()
         {
-            if (BodyStateMachine == null)
+            if (BodyStateMachine == null || StepsHere)
             {
                 return;
             }
@@ -252,113 +246,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 || (ragdoll != null && ragdoll.Presentation.IsRagdolled());
         }
 
-        /// <summary>
-        /// When no plenum underfoot: Floating anim, no gravity/WASD, coast last planar velocity.
-        /// Unknown (client AOI lag): never enter float. Skip gravity only while no physical floor
-        /// exists yet (prevents fall-through); once colliders are underfoot, walk normally even if
-        /// tile occupancy is still Incomplete. Keep coasting only if SyncVar already Floating.
-        /// Returns true when the body floats this tick: the owner moves it here, and its step only eases the walk to rest
-        /// and turns it (<see cref="BodyMoveFlags.HasRoot"/>, until P4.4). <paramref name="noGravity"/>: the AOI hold, a
-        /// walk without gravity.
-        /// </summary>
-        private bool ServerSaysFloating => BodyStateMachine != null && BodyAnimationSnapshot.PackedIsFloating(BodyStateMachine.PackedState);
-
-        private bool TryProcessSpaceFloat(HumanoidSupportState support, out bool noGravity)
-        {
-            noGravity = false;
-            bool wasFloating = BodyStateMachine != null && BodyStateMachine.Snapshot.IsFloating;
-
-            if (support == HumanoidSupportState.Supported)
-            {
-                // Remember the walk/run velocity in case the server flips Floating before this
-                // peer can see the open tile (remote clients never return Unsupported).
-                _lastGroundedVelocity = CaptureLivingCoastVelocity();
-
-                // Always clear: a pure client adopts a coast only while this is zero, so a value
-                // kept through landing would launch its next float in the old direction.
-                _move.CoastVelocity = Vector3.zero;
-
-                if (wasFloating)
-                {
-                    BodyStateMachine.SetFloating(false);
-                }
-
-                return false;
-            }
-
-            if (support == HumanoidSupportState.Unknown && !wasFloating && !ServerSaysFloating)
-            {
-                // Tile knowledge incomplete (AOI miss) and the server doesn't float it (its Floating can beat the body there).
-                // Floor colliders already mirrored: walk on, as holding forever soft-locks spawn while occupancy is Unknown.
-                if (BodyGround.HasFloorUnder(_characterController, transform.position))
-                {
-                    ApplyCharacterControllerOwnership();
-                    return false;
-                }
-
-                // No colliders yet: no gravity (fall-through), but allow planar walk and
-                // keep the owner CharacterController enabled.
-                ApplyCharacterControllerOwnership();
-                noGravity = true;
-                return false;
-            }
-
-            if (!wasFloating)
-            {
-                // A walk off the edge carries its speed; a body getting up over open space keeps the drift its
-                // ragdoll handed over through AddCoastImpulse.
-                _move.CoastVelocity = ResolveCoastVelocity(CaptureLivingCoastVelocity(), _move.CoastVelocity);
-                BodyStateMachine?.SetFloating(true);
-            }
-            else if (_move.CoastVelocity.sqrMagnitude <= 0.0001f)
-            {
-                // The server already flipped Floating while this peer still reads Unknown: the
-                // local capture branch never ran. Coast with the last supported tick's velocity.
-                _move.CoastVelocity = ResolveCoastVelocity(_move.CoastVelocity, _lastGroundedVelocity);
-            }
-
-            float deltaTime = StepDeltaTime;
-            // Grab on (R4): within reach, held keys push with low traction and no keys brake.
-            Vector3 push = Input.sqrMagnitude > 0.0001f ? InputToWorld(Input.normalized) : Vector3.zero;
-            if (push != Vector3.zero || _move.CoastVelocity.sqrMagnitude > 0.0001f)
-            {
-                _move.CoastVelocity = ZeroGravityRules.TractionStep(_move.CoastVelocity, push, HasStructureInReach(), WalkSpeed,
-                    WalkAcceleration, deltaTime);
-            }
-
-            if (_move.CoastVelocity.sqrMagnitude > 0.0001f)
-            {
-                _characterController.Move(_move.CoastVelocity * deltaTime);
-            }
-
-            // The step eases the walk to rest without moving the body, and turns it only to an aim.
-            IntendedMovement = Vector3.zero;
-            PublishLocomotionVelocity(Vector3.zero, 0f);
-            return true;
-        }
-
-        private bool ShouldCoast(HumanoidSupportState support)
-        {
-            if (support == HumanoidSupportState.Unsupported)
-            {
-                return true;
-            }
-
-            return support == HumanoidSupportState.Unknown
-                && BodyStateMachine != null
-                && BodyStateMachine.Snapshot.IsFloating;
-        }
-
-        /// <summary>
-        /// Coast velocity on entering space float: a locally captured velocity wins; otherwise the
-        /// last supported-frame velocity is used (server Floating SyncVar outran local AOI).
-        /// </summary>
-        public static Vector3 ResolveCoastVelocity(Vector3 captured, Vector3 lastGrounded) =>
-            captured.sqrMagnitude > 0.0001f ? captured : lastGrounded;
-
-        /// <summary>The walk's velocity, gear included, as the body leaves the floor.</summary>
-        private Vector3 CaptureLivingCoastVelocity() => TargetMovement.sqrMagnitude < 0.0001f ? Vector3.zero
-            : TargetMovement.normalized * (WorldSpeedPerGaitFor(FacesAim, IsRunning) * FilterSpeed());
+        /// <summary>The walk's velocity, gear included, as the body leaves the floor: the coast it floats off with.</summary>
+        private Vector3 WalkVelocity(bool facesAim, bool running) => _move.Movement.sqrMagnitude < 0.0001f ? Vector3.zero
+            : _move.Movement.normalized * (WorldSpeedPerGaitFor(facesAim, running) * (running ? RunAnimatorValue : WalkAnimatorValue));
 
         protected override float FilterSpeed()
         {

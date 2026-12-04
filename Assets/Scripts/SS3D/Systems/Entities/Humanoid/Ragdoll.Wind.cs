@@ -33,6 +33,12 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public Vector3 WindSamplePosition => _hips != null && IsKnockedDown ? _hips.position : transform.position;
 
+        /// <summary>Server: the air's speed the body feels now, until the gust's hold runs out. An owned body's step eases toward it.</summary>
+        public Vector3 ServerWindTarget => Time.time < _windExpires ? _windTarget : Vector3.zero;
+
+        /// <summary>Wind and shoves move the body's root: it stands, with its controller (P4.4).</summary>
+        public bool TakesUprightPushes => _currentState == RagdollState.Walking && !IsKnockedDown;
+
         [Server]
         public void ServerApplyWind(Vector3 wind)
         {
@@ -50,17 +56,11 @@ namespace SS3D.Systems.Entities.Humanoid
             else if (_isKnockdownTimed)
                 _knockdownTimer = Mathf.Max(_knockdownTimer, WindKnockdownHoldSeconds);
 
-            if (_deathRagdoll || !Owner.IsValid)
-            {
-                if (IsKnockedDown) ApplyPresentation(_presentation, false);
-                FeelWind(wind);
-            }
-            else
-            {
-                // The owner moves its body in the gust until P4.4: the server takes the root it reports.
-                if (TryGetComponent(out HumanoidLivingController living)) living.ServerOpenOuterRoot();
-                RpcWind(Owner, wind, _presentation);
-            }
+            if ((_deathRagdoll || !Owner.IsValid) && IsKnockedDown) ApplyPresentation(_presentation, false);
+            // The server's step pushes an owned body standing or floating (P4.4); lying, its owner simulates the bones until
+            // Phase 5, so they feel the gust there.
+            FeelWind(wind);
+            if (!_deathRagdoll && Owner.IsValid && _presentation != BodyPresentationState.Locomotion) RpcWind(Owner, wind, _presentation);
         }
 
         [TargetRpc]
@@ -89,30 +89,16 @@ namespace SS3D.Systems.Entities.Humanoid
             _windFelt = AtmosWind.Follow(_windFelt, target, seconds);
             if (target == Vector3.zero && _windFelt.sqrMagnitude < 0.0001f) _windFelt = Vector3.zero;
 
-            // Living bodies move owner-side.
-            if (_currentState != RagdollState.Walking || !IsRagdollPhysicsAuthority() || _characterController == null)
-                return;
-
-            // A floating owner takes wind into its coast, so it keeps drifting when the gust has passed (M15 Decision 3).
-            if (IsOwner && _humanoidLivingController != null && TryGetComponent(out HumanoidBodyStateMachine body)
-                && body.Snapshot.IsFloating)
-            {
-                _humanoidLivingController.AddCoastImpulse(
-                    ZeroGravityRules.FloatingWindImpulse(_windFelt, _humanoidLivingController.CoastVelocity, seconds));
-                return;
-            }
-
+            // An owned body's movement step takes the wind (P4.4); here only the server's for a body nobody owns.
+            if (!MovesUprightHere()) return;
             MoveUpright(_windFelt * seconds);
         }
 
+        private bool MovesUprightHere() =>
+            _currentState == RagdollState.Walking && !Owner.IsValid && IsRagdollPhysicsAuthority() && _characterController != null;
+
         private void MoveUpright(Vector3 motion)
         {
-            if (IsOwner)
-            {
-                if (_characterController.enabled) _characterController.Move(motion);
-                return;
-            }
-
             // Nobody owns this body, so the server moves it. The controller stays on only for the move,
             // so that it never adds a capsule to server raycasts or blocks a teleport.
             _characterController.enabled = true;

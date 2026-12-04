@@ -47,7 +47,7 @@ namespace SS3D.Tests
                 "It is still over open space");
         }
 
-        // Guards: while Floating, wind adds to the coast and never knocks down (R3; Ragdoll.ServerApplyWind, Ragdoll.TickWind → AddCoastImpulse) · Not cheaper because: wind reaches the owner as a TargetRpc and moves it through the living controller's coast
+        // Guards: while Floating, wind adds to the coast and never knocks down (R3; Ragdoll.ServerApplyWind → ServerWindTarget, the movement step's BodyPushStep.Float) · Not cheaper because: the wind reaches the body's coast through the server's predicted movement step
         [UnityTest]
         public IEnumerator FloatingBody_WindPushesItAlong_NeverFloorsIt()
         {
@@ -107,10 +107,12 @@ namespace SS3D.Tests
 
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                 Assert.IsFalse(state.Snapshot.IsFloating, "Pushing off reaches the deck and the body stops floating");
+                // Let the walk ease to rest: a body put out over space mid-walk coasts on with it (BodyPushStep.SetFloating).
+                yield return Hold(0.5f);
 
                 // Back over open space, coasting: no keys within reach brakes it to a stop.
                 yield return FloatAt(island - forward * 1.3f);
-                controller.AddCoastImpulse(-forward * 1f);
+                controller.ServerAddCoastImpulse(-forward * 1f);
                 yield return Hold(0.1f);
                 Assert.That(controller.CoastVelocity.magnitude, Is.GreaterThan(0.2f), "The body coasts away from the island");
                 yield return WaitFor(() => controller.CoastVelocity.sqrMagnitude < 0.0001f, "letting go of the keys in reach brakes it", 2f);
@@ -125,7 +127,7 @@ namespace SS3D.Tests
             }
         }
 
-        // Guards: throwing while floating pushes the thrower the other way at the release frame (R6, Decision 20; CombatInteractionNetwork.ServerPushFloatingThrower → TargetThrowRecoil) · Not cheaper because: the push rides the live throw's release timing and a TargetRpc to the owner
+        // Guards: throwing while floating pushes the thrower the other way at the release frame (R6, Decision 20; CombatInteractionNetwork.ServerPushFloatingThrower → ServerAddCoastImpulse) · Not cheaper because: the push rides the live throw's release timing and the server's movement step
         [UnityTest]
         public IEnumerator FloatingThrower_IsPushedTheOtherWay()
         {

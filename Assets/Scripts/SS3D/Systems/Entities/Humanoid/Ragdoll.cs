@@ -720,8 +720,9 @@ namespace SS3D.Systems.Entities.Humanoid
             _currentState = RagdollState.Walking;
             ToggleController(true);
             EnableAnimationDrivers();
-            // Getting up over open space: keep drifting the way the ragdoll was (M15 R2).
-            if (IsOwner && _humanoidLivingController != null) _humanoidLivingController.AddCoastImpulse(_recoveryDrift);
+            // Getting up over open space: keep drifting the way the ragdoll was (M15 R2). The next input carries it.
+            if (IsOwner && _humanoidLivingController != null && _recoveryDrift != Vector3.zero)
+                _humanoidLivingController.ReportRecoveryDrift(_recoveryDrift);
             _recoveryDrift = Vector3.zero;
         }
 

@@ -53,8 +53,17 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The throw turn's rate, degrees per second (<see cref="BodyFacing.Throw"/>).</summary>
         public float ThrowTurnRate;
 
+        /// <summary>The body floats: no floor under it on the server's map (P4.4). Only the server's step decides it.</summary>
+        public bool Floating;
+
         /// <summary>Planar coast velocity while floating, m/s.</summary>
         public Vector3 CoastVelocity;
+
+        /// <summary>The wind the body feels, eased toward the air's, m/s (<see cref="BodyPushStep"/>).</summary>
+        public Vector3 Wind;
+
+        /// <summary>A blast's shove, dying away, m/s.</summary>
+        public Vector3 Shove;
 
         /// <summary>The share (0–1) of the asked-for ground move the body made, smoothed.</summary>
         public float MovedShare;

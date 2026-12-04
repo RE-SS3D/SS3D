@@ -15,9 +15,6 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The top of combat.md §5's knockdown range.</summary>
         private const float BlastKnockdownSeconds = 3f;
 
-        /// <summary>How quickly a shove on an upright body dies away, per second.</summary>
-        private const float ShoveDecayRate = 5f;
-
         /// <summary>Upward speed per unit of planar speed: a body sliding on its limbs stops within a metre.</summary>
         private const float LaunchLift = 0.25f;
 
@@ -42,11 +39,15 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 FeelBlast(velocity);
             }
-            else
+            else if (_presentation != BodyPresentationState.Locomotion)
             {
-                // A standing owner's shove moves its body there until P4.4: the server takes the root it reports.
-                if (TryGetComponent(out HumanoidLivingController living)) living.ServerOpenOuterRoot();
+                // Lying, its owner simulates the bones until Phase 5: the launch happens there.
                 RpcBlast(Owner, velocity, _presentation);
+            }
+            else if (TryGetComponent(out HumanoidLivingController living))
+            {
+                // Standing or floating, the server's step takes the shove (P4.4); the owner sees it with the reconcile.
+                living.ServerShove(velocity);
             }
         }
 
@@ -100,14 +101,14 @@ namespace SS3D.Systems.Entities.Humanoid
         private void TickBlastShove(float seconds)
         {
             if (_blastShove == Vector3.zero) return;
-            if (_currentState != RagdollState.Walking || !IsRagdollPhysicsAuthority() || _characterController == null)
+            if (!MovesUprightHere())
             {
                 _blastShove = Vector3.zero;
                 return;
             }
 
             MoveUpright(_blastShove * seconds);
-            _blastShove *= Mathf.Exp(-ShoveDecayRate * seconds);
+            _blastShove *= Mathf.Exp(-BodyPushStep.ShoveDecayRate * seconds);
             if (_blastShove.sqrMagnitude < 0.01f) _blastShove = Vector3.zero;
         }
     }

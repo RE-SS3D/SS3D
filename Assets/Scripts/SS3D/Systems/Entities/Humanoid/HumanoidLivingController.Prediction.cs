@@ -15,9 +15,11 @@ namespace SS3D.Systems.Entities.Humanoid
     /// input, and its result comes back as a <see cref="BodyMoveReconcile"/> the owner replays from (FishNet prediction v2,
     /// state forwarding off: no other client gets the input). Watchers see the server's root through the body's timeline.
     /// <para>
-    /// Until P4.4 and P4.5 move them into the step, other movers (a drag, wind, a blast's shove, a float, the Downed fall, a
-    /// get-up) still move the root on the owner. The next input carries where they left it
-    /// (<see cref="BodyMoveFlags.HasRoot"/>), and the server takes it only while it knows such a mover is at work
+    /// Floating, wind, a blast's shove and a throw's recoil are the step's (P4.4): the server decides floating from its map
+    /// and takes each push at a tick, and the reconcile carries them (<see cref="BodyPushStep"/>). Until P4.5 moves them
+    /// into the step, other movers (a drag, the Downed fall, a get-up) still move the root on the owner. The next input
+    /// carries where they left it (<see cref="BodyMoveFlags.HasRoot"/>), and the server takes it only while it knows such a
+    /// mover is at work
     /// (<see cref="OuterRootPermit"/>). A root it doesn't take, a cheat, is corrected on the owner.
     /// </para>
     /// </summary>
@@ -25,7 +27,7 @@ namespace SS3D.Systems.Entities.Humanoid
     {
         private readonly OuterRootPermit _outerRootPermit = new();
         private Ragdoll _ragdoll;
-        private bool _ticksSubscribed;
+        private TickHandlers _ticks;
 
         /// <summary>Where the last step, its own or a replay, left the root: anything else moved it since.</summary>
         private Vector3 _steppedPosition;
@@ -37,6 +39,10 @@ namespace SS3D.Systems.Entities.Humanoid
         private bool _reconciled;
 
         private readonly ServerMoveInputs _serverInputs = new();
+        private readonly ServerBodyPushes _serverPushes = new();
+
+        /// <summary>Owner: a get-up's drift for the next input (<see cref="BodyMoveFlags.Drift"/>).</summary>
+        private Vector3? _ownerDrift;
 
         /// <summary>Server: a step ran this tick, for the owner's motion sample of <see cref="_serverStepMotionTick"/>.</summary>
         private bool _serverStepped;
@@ -67,41 +73,49 @@ namespace SS3D.Systems.Entities.Humanoid
                 _characterController.excludeLayers = BodySoftContact.ExcludedLayers;
             }
 
-            BodySoftContact.Bodies.Add(this);
-            TimeManager.OnPreTick += HandlePreTick;
-            TimeManager.OnTick += HandleTick;
-            TimeManager.OnPostTick += HandlePostTick;
-            _ticksSubscribed = true;
+            _ticks ??= new TickHandlers(HandlePreTick, HandleTick, HandlePostTick);
+            SubscribeTicks(true);
             ResetPrediction();
         }
 
         public override void OnStopNetwork()
         {
-            BodySoftContact.Bodies.Remove(this);
-            if (_ticksSubscribed && TimeManager != null)
-            {
-                TimeManager.OnPreTick -= HandlePreTick;
-                TimeManager.OnTick -= HandleTick;
-                TimeManager.OnPostTick -= HandlePostTick;
-            }
-
-            _ticksSubscribed = false;
-            _rootSmoother.Stop(transform);
+            SubscribeTicks(false);
+            if (this != null) _rootSmoother.Stop(transform); // a death destroyed it, but FishNet still stops it
             base.OnStopNetwork();
+        }
+
+        /// <summary>A death destroys this component on a live body (<c>Human.RpcDestroyComponents</c>): no OnStopNetwork comes.</summary>
+        protected override void OnDestroyed()
+        {
+            _ticks?.Set(null);
+            BodySoftContact.Bodies.Remove(this);
+            base.OnDestroyed();
+        }
+
+        /// <summary>On or off FishNet's ticks and the soft-contact list.</summary>
+        private void SubscribeTicks(bool on)
+        {
+            BodySoftContact.Bodies.Remove(this);
+            if (_ticks.Set(on ? TimeManager : null))
+            {
+                BodySoftContact.Bodies.Add(this);
+            }
         }
 
         /// <summary>A new owner: nothing learned from the last one carries over.</summary>
         private void ResetPrediction()
         {
+            // FishNet still calls ownership changes on this component after a death destroyed it.
+            if (this == null) return;
             _outerRootPermit.Reset();
             _serverInputs.Reset();
+            _serverPushes.Reset();
+            _ownerDrift = null;
             _serverStepped = false;
             _rootSmoother.Stop(transform);
             RememberStepped();
         }
-
-        /// <summary>Server: wind or a blast's shove moves the body on its owner, so take the moves it reports for a while.</summary>
-        public void ServerOpenOuterRoot() => _outerRootPermit.Open(Time.time);
 
         /// <summary>The server put the body here (a placement, a rescue): the server's step already starts from it, so it isn't reported.</summary>
         public void TakeServerMove() => RememberStepped();
@@ -216,8 +230,8 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Owner: this tick's input. Gravity's and the walk's step are the replicate's; a float still moves the body here (until
-        /// P4.4), and the input reports where it, or any other mover, left the root.
+        /// Owner: this tick's input. Gravity, the walk and the float are the replicate's step; the input reports where any other
+        /// mover left the root.
         /// </summary>
         private BodyMoveReplicate OwnerMoveInput()
         {
@@ -245,16 +259,22 @@ namespace SS3D.Systems.Entities.Humanoid
                 input.RootYaw = transform.eulerAngles.y;
             }
 
+            if (_ownerDrift.HasValue)
+            {
+                input.Flags |= BodyMoveFlags.Drift;
+                input.Drift = _ownerDrift.Value;
+                _ownerDrift = null;
+            }
+
             return input;
         }
 
-        /// <summary>Owner: the keys, the run toggle and the facing; a float moves the body here and doesn't walk.</summary>
+        /// <summary>Owner: the keys, the run toggle and the facing. Whether they walk or push off is the step's floating.</summary>
         private void FillWalkInput(ref BodyMoveReplicate input)
         {
-            HumanoidSupportState support = HumanoidSpaceSupport.GetSupportFor(this, transform.position);
-            bool coasting = ShouldCoast(support);
-            // Avoid publishing walk Speed the same tick we enter space float (clears Floating via gait).
-            ProcessPlayerInput(publishSpeed: !coasting);
+            bool floating = _move.Floating;
+            // Avoid publishing walk Speed while floating (it would clear Floating via the gait).
+            ProcessPlayerInput(publishSpeed: !floating);
             if (BodyStateMachine != null && BodyStateMachine.Snapshot.IsBeingDragged)
             {
                 if (BodyRagdoll != null && BodyRagdoll.IsDowned)
@@ -269,10 +289,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
             }
 
-            bool wasF = BodyStateMachine != null && BodyStateMachine.Snapshot.IsFloating;
-            bool floats = TryProcessSpaceFloat(support, out bool noGravity);
-            input.Facing = ResolveFacing(!floats && Input.magnitude != 0, out float facingYaw);
+            input.Facing = ResolveFacing(!floating && Input.magnitude != 0, out float facingYaw);
             input.FacingYaw = facingYaw;
+            input.Flags |= BodyMoveFlags.Walks | (!floating && OwnerHasNoFloor() ? BodyMoveFlags.NoGravity : BodyMoveFlags.None);
             if (base.IsRunning)
             {
                 input.Flags |= BodyMoveFlags.Run;
@@ -283,18 +302,29 @@ namespace SS3D.Systems.Entities.Humanoid
                 input.Flags |= BodyMoveFlags.FacesAim;
             }
 
-            if (!floats)
+            input.Intent = InputToWorld(Input);
+        }
+
+        /// <summary>
+        /// Owner: its map is still arriving (support unknown) and no floor collider is under it yet, so it walks without
+        /// gravity rather than fall through. With colliders there it walks on, as holding forever soft-locks a spawn.
+        /// </summary>
+        private bool OwnerHasNoFloor()
+        {
+            if (HumanoidSpaceSupport.GetSupportFor(this, transform.position) != HumanoidSupportState.Unknown)
             {
-                input.Flags |= BodyMoveFlags.Walks | (noGravity ? BodyMoveFlags.NoGravity : BodyMoveFlags.None);
-                input.Intent = InputToWorld(Input);
+                return false;
             }
+
+            ApplyCharacterControllerOwnership();
+            return !BodyGround.HasFloorUnder(_characterController, transform.position);
         }
 
         /// <summary>Server: while it knows something besides the step moves an owner's body, it takes the root the owner reports.</summary>
         private void ServerWatchOuterMovers()
         {
             bool moved = !enabled
-                || (BodyStateMachine != null && (BodyStateMachine.Snapshot.IsFloating || BodyStateMachine.Snapshot.IsBeingDragged))
+                || (BodyStateMachine != null && BodyStateMachine.Snapshot.IsBeingDragged)
                 || (BodyRagdoll != null && (BodyRagdoll.Presentation != BodyPresentationState.Locomotion || BodyRagdoll.IsRagdollPhase));
             if (moved)
             {
@@ -336,17 +366,23 @@ namespace SS3D.Systems.Entities.Humanoid
                     Physics.SyncTransforms();
                 }
 
+                TakePushes(input, server, deltaTime);
                 if (input.Has(BodyMoveFlags.Halt))
                 {
                     ResetMove();
                 }
                 else if (input.Has(BodyMoveFlags.Walks) && (!server || ServerMayWalk()) && (server || _characterController.enabled))
                 {
-                    sprint = WalkStep(input, server, sideEffects, deltaTime);
+                    sprint = _move.Floating ? FloatStep(input, sideEffects, deltaTime) : WalkStep(input, server, sideEffects, deltaTime);
                 }
                 else
                 {
                     RestStep(input, sideEffects, deltaTime);
+                }
+
+                if (!_move.Floating)
+                {
+                    PushStep(deltaTime);
                 }
             }
 
@@ -359,6 +395,77 @@ namespace SS3D.Systems.Entities.Humanoid
                 _serverStepped = true;
                 _serverStepMotionTick = input.MotionTick;
             }
+        }
+
+        /// <summary>
+        /// The pushes this step: the server decides floating from its map and puts in its wind and what arrived since its last
+        /// step; the owner steps on from the reconcile's, holding the wind. Both add a get-up's drift the owner reported.
+        /// </summary>
+        private void TakePushes(in BodyMoveReplicate input, bool server, float deltaTime)
+        {
+            Vector3 windTarget = _move.Wind;
+            if (IsServerInitialized)
+            {
+                if (BodyRagdoll == null || !BodyRagdoll.Presentation.IsRagdolled())
+                {
+                    bool running = RunsWith(input.Has(BodyMoveFlags.Run));
+                    bool floating = HumanoidSpaceSupport.GetSupportFor(this, transform.position) == HumanoidSupportState.Unsupported;
+                    BodyPushStep.SetFloating(ref _move, floating, WalkVelocity(input.Has(BodyMoveFlags.FacesAim), running));
+                    BodyStateMachine?.SetFloating(_move.Floating);
+                }
+
+                windTarget = BodyRagdoll != null ? BodyRagdoll.ServerWindTarget : Vector3.zero;
+                _serverPushes.ApplyTo(ref _move, RunSpeed);
+            }
+
+            if (input.Has(BodyMoveFlags.Drift) && (!server || _outerRootPermit.IsOpen(Time.time)))
+            {
+                _move.CoastVelocity = ZeroGravityRules.AddImpulse(_move.CoastVelocity, input.Drift, RunSpeed);
+            }
+
+            BodyPushStep.FollowWind(ref _move, windTarget, deltaTime);
+        }
+
+        /// <summary>
+        /// Floating: within reach held keys push off and none brake, the wind drags the coast along, and the body coasts. The
+        /// walk eases to rest without moving it, and it turns only to an aim. Never sprints.
+        /// </summary>
+        private float FloatStep(in BodyMoveReplicate input, bool sideEffects, float deltaTime)
+        {
+            MoveController(BodyPushStep.Float(ref _move, input.Intent, HasStructureInReach(), WalkSpeed, WalkAcceleration, RunSpeed, deltaTime));
+            RestStep(input, sideEffects, deltaTime);
+            if (sideEffects)
+            {
+                IntendedMovement = Vector3.zero;
+                PublishLocomotionVelocity(Vector3.zero, 0f);
+            }
+
+            return 0f;
+        }
+
+        /// <summary>Wind and a blast's shove move an upright body (one lying ragdolled feels them in its bones, on the owner).</summary>
+        private void PushStep(float deltaTime)
+        {
+            Vector3 push = BodyPushStep.TakePush(ref _move, true, deltaTime);
+            if (BodyRagdoll == null || BodyRagdoll.TakesUprightPushes)
+            {
+                MoveController(push);
+            }
+        }
+
+        /// <summary>One controller move; the server's controller is on only for it, so it never blocks a raycast or a teleport.</summary>
+        private void MoveController(Vector3 motion)
+        {
+            if (motion.sqrMagnitude < 1e-10f)
+            {
+                return;
+            }
+
+            bool wasEnabled = _characterController.enabled;
+            _characterController.enabled = true;
+            _characterController.Move(motion);
+            _characterController.enabled = wasEnabled;
+            _move.Position = transform.position;
         }
 
         /// <summary>Server: the body may walk now (it isn't held, lying or ragdolled).</summary>
@@ -456,6 +563,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 Inertia = _move.Inertia,
                 ThrowTurnRate = _move.ThrowTurnRate,
                 MovedShare = _move.MovedShare,
+                Floating = _move.Floating,
+                CoastVelocity = _move.CoastVelocity,
+                Wind = _move.Wind,
+                Shove = _move.Shove,
                 Exertion = BodyExertion.Save(_staminaController),
             });
         }
@@ -473,6 +584,10 @@ namespace SS3D.Systems.Entities.Humanoid
             _move.Inertia = data.Inertia;
             _move.ThrowTurnRate = data.ThrowTurnRate;
             _move.MovedShare = data.MovedShare;
+            _move.Floating = data.Floating;
+            _move.CoastVelocity = data.CoastVelocity;
+            _move.Wind = data.Wind;
+            _move.Shove = data.Shove;
             BodyExertion.Load(_staminaController, data.Exertion);
             transform.SetPositionAndRotation(data.Position, data.Rotation);
             Physics.SyncTransforms();

@@ -42,6 +42,17 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Permit_IsOpen_WhileAMoverWorks_AndForItsGrace()
+        {
+            OuterRootPermit permit = new();
+            Assert.IsFalse(permit.IsOpen(10f));
+
+            permit.Open(10f);
+            Assert.IsTrue(permit.IsOpen(10f + OuterRootPermit.GraceSeconds - 0.01f), "a get-up's drift is taken after the ragdoll");
+            Assert.IsFalse(permit.IsOpen(10f + OuterRootPermit.GraceSeconds + 0.01f));
+        }
+
+        [Test]
         public void Permit_RefusesTooLongAMove_EvenWhileAMoverWorks()
         {
             OuterRootPermit permit = new();
@@ -94,8 +105,9 @@ namespace SS3D.Tests.EditMode
             BodyMoveReplicate sent = new()
             {
                 Intent = Vector3.forward,
-                Flags = BodyMoveFlags.Walks | BodyMoveFlags.HasRoot,
+                Flags = BodyMoveFlags.Walks | BodyMoveFlags.HasRoot | BodyMoveFlags.Drift,
                 RootOffset = Vector3.one,
+                Drift = Vector3.right,
                 MotionTick = 40,
             };
 
@@ -107,6 +119,7 @@ namespace SS3D.Tests.EditMode
             Assert.That(late.Intent, Is.EqualTo(Vector3.forward), "keeps walking the way it went");
             Assert.IsTrue(late.Has(BodyMoveFlags.Walks));
             Assert.IsFalse(late.Has(BodyMoveFlags.HasRoot), "a reported root is taken once");
+            Assert.IsFalse(late.Has(BodyMoveFlags.Drift), "and so is a get-up's drift");
             Assert.That(late.MotionTick, Is.EqualTo(41u));
             Assert.That(later.MotionTick, Is.EqualTo(42u));
         }
@@ -124,9 +137,11 @@ namespace SS3D.Tests.EditMode
         public void Sanitize_DropsNonFiniteInput_AndHoldsTheIntentToARun()
         {
             BodyMoveReplicate nan = new() { Intent = new Vector3(float.NaN, 0f, 0f) };
+            BodyMoveReplicate nanDrift = new() { Drift = new Vector3(0f, 0f, float.PositiveInfinity) };
             BodyMoveReplicate fast = new() { Intent = new Vector3(3f, 2f, 0f), Facing = (BodyFacing)200 };
 
             Assert.IsFalse(nan.Sanitize());
+            Assert.IsFalse(nanDrift.Sanitize());
             Assert.IsTrue(fast.Sanitize());
             Assert.That(fast.Intent.magnitude, Is.EqualTo(1f).Within(1e-5f), "no faster than a run");
             Assert.That(fast.Intent.y, Is.EqualTo(0f), "the intent stays on the floor");
