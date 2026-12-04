@@ -11,7 +11,9 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
     /// <see cref="WallAdjacencyConnector"/> (walls, and doors on their sides). On top of the adjacency byte the server
     /// syncs two things about its side neighbours (<see cref="NeighbourKindsAround"/>): which are a wall of another kind,
     /// where glass stops at a post, and which are airlocks: the wall keeps its shape there (an L beside a double door)
-    /// and caps itself with Wall End, and the airlock adds no cap of its own (<see cref="DoorAdjacencyConnector"/>). A wall with no side neighbour is a short straight wall capped at both ends, along its facing (north or east).
+    /// and caps itself with Wall End, and the airlock adds no cap of its own (<see cref="DoorAdjacencyConnector"/>). Any
+    /// other wall caps itself the same way against a glass panel (<see cref="DualGridWallKit.CapsAgainst"/>), whose see-through body
+    /// would show its open end. A wall with no side neighbour is a short straight wall capped at both ends, along its facing (north or east).
     /// A glass kit's pane is a child of its own (<see cref="SetPaneVisible"/>), and so are the panel shells, which
     /// the wall panelling sets per side (<see cref="SetPanels"/>). Only maps tagged
     /// <see cref="ExperimentalWallRules.MapTag"/> take these walls.
@@ -27,7 +29,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         /// <summary>
         /// Low byte: a bit per direction for a connected side neighbour that is a wall of another kind. High byte: a bit
-        /// per direction for a connected side neighbour that is a door. One value, so a client applies both together.
+        /// per direction for a connected side neighbour the wall caps itself against: a door, or a glass panel. One value, so a client applies both together.
         /// </summary>
         [Tooltip("The child that draws the wall's panel shells (set by WallPanels per side); its mesh follows the frame's shape.")]
         [SerializeField]
@@ -164,7 +166,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         /// <summary>
         /// Server: for the connected side neighbours, which are not a dual-grid wall of this kit (low byte) and which
-        /// are doors (high byte).
+        /// this wall caps itself against (high byte): doors, and glass panels.
         /// </summary>
         private ushort NeighbourKindsAround(byte connections)
         {
@@ -175,7 +177,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
             PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(PlacedObject.Layer, PlacedObject.transform.position);
             int otherKinds = 0;
-            int doors = 0;
+            int capped = 0;
             for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction += 2)
             {
                 if ((connections & (1 << (int)direction)) == 0)
@@ -184,18 +186,22 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
                 PlacedTileObject neighbour = neighbours[(int)direction];
                 if (neighbour != null && neighbour.GenericType == TileObjectGenericType.Door)
                 {
-                    doors |= 1 << (int)direction;
+                    capped |= 1 << (int)direction;
                     continue;
                 }
 
-                bool sameKind = neighbour != null
-                    && neighbour.TryGetComponent(out DualGridWallConnector other)
-                    && other._kit == _kit;
+                DualGridWallConnector other = null;
+                bool dualGrid = neighbour != null && neighbour.TryGetComponent(out other);
+                bool sameKind = dualGrid && other._kit == _kit;
                 if (!sameKind)
                     otherKinds |= 1 << (int)direction;
+
+                // A wall caps itself against the glass panel like at an airlock: its end would show through the glass.
+                if (dualGrid && DualGridWallKit.CapsAgainst(_kit, other._kit))
+                    capped |= 1 << (int)direction;
             }
 
-            return (ushort)(otherKinds | (doors << 8));
+            return (ushort)(otherKinds | (capped << 8));
         }
 
         private static bool IsEastWest(Direction direction) => direction is Direction.East or Direction.West;

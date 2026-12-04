@@ -559,6 +559,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: DualGridGlassPanelWindow
+    Mode: 0
+    Subcategory: 101
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - walls & windows
   - AssetName: DualGridSteelWall
     Mode: 0
     Subcategory: 101

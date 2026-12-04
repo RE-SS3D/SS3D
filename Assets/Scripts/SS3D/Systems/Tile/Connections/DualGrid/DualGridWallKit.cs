@@ -8,15 +8,22 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
     /// the pane, which is drawn by its own child so it can be shown or hidden apart from the frame. A kind without a
     /// piece falls back to a plainer one (a post to its edge, a post corner to <see cref="DualGridQuarter.Inner"/>; an end
     /// becomes its edge with a cap when the kit has caps, else <see cref="DualGridQuarter.Outer"/>), so steel needs only
-    /// five and its caps. Filled from <c>DualGridWalls.fbx</c> by
+    /// five and its caps. A kit with whole-tile frames (<see cref="DualGridTilePiece"/>, the glass panel's grille) draws
+    /// one of those per tile, and its quarters are glass only. Filled from <c>DualGridWalls.fbx</c> by
     /// <c>DualGridWallPrefabRecipe</c>.
     /// </summary>
     public sealed class DualGridWallKit : ScriptableObject
     {
         public const int QuarterCount = 16;
 
+        public const int TilePieceCount = 4;
+
         [SerializeField]
         private Piece[] _pieces = new Piece[QuarterCount];
+
+        [Tooltip("Whole-tile frames by DualGridTilePiece (the glass panel's grille). When set, a tile's frame is the one its side neighbours pick, turned, and its quarters give only the glass and the caps.")]
+        [SerializeField]
+        private Mesh[] _tileFrames = new Mesh[TilePieceCount];
 
         [Tooltip("Steel panel shells per quarter: the halves facing its north and east side (an attachment, see DualGridPanelStyle).")]
         [SerializeField]
@@ -34,22 +41,51 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         [SerializeField]
         private Mesh _lonePane;
 
+        [Tooltip("The whole wall is see-through (the glass panel: the steel shape in glass). Any other wall caps itself where it meets one, like at an airlock, so its open end doesn't show through the glass.")]
+        [SerializeField]
+        private bool _clear;
+
         public Mesh LoneFrame => _loneFrame;
 
         public Mesh LonePane => _lonePane;
 
+        /// <summary>The whole wall is see-through: a neighbour of another kind caps itself against it (<see cref="CapsAgainst"/>).</summary>
+        public bool Clear => _clear;
+
+        /// <summary>
+        /// Whether a <paramref name="wall"/> tile caps its side facing a <paramref name="neighbour"/> of another kind: the
+        /// neighbour is see-through, so the wall's open end would show through it. The wall ends there as at an airlock:
+        /// steel with its straight piece under the cap, glass with a frame on its padded end (owner, 2026-12-03: "there
+        /// should be a wall end on that steel wall with glass panel"; its post alone left the end open).
+        /// </summary>
+        public static bool CapsAgainst(DualGridWallKit wall, DualGridWallKit neighbour) =>
+            wall != null && neighbour != null && wall != neighbour && neighbour.Clear && !wall.Clear
+            && wall.Has(DualGridQuarter.CapE);
+
         /// <summary>The piece this kit draws for <paramref name="quarter"/>, after fallbacks.</summary>
         public DualGridQuarter Resolve(DualGridQuarter quarter)
         {
-            while (FrameOf(quarter) == null && quarter != Fallback(quarter))
+            while (!Has(quarter) && quarter != Fallback(quarter))
                 quarter = Fallback(quarter);
 
             return quarter;
         }
 
+        /// <summary>Whether the kit draws <paramref name="quarter"/>: its frame or its glass (the glass panel's quarters are glass only).</summary>
+        public bool Has(DualGridQuarter quarter) => FrameOf(quarter) != null || PaneOf(quarter) != null;
+
         public Mesh FrameOf(DualGridQuarter quarter) => PieceOf(quarter).Frame;
 
         public Mesh PaneOf(DualGridQuarter quarter) => PieceOf(quarter).Pane;
+
+        /// <summary>The kit draws a whole-tile frame per tile instead of its quarters' frames (<see cref="DualGridTilePiece"/>).</summary>
+        public bool HasTileFrames => TileFrameOf(DualGridTilePiece.Straight) != null;
+
+        public Mesh TileFrameOf(DualGridTilePiece piece)
+        {
+            int index = (int)piece;
+            return _tileFrames != null && index < _tileFrames.Length ? _tileFrames[index] : null;
+        }
 
         /// <summary>
         /// The panel shell <paramref name="quarter"/> wears in <paramref name="style"/>: its north-facing and east-facing
@@ -114,6 +150,15 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         }
 
         /// <summary>Editor recipes.</summary>
+        public void EditorSetTileFrame(DualGridTilePiece piece, Mesh frame)
+        {
+            if (_tileFrames == null || _tileFrames.Length < TilePieceCount)
+                Array.Resize(ref _tileFrames, TilePieceCount);
+
+            _tileFrames[(int)piece] = frame;
+        }
+
+        /// <summary>Editor recipes.</summary>
         public void EditorSetPanel(DualGridPanelStyle style, DualGridQuarter quarter, Mesh north, Mesh east)
         {
             ref PanelPiece[] pieces = ref style == DualGridPanelStyle.Wood ? ref _woodPanels : ref _steelPanels;
@@ -129,6 +174,9 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             _loneFrame = frame;
             _lonePane = pane;
         }
+
+        /// <summary>Editor recipes.</summary>
+        public void EditorSetClear(bool clear) => _clear = clear;
 #endif
 
         [Serializable]

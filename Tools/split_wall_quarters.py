@@ -36,8 +36,19 @@ glass T or X would close it.
 Reinforced steel is cut like steel, from its own L, I and X (the X turned by its object rotation: its mesh is stored
 upside down). Reinforced glass is the glass with bolts along its plinth (owner, 2026-12-03), so each of its quarters is
 the Glass kit's quarter, hand edits included, plus the bolts cut from the reinforced glass pieces; its padded end is
-reinforced steel's straight piece. The reinforced kits have no panels, like the classic reinforced walls. Frames get
+reinforced steel's straight piece, and its caps are reinforced steel's as installed (owner, 2026-12-04: the new
+reinforced wall end). The reinforced kits have no panels, like the classic reinforced walls. Frames get
 one material (FRAME_MATERIAL): the game draws a wall with one material and merges only a quarter's first submesh.
+
+The glass panel (GlassPanel, owner 2026-12-03) is a glass panel over a grille, each to be unscrewed and moved later. Its
+panes are the Steel kit's quarters as installed (your hand edits included) without their top lip, so wall fixtures still
+meet the steel face. Its grille is not cut into quarters: the artist's pieces in 'NewGrille' (owner, 2026-12-04) have
+a post in the middle of the L, T and X but none in the I's, and quarters can't share one. It uses their double version
+in 'NewGrille Double' (two layers inside the 0.327 m glass, one per face). Each piece is kept whole
+(DG_GlassPanel_Tile_I / _L / _T / _X, turned so its arms match TILE_ARMS) over a floor under the glass (GRILLE_FLOOR: a
+wall stands on no floor tile, so the map's void showed through), and the game picks one per tile from its side
+neighbours. Every other wall caps itself against the panel like at an airlock, since its open end would show through
+the glass.
 
 Wall panels (the 'Wall Panels' and 'Wall Panels_Window' collections) are an attachment, not part of the wall: per
 kit and panel style (Steel, Wood), each quarter gets a panel shell cut into the half that faces its north side and the
@@ -67,7 +78,7 @@ from mathutils import Matrix, Vector
 # Rename here if the source objects are renamed. A piece lists the objects merged into its frame and pane;
 # ('name', degrees) turns that object about Z first, ('name', OBJECT_TURN) applies the object's own rotation and scale.
 # A kit with 'like' starts every quarter from that kit's and adds the faces in the 'add' material cut from its own
-# pieces; its 'whole' pieces replace the like kit's quarters instead.
+# pieces; its 'whole' pieces replace the like kit's quarters instead, and 'caps_of' takes another kit's caps as installed.
 OBJECT_TURN = 'object'
 KITS = {
     'Steel': {
@@ -119,8 +130,41 @@ KITS = {
         'post': {'frame': ['Wall I.003']},
         'stop': {'frame': ['Wall I.003']},
         'whole': {'details': 'Palette05', 'end': {'frame': ['Wall I.004']}},
+        # Owner, 2026-12-04: the wall end made for the reinforced walls (drawn on reinforced steel's own cap quarters)
+        # is the reinforced glass's too.
+        'caps_of': 'ReinforcedSteel',
+    },
+    # The glass panel (owner, 2026-12-03): a glass panel over a grille, each to be unscrewed and moved later. Its panes are
+    # the Steel kit's quarters as installed (your hand edits included) without their top lip ("the lips on the top are
+    # just weird with glass"), so wall fixtures still meet the steel face. Its grille is the artist's whole-tile pieces
+    # (owner, 2026-12-04: "swap the grille we made for this new one that was artist made", not 'Grille Full'), each
+    # (object, degrees about Z) turned so its arms match TILE_ARMS. It is the double set ('NewGrille Double', owner,
+    # 2026-12-04: "do it properly as a double grill tileset"): two layers, one along each glass face, meeting at their own
+    # posts. The single set stays in 'NewGrille' above it; point these at 'Embedded Grille *' to go back.
+    'GlassPanel': {
+        'glass_of': 'Steel',
+        'pane_material': 'Palette05_Glass',
+        'tiles': {'I': ('Embedded Double Grille I', 0.0), 'L': ('Embedded Double Grille L', -90.0),
+                  'T': ('Embedded Double Grille T', 0.0), 'X': ('Embedded Double Grille X', 0.0)},
     },
 }
+# See-through kits: every other wall caps itself where it meets one, like at an airlock (DualGridWallKit.CapsAgainst).
+CLEAR_KITS = {name for name, spec in KITS.items() if 'glass_of' in spec}
+# The game draws a see-through kit this much lower (DualGridWallMeshes.ClearHeight), so a steel cap reaching into its
+# tile doesn't flicker against its top.
+CLEAR_HEIGHT = 0.9975
+# A glass panel cap's end face stands this far past the tile's edge (it closed over the first, generated grille, which
+# ran to the edge).
+GLASS_END_CLEARANCE = 0.005
+
+# The whole-tile pieces' arms as the game expects them before turning (DualGridTilePiece): the straight piece runs
+# east-west, the corner joins north and east, the junction west, north and east, the cross all four sides.
+TILE_ARMS = {'I': 'EW', 'L': 'NE', 'T': 'NEW', 'X': 'NESW'}
+# The floor under the glass, in Palette05's dark grey (353538), the grille's colour (owner, 2026-12-03: a wall stands on
+# no floor tile, so the skybox showed through the glass). This high: just over the floor tiles' top (0), so it can't
+# flicker against one.
+FLOOR_UV = (2.5 / 16.0, 1.0 - 0.5 / 16.0)
+GRILLE_FLOOR = 0.005
 # Every frame face takes this material (the palette); panes take their kit's pane material.
 FRAME_MATERIAL = 'Palette05.001'
 # A kit's 'details' material marks small separate parts (bolts) that a cut keeps or drops whole instead of slicing:
@@ -151,6 +195,7 @@ REINFORCED_ROW = 40.0
 ENDS_ROWS = [46.0, 51.0]
 AIRLOCK_ROW_TOP = 59.0
 PANEL_ROW_TOPS = [68.0, 77.0]
+GLASS_PANEL_ROW_TOP = 86.0
 VIGNETTE_GAP = 2.5
 SIDES = 'NESW'
 SIDE_OFFSETS = {'N': (0, 1), 'E': (1, 0), 'S': (0, -1), 'W': (-1, 0)}
@@ -199,10 +244,10 @@ MIXED_MAP = [
 # list of (style, where): where is 'all' (every face on open floor), 'inside' / 'outside' (faces looking into / out of
 # the vignette's box), side letters ('NS'), or a function of (x, y, side); a face takes the last rule that names it.
 # Inside corners take the faces of the walls they join, as in the game.
-LEGEND = {'#': 'Steel', 'G': 'Glass', 'R': 'ReinforcedSteel', 'W': 'ReinforcedGlass', 'D': DOOR,
-          '-': 'Steel', '=': 'Glass', '~': 'ReinforcedGlass'}
+LEGEND = {'#': 'Steel', 'G': 'Glass', 'R': 'ReinforcedSteel', 'W': 'ReinforcedGlass', 'P': 'GlassPanel', 'D': DOOR,
+          '-': 'Steel', '=': 'Glass', '~': 'ReinforcedGlass', '+': 'GlassPanel'}
 # A lone wall runs along its facing: north-south by default, east-west for these.
-FACING_EAST = {'-', '=', '~'}
+FACING_EAST = {'-', '=', '~', '+'}
 
 # How runs end and kinds meet (owner, 2026-12-03): caps only on a free end or an airlock side, never between walls;
 # glass pads its end with solid steel and stops at the tile's middle; glass against another kind stops at a post.
@@ -240,6 +285,25 @@ AIRLOCK_ROW = [
     ('Airlock in reinforced', ['RRDRR'], []),
     ('Reinforced glass, airlock', ['WWDWW'], []),
     ('Reinforced, airlock, glass', ['RRDGG'], []),
+    # Glass between an airlock and more glass, with steel beside it: no padding, the T keeps its posts (2026-12-04).
+    ('Glass T at an airlock', ['.#.', 'DGG'], []),
+    ('Reinforced glass T at an airlock', ['.#.', 'DWW'], []),
+]
+
+# 'P' is the glass panel: the grille inside the glass. Every other wall caps itself against it like at an airlock, since
+# its open end would show through the glass (owner, 2026-12-03: "there should be a wall end on that steel wall with
+# glass panel").
+GLASS_PANEL_ROW = [
+    ('Glass panel run', ['PPPP'], []),
+    ('Panel L, T and X', ['PPP..P..', 'P...PPP.', 'P....P..'], []),
+    ('Panel block', ['PP', 'PP'], []),
+    ('Lone panels: north, east', ['P.+'], []),
+    ('Steel into a panel', ['###PPP###'], []),
+    ('Window into a panel', ['GGPGG'], []),
+    ('Panel T, window stem', ['PPPPP', '..G..', '..G..'], []),
+    ('Window T, panel stem', ['GGGGG', '..P..', '..P..'], []),
+    ('Steel T, panel stem', ['#####', '..P..', '..P..'], []),
+    ('Panel at an airlock', ['PPDPP'], []),
 ]
 
 PANEL_ROWS = [
@@ -538,6 +602,162 @@ def build_like(spec, base):
     return quarters
 
 
+def tile_piece(source, turn):
+    """A whole-tile frame (the glass panel's grille) as a bmesh, and its corners' normals: the artist's piece exactly as
+    modelled (modifiers applied, nothing welded, its custom normals kept), at its object's height (the pieces are laid
+    out side by side, so only their height counts), turned `turn` degrees about Z, over a floor across the whole tile.
+    Every face takes the frame material (index 0)."""
+    obj = bpy.data.objects[source]
+    mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    turned = Matrix.Rotation(math.radians(turn), 3, 'Z')
+    normals = [turned @ Vector(normal.vector) for normal in mesh.corner_normals]
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bpy.data.meshes.remove(mesh)
+    bm.transform(Matrix.Translation((0.0, 0.0, obj.location.z)) @ turned.to_4x4())
+    for face in bm.faces:
+        face.material_index = 0
+    uv = bm.loops.layers.uv.active or bm.loops.layers.uv.new('UVMap')
+    corners = [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)]
+    floor = bm.faces.new([bm.verts.new((x, y, GRILLE_FLOOR)) for x, y in corners])
+    floor.smooth = False
+    for loop in floor.loops:
+        loop[uv].uv = FLOOR_UV
+    return bm, normals + [Vector((0.0, 0.0, 1.0))] * len(corners)
+
+
+def tile_frame(arms, east_west):
+    """The whole-tile piece a tile joined on `arms` (sides, 'NESW') draws, and its clockwise quarter turns, as
+    DualGridWallMeshes.TileFrameOf picks them. A run's end or a lone wall draws the straight piece, along its run or
+    its facing."""
+    for piece in ('X', 'T', 'L', 'I'):
+        for turns in range(4):
+            if {SIDES[(SIDES.index(side) + turns) % 4] for side in TILE_ARMS[piece]} == set(arms):
+                return piece, turns
+    along = next(iter(arms)) if arms else ('E' if east_west else 'N')
+    return 'I', 0 if along in 'EW' else 1
+
+
+def lip_height(mesh):
+    """The top and the lip's underside (the highest height below the top), or None for the lip when the piece is
+    only a top."""
+    heights = [v.co.z for v in mesh.vertices]
+    top = max(heights)
+    below = [z for z in heights if z < top - 0.05]
+    return top, (max(below) if below else None)
+
+
+def face_offset(straight):
+    """How far a straight quarter's face stands off the wall's middle, just under its lip (Wall I: 0.164 m)."""
+    _, lip = lip_height(straight)
+    return min(v.co.y for v in straight.vertices if abs(v.co.z - lip) < 0.002 and v.co.y > 0.002)
+
+
+def hull_2d(points):
+    """Convex hull, counter-clockwise from above (Andrew's monotone chain)."""
+    points = sorted({(round(p.x, 5), round(p.y, 5)) for p in points})
+    if len(points) < 3:
+        return [Vector(p) for p in points]
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower, upper = [], []
+    for p in points:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 1e-9:
+            lower.pop()
+        lower.append(p)
+    for p in reversed(points):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 1e-9:
+            upper.pop()
+        upper.append(p)
+    return [Vector(p) for p in lower[:-1] + upper[:-1]]
+
+
+def clip_2d(polygon, along_y, value, above):
+    """The part of a convex polygon where y (else x) is at or above `value` when `above`, else at or below it."""
+    def side(p):
+        return ((p.y if along_y else p.x) - value) * (1.0 if above else -1.0)
+
+    clipped = []
+    for i, current in enumerate(polygon):
+        following = polygon[(i + 1) % len(polygon)]
+        sc, sf = side(current), side(following)
+        if sc >= -1e-6:
+            clipped.append(current)
+        if (sc >= -1e-6) != (sf >= -1e-6):
+            clipped.append(current.lerp(following, sc / (sc - sf)))
+    unique = []
+    for p in clipped:
+        if not unique or (p - unique[-1]).length > 1e-5:
+            unique.append(p)
+    if len(unique) > 1 and (unique[0] - unique[-1]).length <= 1e-5:
+        unique.pop()
+    return unique
+
+
+def lipless(steel, quarter, face):
+    """The glass panel's glass for `quarter`: the steel quarter cut just under its lip, the faces below raised to the
+    top and closed by a flat lid, so the plinth and the face fixtures mount on stay. A cap's lid leaves out the wall's
+    own top under it, so the glass isn't doubled there, and its end face stands GLASS_END_CLEARANCE past the tile's
+    edge. A piece that is only a top (the filled corner) stays as it is."""
+    bm = bmesh.new()
+    bm.from_mesh(steel)
+    for f in bm.faces:
+        f.material_index = 0
+    top, lip = lip_height(steel)
+    if lip is None:
+        return bm
+    eps = 0.002
+    uv_layer = bm.loops.layers.uv.active
+    colour = None
+    if uv_layer is not None and bm.faces:
+        colour = next(iter(bm.faces)).loops[0][uv_layer].uv.copy()
+    # The old top's corners on the wall's middle lines stay corners of the new top.
+    corners = [v.co.xy.copy() for v in bm.verts if v.co.z > top - eps
+               and min(abs(v.co.x), abs(v.co.x - 0.5)) < eps and min(abs(v.co.y), abs(v.co.y - 0.5)) < eps]
+    cut = lip - 0.001
+    bmesh.ops.bisect_plane(bm, geom=everything(bm), plane_co=(0.0, 0.0, cut), plane_no=(0.0, 0.0, 1.0),
+                           clear_outer=True)
+    tidy(bm)
+    cap = quarter in ('Q_CapE', 'Q_CapN')
+    east = quarter == 'Q_CapE'
+    for v in bm.verts:
+        if abs(v.co.z - cut) < 1e-5:
+            v.co.z = top
+        if cap and east and v.co.x > 0.5 - eps:
+            v.co.x = 0.5 + GLASS_END_CLEARANCE
+        elif cap and not east and v.co.y > 0.5 - eps:
+            v.co.y = 0.5 + GLASS_END_CLEARANCE
+    outline = []
+    for edge in bm.edges:
+        if len(edge.link_faces) == 1 and all(abs(v.co.z - top) < 1e-5 for v in edge.verts):
+            outline.extend(v.co.xy.copy() for v in edge.verts)
+    if cap:
+        # A cap's top reaches the wall's middle beside its end face, but the wall's own top lies under part of it: keep
+        # what stands out past the wall's face, and what reaches past the tile's edge.
+        outline += [Vector((p.x, 0.0)) if east else Vector((0.0, p.y)) for p in list(outline)]
+        hull = hull_2d(outline)
+        lids = [clip_2d(hull, east, face, True), clip_2d(clip_2d(hull, east, face, False), not east, 0.5, True)]
+    else:
+        lids = [hull_2d(outline + corners)]
+    for polygon in lids:
+        area = sum(p.x * q.y - q.x * p.y for p, q in zip(polygon, polygon[1:] + polygon[:1])) / 2.0
+        if len(polygon) < 3 or abs(area) < 1e-6:
+            continue
+        if area < 0.0:
+            polygon = list(reversed(polygon))
+        lid = bm.faces.new([bm.verts.new((p.x, p.y, top)) for p in polygon])
+        lid.smooth = False
+        lid.material_index = 0
+        for edge in lid.edges:
+            edge.smooth = False
+        if colour is not None:
+            for loop in lid.loops:
+                loop[uv_layer].uv = colour
+    return bm
+
+
 def panel_piece(name, turn_degrees, materials, shift=None):
     """A classic panel in the walls' frame, turned by `turn_degrees` about Z (counter-clockwise from above), cut to
     the north-east quadrant. The source is Y-up with the classic north toward -Y: its object rotation and a half turn
@@ -619,11 +839,15 @@ def panel_for(meshes, kit_name, style, quarter, part):
     return None
 
 
-def finish_mesh(bm, name, materials):
+def finish_mesh(bm, name, materials, normals=None):
+    """The bmesh as a mesh; `normals` (one per face corner, in order) become its custom normals, else they are dropped
+    unless KEEP_CUSTOM_NORMALS."""
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
-    if not KEEP_CUSTOM_NORMALS and 'custom_normal' in mesh.attributes:
+    if normals is not None:
+        mesh.normals_split_custom_set([tuple(normal) for normal in normals])
+    elif not KEEP_CUSTOM_NORMALS and 'custom_normal' in mesh.attributes:
         mesh.attributes.remove(mesh.attributes['custom_normal'])
     if DETAIL in mesh.attributes:
         mesh.attributes.remove(mesh.attributes[DETAIL])
@@ -737,11 +961,12 @@ def new_collection(name):
 
 
 def place(meshes, name, pane_name, label, location, turn, coll, pane_coll):
-    obj = bpy.data.objects.new(label, meshes[name])
+    # An empty stands in for a frame the kit has no quarter of (the glass panel's quarters are glass only).
+    obj = bpy.data.objects.new(label, meshes.get(name))
     obj.location = location
     obj.rotation_euler = (0.0, 0.0, turn)
     coll.objects.link(obj)
-    if pane_name in meshes:
+    if pane_name is not None and pane_name in meshes:
         pane = bpy.data.objects.new(label + ' Pane', meshes[pane_name])
         pane.parent = obj
         pane_coll.objects.link(pane)
@@ -790,8 +1015,8 @@ FALLBACK = {'Q_EndE': 'Q_Outer', 'Q_EndN': 'Q_Outer', 'Q_PostE': 'Q_EdgeE', 'Q_P
 def shape_of(available, tile, arounds, lone, east_west):
     """Each corner's (quarter, cap east, cap north), as the game draws them (DualGridWallMeshes.ShapeOf). The side
     facing an airlock is capped with Wall End. A run's free end is capped too, in both kits alike (owner, 2026-12-02).
-    Glass pads the half tile at a run's end, free or at an airlock (owner, 2026-12-03): that half is solid steel under
-    the cap (Q_End), and the glass before it stops at the tile's middle on a post (Q_Stop). A glass end with steel or
+    Glass pads the half tile at a straight run's end, free or at an airlock (owner, 2026-12-03): that half is solid steel
+    under the cap (Q_End), and the glass before it stops at the tile's middle on a post (Q_Stop). A glass end with steel or
     nothing behind it, like a lone glass wall, draws its posts with the cap instead; glass meeting steel stops at a
     post with no cap. Steel has no posts, so its free end is its straight piece with the cap."""
     picks = [lone_meaning(east_west, c) if lone else meaning(tile, arounds[c]) for c in range(4)]
@@ -804,7 +1029,8 @@ def shape_of(available, tile, arounds, lone, east_west):
                 connected.add(side)
                 if neighbour != tile:
                     posts.add(side)
-                if neighbour == DOOR:
+                # A see-through neighbour would show this wall's open end: it caps itself there as at an airlock.
+                if neighbour == DOOR or (neighbour in CLEAR_KITS and tile not in CLEAR_KITS and 'Q_CapE' in available):
                     doors.add(side)
         if picks[c] in ('Q_EndE', 'Q_EndN'):
             ends.add(e_side if picks[c] == 'Q_EndE' else n_side)
@@ -819,7 +1045,10 @@ def shape_of(available, tile, arounds, lone, east_west):
         east = picked in ('Q_EndE', 'Q_PostE', 'Q_EdgeE')
         north = picked in ('Q_EndN', 'Q_PostN', 'Q_EdgeN')
         quarter = picked
-        if padded and (east or north):
+        # Only a straight run is padded: a tile that also joins something across the run keeps its corner and post
+        # pieces under the cap (owner, 2026-12-04: the padded half broke a T of glass between an airlock and glass).
+        across = {n_side, s_side} if east else {e_side, w_side}
+        if padded and (east or north) and not across & connected:
             side, opposite, axis = (e_side, w_side, 'E') if east else (n_side, s_side, 'N')
             if side in ends:
                 glass_beyond = opposite in connected and opposite not in posts
@@ -945,10 +1174,13 @@ def build_preview(label_text, rows, kits, meshes, origin, colls, rules=()):
             turn = -math.radians(90.0 * corner)
             obj = place(meshes, mesh, mesh + '_Pane', f'{label_text} {tile} {name} ({x},{y}) c{corner}',
                         location, turn, coll, pane_coll)
+            height = CLEAR_HEIGHT if tile in CLEAR_KITS else 1.0
+            obj.scale.z = height
             for capped, cap in ((cap_e, 'Q_CapE'), (cap_n, 'Q_CapN')):
                 if capped:
                     counts[f'{tile} {cap}'] = counts.get(f'{tile} {cap}', 0) + 1
-                    place(meshes, f'{PREFIX}{tile}_{cap}', '', f'{obj.name} {cap}', location, turn, coll, pane_coll)
+                    place(meshes, f'{PREFIX}{tile}_{cap}', f'{PREFIX}{tile}_{cap}_Pane', f'{obj.name} {cap}', location,
+                          turn, coll, pane_coll).scale.z = height
             style_n, style_e = panel_styles(x, y, corner, walls, sides)
             for style, part in ((style_n, 'N'), (style_e, 'E')):
                 panel = panel_for(meshes, tile, style, name, part) if style else None
@@ -956,6 +1188,13 @@ def build_preview(label_text, rows, kits, meshes, origin, colls, rules=()):
                     child = bpy.data.objects.new(f'{obj.name} Panel {style} {part}', panel)
                     child.parent = obj
                     panel_coll.objects.link(child)
+        if KITS.get(tile, {}).get('tiles'):
+            # A kit with whole-tile frames draws one per tile over its quarters' glass.
+            arms = {side for side, (dx, dy) in SIDE_OFFSETS.items() if (x + dx, y + dy) in walls}
+            piece, turns = tile_frame(arms, (x, y) in facing_east)
+            counts[f'{tile} Tile_{piece}'] = counts.get(f'{tile} Tile_{piece}', 0) + 1
+            place(meshes, f'{PREFIX}{tile}_Tile_{piece}', None, f'{label_text} {tile} Tile_{piece} ({x},{y})', location,
+                  -math.radians(90.0 * turns), coll, pane_coll).scale.z = CLEAR_HEIGHT if tile in CLEAR_KITS else 1.0
     label(label_text, origin + Vector((-0.5, 0.9, 0.0)), 0.55, show_coll)
     return counts
 
@@ -976,7 +1215,7 @@ def main():
 
     fresh, kits = {}, {}
     for kit_name, spec in KITS.items():
-        if 'like' in spec:
+        if 'like' in spec or 'glass_of' in spec:
             continue
         quarters, frame_materials, pane_materials = build_kit(spec)
         kits[kit_name] = set(quarters)
@@ -1005,6 +1244,14 @@ def main():
         base = {q: (current(f'{PREFIX}{like}_{q}'), current(f'{PREFIX}{like}_{q}_Pane')) for q in kits[like]}
         pane_material = bpy.data.materials.get(KITS[like].get('pane_material', ''))
         quarters = build_like(spec, base)
+        if 'caps_of' in spec:
+            for quarter in ('Q_CapE', 'Q_CapN'):
+                for bm in quarters.pop(quarter, ()):
+                    if bm is not None:
+                        bm.free()
+                cap = bmesh.new()
+                cap.from_mesh(current(f'{PREFIX}{spec["caps_of"]}_{quarter}'))
+                quarters[quarter] = (cap, None)
         kits[kit_name] = set(quarters)
         for quarter, (frame, pane) in quarters.items():
             name = f'{PREFIX}{kit_name}_{quarter}'
@@ -1013,6 +1260,26 @@ def main():
                 derived[name + '_Pane'] = finish_mesh(pane, TEMP + name + '_Pane', [pane_material])
     kept |= hand_edited(derived)
     fresh.update(derived)
+
+    # The glass panel: the steel quarters as installed, without their lip, over the artist's whole-tile grille.
+    glass_panels = {}
+    for kit_name, spec in KITS.items():
+        if 'glass_of' not in spec:
+            continue
+        base = {q: current(f'{PREFIX}{spec["glass_of"]}_{q}') for q in kits[spec['glass_of']]}
+        pane_material = bpy.data.materials.get(spec.get('pane_material', ''))
+        face = face_offset(base['Q_EdgeE'])
+        kits[kit_name] = set(base)
+        for quarter, steel in base.items():
+            name = f'{PREFIX}{kit_name}_{quarter}'
+            glass_panels[name + '_Pane'] = finish_mesh(lipless(steel, quarter, face), TEMP + name + '_Pane',
+                                                       [pane_material])
+        for piece, (source, turn) in spec.get('tiles', {}).items():
+            name = f'{PREFIX}{kit_name}_Tile_{piece}'
+            bm, normals = tile_piece(source, turn)
+            glass_panels[name] = finish_mesh(bm, TEMP + name, [frame_material], normals)
+    kept |= hand_edited(glass_panels)
+    fresh.update(glass_panels)
 
     clear_previous(kept)
     meshes = install(fresh, kept)
@@ -1034,6 +1301,13 @@ def main():
                         panel = bpy.data.objects.new(f'{obj.name} Panel {style} {part}', meshes[panel_mesh])
                         panel.parent = obj
                         panel_coll.objects.link(panel)
+        # Whole-tile frames ride along after the quarters, so the export finds them too.
+        for j, piece in enumerate(TILE_ARMS):
+            name = f'{PREFIX}{kit_name}_Tile_{piece}'
+            if name in meshes:
+                place(meshes, name, None, f'{kit_name} Tile_{piece}',
+                      KIT_ORIGIN + k * KIT_SPACING + Vector(((len(kits[kit_name]) + j) * 1.5, 0.0, 0.0)), 0.0,
+                      kit_coll, pane_coll)
 
     show_coll = new_collection(SHOWCASE_COLLECTION)
     preview_panel_coll = new_collection(PREVIEW_PANELS_COLLECTION)
@@ -1055,10 +1329,12 @@ def main():
     for row, entries in enumerate(ENDS_ROW):
         build_row(entries, ENDS_ROWS[row], kits, meshes, colls)
     build_row(AIRLOCK_ROW, AIRLOCK_ROW_TOP, kits, meshes, colls)
+    build_row(GLASS_PANEL_ROW, GLASS_PANEL_ROW_TOP, kits, meshes, colls)
     for row, entries in enumerate(PANEL_ROWS):
         build_row(entries, PANEL_ROW_TOPS[row], kits, meshes, colls)
     for title, top in (('CONNECTIONS', CONNECTIONS_ROW), ('REINFORCED', REINFORCED_ROW), ('RUN ENDS', ENDS_ROWS[0]),
-                       ('AIRLOCKS', AIRLOCK_ROW_TOP), ('PANELS', PANEL_ROW_TOPS[0])):
+                       ('AIRLOCKS', AIRLOCK_ROW_TOP), ('PANELS', PANEL_ROW_TOPS[0]),
+                       ('GLASS PANEL', GLASS_PANEL_ROW_TOP)):
         label(title, Vector((-9.0, top - 0.5, 0.0)), 1.0, show_coll)
     if kept:
         print('Kept your hand-edited quarters (delete a mesh to have it cut again):', ', '.join(sorted(kept)))
