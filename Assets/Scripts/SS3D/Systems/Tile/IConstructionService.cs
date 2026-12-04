@@ -11,8 +11,9 @@ namespace SS3D.Systems.Tile
     public interface IConstructionService
     {
         /// <param name="setup">Saved setup applied right after the spawn (undo, Dropper copy); null for prefab defaults.</param>
+        /// <param name="yaw">Degrees to turn the object off <paramref name="direction"/> (a free-rotated chair or machine); 0 for the grid.</param>
         PlaceResult TryPlaceTile(TileObjectSo tileObject, Vector3 worldPosition, Direction direction, bool replaceExisting,
-            bool skipBuildCheck = false, IReadOnlyList<SavedSetupEntry> setup = null);
+            bool skipBuildCheck = false, IReadOnlyList<SavedSetupEntry> setup = null, float yaw = 0f);
 
         /// <param name="setup">Saved setup applied right after the spawn (undo, Dropper copy); null for prefab defaults.</param>
         PlaceResult TryPlaceItem(ItemObjectSo itemObject, Vector3 worldPosition, Quaternion rotation, GameObject existingItem = null,

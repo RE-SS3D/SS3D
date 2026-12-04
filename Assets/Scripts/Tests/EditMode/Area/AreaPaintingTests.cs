@@ -79,6 +79,53 @@ namespace EditorTests
         }
 
         [Test]
+        public void AssignCarriesARoomToNewCellsAsOneUndoableStep()
+        {
+            // The map editor's move: the room leaves cells 0-1 and lands on 2-3, floors under all of them.
+            Assert.IsTrue(_painting.TryPaint(2, new[] { Vector2Int.zero, Vector2Int.right }, out _, out _));
+            Dictionary<Vector2Int, ushort> moved = new()
+            {
+                [Vector2Int.zero] = 0,
+                [Vector2Int.right] = 0,
+                [new Vector2Int(2, 0)] = 2,
+                [new Vector2Int(3, 0)] = 2,
+            };
+
+            Assert.IsTrue(_painting.TryAssign(moved, out var change));
+            Assert.AreEqual(new ushort[] { 0, 0, 2, 2 }, new[] { At(0), At(1), At(2), At(3) });
+            Assert.IsTrue(_registry.TryGet(new AreaId(2), out _), "it still has floor, so it stays");
+
+            change.Undo();
+            Assert.AreEqual(new ushort[] { 2, 2, 0, 0 }, new[] { At(0), At(1), At(2), At(3) });
+            change.Redo();
+            Assert.AreEqual(new ushort[] { 0, 0, 2, 2 }, new[] { At(0), At(1), At(2), At(3) });
+        }
+
+        [Test]
+        public void AssignRetiresARoomLeftWithNoCellsAndUndoRestoresIt()
+        {
+            Assert.IsTrue(_painting.TryPaint(2, new[] { Vector2Int.zero }, out _, out _));
+
+            Assert.IsTrue(_painting.TryAssign(new Dictionary<Vector2Int, ushort> { [Vector2Int.zero] = 0 }, out var change));
+            Assert.AreEqual(0, At(0));
+            Assert.IsFalse(_registry.TryGet(new AreaId(2), out _));
+
+            change.Undo();
+            Assert.AreEqual(2, At(0));
+            Assert.IsTrue(_registry.TryGet(new AreaId(2), out AreaRecord room));
+            Assert.AreEqual("Vault", room.DisplayName);
+        }
+
+        [Test]
+        public void AssignThatChangesNothingIsNoStep()
+        {
+            Assert.IsTrue(_painting.TryPaint(2, new[] { Vector2Int.zero }, out _, out _));
+
+            Assert.IsFalse(_painting.TryAssign(new Dictionary<Vector2Int, ushort> { [Vector2Int.zero] = 2 }, out var change));
+            Assert.IsNull(change);
+        }
+
+        [Test]
         public void PartialEraseKeepsRoomAndReplacingLastTileRetiresIt()
         {
             _painting.TryPaint(1, new[] { Vector2Int.zero, Vector2Int.right }, out _, out _);
@@ -146,17 +193,21 @@ namespace EditorTests
             session.Enter(camera, camera.transform.position);
             try
             {
+                // The camera eases toward its targets and orbits a pivot above the ground focus: settle each step,
+                // and read the view centre where it crosses the pivot's height.
                 session.RotateStep(30);
                 session.ZoomStep(4);
-                Plane floor = new(Vector3.up, 0);
+                session.Settle();
+                Plane pivotHeight = new(Vector3.up, new Vector3(0, MapEditorSession.PivotHeight, 0));
                 Ray before = camera.ViewportPointToRay(new Vector3(0.5f, 0.5f));
-                Assert.IsTrue(floor.Raycast(before, out float beforeDistance));
+                Assert.IsTrue(pivotHeight.Raycast(before, out float beforeDistance));
                 float orbitDistance = Vector3.Distance(camera.transform.position, before.GetPoint(beforeDistance));
                 Quaternion rotation = camera.transform.rotation;
                 session.CenterOn(new Vector3(30, 8, 40));
+                session.Settle();
                 Ray after = camera.ViewportPointToRay(new Vector3(0.5f, 0.5f));
-                Assert.IsTrue(floor.Raycast(after, out float afterDistance));
-                Assert.Less(Vector3.Distance(new Vector3(30, 0, 40), after.GetPoint(afterDistance)), 0.001f);
+                Assert.IsTrue(pivotHeight.Raycast(after, out float afterDistance));
+                Assert.Less(Vector3.Distance(new Vector3(30, MapEditorSession.PivotHeight, 40), after.GetPoint(afterDistance)), 0.001f);
                 Assert.Less(Quaternion.Angle(rotation, camera.transform.rotation), 0.001f);
                 Assert.AreEqual(orbitDistance, Vector3.Distance(camera.transform.position, after.GetPoint(afterDistance)), 0.001f);
             }

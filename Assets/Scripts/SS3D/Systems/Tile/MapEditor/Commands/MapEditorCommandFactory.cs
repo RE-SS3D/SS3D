@@ -1,6 +1,7 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.SpawnPoints;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -18,11 +19,12 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             {
                 MapEditorCommandKind.PlaceTile => CreatePlaceTile(dto, ctx),
                 MapEditorCommandKind.PlaceItem =>
-                    new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup),
+                    new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup,
+                        MapEditorPlacementRules.SanitizeItemYaw(dto.Yaw)),
                 MapEditorCommandKind.ClearTile =>
                     new ClearTileCommand(dto.AssetName, dto.Position, dto.Direction),
                 MapEditorCommandKind.ClearItem =>
-                    new ClearItemCommand(dto.AssetName, dto.Position, dto.Direction),
+                    new ClearItemCommand(dto.AssetName, dto.Position, dto.Direction, MapEditorPlacementRules.SanitizeItemYaw(dto.Yaw)),
                 MapEditorCommandKind.MoveTile =>
                     new MoveTileCommand(dto.AssetName, dto.PreviousPosition, dto.Position, dto.Direction),
                 MapEditorCommandKind.SetFloorDecal =>
@@ -41,9 +43,27 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     new SetObjectSetupCommand(dto.AssetName, dto.Position, dto.Direction, dto.PreviousSetup, dto.Setup),
                 MapEditorCommandKind.SetFloorPaint =>
                     new SetFloorPaintCommand(dto.Position, dto.PaintMask, dto.PaintColor),
-                _ => CreatePlaceTile(dto, ctx),
+                MapEditorCommandKind.MoveCells =>
+                    new MoveCellsCommand(dto.Cells, dto.PreviousPosition, dto.Position),
+                MapEditorCommandKind.BuildRoom =>
+                    new BuildRoomCommand(dto.PreviousPosition, dto.Position, dto.AssetName, dto.SecondaryAssetName, dto.AutoSubfloor),
+                MapEditorCommandKind.ClearCells =>
+                    new ClearCellsCommand(dto.Cells),
+                _ => throw new ArgumentOutOfRangeException(nameof(dto), dto.Kind, "Not an edit a client can ask for."),
             };
         }
+
+        /// <summary>
+        /// Whether a client may ask for this kind of edit: the ones <see cref="FromDto"/> builds, bar a setup change, which
+        /// only the server makes. An undefined number, a move of an item and a compound are none of them.
+        /// </summary>
+        public static bool IsClientKind(MapEditorCommandKind kind) => kind is
+            MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem or MapEditorCommandKind.ClearTile
+            or MapEditorCommandKind.ClearItem or MapEditorCommandKind.MoveTile or MapEditorCommandKind.SetFloorDecal
+            or MapEditorCommandKind.ClearFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
+            or MapEditorCommandKind.ClearSpawnPoint or MapEditorCommandKind.PlaceGasMarker
+            or MapEditorCommandKind.ClearGasMarker or MapEditorCommandKind.SetFloorPaint
+            or MapEditorCommandKind.MoveCells or MapEditorCommandKind.BuildRoom or MapEditorCommandKind.ClearCells;
 
         public static bool TryCreatePlaceCommands(
             MapEditorCommandDto dto,
@@ -114,7 +134,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 return true;
             }
 
-            into.Add(new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup));
+            into.Add(new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup,
+                MapEditorPlacementRules.SanitizeItemYaw(dto.Yaw)));
             return true;
         }
 
@@ -133,8 +154,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             if (asset is not TileObjectSo tile || ctx.Map == null || ctx.Construction == null)
                 return false;
 
+            // Only furniture and machines may turn off the grid; anything else a client sends is placed square.
+            dto.Yaw = MapEditorPlacementRules.SanitizeYaw(tile, dto.Yaw);
             PlacementPlan plan = MapEditorPlacementRules.Plan(
-                ctx.Map, tile, dto.Position, dto.Direction, dto.ReplaceExisting, dto.AutoSubfloor);
+                ctx.Map, tile, dto.Position, dto.Direction, dto.ReplaceExisting, dto.AutoSubfloor, dto.Yaw);
             if (!plan.CanPlace)
                 return false;
 
@@ -165,18 +188,20 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         {
             string previousName = null;
             Direction previousDir = Direction.North;
+            float previousYaw = 0f;
 
-            if (dto.ReplaceExisting && ctx?.Map != null)
+            // The turn is taken here too, not only where the placement is planned: whatever builds this command, a
+            // tile that may not turn is placed square and one that may never gets a NaN.
+            GenericObjectSo asset = ctx?.ResolveAsset(dto.AssetName);
+            if (dto.ReplaceExisting && ctx?.Map != null
+                && asset is TileObjectSo tile
+                && ctx.Map.TryGetTileLocation(tile.layer, dto.Position, out ITileLocation location)
+                && location.TryGetPlacedObject(out PlacedTileObject placed, dto.Direction)
+                && placed != null)
             {
-                GenericObjectSo asset = ctx.ResolveAsset(dto.AssetName);
-                if (asset is TileObjectSo tile
-                    && ctx.Map.TryGetTileLocation(tile.layer, dto.Position, out ITileLocation location)
-                    && location.TryGetPlacedObject(out PlacedTileObject placed, dto.Direction)
-                    && placed != null)
-                {
-                    previousName = placed.NameString;
-                    previousDir = placed.Direction;
-                }
+                previousName = placed.NameString;
+                previousDir = placed.Direction;
+                previousYaw = placed.YawOffset;
             }
 
             return new PlaceTileCommand(
@@ -186,7 +211,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 dto.ReplaceExisting,
                 previousName,
                 previousDir,
-                dto.Setup);
+                dto.Setup,
+                MapEditorPlacementRules.SanitizeYaw(asset as TileObjectSo, dto.Yaw),
+                previousYaw);
         }
 
         private static SetFloorDecalCommand CreateSetFloorDecal(

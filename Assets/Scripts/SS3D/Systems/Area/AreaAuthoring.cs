@@ -46,6 +46,15 @@ namespace SS3D.Systems.Area
             return _painting != null && _painting.TryPaint(target, tiles, out change, out error);
         }
 
+        /// <summary>Gives each cell its room (0 for none), as the map editor's range moves carry rooms with their cells.</summary>
+        [Server]
+        public bool TryAssignRooms(IReadOnlyDictionary<UnityEngine.Vector2Int, ushort> rooms,
+            out AreaPaintingService.AreaPaintChange change)
+        {
+            change = null;
+            return _painting != null && _painting.TryAssign(rooms, out change);
+        }
+
         private void HandleAuthoredAreasChanged()
         {
             InvalidateAreaMembershipIndexes();

@@ -1,0 +1,62 @@
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace EditorTests
+{
+    /// <summary>
+    /// Glass draws with <c>SS3D/Station Glass</c>: a pass that filters what is behind it, then one that draws the
+    /// surface over it. The ghost shares the glass palette but keeps the flat translucent shader.
+    /// </summary>
+    public sealed class StationGlassTests
+    {
+        private const string Materials = "Assets/Content/WorldObjects/World/Materials/";
+        private const string GlassShaderName = "SS3D/Station Glass";
+
+        [TestCase("PaletteGlass")]
+        public void GlassMaterial_UsesStationGlass(string materialName)
+        {
+            Material material = AssetDatabase.LoadAssetAtPath<Material>($"{Materials}{materialName}.mat");
+
+            Assert.That(material, Is.Not.Null, materialName);
+            Assert.That(material.shader.name, Is.EqualTo(GlassShaderName), materialName);
+        }
+
+        [Test]
+        public void GhostMaterial_KeepsFlatTranslucentShader()
+        {
+            Material material = AssetDatabase.LoadAssetAtPath<Material>($"{Materials}PaletteGhost.mat");
+
+            Assert.That(material, Is.Not.Null);
+            Assert.That(material.shader.name, Is.EqualTo("SS3D/Station Transparent"));
+        }
+
+        [Test]
+        public void StationGlass_CompilesAndFiltersBehindBeforeDrawingTheSurface()
+        {
+            Shader shader = Shader.Find(GlassShaderName);
+
+            Assert.That(shader, Is.Not.Null);
+            Assert.That(shader.isSupported, Is.True);
+            Assert.That(ShaderUtil.GetShaderMessageCount(shader), Is.Zero);
+
+            // The multiply must land first, or the surface's glints would be tinted by it.
+            ShaderTagId lightMode = new("LightMode");
+            Assert.That(shader.FindPassTagValue(0, lightMode).name, Is.EqualTo("SRPDefaultUnlit"));
+            Assert.That(shader.FindPassTagValue(1, lightMode).name, Is.EqualTo("UniversalForward"));
+        }
+
+        [Test]
+        public void StationGlass_CornerLinesAreOffUntilAMaterialAsksForThem()
+        {
+            Shader shader = Shader.Find(GlassShaderName);
+
+            // The lines come from a geometry stage that treats every non-longest triangle edge as a border, so
+            // they suit faceted hulls (the sleeper lid) and show spurious diagonals on fan-triangulated faces.
+            int property = shader.FindPropertyIndex("_EdgeLine");
+            Assert.That(property, Is.GreaterThanOrEqualTo(0));
+            Assert.That(shader.GetPropertyDefaultFloatValue(property), Is.Zero);
+        }
+    }
+}

@@ -171,6 +171,13 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
+            // The map editor's tools pick and highlight by their own rules; a gameplay hover outline there reads as their target.
+            if (_inputSystem != null && _inputSystem.IsContextPushed(InputContext.MapEditor))
+            {
+                _outlineDriver.Clear();
+                return;
+            }
+
             _outlineDriver.Refresh(_selectionSystem, _camera, CurrentIntent, GetActiveInteractionSource());
         }
 
