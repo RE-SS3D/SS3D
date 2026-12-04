@@ -46,7 +46,7 @@ Material:
     m_Colors:
     - _Color: {r: 0.9339623, g: 0.9339623, b: 0.9339623, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
-    - _GroutColor: {r: 0.20826666, g: 0.19406667, b: 0.213, a: 1}
+    - _GroutColor: {r: 0.23584908, g: 0.23584908, b: 0.23584908, a: 1}
     - _TileColor: {r: 0.35348237, g: 0.33218825, b: 0.36200002, a: 1}
     - _TileColorB: {r: 0.2705882, g: 0.254902, b: 0.2784314, a: 1}
   m_BuildTextureStacks: []
