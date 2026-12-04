@@ -139,6 +139,13 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             }
         }
 
+        /// <summary>Empties each cell's decal and paint, whatever is there now (an undo cannot trust what the cell held before).</summary>
+        public static void ClearDecor(MapEditorCommandContext ctx, IEnumerable<Vector2Int> cells)
+        {
+            foreach (Vector2Int cell in cells)
+                SetDecor(ctx, cell, default);
+        }
+
         public static void SetDecor(MapEditorCommandContext ctx, Vector2Int cell, CellState state)
         {
             Vector3 world = WorldOf(cell);

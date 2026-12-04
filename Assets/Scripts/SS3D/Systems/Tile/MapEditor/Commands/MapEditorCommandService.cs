@@ -34,7 +34,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             System.Action floorDecalsChanged = null,
             SpawnPointRegistry spawnPoints = null,
             System.Action spawnPointsChanged = null,
-            GasMarkerRegistry gasMarkers = null)
+            GasMarkerRegistry gasMarkers = null,
+            IMapEditorRooms rooms = null)
         {
             _context = new MapEditorCommandContext(map, loader, construction)
             {
@@ -43,6 +44,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 SpawnPoints = spawnPoints,
                 GasMarkers = gasMarkers,
                 SpawnPointsChanged = spawnPointsChanged,
+                Rooms = rooms,
             };
         }
 

@@ -1,6 +1,7 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.SpawnPoints;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -48,9 +49,21 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     new BuildRoomCommand(dto.PreviousPosition, dto.Position, dto.AssetName, dto.SecondaryAssetName, dto.AutoSubfloor),
                 MapEditorCommandKind.ClearCells =>
                     new ClearCellsCommand(dto.Cells),
-                _ => CreatePlaceTile(dto, ctx),
+                _ => throw new ArgumentOutOfRangeException(nameof(dto), dto.Kind, "Not an edit a client can ask for."),
             };
         }
+
+        /// <summary>
+        /// Whether a client may ask for this kind of edit: the ones <see cref="FromDto"/> builds, bar a setup change, which
+        /// only the server makes. An undefined number, a move of an item and a compound are none of them.
+        /// </summary>
+        public static bool IsClientKind(MapEditorCommandKind kind) => kind is
+            MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem or MapEditorCommandKind.ClearTile
+            or MapEditorCommandKind.ClearItem or MapEditorCommandKind.MoveTile or MapEditorCommandKind.SetFloorDecal
+            or MapEditorCommandKind.ClearFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
+            or MapEditorCommandKind.ClearSpawnPoint or MapEditorCommandKind.PlaceGasMarker
+            or MapEditorCommandKind.ClearGasMarker or MapEditorCommandKind.SetFloorPaint
+            or MapEditorCommandKind.MoveCells or MapEditorCommandKind.BuildRoom or MapEditorCommandKind.ClearCells;
 
         public static bool TryCreatePlaceCommands(
             MapEditorCommandDto dto,
@@ -177,18 +190,18 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             Direction previousDir = Direction.North;
             float previousYaw = 0f;
 
-            if (dto.ReplaceExisting && ctx?.Map != null)
+            // The turn is taken here too, not only where the placement is planned: whatever builds this command, a
+            // tile that may not turn is placed square and one that may never gets a NaN.
+            GenericObjectSo asset = ctx?.ResolveAsset(dto.AssetName);
+            if (dto.ReplaceExisting && ctx?.Map != null
+                && asset is TileObjectSo tile
+                && ctx.Map.TryGetTileLocation(tile.layer, dto.Position, out ITileLocation location)
+                && location.TryGetPlacedObject(out PlacedTileObject placed, dto.Direction)
+                && placed != null)
             {
-                GenericObjectSo asset = ctx.ResolveAsset(dto.AssetName);
-                if (asset is TileObjectSo tile
-                    && ctx.Map.TryGetTileLocation(tile.layer, dto.Position, out ITileLocation location)
-                    && location.TryGetPlacedObject(out PlacedTileObject placed, dto.Direction)
-                    && placed != null)
-                {
-                    previousName = placed.NameString;
-                    previousDir = placed.Direction;
-                    previousYaw = placed.YawOffset;
-                }
+                previousName = placed.NameString;
+                previousDir = placed.Direction;
+                previousYaw = placed.YawOffset;
             }
 
             return new PlaceTileCommand(
@@ -199,7 +212,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 previousName,
                 previousDir,
                 dto.Setup,
-                dto.Yaw,
+                MapEditorPlacementRules.SanitizeYaw(asset as TileObjectSo, dto.Yaw),
                 previousYaw);
         }
 

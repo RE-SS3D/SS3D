@@ -115,7 +115,45 @@ namespace SS3D.Systems.Area
                 return false;
             }
             // Only retire rooms affected by this stroke. Keep partial rooms and the paint target.
-            HashSet<ushort> candidates = new(before.Values.Where(id => id != AreaId.None && id != target));
+            List<AreaRecord> removed = RetireRoomsWithoutFloor(
+                new HashSet<ushort>(before.Values.Where(id => id != AreaId.None && id != target)), before, after);
+            change = new AreaPaintChange(this, before, after, HasAuthoredAreas, removed);
+            change.Redo();
+            return true;
+        }
+
+        /// <summary>
+        /// Gives each cell its room (0 for none) in one step that undoes, whatever stood there before, and retires a room left
+        /// with no floor. For the map editor's range moves, which carry rooms with the cells; call it once the floors stand
+        /// where they are going. False when nothing changed.
+        /// </summary>
+        public bool TryAssign(IReadOnlyDictionary<Vector2Int, ushort> rooms, out AreaPaintChange change)
+        {
+            change = null;
+            Dictionary<Vector2Int, ushort> before = new();
+            Dictionary<Vector2Int, ushort> after = new();
+            foreach (KeyValuePair<Vector2Int, ushort> room in rooms)
+            {
+                _map.TryGetAreaId(new TileCoord(_map.MapId, room.Key), out ushort old);
+                if (old == room.Value) continue;
+                before[room.Key] = old;
+                after[room.Key] = room.Value;
+            }
+            if (after.Count == 0) return false;
+            List<AreaRecord> removed = RetireRoomsWithoutFloor(
+                new HashSet<ushort>(before.Values.Where(id => id != AreaId.None)), before, after);
+            change = new AreaPaintChange(this, before, after, HasAuthoredAreas, removed);
+            change.Redo();
+            return true;
+        }
+
+        /// <summary>
+        /// The <paramref name="candidates"/> that keep no walkable tile once <paramref name="after"/> lands, unregistered by the
+        /// change. Their leftover tiles (APC origins on walls) are cleared in the same step.
+        /// </summary>
+        private List<AreaRecord> RetireRoomsWithoutFloor(HashSet<ushort> candidates,
+            Dictionary<Vector2Int, ushort> before, Dictionary<Vector2Int, ushort> after)
+        {
             Dictionary<ushort, List<Vector2Int>> remaining = new();
             HashSet<ushort> roomsWithFloor = new();
             foreach (TileChunk chunk in _map.GetAllChunks())
@@ -138,9 +176,7 @@ namespace SS3D.Systems.Area
                 if (remaining.TryGetValue(id, out List<Vector2Int> residual))
                     foreach (Vector2Int tile in residual) { before[tile] = id; after[tile] = AreaId.None; }
             }
-            change = new AreaPaintChange(this, before, after, HasAuthoredAreas, removed);
-            change.Redo();
-            return true;
+            return removed;
         }
 
         /// <summary>Live APCs per room, reading <paramref name="overrides"/> before the map's current membership.</summary>

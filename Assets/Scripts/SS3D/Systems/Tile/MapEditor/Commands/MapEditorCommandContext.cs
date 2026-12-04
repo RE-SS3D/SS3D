@@ -21,6 +21,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         public SpawnPointRegistry SpawnPoints { get; set; }
         public GasMarkerRegistry GasMarkers { get; set; }
 
+        /// <summary>The map's rooms, for a command that carries them with the cells it moves (null without an area system).</summary>
+        public IMapEditorRooms Rooms { get; set; }
+
         /// <summary>Optional override for EditMode tests (bypasses <see cref="Loader"/>).</summary>
         public Func<string, GenericObjectSo> AssetResolver { get; set; }
 

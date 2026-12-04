@@ -49,6 +49,9 @@ namespace SS3D.Systems.Tile
             GameObject tileObjectPrefab = Assets.Get<GameObject>(tileObjectSo.PrefabAsset);
             GameObject placedGameObject = Instantiate(tileObjectPrefab);
 
+            // A saved or sent turn is read back as data: never a NaN, never more than the editor allows.
+            yaw = MapEditorPlacementRules.ClampYaw(yaw);
+
 #if UNITY_SERVER
             ServerVisualsUtility.DisableRenderingComponents(placedGameObject);
 #endif

@@ -184,9 +184,12 @@ namespace SS3D.Systems.Tile.MapEditor
             return heldAlongX == dx > dz ? TileHelper.GetNextCardinalDir(held) : held;
         }
 
-        /// <summary>A placement's yaw as the server takes it: none for a tile that may not turn, else within <see cref="MaxYawOffset"/>.</summary>
-        public static float SanitizeYaw(TileObjectSo tile, float yaw) =>
-            !AllowsFreeRotation(tile) || float.IsNaN(yaw) || float.IsInfinity(yaw)
+        /// <summary>A placement's yaw as the server takes it: none for a tile that may not turn, else <see cref="ClampYaw"/>.</summary>
+        public static float SanitizeYaw(TileObjectSo tile, float yaw) => AllowsFreeRotation(tile) ? ClampYaw(yaw) : 0f;
+
+        /// <summary>A turn off the grid made safe to place: finite, and within <see cref="MaxYawOffset"/> of the side either way.</summary>
+        public static float ClampYaw(float yaw) =>
+            float.IsNaN(yaw) || float.IsInfinity(yaw)
                 ? 0f
                 : Mathf.Round(Mathf.Clamp(Mathf.DeltaAngle(0f, yaw), -MaxYawOffset, MaxYawOffset) * 10f) / 10f;
 

@@ -252,7 +252,8 @@ namespace SS3D.Systems.Tile.MapEditor
                 () => _tileSystem.RequestFloorVisualsSync(),
                 _tileSystem.SpawnPoints,
                 () => MapMarkerEditorView.RefreshAll(),
-                _tileSystem.GasMarkers);
+                _tileSystem.GasMarkers,
+                SubSystems.GetOrNull<AreaSubSystem>() is { } areas ? new MapEditorRooms(areas, _tileSystem.CurrentMap) : null);
         }
 
         // Taken on enable and let go on disable. AddHandle keeps a handle until destroy, and a scene NetworkObject is
@@ -1794,14 +1795,15 @@ namespace SS3D.Systems.Tile.MapEditor
                 if (!RpcInput.IsInStation(dto.Position) || !RpcInput.IsInStation(dto.PreviousPosition))
                     return;
 
+                // Only what the editor sends: a kind that is undefined, or made on the server (a setup change), or never
+                // sent at all (a compound is built here) is no edit a client may ask for.
+                if (!MapEditorCommandFactory.IsClientKind(dto.Kind))
+                    return;
+
                 if (dto.Kind is MapEditorCommandKind.MoveCells or MapEditorCommandKind.ClearCells
                     && !MapEditorSelectTool.IsValidMoveCells(dto))
                     return;
             }
-
-            // Setup commands come from in-world changes on the server, never from a client.
-            if (commands.Any(dto => dto.Kind == MapEditorCommandKind.SetObjectSetup))
-                return;
 
             if (MapEditorSetupCopy.Chars(commands) > MapEditorSetupCopy.MaxCharsPerSubmit)
             {
@@ -1826,6 +1828,16 @@ namespace SS3D.Systems.Tile.MapEditor
                 }
 
                 list.Add(MapEditorCommandFactory.FromDto(dto, ctx));
+            }
+
+            // A sandbox builder may neither place nor clear a spawn point, so a moved selection leaves them where they are.
+            if (MapEditorPermissions.IsSandboxPlayer(conn))
+            {
+                foreach (IMapEditorCommand command in list)
+                {
+                    if (command is MoveCellsCommand move)
+                        move.MovesSpawnPoints = false;
+                }
             }
 
             if (list.Count == 0)

@@ -1,5 +1,7 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Data.Persistence;
+using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.SpawnPoints;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -7,8 +9,9 @@ using UnityEngine;
 namespace SS3D.Systems.Tile.MapEditor.Commands
 {
     /// <summary>
-    /// Moves everything standing in a set of grid cells by one step: every tile layer, the items lying there, and the
-    /// floor decals and paint. What was already in the way on the destination cells is deleted (override), and one undo
+    /// Moves everything standing in a set of grid cells by one step: every tile layer, the items lying there, the
+    /// floor decals and paint, the spawn points and gas markers, and (on a map with authored rooms) which room each
+    /// cell belongs to. What was already in the way on the destination cells is deleted (override), and one undo
     /// puts the lot back: the movers where they stood and whatever they replaced.
     /// <para>
     /// A multi-cell object moves when any of its cells is selected, as a whole. The movers are placed without the build
@@ -30,6 +33,11 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         private readonly List<ItemRecord> _itemsLanded = new();
         private readonly List<ItemRecord> _itemsReplaced = new();
         private readonly Dictionary<Vector2Int, CellState> _cellsBefore = new();
+        // The markers on the moved and landing cells before the edit, and the rooms edit it made.
+        private readonly List<SpawnPointRecord> _spawnPointsBefore = new();
+        private readonly List<GasMarkerRecord> _gasMarkersBefore = new();
+        private IRoomMembershipChange _rooms;
+        private bool _movedSpawnPoints;
 
         /// <param name="cells">The cells to move (their grid centres).</param>
         /// <param name="from">One of those cells.</param>
@@ -43,6 +51,12 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         }
 
         public bool Changed { get; private set; }
+
+        /// <summary>
+        /// Whether spawn points go with the cells. Off for a sandbox builder, who may neither place nor clear one
+        /// (<see cref="MapEditorSandboxRules"/>): the spawn points stay where they are, and none is replaced.
+        /// </summary>
+        public bool MovesSpawnPoints { get; set; } = true;
 
         public MapEditorCommandDto ToDto() =>
             new()
@@ -62,6 +76,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             _itemsLanded.Clear();
             _itemsReplaced.Clear();
             _cellsBefore.Clear();
+            _spawnPointsBefore.Clear();
+            _gasMarkersBefore.Clear();
+            _rooms = null;
+            _movedSpawnPoints = false;
             if (ctx.Map == null || ctx.Construction == null || _step == Vector2Int.zero || _cells.Length == 0)
                 return;
 
@@ -90,6 +108,21 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             HashSet<Vector2Int> touched = new(source);
             touched.UnionWith(destination);
             CellContents.ResetDecor(ctx, touched, _cellsBefore);
+
+            // Which room each moving cell belongs to, read before anything moves.
+            Dictionary<Vector2Int, ushort> roomsMoving = ctx.Rooms is { IsAuthored: true } ? new() : null;
+            if (roomsMoving != null)
+            {
+                foreach (Vector2Int cell in source)
+                    roomsMoving[cell] = ctx.Rooms.RoomAt(cell);
+            }
+
+            _movedSpawnPoints = MovesSpawnPoints;
+            List<SpawnPointRecord> spawnPointsMoving = _movedSpawnPoints ? CellMarkers.SpawnPointsIn(ctx, source) : new();
+            List<GasMarkerRecord> gasMarkersMoving = CellMarkers.GasMarkersIn(ctx, source);
+            if (_movedSpawnPoints)
+                _spawnPointsBefore.AddRange(CellMarkers.SpawnPointsIn(ctx, touched));
+            _gasMarkersBefore.AddRange(CellMarkers.GasMarkersIn(ctx, touched));
 
             // Items: the movers off first, then whatever lay in the way.
             CellContents.ClearItems(ctx, items, _itemsMoved);
@@ -129,8 +162,29 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     CellContents.SetDecor(ctx, cell + _step, state);
             }
 
+            // The markers on the landing cells are replaced, the ones on the moved cells land there.
+            CellMarkers.Remove(ctx, _spawnPointsBefore, _gasMarkersBefore);
+            CellMarkers.Place(ctx, spawnPointsMoving, gasMarkersMoving, shift);
+
+            // The rooms last, once the floors stand where they are going: a room left with no floor is retired.
+            if (roomsMoving != null)
+            {
+                Dictionary<Vector2Int, ushort> membership = new();
+                foreach (Vector2Int cell in source)
+                    membership[cell] = 0;
+
+                foreach (KeyValuePair<Vector2Int, ushort> moving in roomsMoving)
+                    membership[moving.Key + _step] = moving.Value;
+
+                _rooms = ctx.Rooms.Assign(membership);
+            }
+
             ctx.NotifyFloorDecalsChanged();
-            Changed = _placed.Count > 0 || _itemsLanded.Count > 0 || _removed.Count > 0;
+            if (_spawnPointsBefore.Count > 0)
+                ctx.NotifySpawnPointsChanged();
+
+            Changed = _placed.Count > 0 || _itemsLanded.Count > 0 || _removed.Count > 0 || _rooms != null
+                      || spawnPointsMoving.Count > 0 || gasMarkersMoving.Count > 0;
         }
 
         public void Revert(MapEditorCommandContext ctx)
@@ -138,8 +192,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             if (!Changed || ctx.Map == null || ctx.Construction == null)
                 return;
 
-            // Decals need a floor under them, so they go while the moved floor still stands.
-            CellContents.ResetDecor(ctx, _cellsBefore.Keys, _cellsBefore);
+            // Decals need a floor under them, so they go while the moved floor still stands. Every cell the move touched
+            // is emptied, not only the ones that held decor before: the destination got a copy.
+            CellContents.ClearDecor(ctx, _cellsBefore.Keys);
 
             foreach (ItemRecord item in _itemsLanded)
                 ctx.Construction.TryClearItem(item.Position, item.Item);
@@ -163,7 +218,17 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     CellContents.SetDecor(ctx, before.Key, before.Value);
             }
 
+            // Whatever markers stand on the touched cells now are the moved ones and the survivors: the cells get
+            // back exactly what they held.
+            HashSet<Vector2Int> touched = new(_cellsBefore.Keys);
+            CellMarkers.Remove(ctx, _movedSpawnPoints ? CellMarkers.SpawnPointsIn(ctx, touched) : new(), CellMarkers.GasMarkersIn(ctx, touched));
+            CellMarkers.Place(ctx, _spawnPointsBefore, _gasMarkersBefore, Vector3.zero);
+
+            _rooms?.Undo();
+            _rooms = null;
             ctx.NotifyFloorDecalsChanged();
+            if (_spawnPointsBefore.Count > 0)
+                ctx.NotifySpawnPointsChanged();
         }
 
         private static List<Mover> CollectMovers(MapEditorCommandContext ctx, HashSet<Vector2Int> source)
