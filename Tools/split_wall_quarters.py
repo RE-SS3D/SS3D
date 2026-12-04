@@ -40,15 +40,16 @@ reinforced steel's straight piece, and its caps are reinforced steel's as instal
 reinforced wall end). The reinforced kits have no panels, like the classic reinforced walls. Frames get
 one material (FRAME_MATERIAL): the game draws a wall with one material and merges only a quarter's first submesh.
 
-The glass panel (GlassPanel, owner 2026-12-03) is a glass panel over a grille, each to be unscrewed and moved later. Its
-panes are the Steel kit's quarters as installed (your hand edits included) without their top lip, so wall fixtures still
-meet the steel face. Its grille is not cut into quarters: the artist's pieces in 'NewGrille' (owner, 2026-12-04) have
-a post in the middle of the L, T and X but none in the I's, and quarters can't share one. It uses their double version
-in 'NewGrille Double' (two layers inside the 0.327 m glass, one per face). Each piece is kept whole
-(DG_GlassPanel_Tile_I / _L / _T / _X, turned so its arms match TILE_ARMS) over a floor under the glass (GRILLE_FLOOR: a
-wall stands on no floor tile, so the map's void showed through), and the game picks one per tile from its side
-neighbours. Every other wall caps itself against the panel like at an airlock, since its open end would show through
-the glass.
+The glass panel (GlassPanel, owner 2026-12-03) and the grille under it are separate pieces in the game (owner,
+2026-12-04: "the glass can stand on its own and the grille too"); the showcase draws them together. The glass is the
+Steel kit's quarters as installed (your hand edits included) without their top lip, so wall fixtures still meet the
+steel face, over a floor across the tile (DG_GlassPanel_Floor at GRILLE_FLOOR: the glass hides the plating under it, so
+the map's void showed through). Every other wall caps itself against the glass like at an airlock, since its open end
+would show through it. The grille (DG_Grille_Tile_I / _L / _T / _X, turned so its arms match TILE_ARMS) is not cut into
+quarters: the artist's pieces in 'NewGrille' (owner, 2026-12-04) have a post in the middle of the L, T and X but none in
+the I's, and quarters can't share one. It uses their double version in 'NewGrille Double' (two layers inside the
+0.327 m glass, one per face, on the owner's base). Each piece is kept whole, and the game picks one per tile from its
+side neighbours. It has no floor: alone, it stands on the plating.
 
 Wall panels (the 'Wall Panels' and 'Wall Panels_Window' collections) are an attachment, not part of the wall: per
 kit and panel style (Steel, Wood), each quarter gets a panel shell cut into the half that faces its north side and the
@@ -140,10 +141,12 @@ KITS = {
     # (owner, 2026-12-04: "swap the grille we made for this new one that was artist made", not 'Grille Full'), each
     # (object, degrees about Z) turned so its arms match TILE_ARMS. It is the double set ('NewGrille Double', owner,
     # 2026-12-04: "do it properly as a double grill tileset"): two layers, one along each glass face, meeting at their own
-    # posts. The single set stays in 'NewGrille' above it; point these at 'Embedded Grille *' to go back.
+    # posts. The single set stays in 'NewGrille' above it; point these at 'Embedded Grille *' to go back. The grille is
+    # its own piece in the game ('grille' names its meshes, DG_Grille_Tile_*), and the glass gets the floor.
     'GlassPanel': {
         'glass_of': 'Steel',
         'pane_material': 'Palette05_Glass',
+        'grille': 'Grille',
         'tiles': {'I': ('Embedded Double Grille I', 0.0), 'L': ('Embedded Double Grille L', -90.0),
                   'T': ('Embedded Double Grille T', 0.0), 'X': ('Embedded Double Grille X', 0.0)},
     },
@@ -160,8 +163,8 @@ GLASS_END_CLEARANCE = 0.005
 # The whole-tile pieces' arms as the game expects them before turning (DualGridTilePiece): the straight piece runs
 # east-west, the corner joins north and east, the junction west, north and east, the cross all four sides.
 TILE_ARMS = {'I': 'EW', 'L': 'NE', 'T': 'NEW', 'X': 'NESW'}
-# The floor under the glass, in Palette05's dark grey (353538), the grille's colour (owner, 2026-12-03: a wall stands on
-# no floor tile, so the skybox showed through the glass). This high: just over the floor tiles' top (0), so it can't
+# The floor under the glass panel, in Palette05's dark grey (353538), the grille's colour (owner, 2026-12-03: the glass
+# hides the plating under it, so the skybox showed through). This high: just over the floor tiles' top (0), so it can't
 # flicker against one.
 FLOOR_UV = (2.5 / 16.0, 1.0 - 0.5 / 16.0)
 GRILLE_FLOOR = 0.005
@@ -603,10 +606,10 @@ def build_like(spec, base):
 
 
 def tile_piece(source, turn):
-    """A whole-tile frame (the glass panel's grille) as a bmesh, and its corners' normals: the artist's piece exactly as
-    modelled (modifiers applied, nothing welded, its custom normals kept), at its object's height (the pieces are laid
-    out side by side, so only their height counts), turned `turn` degrees about Z, over a floor across the whole tile.
-    Every face takes the frame material (index 0)."""
+    """A whole-tile frame (the grille) as a bmesh, and its corners' normals: the artist's piece exactly as modelled
+    (modifiers applied, nothing welded, its custom normals kept), at its object's height (the pieces are laid out side by
+    side, so only their height counts), turned `turn` degrees about Z. Every face takes the frame material (index 0). No
+    floor: the grille is a piece of its own, and alone it stands on the plating."""
     obj = bpy.data.objects[source]
     mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     turned = Matrix.Rotation(math.radians(turn), 3, 'Z')
@@ -617,13 +620,20 @@ def tile_piece(source, turn):
     bm.transform(Matrix.Translation((0.0, 0.0, obj.location.z)) @ turned.to_4x4())
     for face in bm.faces:
         face.material_index = 0
-    uv = bm.loops.layers.uv.active or bm.loops.layers.uv.new('UVMap')
+    return bm, normals
+
+
+def floor_piece():
+    """The glass panel's floor across the whole tile (GRILLE_FLOOR) as a bmesh, and its corners' normals."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new('UVMap')
     corners = [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)]
     floor = bm.faces.new([bm.verts.new((x, y, GRILLE_FLOOR)) for x, y in corners])
     floor.smooth = False
+    floor.material_index = 0
     for loop in floor.loops:
         loop[uv].uv = FLOOR_UV
-    return bm, normals + [Vector((0.0, 0.0, 1.0))] * len(corners)
+    return bm, [Vector((0.0, 0.0, 1.0))] * len(corners)
 
 
 def tile_frame(arms, east_west):
@@ -1188,13 +1198,15 @@ def build_preview(label_text, rows, kits, meshes, origin, colls, rules=()):
                     child = bpy.data.objects.new(f'{obj.name} Panel {style} {part}', panel)
                     child.parent = obj
                     panel_coll.objects.link(child)
-        if KITS.get(tile, {}).get('tiles'):
-            # A kit with whole-tile frames draws one per tile over its quarters' glass.
+        grille = KITS.get(tile, {}).get('grille')
+        if grille:
+            # The glass panel's floor, and the grille that stands with it (its own piece in the game, not sunk).
             arms = {side for side, (dx, dy) in SIDE_OFFSETS.items() if (x + dx, y + dy) in walls}
             piece, turns = tile_frame(arms, (x, y) in facing_east)
-            counts[f'{tile} Tile_{piece}'] = counts.get(f'{tile} Tile_{piece}', 0) + 1
-            place(meshes, f'{PREFIX}{tile}_Tile_{piece}', None, f'{label_text} {tile} Tile_{piece} ({x},{y})', location,
-                  -math.radians(90.0 * turns), coll, pane_coll).scale.z = CLEAR_HEIGHT if tile in CLEAR_KITS else 1.0
+            for part, height in ((f'{grille}_Tile_{piece}', 1.0), (f'{tile}_Floor', CLEAR_HEIGHT)):
+                counts[part] = counts.get(part, 0) + 1
+                place(meshes, PREFIX + part, None, f'{label_text} {part} ({x},{y})', location,
+                      -math.radians(90.0 * turns), coll, pane_coll).scale.z = height
     label(label_text, origin + Vector((-0.5, 0.9, 0.0)), 0.55, show_coll)
     return counts
 
@@ -1275,9 +1287,12 @@ def main():
             glass_panels[name + '_Pane'] = finish_mesh(lipless(steel, quarter, face), TEMP + name + '_Pane',
                                                        [pane_material])
         for piece, (source, turn) in spec.get('tiles', {}).items():
-            name = f'{PREFIX}{kit_name}_Tile_{piece}'
+            name = f'{PREFIX}{spec["grille"]}_Tile_{piece}'
             bm, normals = tile_piece(source, turn)
             glass_panels[name] = finish_mesh(bm, TEMP + name, [frame_material], normals)
+        name = f'{PREFIX}{kit_name}_Floor'
+        bm, normals = floor_piece()
+        glass_panels[name] = finish_mesh(bm, TEMP + name, [frame_material], normals)
     kept |= hand_edited(glass_panels)
     fresh.update(glass_panels)
 
@@ -1301,13 +1316,16 @@ def main():
                         panel = bpy.data.objects.new(f'{obj.name} Panel {style} {part}', meshes[panel_mesh])
                         panel.parent = obj
                         panel_coll.objects.link(panel)
-        # Whole-tile frames ride along after the quarters, so the export finds them too.
-        for j, piece in enumerate(TILE_ARMS):
-            name = f'{PREFIX}{kit_name}_Tile_{piece}'
-            if name in meshes:
-                place(meshes, name, None, f'{kit_name} Tile_{piece}',
-                      KIT_ORIGIN + k * KIT_SPACING + Vector(((len(kits[kit_name]) + j) * 1.5, 0.0, 0.0)), 0.0,
-                      kit_coll, pane_coll)
+        # The glass panel's floor and the grille's whole-tile pieces ride along after the quarters, so the export finds
+        # them too.
+        grille = KITS[kit_name].get('grille')
+        extras = [f'{PREFIX}{kit_name}_Floor']
+        if grille:
+            extras += [f'{PREFIX}{grille}_Tile_{piece}' for piece in TILE_ARMS]
+        for j, name in enumerate(n for n in extras if n in meshes):
+            place(meshes, name, None, name[len(PREFIX):].replace('_', ' ', 1),
+                  KIT_ORIGIN + k * KIT_SPACING + Vector(((len(kits[kit_name]) + j) * 1.5, 0.0, 0.0)), 0.0,
+                  kit_coll, pane_coll)
 
     show_coll = new_collection(SHOWCASE_COLLECTION)
     preview_panel_coll = new_collection(PREVIEW_PANELS_COLLECTION)

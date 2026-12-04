@@ -18,7 +18,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
     /// the wall panelling sets per side (<see cref="SetPanels"/>). Only maps tagged
     /// <see cref="ExperimentalWallRules.MapTag"/> take these walls.
     /// </summary>
-    public sealed class DualGridWallConnector : EngineDrivenHorizontalConnector, IAdjacencyViewListener
+    public sealed class DualGridWallConnector : EngineDrivenHorizontalConnector, IAdjacencyViewListener, IDualGridGhostFacing
     {
         [SerializeField]
         private DualGridWallKit _kit;

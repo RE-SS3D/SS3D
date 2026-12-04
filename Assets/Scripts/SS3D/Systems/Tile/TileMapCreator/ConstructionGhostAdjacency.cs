@@ -45,22 +45,30 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 return;
 
             Vector2Int cell = CellOf(ghost.TargetPosition);
-            PlacedTileObject[] standing = map != null ? map.GetNeighbourPlacedObjects(asset.layer, new Vector3(cell.x, 0f, cell.y)) : null;
+            Vector3 cellPosition = new(cell.x, 0f, cell.y);
+            PlacedTileObject[] standing = map != null ? map.GetNeighbourPlacedObjects(asset.layer, cellPosition) : null;
+
+            // The grille joins grilles and, like a wall, the walls and door sides on the Turf beside it (GrilleConnectionRule).
+            bool grille = GlassPanelRules.IsGrille(asset.NameString);
+            PlacedTileObject[] turf = grille && map != null ? map.GetNeighbourPlacedObjects(TileLayer.Turf, cellPosition) : null;
             for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction++)
             {
                 System.Tuple<int, int> step = TileHelper.ToCardinalVector(direction);
                 Vector2Int neighbour = cell + new Vector2Int(step.Item1, step.Item2);
+                bool standsThere = cleared == null || !cleared.Contains(neighbour);
                 bool joined = GhostCells.Contains(neighbour)
                     ? Joins(asset, asset.genericType, asset.specificType)
-                    : standing != null && (cleared == null || !cleared.Contains(neighbour))
-                        && JoinsStanding(asset, standing[(int)direction], cell - neighbour);
+                    : grille
+                        ? standsThere && (IsGrille(standing?[(int)direction])
+                            || (turf != null && JoinsWall(turf[(int)direction], cell - neighbour)))
+                        : standing != null && standsThere && JoinsStanding(asset, standing[(int)direction], cell - neighbour);
                 Connections.SetConnection(direction, new AdjacencyData(TileObjectGenericType.None, TileObjectSpecificType.None, joined));
             }
 
             byte connections = Connections.SerializeToByte();
 
-            // A lone dual-grid wall runs along its facing, which only the ghost knows.
-            if (ghost.Hologram.TryGetComponent(out DualGridWallConnector dualGrid))
+            // A lone dual-grid wall or grille runs along its facing, which only the ghost knows.
+            if (ghost.Hologram.TryGetComponent(out IDualGridGhostFacing dualGrid))
                 dualGrid.SetGhostDirection(ghost.Direction);
 
             foreach (TileAdjacencyView view in views)
@@ -77,7 +85,19 @@ namespace SS3D.Systems.Tile.TileMapCreator
             if (standing == null || !standing.HasAdjacencyConnector)
                 return false;
 
-            if (asset.genericType == TileObjectGenericType.Wall && standing.GenericType == TileObjectGenericType.Door)
+            if (asset.genericType == TileObjectGenericType.Wall)
+                return JoinsWall(standing, fromStanding);
+
+            return Joins(asset, standing.GenericType, standing.SpecificType);
+        }
+
+        /// <summary>Whether a wall (or the grille, which joins as one) joins <paramref name="standing"/> on Turf: a wall, or a door's side.</summary>
+        private static bool JoinsWall(PlacedTileObject standing, Vector2Int fromStanding)
+        {
+            if (standing == null || !standing.HasAdjacencyConnector)
+                return false;
+
+            if (standing.GenericType == TileObjectGenericType.Door)
             {
                 // A wall joins a door at its sides, never in front of it or behind it.
                 Vector2Int front = TileHelper.CoordinateDifferenceInFrontFacingDirection(standing.Direction);
@@ -85,8 +105,10 @@ namespace SS3D.Systems.Tile.TileMapCreator
                     && fromStanding.x * front.x + fromStanding.y * front.y == 0;
             }
 
-            return Joins(asset, standing.GenericType, standing.SpecificType);
+            return standing.GenericType == TileObjectGenericType.Wall;
         }
+
+        private static bool IsGrille(PlacedTileObject standing) => standing != null && GlassPanelRules.IsGrille(standing.NameString);
 
         private static bool Joins(TileObjectSo asset, TileObjectGenericType generic, TileObjectSpecificType specific)
         {

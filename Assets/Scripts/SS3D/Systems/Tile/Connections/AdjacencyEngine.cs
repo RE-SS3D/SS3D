@@ -55,6 +55,20 @@ namespace SS3D.Systems.Tile.Connections
             }
         }
 
+        /// <summary>
+        /// Queues the FurnitureBase connectors around a Turf cell that join the Turf beside them
+        /// (<see cref="IFollowsTurfNeighbours"/>), after a Turf object there was placed or cleared.
+        /// </summary>
+        public void QueueTurfFollowers(Vector3 worldPosition)
+        {
+            PlacedTileObject[] neighbours = _map.GetNeighbourPlacedObjects(TileLayer.FurnitureBase, worldPosition);
+            foreach (PlacedTileObject neighbour in neighbours)
+            {
+                if (neighbour != null && neighbour.TryGetComponent<IFollowsTurfNeighbours>(out _))
+                    QueueUpdate(neighbour);
+            }
+        }
+
         public void ProcessQueue()
         {
             while (_queue.Count > 0)

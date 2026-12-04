@@ -559,7 +559,23 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: DualGridGlassPanelGrille
+    Mode: 0
+    Subcategory: 101
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - walls & windows
   - AssetName: DualGridGlassPanelWindow
+    Mode: 0
+    Subcategory: 101
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - walls & windows
+  - AssetName: DualGridGrille
     Mode: 0
     Subcategory: 101
     Heading: 
