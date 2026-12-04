@@ -37,6 +37,9 @@ namespace SS3D.Networking
 
         private bool _leaving;
 
+        /// <summary>Set while a host waits for its server to start before connecting the local client.</summary>
+        private NetworkManager _hostServerManager;
+
         protected override void OnAwake()
         {
             base.OnAwake();
@@ -150,23 +153,7 @@ namespace SS3D.Networking
                     ServerAddress = hostClientAddress;
                     networkSettings.ServerAddress = hostClientAddress;
                     Log.Information(this, "Hosting a new server on port {port} (local client {address})", Logs.Important, Port, hostClientAddress);
-                    bool serverOk = networkManager.ServerManager.StartConnection(Port);
-                    bool clientOk = networkManager.ClientManager.StartConnection(hostClientAddress, Port);
-                    if (!serverOk)
-                    {
-                        LogIfConnectionFailedToStart("server", false);
-                    }
-
-                    if (!clientOk)
-                    {
-                        LogIfConnectionFailedToStart("client", false);
-                    }
-
-                    if (!serverOk || !clientOk)
-                    {
-                        recovery?.NotifySessionStartFailed();
-                    }
-
+                    StartHost(networkManager, recovery);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -174,6 +161,53 @@ namespace SS3D.Networking
 
             NetworkSessionStartedEvent networkSessionStartedEvent = new(ckey, NetworkType);
             networkSessionStartedEvent.Invoke(this);
+        }
+
+        /// <summary>
+        /// Starts the server, and the local client only once the server reports Started. Tugboat accepts a
+        /// connection request on the main thread, and a client gives up after ~5s (LiteNetLib's 10 attempts
+        /// 500ms apart); starting both at once lost that race whenever the Intro load held the main thread
+        /// longer, as on a cold first launch (the Windows updater e2e saw 6.8s).
+        /// </summary>
+        private void StartHost(NetworkManager networkManager, ClientConnectionRecovery recovery)
+        {
+            StopWaitingForHostServer();
+            _hostServerManager = networkManager;
+            networkManager.ServerManager.OnServerConnectionState += HandleHostServerConnectionState;
+            if (!networkManager.ServerManager.StartConnection(Port))
+            {
+                StopWaitingForHostServer();
+                LogIfConnectionFailedToStart("server", false);
+                recovery?.NotifySessionStartFailed();
+            }
+        }
+
+        private void HandleHostServerConnectionState(ServerConnectionStateArgs args)
+        {
+            if (args.ConnectionState == LocalConnectionState.Started)
+            {
+                NetworkManager networkManager = _hostServerManager;
+                StopWaitingForHostServer();
+                if (!networkManager.ClientManager.StartConnection(ServerAddress, Port))
+                {
+                    LogIfConnectionFailedToStart("client", false);
+                    networkManager.GetComponent<ClientConnectionRecovery>()?.NotifySessionStartFailed();
+                }
+            }
+            else if (args.ConnectionState == LocalConnectionState.Stopped)
+            {
+                // The server failed or was stopped before it started; ClientConnectionRecovery handles the state.
+                StopWaitingForHostServer();
+            }
+        }
+
+        private void StopWaitingForHostServer()
+        {
+            if (_hostServerManager != null)
+            {
+                _hostServerManager.ServerManager.OnServerConnectionState -= HandleHostServerConnectionState;
+                _hostServerManager = null;
+            }
         }
 
         /// <summary>
@@ -263,6 +297,12 @@ namespace SS3D.Networking
 
             UnitySceneManager.LoadScene(Scenes.Launcher);
             _leaving = false;
+        }
+
+        protected override void OnDestroyed()
+        {
+            base.OnDestroyed();
+            StopWaitingForHostServer();
         }
 
         private void OnApplicationQuit()

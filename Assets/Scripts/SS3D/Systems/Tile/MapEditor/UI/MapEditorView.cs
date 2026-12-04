@@ -153,6 +153,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             _root = new VisualElement { name = "map-editor-root", pickingMode = PickingMode.Ignore };
             _root.AddToClassList("map-editor-root");
             _root.style.flexGrow = 1;
+            // WASD is the camera here, not focus navigation; the guard lives on through the callbacks it registers.
+            _ = new MapEditorNavigationGuard(_root);
 
             if (_styleSheet != null)
                 _root.styleSheets.Add(_styleSheet);

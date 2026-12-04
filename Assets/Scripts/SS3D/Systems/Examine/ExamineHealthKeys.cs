@@ -17,6 +17,7 @@ namespace SS3D.Systems.Examine
         public const string DownedOther = "examine.health.downed.other";
         public const string ShockSelf = "examine.health.shock.self";
         public const string ShockOther = "examine.health.shock.other";
+        public const string PaleOther = "examine.health.pale.other";
 
         // Tier 0 appearance — shared shape, self vs other copy.
         public const string SelfHurtAndBleeding = "examine.health.self.hurt_and_bleeding";
@@ -38,11 +39,13 @@ namespace SS3D.Systems.Examine
         // Tier 1 — first-person feel lines (self only).
         public const string FeelDizzy = "examine.health.feel.dizzy";
         public const string FeelFading = "examine.health.feel.fading";
-        public const string FeelWeak = "examine.health.feel.weak";
+        public const string FeelLightHeaded = "examine.health.feel.light_headed";
+        public const string FeelFaintCold = "examine.health.feel.faint_cold";
         public const string FeelBreathless = "examine.health.feel.breathless";
         public const string FeelNauseous = "examine.health.feel.nauseous";
         public const string FeelHeartTight = "examine.health.feel.heart_tight";
         public const string FeelBreathHurts = "examine.health.feel.breath_hurts";
+        public const string FeelShortOfBreath = "examine.health.feel.short_of_breath";
         public const string FeelSideAches = "examine.health.feel.side_aches";
         public const string FeelLimbUseless = "examine.health.feel.limb_useless";
 
@@ -58,6 +61,7 @@ namespace SS3D.Systems.Examine
         public const string DownedOtherFallback = "He is <k=warn>down</k>, conscious and in pain.";
         public const string ShockSelfFallback = "I am <k=warn>shaking</k> and feel faint.";
         public const string ShockOtherFallback = "He is <k=warn>pale and shaking</k>.";
+        public const string PaleOtherFallback = "He looks <k=warn>pale</k>.";
 
         public const string SelfHurtAndBleedingFallback = "I am <k=warn>hurt</k> and <k=danger>bleeding</k> from the {0}.";
         public const string SelfBleedingFallback = "I am <k=danger>bleeding</k> from the {0}.";
@@ -84,11 +88,13 @@ namespace SS3D.Systems.Examine
 
         public const string FeelDizzyFallback = "I feel dizzy.";
         public const string FeelFadingFallback = "I can barely stay conscious.";
-        public const string FeelWeakFallback = "I feel weak and lightheaded.";
+        public const string FeelLightHeadedFallback = "I feel light-headed.";
+        public const string FeelFaintColdFallback = "I feel faint and cold.";
         public const string FeelBreathlessFallback = "I can't catch my breath.";
         public const string FeelNauseousFallback = "I feel nauseous.";
         public const string FeelHeartTightFallback = "My chest feels tight.";
         public const string FeelBreathHurtsFallback = "Every breath hurts.";
+        public const string FeelShortOfBreathFallback = "I'm short of breath.";
         public const string FeelSideAchesFallback = "My side aches.";
         public const string FeelLimbUselessFallback = "I can't move my {0}.";
     }

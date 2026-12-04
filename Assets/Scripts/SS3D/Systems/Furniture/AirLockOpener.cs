@@ -28,7 +28,7 @@ namespace SS3D.Systems.Furniture
     /// </summary>
     /// <remarks>
     /// Proximity uses spawned entity transforms against the door trigger (with padding), not
-    /// CharacterController physics triggers. Remotes are NetworkTransformed on the server;
+    /// CharacterController physics triggers. Remotes are moved by their timeline on the server;
     /// CC.Move never runs for them, so OnTriggerEnter / OverlapBox against the CC miss them.
     /// </remarks>
     [RequireComponent(typeof(Selectable))]

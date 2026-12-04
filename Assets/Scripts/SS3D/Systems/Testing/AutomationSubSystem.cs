@@ -518,6 +518,16 @@ namespace SS3D.Systems.Testing
                     yield return RagdollObserverAutomation.Run(ragdollStep, _waitTimeoutSeconds);
                     break;
 
+                // One timeline per body (mppm:body-timeline): a client walks, the server and another client measure each channel against the root.
+                case var timelineStep when BodyTimelineAutomation.Handles(timelineStep):
+                    yield return BodyTimelineAutomation.Run(timelineStep, instruction.Args, _waitTimeoutSeconds);
+                    break;
+
+                // A late joiner's view of a held pose (mppm:late-join-poses): the host poses its body while the client is away.
+                case var poseStep when LateJoinPoseAutomation.Handles(poseStep):
+                    yield return LateJoinPoseAutomation.Run(poseStep, instruction.Args, _waitTimeoutSeconds);
+                    break;
+
                 // Server: shoots the first remote body Downed (mppm:downed); heal_clients undoes it.
                 case "down_client":
                     yield return DownedAutomation.DownRemoteBody(_waitTimeoutSeconds);
@@ -538,6 +548,11 @@ namespace SS3D.Systems.Testing
                 case "assert_stood":
                     yield return DownedAutomation.AssertOwnBodyStood(_waitTimeoutSeconds);
                     TestSignal.Emit(this, "StoodSeen");
+                    break;
+
+                // Health parity blood band remote proof (mppm:bloodloss).
+                case var bloodStep when BloodlossAutomation.Handles(bloodStep):
+                    yield return BloodlossAutomation.Run(bloodStep, instruction.Args, _waitTimeoutSeconds);
                     break;
 
                 // M14 pinpointer remote proof (mppm:pinpointer).

@@ -105,6 +105,9 @@ namespace SS3D.Systems.Entities.Humanoid
         public virtual float RunAnimatorValue => DefaultRunAnimatorValue;
         public virtual bool IsRunning => _isRunning;
 
+        /// <summary>Sets the run toggle as the run key would, for automation that checks what a held sprint does.</summary>
+        public void SetRunToggleForTesting(bool running) => _isRunning = running;
+
         /// <summary>
         /// Locomotion clip playback multiplier for slowdowns the blend tree's calibrated speeds do
         /// not know about (exhaustion). Read on every peer, so it must come from synced state.
@@ -523,12 +526,20 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
             }
 
+            OnLocomotionVelocityChanged?.Invoke(velX, velZ, TakeTurn());
+        }
+
+        /// <summary>
+        /// The animator's <c>Turn</c> from how far the body turned since the last call: the owner's from its own facing as
+        /// it publishes its gait, every other peer's from the root it draws, each frame (<c>AnimationOrchestrator</c>). No
+        /// peer needs the owner's value sent (body network state Phase 2 S5 removed the <c>NetworkAnimator</c>).
+        /// </summary>
+        public float TakeTurn()
+        {
             float yaw = transform.eulerAngles.y;
             float yawDelta = Mathf.DeltaAngle(_previousYaw, yaw);
             _previousYaw = yaw;
-            float turn = Mathf.Clamp(yawDelta / Mathf.Max(0.01f, _turnVelocityScale), -1f, 1f);
-
-            OnLocomotionVelocityChanged?.Invoke(velX, velZ, turn);
+            return Mathf.Clamp(yawDelta / Mathf.Max(0.01f, _turnVelocityScale), -1f, 1f);
         }
 
         protected bool IsCombatMode()

@@ -22,15 +22,17 @@ No `?.` on `SubSystems.Get<T>()`: `Get` logs an error on a miss, so `?.` calls t
 A ServerRpc with `RequireOwnership = false`, or a `Vector3`, `Quaternion`, `GameObject`, `NetworkObject` or
 `NetworkBehaviour` parameter (or array of one), carries `[AuthorityCheck(AuthorityKind.…, "reason")]` naming the
 server-side check. Same scope as guardrail G1, which re-checks it by reflection and allows `Unchecked` only for
-Phase 1 items.
+Phase 1 items. It doesn't cover client-to-server broadcasts
+([TECH_DEBT §1.19](../TECH_DEBT.md#119-server-trusts-client-input-in-several-serverrpcs)).
 
 #### SS3D0003
-No `FindObjectOfType`/`FindObjectsOfType`/`FindObjectsByType`/`FindFirstObjectByType`/`FindAnyObjectByType` or
-`GameObject.Find*` in SS3D runtime code. Register in `SceneRegistry<T>`, use a SubSystem or a serialized reference.
+No `FindObjectOfType`/`FindObjectsOfType`/`FindObjectsByType`/`FindFirstObjectByType`/`FindAnyObjectByType`,
+`GameObject.Find*` or `Resources.FindObjectsOfTypeAll` in SS3D runtime code. Register in `SceneRegistry<T>`, use a SubSystem or a serialized reference.
 Reasoned exceptions: [TECH_DEBT §1.12](../TECH_DEBT.md#112-scene-wide-findobjectsbytype-calls-in-gameplay-code-not-just-editor-tooling).
 
 #### SS3D0004
-No `UnityEngine.UI` or `TMPro` types in SS3D runtime code; new UI is UI Toolkit ([AGENTS.md](../../../AGENTS.md)).
+No `UnityEngine.UI` or `TMPro` types in SS3D runtime code; new UI is UI Toolkit ([AGENTS.md](../../../AGENTS.md)). The ten
+grandfathered views are suppressed at type level, so the rule doesn't catch new uGUI inside them; review does.
 
 #### SS3D0005
 Private instance fields `_camelCase` unless `[SerializeField]`/`[SerializeReference]`; private static fields and
@@ -47,9 +49,11 @@ events PascalCase (no `On` prefix required). Protected and public fields are out
   `-- rename [--dry-run] [--kind static|instance|const|event] [--as Type.field=NewName]` renames SS3D0005 sites by symbol
 - `Tools/Analyzers/build.sh` — deterministic build, copies the DLL to `Packages/com.ss3d.analyzers/SS3D.Analyzers.dll`
 - `Assets/Scripts/SS3D/Attributes/AuthorityCheckAttribute.cs` — `AuthorityCheckAttribute`, `AuthorityKind`
-- `Assets/Scripts/Tests/AssetAudit/AnalyzerSuppressionRatchetTests.cs` — per-rule suppression counts; every suppression has a reason
+- `Assets/Scripts/Tests/AssetAudit/AnalyzerSuppressionRatchetTests.cs` — per-rule suppression counts (any category); every
+  suppression has a reason; no bare `#pragma warning disable`, no SS3D entry in a ruleset or `csc.rsp`; Unity's rsp for
+  `SS3D.Systems` passes the analyzer DLL
 - `Assets/Scripts/Tests/AssetAudit/ServerRpcAuthorityAuditTests.cs` — G1, the reflection net under SS3D0002
-- `.github/workflows/analyzers.yml` — PRs touching the analyzer: tests, rebuild, fail if the committed DLL is stale
+- `.github/workflows/analyzers.yml` — every PR; when it touches the analyzer: tests, rebuild, fail if the committed DLL is stale. Fit to be a required status (that is a branch-protection setting)
 
 ## Extension points
 
@@ -65,6 +69,7 @@ events PascalCase (no `On` prefix required). Protected and public fields are out
   any DLL below it is scoped to that asmdef; `Assets/Plugins/` is also git-ignored (Rider). The DLL lives in an embedded
   package with no asmdef, which Unity applies to every assembly.
 - **Microsoft.CodeAnalysis newer than 4.3.0 makes Unity skip the analyzer silently** (Unity 6000.3's csc is Roslyn 4.3).
+  `PackagingTests.AnalyzerTargetsUnitysRoslyn` pins the reference.
 - **The SDK stamps the git commit into the DLL's informational version**, so no commit matched its own DLL;
   `IncludeSourceRevisionInInformationalVersion` is off. A rebuild from any path must be byte-identical.
 - **A new analyzer DLL is only picked up after an asset refresh and a script compile request**; the runner reads

@@ -1,0 +1,14 @@
+# Guards: the host and a watching client show a walking body's aim, one-shots and presentation at the same tick as its root (one timeline per body, body network state Phase 2); assert_body_timeline lists the channels it holds to 50 ms, and reports gait too · Not cheaper because: each channel reaches a separate client process over its own FishNet path, and only that client's clock shows them apart
+# Main editor (host) side. Player2 runs scenarios/body-timeline-walker.txt, Player3 scenarios/body-timeline-watcher.txt.
+wait_timeout 120
+wait_connected
+wait_clients 2
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 3
+collapse_walker
+assert_body_timeline aim oneshot presentation
+wait_seconds 6

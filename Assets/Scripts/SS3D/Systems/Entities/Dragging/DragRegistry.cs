@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace SS3D.Systems.Entities.Dragging
 {
     /// <summary>
-    /// Who drags what, on every peer: fed by each drag target's replicated dragger SyncVar, so a remote client knows
+    /// Who drags what, on every peer: fed by each drag target's replicated drag events, so a remote client knows
     /// its own body is dragging without a second SyncVar on the dragger (plan Decision 24's pattern). Keys are the
     /// dragger's <c>NetworkObject</c> and values the target behaviour; plain objects keep it testable.
     /// </summary>

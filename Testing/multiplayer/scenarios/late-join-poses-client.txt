@@ -1,0 +1,21 @@
+# Client side of mppm:late-join-poses: embarks, then leaves and rejoins twice; each time the host's body must show the
+# pose the host set while it was away. The waits before reconnect give the host time to pose (Downed takes the longest).
+wait_timeout 90
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+disconnect
+wait_seconds 5
+reconnect
+wait_connected
+assert_late_join_pose kneel
+disconnect
+wait_seconds 15
+reconnect
+wait_connected
+assert_late_join_pose downed
+wait_seconds 2
+disconnect

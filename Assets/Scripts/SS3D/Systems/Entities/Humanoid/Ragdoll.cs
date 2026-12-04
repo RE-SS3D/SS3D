@@ -1,12 +1,10 @@
-﻿using FishNet.Component.Animating;
 using SS3D.Core;
 using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid.Body;
-using FishNet.Component.Transforming;
 using FishNet.Connection;
 using FishNet.Object;
-using FishNet.Object.Synchronizing;
 using System;
+using System.Diagnostics;
 using System.Linq;
 using UnityEngine;
 
@@ -24,8 +22,6 @@ namespace SS3D.Systems.Entities.Humanoid
         private Transform _hips;
         private Transform _character;
         private Animator _animator; 
-        private NetworkAnimator _networkAnimator; 
-        private bool _networkAnimatorInitiallyEnabled;
         private HumanoidLivingController _humanoidLivingController; 
         private CharacterController _characterController; 
         private Transform[] _ragdollParts;
@@ -52,15 +48,23 @@ namespace SS3D.Systems.Entities.Humanoid
         }
         private RagdollState _currentState;
 
-        /// <summary>A knockdown's push away from the hit (<see cref="KnockdownPush"/>); ahead of the presentation it rides with.</summary>
-        [SyncVar] private byte _knockdownPush;
+        /// <summary>A knockdown's push away from the hit (<see cref="KnockdownPush"/>), in the presentation event it rides with.</summary>
+        private byte _knockdownPush;
         private bool _pushed;
 
-        [SyncVar(OnChange = nameof(OnSyncPresentation))]
+        /// <summary>
+        /// Set by the server, which sends each change as an event on the body's timeline (<see cref="BodyTimeline"/>): a
+        /// watching client takes it at the render tick, with the pose and the root of the same moment.
+        /// </summary>
         private BodyPresentationState _presentation = BodyPresentationState.Locomotion;
+
+        private BodyTimeline _timeline;
 
         /// <summary>Replicated presentation authority. Prefer this over inventing collapse rules elsewhere.</summary>
         public BodyPresentationState Presentation => _presentation;
+
+        /// <summary>The current knockdown's push (<see cref="HitDirectionCode"/>), for a late joiner's copy.</summary>
+        internal byte KnockdownPushCode => _knockdownPush;
 
         /// <summary>True while ragdolled (collapsed or dead). A Downed body crawls and is not knocked down.</summary>
         public bool IsKnockedDown => _presentation.IsRagdolled();
@@ -102,20 +106,26 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void Awake()
         {
+            _timeline = GetComponent<BodyTimeline>();
             CacheRagdollParts();
-            // Animator drives bones during locomotion. Bone NetworkTransforms default to
-            // syncing in the prefab and will overwrite muscle poses until network init runs.
+            // Animator drives bones during locomotion.
             ToggleKinematic(true);
-            ToggleSyncRagdoll(false);
         }
 
-        private void OnSyncPresentation(BodyPresentationState prev, BodyPresentationState next, bool asServer)
+        /// <summary>
+        /// A presentation event from the server reaches this peer (<see cref="BodyTimeline"/>): at once for the owner, at its
+        /// tick for a watcher, and with the body's spawn for a late joiner (<paramref name="snap"/>: already lying, so no fall).
+        /// </summary>
+        internal void ApplyPresentationEvent(BodyPresentationState next, byte push, bool snap)
 		{
+            BodyPresentationState prev = _presentation;
+            _knockdownPush = push;
 			if (prev == next)
             {
                 return;
             }
 
+            _presentation = next;
             if (next == BodyPresentationState.Dead)
             {
                 _deathRagdoll = true;
@@ -123,8 +133,9 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             NotifyKnockdownIfChanged(next);
-            // The physics authority is usually the owner's client: it pushes the body over (once, a host sees both calls).
-            ApplyPresentation(next, applyImpulse: !asServer && next == BodyPresentationState.Collapsed && prev == BodyPresentationState.Locomotion);
+            // The physics authority is usually the owner's client: it pushes the body over.
+            ApplyPresentation(next, applyImpulse: !snap && next == BodyPresentationState.Collapsed && prev == BodyPresentationState.Locomotion,
+                snap);
 		}
 
         public override void OnStartNetwork()
@@ -132,8 +143,6 @@ namespace SS3D.Systems.Entities.Humanoid
 			base.OnStartNetwork();
             WindBodies.Add(this);
 
-            // Initial SyncVars may already have applied collapse and disabled the drivers.
-            // Preserve the original NetworkAnimator enabled state captured by that application.
             EnsureAnimatorCached();
             _knockdownTimer = 0;
             _hips = _armatureRoot.GetChild(0);
@@ -141,9 +150,8 @@ namespace SS3D.Systems.Entities.Humanoid
             _currentState = RagdollState.Walking;
             CacheRagdollParts();
             ToggleKinematic(true);
-            ToggleSyncRagdoll(false);
 
-            // Late join / host: do not rely on SyncVar OnChange alone for the initial value.
+            // The host: the server's own value. A client's comes as an event after its spawn (BodyTimeline).
             if (_presentation != BodyPresentationState.Locomotion)
             {
                 NotifyKnockdownIfChanged(_presentation);
@@ -177,14 +185,27 @@ namespace SS3D.Systems.Entities.Humanoid
             _ragdollPartsCached = true;
         }
 
+        /// <summary>Reclaim keeps the presentation, so a new owner applies its physics authority again: else it inherits kinematic
+        /// observer bones, or a dedicated server whose owner left mid-fall holds them kinematic (a host does both here).</summary>
         public override void OnOwnershipClient(NetworkConnection prevOwner)
         {
             base.OnOwnershipClient(prevOwner);
+            ReapplyRagdollAuthority();
+        }
 
+        /// <inheritdoc cref="OnOwnershipClient"/>
+        public override void OnOwnershipServer(NetworkConnection prevOwner)
+        {
+            base.OnOwnershipServer(prevOwner);
+            if (!IsClient)
+            {
+                ReapplyRagdollAuthority();
+            }
+        }
+
+        private void ReapplyRagdollAuthority()
+        {
             CacheRagdollParts();
-
-            // Reclaim does not change the presentation SyncVar. Reapply its physics authority
-            // when ownership changes, otherwise the new owner inherits kinematic observer bones.
             if (_hips != null && _presentation.IsRagdolled())
             {
                 ApplyPresentation(_presentation, applyImpulse: false);
@@ -199,6 +220,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void Update()
 		{
+            long started = Stopwatch.GetTimestamp();
             if (IsServer && _isKnockdownTimed && IsKnockedDown && !_deathRagdoll)
             {
                 _knockdownTimer -= Time.deltaTime;
@@ -226,6 +248,8 @@ namespace SS3D.Systems.Entities.Humanoid
                     StandingUpBehavior();
                     break;
             }
+
+            if (IsServer) BodyNetworkCounters.AddUpdateTime(this, Stopwatch.GetTimestamp() - started);
         }
 
         private void WalkingBehavior() => TickDownedPose();
@@ -287,6 +311,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _presentation = state;
                 NotifyKnockdownIfChanged(state);
+                _timeline.ServerPresentation(state, _knockdownPush);
             }
 
             ApplyPresentation(state, applyImpulse);
@@ -379,12 +404,6 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _characterController = GetComponent<CharacterController>();
             }
-
-            if (_networkAnimator == null)
-            {
-                _networkAnimator = GetComponent<NetworkAnimator>();
-                _networkAnimatorInitiallyEnabled = _networkAnimator != null && _networkAnimator.enabled;
-            }
         }
 
         /// <param name="snap">Late join: already lying, so skip the fall and the blend.</param>
@@ -427,7 +446,6 @@ namespace SS3D.Systems.Entities.Humanoid
                     ToggleController(true);
                     ToggleAnimator(true);
                     ToggleKinematic(true);
-                    ToggleSyncRagdoll(false);
                     _currentState = RagdollState.Walking;
                 }
 
@@ -494,22 +512,24 @@ namespace SS3D.Systems.Entities.Humanoid
             _currentState = RagdollState.Ragdoll;
             _inDownedPose = false;
             _downedFalling = false;
-            ToggleSyncRagdoll(true);
             ToggleController(false);
             ToggleAnimator(false);
             DisableAnimationDrivers();
-            // Observers must stay kinematic while bone NetworkTransforms receive — dual write twitches.
+            // Observers must stay kinematic while BodyTimeline writes the received pose — dual write twitches.
             // Death: only server simulates (corpse unowned after SwapMinds). Living knockdown: owner.
             ToggleKinematic(!IsRagdollPhysicsAuthority());
             UpdateRagdollGravity();
         }
 
         /// <summary>
-        /// Who runs non-kinematic ragdoll physics (and sends bone NetworkTransforms). Mindless bodies (combat dummies)
+        /// Who runs non-kinematic ragdoll physics (and sends the pose, <see cref="BodyTimeline"/>). Mindless bodies (combat dummies)
         /// fall back to the server, or their bones stay kinematic and freeze; observers stay kinematic.
         /// </summary>
         public bool IsRagdollPhysicsAuthority() =>
             BodyPhysicsAuthority.IsAuthority(_deathRagdoll, Owner.IsValid, IsOwner, IsServer);
+
+        /// <summary>True while the bones are a ragdoll on this peer: from the collapse until the get-up's blend starts.</summary>
+        public bool IsRagdollPhase => _currentState == RagdollState.Ragdoll;
 
         private void RagdollBehavior()
         {
@@ -627,11 +647,10 @@ namespace SS3D.Systems.Entities.Humanoid
             Rigidbody hipsBody = _hips.GetComponent<Rigidbody>();
             _recoveryDrift = hipsBody != null && !hipsBody.isKinematic && !HasFloorSupport() ? hipsBody.linearVelocity : Vector3.zero;
 
-            ToggleSyncRagdoll(false);
             ToggleKinematic(true);
 
             // Every peer blends its own bones: they are kinematic everywhere now, and observers hold the
-            // last synced ragdoll pose. Without this an observer cut from the ragdoll to the clip.
+            // last ragdoll pose BodyTimeline showed. Without this an observer cut from the ragdoll to the clip.
             TurnToHips();
             _getUp = GetUpAnimation.For(IsHipsFacingDown());
             // Downed turns the root so the lying frame's head points where the body's head does: a roll, not a spin.
@@ -736,7 +755,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (_characterController != null)
             {
-                // Non-owners must keep CC off so NetworkTransform can drive the server transform.
+                // Non-owners must keep CC off so the body's timeline can drive the server transform.
                 // Enabling CC on remotes leaves them stuck at spawn for proximity (doors, etc.).
                 _characterController.enabled = enable && IsOwner;
             }
@@ -757,32 +776,6 @@ namespace SS3D.Systems.Entities.Humanoid
             if (_animator != null)
             {
                 _animator.enabled = enable;
-            }
-            if (_networkAnimator != null && _networkAnimatorInitiallyEnabled)
-            {
-                _networkAnimator.enabled = enable;
-            }
-        }
-
-        /// <summary>
-        /// Toggle the network transform syncing of the ragdoll parts, to save up on those sweet bytes. While on, they send
-        /// every tick: don't lengthen their interval, the server reads a client's poses as one tick apart.
-        /// </summary>
-        /// <param name="isActive"> true if the network transform of the ragdoll parts should sync</param>
-        /// <returns></returns>
-        
-        private void ToggleSyncRagdoll(bool isActive)
-        {
-            if (_ragdollParts == null)
-            {
-                return;
-            }
-
-            foreach (Transform part in _ragdollParts)
-            {
-                NetworkTransform networkTransform = part.GetComponent<NetworkTransform>();
-                networkTransform.SetSynchronizePosition(isActive);
-                networkTransform.SetSynchronizeRotation(isActive);
             }
         }
     }

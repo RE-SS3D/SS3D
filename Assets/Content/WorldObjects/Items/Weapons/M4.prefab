@@ -294,7 +294,7 @@ MonoBehaviour:
     BurnDamage: 0
     StaminaDamage: 0
     KnockdownSeconds: 0
-    CanSever: 0
+    BruteType: 2
     BaseSpreadDegrees: 0.32
     RecoilClimbDegrees: 0.2
     RecoilPerShot: 1
@@ -307,7 +307,7 @@ MonoBehaviour:
     FireCooldownSeconds: 0.12
     MagazineSize: 30
     ReloadSeconds: 2.7
-    StructuralForce: 12
+    StructuralForce: 6.8
     StaminaCost: 3
     ExhaustionSpreadDegrees: 1.6
     RequiresBothHands: 1

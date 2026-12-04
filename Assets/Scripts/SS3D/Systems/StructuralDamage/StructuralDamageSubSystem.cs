@@ -45,7 +45,8 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         public bool TryApplyStructuralDamage(TileCoord coord, float force, StructuralDamageSource source,
-            Vector3 impactPoint = default, Vector3 impactNormal = default)
+            Vector3 impactPoint = default, Vector3 impactNormal = default,
+            StructuralDamageKind kind = StructuralDamageKind.Blunt)
         {
             IStructuralDamageService service = Service;
             if (service == null)
@@ -60,7 +61,7 @@ namespace SS3D.Systems.StructuralDamage
             StructuralIntegrityStage before = placed.IntegrityStage;
             Vector3 point = hasSurface ? impactPoint : placed.transform.position + Vector3.up;
 
-            if (!service.TryApplyStructuralDamage(coord, force, source))
+            if (!service.TryApplyStructuralDamage(coord, force, source, kind))
                 return false;
 
             StructuralIntegrityStage after = placed == null ? StructuralIntegrityStage.Destroyed : placed.IntegrityStage;

@@ -1,5 +1,6 @@
 using System;
 using SS3D.Systems.Health;
+using SS3D.Systems.StructuralDamage;
 
 namespace SS3D.Systems.Combat
 {
@@ -14,11 +15,17 @@ namespace SS3D.Systems.Combat
         public float WindupSeconds;
         public float RecoverySeconds;
         public float StaminaCost;
-        public bool CanSever;
+
+        /// <summary>Kind of brute a hit deals (combat.md §2). Serialized: prefabs written before it read Blunt.</summary>
+        public BruteType BruteType;
+
+        /// <summary>Only slashing weapons sever (health.md §5).</summary>
+        public bool CanSever => BruteType == BruteType.Slash;
 
         /// <summary>
-        /// Force applied to structural turf on connect. Prefabs serialized before this field existed
-        /// may store 0 — use <see cref="ResolveStructuralForce"/>.
+        /// Force applied to structural turf on connect, before the target's resistance: the SS14 weapon's damage times
+        /// <c>StructuralIntegrityRules.ForcePerSs14Damage</c>, so nothing hand-held dents a steel wall, as in SS14.
+        /// Prefabs serialized before this field existed may store 0 — use <see cref="ResolveStructuralForce"/>.
         /// </summary>
         public float StructuralForce;
 
@@ -33,7 +40,10 @@ namespace SS3D.Systems.Combat
         /// </summary>
         public float KnockdownSeconds;
 
-        public MeleeDamagePacket ToDamagePacket() => new(BruteDamage, BurnDamage, CanSever);
+        public MeleeDamagePacket ToDamagePacket(HitSide side = HitSide.Center) => new(BruteDamage, BurnDamage, BruteType, side);
+
+        /// <summary>A structure takes the hit as the weapon's brute type: blunt, slash or piercing.</summary>
+        public StructuralDamageKind StructuralKind => (StructuralDamageKind)BruteType;
 
         /// <summary>
         /// Explicit StructuralForce when set; otherwise a provisional fraction of brute so old prefabs still hit walls.
@@ -55,8 +65,8 @@ namespace SS3D.Systems.Combat
             WindupSeconds = 0.25f,
             RecoverySeconds = 0.55f,
             StaminaCost = 8f,
-            CanSever = false,
-            StructuralForce = 5f,
+            BruteType = BruteType.Blunt,
+            StructuralForce = 5f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 species unarmed, Blunt 5
         };
 
         /// <summary>Low-base fallback for any held item without a dedicated profile.</summary>
@@ -67,8 +77,8 @@ namespace SS3D.Systems.Combat
             WindupSeconds = 0.3f,
             RecoverySeconds = 1.2f,
             StaminaCost = 10f,
-            CanSever = false,
-            StructuralForce = 8f,
+            BruteType = BruteType.Blunt,
+            StructuralForce = 5f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 BaseItem, Blunt 5
         };
 
         public static MeleeWeaponProfile Crowbar => new()
@@ -78,8 +88,8 @@ namespace SS3D.Systems.Combat
             WindupSeconds = 0.35f,
             RecoverySeconds = 0.8f,
             StaminaCost = 12f,
-            CanSever = false,
-            StructuralForce = 35f,
+            BruteType = BruteType.Blunt,
+            StructuralForce = 8f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 BaseCrowbar, Blunt 8
         };
 
         public static MeleeWeaponProfile Hatchet => new()
@@ -89,8 +99,8 @@ namespace SS3D.Systems.Combat
             WindupSeconds = 0.3f,
             RecoverySeconds = 0.7f,
             StaminaCost = 11f,
-            CanSever = true,
-            StructuralForce = 28f,
+            BruteType = BruteType.Slash,
+            StructuralForce = 10f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 HydroponicsToolHatchet, Slash 8 + Piercing 2
         };
 
         public static MeleeWeaponProfile KitchenKnife => new()
@@ -100,8 +110,8 @@ namespace SS3D.Systems.Combat
             WindupSeconds = 0.2f,
             RecoverySeconds = 0.55f,
             StaminaCost = 9f,
-            CanSever = true,
-            StructuralForce = 4f,
+            BruteType = BruteType.Slash,
+            StructuralForce = 10f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 KitchenKnife, Slash 10
         };
 
         /// <summary>
@@ -115,8 +125,8 @@ namespace SS3D.Systems.Combat
             WindupSeconds = 0.3f,
             RecoverySeconds = 0.9f,
             StaminaCost = 10f,
-            CanSever = false,
-            StructuralForce = 6f,
+            BruteType = BruteType.Blunt,
+            StructuralForce = 7f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 Stunbaton, Blunt 7
             StaminaDamage = 5f,
             KnockdownSeconds = RangedWeaponProfile.TaserKnockdownSeconds,
         };

@@ -67,7 +67,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            // The SyncVar may land after this RPC, and a spasm on still-kinematic bones is lost.
+            // The body timeline's presentation event may land after this RPC, and a spasm on still-kinematic bones is lost.
             if (presentation != BodyPresentationState.Locomotion && presentation != _presentation && !IsServer)
             {
                 ApplyPresentation(presentation, false);

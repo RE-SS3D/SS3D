@@ -145,7 +145,6 @@ namespace SS3D.Systems.Entities.Humanoid
             _inDownedPose = true;
             _downedFaceUp = stateName == DownedAnimation.FaceUpState;
             ToggleKinematic(true);
-            ToggleSyncRagdoll(false);
             ToggleAnimator(true);
             SetDownedLayerWeight(1f);
             _animator.Play(stateName, DownedAnimation.Layer, 0f);

@@ -333,7 +333,7 @@ MonoBehaviour:
     WindupSeconds: 0.2
     RecoverySeconds: 0.55
     StaminaCost: 9
-    CanSever: 1
+    BruteType: 1
     StructuralForce: 4
     StaminaDamage: 0
     KnockdownSeconds: 0

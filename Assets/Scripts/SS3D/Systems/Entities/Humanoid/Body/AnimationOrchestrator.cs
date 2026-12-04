@@ -47,7 +47,6 @@ namespace SS3D.Systems.Entities.Humanoid
         private bool _hasLocoRateParameter;
         private BodyAnimationSnapshot _lastSnapshot = BodyAnimationSnapshot.Default;
         private AnimationTriggerId _lastConsumedTrigger = AnimationTriggerId.None;
-        private byte _lastTriggerSequence;
         private bool _ownerPredictedAttack;
         private float _upperBodyWeight;
         private float _upperBodyWeightTarget;
@@ -627,32 +626,32 @@ namespace SS3D.Systems.Entities.Humanoid
                 _targetSpeed = snapshot.MovementSpeed;
                 _targetVelX = snapshot.MovementVelX;
                 _targetVelZ = snapshot.MovementVelZ;
-                _targetTurn = 0f;
             }
             ApplyLocomotion(snapshot);
             ApplyUpperBody(snapshot);
             ApplyCombat(snapshot);
             ApplyInjuries(snapshot);
             ApplyFullBodyOverride(snapshot);
+        }
 
-            if (_bodyStateMachine != null)
+        /// <summary>A one-shot event came due (after <see cref="ApplySnapshot"/>): play <paramref name="snapshot"/>'s trigger once.</summary>
+        public void PlayOneShot(BodyAnimationSnapshot snapshot)
+        {
+            if (_posingSuppressed || _animator == null || !_animator.enabled || snapshot.ActiveTrigger == AnimationTriggerId.None)
             {
-                byte sequence = _bodyStateMachine.TriggerSequence;
-                if (sequence != _lastTriggerSequence && snapshot.ActiveTrigger != AnimationTriggerId.None)
-                {
-                    _lastTriggerSequence = sequence;
-                    // Owner already played predictively — skip duplicate SetTrigger on host/client echo.
-                    if (_ownerPredictedAttack)
-                    {
-                        _ownerPredictedAttack = false;
-                        _lastConsumedTrigger = snapshot.ActiveTrigger;
-                        OnTriggerFired?.Invoke(snapshot.ActiveTrigger);
-                    }
-                    else
-                    {
-                        ConsumeTrigger(snapshot.ActiveTrigger, snapshot.AttackVariant, snapshot.AttackWindup);
-                    }
-                }
+                return;
+            }
+
+            // Owner already played predictively — skip duplicate SetTrigger on host/client echo.
+            if (_ownerPredictedAttack)
+            {
+                _ownerPredictedAttack = false;
+                _lastConsumedTrigger = snapshot.ActiveTrigger;
+                OnTriggerFired?.Invoke(snapshot.ActiveTrigger);
+            }
+            else
+            {
+                ConsumeTrigger(snapshot.ActiveTrigger, snapshot.AttackVariant, snapshot.AttackWindup);
             }
         }
 
@@ -666,6 +665,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _currentVelZ = Mathf.Lerp(_currentVelZ, _targetVelZ, lerp);
             _currentSpeed = Mathf.Lerp(_currentSpeed, _targetSpeed, lerp);
 
+            _targetTurn = IsLocalMovementAuthority() || _movementController == null ? _targetTurn : _movementController.TakeTurn();
             _currentTurn = Mathf.Lerp(_currentTurn, _targetTurn, Mathf.Clamp01(Time.deltaTime * _turnLerp));
 
             _animator.SetFloat(Animations.Humanoid.VelX, _currentVelX);
@@ -840,7 +840,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void ConsumeTrigger(AnimationTriggerId trigger, byte attackVariant = 0, byte attackWindup = 0)
         {
-            // Sequence already gates re-entry; allow the same trigger id to fire repeatedly (e.g. swing spam).
+            // Each event plays once; allow the same trigger id to fire repeatedly (e.g. swing spam).
             if (trigger == AnimationTriggerId.None)
             {
                 return;

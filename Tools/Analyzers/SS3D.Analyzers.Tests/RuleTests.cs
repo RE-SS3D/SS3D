@@ -1,3 +1,4 @@
+using System.Linq;
 using Xunit;
 
 namespace SS3D.Analyzers.Tests
@@ -95,6 +96,10 @@ class Sample : MonoBehaviour
         public void FlagsQualifiedFindAndGameObjectFind() =>
             Assert.Equal(new[] { "SS3D0003:7", "SS3D0003:7" },
                 Run("Object.FindAnyObjectByType<Sample>(); GameObject.Find(\"x\");"));
+
+        [Fact]
+        public void FlagsResourcesFindObjectsOfTypeAll() =>
+            Assert.Equal(new[] { "SS3D0003:7" }, Run("Resources.FindObjectsOfTypeAll<Sample>();"));
 
         [Fact]
         public void IgnoresEditorFolder() =>
@@ -227,5 +232,17 @@ class Sample
         [Fact]
         public void ExternalCodeIsOutOfScope() =>
             Assert.Empty(Run("private int count;", Harness.ExternalPath));
+    }
+
+    public sealed class PackagingTests
+    {
+        /// <summary>Unity 6000.3's csc is Roslyn 4.3 and silently skips an analyzer built against anything newer.</summary>
+        [Fact]
+        public void AnalyzerTargetsUnitysRoslyn()
+        {
+            System.Reflection.AssemblyName roslyn = typeof(NamingAnalyzer).Assembly.GetReferencedAssemblies()
+                .Single(a => a.Name == "Microsoft.CodeAnalysis");
+            Assert.Equal(new System.Version(4, 3, 0, 0), roslyn.Version);
+        }
     }
 }

@@ -52,7 +52,7 @@ namespace SS3D.Tests
             hands.ServerSelectHand(hand);
             Assert.IsTrue(hand.Container.AddItem(SubSystems.Get<ItemSubSystem>().SpawnItem(Items.M4, Body.transform.position, Quaternion.identity)));
             Vector3 panel = apc.GetComponent<Collider>().bounds.center;
-            for (int shot = 0; shot < 10 && !casing.IsBroken; shot++)
+            for (int shot = 0; shot < 15 && !casing.IsBroken; shot++)
             {
                 yield return Fire(panel);
             }
