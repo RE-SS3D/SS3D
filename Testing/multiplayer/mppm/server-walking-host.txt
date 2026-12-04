@@ -1,4 +1,4 @@
-# Guards: the server's copy of a walking client matches the walk the owner made at a 150 ms round trip, and a root no step would reach is caught (body network state Phase 4, P4.0); check_server_walk reports the owner's reconcile corrections too · Not cheaper because: corrections and accepted roots only happen between a real server and a separate client process over a delayed transport
+# Guards: the server's copy of a walking client matches the walk the owner made at a 150 ms round trip, and a root no step would reach is caught (body network state Phase 4, P4.0), and a running owner's pickup at the edge of reach is granted (P4.8); check_server_walk reports the owner's reconcile corrections too · Not cheaper because: corrections and accepted roots only happen between a real server and a separate client process over a delayed transport
 # Main editor (host) side. Player2 runs server-walking-client.txt. Since P4.2 the server steps the walk itself and holds the cheat (held).
 wait_timeout 120
 wait_connected
@@ -11,4 +11,5 @@ assert_embarked
 walking_latency 75
 check_server_walk honest honest
 check_server_walk cheat held
+check_server_walk reach reach
 wait_seconds 2

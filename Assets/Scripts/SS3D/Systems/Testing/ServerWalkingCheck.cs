@@ -93,6 +93,38 @@ namespace SS3D.Systems.Testing
             return Mathf.Max(GapFrom(one, other), GapFrom(other, one));
         }
 
+        /// <summary>
+        /// How far short of the owner a reach origin fell, along the owner's way (Phase 4, P4.8): for each sample of
+        /// <paramref name="origins"/>, the owner's root on the tick it carries minus the origin, along the owner's movement over
+        /// the <paramref name="directionTicks"/> before it. Overshoot (negative) doesn't count: the server tries the origin
+        /// without the lead first, so only falling short refuses a reach. Samples the owner has no frames for are skipped (metres).
+        /// </summary>
+        public static float WorstShortfall(IReadOnlyList<Sample> owner, IReadOnlyList<Sample> origins, uint directionTicks = 3)
+        {
+            Dictionary<uint, Vector3> ownerAt = new();
+            foreach (Sample sample in owner)
+            {
+                if (sample.OwnerTick != 0)
+                {
+                    ownerAt[sample.OwnerTick] = Flat(sample.Position);
+                }
+            }
+
+            float worst = 0f;
+            foreach (Sample origin in origins)
+            {
+                if (origin.OwnerTick <= directionTicks || !ownerAt.TryGetValue(origin.OwnerTick, out Vector3 now)
+                    || !ownerAt.TryGetValue(origin.OwnerTick - directionTicks, out Vector3 before) || (now - before).sqrMagnitude < 1e-8f)
+                {
+                    continue;
+                }
+
+                worst = Mathf.Max(worst, Vector3.Dot(now - Flat(origin.Position), (now - before).normalized));
+            }
+
+            return worst;
+        }
+
         private static float GapFrom(IReadOnlyList<Sample> samples, IReadOnlyList<Sample> path)
         {
             float worst = 0f;

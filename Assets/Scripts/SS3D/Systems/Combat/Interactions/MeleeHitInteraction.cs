@@ -296,10 +296,7 @@ namespace SS3D.Systems.Combat.Interactions
                 return false;
             }
 
-            return ZoneTargetResolver.IsMeleeZoneReachInRange(
-                ResolveReachOrigin(hand),
-                Reach,
-                zoneCollider);
+            return ReachLead.InReach(hand, ResolveReachOrigin(hand), from => ZoneTargetResolver.IsMeleeZoneReachInRange(from, Reach, zoneCollider));
         }
 
         /// <summary>A working breakable machine under the aim ray whose casing is within melee reach of the chest.</summary>
@@ -313,9 +310,8 @@ namespace SS3D.Systems.Combat.Interactions
                 return false;
             }
 
-            Vector3 chest = ResolveReachOrigin(hand);
-            Vector3 surface = hit.collider.ClosestPoint(chest);
-            return Reach.IsInRange(chest, surface);
+            Collider casing = hit.collider;
+            return ReachLead.InReach(hand, ResolveReachOrigin(hand), chest => Reach.IsInRange(chest, casing.ClosestPoint(chest)));
         }
 
         /// <summary>Camera aim rays start well behind an orbiting camera's subject; reach is checked separately.</summary>

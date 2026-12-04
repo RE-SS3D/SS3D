@@ -47,6 +47,9 @@ namespace SS3D.Systems.Entities.Humanoid
         private bool _serverStepped;
         private uint _serverStepMotionTick;
 
+        /// <summary>Server: the owner's tick (its <c>LocalTick</c>) of the last input stepped (<see cref="ReachLead"/>).</summary>
+        internal uint ServerStepInputTick { get; private set; }
+
         /// <summary>The planar velocity of the last step, m/s, on the owner and on the server: what ranged spread reads.</summary>
         public Vector3 StepVelocity { get; private set; }
 
@@ -131,7 +134,7 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>Server: where the step left the body; a host draws a remote one behind it, so ground checks read this.</summary>
-        private Vector3 ServerRoot => StepsHere && !IsOwner ? _steppedPosition : transform.position;
+        internal Vector3 ServerRoot => StepsHere && !IsOwner ? _steppedPosition : transform.position;
 
         /// <summary>
         /// Server, after the tick: whether a step ran, and the owner's tick it stepped (its motion sample of that tick carries the
@@ -393,6 +396,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _serverStepped = true;
                 _serverStepMotionTick = input.MotionTick;
+                ServerStepInputTick = input.GetTick();
             }
         }
 

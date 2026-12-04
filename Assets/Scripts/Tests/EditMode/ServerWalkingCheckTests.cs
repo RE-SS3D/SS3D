@@ -104,5 +104,26 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(0.3f, worst, 1e-5f, "Measured on the floor, from the last frame of the tick.");
             Assert.AreEqual(0.175f, mean, 1e-5f);
         }
+
+        [Test]
+        public void WorstShortfall_CountsOnlyAnOriginBehindTheOwner()
+        {
+            List<ServerWalkingCheck.Sample> owner = new();
+            for (uint tick = 1; tick <= 10; tick++)
+            {
+                owner.Add(new ServerWalkingCheck.Sample(tick, new Vector3(tick * 0.1f, 0f, 0f), tick));
+            }
+
+            List<ServerWalkingCheck.Sample> origins = new()
+            {
+                new(0f, new Vector3(0.6f, 0f, 0.3f), 8),
+                new(0f, new Vector3(1.5f, 0f, 0f), 9),
+                new(0f, new Vector3(0f, 0f, 0f), 2),
+            };
+
+            float shortfall = ServerWalkingCheck.WorstShortfall(owner, origins);
+
+            Assert.AreEqual(0.2f, shortfall, 1e-5f, "0.2 m behind along the walk counts; overshoot and sideways don't, nor a tick with no direction yet.");
+        }
     }
 }

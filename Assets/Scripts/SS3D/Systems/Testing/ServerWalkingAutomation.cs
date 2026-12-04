@@ -1,8 +1,13 @@
 using FishNet;
 using SS3D.Core;
+using SS3D.Data.Generated;
+using SS3D.Interactions;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Screens;
 using SS3D.Systems.Stamina;
 using System;
@@ -69,6 +74,21 @@ namespace SS3D.Systems.Testing
         /// <summary>How far the owner's predicted exertion may sit from the server's at their peaks.</summary>
         private const float MaxExertionGap = 0.01f;
 
+        /// <summary>
+        /// How far short of the owner the server's reach origin may fall, lead included (P4.8; metres): 0.4–7 cm measured,
+        /// 36–57 cm without the lead. A run's first ticks fall short, accelerating past the last step's velocity.
+        /// </summary>
+        private const float MaxReachShortfall = 0.15f;
+
+        /// <summary>reach: how far along the walk the host puts the item, so the owner meets its reach edge at a full run (metres).</summary>
+        private const float ReachItemMetres = 4.4f;
+
+        /// <summary>reach: the owner asks for the pickup once the item is this close to its hand, just inside the 1.5 m range.</summary>
+        private const float ReachClickMetres = 1.49f;
+
+        /// <summary>reach: a click nearer than this didn't test the edge (a long frame skipped past it; a run covers ~13 cm a frame at 30 fps).</summary>
+        private const float ReachClickFloorMetres = 1.3f;
+
         /// <summary>One leg of a path: the keys held, whether to run, and for how long. No keys stands still.</summary>
         private readonly struct Leg
         {
@@ -102,6 +122,14 @@ namespace SS3D.Systems.Testing
             new(Key.W, false, 1f),
             new(Key.W, false, 0f, cheat: true),
             new(Key.W, false, 0.5f),
+            new(Key.None, false, 1f),
+        };
+
+        /// <summary>Walks up and runs toward an item the host put along the line, reaching for it at the edge of range (P4.8).</summary>
+        private static readonly Leg[] ReachPath =
+        {
+            new(Key.W, false, 1.2f),
+            new(Key.W, true, 0.9f),
             new(Key.None, false, 1f),
         };
 
@@ -141,6 +169,7 @@ namespace SS3D.Systems.Testing
             {
                 "honest" => HonestPath,
                 "cheat" => CheatPath,
+                "reach" => ReachPath,
                 _ => throw new ArgumentException($"walk_server_path: no path {mode}"),
             };
 
@@ -153,7 +182,7 @@ namespace SS3D.Systems.Testing
 
             try
             {
-                yield return WalkWithStillCamera(label, path, timeoutSeconds);
+                yield return WalkWithStillCamera(label, path, timeoutSeconds, mode == "reach" ? new ReachClick() : null);
             }
             finally
             {
@@ -164,7 +193,7 @@ namespace SS3D.Systems.Testing
             }
         }
 
-        private static IEnumerator WalkWithStillCamera(string label, Leg[] path, float timeoutSeconds)
+        private static IEnumerator WalkWithStillCamera(string label, Leg[] path, float timeoutSeconds, ReachClick reach)
         {
             Entity own = OwnBody();
             HumanoidBodyStateMachine body = own.GetComponent<HumanoidBodyStateMachine>();
@@ -251,6 +280,7 @@ namespace SS3D.Systems.Testing
                         yield return null;
                         samples.Add(new ServerWalkingCheck.Sample(Time.time, own.transform.position, InstanceFinder.TimeManager.LocalTick));
                         exertion = Mathf.Max(exertion, stamina.StepExertionPenalty);
+                        reach?.Frame(own, forward, controller.IsRunning);
                     }
                 }
             }
@@ -261,6 +291,12 @@ namespace SS3D.Systems.Testing
                 InputSystem.settings.backgroundBehavior = background;
                 InputSystem.settings.editorInputBehaviorInPlayMode = editor;
                 Measured = null;
+            }
+
+            if (reach != null)
+            {
+                yield return reach.Finish(label);
+                yield break;
             }
 
             Vector3 rest = own.transform.position;
@@ -336,7 +372,7 @@ namespace SS3D.Systems.Testing
         /// </summary>
         private static IEnumerator Check(string label, string expect, float timeoutSeconds)
         {
-            if (expect is not ("honest" or "hole" or "held"))
+            if (expect is not ("honest" or "hole" or "held" or "reach"))
             {
                 throw new ArgumentException($"check_server_walk: no expectation {expect}");
             }
@@ -375,10 +411,17 @@ namespace SS3D.Systems.Testing
             }
 
             yield return new WaitForSeconds(0.5f);
+            if (expect == "reach")
+            {
+                yield return CheckReach(label, spot, yaw, start, timeoutSeconds);
+                yield break;
+            }
+
             Transform root = walker.transform;
             StaminaController stamina = walker.GetComponentInChildren<StaminaController>();
             float exertion = 0f;
             List<ServerWalkingCheck.Sample> server = new();
+            List<ServerWalkingCheck.Sample> led = new();
             string ownerFile = OwnerFile(label);
             float doneAt = -1f;
             while (doneAt < 0f || Time.time - doneAt < SettleSeconds)
@@ -386,6 +429,7 @@ namespace SS3D.Systems.Testing
                 yield return null;
                 // The owner's tick its newest packet carried, and the root an interaction it sent would be range-checked with.
                 server.Add(new ServerWalkingCheck.Sample(Time.time, root.position, walker.Owner.PacketTick.LastRemoteTick));
+                led.Add(new ServerWalkingCheck.Sample(Time.time, root.position + ReachLead.ServerLeadFor(walker), walker.Owner.PacketTick.LastRemoteTick));
                 exertion = Mathf.Max(exertion, stamina.ExertionPenalty);
                 if (doneAt < 0f && File.Exists(ownerFile))
                 {
@@ -399,6 +443,7 @@ namespace SS3D.Systems.Testing
             }
 
             WriteServer(label, server);
+            WriteServer(label + "-led", led);
             ReadOwner(ownerFile, out List<ServerWalkingCheck.Sample> owner, out OwnerSummary summary);
             float runSpeed = walker.GetComponent<HumanoidLivingController>().RunSpeed;
             float reach = ServerWalkingCheck.HonestReach(runSpeed);
@@ -406,11 +451,16 @@ namespace SS3D.Systems.Testing
             float pathGap = ServerWalkingCheck.WorstPathGap(owner, server);
             float restGap = Vector3.Distance(Flat(summary.Rest), Flat(server[^1].Position));
             (float lagWorst, float lagMean, int lagCount) = ServerWalkingCheck.RangeLag(owner, server);
+            (float ledWorst, float ledMean, _) = ServerWalkingCheck.RangeLag(owner, led);
+            float rawShort = ServerWalkingCheck.WorstShortfall(owner, server);
+            float ledShort = ServerWalkingCheck.WorstShortfall(owner, led);
             string report = FormattableString.Invariant(
                 $"{label} ({expect}): server {server.Count} frames, owner {owner.Count}; furthest in {ServerWalkingCheck.JumpWindowSeconds} s {jump:F2} m (honest reach {reach:F2} m); ")
                 + FormattableString.Invariant($"route gap {pathGap * 100f:F1} cm; rest gap {restGap * 100f:F2} cm; owner {summary.Reconciles} reconciles, {summary.Visible} ≥1 cm, worst {summary.Worst * 100f:F1} cm; ")
                 + FormattableString.Invariant($"peak exertion server {exertion:F3}, owner {summary.Exertion:F3}; ")
-                + FormattableString.Invariant($"range lag worst {lagWorst * 100f:F1} cm, mean {lagMean * 100f:F1} cm over {lagCount} frames");
+                + FormattableString.Invariant($"range lag worst {lagWorst * 100f:F1} cm, mean {lagMean * 100f:F1} cm over {lagCount} frames, ")
+                + FormattableString.Invariant($"with the reach lead worst {ledWorst * 100f:F1} cm, mean {ledMean * 100f:F1} cm; ")
+                + FormattableString.Invariant($"reach shortfall {rawShort * 100f:F1} cm, with the lead {ledShort * 100f:F1} cm");
             TestSignal.Emit(null, "ServerWalkingMeasured", report);
 
             List<string> failed = new();
@@ -447,6 +497,11 @@ namespace SS3D.Systems.Testing
                         failed.Add("the owner's predicted exertion strayed from the server's");
                     }
 
+                    if (ledShort > MaxReachShortfall)
+                    {
+                        failed.Add("the server's reach origin, lead included, fell short of where the owner was when it asked");
+                    }
+
                     break;
                 case "hole":
                     if (jump <= reach)
@@ -472,6 +527,109 @@ namespace SS3D.Systems.Testing
             if (failed.Count > 0)
             {
                 throw new InvalidOperationException($"server walking: {string.Join("; ", failed)}. {report}");
+            }
+        }
+
+        /// <summary>
+        /// Host, reach: puts an item on the walk line, then waits for the owner's verdict. The server runs the pickup's range
+        /// check against a body it draws behind the running owner, so without <see cref="ReachLead"/> it refuses.
+        /// </summary>
+        private static IEnumerator CheckReach(string label, Vector3 spot, float yaw, float start, float timeoutSeconds)
+        {
+            Vector3 along = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            Item item = SubSystems.Get<ItemSubSystem>().SpawnItemAtRest(Items.Wrench, spot + (along * ReachItemMetres) + (Vector3.up * 0.2f), yaw);
+            Debug.Log($"[server-walking] {label}: item {item.name} at {item.transform.position}");
+            string ownerFile = OwnerFile(label);
+            while (!File.Exists(ownerFile))
+            {
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException($"check_server_walk {label}: the owner never reported its reach");
+                }
+
+                yield return null;
+            }
+
+            string verdict = File.ReadAllText(ownerFile).Trim();
+            TestSignal.Emit(null, "ServerWalkingReach", verdict);
+            if (!verdict.StartsWith("picked=1", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"server walking: the server refused a running owner's reach at the edge of range. {verdict}");
+            }
+        }
+
+        /// <summary>Owner, reach: asks to pick the item up once, as its hand comes within <see cref="ReachClickMetres"/> at a run.</summary>
+        private sealed class ReachClick
+        {
+            private Item _item;
+            private Entity _body;
+            private float _distance = -1f;
+            private float _speed;
+            private string _refusal;
+
+            public void Frame(Entity body, Vector3 forward, bool running)
+            {
+                if (_body == null)
+                {
+                    // The host put the item down along the walk line from where the walk starts.
+                    _body = body;
+                    _item = Physics.OverlapSphere(body.transform.position + (forward * ReachItemMetres), 1f, Physics.AllLayers, QueryTriggerInteraction.Ignore)
+                        .Select(c => c.GetComponentInParent<Item>())
+                        .FirstOrDefault(i => i != null && !i.IsInContainer());
+                }
+
+                Hand hand = body.GetComponent<Hands>().SelectedHand;
+                if (_item == null || _distance >= 0f || !running || hand == null)
+                {
+                    return;
+                }
+
+                float distance = Flat(_item.transform.position - hand.InteractionOrigin).magnitude;
+                if (distance > ReachClickMetres)
+                {
+                    return;
+                }
+
+                _distance = distance;
+                _speed = body.GetComponent<HumanoidLivingController>().StepVelocity.magnitude;
+#if UNITY_EDITOR
+                _refusal = body.GetComponent<InteractionController>().RunInteractionForTesting(_item.gameObject, _item.transform.position, "Pickup", IntentType.Help);
+#else
+                _refusal = "RunInteractionForTesting is editor-only";
+#endif
+            }
+
+            /// <summary>Waits for the server's answer and writes the verdict for the host.</summary>
+            public IEnumerator Finish(string label)
+            {
+                float until = Time.time + 2f;
+                while (_item != null && !_item.IsInContainer() && Time.time < until)
+                {
+                    yield return null;
+                }
+
+                bool picked = _item != null && _item.IsInContainer();
+                float runSpeed = _body != null ? _body.GetComponent<HumanoidLivingController>().RunSpeed : 0f;
+                string verdict = FormattableString.Invariant(
+                    $"picked={(picked ? 1 : 0)} handDistance={_distance:F3} speed={_speed:F2} runSpeed={runSpeed:F2} refusal={_refusal ?? "none"}");
+                if (_item == null)
+                {
+                    verdict = "picked=0 no item found along the walk";
+                }
+                else if (_distance < ReachClickFloorMetres)
+                {
+                    verdict = $"picked=0 never clicked at the edge of reach ({verdict})";
+                }
+                else if (_speed < runSpeed * 0.75f)
+                {
+                    verdict = $"picked=0 not running when it clicked ({verdict})";
+                }
+
+                Debug.Log($"[server-walking] {label}: {verdict}");
+                string path = OwnerFile(label);
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllText(path + ".part", verdict);
+                File.Move(path + ".part", path);
             }
         }
 

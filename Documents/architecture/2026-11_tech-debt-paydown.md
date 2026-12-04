@@ -111,6 +111,7 @@ Public servers are the Playtest 1 enabler, so trust holes are gameplay bugs ther
 - **P1.9 — Interaction re-validation margin (henkhooft/SS3D#192).**
   - Step 1, diagnostics: when `TryResolveDispatchedInteraction` fails, log which check failed (no entry with that name vs. `CanInteract` false). For Drop, also log the LOS hit distance and the server/client `ViewPoint` delta.
   - Step 2: give server re-validation a named margin (Decision 13). The LOS hit counts if it is on the same collider (ships first) or within the margin, and range gets a margin; both numbers come from step 1's logs.
+    - Range, 2026-12-04: with walking server-authoritative, the lag is measured and made up for by a velocity lead instead of a fixed margin ([body network state](2026-12_body-network-state.md) P4.8, Decision 24). The LOS distance margin is still open.
   - Step 3: `TargetRejectInteraction` shows the hint "Can't reach that." (Decision 13).
   - Test: EditMode on the margin rule; a `scenarios:Reach` case with the FishNet latency simulator at 100 ms dropping onto a table while strafing.
 - **P1.10 — Owner-only RPCs.** `RpcExecuteClientInteraction`, `RpcExecuteClientInventoryInteraction` and `RpcExecuteMeleeSwing` broadcast to everyone, and non-owners ignore them → `TargetRpc` to the owner.

@@ -33,6 +33,22 @@ namespace SS3D.Interactions
             return isInVerticalRange && isInHorizontalRange;
         }
 
+        /// <summary>
+        /// Whether <paramref name="inRange"/> holds from <paramref name="origin"/>, or failing that from it plus the lead of
+        /// <paramref name="leading"/> (<see cref="Interfaces.IInteractionReachLead"/>, asked only then): the server's copy of a
+        /// moving client trails where the client was when it asked.
+        /// </summary>
+        public static bool InReach(Vector3 origin, Interfaces.IInteractionReachLead leading, Func<Vector3, bool> inRange)
+        {
+            if (inRange(origin))
+            {
+                return true;
+            }
+
+            Vector3 lead = leading != null ? leading.ReachLead : Vector3.zero;
+            return lead != Vector3.zero && inRange(origin + lead);
+        }
+
         public static readonly RangeLimit Max = new() {Horizontal = float.MaxValue, Vertical = float.MaxValue};
     }
 }
