@@ -1,10 +1,10 @@
 # Technical debt tracker
 
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-04
 
-Checked against `06316a98` (source inspection of the 54 commits / ~56k lines since `259787487`;
-§1.19–§1.30 are new from that audit). Runtime and CI-run results below are prior observations, not
-new test results from this documentation refresh.
+Re-audited against `f4f13891` (734 commits since `06316a98`, the ~180 bug fixes among them, and the open
+issues). §1.33–§1.39 are new from that audit; §1.9, §1.10, §1.14, §1.15, §1.19–§1.21, §1.24 and §1.31 were
+refreshed. §1.40 (state with no single owner) is from a follow-up audit the same day. Runtime and CI-run results below are prior observations, not new test results.
 
 This is the project-wide register of architecture problems, code smells, and quality risks that
 threaten long-term viability rather than one-off bugs. It is a cross-cutting **reference** doc, not
@@ -35,19 +35,20 @@ become a second copy of the maps.
 
 ## Suggested paydown order
 
-Planned in phases in [2026-11_tech-debt-paydown.md](2026-11_tech-debt-paydown.md). In short: cheap,
-high-value first; the large splits after the contracts they depend on exist.
+Since 2026-12-04, ranked by how fast each item grows with more contributors, in
+[2026-12_contributor-scale-debt.md](2026-12_contributor-scale-debt.md):
 
-1. **Authority holes** ([§1.19](#119-server-trusts-client-input-in-several-serverrpcs)) — small deletions and server-side checks.
-2. **Small correctness traps:** world-sim suspension ([§1.23](#123-world-simulation-suspension-copied-four-times-and-cannot-nest)),
-   `SubSystems` registry ([§1.25](#125-subsystems-registry-lifecycle-bugs-and-get-misuse)), Map Editor undo
-   ([§1.22](#122-map-editor-trusts-the-clients-partial-map-and-assumes-every-command-succeeded)), HUD
-   weapon-state mutation ([§1.9](#19-god-classes-forming-in-hot-uiinteraction-code)), Examine catalog outside the umbrella rebuild ([§1.4](#14-ui-asset-catalog-pattern-copy-pasted-three-times-no-shared-infrastructure)).
-3. **Dead code:** done in tech-debt Phase 3 except unused `UiBinderBase` ([§1.29](#129-ui-widget-and-host-duplication)), which goes with P7.8.
-4. **Ownership contracts:** hand actions + upper-body pose ([§1.20](#120-hand-actions-and-upper-body-pose-have-no-single-owner)),
-   item holder ([§1.21](#121-item-holder-and-visibility-are-written-by-many-classes)).
-5. **Assembly split by edge** ([§1.24](#124-ss3dsystems-is-one-tangled-assembly)), then the god-class
-   splits in §1.9.
+1. **Guardrails that hold** ([§1.36](#136-guardrails-erode-instead-of-holding), [§1.37](#137-bundled-prs-pass-review)) and
+   **merge gates for every PR** ([§1.10](#110-play-mode--multiplayer-verification-is-optional-in-practice), [§1.35](#135-editor-passes-build-breaks)).
+2. **Extend by adding files** ([§1.33](#133-features-extend-through-central-files)).
+3. **Single owners** ([§1.40](#140-state-with-no-single-owner)): items first ([§1.21](#121-item-holder-and-visibility-are-written-by-many-classes)),
+   then input focus, knockdown, HUD and property blocks; the body root goes with [body network state](2026-12_body-network-state.md)
+   Phase 4. Alongside, **session scope and start order** ([§1.34](#134-no-session-scope-or-start-order-contract)).
+4. **Hand actions and pose** ([§1.20](#120-hand-actions-and-upper-body-pose-have-no-single-owner)), **outer layers out of Systems**
+   ([§1.24](#124-ss3dsystems-is-one-tangled-assembly)), **hidden state** ([§1.31](#131-every-containers-contents-replicate-to-every-client)).
+
+The [November paydown](2026-11_tech-debt-paydown.md) keeps its deferred Phases 5 and 7 (Map Editor authority, UI
+consolidation).
 
 ## 1. Top structural risks (ranked)
 
@@ -151,20 +152,23 @@ The July `InteractionController` decomposition
 1,231 → 1,585 lines with `InteractionController.Animation.cs`, which now owns hand-action scheduling.
 Partial files added "so Human.prefab is untouched"
 ([2026-11_humanoid-animation-pass.md](2026-11_humanoid-animation-pass.md)) hide growth from file-size
-checks. Sizes at `06316a98` (including partials):
+checks. Sizes on 2026-12-04 (partial files summed by hand; G3 under-counts some, see §1.36), with the
+2026-11-09 size in brackets:
 
 | Class | Lines | Clusters to split out |
 |---|---|---|
-| `LobbyShellView` | 2,022 + 542 | one class per tab; standalone `PlayerSettingsPanel` (the main menu ships a "Settings screen placeholder" because settings are locked inside the lobby) |
-| `MapEditorSubSystem` | 1,686 + partials | client controller, server RPC layer, sim suspension (§1.23) |
-| `RoundSubSystem` | ~~1,685 over 8 partials~~ 984 over 5 | done (tech-debt P6.5): `ServerSettingsService`, `BugReportIntake` in BugReports (Rounds↔BugReports cycle closed), `MapEditorStopFlow` |
-| `MainHudSubSystem` | 1,627 | visibility arbiter, local-player binder, reticle presenter, alert presenter, inventory actions |
-| `InteractionController` | 1,585 | hand-action scheduler (§1.20) |
-| `CombatInteractionNetwork` | 1,451 | `ThrowController` component via the Human recipe |
-| `ConstructionHologramManager` | 1,452 | dead RPCs (§1.19); duplicate "what would Delete remove" logic |
-| `AreaSubSystem` | 1,360 | lighting; client sync |
-| `Ragdoll` | 1,224 | see §1.20 |
-| `MainMenuSubSystem` | 1,013 | `MainMenuConnectionFlow` (no UI), ambience |
+| `MapEditorSubSystem` | 2,842 (2,184) | client controller, server RPC layer |
+| `HumanoidLocomotionBlendSetup` | 2,683 (2,332) | editor setup; one partial per clip family |
+| `MapEditorView` | 2,191 (2,072) | split `StateChanged` (§1.22) |
+| `InteractionController` | 1,831 (1,587) | hand-action scheduler (§1.20) |
+| `MainHudSubSystem` | 1,781 (1,628) | visibility arbiter, local-player binder, reticle presenter, alert presenter, inventory actions |
+| `CombatInteractionNetwork` | 1,622 (1,453) | `ThrowController` component via the Human recipe |
+| `Ragdoll` | 1,554 (1,228) | see §1.20 |
+| `ConstructionHologramManager` | 1,530 (1,453) | duplicate "what would Delete remove" logic |
+| `AreaSubSystem` | 1,444 (1,439) | lighting; client sync |
+| `TileMap` | 1,337 (1,219) | upward calls (P5.8) |
+| `AttachedContainer` | 1,073 (931) | holder and visibility (§1.21) |
+| `MainMenuSubSystem` | 1,065 (1,014) | `MainMenuConnectionFlow` (no UI); `MainMenuAmbience` landed |
 
 **MainHud reads, never writes, weapons** (fixed in tech-debt P2.1): the reticle reads `ICombatReadout`, whose
 members are pure; recoil is a function of time (`RangedWeaponItemExtension.RecoilAt`), and the weapon's own
@@ -172,19 +176,29 @@ members are pure; recoil is a function of time (`RangedWeaponItemExtension.Recoi
 
 **Lobby polling:** `LobbyUiSubSystem.RefreshSession` polls at 5 Hz for the whole session, including
 in-round. The handshakes and the 1 Hz `CmdReadServerSettings` poll it used to send moved to
-`ClientSessionSubSystem`, and the server pushes admin settings (tech-debt P6.6); the 5 Hz view refresh itself is P7.4.
+`ClientSessionSubSystem`, and the server pushes admin settings (tech-debt P6.6). P7.4's lobby split is done (`LobbyShellView`
+deleted, `PlayerSettingsPanel` shared); the 5 Hz view refresh itself is still open, deferred with the rest of November Phase 7.
 
 - Related: [interactions-runtime.md](systems/interactions-runtime.md), [inventory.md](systems/inventory.md)
 - Effort (interactions): [2026-07_interaction-controller-decomposition.md](../archive/architecture/2026-07_interaction-controller-decomposition.md) — shipped
 - Effort (MainHud): none yet
 
-**Guardrail (tech-debt G3):** `ClassSizeRatchetTests` stores today's line count for every type over 900 lines
+**Guardrail (tech-debt G3):** `ClassSizeRatchetTests` stores the exact line count of every type over 900 lines
 (partial files summed). A listed type may grow at most 10 % past its entry, and an unlisted one may not pass 900, so
-growth shows up as a diff in review.
+growth shows up as a diff in review. [Contributor-scale debt](2026-12_contributor-scale-debt.md) Decision 3 removes
+the slack (A2).
 
 ### 1.10 Play Mode / multiplayer verification is optional in practice
 
-**Blast radius: high — trend: mixed (local loop stronger; CI health last recorded as failing)**
+**Blast radius: high — trend: getting worse with more contributors**
+
+**2026-12-04:** none of the 88 PlayMode scenario files runs on a PR unless it carries the `test:multiplayer` label, and
+none runs on a fork PR. Two contributor PRs merged regressions that the existing scenarios catch: C4 on panelled
+walls and unlocked crates (`1baf72247`). The nightly was red 8 days running (henkhooft/SS3D#200). Scenarios also
+read machine state (the saved character and job, quality, Game-view size; `e8db13ca`, `dc2624cb1`) and
+batchmode-only traps (`WaitForEndOfFrame`, `e85ab7f05`), so they can land on develop already red. Local validation
+(`validate.sh`) needs Linux, the Unity MCP server and X11. Fix: [contributor-scale debt](2026-12_contributor-scale-debt.md)
+Phase B.
 
 **Current tooling:** [Tools/build_client_and_server.sh](../../Tools/build_client_and_server.sh)
 builds Linux client/server binaries via Unity batchmode (close the project's Editor first).
@@ -213,7 +227,7 @@ selection/drop behavior or the Nuke Ops happy path.
 
 ### 1.11 StyleCop disabled repo-wide with no replacement gate
 
-**Resolved 2026-12-02** — see [§6 Resolved](#6-resolved). Open follow-up: `UNT0008` (`?.` on Unity objects) has
+**Resolved 2026-12-02** — see [§6 Resolved](#6-resolved). Open follow-up (fix the sites, then promote; [contributor-scale debt](2026-12_contributor-scale-debt.md) A4): `UNT0008` (`?.` on Unity objects) has
 321 sites in SS3D code and stays hidden in the rulesets; promote it to Error once they are fixed or suppressed.
 
 ### 1.12 Scene-wide `FindObjectsByType` calls in gameplay code, not just Editor tooling
@@ -236,8 +250,8 @@ What still scans, and why:
 - Bootstrap and lookup: `SystemsBootstrap`, `NetworkSystemsHub.EnsureSpawned`, `CameraSubSystem` (finds an
   inactive camera), the `SubSystems.Get` fallback (removed once no hits are logged for a while).
 - Debug and test code: `AreaDebugGizmoDrawer`, `ClientCanSeeContentOfAllContainers` (Hacks),
-  `AutomationSubSystem` (`UnauthorizedPlayer`, `CommandsController`; it leaves Systems in P8.1) and the other
-  `Systems/Testing` automation, `EntityDebugMenu` (finds the console per command).
+  `AutomationSubSystem` (`UnauthorizedPlayer`, `CommandsController`; it leaves Systems in
+  [contributor-scale G1](2026-12_contributor-scale-debt.md)) and the other `Systems/Testing` automation, `EntityDebugMenu` (finds the console per command).
 - `MapEditorGameplayHud` hides gameplay HUD roots by scene name (`GameObject.Find`).
 
 Analyzer rule SS3D0003 ([analyzer gate](systems/analyzer-gate.md#ss3d0003)) now fails the compile on any new scan;
@@ -279,8 +293,8 @@ The intended `Assets/Art/` (raw art, by type then domain) vs. `Assets/Content/` 
 is sound. Phase 0 (docs/tooling + CI `AssetTaxonomyTests`) and **Phase 1 icon consolidation** have landed:
 icon images now live under `Assets/Art/Icons/` (`External/`, `Heroicons/`, `Inventory/`, `Alerts/`,
 `Rendered/`, `map-editor/`). `Graphics/Misc` and `Graphics/UI/Misc` were disposed with those moves.
-Still open from Phase 1: flatten `Content/Systems/UI/Systems/` (also holds orphan `Construction.meta` / `Tilemap.meta` with no folder), delete orphaned `Scripts/External/FishNet/`
-stubs, disposition animation/localization Misc folders, move `splatter.png`. Phase 2 still owns the
+Still open from Phase 1: flatten `Content/Systems/UI/Systems/`, disposition animation/localization Misc folders,
+move `splatter.png` (the orphan metas and `Scripts/External/FishNet/` stubs are gone, checked 2026-12-04). Phase 2 still owns the
 InteractionIcons Art/Content folder-name collision, Substances → `Content/Data/`, and first-party
 `Assets/Editor/` → `Scripts/SS3D/Editor/`. Grandfather lists in `AssetAuditUtilities.cs` shrank for the
 shipped icon moves — do not grow them for new violations.
@@ -298,7 +312,8 @@ shipped icon moves — do not grow them for new violations.
 [2026-07_addressables-expansion-migration.md](2026-07_addressables-expansion-migration.md): orphan
 `AddressableAssetsData/` removed; `com.unity.addressables` 2.9.1 pinned; `AssetHandle`/`AssetProvider`
 + `Assets.GetAsync` dual-path live; **InteractionIcons** migrated to `AddressablesAsync` (GUID keys,
-warm preload, no eager SO hard refs). Items/Materials/Sounds/etc. still eager-load — Phase 4 needs
+warm preload, no eager SO hard refs). Items/Materials/Sounds/etc. still eager-load, and the sync
+paths are growing (2026-12-04: `Assets.Get(` 48 → 52 sites, runtime `Resources.Load` 36 → 52 since 2026-11-09) — Phase 4 needs
 FishNet preload ordering; Phase 5 deletes sync `Assets.Get`; Phase 6 retires UI `Resources.Load`
 catalogs. Same root cause as upstream [RE-SS3D/SS3D#1494](https://github.com/RE-SS3D/SS3D/issues/1494)
 until remaining DBs migrate.
@@ -348,7 +363,9 @@ chunks batched per command group; keep one full snapshot for late joiners (M).
 
 **Blast radius: high (public sandbox server) — trend: getting worse (each feature adds RPCs)**
 
-43 of 74 ServerRpcs use `RequireOwnership = false`. Most check permissions (`ServerSettings`,
+**ServerRpcs closed 2026-12-02:** all 48 of 84 ServerRpcs that skip ownership carry an `[AuthorityCheck]` with a real
+kind (analyzer SS3D0002), and G1's unchecked set is empty. What's left is the broadcast bullet and the opposite
+failure below. History: 43 of 74 ServerRpcs used `RequireOwnership = false`. Most check permissions (`ServerSettings`,
 `MapEditorStopFlow`, `EntitySubSystem.CmdSpawnLatePlayer`), but these do not. `ServerRpcAuthorityAuditTests` (tech-debt G1) lists every
 ServerRpc of this kind with its check; the holes below are its `Unchecked` entries.
 
@@ -360,7 +377,8 @@ ServerRpc of this kind with its check; the holes below are its `Unchecked` entri
 - **Combat one-shots** are still named by the client (`HumanoidBodyStateMachine.CmdFireTrigger`), but since
   tech-debt P1.6 the server replicates one only while the matching swing, shot, reload or throw it accepted is
   under way (`ClientTriggerRules`), and it picks melee vs ranged stance from its own inventory. Server-fired
-  one-shots are P4.2.
+  one-shots come with the upper-body model, [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase F. Owner-sent pose state
+  (`CmdSetThrowReady`, `CmdSetMovementIntent`) is unvalidated: F3.
 
 - **Client-to-server broadcasts have no authority gate.** Analyzer rule SS3D0002 and G1 cover ServerRpcs only. Ten
   `ServerManager.RegisterBroadcast` handlers take client input with no recorded check: round state change
@@ -386,7 +404,7 @@ server/client eye delta; the margin itself waits on playtest logs (plan Q5).
   (`.Throw.cs:343`, `.Animation.cs:121`), against the animation pass's "one pending hand action" rule.
 - **"Can act" is defined five ways:** `Hand.CanUseHand` (`Hand.cs:58-66`),
   `HumanoidBodyStateMachine.CanPerformAction` (`:449`), `CombatDummyBootstrap.cs:81`, and the two timers.
-  `Hand.CanUseHand` also blocks the 2.2 s stand-up since tech-debt P2.8 (it used to let a body shoot or melee then); the five rules still need merging (P4.1).
+  `Hand.CanUseHand` also blocks the 2.2 s stand-up since tech-debt P2.8 (it used to let a body shoot or melee then); the five rules still need merging (F1).
 - **Pose:** `AnimationOrchestrator` arbitrates priority from its own timers (`:476-558`);
   `HumanoidIkController` reads Animator state hashes with a hard-coded swing list (`:17-22`) while the
   orchestrator derives its list from the swing table (`:109`); `Ragdoll` writes the Animator and
@@ -397,9 +415,17 @@ server/client eye delta; the margin itself waits on playtest logs (plan Q5).
   `GetGenericName()`; `"Drop"` is hard-coded (`HumanInventory.cs:348`, `:410`). Renaming an
   interaction silently changes when its effect lands.
 
+**Worse since 2026-11-09:** the three timers are still there (melee `CombatInteractionNetwork.cs:707-729`, throw
+`.Throw.cs:356-383`, interaction `.Animation.cs:28`), and new "can act" predicates appeared: `Hand.CanActNow`,
+static `Hand.CanUse`, `BodyDraggable.CanDraggerAct`, `HumanoidDropPoint` / `HumanoidDragHold` (`IsKnockedDown ||
+reach`). The procedural layer added about seven per-frame pose writers, ordered only by script execution order
+(TurnLean −20 … HandRelease 30). `CmdSetThrowReady` and `CmdSetMovementIntent` store any owner-sent value and pose
+the server's hit zones. One-shots now travel as `BodyTimeline` events and `NetworkAnimator` is gone, which helps.
+
 **Fix:** one server `HandActionScheduler` with one slot and one `CanAct(hand)` rule; interactions
 declare their own animation hint; the server fires one-shots after validating; IK reads one
-upper-body model (M–L).
+upper-body model; the procedural pose writers run in one ordered pipeline; the orchestrator is the only
+Animator writer (M–L). Scheduled as [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase F (the November P4.1–P4.3, P4.5).
 
 ### 1.21 Item holder and visibility are written by many classes
 
@@ -415,8 +441,10 @@ The henkhooft/SS3D#208 fix guards out-of-order network arrival with a per-peer `
 round trip dropped the item while it stayed in hand) added a second order fix: a host skips its client replay of
 container changes, and a client's late remove hands the item back to a container that still lists it
 (`Item.LocalHolders`). Each fix covers one more arrival order. `Item.Container` is already a replicated SyncVar;
-nothing on a client reads it for presentation yet. Planned for after the FishNet 4 port, which keeps per-object
-write order and the host's second callback.
+nothing on a client reads it for presentation yet. By 2026-12-04, `LocalHolder` is read in 6 files (2 in November:
+`PendingTransfers`, `StorageMovePlanner`, `HumanoidHandRelease` joined), there are 4 runtime `forceRenderingOff` writers,
+and `ServerManager.Despawn` calls bypass TileMap tracking (`614056cd6`). The FishNet 4 port it waited for merged
+2026-12-04: scheduled as [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase D.
 
 Renderer visibility has the same problem one level down. Stored items are parented under their
 container, so every hierarchy-wide renderer writer also reaches them: `Item.SetVisibility`, FishNet's
@@ -429,12 +457,13 @@ showed its gauze loose in the locker). The current guard hides stored items thro
 `Item`. That holds only while every new hierarchy-wide writer knows the convention, and
 `forceRenderingOff` now has three writers of its own.
 
-**Fix:** a replicated holder on `Item`, applied by one routine on every peer; one
-`ServerReleaseToWorld` for drop, place and throw (M–L). In the same pass, give each rendered object
-one visibility owner that combines hide reasons (stored, out of view range, under the floor,
-occluded) and applies them once, with FishNet `UpdateHostVisibility` off and
-`OnHostVisibilityUpdated` feeding the view-range reason (M). That removes the stale renderer cache and
-the `EnableAllChildRenderers` workaround.
+Since then `RendererHiding` (`Rendering/URP/RendererHiding.cs`) has become the owner of `forceRenderingOff`,
+combining four hide reasons. `Renderer.enabled` still has no owner (§1.40).
+
+**Fix:** [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase D: a replicated holder applied by one routine on every peer (D1); one
+`ServerReleaseToWorld` and one `ServerDelete` (D2); `RendererHiding` owning `Renderer.enabled` too, with FishNet
+`UpdateHostVisibility` off and `OnHostVisibilityUpdated` feeding the view-range reason (D3); ref-counted physics holds
+(D4); and `[SingleWriter]` locks on each (D5).
 
 ### 1.22 Map Editor trusts the client's partial map and assumes every command succeeded
 
@@ -459,7 +488,9 @@ See §6.
 
 **Blast radius: high (compile iteration, hidden coupling) — trend: getting worse**
 
-894 runtime files / ~114k lines; 25 asmdefs depend on it. Among 36 top-level `Systems/*` folders, 53
+1,340 runtime files / ~190k lines on 2026-12-04 (904 / 115k on 2026-11-09, +65 %); 29 asmdefs depend on it. UI
+Toolkit files inside it went 26 → 44 and `Systems/Testing` 1.5k → 5.7k lines, still built into every player. At
+`06316a98`: 894 runtime files / ~114k lines; 25 asmdefs depend on it. Among 36 top-level `Systems/*` folders, 53
 pairs depend on each other. Tile, meant to be a base layer, uses 19 other folders (12 even without
 MapEditor/MapImport: `Tile/Connections/` holds electricity, pipe and disposal rules; `TileSubSystem`
 imports Atmospherics and Persistence; `TileMap.Clear` calls into Area and Tile markers,
@@ -480,10 +511,12 @@ reference Systems:
   the only UI assembly Systems may reference.
 
 **Guardrail (tech-debt G4):** `SystemsFolderCycleTests` counts pairs of `Systems/*` folders whose runtime
-`using SS3D.Systems.X` lines point both ways (52 on 2026-11-10 by its own count; the audit's 53 used a slightly
-different scan) and fails if the count rises.
+`using SS3D.Systems.X` lines point both ways and fails if the count rises. Its cap is 50, and the count is exactly 50
+(2026-12-04); counting fully qualified references too gives 55 (§1.36, A3).
 
-That removes ~25k lines from the recompile set (L).
+That removes ~25k lines from the recompile set (L). Scheduled: automation and UI views in [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase G
+(the November P8.1, P8.5); the device controllers in C2 (P7.8); the Map Editor, console and bug reports stay deferred
+in the November Phase 8.
 
 ### 1.25 `SubSystems` registry lifecycle bugs and `Get` misuse — resolved 2026-11-10
 
@@ -507,7 +540,8 @@ See §6.
 
 - HUD/menu/MI visibility handling is copy-pasted (`MainHudSubSystem.cs:757-892` vs.
   `StoragePanelHost.cs:204-306`) and had drifted (StoragePanel didn't hide for the map editor until
-  tech-debt P2.7 added the same subscription). One arbiter replaces both copies in P7.2.
+  tech-debt P2.7 added the same subscription). One arbiter replaces both copies: [contributor-scale debt](2026-12_contributor-scale-debt.md) I3
+(the November P7.2, pulled forward).
 - Window drag exists three times (`StoragePanelView.cs:180-252`, `MachineWindow.cs:71-130`, the new
   `PanelDragManipulator`); the press-to-drag threshold three times with different values (5 px in
   `EquipmentGrid` / `HandsGearStrip`, 6 px in `StorageSlot`).
@@ -529,13 +563,145 @@ See §6.
 
 **Blast radius: medium — trend: stable**
 
-`AttachedContainer._storedItems` is a SyncList sent to every observer, so a client holds the contents of every pocket, bag and locker it observes, whatever the UI shows. Examine's closed-container rule and Search's hidden pockets ([examine.md](../design/examine.md) §5) are therefore enforced in the UI only; a modified client reads them. Closing it needs per-container observer conditions (contents sent only to whoever opens, carries or legitimately sees them), which touches all of inventory and FishNet observer setup — its own effort, not part of [2026-11_examine-and-action-feedback](2026-11_examine-and-action-feedback.md).
+`AttachedContainer._storedItems` is a SyncList sent to every observer, so a client holds the contents of every pocket, bag and locker it observes, whatever the UI shows. Examine's closed-container rule and Search's hidden pockets ([examine.md](../design/examine.md) §5) are therefore enforced in the UI only; a modified client reads them. The same holds since then for `HealthDebugDetail` (per-zone and organ state, `HumanHealthController.cs:62`), which the
+health scanner reads, and for paper page sides (`NetworkedCanvas.cs:54`, up to 2 × 48 KB per paper, pockets and bins
+included). None of the ~160 SyncTypes from the FishNet 4 port uses `SyncTypeSettings` read permissions. Closing it needs per-container observer conditions (contents sent only to whoever opens, carries or legitimately sees them), which touches all of inventory and FishNet observer setup — its own effort, not part of [2026-11_examine-and-action-feedback](2026-11_examine-and-action-feedback.md).
 
 - Related: [inventory.md](systems/inventory.md), [examine.md](systems/examine.md)
 
 ### 1.32 Recipes copy FishNet's behaviour-list rebuild — resolved 2026-12-03
 
 See §6.
+
+
+### 1.33 Features extend through central files
+
+**Blast radius: medium, compounding — trend: getting worse with every contributor**
+
+New content is added by editing shared lists, so parallel branches conflict and merges drop entries
+(touch counts between 2026-11-09 and 2026-12-04):
+- **Items:** `ItemSizeWeightTable` (8), `AudioContentPrefabRecipes` (8, keyed by prefab name),
+  `ExamineIdentificationKeySetup` (4), `Data/Generated/Items.cs` (7), plus the `Items` database and Addressables
+  group assets.
+- **Machine-UI devices:** `MachineInterfaceIds`, `MachineInterfaceNetworkRegistry` (one hand-written
+  `Register<TSnapshot>` each), `MachineUiCatalog` (three properties and an if-block each), `MachineUiAssetCatalog`,
+  its builder and `MachineInterfaceControlIds`, about 5 touches each. The controllers live in the UI assembly (11 → 15).
+- **Automation:** `AutomationSubSystem` (23), a 43-case opcode switch plus 9 `Handles(x)` guards.
+- **Body events:** `BodyTimeline.Events.cs` (11), the `EventKind` enum and `ApplyEvent` switch.
+- **Shared assets:** `Sounds.asset`, `DefaultPrefabObjects`, the Examine shared data; merges have dropped entries
+  (`57eb3dca7`, `128c5428f`).
+
+Fix: [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase C.
+
+### 1.34 No session-scope or start-order contract
+
+**Blast radius: medium-high — trend: recurring (about 10 fixes since October)**
+
+§1.16 and §1.25 settled the session state machine and the registry, but each static, DDOL host and subscription
+still invents its own reset (`sceneUnloaded`, `OnStopNetwork`, Unity-null checks), and they keep leaking into the
+next session or round: invincibility statics (`ac6f264b`), a HUD flag pointing at a destroyed subsystem
+(`1d51ca7dc`), unsubscribes gated on `IsOwner` that is already false (`51dca3f2d`, `30419e64a`), audio and storage
+panels after Leave (`6006293f3`), decals and atmos into the next round (`1727a1df2`). Static `Instance` / event /
+collection sites went 23 → 45. Start order is just as implicit: FishNet 4 starts tile objects before
+`TileSubSystem.Start` (`1cae3c1aa`), and appearance can arrive before the rig is built (`925b6a798`). Fix:
+[contributor-scale debt](2026-12_contributor-scale-debt.md) Phase E.
+
+### 1.35 Editor passes, build breaks
+
+**Blast radius: medium — trend: new (about 8 fixes since October)**
+
+No PR check builds a player or a server, so editor-only code ships: STP and decal shaders stripped (`f61fdfab`,
+`e496b5a3e`), a `using` and event hooks under `#if UNITY_EDITOR` (`e0e549d6b`, `dac17a6e1`), a RunLocally RPC that
+throws on a GPU-less dedicated server and kicks the player (`43f096fad`). Found by release builds or players. Fix:
+[contributor-scale debt](2026-12_contributor-scale-debt.md) B2 and A4.
+
+### 1.36 Guardrails erode instead of holding
+
+**Blast radius: medium — trend: getting worse**
+
+- `ClassSizeRatchetTests` (G3) entries were raised five times in three weeks: `MapEditorSubSystem` twice,
+  `HumanoidLocomotionBlendSetup`, `Ragdoll`, `InteractionController`, `AttachedContainer`. Each raise absorbed 90–220
+  lines that the 10 % slack had let through unquestioned, then added new slack on top. Only `AutomationSubSystem` was
+  lowered.
+- G3 counts a file toward the first type it declares, so a struct above a partial class hides that file:
+  `CombatInteractionNetwork` is 1,622 lines but reads as 1,067 (`ThrowReadyState`, `.Throw.cs:20`); `EntitySubSystem`
+  1,046 as 697, `RoundSubSystem` 995 as 709, `CommsSubSystem` 956 as 900.
+- Files of 800–899 lines went from 5 to 18, and nine unlisted types sit at 881–900, stopping just under the cap rather
+  than splitting. 19 commits since October exist only to satisfy the ratchet.
+- `SystemsFolderCycleTests` (G4) is at its cap of 50 and reads `using` lines only; counting fully qualified
+  references gives 55, including a hidden Combat↔Tile cycle (`TileMap.cs:534`, `:900`, `:952`).
+- UNT0008 (`?.` on Unity objects) is still hidden; the rough `?.` count grew 1,547 → 1,590 since the gate merged.
+
+**Paydown planned 2026-12-04:** G3 loses its slack, resets entries to exact sizes and sees partial files behind a helper type (A2). G4 and UNT0008: [contributor-scale debt](2026-12_contributor-scale-debt.md) A3–A4.
+
+### 1.37 Bundled PRs pass review
+
+**Blast radius: medium — trend: paydown started 2026-12-04**
+
+The independent review rated scope 🟡 and passed RE-SS3D/SS3D#1615 (about ten features, 11,654 lines, ~2,870
+read) and #1569 (~50,700 lines, ~2,000 read, a UI bible and research notes beside the animation work). Most of
+each PR got no reviewer but the human approver, and a split was only a suggestion. [Review decision
+34](2026-11_independent-review.md#decisions), in review with A1, makes a bundled delivery a confirmed blocker.
+
+### 1.38 Renderer and URP config has no contract
+
+**Blast radius: medium (every visual feature) — trend: new (about 7 fixes since October)**
+
+Four URP tier assets and one renderer are shared, mutable config that runtime code also writes
+(`PlayerDisplayApplier`). The rendering path flip-flopped Forward → light limits → Forward+ (`9c72f17ec`,
+`2847b6caa`); a renderer-feature material was destroyed on renderer rebuild (`efa66978`); the AO texture format and
+STP broke on GL and builds (`69dbbb2b`, `f61fdfab`, `32c6e8e7b`). Each got a test only after it broke. Fix:
+[contributor-scale debt](2026-12_contributor-scale-debt.md) B7.
+
+### 1.39 Copied shapes in new features
+
+**Blast radius: low-medium — trend: new**
+
+Patterns that were copied instead of shared, each the template the next feature will copy:
+- Five static per-cell registries keyed by bare `Vector2Int`, with no map identity, beside TileMap's own grid:
+  `WallPanels.cs:68`, `WallMountStandoff.cs:22`, `FloorPaintView.cs:24-26`, `ElectricCableConnectivity.cs:31-32`,
+  `SelectionPickContext.cs:74`.
+- `SupplyCrate` repeats `Locker`'s lid, lock, access gate and `CloseStorageUIs` (`SupplyCrate.cs:486-506` vs
+  `Locker.cs:117-140`); there is no shared lockable-storage component.
+- `ConstructionPlacementSubSystem` (`:486-571`) re-implements `DelayedInteraction` (pending action, cancel reasons,
+  progress ring) because interactions need a target object and hull-hole cells have none.
+- `AtmosSystemsViewSource` and `PowerSystemsViewSource` (~885 lines each) share one shape with no base.
+
+Unscheduled: fix each when the next feature would copy it again.
+
+
+### 1.40 State with no single owner
+
+**Blast radius: high (the most frequent and hardest-to-see bug class) — trend: getting worse**
+
+A 2026-12-04 audit listed every piece of state that two or more classes write. Where one owner combines requests
+or reasons, the bug history is quiet: doors (`AirLockOpener`), lights (`LightPower.ApplyLightState`), round state,
+ID access, audio volumes, and `RendererHiding` for `forceRenderingOff`. They are the templates. These have several
+direct writers, and the last one to write wins:
+
+| State | Writers | Evidence | Owner after the fix |
+|---|---|---|---|
+| Item holder and parent | `AttachedContainer` `:356-493`, `ContainerItemDisplay` `:151-218`, Disposal; `LocalHolder` in 6 files | RE-SS3D/SS3D#1536, henkhooft/SS3D#208, `5e7bb867d` | §1.21; contributor-scale D1 |
+| Item physics (`isKinematic`, colliders) | `Item.Freeze` is a plain bool; Nuke, SyndicateBomb, TimedCharge, throw, vending and `Item:335` write `isKinematic` over it; dead `FrozenItem.cs` | `ca91e01dc` (a C4 charge floated after its wall broke) | D4: hold reasons |
+| Item release and despawn | 5 release-to-world paths, some untracked (`AttachedContainer.Dump` `:769`, `ReleaseForDestruction` `:782`, outlet, vending); 6 raw `ServerManager.Despawn` calls | `614056cd6`, `ca91e01dc` | D2 |
+| `Renderer.enabled` | `Item.SetVisibility`, `PaperForm`, FishNet `SetRenderersVisible`, `PlacedTileObject.EnableAllChildRenderers`, `ServerVisualsUtility`, `HumanoidStyleApplier`, `AnatomyNode`; `Item` and `PaperForm` both own the `Stored` reason | `417fafc1e` | D3: `RendererHiding` owns `enabled` too |
+| Body root transform, `CharacterController.enabled` | about 10 writers (movement, timeline copies, ragdoll align/turn, seat, station bounds, drag, wind, procedural floor) | `16b9f5041`, `ce342326b` | [body network state](2026-12_body-network-state.md) Phase 4 (fallback: `BodyMover`), drag in Phase 5 |
+| Keyboard focus | `InputArbiter`'s context stack and UI Toolkit's own focus and navigation; 14 views opt in to text capture one by one | `07f6990aa`, `43caeff0d` | I1 |
+| Hand actions and "can act" | §1.20 | §1.20 | F1 |
+| Animator `enabled` and layer weights | `Ragdoll.ToggleAnimator` `:778`, `AnimationOrchestrator`, `RagdollPoseBlend` `:109-117` (zeroes layers, never restores), `ProceduralHumanoidAnimator` | inferred remote layer-3 race | F4 |
+| Knockdown timer | `ServerKnockdown` adds, `AtLeast` takes the max, Blast and Wind write `_knockdownTimer`; health hands off through a latch; armor blocks stun on ranged hits but not melee | owner decision pending | I2: `KnockdownLedger` |
+| HUD surface visibility | `MainHudSubSystem.ApplyVisibility` `:1071` and `StoragePanelHost` `:350` each keep their own reasons; hand-picked sorting orders | `1d51ca7dc` (fixed in both copies) | I3 (November P7.2, pulled forward) |
+| Material property blocks | `Selectable` `:251` clears the whole block (`SetPropertyBlock(null)`) over `EmissiveMaterialSlots`, power visuals, airlock lights, paper, style | `faecf6894` | I4 |
+
+Lower: camera FOV (the map editor's isn't restored), the movement-speed formula copied three times in
+`HumanoidLivingController` (the coast copy drops gear), Locker open/lock written by four interactions, and
+`SimulationChannel.Paused` as a plain bool beside `WorldSimSuspension`.
+
+**Rule:** one owner computes the state from requests or reasons; nothing else writes it. A second writer is a
+review blocker (November Decision 2), and once an owner lands, `[SingleWriter]` makes it a compile error
+([contributor-scale debt](2026-12_contributor-scale-debt.md) A6).
+
+---
 
 ## 2. Hot-path GC / performance debt (tracked, partially paid down)
 
@@ -549,6 +715,11 @@ safe because "the pattern was fixed once."
 
 - Full list of pitfalls-with-fixes: [tile.md](systems/tile.md), [atmospherics.md](systems/atmospherics.md), [substances.md](systems/substances.md) § Pitfalls
 - **Coimbra PackageCache GC (Editor):** `ServiceLocator.GetChecked` builds `$"..."` assert messages every call (~724 B); `EventSystem.Invoke` pairs with unconditional `String.Format` in deep profiles. Lives in `com.coimbrastudios.core` — do not patch PackageCache; cache `IEventService` / avoid hot-path `GetChecked`, or vendor later. Area/device tile resolution still recomputed per electricity tick (`TileMap.TryGetAreaId` / `GetTileInFront`) — defer a cache pass after re-profile. See [core-subsystems.md](systems/core-subsystems.md).
+
+**Guard (planned, [contributor-scale debt](2026-12_contributor-scale-debt.md) A5):** an analyzer can't judge allocation without a growing exception list, so the
+guard is a budget: `mppm:breach-budget` already reads GC per `SS3D.Clock.*` channel, and it asserts a per-channel
+limit instead of only logging it. The procedural animation layer (~19k lines, every frame on every peer) and the 30 Hz
+`BodyTimeline` motion stream have had no profiling pass yet.
 
 **Per-tick allocation, measured 2026-11-11 (tech-debt P6.2).** Every `SimulationClock` channel fires inside an
 `SS3D.Clock.<name>` Profiler marker, so a capture shows each sim's per-tick GC directly (`mppm:breach-budget` with

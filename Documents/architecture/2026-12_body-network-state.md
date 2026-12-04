@@ -210,6 +210,15 @@ The owner sends input per tick; the server and the owner both simulate it with F
 - **Moves into the simulated step:** wind and zero-G drift (`Ragdoll.Wind`, `HumanoidSpaceSupport`), the Downed fall's root motion, sprint drain. [Atmos edge flow](2026-11_atmos-edge-flow.md) already notes wind must move.
 - **Pays off:** the server's copy of the body is exact at a known tick, so tech-debt Decision 1's lag margin becomes a rewind to that tick (combat §3), and `henkhooft/SS3D#192` closes. The remote `CharacterController` workarounds ([entities](systems/entities.md), [furniture](systems/furniture.md) Pitfalls) go away, because the server moves every body itself.
 - **Observers:** get the Phase 2 timeline, now produced by the server.
+- **One writer for the root** ([TECH_DEBT §1.40](TECH_DEBT.md#140-state-with-no-single-owner), 2026-12-04 audit). The simulated step becomes the only code that writes the body's root position, rotation and `CharacterController.enabled`. Besides movement, wind and the Downed fall above, these write them directly today and must become requests (teleport, displacement or yaw) into the step:
+  - the seat snap (`HumanoidBodyStateMachine.cs:651`, `:726-727`; a server-only write the owner's motion stream overwrites on a pure client);
+  - station-bounds recovery (`Ragdoll.StationBounds.cs:64`, `:105`);
+  - the get-up align and turn (`Ragdoll.AlignToHips` `:616`, `TurnToHips` `:631`, `RagdollPoseBlend.cs:90`);
+  - the procedural floor layer (`Procedural/FloorLayer.MoveRoot` `:376`);
+  - the controller toggles: `HumanoidLivingController.ApplyCharacterControllerOwnership` (`:157-172`), `Ragdoll.ToggleController` (`:760`), and the temporary on/off moves in `BodyDraggable` (`:463-465`), `Ragdoll.Wind.MoveUpright` and `Ragdoll.StationBounds.MoveBodyTo`. Drag goes with Phase 5.
+
+  The rule "controller on only for an upright owned body" is written out in two places today; after this phase it is computed once.
+- **If the spike is no-go:** the single writer still ships without prediction. One `BodyMover` per body owns the root and the controller, picks its source from authority and phase (owner input, remote motion stream, ragdoll pose, server move of an unowned body), and takes the same teleport, displacement and yaw requests. The prediction work then builds on it instead of replacing it.
 - **Done when:** a client with simulated latency walks, sprints, floats and crawls with no visible correction at 150 ms; a client sending a position the server would not reach is corrected; `Protocol-Bump: yes`.
 
 ## Phase 5 — Ragdolls on the server
