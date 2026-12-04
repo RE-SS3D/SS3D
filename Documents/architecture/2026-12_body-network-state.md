@@ -88,6 +88,7 @@ Settled with the owner on 2026-12-04, after the Phase 4 spike and two feel tests
 19. **Phase 4 is a go (Decision 15).** Walking with prediction felt "quite good" at 150 ms, and with soft contact running into others was "working quite fine". Phase 5 follows after Phase 4.
 20. **The owner predicts only its own body.** FishNet's state forwarding is off: no client gets other bodies' inputs or replays them. Observers see every other body through the Phase 2 timeline, now produced by the server. Forwarding cost about 4.2 kB/s per body per observer, and replaying 30 bodies took the client 4.4 ms a tick.
 21. **Bodies don't block each other in the predicted step.** Capsules of two bodies ignore each other, and overlapping bodies drift apart, at up to a speed above the run speed, scaled by the overlap. Hard contact corrected the owner against its late copy of the other body and popped it through. Bumping, swapping places and shoving come later as server rules, following /tg/.
+22. **Shoves arrive late (open question 1, settled 2026-12-04).** Wind, blasts and throw recoil move a body only in the server's step (P4.4). The owner sees each shove when the server's correction brings it, about a round trip late, as Decision 13 accepts for ragdolls. The client doesn't predict them: it would need the server's gas state.
 
 **Depends on the Roslyn analyzer gate** (tech-debt P9.1's analyzer, being built in a separate effort to land first). This effort assumes it runs in CI before any of its phases merge, and adds rules to it rather than writing source-scanning tests.
 
@@ -318,7 +319,9 @@ The owner sends input per tick; the server and the owner both simulate it with F
       - Gone: `CmdDepleteStaminaScaled`, the owner's 0.2 s drain batching and `StaminaController`'s `OnSpeedChangeEvent` subscription (its `_player` field too). `IStamina` gained `RegenPerSecond`.
       - To fit `HumanoidLivingController` under its 900 lines, `CaptureLivingCoastVelocity` now reuses `WorldSpeedPerGaitFor`, so a body walking off into space coasts at its walking speed with worn gear's factor included, as it really walked.
       - Tests: `PredictedExertionTests` (the prediction follows the server's pool tick for tick through a sprint and the rest, a replay from a reconciled tick lands on the server's, bounds, the drain fraction). `mppm:server-walking`'s honest walk now asserts the server's pool drained (peak at least 0.02) and the owner's predicted peak sits within 0.01 of the server's: 0.087 and 0.087 at 150 ms.
+      - No hand check: the owner couldn't easily run a client to exhaustion (2026-12-04), so the automated checks stand for it.
       - Validation (2026-12-04, load 2–5): `compile`, `editmode` (7001 of 7002, one ignored), `mppm:server-walking` (0 reconciles moved the owner), `mppm:float`, `mppm:drag`, `mppm:downed`, `mppm:body-timeline` and `mppm:oneshots` pass. `Protocol-Bump: yes` (the reconcile grew, an RPC went).
+      - After merging upstream develop (#1606, #1610, #1614) the same day: `compile`, `editmode` (7006 of 7007) and `mppm:server-walking` pass. `mppm:body-timeline` passed 4 of 6 at load 6–9: once right after the EditMode run (watcher aim +95 ms mean), and once on a single presentation sample (+66 ms). The merge touches nothing on the body's clock, so this is the known load flake.
   - **P4.4 Zero-G and outside pushes into the step.**
     - Floating and coast velocity become reconciled state. Support comes from the server's map and is never queried on the client.
     - Push-off stays predicted: its reach overlap hits walls and floors only, which match on both peers.
@@ -335,7 +338,7 @@ The owner sends input per tick; the server and the owner both simulate it with F
     - Update the entities and networking-session maps.
     - Rerun `mppm:float`, `mppm:drag`, `mppm:downed`, `mppm:blast` and `mppm:body-timeline`.
 - **Open questions for the owner.** Each has the agent's recommendation; none blocks P4.0–P4.2.
-  1. **Shoves arrive late.** Wind, blasts and recoil show on the owner when the server's correction does, about a round trip late. Recommended: accept it (Decision 13). Predicting them would need the owner to know the server's gas state.
+  1. **Shoves arrive late.** Settled 2026-12-04: accepted (Decision 22).
   2. **Downed fall.** Recommended: keep the fall's root motion on the server only, and the owner sees the result. The other option is a scripted slide both peers can predict.
   3. **Ghosts and silicons.** They keep their client-side movers in Phase 4. Ghosts have no gameplay effect, and the borg's `ThreadController` is its own mover. Recommended: leave both for later.
 - **Done when:** a client with simulated latency walks, sprints, floats and crawls with no visible correction at 150 ms; a client sending a position the server would not reach is corrected; `Protocol-Bump: yes`.
