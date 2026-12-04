@@ -23,8 +23,9 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         /// The tile's shape (<see cref="DualGridQuarterPicker"/>): the quarters the kit draws, with a cap on each side
         /// that is an airlock or a run's free end. An airlock side also counts as another kind. Walls meeting each other
         /// are never capped: glass against steel stops at a post. Steel closes a free end with its straight piece under
-        /// the cap. Glass pads the half tile at a run's end, free or at an airlock (owner, 2026-12-03: "padding for the
-        /// wall cap"): that half is solid steel under the cap, and the glass stops at the tile's middle on a post. A glass
+        /// the cap. Glass pads the half tile at a straight run's end, free or at an airlock (owner, 2026-12-03: "padding
+        /// for the wall cap"): that half is solid steel under the cap, and the glass stops at the tile's middle on a post.
+        /// A tile that also joins something across the run keeps its corner and post pieces instead. A glass
         /// end with steel or nothing behind it (a lone glass wall) draws its posts under the cap instead. A wall with no
         /// side neighbour is a short straight wall closed at both ends (owner, 2026-12-02: "an I with both ends", not a
         /// pillar), running east–west when <paramref name="loneEastWest"/>, else north–south.
@@ -33,10 +34,10 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         {
             bool lone = (connections & SideBits) == 0;
             byte posts = (byte)(otherKinds | doorSides);
-            bool hasCaps = kit != null && kit.FrameOf(DualGridQuarter.CapE) != null;
-            bool hasPosts = kit != null && kit.FrameOf(DualGridQuarter.PostE) != null;
-            bool hasEnds = kit != null && kit.FrameOf(DualGridQuarter.EndE) != null;
-            bool padded = hasCaps && hasPosts && hasEnds && kit.FrameOf(DualGridQuarter.StopE) != null;
+            bool hasCaps = kit != null && kit.Has(DualGridQuarter.CapE);
+            bool hasPosts = kit != null && kit.Has(DualGridQuarter.PostE);
+            bool hasEnds = kit != null && kit.Has(DualGridQuarter.EndE);
+            bool padded = hasCaps && hasPosts && hasEnds && kit.Has(DualGridQuarter.StopE);
             bool capFreeEnds = hasCaps && (hasPosts || !hasEnds);
 
             // First what each corner means, and which sides end a run (a free end, or an airlock).
@@ -88,13 +89,20 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         /// <summary>
         /// A glass quarter beside a run's end (<paramref name="endSides"/>). On the end's side: solid steel when glass
-        /// lies behind, else the post. In the other half of the tile: the glass stops at the middle.
+        /// lies behind, else the post. In the other half of the tile: the glass stops at the middle. Only a straight run
+        /// is padded: a tile that also joins a wall or door across the run (glass between an airlock and more glass,
+        /// with steel beside it) keeps its corner and post pieces under the cap (owner, 2026-12-04: the padded half
+        /// broke such a T).
         /// </summary>
         private static DualGridQuarter Padded(DualGridQuarter picked, int corner, byte connections, byte posts, byte endSides)
         {
             bool east = picked is DualGridQuarter.EndE or DualGridQuarter.PostE or DualGridQuarter.EdgeE;
             bool north = picked is DualGridQuarter.EndN or DualGridQuarter.PostN or DualGridQuarter.EdgeN;
             if (!east && !north)
+                return picked;
+
+            if (Has(connections, DualGridQuarterPicker.Turn(corner, east ? Direction.North : Direction.East))
+                || Has(connections, DualGridQuarterPicker.Turn(corner, east ? Direction.South : Direction.West)))
                 return picked;
 
             Direction side = DualGridQuarterPicker.Turn(corner, east ? Direction.East : Direction.North);
@@ -117,23 +125,106 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         private static bool Has(byte mask, Direction direction) => (mask & Bit(direction)) != 0;
 
+        /// <summary>
+        /// The whole-tile frame a tile of <paramref name="shape"/> draws (<see cref="DualGridTilePiece"/>) and how many
+        /// times it turns 90° clockwise: the piece whose arms, turned, are the sides the tile's quarters join. A run's end
+        /// counts as joined on its open side, so a run's end and a lone wall draw the straight piece along their run.
+        /// Tools/split_wall_quarters.py's <c>tile_frame</c> picks the same way.
+        /// </summary>
+        public static DualGridTilePiece TileFrameOf(uint shape, out int turns)
+        {
+            byte arms = 0;
+            for (int corner = 0; corner < DualGridQuarterPicker.Corners; corner++)
+            {
+                DualGridQuarter quarter = DualGridQuarterPicker.At(shape, corner);
+                if (JoinsEast(quarter))
+                    arms |= Bit(DualGridQuarterPicker.Turn(corner, Direction.East));
+                if (JoinsNorth(quarter))
+                    arms |= Bit(DualGridQuarterPicker.Turn(corner, Direction.North));
+            }
+
+            foreach (DualGridTilePiece piece in new[] { DualGridTilePiece.Cross, DualGridTilePiece.Junction, DualGridTilePiece.Corner, DualGridTilePiece.Straight })
+            {
+                for (turns = 0; turns < DualGridQuarterPicker.Corners; turns++)
+                {
+                    if (Turned(ArmsOf(piece), turns) == arms)
+                        return piece;
+                }
+            }
+
+            // One side or none: a straight piece along it.
+            turns = Has(arms, Direction.North) || Has(arms, Direction.South) ? 1 : 0;
+            return DualGridTilePiece.Straight;
+        }
+
+        private static bool JoinsEast(DualGridQuarter quarter) =>
+            quarter is DualGridQuarter.EdgeE or DualGridQuarter.PostE or DualGridQuarter.StopE or DualGridQuarter.EndE
+                or DualGridQuarter.Inner or DualGridQuarter.InnerPostE or DualGridQuarter.InnerPostN
+                or DualGridQuarter.InnerPostNE or DualGridQuarter.Fill;
+
+        private static bool JoinsNorth(DualGridQuarter quarter) =>
+            quarter is DualGridQuarter.EdgeN or DualGridQuarter.PostN or DualGridQuarter.StopN or DualGridQuarter.EndN
+                or DualGridQuarter.Inner or DualGridQuarter.InnerPostE or DualGridQuarter.InnerPostN
+                or DualGridQuarter.InnerPostNE or DualGridQuarter.Fill;
+
+        /// <summary>The sides <paramref name="piece"/> joins as authored, unturned.</summary>
+        private static byte ArmsOf(DualGridTilePiece piece) =>
+            piece switch
+            {
+                DualGridTilePiece.Straight => (byte)(Bit(Direction.East) | Bit(Direction.West)),
+                DualGridTilePiece.Corner => (byte)(Bit(Direction.North) | Bit(Direction.East)),
+                DualGridTilePiece.Junction => (byte)(Bit(Direction.West) | Bit(Direction.North) | Bit(Direction.East)),
+                _ => SideBits,
+            };
+
+        /// <summary><paramref name="sides"/> turned 90° clockwise <paramref name="turns"/> times.</summary>
+        private static byte Turned(byte sides, int turns)
+        {
+            byte turned = 0;
+            foreach (Direction side in new[] { Direction.North, Direction.East, Direction.South, Direction.West })
+            {
+                if (Has(sides, side))
+                    turned |= Bit((Direction)(((int)side + (2 * turns)) % 8));
+            }
+
+            return turned;
+        }
+
         public static Mesh Frame(DualGridWallKit kit, uint shape) => Get(kit, shape, false);
 
         /// <summary>The glass for <paramref name="shape"/>, or null when the kit has none there (a steel kit, a filled top).</summary>
         public static Mesh Pane(DualGridWallKit kit, uint shape) => Get(kit, shape, true);
 
-        /// <summary>Merges the pieces of <paramref name="shape"/>; not cached (recipes bake the lone wall with it).</summary>
+        /// <summary>
+        /// A see-through kit's height, as a share of the pieces' own: 5 mm under a 2 m wall. Where a wall caps itself
+        /// against the glass panel, the cap reaches into the panel's tile, and their tops would flicker if they met.
+        /// </summary>
+        private const float ClearHeight = 0.9975f;
+
+        /// <summary>
+        /// Merges the pieces of <paramref name="shape"/>; not cached (recipes bake the lone wall with it). A kit with
+        /// whole-tile frames draws its frame as one piece (<see cref="TileFrameOf"/>).
+        /// </summary>
         public static Mesh Build(DualGridWallKit kit, uint shape, bool pane)
         {
             List<CombineInstance> parts = new(DualGridQuarterPicker.Corners * 2);
-            for (int corner = 0; corner < DualGridQuarterPicker.Corners; corner++)
+            Matrix4x4 sink = kit.Clear ? Matrix4x4.Scale(new Vector3(1f, ClearHeight, 1f)) : Matrix4x4.identity;
+            if (!pane && kit.HasTileFrames)
             {
-                Matrix4x4 turn = Matrix4x4.Rotate(Quaternion.Euler(0f, 90f * corner, 0f));
-                Add(parts, kit, DualGridQuarterPicker.At(shape, corner), pane, turn);
-                if (DualGridQuarterPicker.HasCapEast(shape, corner))
-                    Add(parts, kit, DualGridQuarter.CapE, pane, turn);
-                if (DualGridQuarterPicker.HasCapNorth(shape, corner))
-                    Add(parts, kit, DualGridQuarter.CapN, pane, turn);
+                DualGridTilePiece piece = TileFrameOf(shape, out int turns);
+                AddMesh(parts, kit.TileFrameOf(piece), sink * Matrix4x4.Rotate(Quaternion.Euler(0f, 90f * turns, 0f)));
+            }
+            else
+            {
+                for (int corner = 0; corner < DualGridQuarterPicker.Corners; corner++)
+                {
+                    Matrix4x4 turn = sink * Matrix4x4.Rotate(Quaternion.Euler(0f, 90f * corner, 0f));
+                    Add(parts, kit, DualGridQuarterPicker.At(shape, corner), pane, turn);
+                    if (DualGridQuarterPicker.HasCapEast(shape, corner))
+                        Add(parts, kit, DualGridQuarter.CapE, pane, turn);
+                    if (DualGridQuarterPicker.HasCapNorth(shape, corner))
+                        Add(parts, kit, DualGridQuarter.CapN, pane, turn);
+                }
             }
 
             if (parts.Count == 0)
@@ -176,8 +267,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             {
                 Matrix4x4 turn = Matrix4x4.Rotate(Quaternion.Euler(0f, 90f * corner, 0f));
                 DualGridQuarter quarter = DualGridQuarterPicker.At(shape, corner);
-                AddPanel(parts, kit.PanelOf(DualGridPanelKey.North(panelKey, corner), quarter).North, turn);
-                AddPanel(parts, kit.PanelOf(DualGridPanelKey.East(panelKey, corner), quarter).East, turn);
+                AddMesh(parts, kit.PanelOf(DualGridPanelKey.North(panelKey, corner), quarter).North, turn);
+                AddMesh(parts, kit.PanelOf(DualGridPanelKey.East(panelKey, corner), quarter).East, turn);
             }
 
             if (parts.Count == 0)
@@ -191,7 +282,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             return mesh;
         }
 
-        private static void AddPanel(List<CombineInstance> parts, Mesh source, Matrix4x4 turn)
+        private static void AddMesh(List<CombineInstance> parts, Mesh source, Matrix4x4 turn)
         {
             if (source != null)
                 parts.Add(new CombineInstance { mesh = source, transform = turn });

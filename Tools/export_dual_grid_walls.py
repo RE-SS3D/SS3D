@@ -1,10 +1,11 @@
 """Blender: blender -b <kit.blend> --python Tools/export_dual_grid_walls.py
 
 Exports the dual-grid wall quarters that Tools/split_wall_quarters.py made (its 'Dual Grid Quarters' kit row:
-the frame of every quarter and, for glass, its pane) to Assets/Art/Models/Structures/Walls/DualGridWalls.fbx,
-one mesh per quarter named after it without the DG_ prefix (Steel_Q_EdgeE, Glass_Q_EdgeE_Pane, ...). Each
-mesh keeps its pivot at the tile centre and lies in the tile's north-east quadrant, with the axes baked so
-Unity reads +X east, +Z north and +Y up, like SteelWalls.fbx.
+the frame of every quarter and, for glass, its pane, plus the glass panel's whole-tile grille pieces) to
+Assets/Art/Models/Structures/Walls/DualGridWalls.fbx, one mesh per piece named after it without the DG_ prefix
+(Steel_Q_EdgeE, Glass_Q_EdgeE_Pane, GlassPanel_Tile_L, ...). Each mesh keeps its pivot at the tile centre; a quarter
+lies in the tile's north-east quadrant. The axes are baked so Unity reads +X east, +Z north and +Y up, like
+SteelWalls.fbx.
 
 Unity side: DualGridWallPrefabRecipe (SS3D -> Construction -> Run Content Prefab Recipes) loads these by name into the
 DualGridWallKit assets (SS3D.Systems.Tile.Connections.DualGrid).

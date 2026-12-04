@@ -45,6 +45,13 @@ namespace SS3D.Systems.Construction.Editor
             new("DualGridSteelWindow", "Glass_", "SteelWindow", true, true),
             new("DualGridSteelWallReinforced", "ReinforcedSteel_", "SteelWallReinforced", false, false),
             new("DualGridSteelWindowReinforced", "ReinforcedGlass_", "SteelWindowReinforced", true, false),
+
+            // The glass panel (owner, 2026-12-03): the steel wall's shape without its top lip, all of it in glass (its
+            // pane), over a grille (its frame). Tools/split_wall_quarters.py cuts the glass into the blend, where the owner
+            // edits it ("the blend file is the single source here"); the grille is the artist's whole-tile pieces
+            // (owner, 2026-12-04), one per tile (DualGridTilePiece). Other walls cap themselves where they meet one
+            // (DualGridWallKit.CapsAgainst). "Window" in the name: sight and mounts go by name.
+            new("DualGridGlassPanelWindow", "GlassPanel_", "SteelWindow", true, false, true),
         };
 
         public static int SetupAll()
@@ -133,6 +140,7 @@ namespace SS3D.Systems.Construction.Editor
                 DB.CreateFolder("Assets/Content/Data/TileMap", "DualGridWallKits");
 
             DualGridWallKit kit = EnsureAsset<DualGridWallKit>(KitFolder + kind.Name + "Kit.asset");
+            kit.EditorSetClear(kind.Clear);
             for (int i = 0; i < DualGridWallKit.QuarterCount; i++)
             {
                 DualGridQuarter quarter = (DualGridQuarter)i;
@@ -140,6 +148,14 @@ namespace SS3D.Systems.Construction.Editor
                 meshes.TryGetValue(name, out Mesh frame);
                 meshes.TryGetValue(name + "_Pane", out Mesh pane);
                 kit.EditorSet(quarter, frame, kind.HasPane ? pane : null);
+            }
+
+            // Whole-tile frames, where the kind has them (the glass panel's grille: Tile_I, Tile_L, Tile_T, Tile_X).
+            for (int i = 0; i < DualGridWallKit.TilePieceCount; i++)
+            {
+                DualGridTilePiece piece = (DualGridTilePiece)i;
+                meshes.TryGetValue(kind.MeshPrefix + "Tile_" + TileMeshName(piece), out Mesh frame);
+                kit.EditorSetTileFrame(piece, frame);
             }
 
             foreach (DualGridPanelStyle style in new DualGridPanelStyle[] { DualGridPanelStyle.Steel, DualGridPanelStyle.Wood })
@@ -177,6 +193,16 @@ namespace SS3D.Systems.Construction.Editor
                 DualGridQuarter.InnerPostN => "Inner_PostN",
                 DualGridQuarter.InnerPostNE => "Inner_PostNE",
                 _ => quarter.ToString(),
+            };
+
+        /// <summary>The whole-tile piece's mesh name in the model, after its letter shape.</summary>
+        private static string TileMeshName(DualGridTilePiece piece) =>
+            piece switch
+            {
+                DualGridTilePiece.Straight => "I",
+                DualGridTilePiece.Corner => "L",
+                DualGridTilePiece.Junction => "T",
+                _ => "X",
             };
 
         /// <summary>Keeps <paramref name="built"/> as a sub-asset of the kit under a stable name, so prefab references survive reruns.</summary>
@@ -295,7 +321,20 @@ namespace SS3D.Systems.Construction.Editor
                     changed = true;
                 }
 
-                MeshFilter pane = kind.HasPane ? EnsureChild(root, PaneChild, kit.LonePane, PaletteGlass, ref changed) : null;
+                // Every pane, the glass panel's too, is the palette glass: the blend's UVs give it its colour (owner,
+                // 2026-12-03: "keep the palette").
+                MeshFilter pane = kind.HasPane
+                    ? EnsureChild(root, PaneChild, kit.LonePane, PaletteGlass, ref changed)
+                    : null;
+
+                // Light passes through the glass panel; its grille still casts.
+                if (kind.Clear && pane != null && pane.TryGetComponent(out MeshRenderer paneRenderer)
+                    && paneRenderer.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off)
+                {
+                    paneRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    changed = true;
+                }
+
                 MeshFilter shell = kind.HasPanels ? EnsureChild(root, PanelChild, null, Palette, ref changed) : null;
                 changed |= RemoveStrayChild(root, PaneChild, kind.HasPane);
                 changed |= RemoveStrayChild(root, PanelChild, kind.HasPanels);
@@ -336,7 +375,11 @@ namespace SS3D.Systems.Construction.Editor
                     changed = true;
                 }
 
-                float height = kit.LoneFrame != null ? kit.LoneFrame.bounds.max.y : 2f;
+                float height = Mathf.Max(kit.LoneFrame != null ? kit.LoneFrame.bounds.max.y : 0f,
+                    kit.LonePane != null ? kit.LonePane.bounds.max.y : 0f);
+                if (height <= 0f)
+                    height = 2f;
+
                 if (root.TryGetComponent(out BoxCollider box)
                     && (box.size != new Vector3(1f, height, 1f) || box.center != new Vector3(0f, height / 2f, 0f)))
                 {
@@ -555,13 +598,20 @@ namespace SS3D.Systems.Construction.Editor
             public readonly bool HasPane;
             public readonly bool HasPanels;
 
-            public Kind(string name, string meshPrefix, string source, bool hasPane, bool hasPanels)
+            /// <summary>
+            /// The glass panel (<see cref="DualGridWallKit.Clear"/>): its pane casts no shadow, its frame is the grille
+            /// inside it, and the kit sinks it under the walls around it.
+            /// </summary>
+            public readonly bool Clear;
+
+            public Kind(string name, string meshPrefix, string source, bool hasPane, bool hasPanels, bool clear = false)
             {
                 Name = name;
                 MeshPrefix = meshPrefix;
                 Source = source;
                 HasPane = hasPane;
                 HasPanels = hasPanels;
+                Clear = clear;
             }
 
             public string PrefabPath => PrefabFolder + Name + ".prefab";
