@@ -53,7 +53,10 @@ namespace SS3D.Tests.AssetAudit
             { "HumanHealthController", 1150 },
             { "AtmosSimulation", 975 },
             { "LocalSpeechBubbleView", 955 },
-            { "AttachedContainer", 932 },
+            // 2026-12-04: +142 over 932. About 90 lines are earlier drift (1022 before this change); 52 are the #1536
+            // replay-order fix (host skips its client replay, a late remove hands the item back). Once presentation follows
+            // the item's synced container after the FishNet 4 port, the LocalHolder order fixes go and this can drop again.
+            { "AttachedContainer", 1074 },
             { "Item", 901 },
         };
 
