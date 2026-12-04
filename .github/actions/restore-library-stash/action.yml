@@ -1,0 +1,42 @@
+name: Restore Unity Library stash
+description: >
+  Self-hosted only. Copies the warm Library stash into the reused workspace. First stops any
+  container that still has the workspace mounted: cancelling a job kills game-ci's `docker run`
+  client but not its Unity container, which keeps writing Library/ and breaks the next job's
+  copy ("cp: cannot create directory 'Library/Bee': File exists").
+inputs:
+  stash-name:
+    description: Directory name of the stash under ~/.cache/ss3d.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        STASH_NAME: ${{ inputs.stash-name }}
+      run: |
+        set -euo pipefail
+        for id in $(docker ps -q); do
+          mounts="$(docker inspect --format '{{range .Mounts}}{{.Source}}{{"\n"}}{{end}}' "$id" 2>/dev/null || true)"
+          if grep -qxF "$GITHUB_WORKSPACE" <<<"$mounts"; then
+            echo "::warning::Stopping leftover container $id ($(docker inspect --format '{{.Config.Image}}' "$id" 2>/dev/null)) that still mounts the workspace"
+            docker rm -f "$id" >/dev/null || true
+          fi
+        done
+        stash="${HOME}/.cache/ss3d/${STASH_NAME}"
+        workspace_lib="${GITHUB_WORKSPACE}/Library"
+        mkdir -p "$(dirname "$stash")"
+        # Self-hosted workdirs persist; never keep a leftover workspace Library.
+        if [[ -d "$workspace_lib" ]]; then
+          echo "Removing leftover workspace Library/ before restore"
+          rm -rf "$workspace_lib"
+        fi
+        if [[ -d "$stash" ]]; then
+          echo "Restoring warm Library stash from $stash"
+          du -sh "$stash" || true
+          # Copy, not mv: a cancelled run skips both the save and the discard step, so a
+          # moved stash would be lost. Symlinks break Docker mounts (game-ci#603).
+          cp -a "$stash" "$workspace_lib"
+        else
+          echo "No Library stash at $stash — cold import this run"
+        fi

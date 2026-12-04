@@ -181,24 +181,9 @@ jobs:
             -f context="EditMode" -f description="EditMode running" -f target_url="$RUN_URL" > /dev/null
       - name: Restore Unity Library stash
         if: needs.pick_runner.outputs.self_hosted == 'true'
-        run: |
-          set -euo pipefail
-          stash="${HOME}/.cache/ss3d/${SS3D_UNITY_LIBRARY_STASH_NAME}"
-          workspace_lib="${GITHUB_WORKSPACE}/Library"
-          mkdir -p "$(dirname "$stash")"
-          if [[ -d "$workspace_lib" ]]; then
-            echo "Removing leftover workspace Library/ before restore"
-            rm -rf "$workspace_lib"
-          fi
-          if [[ -d "$stash" ]]; then
-            echo "Restoring warm Library stash from $stash"
-            du -sh "$stash" || true
-            # Copy, not mv: a cancelled run skips both the save and the discard step, so a
-            # moved stash would be lost.
-            cp -a "$stash" "$workspace_lib"
-          else
-            echo "No Library stash at $stash — cold import this run"
-          fi
+        uses: ./.github/actions/restore-library-stash
+        with:
+          stash-name: ${{ env.SS3D_UNITY_LIBRARY_STASH_NAME }}
       - name: Validate Unity CI secrets
         run: |
           missing=0
