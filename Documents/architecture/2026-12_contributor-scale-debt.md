@@ -75,12 +75,12 @@ A and B can run in parallel. C, D, E and I can run in parallel once their depend
 
 - **A1 — The review blocks bundled deliveries, stray files and named tech debt, and takes a stand instead of asking.** In review on `contributor-scale/3-review-steering`: [independent-review](2026-11_independent-review.md) decisions 34–35, the skill's deliveries list, verdicts and blocker bar, plus `CONTRIBUTING.md` and the PR template. Open: re-run the regression set with RE-SS3D/SS3D#1569 and #1615 added.
 - **A2 — Class-size ratchet.**
-  - `ClassSizeRatchetTests` sums every file that declares `partial class X` toward X. A file no longer counts only toward its first type, so `ThrowReadyState` can't hide `CombatInteractionNetwork.Throw.cs`.
+  - `ClassSizeRatchetTests` credits each file to its outermost partial type (a class before a struct), else its first type, so `ThrowReadyState` can't hide `CombatInteractionNetwork.Throw.cs`. It counts `\n`-separated pieces, one more than an editor shows for a file ending in a newline; entries and the sizes below use that count.
   - Add or correct entries at the real sizes:
     - `CombatInteractionNetwork` 1,622
     - `EntitySubSystem` 1,046
-    - `RoundSubSystem` 995
-    - `CommsSubSystem` 956
+    - `RoundSubSystem` 1,000
+    - `CommsSubSystem` 959
   - Apply Decision 3: no slack, entries reset to exact sizes, and a shrink of more than 50 lines lowers its entry. An entry's comment names the owner decision that raised it. **Done 2026-12-04**, with every entry reset to exact sizes and the four missing types added.
 - **A3 — Folder-cycle ratchet.**
   - `SystemsFolderCycleTests` also counts fully qualified `SS3D.Systems.X.` references, which takes the count from 50 to 55.

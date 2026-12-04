@@ -152,7 +152,7 @@ The July `InteractionController` decomposition
 1,231 → 1,585 lines with `InteractionController.Animation.cs`, which now owns hand-action scheduling.
 Partial files added "so Human.prefab is untouched"
 ([2026-11_humanoid-animation-pass.md](2026-11_humanoid-animation-pass.md)) hide growth from file-size
-checks. Sizes on 2026-12-04 (partial files summed by hand; G3 under-counts some, see §1.36), with the
+checks. Sizes on 2026-12-04 (partial files summed by hand; G3 counted some lower until it learned helper types, see §1.36), with the
 2026-11-09 size in brackets:
 
 | Class | Lines | Clusters to split out |
@@ -624,7 +624,7 @@ throws on a GPU-less dedicated server and kicks the player (`43f096fad`). Found 
   lowered.
 - G3 counts a file toward the first type it declares, so a struct above a partial class hides that file:
   `CombatInteractionNetwork` is 1,622 lines but reads as 1,067 (`ThrowReadyState`, `.Throw.cs:20`); `EntitySubSystem`
-  1,046 as 697, `RoundSubSystem` 995 as 709, `CommsSubSystem` 956 as 900.
+  1,046 as 697, `RoundSubSystem` 1,000 as 709, `CommsSubSystem` 959 as 900.
 - Files of 800–899 lines went from 5 to 18, and nine unlisted types sit at 881–900, stopping just under the cap rather
   than splitting. 19 commits since October exist only to satisfy the ratchet.
 - `SystemsFolderCycleTests` (G4) is at its cap of 50 and reads `using` lines only; counting fully qualified
