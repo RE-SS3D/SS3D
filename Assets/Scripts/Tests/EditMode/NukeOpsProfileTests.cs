@@ -56,6 +56,20 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void MinConnectedFlag_StartsRoundsBelowTheSquadThreshold()
+        {
+            Assert.AreEqual(4, NukeOpsProfile.MinimumConnectedFrom(new[] { "-nukeops" }, 4), "defaults to the ready threshold");
+            Assert.AreEqual(1, NukeOpsProfile.MinimumConnectedFrom(new[] { "-nukeops", "-nukeops-min-connected=1" }, 4));
+            Assert.AreEqual(4, NukeOpsProfile.MinimumConnectedFrom(new[] { "-nukeops-min-connected=0" }, 4));
+
+            ServerSettings profile = NukeOpsProfile.Apply(ServerSettings.Default, 30, 4, minimumConnected: 1);
+            Assert.AreEqual(1, profile.MinimumConnected);
+            Assert.AreEqual(4, profile.MinimumReadyForNukeOps, "a squad still needs four ready players");
+            StringAssert.Contains("F8", profile.Motd);
+            Assert.IsTrue(profile.IsValid);
+        }
+
+        [Test]
         public void Threshold_DefaultsToFour_AndSurvivesAnAdminFormSave()
         {
             Assert.AreEqual(4, ServerSettings.Default.MinimumReadyForNukeOps);

@@ -22,7 +22,7 @@ namespace SS3D.Systems.Rounds
 
         public const string Motd = "Sandbox server: everything is allowed. Anyone can build with the map editor (press B), "
             + "and you can respawn after dying. The station resets every 20 minutes and nothing is saved. "
-            + "Report bugs with /bug <what happened>.";
+            + "Report bugs with F8.";
 
         /// <summary>Overrides <see cref="RoundLengthMinutes"/>, for tests: <c>-sandbox-round-minutes=1</c>.</summary>
         public const string RoundMinutesFlag = "-sandbox-round-minutes=";
