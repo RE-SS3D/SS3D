@@ -184,6 +184,9 @@ namespace SS3D.Systems.Tile.MapEditor
         public MapEditorMode CurrentMode => _viewModel.CurrentMode;
         public MapEditorSubcategory CurrentSubcategory => _viewModel.CurrentSubcategory;
 
+        /// <summary>The library slot picked, which stays picked under the Delete tool; null when none.</summary>
+        public string SelectedAssetName => _viewModel.SelectedEntry?.AssetName;
+
         /// <summary>Client-local toast (placement blocked, delete miss, etc.).</summary>
         public void ShowLocalToast(string message)
         {

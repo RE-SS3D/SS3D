@@ -103,6 +103,13 @@ namespace SS3D.Systems.Tile.TileMapCreator
         public bool IsErasing => _erasing;
         private bool IsDeleting => _mapEditor != null && (_mapEditor.IsDeleting || _erasing);
 
+        /// <summary>
+        /// What Delete narrows to (<see cref="MapEditorDeleteTargeting.PickedPiece"/>): the held object while erasing
+        /// from Construct, else the library slot still picked under the Delete tool.
+        /// </summary>
+        private string PickedAssetName =>
+            _selectedObject != null ? _selectedObject.NameString : _mapEditor != null ? _mapEditor.SelectedAssetName : null;
+
         /// <summary>Ctrl flips between building and erasing between gestures; a drag keeps the mode it started in.</summary>
         private void UpdateEraseModifier()
         {
@@ -1174,7 +1181,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             if (!map.TryGetTileLocations(position, out ITileLocation[] locations))
                 return false;
 
-            MapEditorDeleteTargeting.Resolve(scope, _lastRegisteredDirection, locations, _deleteTargets);
+            MapEditorDeleteTargeting.Resolve(scope, _lastRegisteredDirection, locations, _deleteTargets, PickedAssetName);
             if (_deleteTargets.Count == 0)
                 return false;
 
@@ -1373,9 +1380,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
             }
             else if (map != null && map.TryGetTileLocations(position, out ITileLocation[] locations))
             {
-                MapEditorDeleteTargeting.Resolve(scope, _lastRegisteredDirection, locations, _deleteTargets);
-                if (_deleteTargets.Count > 0 && !_deleteTargets[0].IsFloorDecal && !_deleteTargets[0].IsSpawnPoint)
-                    hintAsset = _deleteTargets[0].AssetName;
+                MapEditorDeleteTargeting.Resolve(scope, _lastRegisteredDirection, locations, _deleteTargets, PickedAssetName);
+                hintAsset = MapEditorDeleteTargeting.GhostAssetOf(_deleteTargets);
             }
 
             if (_deleteTargets.Count > 0 && hintAsset != null && hintAsset != "floor-decal" && hintAsset != "spawn-point")
