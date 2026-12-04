@@ -62,7 +62,7 @@ Each kind names what makes it **confirmed**. Anything less is **suspected**: a s
 3. **An `AGENTS.md` hard rule broken.** Confirmed when the rule and the diff line are quoted. A deviation from a design doc counts only when its verdict is "doesn't fit". One that fits is settled by recording it.
 4. **A defect players or saves will hit.** Confirmed when traced from a concrete trigger to the failure, e.g. a gas leak through a door half, or an object dropped from the next save.
 5. **A test that can't fail** without the change it claims to cover. Confirmed when the reason is traced.
-6. **Gameplay that doesn't fit.** Confirmed when it contradicts a quoted vision line (§2–§3) or expected-content row. Model-only SS13 precedent makes it a noted item.
+6. **Gameplay that doesn't fit.** Confirmed when it contradicts a quoted expected-content row or a vision line (§2–§3) that names this behaviour. A general principle applied to one look or feel (§3's "harder to read than the 2D original" against a texture) is a noted item, and so is model-only SS13 precedent.
 7. **Bundled deliveries.** The PR carries an **extra delivery** besides its main one. A delivery is extra when:
    - another spec covers it (a different plan, effort or slice, or none), and the main delivery doesn't need it; and
    - it is a feature or behaviour change of its own, or a doc, tool or research artifact outside the main delivery's spec (a UI bible, a shader set).
@@ -74,7 +74,7 @@ Each kind names what makes it **confirmed**. Anything less is **suspected**: a s
 9. **New tech debt of a named kind.** Confirmed when the finding quotes the rule (a TECH_DEBT §, a plan phase, the composition policy, a map's Extension points or Pitfalls) and the diff line that breaks it:
    - a second writer of state that has an owner, or that TECH_DEBT §1.40 lists as getting one;
    - a new central list, switch or table that the next feature of the same kind must edit (§1.33). Appending to an existing one is a noted item until its plan phase lands;
-   - a copy of a shape the codebase already has (§1.39), both quoted, where the existing one could be reused or extended;
+   - a copy of a shape the codebase already has (§1.39): both copies quoted, and the existing one could do the new job as it is or with one added parameter. Code that only resembles another (a cache, a registry, a loop over cells) is a noted item;
    - code on the wrong side of an assembly edge §1.24 names, or a new `SS3D.Systems` folder cycle;
    - a partial file or new type whose only purpose is to stay under a size limit (§1.9);
    - a raised guardrail: a `ClassSizeRatchetTests` entry, the `SystemsFolderCycleTests` cap or an analyzer suppression count.
@@ -85,6 +85,7 @@ A blocker is settled by the fix, or by a maintainer's `review-waived` label (the
 
 - **Noted:** the single most consequential remaining finding per dimension, so at most four. Each ends "not a merge blocker". A judgement with no named rule behind it ("could be cleaner") is noted at most. That keeps re-runs converging.
 - **Dropped:** analyzer-enforced style, improvements with no concrete failure, and findings that rest only on an unverified map's claim.
+- **Accepted debt stays noted:** a finding that a touched map, effort, plan or TECH_DEBT entry already records as accepted or scheduled debt is a noted item that cites that record, not a blocker.
 
 ## 1. Pin the PR
 
@@ -94,7 +95,7 @@ A blocker is settled by the fix, or by a maintainer's `review-waived` label (the
 
    Run with auto-memory off, since the author's session notes would load into a fresh session and break the blind pass. If memory notes about this PR or its branch are in your context, say so in the header.
 
-   **`--as-of <sha>`** replays a review against develop as it was then. That commit stands in for `develop` in every step: the merge base, map stamps, milestone focus, and the code and docs you read, which come through `git show <sha>:<path>`, not the working tree. Two exceptions, because they are what the run tests: this skill and the rules The bar cites (`AGENTS.md`, `TECH_DEBT.md`, the composition policy, the testing philosophy) come from the working tree. Skip CI conclusions, open nightly issues and the re-run check, and review the whole PR. Say "as of `<sha>`" in the header. **`--head <sha>`** reviews that commit of the PR (one its `pull/<n>/head` history contains) in place of the current head.
+   **`--as-of <sha>`** replays a review against develop as it was then. That commit stands in for `develop` in every step: the merge base, map stamps, milestone focus, and the code and docs you read, which come through `git show <sha>:<path>`, not the working tree. That includes `AGENTS.md`: the PR is held to the rules of its own base, so a convention it followed then (a hand-edited protocol number before the trailer rule) is not a finding. The exception is what the run tests: this skill and the registers The bar cites (`TECH_DEBT.md`, the composition policy, the testing philosophy) come from the working tree. Skip CI conclusions, open nightly issues and the re-run check, and review the whole PR. Say "as of `<sha>`" in the header. **`--head <sha>`** reviews that commit of the PR (one its `pull/<n>/head` history contains) in place of the current head.
 4. **Size and route.** Count changed lines in the merge-base diff, excluding Unity serialized files (`*.unity`, `*.prefab`, `*.asset`, `*.mat`, `*.meta`, `*.controller`, `*.anim`):
    - up to **300** → **inline route**: you run pass 1 yourself, with no sub-agents;
    - up to **3,000** → **agent route**;
@@ -102,10 +103,11 @@ A blocker is settled by the fix, or by a maintainer's `review-waived` label (the
      1. client-reachable server state: files that add or change a `ServerRpc`, an input handler that changes server state, or a `SyncVar`/`SyncType`;
      2. wire and save formats: `ProtocolVersion`, `PersistenceEnvelope`, serializers, anything old clients or saves read;
      3. code a touched map's **Pitfalls** name, and code the current milestone's (or its gate docs') **Done when** depends on;
-     4. `AGENTS.md` hard-rule areas: `Documents/design/**`, and the plans and maps the PR changes;
-     5. the remaining runtime code under `Assets/Scripts/SS3D/`, largest change first.
+     4. lifecycle and shared state, where a change breaks systems the PR never touches: Unity callbacks (`Awake`, `OnEnable`/`OnDisable`, `OnDestroy`, `Create`/`Dispose`), renderer features and pipeline setup, static fields and caches, event subscriptions, and anything that rebuilds or replaces objects other code holds;
+     5. `AGENTS.md` hard-rule areas: `Documents/design/**`, and the plans and maps the PR changes;
+     6. the remaining runtime code under `Assets/Scripts/SS3D/`, largest change first.
 
-     Write `pr-<n>.unread.md`: the files outside the set, grouped by system or folder, one line per group on what changed, read from `git diff --stat` and file names only. Done when every counted file is in the set or in a group.
+     Write `pr-<n>.unread.md`: the files outside the set, grouped by system or folder, one line per group on what changed, read from `git diff --stat` and file names only. Done when every counted file is in the set or in a group. The comment's Correctness row names the riskiest unread group, with a hand-check request for it.
 5. **Re-run.** When `--out` holds `pr-<n>.md` for an older head that is an ancestor of the new one, this is a **scoped re-run**:
    - The diff files, the route and pass 1 cover only `git diff <old head>..<new head>`.
    - The earlier blockers, requests and noted items become **carried findings**. Pass 2 marks each **resolved**, **still open** or **answered** (the author replied in the PR with a reason, or reported a hand-check).
@@ -149,7 +151,7 @@ Every reader works from the sources file and its diff file, with [The bar](#the-
 
 **Inline route:** apply all four dimensions and give both kinds of decision their verdicts yourself, then go to step 4.
 
-**Agent route:** spawn these in parallel. Each brief carries the sources file path, its diff file, its dimensions' text, [Verdicts](#verdicts), [The bar](#the-bar), the finding format, and the line on withheld context.
+**Agent route:** spawn these in parallel. The agent route and the risk route always spawn them; reviewing alone is the inline route only, since one reader that holds every dimension skims. If you can't spawn agents, say so in the header and rate every dimension at most `Concerns`, so the review isn't read as complete. Each brief carries the sources file path, its diff file, its dimensions' text, [Verdicts](#verdicts), [The bar](#the-bar), the finding format, and the line on withheld context.
 
 - **Gameplay** (dimension 1): `pr-<n>.gameplay.diff`, `vision.md` §2–§5, the expected-content rows for the domain, the domain design doc, the milestone gate. Skipped when the gameplay diff is empty. Returns its findings plus the gameplay decisions, each with its verdict.
 - **Engineering** (dimensions 2–4): `pr-<n>.diff`, the deliveries and stray list, the maps and their Extension points and Pitfalls, the spec, the TECH_DEBT sections The bar cites, and `2026-07_agent-first-composition.md` when the diff adds a SubSystem, entity behaviour, UI surface or prefab wiring. Returns its findings, a 2–4 line summary of what the change does written from the code, the tests mapping, and the architectural decisions, each with its verdict.

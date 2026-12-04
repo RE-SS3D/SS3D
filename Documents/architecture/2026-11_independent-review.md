@@ -284,6 +284,15 @@ Settled with the owner in a grilling session, 2026-11-17.
     fits an SS13-based game, and a fitting deviation is recorded in the design doc rather than in the map
     (refining decision 35). A design edit that only makes the doc match the code, with no SS13 case, is a
     "doesn't fit".
+37. **Calibrated on the regression replay** (owner, 2026-12-05). The first replay with `--as-of`/`--head` (decisions
+    34–36 against the pilot set) found about 4 of 7 original findings. The misses were coverage: #1543's risk route
+    skipped the renderer files behind its hover bug, and #1529's agent route ran inline. False positives came from
+    today's rules applied to an old base and from loose matches. So: the agent and risk routes always spawn their
+    readers, and without them no dimension rates `Sound`; the risk route reads lifecycle and shared-state code
+    (callbacks, renderer features, statics, subscriptions) before design docs and the rest, and names the riskiest
+    unread group; a replay holds the PR to its base's `AGENTS.md`; a copied shape (§1.39) needs both copies quoted and
+    the existing one able to do the new job; a gameplay blocker needs a catalog row or vision line that names the
+    behaviour; and debt a map, effort, plan or TECH_DEBT already records stays a noted item.
 
 ## Phases
 
