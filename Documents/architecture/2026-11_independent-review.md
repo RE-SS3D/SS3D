@@ -374,6 +374,16 @@ valid blocker is still found, and any new false-positive blockers.
   editor tools) and on the sandbox deny-list bypass; #1569 on its bundled deliveries (UI bible, floor shader,
   Quickplay, research notes) and on `CmdSetThrowReady`. The rest of the set should keep its blockers and gain
   no scope blocker: none of the five pilot PRs bundles unrelated work.
+- **2026-12-04/05, decisions 34–37, replayed** (`--as-of` develop and `--head` at each PR's original review). Round 1
+  (decisions 34–36) on all seven: #1534 found its blocker; #1569 found bundling (6 deliveries, 6 stray files) and the
+  `CmdSetThrowReady` authority hole; #1615 found bundling, the sandbox deny-list bypass and the guardrail breaches.
+  It missed #1529's Run All blocker, #1530's T3 stall and #1543's hover break, and raised two false positives on
+  #1532 (a look the owner had accepted; a hand-edited protocol number the base's rules still allowed). Round 2
+  (decision 37) on those four: #1529 finds the Run All blocker, #1530 asks for a T3 profile, #1543 asks for a hover
+  and examine hand-check beside its ratchet, emergency-light and package findings, and #1532 has no blocker. Every
+  expected blocker is now found, three as requests to hand-check. Variance: round 1 also found a real hidden
+  Entities↔Furniture folder cycle in #1530 (`Draggable` has no namespace) that round 2 missed. #1569 and #1615 carry
+  6 and 9 confirmed blockers; most match what the owner and the PR audit found.
 
 ## Risks
 
