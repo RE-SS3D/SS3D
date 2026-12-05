@@ -111,10 +111,26 @@ namespace SS3D.Systems.ActionMessages
             Narrate(ActionMessageKeys.ExamineCue, examiner.NetworkObject, target, null, ActionVisibility.TargetOnly);
         }
 
-        [TargetRpc]
-        private void TargetLine(NetworkConnection connection, string key, NetworkObject actor, NetworkObject target, NetworkObject item, byte level)
+        /// <summary>
+        /// Client: the local player's own copy of a public line they caused. The server never sends an actor their own line
+        /// (it would also tell a cheater what stands where they point), so a point the owner's client can already see the
+        /// target of is raised here, the same way <see cref="TargetLine"/> would for everyone else.
+        /// </summary>
+        [Client]
+        public void ShowOwnLine(string key, NetworkObject actor, NetworkObject target)
         {
-            ActionVisibility visibility = (ActionVisibility)level;
+            if (!string.IsNullOrEmpty(key) && actor != null)
+            {
+                RaiseLine(key, actor, target, null, ActionVisibility.Public);
+            }
+        }
+
+        [TargetRpc]
+        private void TargetLine(NetworkConnection connection, string key, NetworkObject actor, NetworkObject target, NetworkObject item, byte level) =>
+            RaiseLine(key, actor, target, item, (ActionVisibility)level);
+
+        private void RaiseLine(string key, NetworkObject actor, NetworkObject target, NetworkObject item, ActionVisibility visibility)
+        {
             Entity actorEntity = actor != null ? actor.GetComponent<Entity>() : null;
 
             // Public lines follow the screen: what the FOV hides, you didn't see (examine map Pitfall).
@@ -124,14 +140,24 @@ namespace SS3D.Systems.ActionMessages
             }
 
             bool aimedAtViewer = target != null && target.IsOwner;
-            string text = Format(key, Name(actor), Name(target), ItemName(item));
-            ClientLineReceived?.Invoke(new ActionLine(text, actorEntity, visibility, aimedAtViewer, ActionMessageKeys.IsHostile(key)));
+            bool gesture = ActionMessageKeys.IsGesture(key);
+            string text = gesture
+                ? FormatColoured(key, Name(actor), aimedAtViewer && ActionMessageKeys.NamesViewerAsYou(key) ? "you" : Name(target), ItemName(item))
+                : Format(key, Name(actor), Name(target), ItemName(item));
+            ClientLineReceived?.Invoke(new ActionLine(text, actorEntity, visibility, aimedAtViewer, ActionMessageKeys.IsHostile(key), gesture));
         }
 
         /// <summary>Fills the line's template with names already formatted for this viewer.</summary>
         public static string Format(string key, string actorName, string targetName, string itemName) =>
             ExamineText.Get(key, ActionMessageKeys.EnglishFor(key) ?? key, actorName ?? string.Empty,
                 targetName ?? string.Empty, itemName ?? string.Empty);
+
+        /// <summary>
+        /// <see cref="Format"/> with the actor's and the target's names in <see cref="ActionNameColours"/> and the words
+        /// around them in italics (rich text; the chip's line label reads it, and strips it to measure).
+        /// </summary>
+        public static string FormatColoured(string key, string actorName, string targetName, string itemName) =>
+            ActionNameColours.ItalicAround(Format(key, ActionNameColours.Actor(actorName), ActionNameColours.Target(targetName), itemName));
 
         private void CollectListeners()
         {
@@ -174,9 +200,10 @@ namespace SS3D.Systems.ActionMessages
                 return PresentedIdentity.DisplayName(inventory);
             }
 
+            // Lower-cased to sit mid-sentence, like the structures below ("the toolbox").
             if (subject.TryGetComponent(out Item item))
             {
-                return item.Name;
+                return item.Name.ToLowerInvariant();
             }
 
             // A wall, door or machine: its examine name, lower-cased to sit mid-sentence.

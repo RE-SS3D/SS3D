@@ -18,6 +18,8 @@ namespace SS3D.UI.MainHud.Components
         HandClosed = 4,
         /// <summary>The placing cross: a throw or an aimed drop is on, or a click would put the held item down here.</summary>
         Place = 5,
+        /// <summary>A pointing hand: the half-second confirmation after a point click (middle click), tilting and coming back.</summary>
+        Point = 6,
     }
 
     /// <summary>The pure half of <see cref="GameCursor"/>: which pointer to show, and what the dot looks like.</summary>
@@ -52,13 +54,16 @@ namespace SS3D.UI.MainHud.Components
         /// the matching hand (<paramref name="hand"/>), and where a click would put the held item down it becomes the
         /// placing cross (<paramref name="place"/>); both come from the interaction controller's hover probes. While a
         /// throw or an aimed drop is on (<see cref="PlaceCursor.Aim"/>) the cross comes first, since the view hides the
-        /// reticle then. Outside a round the system arrow stays.
+        /// reticle then. While a point click is being confirmed (<paramref name="pointing"/>: the owner, 2026-12-05, "show
+        /// this icon on the cursor when you click to point ... just a confirmation") the cursor is the pointing hand, ahead
+        /// of the reticle's hiding and of the hover hands. Outside a round the system arrow stays.
         /// </summary>
         public static GameCursorMode Resolve(
             bool inRound,
             bool reticleDrawnOverWorld,
             HoverHand hand = HoverHand.None,
-            PlaceCursor place = PlaceCursor.None)
+            PlaceCursor place = PlaceCursor.None,
+            bool pointing = false)
         {
             if (!inRound)
             {
@@ -68,6 +73,11 @@ namespace SS3D.UI.MainHud.Components
             if (place == PlaceCursor.Aim)
             {
                 return GameCursorMode.Place;
+            }
+
+            if (pointing)
+            {
+                return GameCursorMode.Point;
             }
 
             if (reticleDrawnOverWorld)
@@ -97,6 +107,78 @@ namespace SS3D.UI.MainHud.Components
         public static float ScaleFromKey(int scaleKey)
         {
             return scaleKey / (float)ScaleStepsPerUnit;
+        }
+
+        /// <summary>
+        /// <paramref name="source"/> (a <paramref name="size"/> square, row 0 at the bottom, like a texture) turned
+        /// <paramref name="clockwiseDegrees"/> as the screen shows it, about the middle of the square, which is the cursor's
+        /// hotspot. Each result pixel is sampled bilinearly from where it came from, on premultiplied colour so the edge
+        /// does not darken, and whatever the turn brings in from outside the square is clear.
+        /// </summary>
+        public static Color32[] Rotate(Color32[] source, int size, float clockwiseDegrees)
+        {
+            Color32[] result = new Color32[size * size];
+            float theta = -clockwiseDegrees * Mathf.Deg2Rad; // anticlockwise, in the texture's y-up space
+            float cos = Mathf.Cos(theta);
+            float sin = Mathf.Sin(theta);
+            float centre = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    // The same offset from the middle, turned back: where this pixel's colour was before the turn
+                    // (in pixel-index space, where a pixel's centre is a whole number).
+                    float dx = x + 0.5f - centre;
+                    float dy = y + 0.5f - centre;
+                    float sourceX = centre + (cos * dx) + (sin * dy) - 0.5f;
+                    float sourceY = centre - (sin * dx) + (cos * dy) - 0.5f;
+                    result[(y * size) + x] = SampleBilinear(source, size, sourceX, sourceY);
+                }
+            }
+
+            return result;
+        }
+
+        private static Color32 SampleBilinear(Color32[] source, int size, float x, float y)
+        {
+            int x0 = Mathf.FloorToInt(x);
+            int y0 = Mathf.FloorToInt(y);
+            float fx = x - x0;
+            float fy = y - y0;
+            float red = 0f;
+            float green = 0f;
+            float blue = 0f;
+            float alpha = 0f;
+            for (int j = 0; j < 2; j++)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    int px = x0 + i;
+                    int py = y0 + j;
+                    if (px < 0 || py < 0 || px >= size || py >= size)
+                    {
+                        continue;
+                    }
+
+                    Color32 pixel = source[(py * size) + px];
+                    float weight = (i == 0 ? 1f - fx : fx) * (j == 0 ? 1f - fy : fy) * (pixel.a / 255f);
+                    alpha += weight;
+                    red += pixel.r * weight;
+                    green += pixel.g * weight;
+                    blue += pixel.b * weight;
+                }
+            }
+
+            if (alpha <= 0.0001f)
+            {
+                return default;
+            }
+
+            return new Color32(
+                (byte)Mathf.Clamp(Mathf.RoundToInt(red / alpha), 0, 255),
+                (byte)Mathf.Clamp(Mathf.RoundToInt(green / alpha), 0, 255),
+                (byte)Mathf.Clamp(Mathf.RoundToInt(blue / alpha), 0, 255),
+                (byte)Mathf.Clamp(Mathf.RoundToInt(alpha * 255f), 0, 255));
         }
 
         /// <summary>

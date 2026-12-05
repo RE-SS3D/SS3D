@@ -26,3 +26,4 @@ MonoBehaviour:
   BaseFadeDuration: 4
   PerCharacterFadeSeconds: 0.02
   MaxFadeDuration: 8
+  PointIcon: {fileID: 7388822144124034973, guid: 47bce7d7dba6b6348a3a43e2af1b2a2b, type: 3}
