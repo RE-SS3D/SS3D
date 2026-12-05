@@ -42,9 +42,11 @@ namespace EditorTests
             Assert.That(ShaderUtil.GetShaderMessageCount(shader), Is.Zero);
 
             // The multiply must land first, or the surface's glints would be tinted by it.
+            // Compare tag ids, as URP does: tag names are interned, so .name returns whichever spelling
+            // registered first (seen as "SRPDEFAULTUNLIT").
             ShaderTagId lightMode = new("LightMode");
-            Assert.That(shader.FindPassTagValue(0, lightMode).name, Is.EqualTo("SRPDefaultUnlit"));
-            Assert.That(shader.FindPassTagValue(1, lightMode).name, Is.EqualTo("UniversalForward"));
+            Assert.That(shader.FindPassTagValue(0, lightMode), Is.EqualTo(new ShaderTagId("SRPDefaultUnlit")));
+            Assert.That(shader.FindPassTagValue(1, lightMode), Is.EqualTo(new ShaderTagId("UniversalForward")));
         }
 
         [Test]
