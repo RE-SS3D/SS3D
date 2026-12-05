@@ -33,5 +33,14 @@ namespace SS3D.UI.MainHud
         /// the button is 22 px, too small for the detailed open-box interaction icon.
         /// </summary>
         public const string OpenStorageIcon = "Assets/Art/Icons/Heroicons/Solid/ViewGrid.png";
+
+        /// <summary>
+        /// The game cursor's hands, 32 px (the OS cursor size) and baked from the Kenney SVGs by
+        /// <c>Tools/bake_game_cursors.py</c>: open over an item you can pick up, closed while Ctrl is held over
+        /// something a click would drag.
+        /// </summary>
+        public const string CursorHandOpen = "Assets/Art/Icons/Cursors/hand_thin_open.png";
+        public const string CursorHandClosed = "Assets/Art/Icons/Cursors/hand_thin_closed.png";
+        public const string CursorPlace = "Assets/Art/Icons/Cursors/resize_d_cross_diagonal.png";
     }
 }

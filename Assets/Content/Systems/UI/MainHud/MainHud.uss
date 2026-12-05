@@ -197,8 +197,8 @@
 
 .zone-target-reticle {
     position: absolute;
-    width: 52px;
-    height: 52px;
+    width: 24px;
+    height: 24px;
     --zone-reticle-color: var(--ss3d-text-tertiary);
 }
 
@@ -218,10 +218,57 @@
     --zone-reticle-color: var(--ss3d-feedback-danger);
 }
 
+/* Harm: a small crosshair (centre dot + four ticks, no frame, no line). Red when nothing in hand aims, light when a
+   gun does. The ticks' size and offsets come from ZoneTargetReticle; here they are only hidden outside this look. */
+.zone-target-reticle--hostile {
+    --zone-reticle-color: var(--ss3d-feedback-danger);
+}
+
+.zone-target-reticle--aiming {
+    --zone-reticle-color: var(--ss3d-text-primary);
+}
+
+.zone-target-reticle--dot .zone-target-reticle__corner {
+    display: none;
+}
+
+.zone-target-reticle__tick {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: none;
+    background-color: var(--zone-reticle-color);
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-color: #14141a;
+    border-top-left-radius: 2px;
+    border-top-right-radius: 2px;
+    border-bottom-left-radius: 2px;
+    border-bottom-right-radius: 2px;
+}
+
+.zone-target-reticle--dot .zone-target-reticle__tick {
+    display: flex;
+}
+
+.zone-target-reticle--dot .zone-target-reticle__dot {
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-color: #14141a;
+    border-top-left-radius: 999px;
+    border-top-right-radius: 999px;
+    border-bottom-left-radius: 999px;
+    border-bottom-right-radius: 999px;
+}
+
 .zone-target-reticle__corner {
     position: absolute;
-    width: 16px;
-    height: 16px;
+    width: 8px;
+    height: 8px;
 }
 
 .zone-target-reticle__corner--tl {
@@ -302,46 +349,6 @@
     margin-left: -3px;
     margin-top: -3px;
     background-color: var(--zone-reticle-color);
-}
-
-/* Design 2A option B — white cross flash on successful melee connect. */
-.zone-target-reticle__cross-flash {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 32px;
-    height: 32px;
-    margin-left: -16px;
-    margin-top: -16px;
-    display: none;
-    opacity: 0;
-    transform-origin: 50% 50%;
-}
-
-.zone-target-reticle__cross-pivot {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 0;
-    height: 0;
-}
-
-.zone-target-reticle__cross-arm {
-    position: absolute;
-    left: 7px;
-    top: -1.5px;
-    width: 16px;
-    height: 3px;
-    background-color: #ffffff;
-    border-top-width: 1px;
-    border-right-width: 1px;
-    border-bottom-width: 1px;
-    border-left-width: 1px;
-    border-color: #14141a;
-    border-top-left-radius: 999px;
-    border-top-right-radius: 999px;
-    border-bottom-left-radius: 999px;
-    border-bottom-right-radius: 999px;
 }
 
 .zone-target-label {

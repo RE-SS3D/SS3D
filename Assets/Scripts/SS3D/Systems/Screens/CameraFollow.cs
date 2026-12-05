@@ -58,6 +58,11 @@ namespace SS3D.Systems.Screens
         private float _currentVerticalAngle;
         private float _currentDistance;
         /// <summary>
+        /// Degrees added to <see cref="_verticalAngle"/> by the zoom (zero or negative), eased toward
+        /// <see cref="AlternativeCameraControls.ZoomTiltDegrees"/>; always zero while the alternative controls are off.
+        /// </summary>
+        private float _zoomTilt;
+        /// <summary>
         /// Offset of target transform position to camera focus point.
         /// </summary>
         private Vector3 _playerOffset;
@@ -142,6 +147,8 @@ namespace SS3D.Systems.Screens
             _controls.SnapRight.performed += HandleSnapRight;
             _controls.SnapLeft.performed += HandleSnapLeft;
             _controls.MouseRotation.performed += HandleMouseRotation;
+            _inputSystem.AlternativeSnapLeft.performed += HandleAlternativeSnapLeft;
+            _inputSystem.AlternativeSnapRight.performed += HandleAlternativeSnapRight;
 
             _gameplayHandle = _inputSystem.PushContext(InputContext.Gameplay);
         }
@@ -155,6 +162,8 @@ namespace SS3D.Systems.Screens
             _controls.SnapRight.performed -= HandleSnapRight;
             _controls.SnapLeft.performed -= HandleSnapLeft;
             _controls.MouseRotation.performed -= HandleMouseRotation;
+            _inputSystem.AlternativeSnapLeft.performed -= HandleAlternativeSnapLeft;
+            _inputSystem.AlternativeSnapRight.performed -= HandleAlternativeSnapRight;
 
             _mouseRotationSuppress?.Dispose();
             _mouseRotationSuppress = null;
@@ -200,15 +209,35 @@ namespace SS3D.Systems.Screens
            Snap(false); 
         }
         
+        // 1 and 3, the alternative camera controls' snap keys: dead while that setting is off. They turn the view the
+        // opposite way to Ctrl+Q / Ctrl+E on purpose (owner's call 2026-12-05: 1 and 3 felt inverted), so "left" and
+        // "right" here name the key's place in the pair, not the direction Snap's flag means.
+        private void HandleAlternativeSnapLeft(InputAction.CallbackContext context)
+        {
+            if (AlternativeCameraControls.Enabled)
+            {
+                Snap(false);
+            }
+        }
+
+        private void HandleAlternativeSnapRight(InputAction.CallbackContext context)
+        {
+            if (AlternativeCameraControls.Enabled)
+            {
+                Snap(true);
+            }
+        }
+
         private void Snap(bool isLeft)
         {
             int direction = isLeft? 1 : -1;
-            _horizontalAngle = Mathf.Round((_horizontalAngle + SnapAngle * direction) / 90.0f) * 90.0f; 
+            _horizontalAngle = Mathf.Round((_horizontalAngle + SnapAngle * direction) / 90.0f) * 90.0f;
         }
         private void HandleMouseRotation(InputAction.CallbackContext context)
         {
             float value = context.ReadValue<float>() * _inputSystem.MouseSensitivity;
-            if (Math.Abs(value) > MouseSnapThreshold)
+            // The alternative controls keep a middle-mouse hold a smooth rotate whatever the speed: snapping is on 1 and 3.
+            if (Math.Abs(value) > MouseSnapThreshold && !AlternativeCameraControls.Enabled)
             {
                 Snap(value > 0);
                 _mouseRotationSuppress ??= _inputSystem.SuppressAction(_controls.MouseRotation);
@@ -263,8 +292,13 @@ namespace SS3D.Systems.Screens
                 Time.deltaTime * AngleAcceleration);
             _currentDistance = Mathf.MoveTowards(_currentDistance, _cameraDistance,
                 Time.deltaTime * DistanceAcceleration * _zoomSpeedMultiplier);
+            // Zooming in lowers the view a little (alternative camera controls); eased, so the setting never jumps the view.
+            float zoomTiltTarget = AlternativeCameraControls.Enabled
+                ? AlternativeCameraControls.ZoomTiltDegrees(_verticalAngle, _currentDistance, MinDistance, MaxDistance, MinVerticalAngle)
+                : 0f;
+            _zoomTilt = Mathf.Lerp(_zoomTilt, zoomTiltTarget, Time.deltaTime * AngleAcceleration);
             // The position is determined by the orientation and the distance, where distance has an exponential effect.
-            Vector3 relativePosition = Quaternion.Euler(0, _currentHorizontalAngle, _verticalAngle) 
+            Vector3 relativePosition = Quaternion.Euler(0, _currentHorizontalAngle, _verticalAngle + _zoomTilt)
                                        * new Vector3(Mathf.Pow(DistanceScaling, _currentDistance), 0, 0);
             // Determine the part of the target we want to follow
             Vector3 targetPosition = DeckPosition(_target) + _playerOffset;
@@ -280,7 +314,7 @@ namespace SS3D.Systems.Screens
         private void TransitToNewTarget()
         {
             // The position is determined by the orientation and the distance, where distance has an exponential effect.
-            Vector3 relativePosition = Quaternion.Euler(0, _currentHorizontalAngle, _verticalAngle) * new Vector3(Mathf.Pow(DistanceScaling, _currentDistance), 0, 0);
+            Vector3 relativePosition = Quaternion.Euler(0, _currentHorizontalAngle, _verticalAngle + _zoomTilt) * new Vector3(Mathf.Pow(DistanceScaling, _currentDistance), 0, 0);
             Vector3 targetPosition = DeckPosition(_target);
             // End point of transition
             Vector3 newPosition = targetPosition + _playerOffset + relativePosition;

@@ -30,6 +30,13 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>Whether this lies in the start cone in front of <paramref name="dragger"/> (Decision 26).</summary>
         bool IsInStartCone(Transform dragger);
 
+        /// <summary>
+        /// True for something small enough to pull along by hand (an item): the rope reels it in to a hand's length
+        /// (<see cref="DragRules.ItemHoldDistance"/>) and the arm reaches toward it (<c>HumanoidDragHold</c>). False for
+        /// furniture, which trails on the full rope, and for bodies, which have a grip of their own.
+        /// </summary>
+        bool ReachedByHand => false;
+
         /// <summary>Server: start dragging with <paramref name="dragger"/>, or let go with false.</summary>
         void ServerSetDrag(bool drag, Transform dragger, HandSide hand = HandSide.Right);
     }

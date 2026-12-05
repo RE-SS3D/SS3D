@@ -149,6 +149,51 @@ namespace SS3D.Interactions
             return hasTargetBound;
         }
 
+        /// <summary>
+        /// Whether one of the <paramref name="targets"/> offers a target-bound interaction of type
+        /// <typeparamref name="T"/> that is viable right now: the checks a click makes (<see cref="IInteraction.CanInteract"/>,
+        /// intent, <see cref="IInteractionSource.CanExecuteInteraction"/>), without Discover's lists or sort. For hover
+        /// feedback that depends on what a click would do (the grab and drag hand cursors), at the outline's rate.
+        /// <paramref name="interactionEvent"/> is aimed at each target in turn and put back afterwards.
+        /// </summary>
+        public static bool HasViableInteraction<T>(
+            IInteractionSource source,
+            List<IInteractionTarget> targets,
+            InteractionEvent interactionEvent,
+            IntentType intent)
+            where T : class, IInteraction
+        {
+            if (source == null || targets == null || interactionEvent == null)
+            {
+                return false;
+            }
+
+            IInteractionTarget previousTarget = interactionEvent.Target;
+            bool found = false;
+            for (int t = 0; t < targets.Count && !found; t++)
+            {
+                IInteractionTarget target = targets[t];
+                if (target == null)
+                {
+                    continue;
+                }
+
+                interactionEvent.Target = target;
+                IInteraction[] targetInteractions = target.CreateTargetInteractions(interactionEvent);
+                for (int i = 0; i < targetInteractions.Length && !found; i++)
+                {
+                    IInteraction interaction = targetInteractions[i];
+                    found = interaction is T
+                        && interaction.CanInteract(interactionEvent)
+                        && MatchesIntent(interaction, intent)
+                        && source.CanExecuteInteraction(interaction);
+                }
+            }
+
+            interactionEvent.Target = previousTarget;
+            return found;
+        }
+
         private static readonly List<IOutlineSourceExtension> OutlineExtensionsScratch = new(4);
 
         private static bool HasOutlineExtensions(IInteractionSource source)
