@@ -81,6 +81,9 @@ namespace SS3D.Systems.Inventory.Containers
             container.ContainerInteractive.SetOpenState(state);
         }
 
+        /// <summary>How many containers this player has open (server).</summary>
+        public int DisplayedContainerCount => _displayedContainers.Count;
+
         /// <summary>
         /// Does the player have the UI opened for a specific container ?
         /// </summary>

@@ -125,7 +125,7 @@ namespace SS3D.Permissions
 
             if (string.IsNullOrEmpty(ckey))
             {
-                Log.Warning(this, "Ckey null while trying to get user role");
+                Log.Verbose(this, "Ckey null while trying to get user role");
 
                 userPermission = ServerRoleTypes.None;
                 return false;

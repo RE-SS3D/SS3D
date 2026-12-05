@@ -19,7 +19,7 @@ namespace SS3D.Systems.PlayerControl
     /// <summary>
     /// Controls the player flux, when users want to authenticate, rejoin the game, leave the game
     /// </summary>
-    public sealed class PlayerSubSystem : NetworkSubSystem
+    public sealed partial class PlayerSubSystem : NetworkSubSystem
     {
         [Header("Settings")]
         [SerializeField]
@@ -51,6 +51,7 @@ namespace SS3D.Systems.PlayerControl
             base.OnStartServer();
 
             ServerManager.RegisterBroadcast<UserAuthorizationMessage>(ProcessAuthorizePlayer);
+            ServerManager.RegisterBroadcast<ClientHealthReport>(ProcessClientHealthReport);
 
             SceneManager.OnClientLoadedStartScenes += HandleClientLoadedStartScenes;
             ServerManager.OnRemoteConnectionState += HandleRemoteConnectionState;
