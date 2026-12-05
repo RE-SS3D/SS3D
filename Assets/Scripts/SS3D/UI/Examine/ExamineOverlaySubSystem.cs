@@ -88,6 +88,7 @@ namespace SS3D.UI.Examine
 
             LocalizedTextService.EnsureInitialized();
             LocalizedTextService.LocaleChanged += HandleLocaleChanged;
+            HoverHints.Changed += HandleHoverHintsChanged;
             SubSystems.TryGet(out _inputSystem);
             TryBindExamineSystemEvents();
         }
@@ -97,6 +98,7 @@ namespace SS3D.UI.Examine
             base.OnDisabled();
 
             LocalizedTextService.LocaleChanged -= HandleLocaleChanged;
+            HoverHints.Changed -= HandleHoverHintsChanged;
             UnsubscribeInteractionController();
             UnsubscribeExamineSystemEvents();
         }
@@ -202,6 +204,12 @@ namespace SS3D.UI.Examine
         private void HandleLocaleChanged()
         {
             InvalidateContentCache();
+            RefreshGenericDisplay();
+        }
+
+        /// <summary>The Toggle Hints key or the Display tab flipped the hints: show or drop the name under the cursor now.</summary>
+        private void HandleHoverHintsChanged(bool enabled)
+        {
             RefreshGenericDisplay();
         }
 
@@ -606,6 +614,14 @@ namespace SS3D.UI.Examine
             {
                 _genericView.Hide();
                 InvalidateContentCache();
+                return;
+            }
+
+            // Hover hints off (player setting): no name on the cursor. Holding examine still opens the detailed
+            // read, since that is asked for rather than a hint.
+            if (!HoverHints.Enabled && !IsDetailedExamineHeld())
+            {
+                _genericView.Hide();
                 return;
             }
 

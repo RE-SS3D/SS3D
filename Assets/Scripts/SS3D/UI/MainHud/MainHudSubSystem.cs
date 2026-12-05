@@ -265,8 +265,8 @@ namespace SS3D.UI.MainHud
             bool visible = false;
             bool showLabel = false;
             bool harm = false;
-            if (_localPlayer != null
-                && IsRoundInGame()
+            bool inRound = _localPlayer != null && IsRoundInGame();
+            if (inRound
                 && !_machineUiOpen
                 && !_menuOpen
                 && _intentProvider != null
@@ -325,7 +325,9 @@ namespace SS3D.UI.MainHud
                 inRange,
                 lockReadyProgress01,
                 recharging,
-                bloom01);
+                bloom01,
+                ZoneReticleMode.ResolveLook(harm, TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out _)),
+                inRound);
         }
 
         private bool SelectedHandHoldsZoneTreatment()
@@ -912,6 +914,7 @@ namespace SS3D.UI.MainHud
             _view?.SetInternals(false, false);
             _view?.SetMagboots(false, false);
             _view?.SetPinpointer(null, 0f);
+            _view?.ReleaseGameCursor();
             _localPlayer = null;
             _healthController = null;
             _evaGear = null;

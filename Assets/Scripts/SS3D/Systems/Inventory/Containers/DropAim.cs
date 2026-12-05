@@ -51,6 +51,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         public static bool ClaimsEscape => Current?._hand != null && Current._hands != null;
 
+        /// <summary>The key has been held long enough that the arm points at the cursor (a tap is not aiming).</summary>
+        public bool IsAiming => _hand != null && _aiming;
+
         /// <summary>The drop key went down.</summary>
         public void Press()
         {

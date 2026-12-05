@@ -17,6 +17,12 @@ namespace SS3D.Systems.Entities.Humanoid
     /// (<see cref="DragLimbLift"/>). Presentation only, on every client, from the replicated drag
     /// (<see cref="DragRegistry"/>). Runs after the procedural body (10) and the reach (20), and gives way to a reach.
     /// <see cref="Hands"/> adds it.
+    /// <para>
+    /// An item dragged by hand (<see cref="IDragTarget.ReachedByHand"/>: a rigidbody on a short rope, dragged on the
+    /// floor by physics) gets the same shoulder turn, lean and give at the knees, and the dragging hand reaches for the
+    /// nearest point on the item (<see cref="DragObjectGrip"/>), as far as the arm goes: the item stays on the floor, so
+    /// the hand points at it rather than touching it. Furniture, which trails on the full rope, has no grip.
+    /// </para>
     /// </summary>
     [DefaultExecutionOrder(22)]
     public sealed class HumanoidDragHold : MonoBehaviour
@@ -51,6 +57,10 @@ namespace SS3D.Systems.Entities.Humanoid
         private Figure _figure;
         private ReachLunge _lunge;
         private BodyDraggable _target;
+        /// <summary>An item dragged by hand instead of a body: its component (for being gone) and where its meshes are.</summary>
+        private IDragTarget _carried;
+        private Component _carriedObject;
+        private readonly DragObjectGrip _carriedGrip = new();
         private Figure _held;
         private Ragdoll _heldRagdoll;
         private HandSide _side;
@@ -89,15 +99,23 @@ namespace SS3D.Systems.Entities.Humanoid
         private void LateUpdate()
         {
             using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Overlays.Auto();
-            bool dragging = DragRegistry.TryGetTarget(_self, out object found) && found is BodyDraggable;
-            if (dragging && !ReferenceEquals(found, _target))
+            DragRegistry.TryGetTarget(_self, out object found);
+            BodyDraggable body = found as BodyDraggable;
+            IDragTarget item = body == null && found is IDragTarget { ReachedByHand: true } held ? held : null;
+            bool dragging = body != null || item != null;
+            if (body != null && !ReferenceEquals(body, _target))
             {
-                Take((BodyDraggable)found);
+                Take(body);
+            }
+            else if (item != null && !ReferenceEquals(item, _carried))
+            {
+                TakeItem(item);
             }
 
-            if (_target == null)
+            if (_target == null && _carriedObject == null)
             {
-                // Nothing held, or the held body went away.
+                // Nothing held, or the held body or item went away.
+                ForgetCarried();
                 _weight = 0f;
                 _raise.Reset(0f);
                 return;
@@ -105,7 +123,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (dragging)
             {
-                _side = _target.DraggerHand;
+                _side = body != null ? body.DraggerHand : item.DraggerHand;
             }
 
             // Down, or reaching for something: the arm is not free to hold on.
@@ -120,14 +138,38 @@ namespace SS3D.Systems.Entities.Humanoid
             Pose(Time.deltaTime);
         }
 
+        private void TakeItem(IDragTarget item)
+        {
+            ForgetBody();
+            _carried = item;
+            _carriedObject = item as Component;
+            _carriedGrip.Reset(item.GetGameObject());
+            _hasHandPoint = false;
+        }
+
+        private void ForgetBody()
+        {
+            _target = null;
+            _held = null;
+            _heldRagdoll = null;
+        }
+
         private void Take(BodyDraggable target)
         {
+            ForgetCarried();
             _target = target;
             _held = Figure.Of(target.GetComponent<Animator>());
             _heldRagdoll = target.GetComponent<Ragdoll>();
             _heldLimb = -1;
             _hasHandPoint = false;
             _loose.Reset();
+        }
+
+        private void ForgetCarried()
+        {
+            _carried = null;
+            _carriedObject = null;
+            _carriedGrip.Clear();
         }
 
         private void Drop(bool forget)
@@ -137,13 +179,35 @@ namespace SS3D.Systems.Entities.Humanoid
             _hasHandPoint = false;
             if (forget)
             {
-                _target = null;
-                _held = null;
+                ForgetBody();
+                ForgetCarried();
             }
+        }
+
+        /// <summary>
+        /// The hand to the item: the point of its box nearest the grip, where a dragging arm is known to reach. An item held
+        /// low (<see cref="DragRules.ItemLowGripBelow"/>) is posed like a body on the floor, a higher one like a standing body.
+        /// </summary>
+        private void PoseCarried(float dt)
+        {
+            if (!_carriedGrip.TryGetBounds(out Bounds box))
+            {
+                return;
+            }
+
+            bool low = box.center.y - transform.position.y < DragRules.ItemLowGripBelow;
+            Vector3 grip = DragRules.GripPoint(transform.position, transform.right, box.center, _side, low);
+            FollowAndPose(box.ClosestPoint(grip), grip, low, dt);
         }
 
         private void Pose(float dt)
         {
+            if (_carriedObject != null)
+            {
+                PoseCarried(dt);
+                return;
+            }
+
             if (_held == null || _heldRagdoll == null)
             {
                 return;
@@ -152,8 +216,12 @@ namespace SS3D.Systems.Entities.Humanoid
             bool limp = _heldRagdoll.IsKnockedDown;
             bool lying = limp || _heldRagdoll.IsDowned;
             Vector3 grip = DragRules.GripPoint(transform.position, transform.right, _target.BodyPosition, _side, lying);
-            Vector3 end = PoseHeld(grip, limp, lying, dt);
+            FollowAndPose(PoseHeld(grip, limp, lying, dt), grip, lying, dt);
+        }
 
+        /// <summary>The hand goes to where the held thing's end is now, following it closely, and the dragger poses round it.</summary>
+        private void FollowAndPose(Vector3 end, Vector3 grip, bool lying, float dt)
+        {
             Vector3 local = transform.InverseTransformPoint(end);
             _handPoint = _hasHandPoint
                 ? Vector3.SmoothDamp(_handPoint, local, ref _handVelocity, FollowSeconds, Mathf.Infinity, dt)

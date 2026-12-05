@@ -66,6 +66,18 @@ namespace SS3D.Systems.Interactions
 
         public void SetState(OutlineState state)
         {
+            if (!HoverHints.Enabled)
+            {
+                // Hover hints are off (player setting): nothing draws, hover and pending alike. The driver keeps
+                // evaluating, so gameplay that reads it (the construction ghost) behaves the same. Skip building
+                // shells nobody will see.
+                state = OutlineState.Hidden;
+                if (!_built)
+                {
+                    return;
+                }
+            }
+
             if (!_built)
             {
                 Build();
