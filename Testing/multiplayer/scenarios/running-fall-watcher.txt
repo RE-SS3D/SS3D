@@ -1,0 +1,11 @@
+# Watcher side of mppm:running-fall: joins the running round and records the walker, which the walk and the server's collapse wait for; it asserts nothing.
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+watch_timeline
+wait_seconds 2
+disconnect

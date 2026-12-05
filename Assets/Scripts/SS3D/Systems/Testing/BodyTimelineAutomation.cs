@@ -44,20 +44,30 @@ namespace SS3D.Systems.Testing
         private const float AfterCollapseSeconds = 0.5f;
         /// <summary>The most a channel may run ahead of or behind the root: one and a half ticks at 30 (seconds).</summary>
         public const float MaxSkewSeconds = 0.05f;
+        /// <summary>
+        /// mppm:running-fall: the most a running owner's root may fall back when the server's <c>Down</c> reconcile holds it
+        /// (metres). A regression guard, not a feel target: at 75 ms each way and 3.8 m/s it fell back 1.2-1.7 m (2026-12-05),
+        /// about 0.3-0.4 s of lead over the server's copy.
+        /// </summary>
+        private const float MaxFallJump = 2f;
 
         private static List<BodyTimelineSkew.Frame> Frames;
         private static string Viewer;
         private static bool Recorded;
+        /// <summary>The walker's last walk: how far its root fell back from its farthest, or -1 before one ends in a fall.</summary>
+        private static string FallJumpReport;
+        private static float FallJump = -1f;
 
         public static bool Handles(string opcode) =>
-            opcode is "walk_for_timeline" or "watch_timeline" or "collapse_walker" or "assert_body_timeline";
+            opcode is "walk_for_timeline" or "watch_timeline" or "collapse_walker" or "assert_body_timeline" or "assert_fall_jump";
 
         public static IEnumerator Run(string opcode, string[] args, float timeoutSeconds) => opcode switch
         {
             "walk_for_timeline" => Walk(timeoutSeconds),
             "watch_timeline" => Watch("client", WatcherPitch, timeoutSeconds),
-            "collapse_walker" => CollapseWalker(timeoutSeconds),
+            "collapse_walker" => CollapseWalker(args.Length > 0 ? float.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture) : BodyTimelineSkew.CollapseDistance, timeoutSeconds),
             "assert_body_timeline" => Assert(args, timeoutSeconds),
+            "assert_fall_jump" => AssertFallJump(),
             _ => throw new InvalidOperationException($"BodyTimelineAutomation has no step {opcode}"),
         };
 
@@ -154,6 +164,12 @@ namespace SS3D.Systems.Testing
             try
             {
                 bool running = false;
+                // running-fall: the farthest the root got, and the most it fell back from there (the server's reconcile pulls
+                // a running owner back to its copy when it holds the body down), with the speed it ran at before.
+                float peak = 0f;
+                float runSpeed = 0f;
+                float fellBack = 0f;
+                FallJump = -1f;
                 float lastDistance = 0f;
                 float lastProgress = Time.time;
                 start = Time.time;
@@ -162,6 +178,13 @@ namespace SS3D.Systems.Testing
                 {
                     yield return null;
                     float distance = Flat(own.transform.position - origin).magnitude;
+                    if (distance > peak)
+                    {
+                        runSpeed = Mathf.Lerp(runSpeed, (distance - peak) / Mathf.Max(Time.deltaTime, 0.001f), 0.2f);
+                        peak = distance;
+                    }
+
+                    fellBack = Mathf.Max(fellBack, peak - distance);
                     if (Time.frameCount % 15 == 0)
                     {
                         Debug.Log($"[body-timeline] walker at {own.transform.position} ({distance:F2} m), facing {own.transform.eulerAngles.y:F0}, keys {string.Join("+", keyboard.allKeys.Where(k => k.isPressed).Select(k => k.keyCode))}");
@@ -192,6 +215,10 @@ namespace SS3D.Systems.Testing
                         throw new TimeoutException($"walk_for_timeline: walked {distance:F2} m and the server never collapsed the body");
                     }
                 }
+
+                FallJump = fellBack;
+                FallJumpReport = $"owner's root fell back {FallJump * 100f:F1} cm from its farthest ({peak:F2} m) when the server held it down, running at about {runSpeed:F2} m/s";
+                Debug.Log($"[body-timeline] {FallJumpReport}");
             }
             finally
             {
@@ -205,16 +232,17 @@ namespace SS3D.Systems.Testing
 
         /// <summary>
         /// Server: records the walk as the server shows it, and collapses the walker as its copy passes
-        /// <see cref="BodyTimelineSkew.CollapseDistance"/>, then stands it back up.
+        /// <see cref="BodyTimelineSkew.CollapseDistance"/> (or <paramref name="collapseAt"/>: under latency the owner runs a
+        /// metre or more ahead of the server's copy, and the line is only <see cref="ClearDistance"/> long), then stands it back up.
         /// </summary>
-        private static IEnumerator CollapseWalker(float timeoutSeconds)
+        private static IEnumerator CollapseWalker(float collapseAt, float timeoutSeconds)
         {
             yield return PlaceWalker(timeoutSeconds);
             Ragdoll walker = null;
             yield return Record("server", timeoutSeconds, (ragdoll, distance) =>
             {
                 walker = ragdoll;
-                if (distance >= BodyTimelineSkew.CollapseDistance && ragdoll.Presentation == BodyPresentationState.Locomotion)
+                if (distance >= collapseAt && ragdoll.Presentation == BodyPresentationState.Locomotion)
                 {
                     ragdoll.ServerSetPresentation(BodyPresentationState.Collapsed);
                 }
@@ -225,6 +253,26 @@ namespace SS3D.Systems.Testing
             {
                 walker.ServerRecover();
             }
+        }
+
+        /// <summary>
+        /// Walker: its root may fall back no more than <see cref="MaxFallJump"/> from the farthest it got before the server held
+        /// it down for the collapse (#1630 review).
+        /// </summary>
+        private static IEnumerator AssertFallJump()
+        {
+            if (FallJump < 0f)
+            {
+                throw new InvalidOperationException("assert_fall_jump: the walker never fell");
+            }
+
+            TestSignal.Emit(OwnBody(), "RunningFallJump", FallJumpReport);
+            if (FallJump > MaxFallJump)
+            {
+                throw new InvalidOperationException($"a running owner's fall jumps too far: {FallJumpReport}");
+            }
+
+            yield break;
         }
 
         /// <summary>Client: tells the walker it watches, then records the walk as this client shows it.</summary>

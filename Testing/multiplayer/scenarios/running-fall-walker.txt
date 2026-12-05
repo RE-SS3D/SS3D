@@ -1,0 +1,13 @@
+# Walker side of mppm:running-fall: at 75 ms each way, joins the running round and walks then runs a straight line until the server collapses it, then checks how far its root jumped back when the server held it down.
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+walking_latency 75
+walk_for_timeline
+assert_fall_jump
+wait_seconds 8
+disconnect
