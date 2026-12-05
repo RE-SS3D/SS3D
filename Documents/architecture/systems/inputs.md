@@ -33,6 +33,8 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
   `ToggleRoundSummary` (Tab, collapses the round-end summary; Global, Gameplay, TileMenu and MapEditor;
   not in the Controls tab, so Tab is reserved) / `TalkOoc` (*OOC Chat*: opens compose on OOC; F5 as in the original game, 2026-12-04) /
   `ShowOocChat` (*Show OOC Chat*: held, recalls the OOC column) / `Point` (middle mouse, Gameplay only, a fixed read-only "Middle click" row under Interactions; `PointAim` polls the middle button itself and uses the action only as the context gate, see Pitfalls) /
+  `ToggleHoverHints` (*Toggle Hints*: H, owner's request 2026-12-04;
+  Gameplay and TileMenu; `PlayerSettingsSubSystem` subscribes and flips `ShowHoverHints`, so the key and the Display tab agree and it is saved) /
   `Run` (Space, held; Gameplay and TileMenu, where Movement is live; `HumanoidController.IsRunning` polls it on the owner's body only, next to the Caps Lock `Movement/Toggle Run` toggle) actions. *Show OOC Chat* is still an unbound
   row in the Controls tab until the input scheme picks a key ([ooc-column plan](../../plans/ooc-column.plan.md)).
 - `InputSubSystem.AbilityActions` — the `Abilities` map's *Ability 1–9* (digits 1–9), live in `Gameplay` only; `AbilitySubSystem` uses the slot of the same number ([abilities](abilities.md)).

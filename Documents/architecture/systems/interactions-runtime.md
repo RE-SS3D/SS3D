@@ -53,6 +53,8 @@ Entities (`Human`, ghosts) are excluded from hover outlines; medical targeting w
 
 Hover outlines ignore source-only discoveries such as `Drop` (see Pitfalls).
 
+The player can turn every outline off (Display tab "Hover hints", or the Toggle Hints key, H by default): `InteractionOutlineView.SetState` reads `HoverHints.Enabled` ([selection](selection.md)) and draws nothing, hover and pending alike.
+
 Discover / `HasPoint` contract: [interactions-framework](interactions-framework.md) Overview + [2026-07_interaction-discover-contract](../../archive/architecture/2026-07_interaction-discover-contract.md).
 
 ### Hover cursors
@@ -118,6 +120,8 @@ The hands (open, closed, and the pointing hand of a point's confirmation) and th
 - **Server refuses what the client offered (henkhooft/SS3D#192):** the server re-runs `CanInteract` against its own, lagging copy of the body with no margin. `CmdRunInteraction` logs a warning `Server refused <name> … : <reason>` (`InteractionPipeline.ExplainNotViable`: `NoSuchInteraction`, `CannotInteract`, `WrongIntent`, `SourceRefused`); for Drop it adds the LOS miss and the server/client eye delta. Read those numbers before tuning a margin (tech-debt P1.9, plan Decision 13). The client's eye in that RPC is for the log only.
 
 - **Armed CPR labels drift at scaled resolutions:** raw mouse pixels are not UI Toolkit units. Armed/radial surfaces fill the overlay layer and convert via `InputInterface.ScreenToPanel` then into surface-local coordinates. Position chips after layout from their measured size, and keep them inside panel bounds. The terminal font lacks em-dash/arrow glyphs; armed captions use an ASCII separator.
+
+- **Hover hints off must not stop `InteractionOutlineDriver` evaluating:** `HoveredHasInteraction` (read by the construction ghost, which hides while the click would go to the target) comes from the same cached outline state. The hint toggle therefore gates only the draw in `InteractionOutlineView.SetState`; skipping `Refresh` would bring the ghost back over a clickable target for players who turned outlines off.
 
 - **Outline MissingReferenceException after destroying a wall/object:** outline MeshRenderers are children of source meshes; destruction can wipe them while `InteractionOutlineView` on the `Selectable` still lives. `SetState` / `SetRenderersEnabled` must prune Unity-null `Renderer` refs — do not assume `_entries` stay valid for the view's lifetime. Do not use `?.` on `InteractionOutlineView` — it ignores Unity fake-null.
 - **Player builds silently omit hover outlines:** `InteractionOutlineView` uses `Shader.Find("Custom/InteractionOutline")` with no material/prefab reference. Editor finds it; player strips it (`Custom/InteractionOutline` absent from `SS3D_Data`). Symptom: clicks/MI still work (Selection pick shader is wired on the URP feature), but no green/yellow/blue hull. Keep the shader in **Always Included Shaders** (`GraphicsSettings`); warn if Find returns null.

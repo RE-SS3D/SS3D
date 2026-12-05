@@ -67,6 +67,12 @@ namespace SS3D.Systems.Inputs
         public InputAction Point => _point;
 
         /// <summary>
+        /// H: shows or hides the hover hints, the outline and the name label under the cursor. Bound in code,
+        /// arbitrated by the Gameplay and TileMenu contexts. <c>PlayerSettingsSubSystem</c> owns the toggle.
+        /// </summary>
+        public InputAction ToggleHoverHints => _toggleHoverHints;
+
+        /// <summary>
         /// Space: run while held. Bound in code, live wherever the Movement map is (Gameplay and TileMenu).
         /// <c>HumanoidController.IsRunning</c> polls it on the owner's body; Caps Lock (<c>Movement/Toggle Run</c>) still toggles.
         /// </summary>
@@ -83,6 +89,7 @@ namespace SS3D.Systems.Inputs
         private InputAction _talkOoc;
         private InputAction _showOocChat;
         private InputAction _point;
+        private InputAction _toggleHoverHints;
         private InputAction _run;
 
         private InputArbiter _arbiter;
@@ -194,6 +201,8 @@ namespace SS3D.Systems.Inputs
             _showOocChat.AddBinding("");
             // Middle click points the selected hand (owner, 2026-12-05). The camera's middle-drag stays: a click that travels is not a point.
             _point = _systemMap.AddAction("Point", InputActionType.Button, "<Mouse>/middleButton");
+            // H for hints: the old debug H was erased above, so the letter is free (owner asked for a toggle, 2026-12-04).
+            _toggleHoverHints = _systemMap.AddAction("ToggleHoverHints", InputActionType.Button, "<Keyboard>/h");
             // Hold Space to run, so Shift stays hold-to-examine (owner, 2026-12-04). Space is bound nowhere else in play.
             _run = _systemMap.AddAction("Run", InputActionType.Button, "<Keyboard>/space");
         }
@@ -244,13 +253,13 @@ namespace SS3D.Systems.Inputs
                     {
                         consoleOpen, tileToggle, _detailedExamine, _toggleIntent,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
-                        _talkOoc, _showOocChat, _point, _run,
+                        _talkOoc, _showOocChat, _point, _toggleHoverHints, _run,
                     }),
 
                 // Build menu: keep looking around and placing; drop world interactions/hotkeys.
                 [InputContext.TileMenu] = new InputContextDefinition(
                     new[] { movement, camera, tile, other },
-                    new[] { consoleOpen, _detailedExamine, _run, _toggleDebugMenu, _openBugReport, _toggleRoundSummary }),
+                    new[] { consoleOpen, _detailedExamine, _toggleHoverHints, _run, _toggleDebugMenu, _openBugReport, _toggleRoundSummary }),
 
                 // Map Editor: it polls Keyboard/Mouse directly for its own free-fly camera, so
                 // Movement/Camera must be masked here too (unlike TileMenu) to avoid the normal

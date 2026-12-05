@@ -159,6 +159,12 @@ namespace SS3D.Systems.Settings
         /// match. Only what this player sees; off by default.
         /// </summary>
         public bool ClassicWalls;
+        /// <summary>
+        /// The outline on whatever the cursor is over and the name label beside it. Off by default (owner's call
+        /// 2026-12-05: hold-to-examine on Shift is enough); a hotkey toggles it in game (Controls: Toggle Hints).
+        /// Holding examine still shows the detailed read.
+        /// </summary>
+        public bool ShowHoverHints;
 
         public static float SnapUiScale(float value)
         {

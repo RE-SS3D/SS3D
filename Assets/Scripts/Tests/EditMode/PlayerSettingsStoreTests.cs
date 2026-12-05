@@ -133,6 +133,7 @@ namespace EditorTests
             settings.Display.ShowPing = true;
             settings.Display.ShowLogIndicator = true;
             settings.Display.ClassicWalls = true;
+            settings.Display.ShowHoverHints = true;
             new PlayerSettingsStore(SettingsPath).Save(settings);
 
             PlayerDisplaySettings loaded = new PlayerSettingsStore(SettingsPath).Load().Display;
@@ -149,6 +150,19 @@ namespace EditorTests
             Assert.That(loaded.ShowPing, Is.True);
             Assert.That(loaded.ShowLogIndicator, Is.True);
             Assert.That(loaded.ClassicWalls, Is.True);
+            Assert.That(loaded.ShowHoverHints, Is.True, "the opposite of the first-launch default, so the round trip shows");
+        }
+
+        [Test]
+        public void AnOlderFileWithoutTheDisplayKeysTakesTheirFirstLaunchDefaults()
+        {
+            Directory.CreateDirectory(_directory);
+            File.WriteAllText(SettingsPath, "{\"Version\":1,\"Display\":{\"ShowFps\":true}}");
+
+            PlayerDisplaySettings display = new PlayerSettingsStore(SettingsPath).Load().Display;
+
+            Assert.That(display.ShowFps, Is.True);
+            Assert.That(display.ShowHoverHints, Is.False, "a key the file lacks takes its first-launch default");
         }
 
         [Test]
@@ -169,6 +183,7 @@ namespace EditorTests
             Assert.That(display.ShowPing, Is.False);
             Assert.That(display.ShowLogIndicator, Is.False);
             Assert.That(display.ClassicWalls, Is.False);
+            Assert.That(display.ShowHoverHints, Is.False, "hold-to-examine is enough; hints are opt-in");
         }
 
         [Test]

@@ -106,6 +106,7 @@ namespace SS3D.Systems.Inputs
             Plain("General", _talkOoc, "OOC Chat");
             Plain("General", _showOocChat, "Show OOC Chat", hint: "Hold");
             Plain("General", _detailedExamine, "Examine", readOnly: true, fixedText: "Hold Shift");
+            Plain("General", _toggleHoverHints, "Toggle Hints", hint: "Outline and name under the cursor");
             int gameplay = MaskOf(_toggleIntent);
             // Ctrl + click drags what is under the cursor, or lets go of what you drag (InteractionController reads Ctrl from
             // the keyboard, as it does Shift). Alt + click is held back for Disarm, which has no code yet.
