@@ -6,8 +6,11 @@ using SS3D.Core.Behaviours;
 using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Screens;
+using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Audio;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
@@ -28,6 +31,7 @@ namespace SS3D.Systems.Settings
         private bool _active;
         private bool _focused = true;
         private float _saveDueTime = -1f;
+        private InputAction _toggleHoverHints;
         private readonly PlayerDisplayApplier _display = new();
         private readonly DisplayChangeConfirmation<WindowState> _windowConfirmation = new();
 
@@ -89,11 +93,14 @@ namespace SS3D.Systems.Settings
             ApplyAudio();
             // InputSubSystem is created after this one in SystemsBootstrap; by Start it exists.
             ApplyControls();
+            BindHoverHintsKey();
         }
 
         protected override void OnDestroyed()
         {
             UnityEngine.Application.focusChanged -= HandleFocusChanged;
+            if (_toggleHoverHints != null) _toggleHoverHints.performed -= HandleToggleHoverHints;
+            _toggleHoverHints = null;
             _capture?.Dispose();
             _capture = null;
             if (_active && _windowConfirmation.IsPending) RevertDisplayChange();
@@ -269,6 +276,35 @@ namespace SS3D.Systems.Settings
             Changed?.Invoke();
         }
 
+        /// <summary>Outline and name label under the cursor, on or off; <see cref="HoverHints"/> carries it to the views.</summary>
+        public void SetShowHoverHints(bool on)
+        {
+            Settings.Display.ShowHoverHints = on;
+            ApplyWorld();
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Alternative camera controls on or off; <see cref="AlternativeCameraControls"/> carries it to the camera.</summary>
+        public void SetAlternativeCamera(bool on)
+        {
+            Settings.Display.AlternativeCamera = on;
+            ApplyWorld();
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
+        /// <summary>The Toggle Hints key flips the setting, so the Display tab and the next launch agree with it.</summary>
+        private void BindHoverHintsKey()
+        {
+            if (_toggleHoverHints != null || !SubSystems.TryGet(out InputSubSystem input)) return;
+            _toggleHoverHints = input.ToggleHoverHints;
+            _toggleHoverHints.performed += HandleToggleHoverHints;
+        }
+
+        private void HandleToggleHoverHints(InputAction.CallbackContext context) =>
+            SetShowHoverHints(!Settings.Display.ShowHoverHints);
+
         /// <summary>Called on slider release, not per drag step (Decision 8).</summary>
         public void SetUiScale(float scale)
         {
@@ -421,7 +457,13 @@ namespace SS3D.Systems.Settings
         }
 
         /// <summary>Pushed, not read, like menu music: Tile must not depend on Settings (SystemsFolderCycleTests).</summary>
-        private void ApplyWorld() => ClassicWallHeight.SetEnabled(_active && Settings.Display.ClassicWalls);
+        private void ApplyWorld()
+        {
+            ClassicWallHeight.SetEnabled(_active && Settings.Display.ClassicWalls);
+            // Same push for the hover hints (Selection must not depend on Settings); a server keeps the default.
+            HoverHints.SetEnabled(!_active || Settings.Display.ShowHoverHints);
+            AlternativeCameraControls.SetEnabled(_active && Settings.Display.AlternativeCamera);
+        }
 
         private void ApplyAudio()
         {

@@ -25,6 +25,22 @@ namespace SS3D.Systems.Entities.Dragging
         Release,
     }
 
+    /// <summary>What a primary click does while the drag modifier (Ctrl) is held.</summary>
+    public enum DragClick
+    {
+        /// <summary>The modifier isn't held: an ordinary click.</summary>
+        NotADragClick,
+
+        /// <summary>Drag what is under the cursor.</summary>
+        Start,
+
+        /// <summary>Let go of what the body drags, wherever the cursor is.</summary>
+        Release,
+
+        /// <summary>Nothing draggable under the cursor: the click is swallowed, not turned into a pickup or an open.</summary>
+        Nothing,
+    }
+
     /// <summary>What the server knows about a running drag each step, for <see cref="DragRules.EvaluateEnd"/>.</summary>
     public struct DragEndInputs
     {
@@ -48,6 +64,12 @@ namespace SS3D.Systems.Entities.Dragging
     /// </summary>
     public static class DragRules
     {
+        /// <summary>
+        /// How far (horizontally) the server lets a client's body be from what it starts dragging. Generous, because an
+        /// object's pivot can sit well past the edge the player clicked, and the server's copy of the body lags.
+        /// </summary>
+        public const float MaxStartDistance = 3f;
+
         /// <summary>A dragged body trails this far behind the dragger.</summary>
         public const float BodyRestDistance = 0.8f;
 
@@ -60,8 +82,23 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>... for this long.</summary>
         public const float BreakSeconds = 1f;
 
+        /// <summary>
+        /// An item on its short rope lets go sooner (owner, 2026-12-05: the character dragged the air too long behind a
+        /// snagged item): when it lags this far past the rope's length ...
+        /// </summary>
+        public const float ItemBreakLag = 0.7f;
+
+        /// <summary>... for this long.</summary>
+        public const float ItemBreakSeconds = 0.3f;
+
         /// <summary>Half-angle of the cone in front of the dragger that the target's hips must be in to start.</summary>
         public const float StartConeDegrees = 60f;
+
+        /// <summary>
+        /// Within this planar distance (m) the start cone doesn't apply: the target is at your side, and turning a few
+        /// degrees would otherwise make Drag come and go (owner hand test 2026-12-05, a locker beside the player).
+        /// </summary>
+        public const float StartConeFreeDistance = 1.2f;
 
         /// <summary>Hands on a body on its feet meet this high above the dragger's feet.</summary>
         public const float StandingGripHeight = 0.9f;
@@ -74,6 +111,55 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary>How far to the dragging hand's side the hands meet, so the arm passes beside the torso.</summary>
         public const float GripSideOffset = 0.17f;
+
+        /// <summary>
+        /// An item dragged by hand trails this far behind the dragger on its rope (the grip's reach and a little more), so
+        /// the arm reaches toward it (owner, 2026-12-05: "make the hands actually reach the item"). It is a real rigidbody
+        /// pulled along the floor by <see cref="ItemPullAcceleration"/>, not carried.
+        /// </summary>
+        public const float ItemHoldDistance = 0.4f;
+
+        /// <summary>Metres a second the rope shortens to <see cref="ItemHoldDistance"/> from where the item was picked up.</summary>
+        public const float ItemReelSpeed = 3f;
+
+        /// <summary>An item lying lower than this above the dragger's feet is reached for like a body on the floor, higher like a standing one.</summary>
+        public const float ItemLowGripBelow = 0.76f;
+
+        /// <summary>A taut rope pulls an item at the dragger's speed plus this many metres a second per metre it lags the tether.</summary>
+        public const float ItemPullGain = 6f;
+
+        /// <summary>The fastest a rope pulls an item along the floor, m/s.</summary>
+        public const float ItemPullMaxSpeed = 6f;
+
+        /// <summary>The item's planar velocity closes on the wanted one over about this long, seconds.</summary>
+        public const float ItemPullResponse = 0.08f;
+
+        /// <summary>The hardest the rope pulls an item, m/s²: more than friction and a brush with a wall, and no shove.</summary>
+        public const float ItemPullMaxAcceleration = 40f;
+
+        /// <summary>The rope of an item dragged by hand after <paramref name="seconds"/>: it reels in to <see cref="ItemHoldDistance"/>.</summary>
+        public static float ItemRestDistance(float current, float seconds) =>
+            Mathf.MoveTowards(current, ItemHoldDistance, ItemReelSpeed * seconds);
+
+        /// <summary>
+        /// The acceleration (m/s², planar, mass-free) a rope puts on a dragged item: none while it is slack
+        /// (<paramref name="offset"/>, from the item to the rope's tether point, is zero), else toward the dragger's velocity
+        /// plus <see cref="ItemPullGain"/> times the lag, as hard as <see cref="ItemPullMaxAcceleration"/>. Vertical motion is
+        /// left to gravity and the floor, so the item slides, tumbles over what is in its way and falls off an edge.
+        /// </summary>
+        public static Vector3 ItemPullAcceleration(Vector3 draggerVelocity, Vector3 offset, Vector3 velocity)
+        {
+            offset.y = 0f;
+            if (offset.sqrMagnitude < 0.000001f)
+            {
+                return Vector3.zero;
+            }
+
+            draggerVelocity.y = 0f;
+            velocity.y = 0f;
+            Vector3 wanted = Vector3.ClampMagnitude(draggerVelocity + (offset * ItemPullGain), ItemPullMaxSpeed);
+            return Vector3.ClampMagnitude((wanted - velocity) / ItemPullResponse, ItemPullMaxAcceleration);
+        }
 
         /// <summary>
         /// How far round from the way a dragged body on its feet faces the dragger may come before it turns after them,
@@ -198,18 +284,21 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary>
         /// Advances the break timer by <paramref name="seconds"/> at the current planar dragger-to-target
-        /// <paramref name="distance"/>. Coming back within <see cref="BreakDistance"/> resets it. True once it snags.
+        /// <paramref name="distance"/>. Coming back within <paramref name="limit"/> (<see cref="BreakDistance"/> by default)
+        /// resets it. True once it has been past it for <paramref name="limitSeconds"/> (<see cref="BreakSeconds"/>), which
+        /// is how an item snags (<see cref="ItemBreakLag"/>, <see cref="ItemBreakSeconds"/>).
         /// </summary>
-        public static bool TickBreak(ref float overSeconds, float distance, float seconds)
+        public static bool TickBreak(ref float overSeconds, float distance, float seconds, float limit = BreakDistance,
+            float limitSeconds = BreakSeconds)
         {
-            if (distance <= BreakDistance)
+            if (distance <= limit)
             {
                 overSeconds = 0f;
                 return false;
             }
 
             overSeconds += seconds;
-            return overSeconds >= BreakSeconds;
+            return overSeconds >= limitSeconds;
         }
 
         /// <summary>
@@ -225,16 +314,17 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary>
         /// Whether <paramref name="target"/> (the hips) lies within <see cref="StartConeDegrees"/> of the dragger's
-        /// facing, measured on the deck plane: hips on the floor sit well below the dragger's pivot.
+        /// facing, measured on the deck plane: hips on the floor sit well below the dragger's pivot. Anything within
+        /// <see cref="StartConeFreeDistance"/> counts whichever way the dragger faces.
         /// </summary>
         public static bool IsInDragCone(Vector3 dragger, Vector3 forward, Vector3 target)
         {
             Vector3 toTarget = target - dragger;
             toTarget.y = 0f;
             forward.y = 0f;
-            if (toTarget.sqrMagnitude < 0.01f)
+            if (toTarget.sqrMagnitude < StartConeFreeDistance * StartConeFreeDistance)
             {
-                // Right underfoot: there's no direction to be out of.
+                // Underfoot or at your side: there's no direction to be out of.
                 return true;
             }
 
@@ -357,6 +447,41 @@ namespace SS3D.Systems.Entities.Dragging
             }
 
             return delta * (Mathf.Clamp(hitDistance - SweepSkin, 0f, length) / length);
+        }
+
+        /// <summary>Whether <paramref name="target"/> lies within <see cref="MaxStartDistance"/> of <paramref name="dragger"/> on the deck plane.</summary>
+        public static bool IsWithinStartDistance(Vector3 dragger, Vector3 target)
+        {
+            Vector3 offset = target - dragger;
+            offset.y = 0f;
+            return offset.sqrMagnitude <= MaxStartDistance * MaxStartDistance;
+        }
+
+        /// <summary>
+        /// Whether a loose item can be taken on a rope: it lies in no hand or container, isn't fixed in place (a planted
+        /// charge, a frozen disposal capsule: the server knows, a client can't tell) and nobody else drags it.
+        /// </summary>
+        public static bool MayDragItem(bool loose, bool fixedInPlace, bool draggedByAnother) =>
+            loose && !fixedInPlace && !draggedByAnother;
+
+        /// <summary>
+        /// What a primary click does with the drag modifier held: nothing special without it; else let go if the body
+        /// drags something already (one drag per body, so the click can only mean "put it down"), else start the drag
+        /// the cursor's target offers, else do nothing at all.
+        /// </summary>
+        public static DragClick ClassifyClick(bool modifierHeld, bool draggingNow, bool targetOffersDrag)
+        {
+            if (!modifierHeld)
+            {
+                return DragClick.NotADragClick;
+            }
+
+            if (draggingNow)
+            {
+                return DragClick.Release;
+            }
+
+            return targetOffersDrag ? DragClick.Start : DragClick.Nothing;
         }
     }
 }

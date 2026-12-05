@@ -1,0 +1,143 @@
+using SS3D.Systems.Inventory.Containers;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid
+{
+    /// <summary>
+    /// The numbers and decisions behind pointing (the owner, 2026-12-05: "MMB on anything makes the finger of the selected
+    /// hand point to it. Can be cancelled when moving"). A middle click that does not travel points the selected hand's arm
+    /// at the spot under the cursor, the index finger out and the others curled, until the body moves, swaps hands, reaches
+    /// for something or has held it <see cref="HoldSeconds"/>. Pure, so the owner's input (<c>PointAim</c>) and the pose
+    /// every client draws (<see cref="HumanoidPointGesture"/>) agree and tests can reach them.
+    /// </summary>
+    public static class PointRules
+    {
+        /// <summary>How long a point holds before the arm comes down by itself, seconds.</summary>
+        public const float HoldSeconds = 5f;
+
+        /// <summary>A middle press that moves the mouse further than this is the camera's drag, not a click, pixels.</summary>
+        public const float ClickSlopPixels = 8f;
+
+        /// <summary>The server relays a body's points no more often than this, seconds.</summary>
+        public const float MinRepeatSeconds = 0.2f;
+
+        /// <summary>Furthest the arm goes across the body, and out and round behind it, from where the chest faces, degrees.</summary>
+        public const float MaxAcross = 55f;
+        public const float MaxOut = 125f;
+
+        /// <summary>A spot further round than this from the facing counts as behind, which goes to the hand's side, degrees.</summary>
+        public const float BehindYaw = 140f;
+
+        /// <summary>Furthest the arm points down and up, degrees.</summary>
+        public const float MaxDown = 75f;
+        public const float MaxUp = 85f;
+
+        /// <summary>The upper body turns this share of the way to the spot, no further than this, degrees.</summary>
+        public const float TorsoShare = 0.35f;
+        public const float MaxTorsoTwist = 40f;
+
+        /// <summary>The head turns this share of what the upper body leaves, no further than this, degrees.</summary>
+        public const float HeadShare = 0.7f;
+        public const float MaxHeadTurn = 55f;
+
+        /// <summary>The head tips toward a spot above or below the eyes by this share of the angle, no further than this, degrees.</summary>
+        public const float HeadPitchShare = 0.4f;
+        public const float MaxHeadPitch = 20f;
+
+        public const int Thumb = 0;
+        public const int Index = 1;
+        public const int Middle = 2;
+        public const int Ring = 3;
+        public const int Little = 4;
+        public const int Fingers = 5;
+        public const int Joints = 3;
+
+        /// <summary>
+        /// How far the thumb swings in to lie along the hand (0 to 1) and how far toward the palm rather than along the
+        /// fingers (0 to 1), so the hand does not look like a gun.
+        /// </summary>
+        public const float ThumbTuck = 0.8f;
+        public const float ThumbIntoPalm = 0.35f;
+
+        /// <summary>
+        /// How far each joint of each finger curls toward the palm, degrees. The thumb's knuckle joint is moved by
+        /// <see cref="ThumbTuck"/> instead, so only its two outer joints flex; the index is straightened to the avatar's open
+        /// hand instead of curled.
+        /// </summary>
+        private static readonly float[][] CurlDegrees =
+        {
+            new[] { 0f, 15f, 10f },
+            new[] { 0f, 0f, 0f },
+            new[] { 65f, 85f, 45f },
+            new[] { 70f, 88f, 48f },
+            new[] { 75f, 90f, 50f },
+        };
+
+        /// <summary>+1 for the right hand, -1 for the left: which way is out.</summary>
+        public static float SideSign(HandSide side) => side == HandSide.Left ? -1f : 1f;
+
+        /// <summary>Whether a middle press that moved <paramref name="travelPixels"/> from where it went down was a click.</summary>
+        public static bool IsClick(float travelPixels) => travelPixels <= ClickSlopPixels;
+
+        /// <summary>
+        /// Whether the owner's body may point now: it has a hand selected, in Help intent (Harm is combat's), the arm is
+        /// <paramref name="available"/> (the body is on its feet and no reach, drop or drag has the arm), and the hand holds
+        /// nothing that takes both hands.
+        /// </summary>
+        public static bool CanPoint(bool hasHand, bool helpIntent, bool available, bool holdsTwoHanded) =>
+            hasHand && helpIntent && available && !holdsTwoHanded;
+
+        /// <summary>Whether a point that has run <paramref name="elapsed"/> seconds ends: the body moves, cannot point, or time is up.</summary>
+        public static bool ShouldStop(float elapsed, bool moving, bool canPoint) => moving || !canPoint || elapsed >= HoldSeconds;
+
+        /// <summary>
+        /// The bearing of a spot from the body's facing, degrees, positive to the right: <paramref name="flatToSpot"/> is the
+        /// flat vector to it. A spot behind counts as <see cref="BehindYaw"/> round to the hand's side, so it never flips
+        /// between sides as the cursor crosses straight back.
+        /// </summary>
+        public static float Bearing(Vector3 forward, Vector3 flatToSpot, float side)
+        {
+            flatToSpot.y = 0f;
+            if (flatToSpot.sqrMagnitude < 0.01f)
+            {
+                return 0f;
+            }
+
+            float yaw = Vector3.SignedAngle(forward, flatToSpot, Vector3.up);
+            return Mathf.Abs(yaw) > BehindYaw ? Mathf.Sign(side) * BehindYaw : yaw;
+        }
+
+        /// <summary>How far the spine and chest turn toward a spot at <paramref name="bearing"/>, degrees.</summary>
+        public static float TorsoTwist(float bearing) => Mathf.Clamp(bearing * TorsoShare, -MaxTorsoTwist, MaxTorsoTwist);
+
+        /// <summary>How far the head turns on top of the upper body's <paramref name="twist"/> toward a spot at <paramref name="bearing"/>, degrees.</summary>
+        public static float HeadTurn(float bearing, float twist) => Mathf.Clamp((bearing - twist) * HeadShare, -MaxHeadTurn, MaxHeadTurn);
+
+        /// <summary>The head's tip toward a spot <paramref name="elevation"/> degrees above the eyes (negative below); positive tips it down.</summary>
+        public static float HeadPitch(float elevation) => Mathf.Clamp(-elevation * HeadPitchShare, -MaxHeadPitch, MaxHeadPitch);
+
+        /// <summary>
+        /// The way the arm points for a spot <paramref name="toSpot"/> from the shoulder, within what an arm comfortably does:
+        /// across the body no further than <see cref="MaxAcross"/>, out and round no further than <see cref="MaxOut"/>, and
+        /// between <see cref="MaxDown"/> and <see cref="MaxUp"/> degrees. <paramref name="forward"/> is the flat, unit way
+        /// the chest faces; <paramref name="side"/> is -1 for the left arm, +1 for the right. Unit.
+        /// </summary>
+        public static Vector3 ArmDirection(Vector3 toSpot, Vector3 forward, float side)
+        {
+            float sign = Mathf.Sign(side);
+            Vector3 flat = new(toSpot.x, 0f, toSpot.z);
+            float pitch = Mathf.Atan2(toSpot.y, flat.magnitude) * Mathf.Rad2Deg;
+            float yaw = Bearing(forward, flat, sign);
+            float outward = Mathf.Clamp(yaw * sign, -MaxAcross, MaxOut);
+            pitch = Mathf.Clamp(pitch, -MaxDown, MaxUp);
+
+            Vector3 level = Quaternion.AngleAxis(outward * sign, Vector3.up) * forward;
+            float radians = pitch * Mathf.Deg2Rad;
+            return ((level * Mathf.Cos(radians)) + (Vector3.up * Mathf.Sin(radians))).normalized;
+        }
+
+        /// <summary>How far joint <paramref name="joint"/> (0 knuckle, 2 tip) of <paramref name="finger"/> curls toward the palm, degrees; 0 for an unknown one.</summary>
+        public static float Curl(int finger, int joint) =>
+            finger >= 0 && finger < Fingers && joint >= 0 && joint < Joints ? CurlDegrees[finger][joint] : 0f;
+    }
+}

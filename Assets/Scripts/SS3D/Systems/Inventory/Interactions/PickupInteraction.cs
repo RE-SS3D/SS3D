@@ -15,6 +15,13 @@ namespace SS3D.Systems.Inventory.Interactions
     // you can only pick things that are not in a container
     public class PickupInteraction : IInteraction, IClientInteractionSource
     {
+        /// <summary>
+        /// Grabbing reaches this fraction of the hand's horizontal reach (owner request 2026-12-05: half). Other hand
+        /// verbs (doors, containers, drag) keep the full reach. Pick up and Add to stack share it, and the game cursor's
+        /// open hand reads the same <c>CanInteract</c>, so it follows.
+        /// </summary>
+        public const float ReachScale = 0.5f;
+
         public string Name;
         public Sprite Icon;
 
@@ -42,7 +49,7 @@ namespace SS3D.Systems.Inventory.Interactions
             if (target is IGameObjectProvider targetBehaviour && source is Hand hand)
             {
                 // check that the item is within range
-                bool isInRange = InteractionExtensions.RangeCheck(interactionEvent);
+                bool isInRange = InteractionExtensions.RangeCheck(interactionEvent, ReachScale);
 
                 if (!isInRange)
                 {

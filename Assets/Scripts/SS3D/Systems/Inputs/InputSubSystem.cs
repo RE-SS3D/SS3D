@@ -59,6 +59,35 @@ namespace SS3D.Systems.Inputs
         /// <summary>Held: the OOC column shows its recent lines (comms.md §7). Unbound by default; hovering the column does the same.</summary>
         public InputAction ShowOocChat => _showOocChat;
 
+        /// <summary>
+        /// H: shows or hides the hover hints, the outline and the name label under the cursor. Bound in code,
+        /// arbitrated by the Gameplay and TileMenu contexts. <c>PlayerSettingsSubSystem</c> owns the toggle.
+        /// </summary>
+        public InputAction ToggleHoverHints => _toggleHoverHints;
+
+        /// <summary>
+        /// Space: run while held. Bound in code, live wherever the Movement map is (Gameplay and TileMenu).
+        /// <c>HumanoidController.IsRunning</c> polls it on the owner's body; Caps Lock (<c>Movement/Toggle Run</c>) still toggles.
+        /// </summary>
+        public InputAction Run => _run;
+
+        /// <summary>
+        /// Middle click: points the selected hand at the spot under the cursor. Bound in code and live in the Gameplay
+        /// context only; it says whether pointing is allowed, and <c>PointAim</c> reads the button itself, because the
+        /// camera's Mouse Rotation (middle press plus a sideways move) takes the press from a plain binding once the mouse moves.
+        /// </summary>
+        public InputAction Point => _point;
+
+        /// <summary>
+        /// 1: snaps the camera a quarter turn, the way Ctrl+E does (the opposite of Ctrl+Q: the owner found 1 and 3
+        /// inverted otherwise). Bound in code, live where the Camera map is (Gameplay and TileMenu), and only acted on
+        /// while the "Alternative camera controls" setting is on (<c>CameraFollow</c> checks).
+        /// </summary>
+        public InputAction AlternativeSnapLeft => _alternativeSnapLeft;
+
+        /// <summary>3: snaps the camera a quarter turn, the way Ctrl+Q does. See <see cref="AlternativeSnapLeft"/>.</summary>
+        public InputAction AlternativeSnapRight => _alternativeSnapRight;
+
         private InputActionMap _systemMap;
         private InputAction _uiCancel;
         private InputAction _detailedExamine;
@@ -69,6 +98,11 @@ namespace SS3D.Systems.Inputs
         private InputAction _toggleRoundSummary;
         private InputAction _talkOoc;
         private InputAction _showOocChat;
+        private InputAction _toggleHoverHints;
+        private InputAction _run;
+        private InputAction _point;
+        private InputAction _alternativeSnapLeft;
+        private InputAction _alternativeSnapRight;
 
         private InputArbiter _arbiter;
         private Dictionary<InputContext, InputContextDefinition> _contexts;
@@ -158,7 +192,7 @@ namespace SS3D.Systems.Inputs
         {
             _systemMap = new InputActionMap("System");
             _uiCancel = _systemMap.AddAction("Cancel", InputActionType.Button, "<Keyboard>/escape");
-            // Shift is examine-only (sprint is Caps Lock on Movement/Toggle Run).
+            // Shift is examine-only (sprint is Space held, or Caps Lock on Movement/Toggle Run).
             _detailedExamine = _systemMap.AddAction("DetailedExamine", InputActionType.Button);
             _detailedExamine.AddBinding("<Keyboard>/leftShift");
             _detailedExamine.AddBinding("<Keyboard>/rightShift");
@@ -177,6 +211,16 @@ namespace SS3D.Systems.Inputs
             _talkOoc.AddBinding("<Keyboard>/f5");
             _showOocChat = _systemMap.AddAction("ShowOocChat", InputActionType.Button);
             _showOocChat.AddBinding("");
+            // H for hints: the old debug H was erased above, so the letter is free (owner asked for a toggle, 2026-12-04).
+            _toggleHoverHints = _systemMap.AddAction("ToggleHoverHints", InputActionType.Button, "<Keyboard>/h");
+            // Hold Space to run, so Shift stays hold-to-examine (owner, 2026-12-04). Space is bound nowhere else in play.
+            _run = _systemMap.AddAction("Run", InputActionType.Button, "<Keyboard>/space");
+            // Middle click points the selected hand (owner, 2026-12-05). The camera's middle-drag stays: a click that travels is not a point.
+            _point = _systemMap.AddAction("Point", InputActionType.Button, "<Mouse>/middleButton");
+            // Alternative camera controls (a Display setting): 1 and 3 snap the camera. Digits are bound nowhere in play
+            // (the Map Editor reads them raw, and Camera is masked there), and CameraFollow ignores them while the setting is off.
+            _alternativeSnapLeft = _systemMap.AddAction("AlternativeSnapLeft", InputActionType.Button, "<Keyboard>/1");
+            _alternativeSnapRight = _systemMap.AddAction("AlternativeSnapRight", InputActionType.Button, "<Keyboard>/3");
         }
 
         private List<InputAction> CollectAllActions()
@@ -225,13 +269,18 @@ namespace SS3D.Systems.Inputs
                     {
                         consoleOpen, tileToggle, _detailedExamine, _toggleIntent,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
-                        _talkOoc, _showOocChat,
+                        _talkOoc, _showOocChat, _toggleHoverHints, _run, _point,
+                        _alternativeSnapLeft, _alternativeSnapRight,
                     }),
 
                 // Build menu: keep looking around and placing; drop world interactions/hotkeys.
                 [InputContext.TileMenu] = new InputContextDefinition(
                     new[] { movement, camera, tile, other },
-                    new[] { consoleOpen, _detailedExamine, _toggleDebugMenu, _openBugReport, _toggleRoundSummary }),
+                    new[]
+                    {
+                        consoleOpen, _detailedExamine, _toggleHoverHints, _run, _alternativeSnapLeft, _alternativeSnapRight,
+                        _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
+                    }),
 
                 // Map Editor: it polls Keyboard/Mouse directly for its own free-fly camera, so
                 // Movement/Camera must be masked here too (unlike TileMenu) to avoid the normal

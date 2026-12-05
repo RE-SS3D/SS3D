@@ -9,9 +9,9 @@ namespace SS3D.UI.MainHud.Components
     /// </summary>
     public sealed class ZoneReticleDriver
     {
-        private const float CrossFlashSeconds = 0.5f;
-        private const float CrossFlashShakeFraction = 0.4f;
-        private const float CrossFlashShakePx = 2.5f;
+        private const float HitSeconds = 0.3f;
+        private const float HitShakeFraction = 0.5f;
+        private const float HitShakePx = 3.5f;
 
         private bool _visible;
         private Vector2 _cursorScreen;
@@ -19,8 +19,14 @@ namespace SS3D.UI.MainHud.Components
         private bool _inRange;
         private float _ready01 = 1f;
         private bool _recovering;
-        private float _crossFlashStartedAt = -1f;
+        private float _hitStartedAt = -1f;
         private float _bloom01;
+        private ZoneReticleLook _look = ZoneReticleLook.Brackets;
+
+        public void SetLook(ZoneReticleLook look)
+        {
+            _look = look;
+        }
 
         public void SetVisible(bool visible)
         {
@@ -32,8 +38,8 @@ namespace SS3D.UI.MainHud.Components
             _visible = visible;
             if (!visible)
             {
-                // Drop leftover flash so a later show does not resume mid-animation.
-                _crossFlashStartedAt = -1f;
+                // Drop a leftover hit punch so a later show does not resume mid-animation.
+                _hitStartedAt = -1f;
             }
         }
 
@@ -57,33 +63,38 @@ namespace SS3D.UI.MainHud.Components
 
         public void NotifyConnectHit()
         {
-            _crossFlashStartedAt = Time.unscaledTime;
+            _hitStartedAt = Time.unscaledTime;
         }
 
         public void Tick(out ZoneReticleFrame frame)
         {
-            float crossFlashT = -1f;
+            float hitT = -1f;
             Vector2 shake = Vector2.zero;
 
-            if (_crossFlashStartedAt >= 0f)
+            if (_hitStartedAt >= 0f)
             {
-                float elapsed = Time.unscaledTime - _crossFlashStartedAt;
-                if (elapsed >= CrossFlashSeconds)
+                float elapsed = Time.unscaledTime - _hitStartedAt;
+                if (elapsed >= HitSeconds)
                 {
-                    _crossFlashStartedAt = -1f;
+                    _hitStartedAt = -1f;
                 }
                 else
                 {
-                    crossFlashT = elapsed / CrossFlashSeconds;
-                    if (crossFlashT < CrossFlashShakeFraction)
+                    hitT = elapsed / HitSeconds;
+                    if (hitT < HitShakeFraction)
                     {
-                        shake = ComputeShake(crossFlashT / CrossFlashShakeFraction);
+                        shake = ComputeShake(hitT / HitShakeFraction);
                     }
                 }
             }
 
             ZoneReticleColorMode color = ZoneReticleColorMode.Idle;
-            if (_recovering)
+            if (_look != ZoneReticleLook.Brackets)
+            {
+                // The crosshair is one colour per look; recovery shows in its tick gap and opacity (BracketReady01).
+                color = _look == ZoneReticleLook.Aim ? ZoneReticleColorMode.Aiming : ZoneReticleColorMode.Hostile;
+            }
+            else if (_recovering)
             {
                 color = ZoneReticleColorMode.Recharging;
             }
@@ -100,9 +111,10 @@ namespace SS3D.UI.MainHud.Components
                 _zoneLabel,
                 color,
                 bracketReady01,
-                crossFlashT,
+                hitT,
                 shake,
-                _bloom01);
+                _bloom01,
+                _look);
         }
 
         private static Vector2 ComputeShake(float shakeT)
@@ -118,7 +130,7 @@ namespace SS3D.UI.MainHud.Components
                 : shakeT < 0.6f ? 0.67f
                 : shakeT < 0.8f ? -0.33f
                 : 0f;
-            return new Vector2(x, y) * CrossFlashShakePx;
+            return new Vector2(x, y) * HitShakePx;
         }
     }
 }

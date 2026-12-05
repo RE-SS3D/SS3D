@@ -116,17 +116,36 @@ namespace EditorTests
         public void Cone_SixtyDegreesEitherSideOfFacing()
         {
             Vector3 forward = Vector3.forward;
-            Assert.IsTrue(DragRules.IsInDragCone(Vector3.zero, forward, new Vector3(0f, 0f, 1f)));
-            Assert.IsTrue(DragRules.IsInDragCone(Vector3.zero, forward, Quaternion.Euler(0f, 55f, 0f) * Vector3.forward));
-            Assert.IsFalse(DragRules.IsInDragCone(Vector3.zero, forward, Quaternion.Euler(0f, 70f, 0f) * Vector3.forward));
-            Assert.IsFalse(DragRules.IsInDragCone(Vector3.zero, forward, new Vector3(0f, 0f, -1f)));
+            Assert.IsTrue(DragRules.IsInDragCone(Vector3.zero, forward, new Vector3(0f, 0f, 2f)));
+            Assert.IsTrue(DragRules.IsInDragCone(Vector3.zero, forward, Quaternion.Euler(0f, 55f, 0f) * Vector3.forward * 2f));
+            Assert.IsFalse(DragRules.IsInDragCone(Vector3.zero, forward, Quaternion.Euler(0f, 70f, 0f) * Vector3.forward * 2f));
+            Assert.IsFalse(DragRules.IsInDragCone(Vector3.zero, forward, new Vector3(0f, 0f, -2f)));
+        }
+
+        [TestCase(0f)]
+        [TestCase(90f)]
+        [TestCase(180f)]
+        public void Cone_NothingCloserThanAnArmAndABitIsOutOfIt(float degreesOff)
+        {
+            // Beside a locker, a few degrees of turn must not make Drag come and go.
+            Vector3 beside = Quaternion.Euler(0f, degreesOff, 0f) * Vector3.forward * (DragRules.StartConeFreeDistance - 0.05f);
+
+            Assert.IsTrue(DragRules.IsInDragCone(Vector3.zero, Vector3.forward, beside));
+        }
+
+        [Test]
+        public void Cone_JustPastTheFreeDistanceBehindStillNeedsTheCone()
+        {
+            Vector3 behind = Vector3.back * (DragRules.StartConeFreeDistance + 0.05f);
+
+            Assert.IsFalse(DragRules.IsInDragCone(Vector3.zero, Vector3.forward, behind));
         }
 
         [Test]
         public void Cone_IgnoresHeight_HipsOnTheFloorStillCount()
         {
             // Hips lie well below eye level: a 3D angle would leave a body at your feet outside a 60° cone.
-            Assert.IsTrue(DragRules.IsInDragCone(new Vector3(0f, 1f, 0f), Vector3.forward, new Vector3(0f, 0.1f, 0.6f)));
+            Assert.IsTrue(DragRules.IsInDragCone(new Vector3(0f, 1f, 0f), Vector3.forward, new Vector3(0f, 0.1f, 2f)));
         }
 
         [Test]

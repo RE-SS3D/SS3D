@@ -20,7 +20,7 @@ namespace SS3D.Tests
 {
     // Guards: dragging on a rope (Documents/archive/plans/drag-and-zero-g.plan.md, M15): a standing body nobody drives (SSD) trails
     // on its controller and walks out of it when its player moves, a Downed body trails and holds still with the hand
-    // reserved and can't break free, a corpse slides whole, a locker trails, stops at a wall and snags, and a dragged corpse holds an
+    // reserved and can't break free, a corpse slides whole, a locker trails, stops at a wall and snags, a loose item trails and goes back to physics when let go, and a dragged corpse holds an
     // airlock open · Not cheaper because: the interaction's server path, the movers on the body's physics authority, the
     // furniture sweep against tile colliders and the airlock's doorway check only meet on spawned, networked objects
     [Category(TestCategories.Scenarios)]
@@ -166,6 +166,45 @@ namespace SS3D.Tests
             Assert.That(westmost, Is.GreaterThan(0.5f), "It never enters the wall's tile");
             yield return WaitFor(() => !draggable.Dragged, "held back more than 2.5 m for a second, the drag snags", 3f);
             Assert.IsFalse(Body.GetComponent<HumanoidLivingController>().IsDragging);
+        }
+
+        [UnityTest]
+        public IEnumerator LooseItem_TrailsOnTheRope_AndGoesBackToPhysicsWhenLetGo()
+        {
+            Vector3 at = new(1f, Body.transform.position.y, -2f);
+            Item wrench = SubSystems.Get<ItemSubSystem>().SpawnItem(WrenchAsset, at, Quaternion.identity);
+            yield return Hold(1f);
+            Rigidbody body = wrench.GetComponent<Rigidbody>();
+            HumanoidLivingController controller = Body.GetComponent<HumanoidLivingController>();
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+
+            Vector3 toCentre = new Vector3(ScenarioAtmos.MainRoom.center.x, 0f, ScenarioAtmos.MainRoom.center.y) - wrench.transform.position;
+            toCentre.y = 0f;
+            Vector3 away = toCentre.sqrMagnitude > 0.01f ? toCentre.normalized : Vector3.forward;
+            Vector3 beside = wrench.transform.position + away;
+            Teleport(Body, new Vector3(beside.x, Body.transform.position.y, beside.z));
+            Face(wrench.transform.position);
+            yield return Hold(0.2f);
+
+            Assert.IsNull(Run(wrench.gameObject, "Drag"), "An empty hand drags a loose item");
+            yield return WaitFor(() => wrench.Dragged, "the drag starts");
+            Assert.IsTrue(controller.IsDragging, "The dragger is dragging");
+            Assert.IsFalse(body.isKinematic, "A dragged item stays a rigidbody: the rope pulls it, physics moves it");
+            Assert.IsFalse(hand.Container.CanContainItem(wrench), "The dragging hand stays empty");
+
+            Vector3 start = wrench.transform.position;
+            yield return WalkTo(Body.transform.position + away * 2f);
+            yield return Hold(0.5f);
+            Assert.That(Planar(wrench.transform.position - start), Is.GreaterThan(1f), "The item follows on the rope");
+            Assert.That(Planar(wrench.transform.position - Body.transform.position), Is.LessThan(0.9f),
+                "It is pulled in to a hand's length from the dragger");
+            Assert.That(wrench.transform.position.y - start.y, Is.LessThan(0.3f), "and stays on the floor, it is not lifted");
+
+            controller.CmdReleaseDrag();
+            yield return WaitFor(() => !wrench.Dragged, "Drop on the dragging hand lets go");
+            Assert.IsFalse(controller.IsDragging);
+            Assert.IsFalse(body.isKinematic, "Let go, the item is as free as ever");
+            wrench.Delete();
         }
 
         [UnityTest]
