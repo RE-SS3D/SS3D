@@ -430,7 +430,7 @@ GameObject:
   - component: {fileID: 8017737489948252224}
   - component: {fileID: 7367973802438667278}
   - component: {fileID: 1368430477655363267}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: AtmosPumpVolume
   m_TagString: Untagged
   m_Icon: {fileID: 0}

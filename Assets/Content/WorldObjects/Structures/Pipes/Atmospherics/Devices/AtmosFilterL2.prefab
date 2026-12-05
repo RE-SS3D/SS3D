@@ -112,7 +112,7 @@ GameObject:
   - component: {fileID: 5964904950649770505}
   - component: {fileID: 1972892509763439108}
   - component: {fileID: 439261977405225504}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: AtmosFilterL2
   m_TagString: Untagged
   m_Icon: {fileID: 0}

@@ -22,7 +22,7 @@ GameObject:
   - component: {fileID: 319655170132200264}
   - component: {fileID: 7214573396343358520}
   - component: {fileID: 8553465628251555006}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: AtmosValveDigital
   m_TagString: Untagged
   m_Icon: {fileID: 0}

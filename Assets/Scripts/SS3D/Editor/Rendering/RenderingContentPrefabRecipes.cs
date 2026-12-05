@@ -16,11 +16,13 @@ namespace SS3D.Editor.Rendering
         {
             int probePrefabs = RendererProbeUsageSetup.SetupAll();
             int occluderPrefabs = VisionOccluderRecipe.SetupAll();
+            int walkThroughPrefabs = WalkThroughFixtureRecipe.SetupAll();
             EditorUtility.DisplayDialog(
                 "Rendering Content Recipes",
                 $"Disabled light/reflection probes on renderers in {probePrefabs} prefab(s) under Assets/Content.\n" +
                 "(SS3D does not use probe lighting; BlendProbes blocks GPU instancing.)\n" +
-                $"Rebuilt sight occluders on {occluderPrefabs} wall/door prefab(s).",
+                $"Rebuilt sight occluders on {occluderPrefabs} wall/door prefab(s).\n" +
+                $"Let characters walk through {walkThroughPrefabs} floor fixture/chair prefab(s).",
                 "OK");
         }
 
@@ -33,6 +35,8 @@ namespace SS3D.Editor.Rendering
             Debug.Log($"[RenderingContentPrefabRecipes] Probe usage cleared on {probePrefabs} prefab(s).");
             int occluderPrefabs = VisionOccluderRecipe.SetupAll();
             Debug.Log($"[RenderingContentPrefabRecipes] Sight occluders rebuilt on {occluderPrefabs} prefab(s).");
+            int walkThroughPrefabs = WalkThroughFixtureRecipe.SetupAll();
+            Debug.Log($"[RenderingContentPrefabRecipes] Characters walk through {walkThroughPrefabs} more fixture/chair prefab(s).");
 
             if (UnityEngine.Application.isBatchMode)
             {

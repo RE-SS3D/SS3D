@@ -20,7 +20,7 @@ TagManager:
   - BodyParts
   - StationCeiling
   - VisionOccluder
-  - 
+  - WalkThrough
   - 
   - 
   - 
@@ -45,3 +45,4 @@ TagManager:
   - Default
   - ReceiveWorldDecals
   - VisionEntity
+  - StructureShadows

@@ -18,7 +18,7 @@ GameObject:
   - component: {fileID: 5166283046196052391}
   - component: {fileID: 5711421143954317706}
   - component: {fileID: 8462946112556332310}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: AtmosValveManual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
