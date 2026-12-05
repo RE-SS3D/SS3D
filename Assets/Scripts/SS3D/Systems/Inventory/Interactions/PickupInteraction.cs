@@ -16,11 +16,14 @@ namespace SS3D.Systems.Inventory.Interactions
     public class PickupInteraction : IInteraction, IClientInteractionSource
     {
         /// <summary>
-        /// Grabbing reaches this fraction of the hand's horizontal reach (owner request 2026-12-05: half). Other hand
-        /// verbs (doors, containers, drag) keep the full reach. Pick up and Add to stack share it, and the game cursor's
-        /// open hand reads the same <c>CanInteract</c>, so it follows.
+        /// Grabbing reaches this fraction of the hand's horizontal reach, measured from the arm's shoulder like every hand
+        /// verb (<see cref="Hand.ReachOrigin"/>): 0.7 of 1.5 m is 1.05 m, about 1.0 m straight ahead of the body centre. It was
+        /// half (0.75 m) from a point on the palm, which with the arm hanging sits 0.3 m out to the side and swings with the
+        /// walk, so the reach straight ahead was about 0.77 m and changed with the arm (owner, 2026-12-05: a bit bigger, and
+        /// from the shoulders). Other hand verbs (doors, containers, drag) keep the full reach. Pick up and Add to stack
+        /// share this one, and the game cursor's open hand reads the same <c>CanInteract</c>, so it follows.
         /// </summary>
-        public const float ReachScale = 0.5f;
+        public const float ReachScale = 0.7f;
 
         public string Name;
         public Sprite Icon;

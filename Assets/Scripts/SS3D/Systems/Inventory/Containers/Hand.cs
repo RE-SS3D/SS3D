@@ -47,6 +47,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         [SerializeField] private Transform _interactionOrigin;
 
+        /// <summary>This arm's shoulder joint, found on first use from the humanoid rig (see <see cref="ReachOrigin"/>).</summary>
+        private Transform _shoulder;
+
         /// <summary>
         /// the hands script controlling this hand.
         /// </summary>
@@ -94,6 +97,46 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <inheritdoc/>
         public Vector3 ReachLead => Entities.Humanoid.ReachLead.ServerLeadFor(this);
+
+        /// <summary>
+        /// Where the hand's reach is measured from: this arm's shoulder joint (owner request 2026-12-05: grabs, then doors and
+        /// containers too). It stays with the body while the hand swings, so a reach is as long whatever the arm is doing, and
+        /// the server's copy of the body agrees with the client's. A body with no humanoid rig reaches from
+        /// <see cref="InteractionOrigin"/>. Swings and aim rays still start at the hand (<see cref="InteractionOrigin"/>).
+        /// </summary>
+        public Vector3 ReachOrigin
+        {
+            get
+            {
+                Transform shoulder = Shoulder;
+                return shoulder != null ? shoulder.position : InteractionOrigin;
+            }
+        }
+
+        private Transform Shoulder
+        {
+            get
+            {
+                if (_shoulder != null)
+                {
+                    return _shoulder;
+                }
+
+                Hands hands = HandsController != null ? HandsController : GetComponentInParent<Hands>();
+                Animator animator = hands != null ? hands.GetComponent<Animator>() : null;
+                if (animator == null)
+                {
+                    animator = GetComponentInParent<Animator>();
+                }
+
+                if (animator != null && animator.isHuman)
+                {
+                    _shoulder = animator.GetBoneTransform(_side == HandSide.Left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+                }
+
+                return _shoulder;
+            }
+        }
 
         public delegate void HandEventHandler(Hand hand);
         public event HandEventHandler OnHandDisabled;
@@ -346,13 +389,14 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>
-        /// Checks if the creature can interact with an object
+        /// Checks if the creature can interact with an object: within the hand's reach of the shoulder
+        /// (<see cref="ReachOrigin"/>), as the range check of every other hand verb is.
         /// </summary>
         /// <param name="otherObject">The game object to interact with</param>
         public bool CanInteract(GameObject otherObject)
         {
             Vector3 target = otherObject.transform.position;
-            return Entities.Humanoid.ReachLead.InReach(this, InteractionOrigin, from => GetInteractionRange().IsInRange(from, target));
+            return Entities.Humanoid.ReachLead.InReach(this, ReachOrigin, from => GetInteractionRange().IsInRange(from, target));
         }
     }
 }

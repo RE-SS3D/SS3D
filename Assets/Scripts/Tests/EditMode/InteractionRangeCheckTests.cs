@@ -42,6 +42,8 @@ namespace EditorTests
             sourceObject.transform.position = Vector3.zero;
             rangeLimit.Origin = Vector3.zero;
             rangeLimit.Range = new RangeLimit(1.5f, 2f);
+            // Far off, so a point out of range is not rescued by ranging against the target itself.
+            targetObject.transform.position = new Vector3(50f, 0f, 0f);
             StubInteractionSource source = new(sourceObject);
 
             InteractionEvent At(Vector3 point) => new(source, target, point, Vector3.up);
@@ -70,6 +72,59 @@ namespace EditorTests
 
             Assert.IsTrue(InteractionExtensions.RangeCheck(new InteractionEvent(source, target), 1f));
             Assert.IsFalse(InteractionExtensions.RangeCheck(new InteractionEvent(source, target), 0.5f));
+        }
+
+        [Test]
+        public void RangeCheck_MeasuresFromTheReachOriginNotTheInteractionOrigin()
+        {
+            CreateGameObject(out GameObject sourceObject, out RangeLimitBehaviour rangeLimit);
+            CreateGameObject(out GameObject targetObject, out TargetComponent target);
+
+            sourceObject.transform.position = Vector3.zero;
+            // A hand at the body's side and a shoulder higher and half a metre ahead of it.
+            rangeLimit.Origin = new Vector3(0f, 0.9f, 0f);
+            rangeLimit.Reach = new Vector3(0f, 1.1f, 0.5f);
+            rangeLimit.Range = new RangeLimit(1.5f, 2f);
+            // Far off, so a point out of range is not rescued by ranging against the target itself.
+            targetObject.transform.position = new Vector3(50f, 0f, 0f);
+            StubInteractionSource source = new(sourceObject);
+
+            InteractionEvent At(Vector3 point) => new(source, target, point, Vector3.up);
+
+            // 1.6 m ahead: 1.6 m from the hand, past the 1.5 m reach, and 1.1 m from the shoulder.
+            Assert.IsTrue(InteractionExtensions.RangeCheck(At(new Vector3(0f, 0f, 1.6f))));
+
+            // 1.2 m behind: 1.2 m from the hand, 1.7 m from the shoulder.
+            Assert.IsFalse(InteractionExtensions.RangeCheck(At(new Vector3(0f, 0f, -1.2f))));
+
+            // The scale shortens only the horizontal reach, from the shoulder: 1.2 m ahead is 0.7 m out, inside 0.9 m.
+            Assert.IsTrue(InteractionExtensions.RangeCheck(At(new Vector3(0f, 0f, 1.2f)), 0.6f));
+            Assert.IsFalse(InteractionExtensions.RangeCheck(At(new Vector3(0f, 0f, 1.5f)), 0.6f));
+
+            // The height limit counts from the shoulder too: 2.9 m up is 1.8 m above it, 3.3 m up is 2.2 m.
+            Assert.IsTrue(InteractionExtensions.RangeCheck(At(new Vector3(0f, 2.9f, 0.5f))));
+            Assert.IsFalse(InteractionExtensions.RangeCheck(At(new Vector3(0f, 3.3f, 0.5f))));
+        }
+
+        [Test]
+        public void RangeCheck_WithoutAPoint_RangesTheTargetFromTheReachOrigin()
+        {
+            CreateGameObject(out GameObject sourceObject, out RangeLimitBehaviour rangeLimit);
+            CreateGameObject(out GameObject targetObject, out TargetComponent target);
+
+            sourceObject.transform.position = Vector3.zero;
+            rangeLimit.Origin = new Vector3(0f, 0.9f, 0f);
+            rangeLimit.Reach = new Vector3(0f, 1.1f, 0.5f);
+            rangeLimit.Range = new RangeLimit(1.5f, 2f);
+            StubInteractionSource source = new(sourceObject);
+
+            // 1.6 m ahead of the hand but 1.1 m from the shoulder.
+            targetObject.transform.position = new Vector3(0f, 0f, 1.6f);
+            Assert.IsTrue(InteractionExtensions.RangeCheck(new InteractionEvent(source, target)));
+
+            // 1.2 m behind the hand but 1.7 m from the shoulder.
+            targetObject.transform.position = new Vector3(0f, 0f, -1.2f);
+            Assert.IsFalse(InteractionExtensions.RangeCheck(new InteractionEvent(source, target)));
         }
 
         [Test]
@@ -244,9 +299,14 @@ namespace EditorTests
             public RangeLimit Range = new(1.5f, 2f);
             public Vector3 Origin;
 
+            /// <summary>Where the reach is measured from; the interaction origin until a test moves it.</summary>
+            public Vector3? Reach;
+
             public RangeLimit GetInteractionRange() => Range;
 
             public Vector3 InteractionOrigin => Origin;
+
+            public Vector3 ReachOrigin => Reach ?? Origin;
         }
 
         private sealed class TargetComponent : MonoBehaviour, IInteractionTarget, IGameObjectProvider
