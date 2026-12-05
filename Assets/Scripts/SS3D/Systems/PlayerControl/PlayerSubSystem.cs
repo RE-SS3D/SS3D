@@ -57,6 +57,24 @@ namespace SS3D.Systems.PlayerControl
             ServerManager.OnRemoteConnectionState += HandleRemoteConnectionState;
         }
 
+        public override void OnStopServer()
+        {
+            // The NetworkManager outlives this subsystem. Left registered, a stopped session's handlers keep
+            // running in the next one: the stale login handler takes the login and the live one ignores it.
+            if (ServerManager != null)
+            {
+                ServerManager.UnregisterBroadcast<UserAuthorizationMessage>(ProcessAuthorizePlayer);
+                ServerManager.OnRemoteConnectionState -= HandleRemoteConnectionState;
+            }
+
+            if (SceneManager != null)
+            {
+                SceneManager.OnClientLoadedStartScenes -= HandleClientLoadedStartScenes;
+            }
+
+            base.OnStopServer();
+        }
+
         private void AddEventListeners()
         {
             _serverPlayers.OnChange += HandleSyncServerPlayersChanged;
