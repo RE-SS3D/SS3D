@@ -18,6 +18,8 @@ namespace SS3D.Systems.Tile
     /// (<see cref="ClassicWallMode.Lower"/>) the children, at any depth, that carry no collider (the fixture's mesh and
     /// its light) come down by the height the walls lose; <see cref="VisualOffsetOf"/> lets gameplay that reads a renderer
     /// (a bulb's glass) undo that. Mounts at eye level fit under a classic wall as they are and don't carry this.
+    /// A fixture on a wall that is classic height already (the dual-grid walls) comes down whatever the player picks
+    /// (<see cref="SetOnShortWall"/>).
     /// </para>
     /// </summary>
     public sealed class ClassicWallHeight : MonoBehaviour, IAdjacencyViewListener
@@ -39,6 +41,7 @@ namespace SS3D.Systems.Tile
         private ClassicWallMode _mode = ClassicWallMode.Squash;
 
         private bool _applied;
+        private bool _onShortWall;
         private readonly List<Transform> _lowered = new();
 
         /// <summary>Whether this player sees classic walls.</summary>
@@ -65,7 +68,7 @@ namespace SS3D.Systems.Tile
             Enabled = on;
             foreach (ClassicWallHeight wall in Active)
             {
-                wall.Apply(on);
+                wall.Apply(on || wall._onShortWall);
             }
 
             Changed?.Invoke(on);
@@ -81,6 +84,24 @@ namespace SS3D.Systems.Tile
             return height != null && height._mode == ClassicWallMode.Lower && height._applied ? new Vector3(0f, -Drop, 0f) : Vector3.zero;
         }
 
+        /// <summary>
+        /// A fixture (<see cref="ClassicWallMode.Lower"/>) whose wall is classic height already: it comes down as on a
+        /// classic wall whether or not this player picked them. Set by the mount's placement (<c>WallMountStandoff</c>).
+        /// </summary>
+        public void SetOnShortWall(bool onShortWall)
+        {
+            if (_mode != ClassicWallMode.Lower || _onShortWall == onShortWall)
+            {
+                return;
+            }
+
+            _onShortWall = onShortWall;
+            if (isActiveAndEnabled)
+            {
+                Apply(Enabled || onShortWall);
+            }
+        }
+
         /// <summary>The wall took a new shape mesh: squash it too.</summary>
         public void OnAdjacencyApplied(byte connections)
         {
@@ -93,7 +114,7 @@ namespace SS3D.Systems.Tile
         private void OnEnable()
         {
             Active.Add(this);
-            Apply(Enabled);
+            Apply(Enabled || _onShortWall);
         }
 
         private void OnDisable() => Active.Remove(this);

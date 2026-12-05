@@ -217,8 +217,39 @@ namespace SS3D.Systems.Construction.Editor
                 : DualGridWallMeshes.Build(kit, lone, false));
             Mesh lonePane = kind.HasPane ? StoreSubMesh(kit, "Lone Pane", DualGridWallMeshes.Build(kit, lone, true)) : null;
             kit.EditorSetLone(loneFrame, lonePane);
+            kit.EditorSetFaceDepth(kind.Grille ? 0f : MeasureFaceDepth(loneFrame, lonePane));
             EditorUtility.SetDirty(kit);
             return kit;
+        }
+
+        /// <summary>Height a wall mount's face is measured at: where lights sit on a classic-height wall.</summary>
+        private const float FaceMeasureHeight = 1.6f;
+
+        /// <summary>
+        /// How far the lone wall's face stands from its centre at <see cref="FaceMeasureHeight"/>: a lone wall runs
+        /// north–south, so a ray along +x across it meets the west face first. 0 when it meets nothing.
+        /// </summary>
+        private static float MeasureFaceDepth(params Mesh[] meshes)
+        {
+            GameObject probe = new("Face probe") { hideFlags = HideFlags.HideAndDontSave };
+            try
+            {
+                MeshFilter filter = probe.AddComponent<MeshFilter>();
+                Ray ray = new(new Vector3(-1f, FaceMeasureHeight, 0.2f), Vector3.right); // Off the seam between two quarters.
+                float nearest = float.PositiveInfinity;
+                foreach (Mesh mesh in meshes)
+                {
+                    filter.sharedMesh = mesh;
+                    if (mesh != null && SS3D.Systems.StructuralDamage.StructuralHitResolver.TryRaycast(filter, ray, 2f, out float distance))
+                        nearest = Mathf.Min(nearest, distance);
+                }
+
+                return float.IsPositiveInfinity(nearest) ? 0f : 1f - nearest;
+            }
+            finally
+            {
+                Object.DestroyImmediate(probe);
+            }
         }
 
         /// <summary>The quarter's mesh name in the model, as Tools/split_wall_quarters.py names it.</summary>

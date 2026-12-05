@@ -46,7 +46,17 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         [SerializeField]
         private bool _clear;
 
+        [Tooltip("How far the wall's face stands from the tile's centre where wall mounts sit (measured by the prefab recipe); 0 when unmeasured.")]
+        [SerializeField]
+        private float _faceDepth;
+
         public Mesh LoneFrame => _loneFrame;
+
+        /// <summary>
+        /// How far the face a wall mount sits on stands from the tile's centre: thinner than the classic wall's, so mounts
+        /// come in to meet it (<c>WallMountStandoff</c>). 0 when the recipe hasn't measured it.
+        /// </summary>
+        public float FaceDepth => _faceDepth;
 
         public Mesh LonePane => _lonePane;
 
@@ -178,6 +188,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
 
         /// <summary>Editor recipes.</summary>
         public void EditorSetClear(bool clear) => _clear = clear;
+
+        public void EditorSetFaceDepth(float depth) => _faceDepth = depth;
 #endif
 
         [Serializable]

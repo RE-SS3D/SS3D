@@ -119,6 +119,7 @@ MonoBehaviour:
   _loneFrame: {fileID: 4170418877015636722}
   _lonePane: {fileID: 0}
   _clear: 0
+  _faceDepth: 0.16354781
 --- !u!43 &4170418877015636722
 Mesh:
   m_ObjectHideFlags: 0

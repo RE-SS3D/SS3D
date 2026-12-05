@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using System.Reflection;
+using EditorTests;
+using NUnit.Framework;
+using SS3D.Core;
+using SS3D.Systems.Construction;
+using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.Connections.DualGrid;
+using UnityEngine;
+
+namespace SS3D.Tests.EditMode
+{
+    /// <summary>
+    /// Wall mounts on the experimental dual-grid walls (owner, 2026-12-05): glass takes only lights, the high mounts (no
+    /// APC, alarm, switch, mirror or poster, which are all low mounts), and a mount on a dual-grid wall comes in to its
+    /// thinner face and, being a light, down to the height of a classic wall, which dual-grid walls are.
+    /// </summary>
+    public sealed class DualGridWallMountTests
+    {
+        private static readonly Vector3 Cell = new(20, 0, 20);
+
+        private readonly List<GameObject> _objects = new();
+        private readonly List<Object> _assets = new();
+
+        [TearDown]
+        public void TearDown()
+        {
+            for (int i = _objects.Count - 1; i >= 0; i--)
+            {
+                if (_objects[i] != null)
+                    Object.DestroyImmediate(_objects[i]);
+            }
+
+            foreach (Object asset in _assets)
+            {
+                if (asset != null)
+                    Object.DestroyImmediate(asset);
+            }
+
+            _objects.Clear();
+            _assets.Clear();
+        }
+
+        [TestCase(GlassPanelRules.GlassPanel)]
+        [TestCase("DualGridSteelWindow")]
+        [TestCase(WindowFrameRules.Frame)]
+        public void GlassWalls_TakeLightsButNoLowMounts(string wallName)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            TileMapTestUtilities.PlacePlenum(context, Cell);
+            Assert.IsTrue(context.Map.PlaceTileObject(Wall(wallName), Cell, Direction.North, true, false, false, out _));
+
+            BuildFailReason[] light = context.Map.EvaluateBuild(Mount("LightTubeFixture", TileLayer.WallMountHigh), Cell, Direction.East, false);
+            BuildFailReason[] apc = context.Map.EvaluateBuild(Mount("APC", TileLayer.WallMountLow), Cell, Direction.East, false);
+
+            CollectionAssert.DoesNotContain(light, BuildFailReason.NoLowMountOnWindow, "A light goes on the glass");
+            CollectionAssert.Contains(apc, BuildFailReason.NoLowMountOnWindow, "An APC doesn't");
+        }
+
+        [Test]
+        public void MountOnADualGridWall_ComesInToItsFace_AndALightComesDown()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            TileMapTestUtilities.PlacePlenum(context, Cell);
+            DualGridWallKit kit = ScriptableObject.CreateInstance<DualGridWallKit>();
+            _assets.Add(kit);
+            kit.EditorSetFaceDepth(0.164f);
+            Assert.IsTrue(context.Map.PlaceTileObject(DualGridWall(kit), Cell, Direction.North, true, false, true, out _));
+            TileSubSystem tiles = RegisterTiles(context.Map);
+            try
+            {
+                (Transform light, Transform visual) = Light(Cell, Direction.East);
+
+                Refresh(light);
+
+                float inset = WallMountStandoff.ClassicFaceDepth - kit.FaceDepth;
+                Assert.AreEqual(Cell.x - inset, light.position.x, 1e-4f, "The light meets the thinner face");
+                Assert.AreEqual(VisualHeight - ClassicWallHeight.Drop, visual.localPosition.y, 1e-4f,
+                    "and sits at a classic wall's height");
+            }
+            finally
+            {
+                SubSystems.Unregister(tiles);
+            }
+        }
+
+        [Test]
+        public void MountOnAClassicWall_StaysAsModelled()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            TileMapTestUtilities.PlacePlenum(context, Cell);
+            Assert.IsTrue(context.Map.PlaceTileObject(Wall("SteelWall"), Cell, Direction.North, true, false, true, out _));
+            TileSubSystem tiles = RegisterTiles(context.Map);
+            try
+            {
+                (Transform light, Transform visual) = Light(Cell, Direction.East);
+
+                Refresh(light);
+
+                Assert.AreEqual(Cell.x, light.position.x, 1e-4f);
+                Assert.AreEqual(ClassicWallHeight.Enabled ? VisualHeight - ClassicWallHeight.Drop : VisualHeight,
+                    visual.localPosition.y, 1e-4f, "Only the player's Classic walls setting lowers it");
+            }
+            finally
+            {
+                SubSystems.Unregister(tiles);
+            }
+        }
+
+        // ------------------------------------------------------------------ helpers
+
+        private const float VisualHeight = 2.3f;
+
+        private static TileObjectSo Wall(string name)
+        {
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, name);
+            so.genericType = TileObjectGenericType.Wall;
+            so.specificType = TileObjectSpecificType.Steel;
+            return so;
+        }
+
+        private static TileObjectSo Mount(string name, TileLayer layer)
+        {
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(layer, name);
+            so.genericType = TileObjectGenericType.None;
+            return so;
+        }
+
+        private TileObjectSo DualGridWall(DualGridWallKit kit)
+        {
+            GameObject prefab = new("EditModeDualGridWallPrefab");
+            _objects.Add(prefab);
+            prefab.AddComponent<PlacedTileObject>();
+            DualGridWallConnector connector = prefab.AddComponent<DualGridWallConnector>();
+            typeof(DualGridWallConnector).GetField("_kit", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(connector, kit);
+            prefab.SetActive(false);
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "DualGridSteelWall", prefab, "edit-mode-dual-grid-wall");
+            so.genericType = TileObjectGenericType.Wall;
+            return so;
+        }
+
+        /// <summary>A light fixture facing <paramref name="facing"/> on <paramref name="cell"/>, its visual child modelled high up.</summary>
+        private (Transform Light, Transform Visual) Light(Vector3 cell, Direction facing)
+        {
+            GameObject light = new("EditModeLight");
+            _objects.Add(light);
+            light.transform.SetPositionAndRotation(cell, Quaternion.Euler(0f, TileHelper.GetRotationAngle(facing), 0f));
+            light.AddComponent<ClassicWallHeight>().EditorSet(ClassicWallMode.Lower);
+            Transform visual = new GameObject("Fixture").transform;
+            visual.SetParent(light.transform, false);
+            visual.localPosition = new Vector3(0f, VisualHeight, 0.25f);
+            light.AddComponent<WallMountStandoff>();
+            return (light.transform, visual);
+        }
+
+        /// <summary>What the mount does once it is placed (OnEnable and Start don't run in EditMode).</summary>
+        private static void Refresh(Transform mount) =>
+            typeof(WallMountStandoff).GetMethod("Refresh", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(mount.GetComponent<WallMountStandoff>(), null);
+
+        private TileSubSystem RegisterTiles(TileMap map)
+        {
+            GameObject host = new("EditModeTileSubSystem");
+            _objects.Add(host);
+            TileSubSystem tiles = host.AddComponent<TileSubSystem>();
+            typeof(TileSubSystem).GetField("_currentMap", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(tiles, map);
+            SubSystems.Register(tiles);
+            return tiles;
+        }
+    }
+}

@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using SS3D.Core;
+using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.Connections.DualGrid;
 using UnityEngine;
 
 namespace SS3D.Systems.Construction
@@ -13,11 +16,19 @@ namespace SS3D.Systems.Construction
     /// NetworkTransform all land on the same spot from the synced panel state; nothing more is synced or saved.
     /// Lights lowered for classic walls move their children, so the two stack.
     /// </para>
+    /// <para>
+    /// The experimental dual-grid walls are thinner and classic height: a mount on one comes in to its face
+    /// (<see cref="DualGridWallKit.FaceDepth"/>, against the classic face's <see cref="ClassicFaceDepth"/>), and a light
+    /// on one comes down as on a classic wall (<see cref="ClassicWallHeight.SetOnShortWall"/>).
+    /// </para>
     /// </summary>
     public sealed class WallMountStandoff : MonoBehaviour
     {
         /// <summary>How far a panel's surface stands proud of the wall face (0.316 m against 0.221 m from the wall's centre).</summary>
         public const float PanelDepth = 0.095f;
+
+        /// <summary>How far the classic wall's face stands from the tile's centre: what mounts are modelled against.</summary>
+        public const float ClassicFaceDepth = 0.221f;
 
         private static readonly Dictionary<Vector2Int, List<WallMountStandoff>> ByCell = new();
 
@@ -74,7 +85,14 @@ namespace SS3D.Systems.Construction
             }
 
             Vector2Int facing = Facing();
-            Standoff = WallPanels.IsPanelledAt(cell, Side(facing)) ? PanelDepth : 0f;
+            DualGridWallKit dualGrid = DualGridKitAt(cell);
+            float inset = dualGrid != null && dualGrid.FaceDepth > 0f ? ClassicFaceDepth - dualGrid.FaceDepth : 0f;
+            Standoff = (WallPanels.IsPanelledAt(cell, Side(facing)) ? PanelDepth : 0f) - inset;
+            if (TryGetComponent(out ClassicWallHeight height))
+            {
+                height.SetOnShortWall(dualGrid != null);
+            }
+
             Vector3 target = new(cell.x + (facing.x * Standoff), position.y, cell.y + (facing.y * Standoff));
             if ((target - position).sqrMagnitude > 1e-8f)
             {
@@ -94,6 +112,19 @@ namespace SS3D.Systems.Construction
             }
 
             _registered = false;
+        }
+
+        /// <summary>The kit of the dual-grid wall at <paramref name="cell"/>, or null when it isn't one.</summary>
+        private static DualGridWallKit DualGridKitAt(Vector2Int cell)
+        {
+            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            if (map == null || !map.TryGetTileLocations(new Vector3(cell.x, 0f, cell.y), out ITileLocation[] locations)
+                || locations[(int)TileLayer.Turf] is not SingleTileLocation turf || turf.PlacedObject == null)
+            {
+                return null;
+            }
+
+            return turf.PlacedObject.TryGetComponent(out DualGridWallConnector connector) ? connector.Kit : null;
         }
 
         /// <summary>The way the mount faces, snapped to a tile side (x east, y north).</summary>

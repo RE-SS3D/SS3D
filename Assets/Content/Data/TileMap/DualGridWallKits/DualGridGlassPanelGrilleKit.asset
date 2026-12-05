@@ -475,3 +475,4 @@ MonoBehaviour:
   _loneFrame: {fileID: -3288064291955351327}
   _lonePane: {fileID: -3092961631445856474}
   _clear: 1
+  _faceDepth: 0.16354859
