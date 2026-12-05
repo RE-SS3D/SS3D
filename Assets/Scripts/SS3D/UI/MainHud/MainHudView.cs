@@ -250,6 +250,8 @@ namespace SS3D.UI.MainHud
             bool hasController = controller != null;
             HoverHand hand = hasController ? controller.HoverHand : HoverHand.None;
             PlaceCursor place = hasController ? controller.PlaceCursor : PlaceCursor.None;
+            bool pointing = hasController && controller.PointCursor;
+            float pointTilt = hasController ? controller.PointTilt : 0f;
 
             _zoneReticleDriver.SetLook(look);
 
@@ -266,15 +268,18 @@ namespace SS3D.UI.MainHud
             // hides the reticle itself, because leftover uGUI canvases can keep it true over the world: the dot then
             // just sits on the reticle's centre.
             // Over a world object a click would grab or drag, the dot turns into the matching hand, and where a click
-            // would put the held item down (or a throw or an aimed drop is on) it turns into the placing cross.
+            // would put the held item down (or a throw or an aimed drop is on) it turns into the placing cross, and for half
+            // a second after a point click it is the pointing hand, tilting and coming back.
             GameCursorMode cursorMode = GameCursorRules.Resolve(
                 inRound,
                 reticleDrawnOverWorld: frame.Visible && !InputInterface.IsPointerOverInterface(),
                 hand: hand,
-                place: place);
+                place: place,
+                pointing: pointing);
             _gameCursor.Apply(
                 cursorMode,
-                cursorMode == GameCursorMode.Dot ? PixelsPerPanelUnit(_zoneReticle.Root.panel) : 1f);
+                cursorMode == GameCursorMode.Dot ? PixelsPerPanelUnit(_zoneReticle.Root.panel) : 1f,
+                pointTilt);
         }
 
         /// <summary>

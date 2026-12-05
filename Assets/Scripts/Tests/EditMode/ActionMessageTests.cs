@@ -69,6 +69,82 @@ namespace EditorTests
         }
 
         [Test]
+        public void PointKeyNamesAPersonBareAThingWithTheAndASpotNotAtAll()
+        {
+            Assert.AreEqual(ActionMessageKeys.PointAtPerson, ActionMessageKeys.PointKey(hasTarget: true, targetIsPerson: true));
+            Assert.AreEqual(ActionMessageKeys.PointAtThing, ActionMessageKeys.PointKey(hasTarget: true, targetIsPerson: false));
+            Assert.AreEqual(ActionMessageKeys.PointAtNothing, ActionMessageKeys.PointKey(hasTarget: false, targetIsPerson: false));
+            Assert.AreEqual(ActionMessageKeys.PointAtNothing, ActionMessageKeys.PointKey(hasTarget: false, targetIsPerson: true), "no target, nobody to name");
+        }
+
+        [Test]
+        public void ThePointIsTheOnlyGestureAndColoursBothNames()
+        {
+            Assert.AreEqual(
+                "<color=#FFC857>Marcus Voss</color> <i>is pointing at</i> <color=#6FD3F0>Ana Ruiz</color>.",
+                ActionMessageSubSystem.FormatColoured(ActionMessageKeys.PointAtPerson, "Marcus Voss", "Ana Ruiz", null));
+            Assert.AreEqual(
+                "<color=#FFC857>Marcus Voss</color> <i>is pointing at the</i> <color=#6FD3F0>toolbox</color>.",
+                ActionMessageSubSystem.FormatColoured(ActionMessageKeys.PointAtThing, "Marcus Voss", "toolbox", null));
+            Assert.AreEqual(
+                "<color=#FFC857>Marcus Voss</color> <i>is pointing over there</i>.",
+                ActionMessageSubSystem.FormatColoured(ActionMessageKeys.PointAtNothing, "Marcus Voss", null, null));
+
+            foreach ((string key, _) in ActionMessageKeys.All)
+            {
+                bool isPoint = key is ActionMessageKeys.PointAtPerson or ActionMessageKeys.PointAtThing or ActionMessageKeys.PointAtNothing;
+                Assert.AreEqual(isPoint, ActionMessageKeys.IsGesture(key), key);
+            }
+        }
+
+        [Test]
+        public void OnlyAPointAtAPersonReadsYouForTheViewer()
+        {
+            Assert.IsTrue(ActionMessageKeys.NamesViewerAsYou(ActionMessageKeys.PointAtPerson));
+            Assert.AreEqual(
+                "<color=#FFC857>Marcus Voss</color> <i>is pointing at</i> <color=#6FD3F0>you</color>.",
+                ActionMessageSubSystem.FormatColoured(ActionMessageKeys.PointAtPerson, "Marcus Voss", "you", null));
+            Assert.IsFalse(ActionMessageKeys.NamesViewerAsYou(ActionMessageKeys.PointAtThing));
+            Assert.IsFalse(ActionMessageKeys.NamesViewerAsYou(ActionMessageKeys.ExamineCue));
+        }
+
+        [Test]
+        public void ANameCannotCarryItsOwnMarkupIntoAColouredLine()
+        {
+            string line = ActionMessageSubSystem.FormatColoured(
+                ActionMessageKeys.PointAtPerson, "<size=90>Eve", "Ana</color><size=90>", null);
+
+            StringAssert.DoesNotContain("<size", line);
+            Assert.AreEqual(2, System.Text.RegularExpressions.Regex.Matches(line, "</color>").Count, "one closing tag per name, none smuggled in");
+            Assert.AreEqual("size=90Eve is pointing at Ana/colorsize=90.", ActionNameColours.Strip(line),
+                "what is left of the names is plain text");
+        }
+
+        [Test]
+        public void ItalicAroundWrapsOnlyTheWordsOutsideTheNames()
+        {
+            Assert.AreEqual("<color=#FFC857>A</color> <i>is pointing at</i> <color=#6FD3F0>B</color>.",
+                ActionNameColours.ItalicAround("<color=#FFC857>A</color> is pointing at <color=#6FD3F0>B</color>."));
+            Assert.AreEqual("<i>looks over there</i>.", ActionNameColours.ItalicAround("looks over there."), "no names, the words still lean");
+            Assert.AreEqual(" - ", ActionNameColours.ItalicAround(" - "), "a stretch with no letter is left alone");
+            Assert.AreEqual("<color=#FFC857>A</color>", ActionNameColours.ItalicAround("<color=#FFC857>A</color>"), "a name on its own stays upright");
+            Assert.AreEqual(string.Empty, ActionNameColours.ItalicAround(string.Empty));
+            Assert.IsNull(ActionNameColours.ItalicAround(null));
+        }
+
+        [Test]
+        public void StripTakesOutTheColourAndItalicTagsAndNothingElse()
+        {
+            string line = ActionMessageSubSystem.FormatColoured(ActionMessageKeys.PointAtPerson, "Marcus Voss", "Ana Ruiz", null);
+
+            Assert.AreEqual("Marcus Voss is pointing at Ana Ruiz.", ActionNameColours.Strip(line));
+            Assert.AreEqual("Marcus is 1 < 2 > 0.", ActionNameColours.Strip("Marcus is 1 < 2 > 0."), "angle brackets in text are text");
+            Assert.AreEqual("a b", ActionNameColours.Strip("a <i>b</i>"), "italic tags go too");
+            Assert.AreEqual("<b>bold</b>", ActionNameColours.Strip("<b>bold</b>"), "other tags are not ours to remove");
+            Assert.IsNull(ActionNameColours.Strip(null));
+        }
+
+        [Test]
         public void ToggleNarratesOnlyWhenItHasAKey()
         {
             SS3D.Interactions.InteractionEvent interactionEvent = new(null, null);

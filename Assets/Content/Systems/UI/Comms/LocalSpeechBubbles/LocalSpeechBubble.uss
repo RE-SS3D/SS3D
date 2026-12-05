@@ -147,6 +147,37 @@
     -unity-font-style: italic;
 }
 
+/* Gesture line (the point): drawn as a speech chip, led by the gesture's icon. The icon sits in the left padding,
+   which grows by the icon's slot (22 + 6); LocalSpeechBubbleView.IconSlotPx holds the same 28 for the width maths. */
+.comms-subtitle__icon {
+    position: absolute;
+    left: 12px;
+    top: 0;
+    bottom: 0;
+    width: 22px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* The point is a quiet gesture, not a line of speech: the speech chip 30% smaller (owner, 2026-12-05). It is scaled, not
+   re-sized, about its bottom centre, so the layout and width maths stay the speech chip's and it rests where it did. */
+.comms-subtitle--gesture {
+    scale: 0.7;
+    transform-origin: 50% 100%;
+}
+
+.comms-subtitle--icon {
+    padding-left: 42px;
+}
+
+.comms-subtitle--icon.comms-subtitle--aged {
+    padding-left: 40px;
+}
+
+/* No name above the line, so the pull-up that tucks the line under a name would only crowd the chip's top edge. */
+.comms-subtitle--icon .comms-subtitle__line {
+    margin-top: 0;
+}
+
 .comms-subtitle--radio {
     background-color: rgba(61, 96, 137, 0.26);
     border-left-width: 2px;

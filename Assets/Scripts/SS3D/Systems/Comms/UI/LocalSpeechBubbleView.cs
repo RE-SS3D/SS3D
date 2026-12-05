@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.ActionMessages;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -46,10 +47,18 @@ namespace SS3D.Systems.Comms.UI
             "comms-draft--shout",
         };
 
+        /// <summary>
+        /// Room a gesture chip's icon takes at the line's start, px: the icon (22) and its gap (6). The same extra is in the
+        /// USS (<c>comms-subtitle--icon</c> padding-left), so the width maths and the drawn chip agree.
+        /// </summary>
+        private const float IconSlotPx = 28f;
+
         private sealed class SubtitleLabels
         {
             public Label Name;
             public Label Line;
+            public VisualElement Icon;
+            public VectorImage IconImage;
         }
 
         public TextField DraftField => _draftField;
@@ -117,6 +126,9 @@ namespace SS3D.Systems.Comms.UI
         /// <summary>
         /// Positions and fills a pooled subtitle. Screen coords are bottom-left origin.
         /// <paramref name="stackAge"/> is 0 for the newest line, 1+ for older stacked lines.
+        /// <paramref name="gesture"/> is an action line that is body language (the point): it wears the speech chip's look
+        /// rather than the quiet italic action look, and leads with <paramref name="gestureIcon"/> when there is one. It is
+        /// drawn 30% smaller (<c>comms-subtitle--gesture</c>: a scale about the bottom centre, so the layout maths hold).
         /// </summary>
         public void ShowBubble(
             int poolIndex,
@@ -127,7 +139,9 @@ namespace SS3D.Systems.Comms.UI
             SpeechMode mode,
             AudibilityTier tier,
             float opacity,
-            int stackAge)
+            int stackAge,
+            bool gesture = false,
+            VectorImage gestureIcon = null)
         {
             VisualElement subtitle = GetOrCreateSubtitle(poolIndex);
             subtitle.style.display = DisplayStyle.Flex;
@@ -135,26 +149,47 @@ namespace SS3D.Systems.Comms.UI
             subtitle.style.bottom = bottom;
             subtitle.style.opacity = opacity;
 
+            // The chip is drawn as speech; the mode itself stays Action for everything that decides who sees it and in what order.
+            SpeechMode look = gesture ? SpeechMode.Speak : mode;
+            VectorImage icon = gesture ? gestureIcon : null;
+
             subtitle.EnableInClassList("comms-subtitle--clear", tier == AudibilityTier.Clear);
             subtitle.EnableInClassList("comms-subtitle--muffled", tier == AudibilityTier.Muffled);
             subtitle.EnableInClassList("comms-subtitle--aged", stackAge > 0);
             subtitle.EnableInClassList("comms-subtitle--aged-far", stackAge > 1);
-            ApplyModeClass(subtitle, mode);
+            subtitle.EnableInClassList("comms-subtitle--icon", icon != null);
+            subtitle.EnableInClassList("comms-subtitle--gesture", gesture);
+            ApplyModeClass(subtitle, look);
 
             SubtitleLabels labels = (SubtitleLabels)subtitle.userData;
+            ApplyIcon(labels, icon);
             bool showName = !string.IsNullOrEmpty(speakerName);
             string nameText = showName ? speakerName.ToUpperInvariant() : string.Empty;
             labels.Name.style.display = showName ? DisplayStyle.Flex : DisplayStyle.None;
             labels.Name.text = nameText;
             labels.Line.text = displayText;
-            labels.Line.style.unityFontStyleAndWeight = mode switch
+            labels.Line.style.unityFontStyleAndWeight = look switch
             {
                 SpeechMode.Shout => FontStyle.Bold,
                 SpeechMode.Whisper or SpeechMode.Emote or SpeechMode.Action => FontStyle.Italic,
                 _ => FontStyle.Normal,
             };
 
-            FitChipWidth(subtitle, labels, nameText, displayText, mode, stackAge, showName);
+            // An action line may colour its names with rich text; the tags take no room, so it is measured without them.
+            string measuredText = mode == SpeechMode.Action ? ActionNameColours.Strip(displayText) : displayText;
+            FitChipWidth(subtitle, labels, nameText, measuredText, look, stackAge, showName, icon != null ? IconSlotPx : 0f);
+        }
+
+        private static void ApplyIcon(SubtitleLabels labels, VectorImage icon)
+        {
+            labels.Icon.style.display = icon != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (labels.IconImage == icon)
+            {
+                return;
+            }
+
+            labels.IconImage = icon;
+            labels.Icon.style.backgroundImage = icon != null ? new StyleBackground(Background.FromVectorImage(icon)) : StyleKeyword.None;
         }
 
         public void HideBubblesFrom(int fromIndex)
@@ -845,7 +880,8 @@ namespace SS3D.Systems.Comms.UI
             string lineText,
             SpeechMode mode,
             int stackAge,
-            bool showName)
+            bool showName,
+            float iconSlot)
         {
             float maxChip = mode switch
             {
@@ -864,6 +900,9 @@ namespace SS3D.Systems.Comms.UI
                     SpeechMode.Emote or SpeechMode.Action => 24f,
                     _ => 28f,
                 };
+
+            // A gesture chip's icon sits in the padding: the text has that much less room.
+            padX += iconSlot;
 
             float maxContent = Mathf.Max(8f, maxChip - padX);
             float letterSpacing = mode switch
@@ -989,10 +1028,18 @@ namespace SS3D.Systems.Comms.UI
                 lineLabel.pickingMode = PickingMode.Ignore;
                 subtitle.Add(lineLabel);
 
+                // A gesture chip's icon: absolutely placed in the padding, so it never moves the labels.
+                VisualElement iconElement = new();
+                iconElement.AddToClassList("comms-subtitle__icon");
+                iconElement.pickingMode = PickingMode.Ignore;
+                iconElement.style.display = DisplayStyle.None;
+                subtitle.Add(iconElement);
+
                 subtitle.userData = new SubtitleLabels
                 {
                     Name = nameLabel,
                     Line = lineLabel,
+                    Icon = iconElement,
                 };
 
                 _overlayRoot.Add(subtitle);

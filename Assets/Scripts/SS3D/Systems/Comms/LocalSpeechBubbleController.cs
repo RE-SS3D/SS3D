@@ -38,6 +38,9 @@ namespace SS3D.Systems.Comms
 
             /// <summary><see cref="CrowdCapRanker"/> tier; speech entries are 0.</summary>
             public int Tier;
+
+            /// <summary>An action line that is body language (the point): drawn as a speech chip with the gesture's icon.</summary>
+            public bool Gesture;
         }
 
         private readonly Dictionary<Entity, List<ActiveSpeech>> _activeSpeeches = new();
@@ -508,6 +511,7 @@ namespace SS3D.Systems.Comms
                 ExpiryTime = now + _config.ActionFadeDuration,
                 CurrentTier = AudibilityTier.Clear,
                 Tier = tier,
+                Gesture = line.Gesture,
             });
 
             while (stack.Count > Mathf.Max(1, _config.MaxStackedMessagesPerSpeaker))
@@ -753,7 +757,9 @@ namespace SS3D.Systems.Comms
                             entry.Mode,
                             entry.CurrentTier,
                             opacity,
-                            visualAge);
+                            visualAge,
+                            entry.Gesture,
+                            entry.Gesture && _config != null ? _config.PointIcon : null);
                         shownCount++;
                     }
                 }

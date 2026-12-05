@@ -15,11 +15,26 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>How long a point holds before the arm comes down by itself, seconds.</summary>
         public const float HoldSeconds = 5f;
 
+        /// <summary>
+        /// How long the pointing hand shows on the cursor after a point click, seconds, and how far it tilts (clockwise) at
+        /// the middle of that time, degrees (the owner, 2026-12-05: "just appear for half a sec and tween rotate a bit and
+        /// go back to normal, it's just a confirmation").
+        /// </summary>
+        public const float ConfirmSeconds = 0.5f;
+        public const float ConfirmTiltDegrees = 20f;
+
         /// <summary>A middle press that moves the mouse further than this is the camera's drag, not a click, pixels.</summary>
         public const float ClickSlopPixels = 8f;
 
         /// <summary>The server relays a body's points no more often than this, seconds.</summary>
         public const float MinRepeatSeconds = 0.2f;
+
+        /// <summary>
+        /// How far the server lets a named target's colliders be from the pointed spot, metres. The owner's click lands on
+        /// the target itself; the slack is a character that walked on between what the owner's screen showed and the server's
+        /// copy. A target further off is dropped from the line, so a client cannot have the server name what is elsewhere.
+        /// </summary>
+        public const float NameSlackMetres = 1.5f;
 
         /// <summary>Furthest the arm goes across the body, and out and round behind it, from where the chest faces, degrees.</summary>
         public const float MaxAcross = 55f;
@@ -86,6 +101,25 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public static bool CanPoint(bool hasHand, bool helpIntent, bool available, bool holdsTwoHanded) =>
             hasHand && helpIntent && available && !holdsTwoHanded;
+
+        /// <summary>Whether the cursor still shows the pointing hand <paramref name="secondsSinceClick"/> after a point click.</summary>
+        public static bool IsConfirming(float secondsSinceClick) => secondsSinceClick >= 0f && secondsSinceClick < ConfirmSeconds;
+
+        /// <summary>
+        /// How far the cursor's pointing hand is tilted clockwise <paramref name="secondsSinceClick"/> after the click,
+        /// degrees: upright, eased round to <see cref="ConfirmTiltDegrees"/> by the middle and eased back by the end, with no
+        /// overshoot. 0 outside <see cref="ConfirmSeconds"/>.
+        /// </summary>
+        public static float ConfirmTilt(float secondsSinceClick)
+        {
+            if (!IsConfirming(secondsSinceClick))
+            {
+                return 0f;
+            }
+
+            float t = secondsSinceClick / ConfirmSeconds;
+            return ConfirmTiltDegrees * (0.5f - (0.5f * Mathf.Cos(2f * Mathf.PI * t)));
+        }
 
         /// <summary>Whether a point that has run <paramref name="elapsed"/> seconds ends: the body moves, cannot point, or time is up.</summary>
         public static bool ShouldStop(float elapsed, bool moving, bool canPoint) => moving || !canPoint || elapsed >= HoldSeconds;

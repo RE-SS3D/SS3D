@@ -6,7 +6,10 @@ VectorImage the SVG importer makes. Windows cursors are 32x32 and Unity stretche
 canvas stays 32x32 (the Kenney SVGs have a 32x32 viewBox) and the glyph is drawn smaller inside it, scaled about the
 centre, which is the cursor's hotspot. GLYPH_SCALE sets how big: 1 fills the canvas, 0.5 is half the size.
 
-    python Tools/bake_game_cursors.py
+    python Tools/bake_game_cursors.py [name ...]
+
+With no names it bakes every cursor in CURSORS; with names it bakes only those (so one new cursor does not rewrite the
+others' PNGs).
 
 Reads  Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/<name>.svg
 Writes Assets/Art/Icons/Cursors/<name>.png (the .png.meta files are committed; this never touches them)
@@ -25,7 +28,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE_DIR = ROOT / "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline"
 OUTPUT_DIR = ROOT / "Assets/Art/Icons/Cursors"
-CURSORS = ["hand_thin_open", "hand_thin_closed", "resize_d_cross_diagonal"]
+CURSORS = ["hand_thin_open", "hand_thin_closed", "hand_thin_point", "resize_d_cross_diagonal"]
 
 SIZE = 32          # the OS cursor size
 GLYPH_SCALE = 0.5  # how big the glyph is drawn inside it, about the centre (the hotspot)
@@ -129,7 +132,12 @@ def rasterise(svg_path):
 
 def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    for name in CURSORS:
+    names = sys.argv[1:] or CURSORS
+    unknown = [name for name in names if name not in CURSORS]
+    if unknown:
+        print(f"not in CURSORS: {', '.join(unknown)}", file=sys.stderr)
+        return 1
+    for name in names:
         source = SOURCE_DIR / f"{name}.svg"
         if not source.exists():
             print(f"missing {source}", file=sys.stderr)

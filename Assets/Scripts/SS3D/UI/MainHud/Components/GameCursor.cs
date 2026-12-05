@@ -5,8 +5,8 @@ namespace SS3D.UI.MainHud.Components
 {
     /// <summary>
     /// The game cursor: in a round the Windows arrow is replaced by a small dot the size of the zone reticle's centre
-    /// dot, by an open or closed hand over something a click would grab or drag, or by a placing cross where the held
-    /// item would go. Where the reticle is drawn over the world, the pointer is hidden instead, because the reticle's
+    /// dot, by an open or closed hand over something a click would grab or drag, by a pointing hand while the body
+    /// points, or by a placing cross where the held item would go. Where the reticle is drawn over the world, the pointer is hidden instead, because the reticle's
     /// own centre dot is the cursor there. All of it is a
     /// real OS cursor (not a UI element), so it can never end up behind a panel, which would leave the player with no
     /// pointer. What to show is decided by <see cref="GameCursorRules"/>; this class only talks to Unity's cursor API,
@@ -21,21 +21,31 @@ namespace SS3D.UI.MainHud.Components
         private bool _catalogLoaded;
         private Texture2D _handOpen;
         private Texture2D _handClosed;
+        private Texture2D _handPoint;
+        private Texture2D _handPointTilted;
+        private Color32[] _handPointPixels;
+        private int _appliedTilt;
         private Texture2D _place;
         private readonly List<Texture2D> _handCopies = new(2);
 
         /// <param name="pixelsPerPanelUnit">
         /// Screen pixels per HUD panel unit. Only read in <see cref="GameCursorMode.Dot"/>, where it sizes the dot.
         /// </param>
-        public void Apply(GameCursorMode mode, float pixelsPerPanelUnit = 1f)
+        /// <param name="pointTiltDegrees">
+        /// Degrees clockwise the pointing hand is turned. Only read in <see cref="GameCursorMode.Point"/>, where the cursor
+        /// is re-made whenever the tilt changes by a whole degree.
+        /// </param>
+        public void Apply(GameCursorMode mode, float pixelsPerPanelUnit = 1f, float pointTiltDegrees = 0f)
         {
             int scaleKey = GameCursorRules.ScaleKey(pixelsPerPanelUnit);
-            if (_applied == mode && (mode != GameCursorMode.Dot || scaleKey == _textureScaleKey))
+            int tilt = mode == GameCursorMode.Point ? Mathf.RoundToInt(pointTiltDegrees) : 0;
+            if (_applied == mode && (mode != GameCursorMode.Dot || scaleKey == _textureScaleKey) && tilt == _appliedTilt)
             {
                 return;
             }
 
             _applied = mode;
+            _appliedTilt = tilt;
             switch (mode)
             {
                 case GameCursorMode.Dot:
@@ -43,6 +53,7 @@ namespace SS3D.UI.MainHud.Components
                     break;
                 case GameCursorMode.HandOpen:
                 case GameCursorMode.HandClosed:
+                case GameCursorMode.Point:
                 case GameCursorMode.Place:
                     ShowCatalogCursor(mode, scaleKey);
                     break;
@@ -88,6 +99,7 @@ namespace SS3D.UI.MainHud.Components
             {
                 GameCursorMode.HandOpen => _handOpen,
                 GameCursorMode.HandClosed => _handClosed,
+                GameCursorMode.Point => TiltedPoint(_appliedTilt),
                 _ => _place,
             };
             if (texture == null)
@@ -98,6 +110,36 @@ namespace SS3D.UI.MainHud.Components
             }
 
             SetCursorCentred(texture);
+        }
+
+        /// <summary>
+        /// The pointing hand turned <paramref name="tiltDegrees"/> clockwise. The OS cursor is made from a texture, so a turn
+        /// is a rotated copy (32 px, about the hotspot, so the hand stays inside the canvas the OS stretches to); the one
+        /// texture is rewritten for each new angle.
+        /// </summary>
+        private Texture2D TiltedPoint(int tiltDegrees)
+        {
+            if (_handPoint == null || tiltDegrees == 0)
+            {
+                return _handPoint;
+            }
+
+            int size = _handPoint.width;
+            if (_handPointTilted == null)
+            {
+                _handPointPixels = _handPoint.GetPixels32();
+                _handPointTilted = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                {
+                    name = "GameCursorPointTilted",
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp,
+                    hideFlags = HideFlags.HideAndDontSave,
+                };
+            }
+
+            _handPointTilted.SetPixels32(GameCursorRules.Rotate(_handPointPixels, size, tiltDegrees));
+            _handPointTilted.Apply(false, false);
+            return _handPointTilted;
         }
 
         private static void SetCursorCentred(Texture2D texture)
@@ -147,6 +189,7 @@ namespace SS3D.UI.MainHud.Components
 
             _handOpen = Readable(catalog.CursorHandOpen);
             _handClosed = Readable(catalog.CursorHandClosed);
+            _handPoint = Readable(catalog.CursorHandPoint);
             _place = Readable(catalog.CursorPlace);
         }
 
@@ -198,9 +241,17 @@ namespace SS3D.UI.MainHud.Components
             }
 
             _handCopies.Clear();
+            if (_handPointTilted != null)
+            {
+                Object.Destroy(_handPointTilted);
+            }
+
+            _handPointTilted = null;
+            _handPointPixels = null;
             _catalogLoaded = false;
             _handOpen = null;
             _handClosed = null;
+            _handPoint = null;
             _place = null;
         }
     }

@@ -75,6 +75,7 @@ namespace SS3D.Editor
             Texture2D cursorHandOpen = LoadRequired<Texture2D>(MainHudAssetPaths.CursorHandOpen, missing);
             Texture2D cursorHandClosed = LoadRequired<Texture2D>(MainHudAssetPaths.CursorHandClosed, missing);
             Texture2D cursorPlace = LoadRequired<Texture2D>(MainHudAssetPaths.CursorPlace, missing);
+            Texture2D cursorHandPoint = LoadRequired<Texture2D>(MainHudAssetPaths.CursorHandPoint, missing);
 
             if (missing.Count > 0)
             {
@@ -110,7 +111,8 @@ namespace SS3D.Editor
                 alertIcons,
                 cursorHandOpen,
                 cursorHandClosed,
-                cursorPlace);
+                cursorPlace,
+                cursorHandPoint);
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
             return true;

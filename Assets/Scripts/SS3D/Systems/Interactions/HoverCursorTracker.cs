@@ -26,6 +26,15 @@ namespace SS3D.Systems.Interactions
 
         public PlaceCursor Place { get; private set; }
 
+        /// <summary>
+        /// A point click was just made: the cursor shows the pointing hand for <see cref="PointRules.ConfirmSeconds"/>, tilted
+        /// by <see cref="PointTilt"/>.
+        /// </summary>
+        public bool PointCursor { get; private set; }
+
+        /// <summary>Degrees clockwise the confirmation's hand is turned now.</summary>
+        public float PointTilt { get; private set; }
+
         /// <param name="host">The owner's interaction controller, to find the body's hands and living controller on.</param>
         /// <param name="armed">An armed interaction takes the click, so neither a grab nor a drop is what a click does.</param>
         /// <param name="combat">The body's combat network, for throw mode; null when it has none.</param>
@@ -65,6 +74,10 @@ namespace SS3D.Systems.Interactions
             Place = overInterface
                 ? PlaceCursor.None
                 : PlaceCursorRules.Resolve(combat != null && combat.ThrowModeActive, _hands != null && _hands.IsAimingDrop, _placeProbe.CanPlace);
+            // Over a panel the pointer is the panel's, as for the hands and the cross: no confirmation is shown there.
+            float sinceClick = _hands != null ? _hands.SecondsSincePointClick : float.PositiveInfinity;
+            PointCursor = !overInterface && PointRules.IsConfirming(sinceClick);
+            PointTilt = PointCursor ? PointRules.ConfirmTilt(sinceClick) : 0f;
         }
 
         public void Clear()
@@ -72,6 +85,8 @@ namespace SS3D.Systems.Interactions
             _handProbe.Clear();
             _placeProbe.Clear();
             Place = PlaceCursor.None;
+            PointCursor = false;
+            PointTilt = 0f;
         }
     }
 }
