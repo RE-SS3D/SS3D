@@ -19,6 +19,16 @@ namespace SS3D.Systems.Gamemodes.UI
             ClientManager.RegisterBroadcast<GamemodeObjectiveUpdatedMessage>(HandleGamemodeObjectiveUpdated);
         }
 
+        public override void OnStopClient()
+        {
+            if (ClientManager != null)
+            {
+                ClientManager.UnregisterBroadcast<GamemodeObjectiveUpdatedMessage>(HandleGamemodeObjectiveUpdated);
+            }
+
+            base.OnStopClient();
+        }
+
         private void HandleGamemodeObjectiveUpdated(GamemodeObjectiveUpdatedMessage m, Channel channel)
         {
             GamemodeObjective gamemodeObjective = m.Objective;

@@ -12,5 +12,7 @@ namespace SS3D.Data.Persistence
         public const string BugReports = ServerMeta + "/bugs";
         /// <summary>Folder of JPEGs attached to dialog reports in <see cref="BugReports"/>.</summary>
         public const string BugScreenshots = ServerMeta + "/bug-screenshots";
+        /// <summary>Reports clients send by themselves after an exception, a lost connection or a crash.</summary>
+        public const string ClientReports = ServerMeta + "/client-reports";
     }
 }
