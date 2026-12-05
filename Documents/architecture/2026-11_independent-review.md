@@ -283,7 +283,9 @@ Settled with the owner in a grilling session, 2026-11-17.
     Gameplay fit dimension is where that freedom is checked: each design change gets a verdict on whether it
     fits an SS13-based game, and a fitting deviation is recorded in the design doc rather than in the map
     (refining decision 35). A design edit that only makes the doc match the code, with no SS13 case, is a
-    "doesn't fit".
+    "doesn't fit". A rule the doc or catalog records as the owner's decision (a ⚑ row, or a line naming the owner
+    and a date) is the exception: it changes only with the owner's yes, as the catalog's **Decisions for the owner**
+    and autonomous-dev-loop decisions 1–2 already said (review of this PR, 2026-12-05).
 37. **Calibrated on the regression replay** (owner, 2026-12-05). The first replay with `--as-of`/`--head` (decisions
     34–36 against the pilot set) found about 4 of 7 original findings. The misses were coverage: #1543's risk route
     skipped the renderer files behind its hover bug, and #1529's agent route ran inline. False positives came from

@@ -27,7 +27,7 @@ A map whose `Verified` stamp is far behind `HEAD` may be stale: confirm its **St
 
 ## Gameplay: fit an SS13 game
 
-- **SS13 is the yardstick.** Gameplay you add or change must fit a game built on Space Station 13: it serves a [vision](Documents/design/vision.md) pillar (§2), reads as clearly as the 2D original (§3), and matches the [expected-content catalog](Documents/milestones/expected-content.md), where /tg/station is the default spec and SS14 supplies numbers. Design docs are a guide and often incomplete: where one is silent or disagrees with SS13, follow SS13 and fix the doc.
+- **SS13 is the yardstick.** Gameplay you add or change must fit a game built on Space Station 13: it serves a [vision](Documents/design/vision.md) pillar (§2), reads as clearly as the 2D original (§3), and matches the [expected-content catalog](Documents/milestones/expected-content.md), where /tg/station is the default spec and SS14 supplies numbers. Design docs are a guide and often incomplete: where one is silent or disagrees with SS13, follow SS13 and fix the doc. The exception is a rule the doc or catalog records as the owner's decision (a ⚑ catalog row, or a line naming the owner and a date): it changes only with the owner's yes, raised under the catalog's **Decisions for the owner**.
 - **Design docs change with the gameplay.** A PR that decides or changes gameplay updates the domain's `Documents/design/` doc in the same delivery (WHAT/WHY only, citing the /tg/ or catalog precedent) and lists each design change in its description. A deliberate departure from SS13, such as a 3D need or a scope cut, goes into the doc with its reason. The independent review gives every design change a verdict. `vision.md` and the catalog's **Gate** column stay the owner's.
 - **Plans, system maps and milestones are yours too.** After feature work, run the **`update-system-docs`** skill: maps (`Verified` stamp, new Pitfalls), INDEX, plans and efforts (archive what shipped), milestone slices and focus.
 
@@ -45,7 +45,7 @@ Before adding a SubSystem, entity behaviour or UI surface, read [agent-first com
 - New UI is UI Toolkit (UXML/USS) with the catalog/path pattern: interim reference [machine-interface](Documents/architecture/systems/machine-interface.md), target shell [ui-shell](Documents/architecture/systems/ui-shell.md). Extend `UiCatalogBuilderKit` / the umbrella rebuild rather than adding a per-surface `Rebuild Asset Catalog` MenuItem.
 - uGUI/TMP is condemned: replace it, never extend or bridge-migrate it. Analyzer rule SS3D0004 enforces this outside the ten grandfathered views; keep those views from growing, and fix rather than suppress ([analyzer gate](Documents/architecture/systems/analyzer-gate.md)).
 - A system map marked **condemned** is replaced per its linked design doc with a Phase 0 purge, not fixed or extended.
-- **Guardrails:** when `ClassSizeRatchetTests`, `SystemsFolderCycleTests` or an analyzer rule fails, split the code. Raising an entry needs the owner's go, listed under the PR's **Code decisions**.
+- **Guardrails:** when `ClassSizeRatchetTests`, `SystemsFolderCycleTests` or an analyzer rule fails, split the code. Raising an entry needs the owner's go: give the reason under the PR's **Code decisions**, and a maintainer accepts it with the `review-waived` label.
 
 ## Networking and interactions
 

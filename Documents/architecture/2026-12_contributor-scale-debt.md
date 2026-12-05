@@ -73,7 +73,7 @@ A and B can run in parallel. C, D, E and I can run in parallel once their depend
 
 ### Phase A — Guardrails that hold
 
-- **A1 — The review blocks bundled deliveries, stray files and named tech debt, and takes a stand instead of asking.** Done: [independent-review](2026-11_independent-review.md) decisions 34–35, the skill's deliveries list, verdicts and blocker bar, plus `CONTRIBUTING.md` and the PR template. Open: re-run the regression set with RE-SS3D/SS3D#1569 and #1615 added.
+- **A1 — The review blocks bundled deliveries, stray files and named tech debt, and takes a stand instead of asking; the steering agents read says the same.** Includes review decision 36 (design docs follow the gameplay, judged on SS13 fit) and the AGENTS.md and PR-template changes from the 2026-12-04 audit of 38 PRs. Done: [independent-review](2026-11_independent-review.md) decisions 34–35, the skill's deliveries list, verdicts and blocker bar, plus `CONTRIBUTING.md` and the PR template. Open: re-run the regression set with RE-SS3D/SS3D#1569 and #1615 added.
 - **A2 — Class-size ratchet.**
   - `ClassSizeRatchetTests` sums every file that declares `partial class X` toward X. A file no longer counts only toward its first type, so `ThrowReadyState` can't hide `CombatInteractionNetwork.Throw.cs`.
   - Add or correct entries at the real sizes:

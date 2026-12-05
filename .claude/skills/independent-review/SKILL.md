@@ -171,7 +171,7 @@ Every reader works from the sources file and its diff file, with [The bar](#the-
 
 Now read the PR body and the commit messages (`git log --format=%B <merge-base>..<head>`).
 
-- **Claims:** list each checkable claim and mark it **confirmed**, **not shown** or **contradicted**, citing the evidence. Claims include behaviour, "handles X", tests run, the **Remote client** line, "follows design §N" and docs synced. A contradicted claim becomes a finding in its dimension. Open only the files a claim needs: this pass checks claims, it doesn't re-review.
+- **Claims:** list each checkable claim and mark it **confirmed**, **not shown** or **contradicted**, citing the evidence. Claims include behaviour, "handles X", tests run, the **Remote client** and **Server and rejoin** lines, "follows design §N" and docs synced. A contradicted claim becomes a finding in its dimension. Open only the files a claim needs: this pass checks claims, it doesn't re-review.
 - **Decisions:** match the pass-1 decisions against the PR's **Gameplay decisions** and **Code decisions** sections (older PRs: **Decisions**) and the docs.
   - A decision recorded at the merge base, in a design doc, effort or map, is settled; leave it out. One this PR writes into a doc is still a decision: the doc edit is how it gets recorded, not why it fits.
   - Each remaining one keeps its [verdict](#verdicts), marked "listed in the PR" or "not mentioned in the PR".

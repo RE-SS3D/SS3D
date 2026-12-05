@@ -20,6 +20,7 @@ Keep the PR a draft until the tests below have run. -->
 
 - **Ran:** <!-- validate.sh steps, or on Windows the Test Runner fixtures by name, and their result. -->
 - **Remote client:** <!-- Networked change: what a second client saw while it happened (mppm:<scenario>, or a client build against a host or server). Otherwise "not networked". -->
+- **Server and rejoin:** <!-- Networked change: does it work on a dedicated server (server mode, no host), and does a client that leaves and rejoins see the same state? Otherwise "not networked". -->
 - **Not checked:** <!-- What you didn't verify, and why. "Nothing" only if that's true. -->
 
 # Compatibility and docs
