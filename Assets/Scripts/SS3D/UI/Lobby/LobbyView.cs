@@ -12,8 +12,8 @@ namespace SS3D.UI.Lobby
 {
     /// <summary>
     /// The lobby shell (lobby.md §8, lobby effort Phase 4): the sidebar with the round state, the selected character,
-    /// Ready / Join, Observe, the music row and the exits; the header strip; and the tabs Server Info, Chat, Settings,
-    /// Last Round and, for admins, Server Settings. Built from <c>Lobby.uxml</c>; it is also the in-round Escape
+    /// Ready / Join, Observe, the music row and the exits; the header strip; and the tabs Server Info, Chat, Players,
+    /// Settings, Last Round and, for admins, Server Settings. Built from <c>Lobby.uxml</c>; it is also the in-round Escape
     /// menu. <see cref="LobbyUiSubSystem"/> supplies every snapshot and acts on every event.
     /// </summary>
     /// <remarks>
@@ -25,6 +25,7 @@ namespace SS3D.UI.Lobby
     {
         public const string TabServerInfo = "server-info";
         public const string TabChat = "chat";
+        public const string TabPlayers = "players";
         public const string TabSettings = "settings";
         public const string TabLastRound = "last-round";
         public const string TabServerSettings = "server-settings";
@@ -40,7 +41,7 @@ namespace SS3D.UI.Lobby
         /// <summary>How long the round card holds its flash before easing back (Lobby.uss: .lobby__round.ui-flash).</summary>
         private const long RoundFlashMilliseconds = 220;
 
-        private static readonly string[] TabOrder = { TabServerInfo, TabChat, TabSettings, TabLastRound, TabServerSettings };
+        private static readonly string[] TabOrder = { TabServerInfo, TabChat, TabPlayers, TabSettings, TabLastRound, TabServerSettings };
 
         /// <summary>Tabs that need the room: the panel widens over the character stage while one is open.</summary>
         private static readonly string[] WideTabs = { TabSettings, TabLastRound, TabServerSettings };
@@ -53,6 +54,7 @@ namespace SS3D.UI.Lobby
         private VisualElement _tabContent;
         private LobbyServerInfoView _serverInfo;
         private LobbyChatView _chat;
+        private LobbyPlayersView _players;
         private LobbyServerSettingsView _serverSettings;
         private LobbyLastRoundView _lastRound;
         private LobbyMapStopPrompt _mapStop;
@@ -230,6 +232,7 @@ namespace SS3D.UI.Lobby
             _serverInfo = new LobbyServerInfoView();
             _chat = new LobbyChatView(_textEntry);
             _chat.Submitted += (channel, text) => ChatSubmitted?.Invoke(channel, text);
+            _players = new LobbyPlayersView();
             _serverSettings = new LobbyServerSettingsView(_textEntry);
             _serverSettings.Changed += (field, settings) => ServerSettingsChanged?.Invoke(field, settings);
             _serverSettings.RoundAdminRequested += action => RoundAdminRequested?.Invoke(action);
@@ -402,6 +405,8 @@ namespace SS3D.UI.Lobby
             _main = _root.Q("lobby-shell-window");
             _serverName = _root.Q<Label>("lobby-server-name");
             _headerPlayers = _root.Q<Label>("lobby-header-players");
+            // The player count is a link: it opens the Players tab, in the round's Escape menu too.
+            _headerPlayers.RegisterCallback<ClickEvent>(_ => SelectTab(TabPlayers));
             _headerRoundDot = _root.Q("lobby-header-round-dot");
             _headerRound = _root.Q<Label>("lobby-header-round");
             _backToRound = _root.Q<Button>("lobby-back-to-round");
@@ -544,6 +549,7 @@ namespace SS3D.UI.Lobby
             VisualElement content = key switch
             {
                 TabChat => _chat.Root,
+                TabPlayers => _players.Root,
                 TabSettings => SettingsHost,
                 TabLastRound => _lastRound.Root,
                 TabServerSettings => _serverSettings.Root,
@@ -796,6 +802,12 @@ namespace SS3D.UI.Lobby
 
         public void SetChat(IEnumerable<OocChatMessage> log, int version, bool admin, bool connected) =>
             _chat?.SetChat(log, version, admin, connected);
+
+        /// <summary>True while the Players tab is on screen: the host builds its rows only then.</summary>
+        public bool WantsPlayerList => _root != null && _activeTab == TabPlayers && IsVisible;
+
+        /// <summary>The Players tab's rows (null while not connected); it keeps the last ones while another tab is open.</summary>
+        public void SetPlayerList(LobbyPlayersSnapshot snapshot) => _players?.Set(snapshot);
 
         public void SetServerSettings(ServerSettings settings, string[] maps, string status) =>
             _serverSettings?.SetServerSettings(settings, maps, status);

@@ -2,6 +2,7 @@
 @import url("../Tokens/ui-controls.uss");
 @import url("CharacterSwitcher.uss");
 @import url("LobbyJoin.uss");
+@import url("LobbyPlayers.uss");
 
 /*
  * Lobby shell, drawn with the UI bible's parts (Documents/plans/assets/ui-bible, "lobby" tab, layout B; its
@@ -87,6 +88,7 @@
 .lobby__icon--logout { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Logout.png"); }
 .lobby__icon--external { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ExternalLink.png"); }
 .lobby__icon--send { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/PaperAirplane.png"); }
+.lobby__icon--arrow-down { background-image: url("project://database/Assets/Art/Icons/Heroicons/Solid/ArrowDown.png"); }
 .lobby__icon--refresh { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Refresh.png"); }
 .lobby__icon--duplicate { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Duplicate.png"); }
 .lobby__icon--trash { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Trash.png"); }
@@ -1515,48 +1517,63 @@
 
 /* ── Chat: a near-black log and composer, the editor's search ── */
 
+/* Compact since 2026-12-04 (owner: "too big, it barely fits a few messages"): a line is about 16 px, and the log, the
+   composer and the panel around them lose their air. OOC, the default, is unlabelled; LOOC and Admin carry a tag and a
+   2 px edge in their colour. */
 .lobby .lobby-chat {
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
-    padding: 16px 20px 16px 20px;
+    padding: 8px 12px 8px 12px;
+}
+
+/* The log and the "new messages" pill that floats over its bottom edge. */
+.lobby .lobby-chat__frame {
+    position: relative;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
 }
 
 .lobby .lobby-chat__log {
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
-    padding: 10px 14px;
+    padding: 4px 6px;
     background-color: var(--ui-editor-search);
 }
 
 .lobby .lobby-chat__line {
     flex-direction: row;
     align-items: flex-start;
-    padding: 3px 0;
+    padding: 1px 0 1px 4px;
+    border-left-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
 }
 
-/* Admin lines are an area in the admin colour (warn's soft fill), so they stand out of the scroll. */
+/* The edge is the channel's colour; admin help and admin share the warn edge. */
+.lobby .lobby-chat__line--looc {
+    border-color: var(--ui-info);
+}
+
 .lobby .lobby-chat__line--admin {
-    margin: 1px -6px;
-    padding: 3px 6px 3px 4px;
-    border-left-width: 2px;
     border-color: var(--ui-warn);
-    background-color: var(--ui-warn-soft);
 }
 
 .lobby .lobby-chat__time {
-    width: 44px;
+    width: 30px;
     flex-shrink: 0;
-    font-size: 10.5px;
-    color: rgba(255, 255, 255, 0.4);
+    margin-top: 1px;
+    font-size: 9px;
+    color: rgba(255, 255, 255, 0.35);
 }
 
 .lobby .lobby-chat__channel {
-    width: 46px;
     flex-shrink: 0;
+    margin-top: 1px;
+    margin-right: 5px;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 9px;
+    font-size: 8px;
     color: rgba(255, 255, 255, 0.45);
 }
 
@@ -1574,41 +1591,84 @@
 }
 
 .lobby .lobby-chat__name {
-    margin-right: 6px;
-    font-size: 12px;
+    margin-right: 5px;
+    font-size: 11px;
 }
 
 .lobby .lobby-chat__text {
     flex-shrink: 1;
-    font-size: 12px;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.82);
 }
 
 .lobby .lobby-chat__system {
     flex-shrink: 1;
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.45);
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.4);
+}
+
+/* New lines while the reader is further up: a pill at the log's bottom that counts them and jumps down. The host is
+   full width and centres it with flex (translate -50% goes stale when the label's text changes); hidden until shown. */
+.lobby .lobby-chat__new-host {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 6px;
+    flex-direction: column;
+    align-items: center;
+}
+
+.lobby .lobby-chat__new {
+    display: none;
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    padding: 3px 9px 3px 7px;
+    border-width: 0;
+    background-color: var(--ui-menu-selected);
+}
+
+.lobby .lobby-chat__new--shown {
+    display: flex;
+}
+
+.lobby .lobby-chat__new:hover,
+.lobby .lobby-chat__new:hover:active {
+    background-color: var(--ui-text);
+}
+
+.lobby .lobby-chat__new .lobby__icon {
+    width: 10px;
+    height: 10px;
+    margin-right: 5px;
+    -unity-background-image-tint-color: var(--ui-text-on-light);
+}
+
+.lobby .lobby-chat__new-label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: var(--ui-text-on-light);
 }
 
 .lobby .lobby-chat__composer {
     flex-direction: row;
     align-items: stretch;
-    height: 32px;
-    margin-top: 8px;
+    height: 26px;
+    margin-top: 6px;
     flex-shrink: 0;
 }
 
 /* Channels: the settings' segmented control. */
 
 .lobby .lobby-chat__channel-button {
-    min-width: 52px;
+    min-width: 40px;
     margin-right: 2px;
-    padding: 0 10px;
+    padding: 0 8px;
     align-items: center;
     justify-content: center;
     background-color: rgba(0, 0, 0, 0.5);
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 11px;
+    font-size: 9px;
     color: rgba(255, 255, 255, 0.45);
     transition-property: background-color, color, scale;
     transition-duration: 0.12s, 0.12s, 0.12s;
@@ -1633,10 +1693,15 @@
     color: var(--ui-text-on-light);
 }
 
+/* Send is an icon (Enter does the same, and the tooltip says so): a fixed square, since a Button with a child
+   element doesn't measure itself. */
 .lobby .lobby-chat__send {
     flex-direction: row;
     align-items: center;
-    padding: 0 12px;
+    justify-content: center;
+    width: 26px;
+    flex-shrink: 0;
+    padding: 0;
     background-color: var(--ui-editor-button);
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.1);
@@ -1658,9 +1723,8 @@
 }
 
 .lobby .lobby-chat__send .lobby__icon {
-    width: 13px;
-    height: 13px;
-    margin-right: 8px;
+    width: 12px;
+    height: 12px;
     -unity-background-image-tint-color: var(--ui-text);
     transition-property: translate, rotate;
     transition-duration: 0.24s, 0.24s;
@@ -1671,17 +1735,6 @@
 .lobby .lobby-chat__send:hover .lobby__icon {
     translate: 2px -1px;
     rotate: 12deg;
-}
-
-.lobby .lobby-chat__send-label {
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 11px;
-}
-
-.lobby .lobby-chat__hint {
-    margin-top: 8px;
-    font-size: 10.5px;
-    color: rgba(255, 255, 255, 0.45);
 }
 
 /* ── Settings: PlayerSettingsPanel without its header; its sub-tabs sit under the lobby's tab plates ── */
@@ -2073,10 +2126,6 @@
     color: var(--chan);
 }
 
-.lobby .lobby-chat__channel--ooc {
-    color: rgba(255, 255, 255, 0.45);
-}
-
 .lobby .lobby-chat__channel-button--active,
 .lobby .lobby-chat__channel-button--active:hover,
 .lobby .lobby-chat__channel-button--active:hover:active {
@@ -2443,14 +2492,20 @@
     font-size: 15px;
 }
 
+/* Six tabs fit the narrow panel at this size (the Players tab joined the strip); the Server tab's Admin badge goes, the
+   admin switch beside the header says it. */
 .lobby--stage .lobby__tabs {
-    padding: 0 12px 0 16px;
+    padding: 0 10px 0 12px;
 }
 
 .lobby--stage .lobby__tab {
-    margin-right: 3px;
-    padding: 0 9px;
-    font-size: 11px;
+    margin-right: 2px;
+    padding: 0 7px;
+    font-size: 10px;
+}
+
+.lobby--stage .lobby__tab-badge {
+    display: none;
 }
 
 /* Server Info in one column: banner, message of the day, server, change log, scrolling together (server-info-scroll).
@@ -2493,7 +2548,7 @@
 /* Chat: the channels over the field, so the field keeps the panel's width. */
 
 .lobby--stage .lobby-chat {
-    padding: 14px 16px 14px 16px;
+    padding: 8px 12px 8px 12px;
 }
 
 .lobby .lobby-chat__composer--stacked {
@@ -2504,12 +2559,12 @@
 
 .lobby .lobby-chat__composer-row {
     flex-direction: row;
-    height: 26px;
+    height: 20px;
 }
 
 .lobby .lobby-chat__composer-row--field {
-    height: 32px;
-    margin-top: 4px;
+    height: 26px;
+    margin-top: 3px;
 }
 
 /* ══ UI Toolkit fields and the shipped-only parts the bible draws as HTML ══ */
@@ -2642,13 +2697,13 @@
 .lobby .lobby-chat__input {
     flex-grow: 1;
     flex-shrink: 1;
-    margin: 0 6px 0 0;
+    margin: 0 4px 0 0;
     padding: 0;
 }
 
 .lobby .lobby-chat__input > .unity-base-text-field__input {
     margin: 0;
-    padding: 0 10px;
+    padding: 0 8px;
     border-width: 1px;
     border-left-width: 3px;
     border-radius: 0;
@@ -2656,7 +2711,7 @@
     border-left-color: var(--chan);
     background-color: rgba(0, 0, 0, 0.9);
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
-    font-size: 12px;
+    font-size: 11px;
     color: var(--ui-text);
     -unity-text-align: middle-left;
 }
@@ -2813,8 +2868,7 @@
 .lobby .lobby-admin__status,
 .lobby .lobby-admin__map-load,
 .lobby .lobby-prompt__text,
-.lobby .lobby-prompt__error,
-.lobby .lobby-chat__hint {
+.lobby .lobby-prompt__error {
     white-space: normal;
 }
 

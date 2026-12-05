@@ -163,9 +163,10 @@ namespace SS3D.Systems.Inputs
                 : _systemMap.AddAction("ToggleDebugMenu", InputActionType.Button);
             _openBugReport = _systemMap.AddAction("OpenBugReport", InputActionType.Button, "<Keyboard>/f8");
             _toggleRoundSummary = _systemMap.AddAction("ToggleRoundSummary", InputActionType.Button, "<Keyboard>/tab");
-            // Unbound until the input scheme picks keys (ooc-column plan); the empty binding gives each a rebindable row.
+            // F5 is the original game's OOC key (owner, 2026-12-04): it opens compose already on OOC, from anywhere in the
+            // round. Show OOC Chat stays unbound until the input scheme picks a key; the empty binding gives it a rebindable row.
             _talkOoc = _systemMap.AddAction("TalkOoc", InputActionType.Button);
-            _talkOoc.AddBinding("");
+            _talkOoc.AddBinding("<Keyboard>/f5");
             _showOocChat = _systemMap.AddAction("ShowOocChat", InputActionType.Button);
             _showOocChat.AddBinding("");
         }

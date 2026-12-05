@@ -13,7 +13,9 @@ namespace SS3D.UI.Lobby
     /// <summary>
     /// The lobby's Chat tab (comms.md §7): one log of every out-of-character channel the player can read, channel
     /// buttons that pick where a line goes, and a one-line composer. Admin chat is shown only to admins; the server
-    /// accepts it only from them.
+    /// accepts it only from them. Compact (owner, 2026-12-04): no channel column (OOC is unlabelled; LOOC and Admin
+    /// lines carry a tag and a 2 px edge in their colour), no help line, an icon Send. The log follows new lines while
+    /// the reader is at its end (<see cref="LobbyChatFollow"/>); further up it stays put and a pill counts what came in.
     /// </summary>
     public sealed class LobbyChatView
     {
@@ -28,6 +30,10 @@ namespace SS3D.UI.Lobby
 
         private readonly InputTextEntryScope _textEntry;
         private readonly ScrollView _log;
+        private readonly LobbyChatFollow _follow = new();
+        // "N new messages", at the log's bottom while lines arrived with the reader further up.
+        private readonly Button _newPill;
+        private readonly Label _newLabel;
         private readonly TextField _input;
         private readonly Button _adminChannel;
         // Players write to the admins on admin help; admins answer with /pm in the round, or click the line.
@@ -54,10 +60,33 @@ namespace SS3D.UI.Lobby
             Root = LobbyUi.Box("lobby-chat");
             Root.name = "chat";
 
+            // The log and the pill over its bottom edge share a frame, so the pill floats on the log, not on the panel.
+            VisualElement frame = LobbyUi.Box("lobby-chat__frame");
+            Root.Add(frame);
             _log = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             _log.name = "chat-log";
             _log.AddToClassList("lobby-chat__log");
-            Root.Add(_log);
+            frame.Add(_log);
+
+            // A full-width host centres the pill with flex: translate -50% goes stale when the label's text changes.
+            VisualElement pillHost = LobbyUi.Box("lobby-chat__new-host");
+            pillHost.pickingMode = PickingMode.Ignore;
+            _newPill = new Button(JumpToBottom) { name = "chat-new", tooltip = "Jump to the newest line" };
+            _newPill.AddToClassList("lobby-chat__new");
+            _newPill.Add(LobbyUi.Icon("arrow-down"));
+            _newLabel = LobbyUi.Text(string.Empty, "lobby-chat__new-label");
+            _newPill.Add(_newLabel);
+            pillHost.Add(_newPill);
+            frame.Add(pillHost);
+
+            // Whether to follow is what the reader did, not a measurement after a line was added: the new row's layout
+            // lands a frame later, so a measurement then sees a log one line short of its end. Scrolling (the reader's, or
+            // the clamp after a rebuild) is the only thing that changes it; layout growth just re-pins a following log.
+            _log.verticalScroller.valueChanged += OnScrolled;
+            _log.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => OnLayout());
+            _log.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => OnLayout());
+            // The tab's content is detached and re-added on every switch: opening it goes to the newest line.
+            Root.RegisterCallback<AttachToPanelEvent>(_ => JumpToBottom());
 
             // The channels over the field, so the field keeps the narrow panel's width; the field's edge and the
             // chosen channel take the channel's colour (lobby-chat__composer--<channel>).
@@ -102,12 +131,9 @@ namespace SS3D.UI.Lobby
             Button send = new(Send) { name = "chat-send", tooltip = "Send (Enter)" };
             send.AddToClassList("lobby-chat__send");
             send.Add(LobbyUi.Icon("send"));
-            send.Add(LobbyUi.Titling("Send", "lobby-chat__send-label"));
             line.Add(send);
             Root.Add(composer);
 
-            Root.Add(LobbyUi.Text("Enter sends to the selected channel. LOOC reaches players near your character.",
-                "lobby-chat__hint"));
             SelectChannel(OocChannel.Ooc);
             Rebuild();
         }
@@ -151,6 +177,8 @@ namespace SS3D.UI.Lobby
             Debug.Log($"[Lobby] Chat send ({_channel.ToString().ToLowerInvariant()}): {text}");
             Submitted?.Invoke(_channel, text);
             _input.value = string.Empty;
+            // A line you send goes to the bottom, so you see it (and what came in while you read further up) arrive.
+            JumpToBottom();
             KeepTyping();
         }
 
@@ -194,9 +222,26 @@ namespace SS3D.UI.Lobby
             _version = version;
             OocChatMessage[] before = _messages;
             _messages = log.ToArray();
+            // What is news to the reader (the first snapshot and a change of what the admin sees are not).
+            int news = _painted && !rebuild ? CountNewerThan(before) : 0;
             if (!rebuild && _painted && Extends(before, _messages)) Append(before.Length);
             else Rebuild();
             _painted = true;
+            _follow.LinesAdded(news);
+            RefreshPill();
+        }
+
+        /// <summary>
+        /// The lines shown that come after the newest line of <paramref name="before"/> (ids are ordered), so a log that
+        /// drops its oldest lines as it fills still counts what is new.
+        /// </summary>
+        private int CountNewerThan(OocChatMessage[] before)
+        {
+            long newest = before.Length > 0 ? before[before.Length - 1].Id : long.MinValue;
+            int count = 0;
+            foreach (OocChatMessage message in _messages)
+                if (message.Id > newest && Shows(message)) count++;
+            return count;
         }
 
         /// <summary>The new snapshot is the old one with lines added at its end (ids are unique and ordered).</summary>
@@ -210,7 +255,6 @@ namespace SS3D.UI.Lobby
         /// <summary>Adds the lines from <paramref name="from"/> on; a few slide in, a burst just appears.</summary>
         private void Append(int from)
         {
-            bool follow = AtBottom();
             int added = 0;
             for (int i = from; i < _messages.Length; i++)
                 if (Shows(_messages[i])) added++;
@@ -233,12 +277,11 @@ namespace SS3D.UI.Lobby
                 index++;
             }
 
-            if (follow) FollowEnd();
+            if (_follow.Following) RequestPin();
         }
 
         private void Rebuild()
         {
-            bool follow = AtBottom();
             _log.Clear();
             _empty = null;
             bool any = false;
@@ -255,29 +298,77 @@ namespace SS3D.UI.Lobby
                 _log.Add(_empty);
             }
 
-            if (follow) FollowEnd();
+            if (_follow.Following) RequestPin();
         }
 
         private string EmptyText => _connected ? "No messages yet." : "Not connected.";
 
         private bool Shows(OocChatMessage message) => message.Channel != OocChannel.Admin || _admin;
 
-        /// <summary>Follow new lines only while the reader is already at the bottom.</summary>
-        private bool AtBottom() => _log.panel == null || _log.scrollOffset.y >= _log.verticalScroller.highValue - 4f;
+        /// <summary>The reader scrolled (or a clamp moved the log): at the end follows again and reads, elsewhere stops.</summary>
+        private void OnScrolled(float value)
+        {
+            _follow.Scrolled(value, _log.verticalScroller.highValue);
+            RefreshPill();
+        }
 
-        private void FollowEnd() =>
-            _log.schedule.Execute(() => _log.scrollOffset = new Vector2(0f, float.MaxValue)).ExecuteLater(1);
+        /// <summary>
+        /// A layout pass finished (a line was added, the panel resized, the tab shown): a following log goes to its new
+        /// end. The scroller's range is set by this same pass, so the pin is repeated once the pass has settled.
+        /// </summary>
+        private void OnLayout()
+        {
+            if (!_follow.Following) return;
+            PinToEnd();
+            _log.schedule.Execute(PinIfFollowing).ExecuteLater(1);
+        }
+
+        /// <summary>To the newest line: after a line you sent, the pill, or opening the tab.</summary>
+        private void JumpToBottom()
+        {
+            _follow.JumpToBottom();
+            RefreshPill();
+            RequestPin();
+        }
+
+        /// <summary>
+        /// Pins now, in case the layout is current, and again on the next tick, after the layout of what was just added
+        /// (OnLayout pins on the layout pass itself). Only a following log is pinned.
+        /// </summary>
+        private void RequestPin()
+        {
+            PinToEnd();
+            _log.schedule.Execute(PinIfFollowing).ExecuteLater(1);
+        }
+
+        private void PinIfFollowing()
+        {
+            if (_follow.Following) PinToEnd();
+        }
+
+        private void PinToEnd()
+        {
+            if (_log.panel == null) return;
+            float end = _log.verticalScroller.highValue;
+            if (_log.scrollOffset.y < end) _log.scrollOffset = new Vector2(_log.scrollOffset.x, end);
+        }
+
+        private void RefreshPill()
+        {
+            bool show = _follow.Unread > 0;
+            _newPill.EnableInClassList("lobby-chat__new--shown", show);
+            if (show) _newLabel.text = LobbyChatFollow.PillText(_follow.Unread);
+        }
 
         private static VisualElement Line(OocChatMessage message)
         {
             VisualElement row = LobbyUi.Box("lobby-chat__line");
-            // Admin lines are an area in the admin colour (Lobby.uss), so they stand out of the scroll.
+            // LOOC and admin lines carry their channel's colour as a 2 px edge (Lobby.uss) and a small tag; OOC, the
+            // default, is bare.
+            row.EnableInClassList("lobby-chat__line--looc", message.Channel == OocChannel.Looc);
             row.EnableInClassList("lobby-chat__line--admin", message.Channel is OocChannel.Admin or OocChannel.Help);
             string time = DateTimeOffset.FromUnixTimeSeconds(message.UnixSeconds).ToLocalTime().ToString("HH:mm");
             row.Add(LobbyUi.Mono(time, "lobby-chat__time"));
-            Label channel = LobbyUi.Text(OocChatFormat.Tag(message), "lobby-chat__channel");
-            channel.AddToClassList("lobby-chat__channel--" + OocChatFormat.ClassSuffix(message.Channel));
-            row.Add(channel);
 
             VisualElement body = LobbyUi.Box("lobby-chat__body");
             if (message.IsSystem)
@@ -286,6 +377,13 @@ namespace SS3D.UI.Lobby
             }
             else
             {
+                if (message.Channel != OocChannel.Ooc)
+                {
+                    Label channel = LobbyUi.Text(OocChatFormat.Tag(message), "lobby-chat__channel");
+                    channel.AddToClassList("lobby-chat__channel--" + OocChatFormat.ClassSuffix(message.Channel));
+                    body.Add(channel);
+                }
+
                 // Player-supplied text: never interpret rich-text tags.
                 Label name = LobbyUi.Text($"{OocChatFormat.SenderName(message)}:", "lobby-chat__name");
                 name.EnableInClassList("lobby-chat__name--admin", message.SenderRole >= ServerRoleTypes.Administrator);

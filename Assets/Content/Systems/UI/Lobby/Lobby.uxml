@@ -135,7 +135,7 @@
                 <ui:VisualElement class="lobby__header-row">
                     <ui:VisualElement class="lobby__header-meta">
                         <ui:Label text="Players" class="lobby__meta-key" />
-                        <ui:Label name="lobby-header-players" text="14/40" class="lobby__meta-value" />
+                        <ui:Label name="lobby-header-players" text="14/40" tooltip="Who is here" class="lobby__meta-value lobby__meta-link" />
                         <ui:VisualElement class="lobby__meta-sep" />
                         <ui:Label text="Round" class="lobby__meta-key" />
                         <ui:VisualElement name="lobby-header-round-dot" class="lobby__dot" />
@@ -154,8 +154,9 @@
             <ui:VisualElement name="lobby-tabs" class="lobby__tabs">
                 <ui:Button name="tab-server-info" text="INFO" tooltip="Server info" class="lobby__tab" />
                 <ui:Button name="tab-chat" text="CHAT" class="lobby__tab" />
+                <ui:Button name="tab-players" text="PLAYERS" tooltip="Who is here" class="lobby__tab" />
                 <ui:Button name="tab-settings" text="SETTINGS" class="lobby__tab" />
-                <ui:Button name="tab-last-round" text="LAST ROUND" class="lobby__tab" />
+                <ui:Button name="tab-last-round" text="LAST" tooltip="Last round" class="lobby__tab" />
                 <ui:Button name="tab-server-settings" tooltip="Server settings" class="lobby__tab">
                     <ui:Label text="Server" class="lobby__tab-label" picking-mode="Ignore" />
                     <ui:Label text="Admin" class="lobby__tab-badge" picking-mode="Ignore" />

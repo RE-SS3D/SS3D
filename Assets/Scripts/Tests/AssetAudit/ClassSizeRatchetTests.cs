@@ -52,7 +52,6 @@ namespace SS3D.Tests.AssetAudit
             { "LobbyLifecyclePilot", 2410 },
             { "HumanHealthController", 1221 },
             { "EntitySubSystem", 1046 },
-            { "LocalSpeechBubbleView", 1006 },
             { "RoundSubSystem", 1003 }, // +3 to hold ServerPerf (#1627), which moved out into its own type.
             { "AtmosSimulation", 975 },
             { "CommsSubSystem", 959 },

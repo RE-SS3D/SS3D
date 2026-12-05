@@ -6,8 +6,13 @@
  * Lines stack from a small OOC tab toward the middle of the screen: new lines and recalled history grow the same way,
  * so nothing under the pointer jumps when the panel opens. The tab can be dragged anywhere (OocColumnView.Place
  * positions the panel); on the left half the column mirrors (--left), on the upper half it grows downward (--top).
+ * The open panel reads top to bottom: the channel chips, the lines, then the key hints (F5 write in OOC, Tab switch
+ * channel). That order is the same docked or dragged to the top; --top only turns the lines' own order, so the newest
+ * stays next to the tab.
  * The bible's rules: the world shows through (HUD wells), every outline 2 px, open is a line (the tab's and the frame's)
  * not a fill, white icons tinted per use, an off chip at half strength. Channel colours are the lobby Chat tab's.
+ * Sizes raised 2026-12-04 (words 15 px, name 13, tag and chips 12, a line up to 500 px): the bible's row-gap and
+ * column-gap become margins here, USS having neither.
  * Not ported: the bible's motion (slide in, the pinned line's ring), which waits for UiMotion.
  */
 
@@ -32,7 +37,7 @@
 .ooc-column__body {
     flex-direction: column;
     align-items: flex-end;
-    max-width: 400px;
+    max-width: 524px;
     max-height: 100%;
     margin-right: 6px;
     padding: 0;
@@ -41,16 +46,18 @@
     border-radius: 8px;
 }
 
-/* Open: a frame says "this is the history", and the options show under it. */
+/* Open: a frame says "this is the history", and the chips and key hints show around the lines. */
 .ooc-column__panel--open .ooc-column__body {
-    padding: 6px;
+    padding: 8px;
     border-color: var(--ui-line-frame);
 }
 
+/* The negative top margin takes back the first line's own 5 px, so the lines gap is only between lines. */
 .ooc-column__lines {
     flex-direction: column;
     align-items: flex-end;
     flex-shrink: 1;
+    margin-top: -5px;
     overflow: hidden;
     justify-content: flex-end;
 }
@@ -70,29 +77,25 @@
     justify-content: flex-start;
 }
 
-/* Upper half: newest next to the tab, growing downward; the far end clips first. */
-.ooc-column--top .ooc-column__body,
+/* Upper half: the lines' own order turns, so the newest stays by the tab and the far end clips first. The chips, lines
+   and hints keep their order. */
 .ooc-column--top .ooc-column__lines {
     flex-direction: column-reverse;
 }
 
-.ooc-column--top .ooc-column__options {
-    margin-top: 0;
-    margin-bottom: 6px;
-}
-
 .ooc-column__empty {
-    margin: 4px 2px 0 0;
+    margin: 5px 0 0 0;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
-    font-size: 11px;
+    font-size: 13px;
     color: var(--ui-text-dim);
 }
 
-/* ── The tab: the one piece always on screen. Docked, its outer side is the screen's edge; floating, framed all round. */
+/* ── The tab: the one piece always on screen. Docked, its outer side is the screen's edge; floating, framed all round.
+   No key cap on it: the open panel's last line says the hotkeys once. */
 .ooc-column__tab {
-    width: 26px;
-    height: 50px;
+    width: 40px;
+    height: 56px;
     flex-shrink: 0;
     justify-content: center;
     align-items: center;
@@ -117,16 +120,16 @@
 }
 
 .ooc-column__tab .ooc-icon {
-    width: 12px;
-    height: 12px;
+    width: 17px;
+    height: 17px;
     --tone: var(--ui-text-dim);
 }
 
 .ooc-column__tab-label {
-    margin: 2px 0 0 0;
+    margin: 3px 0 0 0;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 9px;
+    font-size: 11px;
     -unity-text-align: middle-center;
     color: var(--ui-text-dim);
 }
@@ -164,11 +167,48 @@
 .ooc-icon--pause { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Pause.png"); }
 .ooc-icon--x { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/X.png"); }
 
+/* ── The chips on top of the open panel: a 4 px gap between chips (each carries its own) and 8 px to the lines. */
 .ooc-column__options {
     flex-direction: row;
     flex-wrap: wrap;
+    flex-shrink: 0;
     justify-content: flex-end;
-    margin-top: 6px;
+    margin-bottom: 4px;
+}
+
+/* ── The key hints, last in the open panel: a key cap, what it does, a key cap, what it does. A 6 px gap between each,
+   carried as a left margin (a right one on the mirrored side), so the row's outer edge lines up with the lines'. */
+.ooc-column__hint {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.ooc-column__key {
+    margin: 0 0 0 6px;
+    padding: 1px 6px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 11px;
+    color: var(--ui-text);
+    border-width: 2px;
+    border-color: var(--ui-line-frame);
+    border-radius: 4px;
+    overflow: visible;
+}
+
+.ooc-column__hint-text {
+    margin: 0 0 0 6px;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 12px;
+    color: var(--ui-text-dim);
+}
+
+.ooc-column--left .ooc-column__key,
+.ooc-column--left .ooc-column__hint-text {
+    margin: 0 6px 0 0;
 }
 
 /* ── Channel tones: the lobby Chat tab's (OOC white, LOOC info, admin warn); dead chat the ghost's access blue. */
@@ -186,24 +226,24 @@
 /* Server notices sit in neutral grey (comms.md §7). */
 .ooc-line--system { --tone: var(--ui-text-dim); }
 
-/* ── A line: tag, then who and what, then the dismiss on a pinned one. */
+/* ── A line: tag, then who and what, then the dismiss on a pinned one. 500 px at most, 5 px between lines. */
 .ooc-line {
     flex-direction: row;
     flex-wrap: nowrap;
     align-items: flex-start;
     flex-shrink: 0;
-    max-width: 380px;
-    margin-top: 4px;
-    padding: 5px 8px;
+    max-width: 500px;
+    margin-top: 5px;
+    padding: 7px 11px;
     background-color: var(--ui-hud-well);
-    border-right-width: 2px;
+    border-right-width: 3px;
     border-right-color: var(--tone);
-    border-radius: 6px;
+    border-radius: 7px;
 }
 
 .ooc-column--left .ooc-line {
     border-right-width: 0;
-    border-left-width: 2px;
+    border-left-width: 3px;
     border-left-color: var(--tone);
 }
 
@@ -211,16 +251,22 @@
     flex-direction: row;
     align-items: center;
     flex-shrink: 0;
-    width: 58px;
-    margin-right: 8px;
+    width: 76px;
+    margin-right: 10px;
+    padding-top: 2px;
 }
 
 .ooc-line__tag-label {
-    margin: 0 0 0 3px;
+    margin: 0 0 0 4px;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 9px;
+    font-size: 12px;
     color: var(--tone);
+}
+
+.ooc-line__tag .ooc-icon {
+    width: 15px;
+    height: 15px;
 }
 
 .ooc-line__content {
@@ -230,10 +276,10 @@
 }
 
 .ooc-line__name {
-    margin: 0;
+    margin: 0 0 1px 0;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 10px;
+    font-size: 13px;
     color: var(--ui-text);
 }
 
@@ -243,7 +289,7 @@
     margin: 0;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
-    font-size: 11px;
+    font-size: 15px;
     white-space: normal;
     color: var(--ui-text);
 }
@@ -255,19 +301,19 @@
 .ooc-line__reply {
     flex-direction: row;
     align-items: center;
-    margin-top: 3px;
+    margin-top: 4px;
 }
 
 .ooc-line__reply .ooc-icon {
-    width: 11px;
-    height: 11px;
+    width: 13px;
+    height: 13px;
 }
 
 .ooc-line__reply-label {
-    margin: 0 0 0 4px;
+    margin: 0 0 0 5px;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
-    font-size: 10px;
+    font-size: 12px;
     color: var(--tone);
 }
 
@@ -325,12 +371,12 @@
     flex-direction: row;
     align-items: center;
     margin: 0 0 4px 4px;
-    padding: 2px 7px;
+    padding: 3px 9px;
     min-width: 0;
     background-color: var(--ui-hud-well);
     border-width: 2px;
     border-color: var(--tone);
-    border-radius: 4px;
+    border-radius: 5px;
 }
 
 .ooc-chip:hover {
@@ -338,15 +384,15 @@
 }
 
 .ooc-chip .ooc-icon {
-    width: 11px;
-    height: 11px;
+    width: 13px;
+    height: 13px;
 }
 
 .ooc-chip__label {
-    margin: 0 0 0 4px;
+    margin: 0 0 0 5px;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 9px;
+    font-size: 12px;
     color: var(--tone);
 }
 

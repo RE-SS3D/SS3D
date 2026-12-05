@@ -320,7 +320,9 @@ namespace SS3D.UI.Lobby
                     onlineCount++;
                     if (ready != null && ready.IsReady(player)) readyCount++;
                 }
-            _shellView.SetPlayers(onlineCount, readyCount, connected && serverSettings != null ? serverSettings.PublicPlayerCap : 0);
+            int playerCap = connected && serverSettings != null ? serverSettings.PublicPlayerCap : 0;
+            _shellView.SetPlayers(onlineCount, readyCount, playerCap);
+            RefreshPlayerList(connected ? players : null, ready, entities, rounds, playerCap);
             RefreshCharacterCard();
             RefreshWindowData(serverSettings);
             RefreshJoinPicker(rounds);
@@ -346,6 +348,44 @@ namespace SS3D.UI.Lobby
                     && ObserveRules.StationLoaded(rounds.CurrentRoundState, rounds.CurrentStationLoadState),
                 FirstName = LobbySidebarModel.FirstName(_draft?.Name),
             }, admin);
+        }
+
+        /// <summary>
+        /// Feeds the Players tab while it is on screen: one entry per online account, read from replicated state only
+        /// (ready list, spawned entities, the permission table, each Player's ping and host flag). Null players while
+        /// not connected.
+        /// </summary>
+        private void RefreshPlayerList(PlayerSubSystem players, ReadyPlayersSubSystem ready, EntitySubSystem entities,
+            RoundSubSystem rounds, int playerCap)
+        {
+            if (_shellView == null || !_shellView.WantsPlayerList) return;
+            if (players == null)
+            {
+                _shellView.SetPlayerList(null);
+                return;
+            }
+
+            // Admin status is the replicated permission table, once the server has sent it.
+            bool rolesKnown = SubSystems.TryGet(out PermissionSubSystem permissions) && permissions.HasLoadedPermissions.Value;
+            List<LobbyPlayerEntry> entries = new();
+            foreach (Player player in players.OnlinePlayers)
+            {
+                Entity entity = entities != null ? entities.GetSpawnedEntity(player) : null;
+                entries.Add(new LobbyPlayerEntry
+                {
+                    Name = player.Ckey,
+                    IsYou = player.IsLocalConnection,
+                    IsHost = player.IsSessionHost,
+                    IsAdmin = rolesKnown && permissions.IsAtLeast(player.Ckey, ServerRoleTypes.Administrator),
+                    PingMs = player.PingMs,
+                    Ready = ready != null && ready.IsReady(player),
+                    HasEntity = entity != null,
+                    IsGhost = entity != null && entity.TryGetComponent(out SS3D.Systems.Entities.Humanoid.HumanoidGhostController _),
+                });
+            }
+
+            bool inRound = rounds != null && rounds.CurrentRoundState is RoundState.Ongoing or RoundState.Ending;
+            _shellView.SetPlayerList(LobbyPlayersModel.Build(entries, inRound, playerCap));
         }
 
         /// <summary>The sidebar card: the saved selected character, its High job and that job's department.</summary>

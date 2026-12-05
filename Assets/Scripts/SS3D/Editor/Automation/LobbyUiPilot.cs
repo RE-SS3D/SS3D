@@ -310,8 +310,8 @@ namespace SS3D.Editor.Automation
                         "The character stage sits between the sidebar and the panel");
                     Require(shell.Q("lobby-quit").worldBound.yMax <= panelRect.height + 1f,
                         "The sidebar footer fits on screen");
-                    Require(shell.Q("tab-jobs") == null && shell.Q("tab-players") == null,
-                        "No job list or player list in the lobby (lobby.md §8)");
+                    Require(shell.Q("tab-jobs") == null && shell.Q("tab-players") != null,
+                        "No job list in the lobby (lobby.md §8); the Players tab lists accounts only (UI bible, 2026-12-04)");
                     Capture("00-server-info");
                     break;
                 case 1: Press(shell, "tab-chat"); break;

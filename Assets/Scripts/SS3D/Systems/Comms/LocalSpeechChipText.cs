@@ -1,4 +1,6 @@
+using System;
 using SS3D.Systems.Entities;
+using SS3D.Systems.IdAccess;
 using UnityEngine;
 
 namespace SS3D.Systems.Comms
@@ -7,6 +9,68 @@ namespace SS3D.Systems.Comms
     internal static class LocalSpeechChipText
     {
         private const float FadeOutTailSeconds = 1f;
+
+        private const string DepartmentClassPrefix = "comms-subtitle--dept-";
+
+        /// <summary>Class per <see cref="Department"/> value (null for none), built once so a frame allocates no strings.</summary>
+        private static readonly string[] DepartmentClasses = BuildDepartmentClasses();
+
+        /// <summary>
+        /// The class that gives a chip its department colour (the name and the 2 px edge under it, LocalSpeechBubble.uss);
+        /// null for none, which keeps the grey frame line (the speaker shows no job: a ghost, an unnamed body).
+        /// </summary>
+        internal static string DepartmentClass(Department department)
+        {
+            int index = (int)department;
+            return index > 0 && index < DepartmentClasses.Length ? DepartmentClasses[index] : null;
+        }
+
+        /// <summary>
+        /// Splits an action line ("Maria Santos waves at you.") into the speaker's name and the rest, so the chip can
+        /// colour the name as a label of its own: never a rich-text tag, since the name is whatever the player chose.
+        /// Only a name that opens the line and ends at a word edge counts ("Bob" is not found in "Bobby waves.").
+        /// <paramref name="rest"/> comes back without the space after the name.
+        /// </summary>
+        internal static bool TrySplitActionName(string text, string actorName, out string name, out string rest)
+        {
+            name = null;
+            rest = text;
+            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(actorName)
+                || !text.StartsWith(actorName, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (text.Length > actorName.Length && char.IsLetterOrDigit(text[actorName.Length]))
+            {
+                return false;
+            }
+
+            name = actorName;
+            rest = text.Substring(actorName.Length).TrimStart();
+            return true;
+        }
+
+        private static string[] BuildDepartmentClasses()
+        {
+            Array values = Enum.GetValues(typeof(Department));
+            int length = 0;
+            foreach (Department each in values)
+            {
+                length = Math.Max(length, (int)each + 1);
+            }
+
+            string[] classes = new string[length];
+            foreach (Department each in values)
+            {
+                if (each != Department.None)
+                {
+                    classes[(int)each] = DepartmentClassPrefix + each.ToString().ToLowerInvariant();
+                }
+            }
+
+            return classes;
+        }
 
         internal static string ResolveNameLabel(SpeechMode mode, string speakerName, bool isNewest)
         {
