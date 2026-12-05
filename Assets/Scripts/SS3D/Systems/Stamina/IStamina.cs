@@ -25,6 +25,9 @@ namespace SS3D.Systems.Stamina
 
         float Max { get; }
 
+        /// <summary>Share of <see cref="Max"/> regained per second while regenerating, modifiers applied.</summary>
+        float RegenPerSecond { get; }
+
         /// <summary>Overdraw amount from the last <see cref="ConsumeStamina"/> call.</summary>
         float LastOverdraw { get; }
 

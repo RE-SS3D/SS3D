@@ -9,6 +9,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Core;
@@ -462,7 +463,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             Hands hands = GetComponent<Hands>();
             Hand hand = hands != null ? hands.SelectedHand : null;
-            if (hand == null || !hand.GetInteractionRange().IsInRange(hand.InteractionOrigin, point))
+            if (hand == null || !ReachLead.InReach(hand, hand.InteractionOrigin, from => hand.GetInteractionRange().IsInRange(from, point)))
             {
                 return false;
             }
