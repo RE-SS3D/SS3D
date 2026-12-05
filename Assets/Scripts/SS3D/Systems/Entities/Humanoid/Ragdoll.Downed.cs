@@ -28,6 +28,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Downed, but still falling or blending into the lying pose: hands and movement wait for it.</summary>
         public bool IsFallingDowned => IsDowned && (_currentState != RagdollState.Walking || _downedFalling);
 
+        /// <summary>The fall clip plays: its root motion moves the body (on the server, for a body an owner steps).</summary>
+        public bool IsPlayingDownedFall => _downedFalling && _currentState == RagdollState.Walking;
+
         private void EnterDowned(bool snap)
         {
             switch (_currentState)
@@ -118,23 +121,37 @@ namespace SS3D.Systems.Entities.Humanoid
             return _downedTarget;
         }
 
-        /// <summary>Move the body by the fall clip's travel. Only the physics authority moves it; others follow its root.</summary>
+        /// <summary>
+        /// Move the body by the fall clip's travel. A body an owner steps falls on the server only (P4.5, Decision 23): the
+        /// server's step takes the travel, and the owner sees it with the reconcile. A body no one owns is the server's to move
+        /// here. Others follow its root.
+        /// </summary>
         private void OnAnimatorMove()
         {
-            if (!_downedFalling || _animator == null || !IsRagdollPhysicsAuthority())
+            if (!_downedFalling || _animator == null)
             {
                 return;
             }
 
             Vector3 delta = _animator.deltaPosition;
             delta.y = -2f * Time.deltaTime; // a body that falls off a ledge still lands
-            if (_characterController != null && _characterController.enabled)
+            if (Owner.IsValid)
             {
-                _characterController.Move(delta);
+                if (IsServerInitialized && _humanoidLivingController != null)
+                {
+                    _humanoidLivingController.ServerAddFallMotion(delta);
+                }
             }
-            else
+            else if (IsRagdollPhysicsAuthority())
             {
-                transform.position += new Vector3(delta.x, 0f, delta.z);
+                if (_characterController != null && _characterController.enabled)
+                {
+                    _characterController.Move(delta);
+                }
+                else
+                {
+                    transform.position += new Vector3(delta.x, 0f, delta.z);
+                }
             }
         }
 
@@ -150,6 +167,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _animator.Play(stateName, DownedAnimation.Layer, 0f);
             ToggleController(true);
             EnableAnimationDrivers();
+            if (IsOwner && _humanoidLivingController != null) _humanoidLivingController.ReportGetUp(Vector3.zero);
         }
 
         /// <summary>Freeze the lying (or falling) pose and blend it into the get-up clip, as a ragdoll recovery does.</summary>

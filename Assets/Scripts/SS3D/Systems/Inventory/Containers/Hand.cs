@@ -23,7 +23,7 @@ namespace SS3D.Systems.Inventory.Containers
     /// <summary>
     /// A hand is what an entity uses to grab and hold items, to interact with things in range.
     /// </summary>
-    public class Hand : InteractionSource, IInteractionRangeLimit, IInteractionOriginProvider
+    public class Hand : InteractionSource, IInteractionRangeLimit, IInteractionOriginProvider, IInteractionReachLead
     {
         /// <summary>
         /// Container linked to this hand, necessary to hold stuff.
@@ -91,6 +91,9 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         public Vector3 InteractionOrigin => _interactionOrigin.position;
+
+        /// <inheritdoc/>
+        public Vector3 ReachLead => Entities.Humanoid.ReachLead.ServerLeadFor(this);
 
         public delegate void HandEventHandler(Hand hand);
         public event HandEventHandler OnHandDisabled;
@@ -348,7 +351,8 @@ namespace SS3D.Systems.Inventory.Containers
         /// <param name="otherObject">The game object to interact with</param>
         public bool CanInteract(GameObject otherObject)
         {
-            return GetInteractionRange().IsInRange(InteractionOrigin, otherObject.transform.position);
+            Vector3 target = otherObject.transform.position;
+            return Entities.Humanoid.ReachLead.InReach(this, InteractionOrigin, from => GetInteractionRange().IsInRange(from, target));
         }
     }
 }
