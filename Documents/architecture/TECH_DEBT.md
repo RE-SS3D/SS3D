@@ -276,7 +276,7 @@ The old collision table is obsolete; do not restore per-tool keys.
 **Remaining debt:** `UI/MainHud/Dev/DebugMenuView` self-bootstraps a DDOL host and private
 `UIDocument`, loading PanelSettings from `MainHudAssetCatalog`. It does not attach to
 `UiShell`'s Debug layer. Seven hosts own a private `UIDocument` at `06316a98` (Main HUD, Storage
-Panel, Machine UI, F1 window, `AlertStackDebugMenuView`, the new `FpsCounterView`, and
+Panel, Machine UI, F1 window, `AlertStackDebugMenuView`, the new `CornerReadoutView` (FPS + ping), and
 `MapEditorSubSystem`), arbitrated by hand-picked sorting orders (−10 / 2000 / 3000) on one shared
 PanelSettings. Of 11 UI `RuntimeInitializeOnLoadMethod` bootstraps, only four attach to the shell. Domain panels still own their presentation, including the condemned
 ScreenEffects canvas. Fold these hosts into the shared shell when their presentation is replaced;

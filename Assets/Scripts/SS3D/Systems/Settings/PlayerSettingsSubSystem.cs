@@ -211,6 +211,14 @@ namespace SS3D.Systems.Settings
             Changed?.Invoke();
         }
 
+        /// <summary>Display-only overlay toggle, like <see cref="SetShowFps"/>; the corner readout polls it.</summary>
+        public void SetShowPing(bool on)
+        {
+            Settings.Display.ShowPing = on;
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
         /// <summary>The OOC column keeps its recent lines up instead of fading them; OocColumnController reads it each frame.</summary>
         public void SetOocColumnAlwaysVisible(bool on)
         {
