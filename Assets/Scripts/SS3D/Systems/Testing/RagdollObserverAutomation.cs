@@ -19,7 +19,9 @@ namespace SS3D.Systems.Testing
     /// the whole collapse that the hips they show sit where the pose data puts them at the tick they show
     /// (<see cref="TrackHips"/>, Documents/architecture/2026-12_body-network-state.md Phase 1). Last, the victim reconnects
     /// and takes its body back, and the server collapses it again: a reconnected owner numbers its collapses from the start
-    /// again, and both viewers must still show the new fall (<see cref="CollapseReclaimed"/>).
+    /// again, and both viewers must still show the new fall (<see cref="CollapseReclaimed"/>). The victim is a third viewer of
+    /// its own body (<see cref="WatchOwn"/>): once the server simulates every ragdoll (Phase 5), it sees its fall through the
+    /// snapshots like everyone else, with the same checks.
     /// </summary>
     public static class RagdollObserverAutomation
     {
@@ -70,7 +72,7 @@ namespace SS3D.Systems.Testing
         public static bool Handles(string opcode) =>
             opcode is "offer_ragdoll" or "watch_remote_ragdoll" or "collapse_offered" or "recover_offered"
                 or "roll_offered" or "drag_offered" or "assert_ragdoll_hips" or "wait_own_recovered" or "collapse_reclaimed"
-                or "watch_remote_ragdoll_again";
+                or "watch_remote_ragdoll_again" or "watch_own_ragdoll" or "watch_own_ragdoll_again";
 
         public static IEnumerator Run(string opcode, float timeoutSeconds) => opcode switch
         {
@@ -84,6 +86,8 @@ namespace SS3D.Systems.Testing
             "wait_own_recovered" => WaitOwnRecovered(timeoutSeconds),
             "collapse_reclaimed" => CollapseReclaimed(timeoutSeconds),
             "watch_remote_ragdoll_again" => WatchRemoteAgain(timeoutSeconds),
+            "watch_own_ragdoll" => WatchOwn(timeoutSeconds),
+            "watch_own_ragdoll_again" => WatchOwnAgain(timeoutSeconds),
             _ => throw new InvalidOperationException($"RagdollObserverAutomation has no step {opcode}"),
         };
 
@@ -124,6 +128,41 @@ namespace SS3D.Systems.Testing
 
             TrackHips(fallen, "client");
             yield return MeasureFall(fallen, "client", timeoutSeconds);
+        }
+
+        /// <summary>
+        /// Victim: offers its body, waits for the server to collapse it, and measures its own fall here as the watcher does,
+        /// hips included: the server simulates the ragdoll (Phase 5), so the owner shows it from snapshots too.
+        /// </summary>
+        private static IEnumerator WatchOwn(float timeoutSeconds)
+        {
+            yield return Offer(VictimPitch);
+            Ragdoll own = OwnBody().GetComponent<Ragdoll>();
+            yield return WaitKnockedDown(own, "watch_own_ragdoll", timeoutSeconds);
+            TrackHips(own, "owner");
+            yield return MeasureFall(own, "owner", timeoutSeconds);
+        }
+
+        /// <summary>Victim, after it reconnected: the server collapses its body again, and it must show the fall from snapshots.</summary>
+        private static IEnumerator WatchOwnAgain(float timeoutSeconds)
+        {
+            Ragdoll own = OwnBody().GetComponent<Ragdoll>();
+            yield return WaitKnockedDown(own, "watch_own_ragdoll_again", timeoutSeconds);
+            yield return AssertShown(own, "owner");
+        }
+
+        private static IEnumerator WaitKnockedDown(Ragdoll ragdoll, string step, float timeoutSeconds)
+        {
+            float start = Time.time;
+            while (!ragdoll.IsKnockedDown)
+            {
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException($"{step}: the own body never collapsed");
+                }
+
+                yield return null;
+            }
         }
 
         /// <summary>Server: collapses the offered body once the watcher is ready, and measures the fall as the server sees it.</summary>
