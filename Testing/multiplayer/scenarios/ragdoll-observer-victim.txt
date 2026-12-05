@@ -8,7 +8,6 @@ embark
 assert_embarked
 watch_own_ragdoll
 assert_ragdoll_hips
-wait_own_recovered
 disconnect
 wait_seconds 2
 reconnect

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -16,8 +15,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Server: a body whose hips (collapsed) or root (standing) are above the ceiling or below the deck goes back onto the
-        /// nearest floor. A standing body goes through <see cref="BodyMover"/>; a collapsed one's owner simulates its bones
-        /// until Phase 5, so the owner moves them too.
+        /// nearest floor. A standing body goes through <see cref="BodyMover"/>; the server moves a collapsed one's bones, which it
+        /// simulates.
         /// </summary>
         [Server]
         internal void ServerKeepInStation()
@@ -40,14 +39,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             MoveBonesTo(rescue);
-            if (Owner.IsValid && !Owner.IsLocalClient)
-            {
-                TargetMoveBonesTo(Owner, rescue);
-            }
         }
-
-        [TargetRpc]
-        private void TargetMoveBonesTo(NetworkConnection conn, Vector3 deck) => MoveBonesTo(deck);
 
         /// <summary>A collapsed body's hips go just above <paramref name="deck"/>, and its bones settle onto it.</summary>
         private void MoveBonesTo(Vector3 deck)

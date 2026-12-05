@@ -142,7 +142,7 @@ namespace SS3D.Systems.Entities.Humanoid
                     _humanoidLivingController.ServerAddFallMotion(delta);
                 }
             }
-            else if (IsRagdollPhysicsAuthority())
+            else if (IsServerInitialized)
             {
                 if (_characterController != null && _characterController.enabled)
                 {

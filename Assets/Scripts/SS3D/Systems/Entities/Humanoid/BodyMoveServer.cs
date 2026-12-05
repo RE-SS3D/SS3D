@@ -151,7 +151,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// where the server's step left it; the aim, gait and intent are what the owner sent for the tick it made that input on
     /// (<see cref="BodyMoveReplicate.MotionTick"/>, mapped by <see cref="MotionOffset"/>), so both show at one tick. The owner
     /// writes that tick itself, so it is held to at most <see cref="MaxLagTicks"/> behind the server's (and, like every mapped
-    /// tick, <see cref="PoseRelayGuard.MaxLeadTicks"/> ahead): one stuck in the past would stamp the server's root there, and
+    /// tick, <see cref="OwnerTickOffset.MaxLeadTicks"/> ahead): one stuck in the past would stamp the server's root there, and
     /// watchers and late joiners would see the body stand still while the server walks it.
     /// </summary>
     public sealed class ServerStepMotion
@@ -174,10 +174,10 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// The furthest a stepped root is stamped behind the server's tick: a second, as far as a mapped tick may lead
-        /// (<see cref="PoseRelayGuard.MaxLeadTicks"/>). An honest owner's runs a queue behind (11 ticks seen under load, where a
+        /// (<see cref="OwnerTickOffset.MaxLeadTicks"/>). An honest owner's runs a queue behind (11 ticks seen under load, where a
         /// tighter bound put the root off its aim); a stuck one shows the root a second late, still moving.
         /// </summary>
-        public const uint MaxLagTicks = PoseRelayGuard.MaxLeadTicks;
+        public const uint MaxLagTicks = OwnerTickOffset.MaxLeadTicks;
 
         /// <summary>The tick a step that ran the owner's input of <paramref name="motionTick"/> (on the server's) is stamped with.</summary>
         public static uint Stamp(uint motionTick, uint serverTick) =>

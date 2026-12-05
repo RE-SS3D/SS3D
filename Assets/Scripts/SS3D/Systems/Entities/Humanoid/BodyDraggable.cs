@@ -16,9 +16,9 @@ namespace SS3D.Systems.Entities.Humanoid
     /// M15, Decision 86). A standing player walks out of it by moving (<see cref="RequestBreakFree"/>). The server
     /// runs the drag and checks the end rules. A standing or Downed body's controller steps toward the rope's tether, and
     /// the server moves it: in the step of a body an owner steps (<see cref="TryServerPull"/>, body network state P4.5), so
-    /// the owner sees it with the reconcile, and here for a body no one owns. A ragdoll's bones are pulled along by
-    /// whichever peer simulates them (<see cref="BodyPhysicsAuthority"/>: the owner while alive until Phase 5, the server for
-    /// corpses and orphans), toward the tether it works out itself from where it sees the dragger.
+    /// the owner sees it with the reconcile, and here for a body no one owns. A ragdoll's bones are pulled along by the
+    /// server, which simulates every ragdoll (<see cref="Ragdoll.IsRagdollPhysicsAuthority"/>, body network state Phase 5),
+    /// toward the tether it works out from where its step has the dragger; every client sees them in the pose.
     /// </summary>
     public sealed class BodyDraggable : NetworkBehaviour, IDragTarget, IInteractionTarget, IGameObjectProvider
     {
@@ -294,12 +294,19 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void FixedUpdate()
         {
+            // First: everything below reads the bones where the simulation has them, not where the last frame drew them.
+            if (IsMover() && _ragdoll.IsRagdollPhase)
+            {
+                _smoothing.BeforeStep();
+            }
+            else
+            {
+                _smoothing?.Stop();
+            }
+
             bool pulling = IsPulledHere() && _ragdoll.IsKnockedDown;
             if (pulling && _hips != null)
             {
-                // First: everything below reads the bones where the simulation has them, not where the last frame drew them.
-                _smoothing.BeforeStep();
-
                 _pulledSeconds += Time.fixedDeltaTime;
                 float ease = Mathf.SmoothStep(0f, 1f, _pulledSeconds / PullEaseSeconds);
                 // Held, the body goes where its wrist or ankle is taken. With nothing to hold, its hips take the tether.
@@ -320,7 +327,6 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _pulledSeconds = 0f;
                 _limbLift?.Release();
-                _smoothing?.Stop();
             }
 
             if (pulling != _spinDamped)

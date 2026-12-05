@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -56,20 +55,8 @@ namespace SS3D.Systems.Entities.Humanoid
             else if (_isKnockdownTimed)
                 _knockdownTimer = Mathf.Max(_knockdownTimer, WindKnockdownHoldSeconds);
 
-            if ((_deathRagdoll || !Owner.IsValid) && IsKnockedDown) ApplyPresentation(_presentation, false);
-            // The server's step pushes an owned body standing or floating (P4.4); lying, its owner simulates the bones until
-            // Phase 5, so they feel the gust there.
-            FeelWind(wind);
-            if (!_deathRagdoll && Owner.IsValid && _presentation != BodyPresentationState.Locomotion) RpcWind(Owner, wind, _presentation);
-        }
-
-        [TargetRpc]
-        private void RpcWind(NetworkConnection connection, Vector3 wind, BodyPresentationState presentation)
-        {
-            // Round teardown opens the hull, so a reliable gust can land the frame its body despawns.
-            if (this == null) return;
-            // RPC ordering must not leave the first gust on a still-kinematic body.
-            if (presentation != BodyPresentationState.Locomotion) ApplyPresentation(presentation, false);
+            if (IsKnockedDown) ApplyPresentation(_presentation, false);
+            // The server's step pushes an owned body standing or floating (P4.4); lying, the server's bones feel it (Phase 5).
             FeelWind(wind);
         }
 

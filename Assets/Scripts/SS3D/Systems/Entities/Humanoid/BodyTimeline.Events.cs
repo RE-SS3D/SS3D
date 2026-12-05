@@ -118,7 +118,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Server, inside an RPC from the owner: the tick its action was sent at, on the server's ticks, so a watcher shows it at
         /// the owner's root of that moment. The server's render tick would be early: the action can come ahead of the motion
         /// samples around it. The owner's packet tick is its own to send, so the mapped tick is held to
-        /// <see cref="PoseRelayGuard.MaxLeadTicks"/> past the server's: watchers apply events in order, and one stamped far
+        /// <see cref="OwnerTickOffset.MaxLeadTicks"/> past the server's: watchers apply events in order, and one stamped far
         /// ahead would hold every later one of this body behind it.
         /// </summary>
         private uint OwnerActionTick =>

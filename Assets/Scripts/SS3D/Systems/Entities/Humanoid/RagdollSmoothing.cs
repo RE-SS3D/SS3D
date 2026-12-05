@@ -3,12 +3,13 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// Draws a ragdoll this peer simulates between its last two physics steps, so a body dragged beside a character that moves
-    /// every frame doesn't judder against it (physics steps 50 times a second, the screen more often). Unity's rigidbody
+    /// Draws a ragdoll the server simulates between its last two physics steps, so it doesn't stand still every other frame on a
+    /// host, nor judder beside a dragger that moves every frame (physics steps 50 times a second, the screen more often). Unity's rigidbody
     /// interpolation won't do here: <see cref="Ragdoll"/> moves the root under the bones every frame, which would send an
     /// interpolated body back to where it was drawn each step. The network sends what is drawn, which also keeps the other
-    /// peers' copy even. <see cref="BodyDraggable"/> runs it while it pulls: <see cref="BeforeStep"/> ahead of each step's
-    /// forces, <see cref="Draw"/> ahead of each network tick and of each frame's updates.
+    /// peers' copy even: 30 ticks fall unevenly across 50 steps. <see cref="BodyDraggable"/> runs it while the server
+    /// simulates the ragdoll: <see cref="BeforeStep"/> ahead of each step's drag forces, <see cref="Draw"/> ahead of each
+    /// network tick and of each frame's updates.
     /// </summary>
     internal sealed class RagdollSmoothing
     {

@@ -117,9 +117,9 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(server, offset.ToServerTick(server + 30, server), "a tick 30 ahead sets the offset to -30");
             Assert.AreEqual(0u, offset.ToServerTick(0, server), "then one at 0 maps to -30: held at 0, not wrapped to near 2^32");
             Assert.IsTrue(offset.TryMap(1_000_000, server, out uint oneShot));
-            Assert.AreEqual(server + PoseRelayGuard.MaxLeadTicks, oneShot, "a one-shot stamped 10^6 ahead stops at the allowed lead");
+            Assert.AreEqual(server + OwnerTickOffset.MaxLeadTicks, oneShot, "a one-shot stamped 10^6 ahead stops at the allowed lead");
             Assert.IsFalse(new OwnerTickOffset().TryMap(1_000_000, server, out uint unlearned));
-            Assert.AreEqual(server + PoseRelayGuard.MaxLeadTicks, unlearned, "before any offset is learned too");
+            Assert.AreEqual(server + OwnerTickOffset.MaxLeadTicks, unlearned, "before any offset is learned too");
         }
 
         [Test]

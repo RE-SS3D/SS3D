@@ -11,17 +11,14 @@ using UnityEngine;
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// Automation steps for mppm:ragdoll-observer: the server collapses one client's body, and both the server and a second
-    /// client measure how smoothly that body falls as they see it. The owner simulates its ragdoll and sends the
-    /// pose (<see cref="BodyTimeline"/>); a body whose bones arrive a few times a second moves in jumps, with still
-    /// frames between, and one whose root turns under its bones swings across the floor while the two interpolate apart.
-    /// The server then rolls the body with a blast and drags it with the host's body, and both viewers check through
-    /// the whole collapse that the hips they show sit where the pose data puts them at the tick they show
-    /// (<see cref="TrackHips"/>, Documents/architecture/2026-12_body-network-state.md Phase 1). Last, the victim reconnects
-    /// and takes its body back, and the server collapses it again: a reconnected owner numbers its collapses from the start
-    /// again, and both viewers must still show the new fall (<see cref="CollapseReclaimed"/>). The victim is a third viewer of
-    /// its own body (<see cref="WatchOwn"/>): once the server simulates every ragdoll (Phase 5), it sees its fall through the
-    /// snapshots like everyone else, with the same checks.
+    /// Automation steps for mppm:ragdoll-observer: the server collapses one client's body, and the server, a second client and
+    /// the body's owner measure how smoothly it falls as they see it. The server simulates every ragdoll and sends the pose
+    /// (<see cref="BodyTimeline"/>, Documents/architecture/2026-12_body-network-state.md Phase 5); a body whose bones arrive a
+    /// few times a second moves in jumps, with still frames between, and one whose root turns under its bones swings across
+    /// the floor while the two interpolate apart. The server then rolls the body with a blast and drags it with the host's
+    /// body, and both clients check through the whole collapse that the hips they show sit where the pose data puts them at
+    /// the tick they show (<see cref="TrackHips"/>, Phase 1). Last, the victim reconnects and takes its body back, and the
+    /// server collapses it again: both clients must still show the new fall (<see cref="CollapseReclaimed"/>).
     /// </summary>
     public static class RagdollObserverAutomation
     {
@@ -71,7 +68,7 @@ namespace SS3D.Systems.Testing
 
         public static bool Handles(string opcode) =>
             opcode is "offer_ragdoll" or "watch_remote_ragdoll" or "collapse_offered" or "recover_offered"
-                or "roll_offered" or "drag_offered" or "assert_ragdoll_hips" or "wait_own_recovered" or "collapse_reclaimed"
+                or "roll_offered" or "drag_offered" or "assert_ragdoll_hips" or "collapse_reclaimed"
                 or "watch_remote_ragdoll_again" or "watch_own_ragdoll" or "watch_own_ragdoll_again";
 
         public static IEnumerator Run(string opcode, float timeoutSeconds) => opcode switch
@@ -83,7 +80,6 @@ namespace SS3D.Systems.Testing
             "roll_offered" => RollOffered(),
             "drag_offered" => DragOffered(timeoutSeconds),
             "assert_ragdoll_hips" => AssertHips(timeoutSeconds),
-            "wait_own_recovered" => WaitOwnRecovered(timeoutSeconds),
             "collapse_reclaimed" => CollapseReclaimed(timeoutSeconds),
             "watch_remote_ragdoll_again" => WatchRemoteAgain(timeoutSeconds),
             "watch_own_ragdoll" => WatchOwn(timeoutSeconds),
@@ -201,31 +197,13 @@ namespace SS3D.Systems.Testing
 
             Victim = victim;
             victim.ServerSetPresentation(BodyPresentationState.Collapsed);
-            TrackHips(victim, "server");
+            // No hips check here: the server simulates the ragdoll, so its pose is the data.
             yield return MeasureFall(victim, "server", timeoutSeconds);
         }
 
-        /// <summary>Client: waits for its own body to go down and get back up.</summary>
-        private static IEnumerator WaitOwnRecovered(float timeoutSeconds)
-        {
-            Ragdoll own = OwnBody().GetComponent<Ragdoll>();
-            float start = Time.time;
-            bool wasDown = false;
-            while (!wasDown || own.IsKnockedDown)
-            {
-                wasDown |= own.IsKnockedDown;
-                if (Time.time - start > timeoutSeconds)
-                {
-                    throw new TimeoutException($"wait_own_recovered: down {wasDown}, still down {own.IsKnockedDown}");
-                }
-
-                yield return null;
-            }
-        }
-
         /// <summary>
-        /// Server: waits for the collapsed body's owner to leave and take it back, collapses it again, and fails unless the
-        /// server shows the new fall from the owner's snapshots within <see cref="ShowWithinSeconds"/>. Then stands it up.
+        /// Server: waits for the collapsed body's owner to leave and take it back, and collapses it again for both clients to
+        /// show from snapshots (<c>watch_own_ragdoll_again</c>, <c>watch_remote_ragdoll_again</c>). Then stands it up.
         /// </summary>
         private static IEnumerator CollapseReclaimed(float timeoutSeconds)
         {
@@ -246,8 +224,7 @@ namespace SS3D.Systems.Testing
             // The reclaimed client spawns its copy of the body and starts its ticks.
             yield return new WaitForSeconds(2f);
             victim.ServerSetPresentation(BodyPresentationState.Collapsed);
-            yield return AssertShown(victim, "server");
-            yield return new WaitForSeconds(1f);
+            yield return new WaitForSeconds(ShowWithinSeconds + 1f);
             victim.ServerRecover();
         }
 
@@ -306,7 +283,7 @@ namespace SS3D.Systems.Testing
             yield break;
         }
 
-        /// <summary>Server: rolls the collapsed body over with a sideways blast, which its owner simulates.</summary>
+        /// <summary>Server: rolls the collapsed body over with a sideways blast.</summary>
         private static IEnumerator RollOffered()
         {
             Ragdoll fallen = FallenBody();
@@ -316,7 +293,7 @@ namespace SS3D.Systems.Testing
 
         /// <summary>
         /// Server: the host's body walks up to the collapsed body, takes it on the rope and walks <see cref="DragDistance"/>
-        /// away with it, then lets go. The owner pulls its own ragdoll after the host (<see cref="BodyDraggable"/>).
+        /// away with it, then lets go. The server pulls the ragdoll after the host (<see cref="BodyDraggable"/>).
         /// </summary>
         private static IEnumerator DragOffered(float timeoutSeconds)
         {
@@ -361,8 +338,7 @@ namespace SS3D.Systems.Testing
         /// <summary>
         /// Starts checking, every frame until the body leaves its ragdoll here, that the hips this peer shows sit where the
         /// received data puts them at the tick it shows (<see cref="BodyTimeline.TryGetDataHips"/>), after everything else
-        /// that frame has run. The server keeps the owner's snapshots as they came and relays them unchanged, so this is the
-        /// server's pose at that tick. A second writer (the motion stream's root, a layer that poses the bones, a
+        /// that frame has run. That data is the server's pose at that tick. A second writer (the motion stream's root, a layer that poses the bones, a
         /// root move under the body) shows up as an error here.
         /// </summary>
         private static void TrackHips(Ragdoll ragdoll, string viewer)

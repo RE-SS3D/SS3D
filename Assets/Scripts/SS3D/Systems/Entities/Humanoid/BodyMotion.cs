@@ -177,12 +177,15 @@ namespace SS3D.Systems.Entities.Humanoid
     /// Server: how far behind its own the owner's ticks run, so an owner's stream can join the server's timeline. The offset
     /// is the smallest of the last <see cref="Window"/> packets' (the quickest one's), so a slow packet doesn't move the
     /// others, and the owner's tick drifting (FishNet adjusts it) moves the offset with it. The owner sends its own ticks, so a
-    /// mapped tick is held to between 0 and <see cref="PoseRelayGuard.MaxLeadTicks"/> past the server's: a far-future one
+    /// mapped tick is held to between 0 and <see cref="OwnerTickOffset.MaxLeadTicks"/> past the server's: a far-future one
     /// would hold every watcher's events or clock behind it. Pure C#.
     /// </summary>
     public sealed class OwnerTickOffset
     {
         public const int Window = 16;
+
+        /// <summary>How far a mapped tick may run ahead of the server's: one second at 30 ticks a second.</summary>
+        public const uint MaxLeadTicks = 30;
 
         private readonly long[] _offsets = new long[Window];
         private int _count;
@@ -203,7 +206,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// <paramref name="ownerTick"/> on the server's ticks at the offset learned so far, without learning from it; false
         /// before any, with <paramref name="mapped"/> the owner's tick as sent. Held to <paramref name="serverTick"/> plus
-        /// <see cref="PoseRelayGuard.MaxLeadTicks"/> either way.
+        /// <see cref="OwnerTickOffset.MaxLeadTicks"/> either way.
         /// </summary>
         public bool TryMap(uint ownerTick, uint serverTick, out uint mapped)
         {
@@ -224,9 +227,9 @@ namespace SS3D.Systems.Entities.Humanoid
             return learned;
         }
 
-        /// <summary><paramref name="tick"/> held to between 0 and <see cref="PoseRelayGuard.MaxLeadTicks"/> past <paramref name="serverTick"/>.</summary>
+        /// <summary><paramref name="tick"/> held to between 0 and <see cref="OwnerTickOffset.MaxLeadTicks"/> past <paramref name="serverTick"/>.</summary>
         public static uint Bound(long tick, uint serverTick) =>
-            (uint)System.Math.Clamp(tick, 0L, (long)serverTick + PoseRelayGuard.MaxLeadTicks);
+            (uint)System.Math.Clamp(tick, 0L, (long)serverTick + OwnerTickOffset.MaxLeadTicks);
     }
 
     /// <summary>
