@@ -9,6 +9,8 @@
 #   Run locally with: python3 Tools/ci/check_fork_links.py
 # - The review carry-forward decision (review-carry-forward.yml) still holds on temporary repositories.
 #   Run locally with: python3 -I -B Tools/review/test_carry_review_status.py
+# - The review skill still writes the comment heading and gate keys post_review.sh reads.
+#   Run locally with: python3 -I -B Tools/review/test_review_contract.py
 name: Docs check
 on:
   push:
@@ -47,5 +49,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: Tools/review
+          sparse-checkout: |
+            Tools/review
+            .claude/skills/independent-review
       - run: python3 -I -B Tools/review/test_carry_review_status.py
+      - run: python3 -I -B Tools/review/test_review_contract.py

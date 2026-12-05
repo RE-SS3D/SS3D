@@ -47,7 +47,7 @@ Cable exists as map-authored tile objects on `TileLayer.Wire` (`ElectricCableCon
 
 ## Design gates
 
-Some phases go beyond the current design docs. Agents don't edit `Documents/design`, so each gated phase waits for the owner to amend the doc or say no:
+Some phases go beyond the current design docs. Each gated phase updates its design doc in its own PR, citing /tg/ (AGENTS.md), and the owner can say no in review:
 
 - **Wrench (PR 5):** `construction.md` §2 and §14 say "no wrench, screwdriver or rod step in this pass". `electricity.md` §2 already has a portable generator you "wheel into place and wire up", which implies anchoring, but no doc says the wrench does it.
 - **Welder repair beyond structures (PR 6):** `construction.md` §14 rules out machine repair. Welding vents and lockers shut isn't designed anywhere.

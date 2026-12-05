@@ -7,7 +7,7 @@ contributor gets the same set.
 
 | Skill | Origin | SS3D changes |
 |---|---|---|
-| `grilling`, `grill-me` | upstream | Gameplay vs implementation altitude; docs-first grounding; write-up to design doc (owner-approved) or effort/plan |
+| `grilling`, `grill-me` | upstream | Gameplay vs implementation altitude; docs-first grounding; write-up to design doc or effort/plan |
 | `diagnosing-bugs` | upstream | System-map Pitfalls first; EditMode/PlayMode/Unity MCP/smoke loops; Pitfalls banking |
 | `tdd` | upstream | SS3D seams (pure logic, SubSystems, PlayMode); C# examples |
 | `spec-review` | upstream `code-review` | Renamed (built-in `/code-review` exists); AGENTS.md + composition rules as standards; plans/efforts/design §§ as spec |

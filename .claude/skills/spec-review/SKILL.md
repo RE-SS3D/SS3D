@@ -31,7 +31,7 @@ Find, in this order, and collect every one that applies:
 
 ### 3. Identify the standards sources
 
-- `AGENTS.md`: the hard rules (design docs read-only, no mega-prefab hand edits, no new uGUI/TMP gameplay UI, no edits to condemned surfaces, no per-surface catalog MenuItems, icon placement).
+- `AGENTS.md`: the hard rules (design docs change with the gameplay and cite their SS13 precedent, owner-recorded decisions excepted; no mega-prefab hand edits, no new uGUI/TMP gameplay UI, no edits to condemned surfaces, no per-surface catalog MenuItems, icon placement).
 - `.editorconfig` and `Assets/Scripts/Tests/SS3DRules.ruleset` (naming such as `_camelCase` private fields, `PascalCase` events, block-scoped namespaces). Skip anything the analyzer already flags.
 - `Documents/architecture/2026-07_agent-first-composition.md` and `2026-07_editor-tooling-tiers.md` when the diff adds a SubSystem, entity behaviour, UI surface, prefab wiring, or editor tooling.
 - The **Pitfalls** section of each system map whose code the diff touches.
