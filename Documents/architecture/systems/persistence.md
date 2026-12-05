@@ -44,6 +44,7 @@ Layered contributor-based disk persistence for station templates and server meta
 
 - Object setup (schema 3): implement `IPersistentSetup` on the component that owns the settable state; capture only what a player sets, return null at the prefab default, make `RestoreSetup(null)` mean "back to default" and calling it twice harmless. Keys must be unique per object (`ObjectSetupAuditTests`). Setup only: never charge, damage or live simulation (Q22). Shipped maps carry the current `schemaVersion`; `asset_ids.py` stamps it.
 
+- A placed tile object also saves `yaw`, the degrees it is turned off `dir` (furniture and machines the map editor turned; items save a full rotation). No schema bump: absent reads 0, so every older map loads square; a build that predates the field loads a new map facing `dir` and loses the turn if it re-saves.
 - Placed tile objects and items (schema 2) save `id`, the prefab's `ObjectAssetReference.Id`, beside the name; loading resolves by id, then by name through `RenamedTileObjects` (`SavedAssetLookup`). A map file written outside the game (`Tools/map_import/`, fixtures) gets its ids from `python3 Tools/map_import/asset_ids.py <files>`; `SavedAssetLookupTests.ShippedMaps_StoreAnIdMatchingEachName` fails on a shipped map without them.
 
 ## Pitfalls

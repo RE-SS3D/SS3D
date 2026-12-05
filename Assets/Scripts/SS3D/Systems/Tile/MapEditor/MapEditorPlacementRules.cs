@@ -1,5 +1,9 @@
+using SS3D.Data;
+using SS3D.Systems.Tile.Connections;
+using SS3D.Systems.Tile.TileMapCreator;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.MapEditor
@@ -119,6 +123,92 @@ namespace SS3D.Systems.Tile.MapEditor
             };
         }
 
+        /// <summary>The furthest a free-rotated object is turned off its grid direction: it takes the nearest of the four sides.</summary>
+        public const float MaxYawOffset = 45f;
+
+        private static readonly Dictionary<string, bool> FreeRotation = new(StringComparer.Ordinal);
+        private static readonly Dictionary<string, bool> FacingJoins = new(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Whether the map editor may turn <paramref name="tile"/> off the grid (drag to turn): one-off furniture and small
+        /// machines marked <see cref="TileObjectSo.freeRotation"/>. Never a tile that spans cells, faces only some ways,
+        /// carries pipe ports or joins its neighbours (a power connector only links the cable under it, so it may), nor
+        /// walls, floors, doors, mounts, pipes or cables, whose places depend on the side they face.
+        /// </summary>
+        public static bool AllowsFreeRotation(TileObjectSo tile)
+        {
+            if (tile == null || !tile.freeRotation || tile.layer is not (TileLayer.FurnitureBase or TileLayer.FurnitureTop)
+                || tile.IsMultiTile)
+                return false;
+
+            if (FreeRotation.TryGetValue(tile.NameString, out bool known))
+                return known;
+
+            GameObject prefab = tile.PrefabAsset ? Assets.Get<GameObject>(tile.PrefabAsset) : null;
+            bool allowed = prefab != null
+                           && prefab.GetComponentsInChildren<IAdjacencyConnector>(true).All(c => c is ElectricAdjacencyConnector)
+                           && prefab.GetComponentInChildren<ICustomGhostRotation>(true) == null
+                           && prefab.GetComponentInChildren<IPipePortDevice>(true) == null;
+            FreeRotation[tile.NameString] = allowed;
+            return allowed;
+        }
+
+        /// <summary>Whether <paramref name="tile"/> joins its neighbours by the way they face (booths, benches).</summary>
+        public static bool JoinsByFacing(TileObjectSo tile)
+        {
+            if (tile == null || tile.IsMultiTile || tile.PrefabAsset == null)
+                return false;
+
+            if (FacingJoins.TryGetValue(tile.NameString, out bool known))
+                return known;
+
+            GameObject prefab = Assets.Get<GameObject>(tile.PrefabAsset);
+            bool joins = prefab != null && prefab.GetComponentInChildren<DirectionalAdjacencyConnector>(true) != null;
+            FacingJoins[tile.NameString] = joins;
+            return joins;
+        }
+
+        /// <summary>
+        /// The way a dragged line of booths faces. Booths join side by side facing the same way, so the line faces across
+        /// itself: <paramref name="held"/> when it already does, else a quarter turn clockwise from it. A one-cell drag,
+        /// a square diagonal or a diagonal facing keeps <paramref name="held"/>.
+        /// </summary>
+        public static Direction FacingAcrossLine(Direction held, Vector2Int start, Vector2Int end)
+        {
+            int dx = Mathf.Abs(end.x - start.x);
+            int dz = Mathf.Abs(end.y - start.y);
+            if (dx == dz || !TileHelper.IsCardinal(held))
+                return held;
+
+            bool heldAlongX = held is Direction.East or Direction.West;
+            return heldAlongX == dx > dz ? TileHelper.GetNextCardinalDir(held) : held;
+        }
+
+        /// <summary>A placement's yaw as the server takes it: none for a tile that may not turn, else <see cref="ClampYaw"/>.</summary>
+        public static float SanitizeYaw(TileObjectSo tile, float yaw) => AllowsFreeRotation(tile) ? ClampYaw(yaw) : 0f;
+
+        /// <summary>A turn off the grid made safe to place: finite, and within <see cref="MaxYawOffset"/> of the side either way.</summary>
+        public static float ClampYaw(float yaw) =>
+            float.IsNaN(yaw) || float.IsInfinity(yaw)
+                ? 0f
+                : Mathf.Round(Mathf.Clamp(Mathf.DeltaAngle(0f, yaw), -MaxYawOffset, MaxYawOffset) * 10f) / 10f;
+
+        /// <summary>An item's yaw as the server takes it: any heading, a turn either way, finite.</summary>
+        public static float SanitizeItemYaw(float yaw) =>
+            float.IsNaN(yaw) || float.IsInfinity(yaw) ? 0f : Mathf.Round(Mathf.DeltaAngle(0f, yaw) * 10f) / 10f;
+
+        /// <summary>
+        /// A heading in degrees (0 = north, clockwise) as the nearest side and the turn off it, which is what a placement
+        /// stores: <c>direction</c> for logic and saves, <c>yaw</c> for the look.
+        /// </summary>
+        public static (Direction Direction, float Yaw) SplitHeading(float heading)
+        {
+            float wrapped = Mathf.Repeat(heading, 360f);
+            int side = Mathf.RoundToInt(wrapped / 90f) & 3;
+            Direction direction = side switch { 0 => Direction.North, 1 => Direction.East, 2 => Direction.South, _ => Direction.West };
+            return (direction, Mathf.DeltaAngle(TileHelper.GetRotationAngle(direction), wrapped));
+        }
+
         /// <summary>Whether placing <paramref name="placing"/> swaps out <paramref name="existing"/> turf without Alt.</summary>
         public static bool PaintsOver(TurfKind placing, TurfKind existing) => (placing, existing) switch
         {
@@ -127,21 +217,6 @@ namespace SS3D.Systems.Tile.MapEditor
             (TurfKind.Door, TurfKind.Floor or TurfKind.Wall or TurfKind.Door) => true,
             _ => false,
         };
-
-        /// <summary>
-        /// Whether the room tool places <paramref name="placing"/> over <paramref name="existing"/>. A room drawn over a
-        /// room re-skins it: its walls go over walls and floors on the border, its floor over floors inside. Doors and
-        /// windows stay, as openings someone chose; a room built of windows does replace windows. Walls inside the
-        /// rectangle stay too, as partitions.
-        /// </summary>
-        public static bool RoomBuildsOver(TurfKind placing, bool placingWindow, TurfKind existing, bool existingWindow) =>
-            existing switch
-            {
-                TurfKind.None => true,
-                TurfKind.Door => false,
-                TurfKind.Wall when existingWindow && !placingWindow => false,
-                _ => placing == TurfKind.Wall || existing == TurfKind.Floor,
-            };
 
         /// <summary>Windows are walls to the tile map; the room tool and the room-wall memory tell them apart by name.</summary>
         public static bool IsWindow(TileObjectSo tile) =>
@@ -165,10 +240,11 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>
         /// What placing <paramref name="tile"/> at <paramref name="position"/> will do.
         /// </summary>
-        /// <param name="forceReplace">Alt is held: replace whatever is in the slot.</param>
+        /// <param name="forceReplace">Replace whatever is in the slot. The editor asks for it by default; Alt held turns it off.</param>
         /// <param name="autoSubfloor">Lay a subfloor where the footprint has none.</param>
+        /// <param name="yaw">Degrees the object is turned off <paramref name="direction"/>; the same object at another angle is a new placement.</param>
         public static PlacementPlan Plan(TileMap map, TileObjectSo tile, Vector3 position, Direction direction,
-            bool forceReplace, bool autoSubfloor)
+            bool forceReplace, bool autoSubfloor, float yaw = 0f)
         {
             if (map == null || tile == null)
                 return PlacementPlan.Blocked(null);
@@ -183,7 +259,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 // A multi-cell object is only "already there" when anchored on this cell, not passing through it.
                 bool anchoredHere = !tile.IsMultiTile || TileFootprint.IsAnchor(existing, cell);
-                if (anchoredHere && IsSameObject(tile, direction, existing.tileObjectSO, existing.Direction))
+                if (anchoredHere && IsSameObject(tile, direction, existing.tileObjectSO, existing.Direction, yaw, existing.YawOffset))
                     return PlacementPlan.AlreadyThere;
 
                 if (PaintsOver(KindOf(tile), KindOf(existing.tileObjectSO)))
@@ -220,14 +296,16 @@ namespace SS3D.Systems.Tile.MapEditor
         /// The same asset already in the slot. Floors and walls have no facing worth keeping, so any direction
         /// matches; everything else must face the same way (a rotated chair is a different placement).
         /// </summary>
-        public static bool IsSameObject(TileObjectSo placing, Direction direction, TileObjectSo existing, Direction existingDirection)
+        public static bool IsSameObject(TileObjectSo placing, Direction direction, TileObjectSo existing, Direction existingDirection,
+            float yaw = 0f, float existingYaw = 0f)
         {
             if (placing == null || existing == null
                 || !string.Equals(placing.NameString, existing.NameString, StringComparison.Ordinal))
                 return false;
 
             TurfKind kind = KindOf(placing);
-            return kind is TurfKind.Floor or TurfKind.Wall || existingDirection == direction;
+            return kind is TurfKind.Floor or TurfKind.Wall
+                   || (existingDirection == direction && Mathf.Abs(Mathf.DeltaAngle(yaw, existingYaw)) < 0.5f);
         }
 
         private static bool OnlySubfloorFailures(BuildFailReason[] failures)
@@ -327,6 +405,26 @@ namespace SS3D.Systems.Tile.MapEditor
                     bool edge = x == x1 || x == x2 || z == z1 || z == z2;
                     (edge ? border : interior).Add(new Vector3(x, 0f, z));
                 }
+            }
+        }
+
+        /// <summary>The cells a plain drag lays: the line from <paramref name="start"/> to <paramref name="end"/>.</summary>
+        public static void FillLine(Vector2Int start, Vector2Int end, List<Vector2> scratch, List<Vector3> into)
+        {
+            into.Clear();
+            SS3D.Utils.MathUtility.FillTilesOnLine(start.x, start.y, end.x, end.y, scratch);
+            foreach (Vector2 tile in scratch)
+                into.Add(new Vector3(tile.x, 0f, tile.y));
+        }
+
+        /// <summary>The cells a Shift drag lays: the rectangle with corners <paramref name="start"/> and <paramref name="end"/>.</summary>
+        public static void FillRectangle(Vector2Int start, Vector2Int end, List<Vector3> into)
+        {
+            into.Clear();
+            for (int z = Math.Min(start.y, end.y); z <= Math.Max(start.y, end.y); z++)
+            {
+                for (int x = Math.Min(start.x, end.x); x <= Math.Max(start.x, end.x); x++)
+                    into.Add(new Vector3(x, 0f, z));
             }
         }
 

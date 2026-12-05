@@ -20,25 +20,47 @@ namespace SS3D.Systems.Tile.MapEditor.UI
     public sealed partial class MapEditorView
     {
         /// <summary>
-        /// Object library heights (px) for the three resize states: the header row alone, one row of slots, three. Each is
-        /// the panel's 2 px border and 3 px padding top and bottom, the 30 px header and its 4 px gap, then the rows.
+        /// The library's height per resize state (px), never following what a tab holds: minimised, the header alone; Normal,
+        /// one row of slots; expanded, the rows that take <see cref="ExpandedShare"/> of the screen's height (2 to
+        /// <see cref="MaxGridRows"/>). Overflow goes to the next page: nothing scrolls. The panel scales with the monitor,
+        /// so the share is of the panel's own height.
         /// </summary>
-        private static readonly Dictionary<PaletteMode, float> PaletteHeights = new()
-        {
-            [PaletteMode.Min] = 44f,
-            [PaletteMode.Normal] = 155f,
-            [PaletteMode.Max] = 377f,
-        };
+        private float PaletteHeight(PaletteMode mode) =>
+            mode == PaletteMode.Min
+                ? MinimisedHeightPx
+                : PanelChromePx + HeaderBlockPx + StripBlockPx + RowsPerPage(mode) * GridSlotOuterHeightPx;
 
-        /// <summary>Object library grid row count per resize state (extra rows scroll).</summary>
+        private int RowsPerPage(PaletteMode mode)
+        {
+            if (mode != PaletteMode.Max)
+                return NormalGridRows;
+
+            float rows = (ExpandedShare * ViewportHeight - PanelChromePx - HeaderBlockPx - StripBlockPx) / GridSlotOuterHeightPx;
+            return Mathf.Clamp(Mathf.FloorToInt(rows), NormalGridRows + 1, MaxGridRows);
+        }
+
+        /// <summary>The panel's height in its own units; before the first layout, a full-HD screen's.</summary>
+        private float ViewportHeight => _hudLayer != null && _hudLayer.layout.height > 100f ? _hudLayer.layout.height : 1080f;
+
+        // Panel units. The minimised library is the header row alone; the expanded one takes this share of the panel's height.
+        private const float MinimisedHeightPx = 44f;
+        private const float ExpandedShare = 0.6f;
+        // The panel's 2 px border and 3 px padding, the 30 px header row and 4 px under it, the 28 px strip and 2 px under it.
+        private const float PanelChromePx = 10f;
+        private const float HeaderBlockPx = 34f;
+        private const float StripBlockPx = 30f;
+        // Rows of slots a page holds at Normal size, and the most it holds expanded.
         private const int NormalGridRows = 1;
-        private const int MaxGridRows = 3;
-        /// <summary>Palette cell (78) + horizontal margins (3 + 3).</summary>
-        private const float GridSlotOuterWidthPx = 84f;
-        /// <summary>Palette cell (78) + gap (3) + two-line name (27) + bottom margin (3).</summary>
-        private const float GridSlotOuterHeightPx = 111f;
-        /// <summary>Width of a one-row side heading (<c>.map-editor-grid-side-heading</c>: 24 + right margin 3).</summary>
-        private const float GridSideHeadingOuterWidthPx = 27f;
+        private const int MaxGridRows = 4;
+        // A palette cell's side (.map-editor-slot__icon-frame) and its border; with its margins (3 + 3), the gap (3), the
+        // two-line name (27) and the bottom margin (3), the cell's footprint in the grid.
+        private const float SlotFramePx = 120f;
+        private const float FrameBorderPx = 2f;
+        private const float GridSlotOuterWidthPx = SlotFramePx + 6f;
+        private const float GridSlotOuterHeightPx = SlotFramePx + 33f;
+        // A folder heading's row, and a one-line message's.
+        private const float HeadingRowPx = 24f;
+        private const float MessageRowPx = 70f;
         /// <summary>Map Check's popover: it opens from the warning cell under the view tools.</summary>
         private const string CheckPopover = "check";
 
@@ -55,11 +77,11 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         private VisualElement _persistenceStrip;
         private VisualElement _viewTools;
         private MapEditorCameraDial _cameraDial;
+        private MapEditorRoomPanel _roomPanel;
+        private MapEditorSaveChip _saveChip;
         private VisualElement _modeRail;
-        private VisualElement _subcatRow;
         private VisualElement _paletteBody;
         private VisualElement _paletteRegion;
-        private ScrollView _gridScroll;
         private VisualElement _grid;
         private TextField _searchField;
         private TextField _saveNameField;
@@ -75,6 +97,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         private readonly Dictionary<string, Vector2> _popoverOffsets = new();
 
         private float _lastGridViewportWidth;
+        private float _lastViewportHeight;
         private PaletteMode _paletteMode = PaletteMode.Normal;
 
         private readonly Dictionary<MapEditorTool, Button> _toolButtons = new();
@@ -146,6 +169,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         public event Action<MapEditorCatalogEntry, GenericObjectSo> AssetSelected;
         public event Action<string> SearchChanged;
 
+        /// <summary>The room panel's part buttons: open this sub-tab (in whichever category it lives).</summary>
+        public event Action<MapEditorSubcategory> OpenSubTabRequested;
+
         public VisualElement Root => _root;
 
         public void Build(VisualElement parent)
@@ -165,6 +191,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             _hudLayer.style.top = 0;
             _hudLayer.style.right = 0;
             _hudLayer.style.bottom = 0;
+            _hudLayer.RegisterCallback<GeometryChangedEvent>(OnViewportGeometryChanged);
 
             // The hint bar goes first: UITK paints in hierarchy order, so a tool's hint dropping over it paints on top.
             _hint = new VisualElement { name = "placement-hint", pickingMode = PickingMode.Ignore };
@@ -175,6 +202,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             BuildToolBar();
             BuildCameraColumn();
             BuildBottomDock();
+            _roomPanel = new MapEditorRoomPanel(_vm, _icons, tab => OpenSubTabRequested?.Invoke(tab));
+            _roomPanel.Build(_hudLayer);
             BuildRevealButton();
 
             _toast = new Label { name = "toast", pickingMode = PickingMode.Ignore };
@@ -202,7 +231,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         {
             _textEntry.Exit();
             _vm.StateChanged -= Refresh;
-            _gridScroll?.UnregisterCallback<GeometryChangedEvent>(OnGridScrollGeometryChanged);
+            _hudLayer?.UnregisterCallback<GeometryChangedEvent>(OnViewportGeometryChanged);
+            _gridViewport?.UnregisterCallback<GeometryChangedEvent>(OnGridViewportGeometryChanged);
+            _gridViewport?.UnregisterCallback<WheelEvent>(OnGridWheel);
             _root?.RemoveFromHierarchy();
         }
 
@@ -233,6 +264,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             _persistenceStrip = CreateToolbarStrip(horizontal: true);
             AddPopoverButton(_persistenceStrip, _icons?.SaveMap, "saveMenu", "Save map", MapEditorPopoverSide.Down, "Ctrl", "S");
             AddPopoverButton(_persistenceStrip, _icons?.OpenMap, "maps", "Load map", MapEditorPopoverSide.Down, "Ctrl", "Shift", "O");
+            _saveChip = new MapEditorSaveChip(_vm);
+            _saveChip.Build(_persistenceStrip);
             _toolBar.Add(_persistenceStrip);
 
             _hudLayer.Add(_toolBar);
@@ -290,8 +323,10 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         }
 
         /// <summary>
-        /// The library, bottom: the mode rail (character setup's tabs) beside a panel holding the sub-tabs, search and
-        /// resize buttons over the slot grid. No title: the tabs say where it is.
+        /// The library, bottom, in three menus: the layers (Upper, Lower, ...) as character setup's tabs down the left;
+        /// beside them a panel whose header holds the categories (Floors, Walls &amp; Windows, ...) as tabs, with the search
+        /// and resize buttons; under the header a strip holding the open category's subcategories as tabs and the page
+        /// buttons; then the slot grid, which pages instead of scrolling.
         /// </summary>
         private void BuildBottomDock()
         {
@@ -343,18 +378,20 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             headerButtons.Add(expandBtn);
             header.Add(headerButtons);
 
-            _gridScroll = new ScrollView(ScrollViewMode.Vertical);
-            _gridScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-            _gridScroll.verticalScrollerVisibility = ScrollerVisibility.Auto;
-            _gridScroll.AddToClassList("map-editor-grid-scroll");
-            _grid = new VisualElement();
+            // No scroll view: a page holds what fits, the wheel and the page buttons turn it.
+            _gridViewport = new VisualElement { pickingMode = PickingMode.Position, name = "palette-viewport" };
+            _gridViewport.AddToClassList("map-editor-grid-viewport");
+            _grid = new VisualElement { pickingMode = PickingMode.Position };
             _grid.AddToClassList("map-editor-grid");
-            _gridScroll.Add(_grid);
-            _gridScroll.RegisterCallback<GeometryChangedEvent>(OnGridScrollGeometryChanged);
+            _gridViewport.Add(_grid);
+            _gridViewport.RegisterCallback<GeometryChangedEvent>(OnGridViewportGeometryChanged);
+            _gridViewport.RegisterCallback<WheelEvent>(OnGridWheel);
 
             _paletteBody = new VisualElement { pickingMode = PickingMode.Position };
             _paletteBody.AddToClassList("map-editor-library-body");
-            _paletteBody.Add(_gridScroll);
+            _strip = new MapEditorSubcategoryStrip(StepPage, RebuildGrid);
+            _paletteBody.Add(_strip.Build());
+            _paletteBody.Add(_gridViewport);
 
             library.Add(header);
             library.Add(_paletteBody);
@@ -401,10 +438,6 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (_paletteRegion == null)
                 return;
 
-            _paletteRegion.style.height = PaletteHeights[_paletteMode];
-            // The toast sits 12 px above the library, whatever its size.
-            if (_toast != null)
-                _toast.style.bottom = 16 + PaletteHeights[_paletteMode] + 12;
             bool showBody = _paletteMode != PaletteMode.Min;
             _paletteBody.style.display = showBody ? DisplayStyle.Flex : DisplayStyle.None;
             _modeRail.style.display = showBody ? DisplayStyle.Flex : DisplayStyle.None;
@@ -418,17 +451,14 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (expandBtn != null)
                 expandBtn.tooltip = _paletteMode == PaletteMode.Max ? "Restore panel" : "Expand panel";
 
+            // The toast sits 12 px above the library and the room panel 10 px, whatever its size.
+            float height = PaletteHeight(_paletteMode);
+            _paletteRegion.style.height = height;
+            if (_toast != null)
+                _toast.style.bottom = 16f + height + 12f;
+
+            _roomPanel?.PlaceAbove(16f + height + 10f);
             RebuildGrid();
-            ApplyGridScrollHeight();
-        }
-
-        private void ApplyGridScrollHeight()
-        {
-            if (_gridScroll == null || _paletteMode == PaletteMode.Min)
-                return;
-
-            int visibleRows = _paletteMode == PaletteMode.Max ? MaxGridRows : NormalGridRows;
-            _gridScroll.style.maxHeight = visibleRows * GridSlotOuterHeightPx;
         }
 
         private void Refresh()
@@ -473,10 +503,14 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             RefreshMapCheck();
             RefreshSystemsView();
             RefreshHint();
+            _roomPanel?.Refresh();
+            _saveChip?.Refresh();
 
             if (!string.IsNullOrEmpty(_vm.ToastMessage))
             {
                 _toast.text = _vm.ToastMessage;
+                _toast.EnableInClassList("map-editor-toast--success", _vm.ToastKind == MapEditorToastKind.Success);
+                _toast.EnableInClassList("map-editor-toast--error", _vm.ToastKind == MapEditorToastKind.Error);
                 _toast.style.display = DisplayStyle.Flex;
             }
             else
@@ -503,303 +537,6 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             }
 
             _hint.style.display = text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
-        }
-
-        private void RebuildSubcategories()
-        {
-            _subcatRow.Clear();
-            _subcatButtons.Clear();
-
-            // Sandbox-restricted and empty sub-tabs are not drawn (MapEditorCatalog.IsShown).
-            foreach (MapEditorSubTab row in _vm.ShownSubTabs(_vm.CurrentMode))
-            {
-                Button tab = CreateSubcategoryTab(row.Id);
-                _subcatButtons[row.Id] = tab;
-                _subcatRow.Add(tab);
-            }
-        }
-
-        private void RebuildGrid()
-        {
-            if (_grid == null || _paletteMode == PaletteMode.Min)
-                return;
-
-            _grid.Clear();
-
-            if (_vm.OpenPopover == GasMarkerPopover && _vm.CurrentSubcategory != MapEditorSubcategory.StartingAir)
-                ClosePopover();
-
-            if (_vm.IsSearching)
-            {
-                BuildSearchResults();
-                return;
-            }
-
-            if (_vm.CurrentSubcategory == MapEditorSubcategory.Rooms)
-            {
-                BuildAreaPalette(_grid);
-                return;
-            }
-
-            List<MapEditorCatalogEntry> entryList = _catalog
-                .Query(_vm.CurrentMode, _vm.CurrentSubcategory, null)
-                .ToList();
-            if (entryList.Count == 0)
-            {
-                AddGridMessage("Nothing here yet.");
-                return;
-            }
-
-            IReadOnlyList<MapEditorHeadingGroup> groups =
-                MapEditorCatalog.GroupByHeading(MapEditorSubTabs.Get(_vm.CurrentSubcategory), entryList);
-            // Headings count entries, not slots; families fold within each heading.
-            foreach (MapEditorHeadingGroup group in groups)
-                AddHeadedGroup(group.Heading, "grid-heading-" + group.Heading, MapEditorCatalog.GroupFamilies(group.Entries));
-        }
-
-        /// <summary>Palette-wide search: every tab's matches, each group headed with where it lives.</summary>
-        private void BuildSearchResults()
-        {
-            IReadOnlyList<MapEditorSearchGroup> groups = _catalog.Search(_vm.SearchText, _vm.Capabilities.RestrictedPalette);
-            if (groups.Count == 0)
-            {
-                AddGridMessage($"No matches for \"{_vm.SearchText.Trim()}\" in any tab.");
-                return;
-            }
-
-            foreach (MapEditorSearchGroup group in groups)
-                AddHeadedGroup(group.Heading, "search-group-" + group.SubTab.Id, _catalog.SlotsFor(group.Entries));
-        }
-
-        /// <summary>
-        /// A group's slots under its heading. The compact view shows one slot row, so a heading above it would
-        /// overflow; there the heading runs up the left of the group's first row instead.
-        /// </summary>
-        private void AddHeadedGroup(string heading, string name, IReadOnlyList<MapEditorPaletteSlot> slots)
-        {
-            if (heading == null)
-            {
-                AddSlotRows(slots);
-                return;
-            }
-
-            if (_paletteMode == PaletteMode.Normal)
-            {
-                AddSlotRows(slots, heading, name);
-                return;
-            }
-
-            Label label = new(heading.ToUpperInvariant()) { name = name };
-            label.AddToClassList("map-editor-grid-heading");
-            _grid.Add(label);
-            AddSlotRows(slots);
-        }
-
-        private static VisualElement SideHeading(string heading, string name)
-        {
-            VisualElement column = new() { pickingMode = PickingMode.Ignore };
-            column.AddToClassList("map-editor-grid-side-heading");
-            if (heading == null)
-                return column;
-
-            column.name = name;
-            column.tooltip = heading;
-            Label label = new(heading.ToUpperInvariant()) { pickingMode = PickingMode.Ignore };
-            label.AddToClassList("map-editor-grid-side-heading__label");
-            column.Add(label);
-            return column;
-        }
-
-        private void AddGridMessage(string text)
-        {
-            Label message = new(text);
-            message.AddToClassList("map-editor-stub-message");
-            _grid.Add(message);
-        }
-
-        /// <param name="sideHeading">Compact view: the heading beside the first row; later rows get an empty column so slots line up.</param>
-        private void AddSlotRows(IReadOnlyList<MapEditorPaletteSlot> slots, string sideHeading = null, string headingName = null)
-        {
-            int columnCount = GetMaxGridColumns(sideHeading != null ? GridSideHeadingOuterWidthPx : 0f);
-            if (columnCount <= 0)
-                columnCount = Math.Max(1, slots.Count);
-
-            VisualElement row = null;
-            for (int index = 0; index < slots.Count; index++)
-            {
-                if (index % columnCount == 0)
-                {
-                    row = new VisualElement { pickingMode = PickingMode.Position };
-                    row.AddToClassList("map-editor-grid-row");
-                    if (sideHeading != null)
-                        row.Add(SideHeading(index == 0 ? sideHeading : null, headingName));
-                    _grid.Add(row);
-                }
-
-                row.Add(BuildSlot(slots[index]));
-            }
-        }
-
-        private void OnGridScrollGeometryChanged(GeometryChangedEvent evt)
-        {
-            if (_grid == null || _paletteMode == PaletteMode.Min)
-                return;
-
-            float width = _gridScroll.contentViewport.layout.width;
-            if (width <= 1f)
-                return;
-
-            if (Math.Abs(width - _lastGridViewportWidth) < 1f)
-                return;
-
-            _lastGridViewportWidth = width;
-            RebuildGrid();
-            ApplyGridScrollHeight();
-        }
-
-        private int GetMaxGridColumns(float reservedWidth = 0f)
-        {
-            float width = _gridScroll?.contentViewport?.layout.width ?? 0f;
-            if (width <= 1f)
-                width = _gridScroll?.layout.width ?? 0f;
-            if (width <= 1f)
-                return 0;
-
-            return Math.Max(1, Mathf.FloorToInt((width - reservedWidth) / GridSlotOuterWidthPx));
-        }
-
-        private Button BuildSlot(MapEditorPaletteSlot paletteSlot)
-        {
-            MapEditorCatalogEntry entry = _vm.ShownVariant(paletteSlot);
-            ushort decalId = 0;
-            bool isFloorDecal = MapEditorFloorDecalCatalog.TryDecode(entry.AssetName, out decalId);
-            bool isSpawn = MapEditorSpawnCatalog.IsSpawnKey(entry.AssetName);
-            bool isGasMarker = MapEditorGasMarkerCatalog.TryDecode(entry.AssetName, out GasMarkerKind gasKind);
-            bool isFloorPaint = MapEditorFloorPaintCatalog.TryDecode(entry.AssetName, out int paintIndex);
-
-            // Virtual catalog keys (floor decals, markers, paint swatches) are not TileResourceLoader assets.
-            GenericObjectSo asset = isFloorDecal || isSpawn || isGasMarker || isFloorPaint
-                ? null
-                : _loader.GetAsset(entry.AssetName);
-
-            FloorDecalDefinition floorDecal = null;
-            if (isFloorDecal)
-                FloorDecalCatalog.Get()?.TryGet(decalId, out floorDecal);
-
-            Button slot = new(() => AssetSelected?.Invoke(entry, asset));
-            slot.AddToClassList("map-editor-slot");
-            if (floorDecal != null)
-                slot.tooltip = floorDecal.DisplayName;
-            else if (isSpawn)
-                slot.tooltip = MapEditorSpawnCatalog.DisplayName(entry.AssetName);
-            else if (isFloorPaint)
-                slot.tooltip = FloorPaint.NameOf(paintIndex);
-            else
-                slot.tooltip = entry.AssetName;
-            bool active = _vm.SelectedEntry != null &&
-                          string.Equals(_vm.SelectedEntry.AssetName, entry.AssetName, StringComparison.OrdinalIgnoreCase);
-            slot.EnableInClassList("map-editor-slot--active", active);
-
-            VisualElement iconFrame = new();
-            iconFrame.AddToClassList("map-editor-slot__icon-frame");
-
-            VisualElement icon = new();
-            icon.AddToClassList("map-editor-slot__icon");
-            if (floorDecal?.Texture != null)
-            {
-                icon.style.backgroundImage = new StyleBackground(floorDecal.Texture);
-            }
-            else if (isSpawn && _icons?.GetSpawnIcon(entry.AssetName) is VectorImage spawnIcon)
-            {
-                icon.style.backgroundImage = new StyleBackground(spawnIcon);
-                bool antagonist = MapEditorSpawnCatalog.TryDecode(entry.AssetName, out SpawnPointKind kind, out _, out _)
-                                  && kind == SpawnPointKind.Antagonist;
-                icon.AddToClassList(antagonist ? "map-editor-slot__icon--spawn-antag" : "map-editor-slot__icon--spawn-job");
-            }
-            else if (isGasMarker && _icons?.GetSubcategoryIcon(MapEditorSubcategory.StartingAir) is VectorImage gasIcon)
-            {
-                icon.style.backgroundImage = new StyleBackground(gasIcon);
-                icon.style.unityBackgroundImageTintColor = MapEditorGasMarkerCatalog.PinColor(gasKind);
-                icon.AddToClassList("map-editor-slot__icon--marker");
-            }
-            else if (isFloorPaint)
-            {
-                icon.style.backgroundColor = (Color)FloorPaint.ColorOf(paintIndex);
-                icon.AddToClassList("map-editor-slot__icon--paint");
-            }
-            else if (asset?.icon != null)
-            {
-                icon.style.backgroundImage = new StyleBackground(asset.icon);
-            }
-            else if (_icons?.GetSubcategoryIcon(entry.Subcategory) is VectorImage glyph)
-            {
-                // No render (most tiles have no icon sprite): the sub-tab's glyph at the empty-slot alpha.
-                icon.style.backgroundImage = new StyleBackground(glyph);
-                icon.AddToClassList("map-editor-slot__icon--glyph");
-            }
-
-            iconFrame.Add(icon);
-
-            string labelText = MapEditorCatalog.DisplayLabel(entry);
-            slot.Add(iconFrame);
-            if (paletteSlot.IsFamily)
-            {
-                AddFamilyChrome(slot, iconFrame, paletteSlot, entry);
-                return slot;
-            }
-
-            Label label = new(labelText)
-            {
-                pickingMode = PickingMode.Ignore,
-            };
-            label.AddToClassList("map-editor-slot__label");
-            slot.Add(label);
-            return slot;
-        }
-
-        /// <summary>
-        /// A family slot: the family's name takes the label's two lines, the variant names itself on a strip along the
-        /// cell's bottom edge, an "n/N" badge sits in the corner, and ‹ › arrows (shown on hover or while held) pick the
-        /// neighbouring variant.
-        /// </summary>
-        private void AddFamilyChrome(Button slot, VisualElement iconFrame, MapEditorPaletteSlot paletteSlot, MapEditorCatalogEntry shown)
-        {
-            slot.AddToClassList("map-editor-slot--family");
-            slot.tooltip = $"{paletteSlot.Family}: {shown.VariantLabel} ({shown.AssetName}) — V / Shift+V for the next variant";
-
-            Label family = new(paletteSlot.Family) { pickingMode = PickingMode.Ignore };
-            family.AddToClassList("map-editor-slot__label");
-            slot.Add(family);
-
-            Label variant = new(shown.VariantLabel) { pickingMode = PickingMode.Ignore };
-            variant.AddToClassList("map-editor-slot__variant");
-            iconFrame.Add(variant);
-
-            Label badge = new($"{paletteSlot.IndexOf(shown) + 1}/{paletteSlot.Variants.Count}") { pickingMode = PickingMode.Ignore };
-            badge.AddToClassList("map-editor-slot__badge");
-            iconFrame.Add(badge);
-
-            iconFrame.Add(VariantArrow(paletteSlot, shown, -1, "\u2039", "map-editor-slot__cycle--previous"));
-            iconFrame.Add(VariantArrow(paletteSlot, shown, 1, "\u203A", "map-editor-slot__cycle--next"));
-        }
-
-        private Button VariantArrow(MapEditorPaletteSlot paletteSlot, MapEditorCatalogEntry shown, int step, string glyph, string className)
-        {
-            Button arrow = new(() =>
-            {
-                MapEditorCatalogEntry next = paletteSlot.Step(shown, step);
-                AssetSelected?.Invoke(next, _loader.GetAsset(next.AssetName));
-            })
-            {
-                text = glyph,
-                tooltip = step < 0 ? "Previous variant (Shift+V)" : "Next variant (V)",
-            };
-            arrow.AddToClassList("map-editor-slot__cycle");
-            arrow.AddToClassList(className);
-            // The slot is a Button too: keep this press from also picking the shown variant.
-            arrow.RegisterCallback<PointerDownEvent>(evt => evt.StopPropagation());
-            arrow.RegisterCallback<ClickEvent>(evt => evt.StopPropagation());
-            return arrow;
         }
 
         private void TogglePopover(string key)
@@ -898,6 +635,13 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         {
             _vm.OpenPopover = null;
             RefreshPopover();
+        }
+
+        /// <summary>Closes the popover with this key if it is the one open (the Save Map popover, once a save lands).</summary>
+        public void ClosePopoverIfOpen(string key)
+        {
+            if (_vm.OpenPopover == key)
+                ClosePopover();
         }
 
         public void RequestMapListRefresh() => MapListRefreshRequested?.Invoke();

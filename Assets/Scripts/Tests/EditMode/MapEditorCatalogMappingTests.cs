@@ -339,7 +339,8 @@ namespace SS3D.Tests.EditMode
         {
             MapEditorCatalog catalog = BuildCommittedCatalog();
 
-            foreach (MapEditorSubTab row in MapEditorSubTabs.All)
+            // Decals has no committed decals since floor paint replaced the department-corner stand-in: it stays hidden.
+            foreach (MapEditorSubTab row in MapEditorSubTabs.All.Where(row => row.Id != MapEditorSubcategory.Decals))
                 Assert.IsTrue(catalog.IsShown(row, restrictedPalette: false), $"{MapEditorSubTabs.PathOf(row.Id)} is empty");
         }
 
@@ -378,7 +379,6 @@ namespace SS3D.Tests.EditMode
 
             Assert.IsFalse(catalog.IsShown(MapEditorSubTabs.Get(MapEditorSubcategory.Machines), restrictedPalette: false));
             Assert.IsTrue(catalog.IsShown(MapEditorSubTabs.Get(MapEditorSubcategory.Rooms), restrictedPalette: false));
-            Assert.IsTrue(catalog.IsShown(MapEditorSubTabs.Get(MapEditorSubcategory.Decals), restrictedPalette: false));
         }
 
         [Test]

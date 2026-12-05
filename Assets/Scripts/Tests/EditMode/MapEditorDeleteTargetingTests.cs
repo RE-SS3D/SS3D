@@ -166,7 +166,7 @@ namespace SS3D.Tests.EditMode
             _instantiated.Add(go);
             PlacedTileObject placed = go.AddComponent<PlacedTileObject>();
             Assert.IsNotNull(SetupMethod, "PlacedTileObject.Setup not found");
-            SetupMethod.Invoke(placed, new object[] { so, Vector2Int.zero, Vector3.zero, direction, 0 });
+            SetupMethod.Invoke(placed, new object[] { so, Vector2Int.zero, Vector3.zero, direction, 0, 0f });
 
             locations[(int)layer].AddPlacedObject(placed, direction);
         }

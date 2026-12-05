@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: InvalidConstruction
-  m_Shader: {fileID: -6465566751694194690, guid: baf9737c0bc9438478794548ae53dc86, type: 3}
+  m_Shader: {fileID: 4800000, guid: 92bd5f0d9a6042608815bfc9b2f14c7f, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -84,16 +84,24 @@ Material:
     - _Cutoff: 0.5
     - _DetailNormalMapScale: 1
     - _DstBlend: 10
+    - _Edge: 0.5
+    - _EdgeWidth: 0.025
+    - _Fill: 0.85
     - _GlossMapScale: 1
     - _Glossiness: 0.5
     - _GlossyReflections: 1
+    - _Hatch: 1
+    - _Hidden: 0.45
     - _Metallic: 0
     - _Mode: 3
     - _OcclusionStrength: 1
     - _Parallax: 0.02
     - _Pixelate_Amount: 10
+    - _Pulse: 0.1
     - _QueueControl: 0
     - _QueueOffset: 0
+    - _Rim: 0.8
+    - _RimPower: 3
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _Speed: 0.1
@@ -102,7 +110,7 @@ Material:
     - _ZWrite: 0
     m_Colors:
     - _Base_Color: {r: 0.9245283, g: 0.030526895, b: 0.052888528, a: 0}
-    - _Color: {r: 0.9150943, g: 0.19366811, b: 0.13381095, a: 0.27450982}
+    - _Color: {r: 1, g: 0.42, b: 0.24, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _Glow: {r: 23.968628, g: 5.8029733, b: 0, a: 0}
     - _Texture_Tiling: {r: 1, g: 3, b: 0, a: 0}

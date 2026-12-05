@@ -29,6 +29,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private readonly Func<IEnumerable<NetworkConnection>> _clients;
         private readonly Action<NetworkConnection, bool, bool> _sendState;
         private readonly Action<NetworkConnection, string> _toast;
+        private readonly Func<bool> _roundRunning;
         private float _nextResync;
 
         /// <param name="isEditing">Whether a connection has the editor open.</param>
@@ -37,15 +38,21 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <param name="sendState">Tells one client: paused, and whether it may pause and step.</param>
         /// <param name="toast">Tells one client why it was refused.</param>
         /// <param name="simulations">What to pause and step; the server's atmos and electricity when null.</param>
+        /// <param name="roundRunning">
+        /// Whether a round is running, so an admin opening the editor pauses it (owner, 2026-12-02: "when editing the map,
+        /// the round should pause"); null never pauses on open.
+        /// </param>
         public MapEditorSystemsViewServer(Func<NetworkConnection, bool> isEditing, Func<NetworkConnection, bool> mayControl,
             Func<IEnumerable<NetworkConnection>> clients, Action<NetworkConnection, bool, bool> sendState,
-            Action<NetworkConnection, string> toast, Func<IEnumerable<ISystemsViewSimulation>> simulations = null)
+            Action<NetworkConnection, string> toast, Func<IEnumerable<ISystemsViewSimulation>> simulations = null,
+            Func<bool> roundRunning = null)
         {
             _isEditing = isEditing;
             _mayControl = mayControl;
             _clients = clients;
             _sendState = sendState;
             _toast = toast;
+            _roundRunning = roundRunning;
             Pause = new SystemsViewSimulationControl(simulations ?? Simulations);
         }
 
@@ -79,7 +86,12 @@ namespace SS3D.Systems.Tile.MapEditor
             return result;
         }
 
-        /// <summary>The editor opened (the client is told the state and its rights), or closed or the client left (its Room air ends, and a pause it holds lifts).</summary>
+        /// <summary>
+        /// The editor opened (the client is told the state and its rights), or closed or the client left (its Room air ends,
+        /// and a pause it holds lifts). An admin opening it in a running round pauses the round, unless it is paused
+        /// already; the sim bar's Resume still lets them playtest. Sandbox builders never pause it: that would stop the
+        /// round for everyone else on an open server (creative-mode §4).
+        /// </summary>
         public void EditorOpenChanged(NetworkConnection conn, bool open)
         {
             if (conn == null)
@@ -87,6 +99,13 @@ namespace SS3D.Systems.Tile.MapEditor
 
             if (open)
             {
+                if (!Pause.IsPaused && _roundRunning != null && _roundRunning() && MayControl(conn)
+                    && Pause.Apply(conn.ClientId, true, SystemsViewSimulationAction.Pause) == SystemsViewSimulationResult.Paused)
+                {
+                    Broadcast();
+                    return;
+                }
+
                 SendState(conn);
                 return;
             }
