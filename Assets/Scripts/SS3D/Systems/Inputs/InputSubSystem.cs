@@ -66,6 +66,12 @@ namespace SS3D.Systems.Inputs
         /// </summary>
         public InputAction Point => _point;
 
+        /// <summary>
+        /// Space: run while held. Bound in code, live wherever the Movement map is (Gameplay and TileMenu).
+        /// <c>HumanoidController.IsRunning</c> polls it on the owner's body; Caps Lock (<c>Movement/Toggle Run</c>) still toggles.
+        /// </summary>
+        public InputAction Run => _run;
+
         private InputActionMap _systemMap;
         private InputAction _uiCancel;
         private InputAction _detailedExamine;
@@ -77,6 +83,7 @@ namespace SS3D.Systems.Inputs
         private InputAction _talkOoc;
         private InputAction _showOocChat;
         private InputAction _point;
+        private InputAction _run;
 
         private InputArbiter _arbiter;
         private Dictionary<InputContext, InputContextDefinition> _contexts;
@@ -166,7 +173,7 @@ namespace SS3D.Systems.Inputs
         {
             _systemMap = new InputActionMap("System");
             _uiCancel = _systemMap.AddAction("Cancel", InputActionType.Button, "<Keyboard>/escape");
-            // Shift is examine-only (sprint is Caps Lock on Movement/Toggle Run).
+            // Shift is examine-only (sprint is Space held, or Caps Lock on Movement/Toggle Run).
             _detailedExamine = _systemMap.AddAction("DetailedExamine", InputActionType.Button);
             _detailedExamine.AddBinding("<Keyboard>/leftShift");
             _detailedExamine.AddBinding("<Keyboard>/rightShift");
@@ -187,6 +194,8 @@ namespace SS3D.Systems.Inputs
             _showOocChat.AddBinding("");
             // Middle click points the selected hand (owner, 2026-12-05). The camera's middle-drag stays: a click that travels is not a point.
             _point = _systemMap.AddAction("Point", InputActionType.Button, "<Mouse>/middleButton");
+            // Hold Space to run, so Shift stays hold-to-examine (owner, 2026-12-04). Space is bound nowhere else in play.
+            _run = _systemMap.AddAction("Run", InputActionType.Button, "<Keyboard>/space");
         }
 
         private List<InputAction> CollectAllActions()
@@ -235,13 +244,13 @@ namespace SS3D.Systems.Inputs
                     {
                         consoleOpen, tileToggle, _detailedExamine, _toggleIntent,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
-                        _talkOoc, _showOocChat, _point,
+                        _talkOoc, _showOocChat, _point, _run,
                     }),
 
                 // Build menu: keep looking around and placing; drop world interactions/hotkeys.
                 [InputContext.TileMenu] = new InputContextDefinition(
                     new[] { movement, camera, tile, other },
-                    new[] { consoleOpen, _detailedExamine, _toggleDebugMenu, _openBugReport, _toggleRoundSummary }),
+                    new[] { consoleOpen, _detailedExamine, _run, _toggleDebugMenu, _openBugReport, _toggleRoundSummary }),
 
                 // Map Editor: it polls Keyboard/Mouse directly for its own free-fly camera, so
                 // Movement/Camera must be masked here too (unlike TileMenu) to avoid the normal

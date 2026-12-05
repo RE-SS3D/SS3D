@@ -68,6 +68,7 @@ namespace SS3D.Systems.Inputs
             Part("Movement", movement.Movement, "down", "Move Back");
             Part("Movement", movement.Movement, "left", "Move Left");
             Part("Movement", movement.Movement, "right", "Move Right");
+            Plain("Movement", _run, "Run", hint: "Hold");
             Plain("Movement", movement.ToggleRun, "Toggle Run");
 
             Controls.CameraActions camera = Inputs.Camera;
