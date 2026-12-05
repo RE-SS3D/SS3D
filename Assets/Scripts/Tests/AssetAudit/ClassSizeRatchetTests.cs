@@ -38,7 +38,7 @@ namespace SS3D.Tests.AssetAudit
             { "InteractionController", 1818 },
             { "MainHudSubSystem", 1781 },
             { "CombatInteractionNetwork", 1622 },
-            { "Ragdoll", 1554 },
+            { "Ragdoll", 1461 },
             { "ConstructionHologramManager", 1530 },
             { "AreaSubSystem", 1444 },
             { "TileMap", 1337 },

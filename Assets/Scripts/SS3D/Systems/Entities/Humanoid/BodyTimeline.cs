@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// The one component that replicates a humanoid body's state (Documents/architecture/2026-12_body-network-state.md
+    /// The one component that replicates a humanoid body's state (Documents/architecture/systems/body-network.md
     /// Decision 1), and the body's one render clock on every peer that doesn't produce that state (<see cref="BodyRenderClock"/>,
     /// Decision 2). Each kind of state is a stream on the same clock, in its own partial file:
     /// <list type="bullet">
@@ -94,7 +94,6 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             long started = Stopwatch.GetTimestamp();
-            PoseBeforeClock();
             EventsBeforeClock();
             _clock.Delay = IsServerInitialized ? BodyRenderClock.ServerDelayTicks : BodyRenderClock.DelayTicks;
             _clockRunning = _clock.Advance(Time.deltaTime, TimeManager.TickRate);

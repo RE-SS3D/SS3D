@@ -7,11 +7,11 @@ using SS3D.Systems.Inventory.Containers;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// The body's discrete changes (Documents/architecture/2026-12_body-network-state.md Decision 3): the server sends each
+    /// The body's discrete changes (Documents/architecture/systems/body-network.md Decision 3): the server sends each
     /// reliably, stamped with the tick it holds the body at (<see cref="ServerBodyTick"/>), and applies it at once; a pure
     /// client holds it until the body's render tick reaches that tick, so it shows with the root and the pose of the same
     /// moment. The owner applies its own body's events
-    /// on arrival: nothing of its body is shown behind a clock. All kinds share one queue, so two of the same tick apply in
+    /// on arrival, except its presentation and whatever arrives while one is held (Decision 27). All kinds share one queue, so two of the same tick apply in
     /// the order the server made them.
     /// <list type="bullet">
     /// <item><description>A one-shot with its hit direction (<see cref="HumanoidBodyStateMachine.ApplyOneShot"/>, S2a).</description></item>
@@ -118,7 +118,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Server, inside an RPC from the owner: the tick its action was sent at, on the server's ticks, so a watcher shows it at
         /// the owner's root of that moment. The server's render tick would be early: the action can come ahead of the motion
         /// samples around it. The owner's packet tick is its own to send, so the mapped tick is held to
-        /// <see cref="PoseRelayGuard.MaxLeadTicks"/> past the server's: watchers apply events in order, and one stamped far
+        /// <see cref="OwnerTickOffset.MaxLeadTicks"/> past the server's: watchers apply events in order, and one stamped far
         /// ahead would hold every later one of this body behind it.
         /// </summary>
         private uint OwnerActionTick =>
@@ -168,7 +168,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            if (IsOwner)
+            // The owner applies its own body's events at once, except the presentation: the server's ragdoll pose shows the
+            // collapse and the get-up here at the render tick, as on a watcher, so the change waits for it (Decision 27).
+            // Anything after a held one waits behind it, so a drag or a one-shot never shows before the fall it follows.
+            if (IsOwner && kind != EventKind.Presentation && _events.Count == 0)
             {
                 ApplyEvent(kind, code, detail, snap: false);
             }
@@ -235,7 +238,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>Everyone but the owner: applies each event the render tick has reached (on the server, an owner's held action).</summary>
+        /// <summary>Applies each held event the render tick has reached: a watcher's, the owner's presentation, the server's owner actions.</summary>
         private void EventsUpdate()
         {
             (EventKind Kind, uint Code, byte Detail) next;

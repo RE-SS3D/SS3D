@@ -22,7 +22,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <summary>
     /// A body's one render clock on a peer that doesn't produce its state: the tick every stream of that body is shown at, a
     /// fixed <see cref="DelayTicks"/> behind the newest data any of them holds (Documents/architecture/
-    /// 2026-12_body-network-state.md Decision 2). Each stream samples its own data at <see cref="RenderTick"/>, so the
+    /// systems/body-network.md Decision 2). Each stream samples its own data at <see cref="RenderTick"/>, so the
     /// ragdoll pose, the root, the aim and the events can't be shown from different ticks. Pure C#, so EditMode tests drive
     /// it (<c>RagdollPoseSyncTests</c>, <c>BodyTimelineTests</c>).
     /// </summary>

@@ -6,7 +6,7 @@ using FishNet.Transporting;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// The motion stream (Documents/architecture/2026-12_body-network-state.md Phase 2, S3 and S4; Phase 4, P4.2 and P4.7): the
+    /// The motion stream (Documents/architecture/systems/body-network.md Phase 2, S3 and S4; Phase 4, P4.2 and P4.7): the
     /// root, the aim, the gait velocity and the movement input. The producer (the owner, without the root:
     /// <see cref="BodyOwnerMotion"/>; or the server for a body no one owns) sends a sample unreliably after each tick it changed,
     /// with the one before it if held back, and one a second anyway. The server takes an owner's at once for gameplay (melee and

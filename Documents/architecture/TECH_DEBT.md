@@ -42,7 +42,7 @@ Since 2026-12-04, ranked by how fast each item grows with more contributors, in
    **merge gates for every PR** ([§1.10](#110-play-mode--multiplayer-verification-is-optional-in-practice), [§1.35](#135-editor-passes-build-breaks)).
 2. **Extend by adding files** ([§1.33](#133-features-extend-through-central-files)).
 3. **Single owners** ([§1.40](#140-state-with-no-single-owner)): items first ([§1.21](#121-item-holder-and-visibility-are-written-by-many-classes)),
-   then input focus, knockdown, HUD and property blocks; the body root goes with [body network state](2026-12_body-network-state.md)
+   then input focus, knockdown, HUD and property blocks; the body root went with [body network state](../archive/architecture/2026-12_body-network-state.md)
    Phase 4. Alongside, **session scope and start order** ([§1.34](#134-no-session-scope-or-start-order-contract)).
 4. **Hand actions and pose** ([§1.20](#120-hand-actions-and-upper-body-pose-have-no-single-owner)), **outer layers out of Systems**
    ([§1.24](#124-ss3dsystems-is-one-tangled-assembly)), **hidden state** ([§1.31](#131-every-containers-contents-replicate-to-every-client)).
@@ -685,7 +685,7 @@ direct writers, and the last one to write wins:
 | Item physics (`isKinematic`, colliders) | `Item.Freeze` is a plain bool; Nuke, SyndicateBomb, TimedCharge, throw, vending and `Item:335` write `isKinematic` over it; dead `FrozenItem.cs` | `ca91e01dc` (a C4 charge floated after its wall broke) | D4: hold reasons |
 | Item release and despawn | 5 release-to-world paths, some untracked (`AttachedContainer.Dump` `:769`, `ReleaseForDestruction` `:782`, outlet, vending); 6 raw `ServerManager.Despawn` calls | `614056cd6`, `ca91e01dc` | D2 |
 | `Renderer.enabled` | `Item.SetVisibility`, `PaperForm`, FishNet `SetRenderersVisible`, `PlacedTileObject.EnableAllChildRenderers`, `ServerVisualsUtility`, `HumanoidStyleApplier`, `AnatomyNode`; `Item` and `PaperForm` both own the `Stored` reason | `417fafc1e` | D3: `RendererHiding` owns `enabled` too |
-| Body root transform, `CharacterController.enabled` | about 10 writers (movement, timeline copies, ragdoll align/turn, seat, station bounds, drag, wind, procedural floor) | `16b9f5041`, `ce342326b` | [body network state](2026-12_body-network-state.md) Phase 4 (fallback: `BodyMover`), drag in Phase 5 |
+| Body root transform, `CharacterController.enabled` | Standing and Downed bodies: only the server's movement step, which takes movement, wind, shoves, the Downed fall, drag and `BodyMover.ServerTeleport` as requests ([body network](systems/body-network.md)). Left: the get-up writes the root on each peer that blends it (`Ragdoll.AlignToHips`, `TurnToHips`, `StandUpClearance.ClearRoot`, `RagdollPoseBlend`); the server's is the one that counts, and the owner takes it from the reconcile | `16b9f5041`, `ce342326b` | the get-up as a step request; ghosts and silicons keep their own movers |
 | Keyboard focus | `InputArbiter`'s context stack and UI Toolkit's own focus and navigation; 14 views opt in to text capture one by one | `07f6990aa`, `43caeff0d` | I1 |
 | Hand actions and "can act" | §1.20 | §1.20 | F1 |
 | Animator `enabled` and layer weights | `Ragdoll.ToggleAnimator` `:778`, `AnimationOrchestrator`, `RagdollPoseBlend` `:109-117` (zeroes layers, never restores), `ProceduralHumanoidAnimator` | inferred remote layer-3 race | F4 |
@@ -737,6 +737,18 @@ simulation boxed `IReadOnlyDictionary.Values`. Left, in the editor:
   a remote client ~2 KB per tick: `AtmosDirtyChunkTracker.Update` ~560 B and FishNet's `RpcApplyChunkPatch` send
   ~380 B (call stacks weren't recoverable; the editor capture also includes Burst's one-time JIT under
   `SS3D.Atmos.Sim`).
+
+**Server ragdolls, measured 2026-12-05 (body network state P5.4).** Every ragdoll runs on the server now. On the editor
+host, 16 combat dummies cost 16.2 ms/s of `Physics.Simulate` standing and 34.6 ms/s lying ragdolled (baseline 5.9),
+so about 1.2 ms/s each; body update time went from 1.9 to 12.6 ms/s. The `BodyNet` line read the same (11.8 → 33.3 ms/s
+physics). None of the 224 lying bones ever sleeps: `Ragdoll.AlignToHips` writes the root and hips transforms every
+frame, which moves every bone and keeps the island awake. Turning off `RagdollSmoothing` saves about 6 ms/s, and
+the bones still don't sleep. Fix candidate: skip the align while the hips move under a millimetre, then measure again.
+Playtest `BodyNet` lines set any budget (body network Decision 14).
+
+**Body network follow-ups** ([body network](systems/body-network.md)): the motion sample is raw floats, not quantized
+(Decision 3 asks for quantized); `CmdMotion` takes every owner sample that arrives, with no rate guard (the server no longer relays them, so a flood costs only server CPU); a teleport bit in the
+motion sample (watchers ease a short server move over one tick); a ragdoll on a dedicated server hasn't been run.
 
 ---
 
@@ -924,4 +936,4 @@ contributor reads its own payload type. No schema change.
 
 ### 1.32 Recipes copy FishNet's behaviour-list rebuild — 2026-12-03
 
-- **Closed by:** the FishNet 4 port ([body network state](2026-12_body-network-state.md) Phase 3). FishNet 4 lists a NetworkObject's behaviours at runtime, so the eight `RebuildNetworkBehaviours` copies and the `ManagedObjects.InitializePrefab(nob, -1)` calls had nothing left to write and were removed.
+- **Closed by:** the FishNet 4 port ([body network state](../archive/architecture/2026-12_body-network-state.md) Phase 3). FishNet 4 lists a NetworkObject's behaviours at runtime, so the eight `RebuildNetworkBehaviours` copies and the `ManagedObjects.InitializePrefab(nob, -1)` calls had nothing left to write and were removed.

@@ -7,8 +7,8 @@ namespace SS3D.Systems.Entities.Humanoid
     /// An electric shock (/tg/ <c>electrocute_act</c>): the body drops at once and spasms, elbows and knees locked
     /// straight and every limb kicking, for the stiff part (/tg/'s two seconds of stun before the floor); then the limbs
     /// let go and it keeps twitching, fading, until it gets up; and once up it keeps shaking, fading out, until the whole
-    /// jitter runs out (/tg/'s 20 s <c>adjust_jitter</c>). The server tells every peer when it started: the physics
-    /// authority moves the bones while the body is down, and every peer shakes its own animated body once it's up.
+    /// jitter runs out (/tg/'s 20 s <c>adjust_jitter</c>). The server tells every peer when it started: the server moves the
+    /// bones while the body is down (every client sees them in the pose), and every peer shakes its own animated body once it's up.
     /// </summary>
     public partial class Ragdoll
     {
@@ -54,26 +54,17 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             ServerKnockdownAtLeast(knockdownSeconds);
-            RpcShock(stiffSeconds, jitterSeconds, _presentation);
+            RpcShock(stiffSeconds, jitterSeconds);
         }
 
-        // RunLocally: the server moves the bones of a body nobody owns. On a host the call can arrive twice; FeelShock
-        // ignores the repeat.
+        // RunLocally: the server moves the bones. On a host the call can arrive twice; FeelShock ignores the repeat.
         [ObserversRpc(RunLocally = true)]
-        private void RpcShock(float stiffSeconds, float jitterSeconds, BodyPresentationState presentation)
+        private void RpcShock(float stiffSeconds, float jitterSeconds)
         {
-            if (this == null)
+            if (this != null)
             {
-                return;
+                FeelShock(stiffSeconds, jitterSeconds);
             }
-
-            // The body timeline's presentation event may land after this RPC, and a spasm on still-kinematic bones is lost.
-            if (presentation != BodyPresentationState.Locomotion && presentation != _presentation && !IsServerInitialized)
-            {
-                ApplyPresentation(presentation, false);
-            }
-
-            FeelShock(stiffSeconds, jitterSeconds);
         }
 
         private void FeelShock(float stiffSeconds, float jitterSeconds)
@@ -131,7 +122,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>True while the animator drives the bones (standing, or crawling Downed): the shake is a visual offset then.</summary>
         internal bool IsAnimatorPosed => _currentState == RagdollState.Walking;
 
-        /// <summary>Physics step: the spasm and twitch, on the physics authority while the body is down.</summary>
+        /// <summary>Physics step: the spasm and twitch, on the server while the body is down.</summary>
         private void TickShockSpasm()
         {
             float strength = ShockStrength(out bool stiff);

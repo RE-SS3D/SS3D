@@ -4,7 +4,7 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// The snapshots a peer that doesn't simulate a ragdoll has received, sampled as a whole at the body's render tick
-    /// (<see cref="BodyRenderClock"/>; Documents/architecture/2026-12_body-network-state.md Decision 2). Pure C#, so EditMode
+    /// (<see cref="BodyRenderClock"/>; Documents/architecture/systems/body-network.md Decision 2). Pure C#, so EditMode
     /// tests drive it (<c>RagdollPoseSyncTests</c>).
     /// </summary>
     public sealed class RagdollPoseBuffer : IBodyTimelineStream
@@ -112,12 +112,6 @@ namespace SS3D.Systems.Entities.Humanoid
             _restart = true;
         }
 
-        /// <summary>
-        /// The body changed hands: its new owner numbers its collapses from the start again, so the one last closed may be the
-        /// new owner's next. Keeps what is held.
-        /// </summary>
-        public void ForgetClosed() => _hasClosed = false;
-
         public bool TakeRestart()
         {
             bool restart = _restart;
@@ -160,16 +154,6 @@ namespace SS3D.Systems.Entities.Humanoid
             RagdollPoseSnapshot.Lerp(from, to, t, ref into);
             into.Tick = (uint)System.Math.Floor(tick);
             return true;
-        }
-
-        /// <summary>
-        /// The newest snapshot held, for a late joiner. Its bone array is the buffer's own: send or copy it at once, before the
-        /// next <see cref="Add"/>. False with nothing held.
-        /// </summary>
-        public bool TryGetNewest(out RagdollPoseSnapshot newest)
-        {
-            newest = _count > 0 ? _slots[_count - 1] : default;
-            return _count > 0;
         }
     }
 }

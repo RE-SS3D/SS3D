@@ -1,7 +1,6 @@
 using SS3D.Core;
 using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid.Body;
-using FishNet.Connection;
 using FishNet.Object;
 using System;
 using System.Diagnostics;
@@ -113,8 +112,9 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// A presentation event from the server reaches this peer (<see cref="BodyTimeline"/>): at once for the owner, at its
-        /// tick for a watcher, and with the body's spawn for a late joiner (<paramref name="snap"/>: already lying, so no fall).
+        /// A presentation event from the server reaches this client (<see cref="BodyTimeline"/>): at its tick, with the pose of
+        /// the same moment, for the owner too (Decision 27), and with the body's spawn for a late joiner (<paramref name="snap"/>:
+        /// already lying, so no fall).
         /// </summary>
         internal void ApplyPresentationEvent(BodyPresentationState next, byte push, bool snap)
 		{
@@ -133,7 +133,6 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             NotifyKnockdownIfChanged(next);
-            // The physics authority is usually the owner's client: it pushes the body over.
             ApplyPresentation(next, applyImpulse: !snap && next == BodyPresentationState.Collapsed && prev == BodyPresentationState.Locomotion,
                 snap);
 		}
@@ -183,33 +182,6 @@ namespace SS3D.Systems.Entities.Humanoid
                 : _ragdollParts;
             _poseBlend = new RagdollPoseBlend(blendBones);
             _ragdollPartsCached = true;
-        }
-
-        /// <summary>Reclaim keeps the presentation, so a new owner applies its physics authority again: else it inherits kinematic
-        /// observer bones, or a dedicated server whose owner left mid-fall holds them kinematic (a host does both here).</summary>
-        public override void OnOwnershipClient(NetworkConnection prevOwner)
-        {
-            base.OnOwnershipClient(prevOwner);
-            ReapplyRagdollAuthority();
-        }
-
-        /// <inheritdoc cref="OnOwnershipClient"/>
-        public override void OnOwnershipServer(NetworkConnection prevOwner)
-        {
-            base.OnOwnershipServer(prevOwner);
-            if (!IsClientInitialized)
-            {
-                ReapplyRagdollAuthority();
-            }
-        }
-
-        private void ReapplyRagdollAuthority()
-        {
-            CacheRagdollParts();
-            if (_hips != null && _presentation.IsRagdolled())
-            {
-                ApplyPresentation(_presentation, applyImpulse: false);
-            }
         }
 
         private void OnDisable()
@@ -515,25 +487,23 @@ namespace SS3D.Systems.Entities.Humanoid
             ToggleController(false);
             ToggleAnimator(false);
             DisableAnimationDrivers();
-            // Observers must stay kinematic while BodyTimeline writes the received pose — dual write twitches.
-            // Death: only server simulates (corpse unowned after SwapMinds). Living knockdown: owner.
+            // Clients stay kinematic while BodyTimeline writes the received pose: a dual write twitches.
             ToggleKinematic(!IsRagdollPhysicsAuthority());
             UpdateRagdollGravity();
         }
 
         /// <summary>
-        /// Who runs non-kinematic ragdoll physics (and sends the pose, <see cref="BodyTimeline"/>). Mindless bodies (combat dummies)
-        /// fall back to the server, or their bones stay kinematic and freeze; observers stay kinematic.
+        /// Who runs non-kinematic ragdoll physics and sends the pose (<see cref="BodyTimeline"/>): the server, for every body,
+        /// living or dead, owned or not (Documents/architecture/systems/body-network.md Phase 5). Every client, the
+        /// owner too, shows the pose it receives on kinematic bones. The body drag pushes on the same peer.
         /// </summary>
-        public bool IsRagdollPhysicsAuthority() =>
-            BodyPhysicsAuthority.IsAuthority(_deathRagdoll, Owner.IsValid, IsOwner, IsServerInitialized);
+        public bool IsRagdollPhysicsAuthority() => IsServerInitialized;
 
         /// <summary>True while the bones are a ragdoll on this peer: from the collapse until the get-up's blend starts.</summary>
         public bool IsRagdollPhase => _currentState == RagdollState.Ragdoll;
 
         private void RagdollBehavior()
         {
-            // Owner aligns living ragdolls; server aligns death corpses (unowned after mind clear).
             if (!IsRagdollPhysicsAuthority())
             {
                 return;
@@ -720,9 +690,9 @@ namespace SS3D.Systems.Entities.Humanoid
             _currentState = RagdollState.Walking;
             ToggleController(true);
             EnableAnimationDrivers();
-            // The next input carries where the get-up left the root (P4.5), and over open space the ragdoll's drift (M15 R2).
-            if (IsOwner && _humanoidLivingController != null)
-                _humanoidLivingController.ReportGetUp(_recoveryDrift);
+            // Over open space the ragdoll's drift becomes the coast (M15 R2); the owner gets it, and the root, by the reconcile.
+            if (IsServerInitialized && _humanoidLivingController != null && _recoveryDrift != Vector3.zero)
+                _humanoidLivingController.ServerAddCoastImpulse(_recoveryDrift);
             _recoveryDrift = Vector3.zero;
         }
 

@@ -5,9 +5,8 @@ using UnityEngine;
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// Body network state Phase 4, P4.2 (Documents/architecture/2026-12_body-network-state.md): the pure parts of predicted
-    /// walking. The server takes a get-up's root and drift the owner reports only around a ragdoll (<see cref="GetUpWindow"/>, P4.5),
-    /// and adds the Downed fall's travel up for its step (<see cref="ServerRootMotion"/>); walking bodies drift apart instead of blocking each other (<see cref="BodySoftContact"/>,
+    /// Body network state Phase 4, P4.2 (Documents/architecture/systems/body-network.md): the pure parts of predicted
+    /// walking. The server adds the Downed fall's travel up for its step (<see cref="ServerRootMotion"/>); walking bodies drift apart instead of blocking each other (<see cref="BodySoftContact"/>,
     /// Decision 21); a late input is stood in for by the last (<see cref="ServerMoveInputs"/>); and a modified client's input
     /// is made safe before it is stepped (<see cref="BodyMoveReplicate.Sanitize"/>).
     /// </summary>
@@ -57,20 +56,6 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void GetUpDrift_IsTakenOnce_AWindow()
-        {
-            GetUpWindow window = new();
-            Assert.IsFalse(window.TakeDrift(10f), "no ragdoll, no get-up: a cheat");
-
-            window.Open(10f);
-            Assert.IsTrue(window.TakeDrift(10f));
-            Assert.IsFalse(window.TakeDrift(10.1f), "a modified client sending it every tick adds it once");
-
-            window.Open(10f + GetUpWindow.GraceSeconds + 1f);
-            Assert.IsTrue(window.TakeDrift(10f + GetUpWindow.GraceSeconds + 1f), "the next ragdoll's get-up");
-        }
-
-        [Test]
         public void ServerStepStamp_IsTheOwnersMotionTick_WhileItKeepsUp()
         {
             Assert.That(ServerStepMotion.Stamp(498, 500), Is.EqualTo(498u), "the aim's tick, a queue behind");
@@ -86,45 +71,6 @@ namespace SS3D.Tests.EditMode
                 Assert.That(ServerStepMotion.Stamp(0, server), Is.EqualTo(server - ServerStepMotion.MaxLagTicks),
                     "a motion tick stuck at 0 would show the server's root standing in the past");
             }
-        }
-
-        [Test]
-        public void DriftWindow_IsOpen_WhileTheBodyLies_AndForItsGrace()
-        {
-            GetUpWindow window = new();
-            Assert.IsFalse(window.IsOpen(10f), "nothing knocked the body down: a drift is a cheat");
-
-            window.Open(10f);
-            Assert.IsTrue(window.IsOpen(10f + GetUpWindow.GraceSeconds - 0.01f), "a get-up's drift is taken after the ragdoll");
-            Assert.IsFalse(window.IsOpen(10f + GetUpWindow.GraceSeconds + 0.01f), "the grace ran out");
-        }
-
-        [Test]
-        public void DriftWindow_Reset_ForgetsTheGetUp()
-        {
-            GetUpWindow window = new();
-            window.Open(10f);
-            window.Reset();
-
-            Assert.IsFalse(window.IsOpen(10f));
-        }
-
-        [Test]
-        public void GetUpRoot_IsTakenOnce_AWindow_AndNotTooFar()
-        {
-            GetUpWindow window = new();
-            Vector3 server = new(5f, 0f, 5f);
-            Vector3 near = server + new Vector3(0.2f, 0f, 0f);
-            Assert.IsFalse(window.TakeRoot(near, server, 10f), "no ragdoll, no get-up: a cheat");
-
-            window.Open(10f);
-            Assert.IsFalse(window.TakeRoot(server + new Vector3(GetUpWindow.MaxRootMetres + 0.1f, 0f, 0f), server, 10f), "too far");
-            Assert.IsTrue(window.TakeRoot(near, server, 10f));
-            window.Open(10.1f);
-            Assert.IsFalse(window.TakeRoot(near, server, 10.2f), "once a window, however long it is held open");
-
-            window.Open(10f + GetUpWindow.GraceSeconds + 1f);
-            Assert.IsTrue(window.TakeRoot(near, server, 10f + GetUpWindow.GraceSeconds + 1f), "the next ragdoll's get-up");
         }
 
         [Test]
@@ -166,14 +112,13 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void ServerInputs_StandInForALateInput_WithTheLast_WithoutItsGetUp()
+        public void ServerInputs_StandInForALateInput_WithTheLast()
         {
             ServerMoveInputs inputs = new();
             BodyMoveReplicate sent = new()
             {
                 Intent = Vector3.forward,
-                Flags = BodyMoveFlags.Walks | BodyMoveFlags.Drift | BodyMoveFlags.GetUp,
-                Drift = Vector3.right,
+                Flags = BodyMoveFlags.Walks,
                 MotionTick = 40,
             };
 
@@ -184,8 +129,6 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(inputs.HasInput);
             Assert.That(late.Intent, Is.EqualTo(Vector3.forward), "keeps walking the way it went");
             Assert.IsTrue(late.Has(BodyMoveFlags.Walks));
-            Assert.IsFalse(late.Has(BodyMoveFlags.Drift), "a get-up's drift is taken once");
-            Assert.IsFalse(late.Has(BodyMoveFlags.GetUp), "and so is its root");
             Assert.That(late.MotionTick, Is.EqualTo(41u));
             Assert.That(later.MotionTick, Is.EqualTo(42u));
         }
@@ -203,11 +146,11 @@ namespace SS3D.Tests.EditMode
         public void Sanitize_DropsNonFiniteInput_AndHoldsTheIntentToARun()
         {
             BodyMoveReplicate nan = new() { Intent = new Vector3(float.NaN, 0f, 0f) };
-            BodyMoveReplicate nanDrift = new() { Drift = new Vector3(0f, 0f, float.PositiveInfinity) };
+            BodyMoveReplicate nanFacing = new() { FacingYaw = float.PositiveInfinity };
             BodyMoveReplicate fast = new() { Intent = new Vector3(3f, 2f, 0f), Facing = (BodyFacing)200 };
 
             Assert.IsFalse(nan.Sanitize());
-            Assert.IsFalse(nanDrift.Sanitize());
+            Assert.IsFalse(nanFacing.Sanitize());
             Assert.IsTrue(fast.Sanitize());
             Assert.That(fast.Intent.magnitude, Is.EqualTo(1f).Within(1e-5f), "no faster than a run");
             Assert.That(fast.Intent.y, Is.EqualTo(0f), "the intent stays on the floor");

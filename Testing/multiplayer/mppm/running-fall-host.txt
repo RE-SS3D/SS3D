@@ -1,0 +1,14 @@
+# Guards: a client running at 75 ms each way, collapsed by the server, reports how far its root falls back when the server's Down reconcile holds it, and fails past 2 m (#1630 review; 1.2-1.7 m measured 2026-12-05) · Not cheaper because: the jump is the gap between the owner's prediction and the server's copy, which only a client over a slow link shows
+# Main editor (host) side. Player2 runs scenarios/running-fall-walker.txt, Player3 scenarios/running-fall-watcher.txt.
+wait_timeout 120
+wait_connected
+wait_clients 2
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 3
+walking_latency 75
+collapse_walker 2.5
+wait_seconds 6

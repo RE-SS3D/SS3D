@@ -38,7 +38,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
     /// <summary>
     /// What one movement step leaves for the next: everything a replay from a saved step needs (body network state Phase 4,
-    /// Documents/architecture/2026-12_body-network-state.md). Gravity snaps to the floor, so there is no vertical speed.
+    /// Documents/architecture/systems/body-network.md). Gravity snaps to the floor, so there is no vertical speed.
     /// </summary>
     public struct BodyMoveState
     {

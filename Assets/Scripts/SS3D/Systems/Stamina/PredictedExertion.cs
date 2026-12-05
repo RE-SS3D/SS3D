@@ -3,7 +3,7 @@ using UnityEngine;
 namespace SS3D.Systems.Stamina
 {
     /// <summary>
-    /// The owner's copy of its own exertion between the server's reconciles (Documents/architecture/2026-12_body-network-state.md
+    /// The owner's copy of its own exertion between the server's reconciles (Documents/architecture/systems/body-network.md
     /// P4.3). The server drains stamina in its movement step from the run bit; the owner steps this the same way, so the speed its
     /// step reads matches the server's, and each reconcile puts the server's value back. Pure, so EditMode tests it
     /// (<c>PredictedExertionTests</c>).

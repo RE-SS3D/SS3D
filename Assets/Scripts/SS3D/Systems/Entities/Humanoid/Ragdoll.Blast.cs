@@ -1,4 +1,3 @@
-using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Systems.Health;
 using UnityEngine;
@@ -7,8 +6,8 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// A blast is one velocity change, not a wind: the atmos field would overwrite it within a tick
-    /// and caps it at <see cref="SS3D.Systems.Atmospherics.AtmosWind.MaxSpeed"/>. It shares wind's
-    /// routing because it has the same problem: only the physics authority can move a body.
+    /// and caps it at <see cref="SS3D.Systems.Atmospherics.AtmosWind.MaxSpeed"/>. The server moves every body it hits: a
+    /// standing owned body in its movement step, any other with its own bones or controller.
     /// </summary>
     public partial class Ragdoll
     {
@@ -35,14 +34,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            if (_deathRagdoll || !Owner.IsValid)
+            if (_deathRagdoll || !Owner.IsValid || _presentation != BodyPresentationState.Locomotion)
             {
                 FeelBlast(velocity);
-            }
-            else if (_presentation != BodyPresentationState.Locomotion)
-            {
-                // Lying, its owner simulates the bones until Phase 5: the launch happens there.
-                RpcBlast(Owner, velocity, _presentation);
             }
             else if (TryGetComponent(out HumanoidLivingController living))
             {
@@ -64,15 +58,6 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _knockdownTimer = Mathf.Max(_knockdownTimer, BlastKnockdownSeconds);
             }
-        }
-
-        [TargetRpc]
-        private void RpcBlast(NetworkConnection connection, Vector3 velocity, BodyPresentationState presentation)
-        {
-            if (this == null) return;
-            // The SyncVar may land after this RPC, and force on still-kinematic bones is lost.
-            if (presentation != BodyPresentationState.Locomotion) ApplyPresentation(presentation, false);
-            FeelBlast(velocity);
         }
 
         private void FeelBlast(Vector3 velocity)
