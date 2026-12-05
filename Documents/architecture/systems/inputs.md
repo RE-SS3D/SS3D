@@ -35,7 +35,7 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
   `ShowOocChat` (*Show OOC Chat*: held, recalls the OOC column) / `Point` (middle mouse, Gameplay only, a fixed read-only "Middle click" row under Interactions; `PointAim` polls the middle button itself and uses the action only as the context gate, see Pitfalls) /
   `ToggleHoverHints` (*Toggle Hints*: H, owner's request 2026-12-04;
   Gameplay and TileMenu; `PlayerSettingsSubSystem` subscribes and flips `ShowHoverHints`, so the key and the Display tab agree and it is saved) /
-  `Run` (Space, held; Gameplay and TileMenu, where Movement is live; `HumanoidController.IsRunning` polls it on the owner's body only, next to the Caps Lock `Movement/Toggle Run` toggle) actions. *Show OOC Chat* is still an unbound
+  `Run` (Space, held; Gameplay and TileMenu, where Movement is live; `HumanoidController.IsRunning` polls it on the owner's body only, next to the Caps Lock `Movement/Toggle Run` toggle) / `AlternativeSnapLeft` and `AlternativeSnapRight` (1 and 3, Gameplay and TileMenu; `CameraFollow` acts on them only while the Display tab's "Alternative camera controls" is on, [chat-audio-screens](chat-audio-screens.md)) actions. *Show OOC Chat* is still an unbound
   row in the Controls tab until the input scheme picks a key ([ooc-column plan](../../plans/ooc-column.plan.md)).
 - `InputSubSystem.AbilityActions` — the `Abilities` map's *Ability 1–9* (digits 1–9), live in `Gameplay` only; `AbilitySubSystem` uses the slot of the same number ([abilities](abilities.md)).
 - `Assets/Content/Systems/Input/Controls.inputactions` — asset bindings (keep in sync with generated

@@ -97,6 +97,11 @@ namespace SS3D.UI.SettingsPanel
                 DisplayDefaults.ClassicWalls ? 1 : 0, i => _settings.SetClassicWalls(i == 1),
                 () => new RowState("Lower walls, as in classic SS3D. Only changes what you see."));
 
+            VisualElement camera = Group("Camera");
+            Segmented(camera, "alternativeCamera", "Alternative controls", OffOn, () => Display.AlternativeCamera ? 1 : 0,
+                DisplayDefaults.AlternativeCamera ? 1 : 0, i => _settings.SetAlternativeCamera(i == 1),
+                () => new RowState("1 and 3 snap the view, middle-mouse stays a smooth turn, and zooming in lowers the angle a little."));
+
             VisualElement ui = Group("Interface");
             PercentSlider(ui, "uiScale", "UI scale", Mathf.RoundToInt(PlayerDisplaySettings.MinUiScale * 100f),
                 Mathf.RoundToInt(PlayerDisplaySettings.MaxUiScale * 100f), () => Mathf.RoundToInt(Display.UiScale * 100f),

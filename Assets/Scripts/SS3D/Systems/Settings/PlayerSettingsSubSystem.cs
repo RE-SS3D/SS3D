@@ -6,6 +6,7 @@ using SS3D.Core.Behaviours;
 using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Screens;
 using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -284,6 +285,15 @@ namespace SS3D.Systems.Settings
             Changed?.Invoke();
         }
 
+        /// <summary>Alternative camera controls on or off; <see cref="AlternativeCameraControls"/> carries it to the camera.</summary>
+        public void SetAlternativeCamera(bool on)
+        {
+            Settings.Display.AlternativeCamera = on;
+            ApplyWorld();
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
         /// <summary>The Toggle Hints key flips the setting, so the Display tab and the next launch agree with it.</summary>
         private void BindHoverHintsKey()
         {
@@ -452,6 +462,7 @@ namespace SS3D.Systems.Settings
             ClassicWallHeight.SetEnabled(_active && Settings.Display.ClassicWalls);
             // Same push for the hover hints (Selection must not depend on Settings); a server keeps the default.
             HoverHints.SetEnabled(!_active || Settings.Display.ShowHoverHints);
+            AlternativeCameraControls.SetEnabled(_active && Settings.Display.AlternativeCamera);
         }
 
         private void ApplyAudio()

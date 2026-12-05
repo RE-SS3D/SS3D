@@ -78,6 +78,16 @@ namespace SS3D.Systems.Inputs
         /// </summary>
         public InputAction Run => _run;
 
+        /// <summary>
+        /// 1: snaps the camera a quarter turn, the way Ctrl+E does (the opposite of Ctrl+Q: the owner found 1 and 3
+        /// inverted otherwise). Bound in code, live where the Camera map is (Gameplay and TileMenu), and only acted on
+        /// while the "Alternative camera controls" setting is on (<c>CameraFollow</c> checks).
+        /// </summary>
+        public InputAction AlternativeSnapLeft => _alternativeSnapLeft;
+
+        /// <summary>3: snaps the camera a quarter turn, the way Ctrl+Q does. See <see cref="AlternativeSnapLeft"/>.</summary>
+        public InputAction AlternativeSnapRight => _alternativeSnapRight;
+
         private InputActionMap _systemMap;
         private InputAction _uiCancel;
         private InputAction _detailedExamine;
@@ -91,6 +101,8 @@ namespace SS3D.Systems.Inputs
         private InputAction _point;
         private InputAction _toggleHoverHints;
         private InputAction _run;
+        private InputAction _alternativeSnapLeft;
+        private InputAction _alternativeSnapRight;
 
         private InputArbiter _arbiter;
         private Dictionary<InputContext, InputContextDefinition> _contexts;
@@ -205,6 +217,10 @@ namespace SS3D.Systems.Inputs
             _toggleHoverHints = _systemMap.AddAction("ToggleHoverHints", InputActionType.Button, "<Keyboard>/h");
             // Hold Space to run, so Shift stays hold-to-examine (owner, 2026-12-04). Space is bound nowhere else in play.
             _run = _systemMap.AddAction("Run", InputActionType.Button, "<Keyboard>/space");
+            // Alternative camera controls (a Display setting): 1 and 3 snap the camera. Digits are bound nowhere in play
+            // (the Map Editor reads them raw, and Camera is masked there), and CameraFollow ignores them while the setting is off.
+            _alternativeSnapLeft = _systemMap.AddAction("AlternativeSnapLeft", InputActionType.Button, "<Keyboard>/1");
+            _alternativeSnapRight = _systemMap.AddAction("AlternativeSnapRight", InputActionType.Button, "<Keyboard>/3");
         }
 
         private List<InputAction> CollectAllActions()
@@ -254,12 +270,17 @@ namespace SS3D.Systems.Inputs
                         consoleOpen, tileToggle, _detailedExamine, _toggleIntent,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
                         _talkOoc, _showOocChat, _point, _toggleHoverHints, _run,
+                        _alternativeSnapLeft, _alternativeSnapRight,
                     }),
 
                 // Build menu: keep looking around and placing; drop world interactions/hotkeys.
                 [InputContext.TileMenu] = new InputContextDefinition(
                     new[] { movement, camera, tile, other },
-                    new[] { consoleOpen, _detailedExamine, _toggleHoverHints, _run, _toggleDebugMenu, _openBugReport, _toggleRoundSummary }),
+                    new[]
+                    {
+                        consoleOpen, _detailedExamine, _toggleHoverHints, _run, _alternativeSnapLeft, _alternativeSnapRight,
+                        _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
+                    }),
 
                 // Map Editor: it polls Keyboard/Mouse directly for its own free-fly camera, so
                 // Movement/Camera must be masked here too (unlike TileMenu) to avoid the normal
