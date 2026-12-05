@@ -107,7 +107,7 @@ namespace SS3D.Systems.Comms
             if (!IsServerInitialized || target == null || !target.IsActive || !OocChatRules.TryNormalize(text, out text)) return false;
             OocChatMessage message = NewOocMessage(OocChannel.Help, adminCkey, GetRole(adminCkey), text, false);
             message.Recipient = targetCkey;
-            AppendServerLogLine($"[PM] [{adminCkey} -> {targetCkey}] {text}");
+            _serverLog.Append($"[PM] [{adminCkey} -> {targetCkey}] {text}");
             HashSet<NetworkConnection> admins = AdminConnections();
             admins.Remove(target);
             InstanceFinder.ServerManager.Broadcast(admins, message);
@@ -364,7 +364,7 @@ namespace SS3D.Systems.Comms
 
         private void AppendOocLog(OocChatMessage message)
         {
-            AppendServerLogLine($"[{message.Channel.ToString().ToUpperInvariant()}] [{(message.IsSystem ? "System" : message.Sender)}] {message.Text}");
+            _serverLog.Append($"[{message.Channel.ToString().ToUpperInvariant()}] [{(message.IsSystem ? "System" : message.Sender)}] {message.Text}");
         }
     }
 }

@@ -438,26 +438,18 @@ namespace SS3D.Systems.Combat
 
         /// <summary>
         /// Throwing while floating pushes the thrower the other way, harder for heavier items (M15 R6, Decision 20). The
-        /// server resolves the push at release and sends it to the owner, who moves the body (living movement is owner-side).
+        /// server's movement step takes the push at its next tick (P4.4); the owner sees it with the reconcile.
         /// </summary>
         [Server]
         private void ServerPushFloatingThrower(Vector3 heading, float thrownWeight)
         {
-            if (!Owner.IsValid || !TryGetComponent(out HumanoidBodyStateMachine body) || !body.Snapshot.IsFloating)
+            if (!Owner.IsValid || !TryGetComponent(out HumanoidBodyStateMachine body) || !body.Snapshot.IsFloating
+                || !TryGetComponent(out HumanoidLivingController controller))
             {
                 return;
             }
 
-            TargetThrowRecoil(Owner, ZeroGravityRules.ThrowRecoil(heading, thrownWeight));
-        }
-
-        [TargetRpc]
-        private void TargetThrowRecoil(NetworkConnection conn, Vector3 deltaV)
-        {
-            if (this != null && TryGetComponent(out HumanoidLivingController controller))
-            {
-                controller.AddCoastImpulse(deltaV);
-            }
+            controller.ServerAddCoastImpulse(ZeroGravityRules.ThrowRecoil(heading, thrownWeight));
         }
 
         /// <summary>Pulls the release point back toward the chest when a wall stands in front of the thrower.</summary>

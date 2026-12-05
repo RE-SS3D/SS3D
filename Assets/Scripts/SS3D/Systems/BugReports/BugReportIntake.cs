@@ -46,6 +46,24 @@ namespace SS3D.Systems.BugReports
         public string[] logTail;
     }
 
+    /// <summary>One line of <c>client-reports.jsonl</c>: a report a client sent by itself.</summary>
+    [Serializable]
+    public sealed class ClientReportEntry
+    {
+        public string timestamp;
+        public int roundId;
+        public string ckey;
+        /// <summary>exception, disconnect or crash.</summary>
+        public string reason;
+        public string summary;
+        public string details;
+        public string[] logTail;
+        public string version;
+        public string os;
+        public string gpu;
+        public string occurredAtUtc;
+    }
+
     /// <summary>What happened to a report; <see cref="Message"/> is shown to the player.</summary>
     public readonly struct BugReportOutcome
     {
@@ -70,12 +88,14 @@ namespace SS3D.Systems.BugReports
     public sealed class BugReportIntake : NetworkSubSystem
     {
         private readonly BugReportRateLimiter _rateLimiter = new();
+        private readonly ClientReportLimiter _clientReportLimiter = new();
         private Func<NetworkConnection, string, string, string> _chatNoteHandler;
 
         public override void OnStartServer()
         {
             base.OnStartServer();
             ServerManager.RegisterBroadcast<BugReportSubmitMessage>(OnServerReceiveBugReport);
+            ServerManager.RegisterBroadcast<ClientAutoReportMessage>(OnServerReceiveClientReport);
             _chatNoteHandler = RecordBugReport;
             BugReportRequests.ChatNoteHandler = _chatNoteHandler;
         }
@@ -83,7 +103,10 @@ namespace SS3D.Systems.BugReports
         public override void OnStopServer()
         {
             if (ServerManager != null)
+            {
                 ServerManager.UnregisterBroadcast<BugReportSubmitMessage>(OnServerReceiveBugReport);
+                ServerManager.UnregisterBroadcast<ClientAutoReportMessage>(OnServerReceiveClientReport);
+            }
             if (BugReportRequests.ChatNoteHandler == _chatNoteHandler)
                 BugReportRequests.ChatNoteHandler = null;
             base.OnStopServer();
@@ -168,6 +191,38 @@ namespace SS3D.Systems.BugReports
             foreach (char c in Path.GetInvalidFileNameChars())
                 text = text.Replace(c, '_');
             return text;
+        }
+
+        /// <summary>
+        /// Server: a report a client sent by itself (<see cref="ClientAutoReports"/>). Kept apart from player reports in
+        /// <c>client-reports.jsonl</c>, so it neither uses up the player's F8 minute nor lands in bug triage.
+        /// </summary>
+        private void OnServerReceiveClientReport(NetworkConnection conn, ClientAutoReportMessage message, Channel channel)
+        {
+            string ckey = SubSystems.TryGet(out PlayerSubSystem players) ? players.GetCkey(conn) : null;
+            if (string.IsNullOrEmpty(ckey) || !_clientReportLimiter.TryTake(ckey, Time.unscaledTime))
+            {
+                return;
+            }
+
+            ClientReportEntry entry = new()
+            {
+                timestamp = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+                roundId = SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.RoundId : 0,
+                ckey = ckey,
+                reason = BugReportText.Clamp(message.Reason, 16),
+                summary = BugReportText.Clamp(message.Summary, BugReportText.MaxSummaryLength),
+                details = BugReportText.Clamp(message.Details, BugReportText.MaxDetailsLength),
+                logTail = BugReportText.ClampLog(message.LogTail),
+                version = BugReportText.Clamp(message.Version, 80),
+                os = BugReportText.Clamp(message.Os, 120),
+                gpu = BugReportText.Clamp(message.Gpu, 120),
+                occurredAtUtc = BugReportText.Clamp(message.OccurredAtUtc, 40),
+            };
+
+            LocalStorage.AppendJsonlLine(PersistencePaths.ClientReports, JsonUtility.ToJson(entry));
+            Log.Warning(this, "Client report ({reason}) from {ckey} on {version}: {summary}", Logs.ServerOnly,
+                entry.reason, ckey, entry.version, entry.summary);
         }
 
         /// <summary>Server: a report from the dialog. The client's text is clamped again; its context is kept as sent.</summary>

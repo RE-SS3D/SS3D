@@ -1,0 +1,104 @@
+using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using FishNet.Managing.Timing;
+using FishNet.Object;
+using SS3D.Logging;
+using UnityEngine;
+using UnityEngine.Profiling;
+
+namespace SS3D.Systems.Rounds
+{
+    /// <summary>
+    /// Server performance lines for reading a playtest back: once a minute a <c>ServerPerf</c> line (fps, slowest 5%
+    /// of frames, slowest frame, hitches, ticks missed against the tick rate, GC, heap, clients), and in a player build a
+    /// <c>Server hitch</c> line as soon as a frame takes <see cref="ServerPerfWindow.HitchMs"/> or more, at most one per
+    /// <see cref="HitchLogSeconds"/>, so lag a player reports has a timestamp to match.
+    /// </summary>
+    public sealed partial class RoundSubSystem
+    {
+        private const float PerfIntervalSeconds = 60f;
+        private const float HitchLogSeconds = 5f;
+
+        private readonly ServerPerfWindow _perfWindow = new();
+        private CancellationTokenSource _perfCts;
+        private TimeManager _perfTimeManager;
+
+        [Server]
+        private void StartServerPerf()
+        {
+            _perfTimeManager = NetworkManager.TimeManager;
+            _perfTimeManager.OnTick += CountPerfTick;
+            _perfCts = new CancellationTokenSource();
+            PerfLoop(_perfCts.Token).Forget();
+        }
+
+        [Server]
+        private void StopServerPerf()
+        {
+            if (_perfTimeManager != null)
+            {
+                _perfTimeManager.OnTick -= CountPerfTick;
+                _perfTimeManager = null;
+            }
+
+            _perfCts?.Cancel();
+            _perfCts?.Dispose();
+            _perfCts = null;
+        }
+
+        private void CountPerfTick() => _perfWindow.AddTick();
+
+        private async UniTaskVoid PerfLoop(CancellationToken cancellationToken)
+        {
+            float windowStart = Time.realtimeSinceStartup;
+            float lastHitchLog = -HitchLogSeconds;
+            int hitchesSinceLog = 0;
+            int gcAtStart = GC.CollectionCount(0);
+            bool logHitches = !UnityEngine.Application.isEditor;
+
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                if (await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken).SuppressCancellationThrow())
+                {
+                    return;
+                }
+
+                float delta = Time.unscaledDeltaTime;
+                _perfWindow.AddFrame(delta);
+                float now = Time.realtimeSinceStartup;
+
+                if (logHitches && delta * 1000f >= ServerPerfWindow.HitchMs)
+                {
+                    hitchesSinceLog++;
+                    if (now - lastHitchLog >= HitchLogSeconds)
+                    {
+                        Log.Warning(this, "Server hitch {frameMs:F0} ms ({hitches} hitches since the last line), round {roundId} {state}",
+                            Logs.ServerOnly, delta * 1000f, hitchesSinceLog, _roundId.Value, CurrentRoundState);
+                        lastHitchLog = now;
+                        hitchesSinceLog = 0;
+                    }
+                }
+
+                if (now - windowStart < PerfIntervalSeconds)
+                {
+                    continue;
+                }
+
+                ServerPerfWindow.Summary summary = _perfWindow.Summarise(_perfTimeManager != null ? _perfTimeManager.TickRate : 0);
+                int gcNow = GC.CollectionCount(0);
+                Log.Information(this,
+                    "ServerPerf fps={fps:F1} frames={frames} p95Ms={p95Ms:F1} maxMs={maxMs:F0} hitches={hitches} ticks={ticks} tickDeficit={tickDeficit} " +
+                    "multiTickFrames={multiTickFrames} maxTicksInFrame={maxTicksInFrame} gc0={gc0} heapMb={heapMb:F0} clients={clients} round={roundId} state={state}",
+                    Logs.ServerOnly, summary.Fps, _perfWindow.Frames, summary.P95Ms, summary.MaxMs, summary.Hitches, summary.Ticks, summary.TickDeficit,
+                    summary.MultiTickFrames, summary.MaxTicksInFrame,
+                    gcNow - gcAtStart, Profiler.GetMonoUsedSizeLong() / (1024d * 1024d), ServerManager.Clients.Count,
+                    _roundId.Value, CurrentRoundState);
+
+                _perfWindow.Clear();
+                windowStart = now;
+                gcAtStart = gcNow;
+            }
+        }
+    }
+}

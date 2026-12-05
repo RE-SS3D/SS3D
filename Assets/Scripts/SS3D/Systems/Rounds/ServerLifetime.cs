@@ -64,6 +64,7 @@ namespace SS3D.Systems.Rounds
         private void StartServerLifetime()
         {
             _lifetime = ServerLifetimeOptions.Parse(Environment.GetCommandLineArgs());
+            StartServerPerf();
             if (_lifetime.ExitAfterRounds > 0)
                 Log.Information(this, "Server exits after {rounds} rounds", Logs.ServerOnly, _lifetime.ExitAfterRounds);
 
@@ -78,6 +79,7 @@ namespace SS3D.Systems.Rounds
         [Server]
         private void StopServerLifetime()
         {
+            StopServerPerf();
             _heartbeatCts?.Cancel();
             _heartbeatCts?.Dispose();
             _heartbeatCts = null;

@@ -55,6 +55,9 @@ namespace SS3D.Logging
             // Create the logger from the configuration.
             Serilog.Log.Logger = configuration.CreateLogger();
 
+            // Player builds: timestamp the player log, collapse repeated exceptions, mirror them here.
+            RuntimeLogHandler.Install();
+
             Log.Debug(typeof(LogManager), "Logging settings loaded and initialized", Logs.Important);
 
             IsInitialized = true;

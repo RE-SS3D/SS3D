@@ -24,7 +24,7 @@ BUILD_PROJECT = REPO.parent / (REPO.name + "-perfbuild")
 WINDOWS = platform.system() == "Windows"
 EXE_NAME = "SS3D.exe" if WINDOWS else "SS3D.x86_64"
 
-# The targets set by reports/Procedural animation review.md, at this many bodies.
+# The procedural animation review's targets (2026-11_procedural-humanoid-animation.md, Cost), at this many bodies.
 BUDGET_BODIES = 60
 CLIENT_BUDGET_MS = 3.0  # all procedural scripts, main thread, per frame
 SERVER_BUDGET_MS = 2.0  # per 30 Hz tick

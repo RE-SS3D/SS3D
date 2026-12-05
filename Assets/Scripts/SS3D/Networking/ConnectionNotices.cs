@@ -105,11 +105,18 @@ namespace SS3D.Networking
         public static void AcceptLogin(NetworkConnection conn) =>
             conn.NetworkManager.ServerManager.Broadcast(conn, new LoginAcceptedBroadcast(), false);
 
+        /// <summary>Client: true once this player chose to leave (menu, quit), so the stop is not reported as a lost connection.</summary>
+        public static bool LeavingByChoice { get; private set; }
+
+        /// <summary>Client: call before stopping the connection on the player's own request.</summary>
+        public static void MarkLeavingByChoice() => LeavingByChoice = true;
+
         public static void Clear()
         {
             LastCode = DisconnectCode.None;
             LastText = null;
             LoginWasAccepted = false;
+            LeavingByChoice = false;
         }
 
         internal static void Record(DisconnectCode code, string text)

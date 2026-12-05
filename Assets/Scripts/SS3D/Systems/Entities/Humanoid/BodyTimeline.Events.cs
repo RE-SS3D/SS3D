@@ -122,7 +122,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// ahead would hold every later one of this body behind it.
         /// </summary>
         private uint OwnerActionTick =>
-            !ProducesMotion && _packetOffset.TryMap(Owner.PacketTick.LastRemoteTick, TimeManager.Tick, out uint tick)
+            !ProducesMotion && _serverStep.PacketOffset.TryMap(Owner.PacketTick.LastRemoteTick, TimeManager.Tick, out uint tick)
                 ? tick
                 : ServerBodyTick;
 
