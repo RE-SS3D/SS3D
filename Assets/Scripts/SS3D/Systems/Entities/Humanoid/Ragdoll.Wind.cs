@@ -55,7 +55,6 @@ namespace SS3D.Systems.Entities.Humanoid
             else if (_isKnockdownTimed)
                 _knockdownTimer = Mathf.Max(_knockdownTimer, WindKnockdownHoldSeconds);
 
-            if (IsKnockedDown) ApplyPresentation(_presentation, false);
             // The server's step pushes an owned body standing or floating (P4.4); lying, the server's bones feel it (Phase 5).
             FeelWind(wind);
         }

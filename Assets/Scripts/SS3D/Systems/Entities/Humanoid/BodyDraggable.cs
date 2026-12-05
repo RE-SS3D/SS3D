@@ -370,7 +370,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Where the rope puts the body now. Worked out by the peer that moves it, every time, and never sent: a point that
-        /// arrives a few times a second moves the body in bursts.
+        /// arrives a few times a second moves the body in bursts. On the tick (<see cref="TryServerPull"/>) the dragger's root
+        /// is its stepped one. In <c>FixedUpdate</c> the ragdoll pull reads the drawn root on purpose, not
+        /// <c>ServerRoot</c>: the hand it holds by is drawn too, and a tether ahead of that hand would pull the two apart.
         /// </summary>
         private Vector3 Tether() =>
             DragRules.TetherPoint(_draggerObject.transform.position, BodyPosition, DragRules.BodyRestDistance);

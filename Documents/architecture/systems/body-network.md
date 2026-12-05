@@ -32,8 +32,9 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 2. **Everything replicated carries its tick.** Observers apply each value and event at the tick stamped on it, at one
    render clock (`BodyRenderClock`); arrival order and hand-tuned delays don't matter.
 3. **Continuous state goes unreliably every tick while it changes; discrete changes go reliably, tick-stamped.**
-5. **Presentation stays local.** Gait, IK, `ProceduralHumanoidAnimator`, `RagdollPoseBlend` and `RagdollSmoothing` run
-   on each peer from the timeline and are never replicated.
+5. **Presentation stays local.** Gait, IK, `ProceduralHumanoidAnimator` and `RagdollPoseBlend` run on each peer from the
+   timeline and are never replicated. `RagdollSmoothing` is the exception: it runs on the server only, for every ragdoll
+   it simulates (`BodyDraggable.FixedUpdate`), and the pose stream sends the bones it draws.
 8. **Predict walking, not ragdolls.**
 13. **Consistency for everyone beats immediacy for the owner.** The owner sees its own collapse, shoves (22) and Downed
    fall (23) about a round trip late.
@@ -64,7 +65,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 ## Pitfalls
 
 - **The owner's root between ticks is the drawn pose:** read it on the tick (`TimeManager.OnTick`), or with `WaitForEndOfFrame` for what was drawn. In `Update` a ticked frame shows the stepped pose.
-- **The host draws remote bodies behind their step:** server code reading `transform.position` in `Update` sees the drawn root. Use `HumanoidLivingController.ServerRoot` for the stepped one.
+- **The host draws remote bodies behind their step:** server code reading `transform.position` in `Update` sees the drawn root. Use `HumanoidLivingController.ServerRoot` for the stepped one. The ragdoll drag's `FixedUpdate` pull is the exception: it reads the dragger's drawn root, to match the drawn hand it holds by (`BodyDraggable.Tether`).
 - **FishNet 4 reconciles after `OnPreTick`, before `OnTick`:** without `BodyRootSmoother.Restart` on a new `BodyMoveReconcile.Teleports` count, the owner eases a tick across a teleport.
 - **Don't stamp the server's step from the replicate's tick via the packet offset:** the owner's `Tick` and `LocalTick` offsets drift 7–8 ticks apart and the root goes off its aim. The step keeps `MotionTick`, held to at most 30 ticks behind (`ServerStepMotion.MaxLagTicks`). Don't reject stamps that go back: they drop real samples after a gap.
 - **A death destroys the living controller without `OnStopNetwork`:** its tick handlers stay on the `TimeManager`, throw, and stall every later handler. FishNet still calls `OnOwnershipClient`/`OnStopNetwork` on the destroyed component, which must check `this == null`.
