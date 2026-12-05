@@ -8,6 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kode+Mono:wght@400..700&display=swap">
+<!-- Trial faces for the speech bubbles' font picker (the gameplay speech card, #pending): web-only stand-ins, as Kode Mono
+     is. All are OFL on Google Fonts; the one that wins goes into Assets/Art/Font/Fonts/ and gets a baked SDF asset. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Chakra+Petch:ital,wght@0,400;0,600;1,400&family=Nunito:ital,wght@0,500;0,800;1,500&family=Pixelify+Sans:wght@400..700&display=swap">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
 <!-- The gameplay and kit tabs: the shipped layout (converted from the game's USS), then the redraw's look, spacing, icons,
@@ -28,6 +31,7 @@
 <nav class="nav" aria-label="Sections">
     <div class="nav__brand">ui bible</div>
     <div class="nav__tabs" role="tablist" aria-orientation="horizontal" aria-label="Sections">
+    <a href="#pending">pending changes</a>
     <a href="#overview">overview</a>
     <a href="#elements">all elements</a>
     <a href="#states">states</a>
@@ -64,6 +68,14 @@
 
 <div class="banner banner--error" id="boot-error">Part of the page didn't start, so tabs or specimens may be missing. If this keeps happening, clear the bible's saved settings (reference nudges, last tab) and reload. <button type="button" class="chip-btn" data-reset-storage>clear saved settings and reload</button><pre data-errors></pre></div>
 <div class="banner" id="file-banner">Opened from disk, so <b>parts of the page are missing</b>: over <code>file://</code> Chromium blocks the fonts, the tinted icons (blank on the gameplay, kit and menu tabs) and the forced hover states. Run the <code>ui-bible</code> preview in the app, or from the repo root run <code>python Documents/plans/assets/ui-bible/serve.py</code>, then open <a href="http://localhost:8642/Documents/plans/assets/ui-bible/index.html">the served page</a>.</div>
+
+<section id="pending">
+    <h2>pending changes</h2>
+    <p class="sec-lede">Everything drawn here that is not in the game yet, in one place, so none of it needs hunting down. Each change has your words, what changed (before and now), a live look or a link into the lobby, what is still open for you to decide, and what happens in code once you approve. Tick <b>mark reviewed</b> as you go; it is remembered in this browser, and a change edited afterwards comes back unticked. An approved and ported change leaves this tab.</p>
+    <div class="pend-bar"><span id="pend-left"></span></div>
+    <table class="port pend-summary" id="pend-summary"></table>
+    <div id="pend-list"></div>
+</section>
 
 <section id="overview">
 <header class="hero">
@@ -574,11 +586,12 @@
 
 <section id="lobby">
     <h2>lobby</h2>
-    <p class="sec-lede">The lobby in the main menu's look. <b>design</b> switches to the shipped lobby (<b>old</b>, captured in the Editor at 1920 × 1080), or shows both side by side or overlaid; the state chips pick the old capture nearest each state. Layout, text and states are the shipped <code>Lobby.uxml</code> and <code>LobbyView</code>'s, with the tab views, the Join picker, the character switcher and the Last Round summary. Settings is the same <code>PlayerSettingsPanel</code> as the main menu's, without its header. A station render stands in for the live station behind it. The chips jump to each state; it is also live: ready up, open the tabs, switch characters, pick a job and join, chat, flip the admin switch. The clock runs. <b>Esc</b> closes the top thing while the pointer is over the screen. <b>layout</b> switches between B, the character stage below (chosen 2026-11-21), and A, the shipped layout; the page remembers your pick.</p>
+    <p class="sec-lede">The lobby in the main menu's look. <b>design</b> switches to the shipped lobby (<b>old</b>, captured in the Editor at 1920 × 1080), or shows both side by side or overlaid; the state chips pick the old capture nearest each state. Layout, text and states are the shipped <code>Lobby.uxml</code> and <code>LobbyView</code>'s, with the tab views, the Join picker, the character switcher and the Last Round summary. Settings is the same <code>PlayerSettingsPanel</code> as the main menu's, without its header. A station render stands in for the live station behind it. The chips jump to each state; it is also live: ready up, open the tabs, switch characters, pick a job and join, chat, flip the admin switch. The clock runs. <b>Esc</b> closes the top thing while the pointer is over the screen. <b>layout</b> switches between B, the character stage below (chosen 2026-11-21), and A, the shipped layout; the page remembers your pick. The compact Chat, its follow-the-bottom scrolling and the Players tab are waiting for your review under <a href="#pending">pending changes</a>.</p>
     <div class="stage" id="lb-stage" data-cmp="lobby">
         <div class="spec__bar"><span class="spec__name">lobby</span><span class="spec__src">Lobby.uss · LobbyJoin.uss · CharacterSwitcher.uss · 1200 × 675</span><div class="spec__tools"><button class="chip-btn" data-fullscreen>full screen</button></div></div>
         <div class="cmp-bar"><span>layout</span><div class="cmp-bar__group"><button class="chip-btn" data-lb-layout="b" title="A narrow sidebar and panel, the character large between them">B · character stage</button><button class="chip-btn" data-lb-layout="a" title="Today's layout: the character card in a wide sidebar">A · card in the sidebar</button></div></div>
         <div class="cmp-bar"><span>state</span><div class="cmp-bar__group mm-chips" data-lb-chips></div></div>
+        <div class="cmp-bar"><span>chat</span><div class="cmp-bar__group"><button class="chip-btn" data-lb-incoming="1" title="Someone else speaks; the log follows only if it is scrolled to the bottom">incoming line</button><button class="chip-btn" data-lb-incoming="3">3 lines</button></div><span class="cmp-bar__note">on the Chat tab: scroll the log up, then send an incoming line. It stays where you are and a pill counts what came in; at the bottom it follows</span></div>
         <div class="stage__viewport">
             <div class="stage__canvas ui" id="lb-canvas"></div>
         </div>
@@ -591,7 +604,7 @@
         <tr><td>Sidebar</td><td>264 px instead of 360, full height: logo, round, Ready / Join, Observe (its reason wraps), music, and the footer's two buttons stacked. The character card moves to the stage</td></tr>
         <tr><td>Stage</td><td>560 px between the plates, over the station. A plate with "Playing as", the name and the High job (its department's glyph and colour, and a bar under the plate); the model standing on a floor glow in the department's colour; under it Switch character and Edit character. Clicking the model opens the character window, as the card did. The switcher opens above its button, the notch pointing up</td></tr>
         <tr><td>Model</td><td>In game the booth's live render texture (<code>CharacterPreviewBooth</code>, as the card's preview today); its 3 : 4 full-body frame fits the stage. Here a still of it, rendered in the Editor (<code>renders/lobby-character.png</code>), stands in for every character</td></tr>
-        <tr><td>Panel</td><td>360 px on the right: the server name and Back on one line, players, round and the admin switch on the next (map and mode stay in Info's server table); short tab names (Info, Chat, Settings, Last round, Server). Info runs in one scrolling column; Chat puts the channels over the field</td></tr>
+        <tr><td>Panel</td><td>360 px on the right: the server name and Back on one line, players, round and the admin switch on the next (map and mode stay in Info's server table); short tab names (Info, Chat, Players, Settings, Last, Server: six tabs in a narrow strip, so Last round is shortened with its full name in the tooltip and Server drops its Admin badge, which the switch beside the strip already says). Info runs in one scrolling column; Chat puts the channels over the field</td></tr>
         <tr><td>Wide tabs</td><td>Settings, Last round and Server settings need the room, so the panel widens over the stage while they're open, and the stage hides</td></tr>
     </table>
     <ol class="qs">
@@ -612,7 +625,8 @@
         <tr><td>Music, footer</td><td>The menu's old music row; quiet text buttons</td><td>The main menu's music row (two cells, the slider; Next as a glyph). Report a bug and Quit stay quiet buttons with Disket labels; Quit armed takes the danger outline</td></tr>
         <tr><td>Header, tabs</td><td>Gurajada server name and tabs on dark bands; an amber ADMIN badge; a green switch</td><td>The server name in Disket, the meta as Disket keys over Kode values. Tabs are the menu's tab plates in a row, the open one white. Admin is amber, as now: the ADMIN badge's outline and text, the switch when on</td></tr>
         <tr><td>Server Info</td><td>Banner, MOTD, key-value rows with hairlines, the change log</td><td>The same, the rows as tints; the change log in Kode with faint refs and links</td></tr>
-        <tr><td>Chat</td><td>An inset log, rust for the chosen channel, LOOC in blue</td><td>The log and composer near-black, as the editor's search. Each channel has a colour, as now: OOC white, LOOC info, Admin warn. It colours the line's tag, the chosen channel's plate (the settings' segmented control) and the field's left edge (C#: <code>lobby-chat__composer--&lt;channel&gt;</code> with the chosen button). Admin names stay warn</td></tr>
+        <tr><td>Chat</td><td>An inset log, rust for the chosen channel, LOOC in blue</td><td>The log and composer near-black, as the editor's search. Each channel has a colour, as now: OOC white, LOOC info, Admin warn. It colours the line's edge and tag, the chosen channel's plate (the settings' segmented control) and the field's left edge (C#: <code>lobby-chat__composer--&lt;channel&gt;</code> with the chosen button). Admin names stay warn. <b>Compact, 2026-12-04</b> (owner: "way smaller, it barely fits a few messages"): no channel column (OOC, the default, goes unlabelled; LOOC and Admin carry a tag and an edge), text 12 → 11 px, a line 22 → 16 px tall, no hint line, channel chips 26 → 20 px, the field 32 → 26 px, Send an icon. 17 of the 24 sample lines fit without scrolling, 9 before (layout B). The log follows a new line only while you are at its bottom; read further up and a pill counts what came in (<code>LobbyChatView</code>)</td></tr>
+        <tr><td>Players</td><td>Only a count in the header</td><td><b>New tab, 2026-12-04.</b> Who is here, who hosts, and how each connection is: the count, the host and your own ping on top, then a row per account with its Host, Admin and You tags, a status (Ready, Not ready, Observing, Away, Loading; in a round In round, Ghost or In lobby, never the job) and a ping with three signal bars (under 70 ms ok, under 130 warn, over that danger). The header's player count opens it. It is the same panel as the Escape menu's, so it is there in a round too</td></tr>
         <tr><td>Settings</td><td>The shared panel in its own palette</td><td>The main menu's panel without its header (<code>showHeader: false</code>): its sub-tabs sit under the lobby's tab plates, so the two levels read apart</td></tr>
         <tr><td>Server Settings</td><td>Cards with header bands, inset fields, rust Start and checkboxes</td><td>A tint for the round's state with its colour on the left edge, the settings' group titles, the main menu's buttons by consequence (Start white; Force Start, Cancel Countdown and Hold Summary outlined warn; Stop Round danger), near-black fields and dropdowns, rules as tints with a cell for a checkbox that turns white</td></tr>
         <tr><td>Join picker</td><td>A 1280 × 800 panel, rust selection and Join, department tints</td><td>The floating surface over the lobby. Departments code everything, as the map editor's categories: each job row has its department's left edge, glyph cell and label; the picked one outlines in that colour, fills its ring and shows its description, and Join fills with it ("Join as Doctor" in medical). Manifest groups carry the edge and a coloured name. A gap in the manifest ("No Doctor aboard") is news, in info</td></tr>
