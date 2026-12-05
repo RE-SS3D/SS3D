@@ -170,6 +170,9 @@ namespace SS3D.Systems.Entities
 
             _killStarted = true;
 
+            // Close the dead player's storage panels while the body still has its owner, so the close reaches them.
+            CloseStoragePanels();
+
             // Death presentation must not depend on the ghost hand-off. Mindless bodies (combat
             // dummies) are never in EntitySubSystem's spawned-player list, so TryTransferEntity
             // fails for them and the corpse would otherwise stay standing with kinematic bones.
@@ -202,7 +205,17 @@ namespace SS3D.Systems.Entities
 
         public override void DeactivateComponents()
         {
+            CloseStoragePanels();
             RpcDestroyComponents(this);
+        }
+
+        /// <summary>Server: a body losing its hands can reach no container.</summary>
+        private void CloseStoragePanels()
+        {
+            if (IsServerInitialized && TryGetComponent(out ContainerViewer viewer))
+            {
+                viewer.CloseAllContainerUI();
+            }
         }
     }
 }
