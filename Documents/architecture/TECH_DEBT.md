@@ -160,7 +160,7 @@ checks. Sizes on 2026-12-04 (partial files summed by hand; G3 counted some lower
 | `MapEditorSubSystem` | 2,842 (2,184) | client controller, server RPC layer |
 | `HumanoidLocomotionBlendSetup` | 2,683 (2,332) | editor setup; one partial per clip family |
 | `MapEditorView` | 2,191 (2,072) | split `StateChanged` (§1.22) |
-| `InteractionController` | 1,831 (1,587) | hand-action scheduler (§1.20) |
+| `InteractionController` | 1,818 (1,587) | hand-action scheduler (§1.20) |
 | `MainHudSubSystem` | 1,781 (1,628) | visibility arbiter, local-player binder, reticle presenter, alert presenter, inventory actions |
 | `CombatInteractionNetwork` | 1,622 (1,453) | `ThrowController` component via the Human recipe |
 | `Ragdoll` | 1,554 (1,228) | see §1.20 |
@@ -168,7 +168,7 @@ checks. Sizes on 2026-12-04 (partial files summed by hand; G3 counted some lower
 | `AreaSubSystem` | 1,444 (1,439) | lighting; client sync |
 | `TileMap` | 1,337 (1,219) | upward calls (P5.8) |
 | `AttachedContainer` | 1,073 (931) | holder and visibility (§1.21) |
-| `MainMenuSubSystem` | 1,065 (1,014) | `MainMenuConnectionFlow` (no UI); `MainMenuAmbience` landed |
+| `MainMenuSubSystem` | 1,066 (1,014) | `MainMenuConnectionFlow` (no UI); `MainMenuAmbience` landed |
 
 **MainHud reads, never writes, weapons** (fixed in tech-debt P2.1): the reticle reads `ICombatReadout`, whose
 members are pure; recoil is a function of time (`RangedWeaponItemExtension.RecoilAt`), and the weapon's own
