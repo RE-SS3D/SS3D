@@ -103,14 +103,14 @@ namespace SS3D.Systems.Entities.Humanoid
         public override void OnStartClient()
         {
             base.OnStartClient();
-            _healthController = GetComponent<HumanHealthController>();
-            _evaGear = GetComponent<EvaGearController>();
             ApplyCharacterControllerOwnership();
         }
 
         protected override void OnAwake()
         {
             base.OnAwake();
+            _healthController = GetComponent<HumanHealthController>(); // Not OnStartClient: a dedicated server steps too.
+            _evaGear = GetComponent<EvaGearController>();
             AddHandle(PreLateUpdateEvent.AddListener(HandleDraw));
         }
 
