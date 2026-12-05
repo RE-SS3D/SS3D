@@ -1,5 +1,8 @@
+using System.Reflection;
 using FishNet;
 using FishNet.Managing;
+using FishNet.Transporting.Tugboat;
+using LiteNetLib;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Settings;
@@ -21,6 +24,14 @@ namespace SS3D.UI.MainHud.Components
         private const float SortingOrder = 3000f;
 
         private static readonly Color TextColor = new(1f, 1f, 1f, 0.55f);
+
+        /// <summary>
+        /// Tugboat keeps its LiteNetLib manager internal (<c>CommonSocket.NetManager</c>); reading it by reflection
+        /// leaves the vendored FishNet code untouched. Null if a FishNet upgrade renames it, and then the tick-based
+        /// fallback shows instead.
+        /// </summary>
+        private static readonly FieldInfo SocketNetManagerField =
+            typeof(CommonSocket).GetField("NetManager", BindingFlags.Instance | BindingFlags.NonPublic);
 
         private static bool Bootstrapped;
 
@@ -65,7 +76,32 @@ namespace SS3D.UI.MainHud.Components
                 return "Host";
             }
 
-            return $"{network.TimeManager.RoundTripTime} ms ping";
+            int? transportRtt = TransportRoundTripMilliseconds(network);
+            if (transportRtt.HasValue)
+            {
+                return transportRtt.Value < 1 ? "<1 ms ping" : $"{transportRtt.Value} ms ping";
+            }
+
+            // FishNet's own RTT counts whole ticks (33 ms at 30 Hz) and averages 5 of them: only a rough figure.
+            return $"~{network.TimeManager.RoundTripTime} ms ping";
+        }
+
+        /// <summary>
+        /// The transport's round-trip time to the server, in ms: LiteNetLib times each ping with a stopwatch on its
+        /// receive thread, once a second, and averages them over about 3 s. Unlike <c>TimeManager.RoundTripTime</c>
+        /// it is not rounded to ticks, and it is measured the way the server list measures its ping. Null when the
+        /// transport is not Tugboat or no peer is connected yet.
+        /// </summary>
+        private static int? TransportRoundTripMilliseconds(NetworkManager network)
+        {
+            Tugboat tugboat = network.TransportManager.GetTransport<Tugboat>();
+            if (tugboat == null || SocketNetManagerField == null)
+            {
+                return null;
+            }
+
+            NetPeer peer = (SocketNetManagerField.GetValue(tugboat.ClientSocket) as NetManager)?.FirstPeer;
+            return peer?.RoundTripTime;
         }
 
         protected override void OnStart()
