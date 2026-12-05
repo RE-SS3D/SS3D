@@ -153,7 +153,7 @@ Every row was re-checked against /tg/station when the owner made it the gameplay
 
 ## Decisions for the owner
 
-Each was a conflict between SS14 and a recorded SS3D decision. These rulings are provisional until the owner moves them into a design doc ([Documents/SKILL.md](../SKILL.md)); a design doc wins where they differ. All seven were decided by the owner on 2026-11-18. New conflicts go here as open items; agents don't settle them.
+Each was a conflict between SS14 and a recorded SS3D decision. These rulings are provisional until they are written into a design doc, which a PR working in that domain does ([Documents/SKILL.md](../SKILL.md)); a design doc wins where they differ. All seven were decided by the owner on 2026-11-18. New conflicts go here as open items; agents don't settle them.
 
 1. ~~**Dragging bodies (U7).**~~ **Decided 2026-11-18: `must`, together with moving in zero-g (U31).** Pulling is core in SS14. Without it, the Doctor can't bring a downed crew member to safety and nobody can carry off a disk holder. The owner added zero-g movement: today, anyone who loses their footing without magboots ragdolls with no way to move. Both land before Playtest 1 as MVP1 M15; the slice ships with the code PR.
 2. ~~**Pinpointer (N3, C2).**~~ **Decided 2026-11-18: `must`; a HUD compass shown while the pinpointer is in hand.** That's the easiest form for now; an arrow on the held model can come later. `antagonist-content.md` §6 already lists the pinpointer in the first pass, so the code is behind the design. The Captain's pinpointer (C2) is the same item.

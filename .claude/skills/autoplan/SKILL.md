@@ -47,7 +47,7 @@ For every question it asks, answer with one tag:
 
 Send the answers back. The questioner challenges weak ones, and a challenged answer is re-answered or retagged `low-confidence`. Stop when the questioner reports an **empty frontier**, or after **four rounds**. Remaining open questions go to the owner list as `low-confidence`.
 
-A rule that no design doc states (it only lives in /tg/, SS14 or your answer) is a **proposed design rule**. Design docs are owner-only, so collect these for the plan rather than editing `Documents/design/`.
+A rule that no design doc states (it only lives in /tg/, SS14 or your answer) is a **design rule**: write it into the domain's `Documents/design/` doc on the working branch, with its precedent, and list it for the report.
 
 Done when every question has a tagged answer or sits on the owner list.
 
@@ -57,4 +57,4 @@ Write `Documents/plans/<slug>.plan.md` following [PLAN-TEMPLATE.md](PLAN-TEMPLAT
 
 **Gates are the owner's.** If the target has no slice yet, you may add one, but don't add it to the current gate's dependencies (the finish line's `depends` list and **Current focus**) or move it between gates. Ask instead, as an owner question that blocks only that edit.
 
-Done when the template's checks pass. Then report to the user: the plan path, the owner questions (taste and low-confidence only, each with its recommendation), and the proposed design rules. **Owner questions don't block the build, with one exception.** Implementation follows the recommendations, and the plan marks the code each one touches so an override is a small change. The exception: a recommendation that contradicts a design doc section is a **blocking** owner question. The build doesn't implement that point until the owner answers.
+Done when the template's checks pass. Then report to the user: the plan path, the owner questions (taste and low-confidence only, each with its recommendation), and the design rules you added. **Owner questions don't block the build, with one exception.** Implementation follows the recommendations, and the plan marks the code each one touches so an override is a small change. The exception: a recommendation that contradicts a design doc section is a **blocking** owner question unless /tg/station backs it, in which case revise the section and list the revision. The build doesn't implement a blocked point until the owner answers.
