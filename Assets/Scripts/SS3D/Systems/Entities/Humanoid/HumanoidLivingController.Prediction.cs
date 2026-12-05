@@ -392,6 +392,11 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             BodyPushStep.FollowWind(ref _move, windTarget, deltaTime);
+
+            // An owner's predicted step moves its upright body: it passes empty frames and grilles on the step's wind, as
+            // the server's step does on its own (Ragdoll.PassWind), so the two agree.
+            if (!IsServerInitialized && IsOwner && BodyRagdoll != null && BodyRagdoll.TakesUprightPushes)
+                BodyRagdoll.PassWind(_move.Wind);
         }
 
         /// <summary>

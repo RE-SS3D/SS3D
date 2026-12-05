@@ -24,6 +24,13 @@ namespace SS3D.Systems.Entities.Humanoid
         private Vector3 _windFelt;
         private float _windExpires;
 
+        /// <summary>The empty frames and grilles strong wind is carrying this body through (<see cref="WindPassable"/>).</summary>
+        private readonly WindPassage _windPassage = new();
+        private List<Collider> _windColliders;
+
+        /// <summary>Whether decompression is carrying this body through an empty window frame or a grille now.</summary>
+        internal bool IsPassingWindObstacles => _windPassage.IsPassing;
+
         public override void OnStopNetwork()
         {
             WindBodies.Remove(this);
@@ -71,9 +78,20 @@ namespace SS3D.Systems.Entities.Humanoid
         private void TickWind(float seconds)
         {
             Vector3 target = Time.time < _windExpires ? _windTarget : Vector3.zero;
-            if (target == Vector3.zero && _windFelt == Vector3.zero) return;
+            bool stepPasses = IsOwner && !IsServerInitialized && TakesUprightPushes;
+            if (target == Vector3.zero && _windFelt == Vector3.zero)
+            {
+                if (!stepPasses && _windPassage.IsPassing) _windPassage.Restore(WindColliders());
+                return;
+            }
+
             _windFelt = AtmosWind.Follow(_windFelt, target, seconds);
             if (target == Vector3.zero && _windFelt.sqrMagnitude < 0.0001f) _windFelt = Vector3.zero;
+
+            // Decompression carries the body out through what a broken window leaves (an empty frame, a grille), where
+            // its physics runs. Here: the server, every body; an owner, its bones while it lies. An owner's upright body
+            // is moved by its predicted step, which passes the step's own wind (PassWind).
+            if (!stepPasses) PassWind(_windFelt);
 
             // An owned body's movement step takes the wind (P4.4); here only the server's for a body nobody owns.
             if (!MovesUprightHere()) return;
@@ -82,6 +100,27 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private bool MovesUprightHere() =>
             _currentState == RagdollState.Walking && !Owner.IsValid && IsRagdollPhysicsAuthority() && _characterController != null;
+
+        /// <summary>
+        /// Lets the body through the empty frames and grilles near it while <paramref name="wind"/> carries it
+        /// (<see cref="WindPassage"/>), or collides with them again once it doesn't.
+        /// </summary>
+        internal void PassWind(Vector3 wind)
+        {
+            if (wind == Vector3.zero && !_windPassage.IsPassing) return;
+            _windPassage.Update(WindColliders(), WindSamplePosition, wind);
+        }
+
+        private List<Collider> WindColliders()
+        {
+            if (_windColliders == null)
+            {
+                _windColliders = new List<Collider>();
+                GetComponentsInChildren(true, _windColliders);
+            }
+
+            return _windColliders;
+        }
 
         private void MoveUpright(Vector3 motion)
         {

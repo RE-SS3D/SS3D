@@ -15,6 +15,8 @@ Steel walls (including reinforced steel) and steel tables now leave deterministi
 
 Wall removal also opens the existing atmos edges: [atmospherics](atmospherics.md) now drives wind streaks, pressure-driven knockdown and pull from the resulting gradient, without a separate destruction impulse.
 
+**Glass damage on the dual-grid walls** (experimental, owner 2026-12-05: "by where the hit lands"; [tile](tile.md) dual-grid walls). A cell can hold more than one piece: a glazed dual-grid window is its glass (the window's own integrity) and its frame (`WindowFrameIntegrity`, steel: 100, reinforced 160, `SteelStatic`/`PlasteelStatic`), and the glass panel stands on its grille (Turf over FurnitureBase). `StructuralHitResolver` follows a melee or ranged hit on into the cell along the shot (or the camera ray a swing aims with) and the first piece whose mesh it meets takes it, so a shot at the sill dents the frame and one at the pane cracks the glass. A hit with no point (console, a swing found by facing) or one that meets no mesh takes the first piece: the glass, then Turf before FurnitureBase. A blast strikes every piece, the frame before its glass. Broken glass swaps the tile for its empty frame (`WindowFrameRules`: `DualGridSteelWindowFrame`, `…FrameReinforced`), carrying the frame's integrity and the wall's setup (panelling) on, and plays the glass break; the frame stands like a window but is not airtight and has no blocked edges, so the room vents through it and blasts pass it. Its collider still blocks walking, but decompression carries bodies and loose items out through it, and through the grille a broken glass panel leaves (`WindPassable`, [atmospherics](atmospherics.md)). Breaking the frame clears the tile, glass and all. The presenter marks the two separately: glass fractures on the `Pane` child at the glass's stage (the glass tables' star in the door leaves' upright placement, `SteelWallDamageVfx.ConfigurePane`) and steel dents on the rest at the frame's (`StructuralIntegrityPresenter.ApplyFrame`). Hits on the frame sound and shed as metal, on the glass as glass. A welder repairs both pools. The classic windows are unchanged: one object, broken whole.
+
 Blast floors and the hull beneath them now take independent accumulated damage: weaker blasts expose plating; stronger blasts open holes to space, destroy supported infrastructure and vent the room. See [floor and hull damage](structural-destruction-floors.md).
 
 ## Start here
@@ -25,7 +27,9 @@ Blast floors and the hull beneath them now take independent accumulated damage: 
 - [Explosive items](structural-destruction-explosives.md) — C4/X4/minibomb behavior, countdown lifecycle, content recipe and tests
 
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralDamageSubSystem.cs` — self-bootstrap; `TryApplyStructuralDamage` / `TryGetIntegrity` / `ResolveBlast` (+ VFX broadcast)
-- `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralDamageService.cs` — server apply + Destroyed clear
+- `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralDamageService.cs` — server apply + Destroyed clear; per piece (`StructuralHitTarget`), glass-to-frame swap
+- `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralHitResolver.cs` — the pieces in a cell and which one a hit meets first (ray against their meshes)
+- `Assets/Scripts/SS3D/Systems/StructuralDamage/WindowFrameIntegrity.cs` — a glazed dual-grid window's frame pool; `Assets/Scripts/SS3D/Systems/Tile/WindowFrameRules.cs` — window ↔ empty frame names
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/SteelWreckageRecord.cs` / `SteelWreckageView.cs` — pre-clear bounds capture, procedural folded steel and collapse animation
 - `Assets/Scripts/SS3D/Systems/Tile/TileSubSystem.Wreckage.cs` — session wreckage SyncList, unbuffered breakup RPC, placement cleanup
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/BlastResolutionService.cs` — blast spread, strongest force first, with √2 diagonals and edge roughness
@@ -57,6 +61,7 @@ Blast floors and the hull beneath them now take independent accumulated damage: 
 
 - Call `StructuralDamageSubSystem.TryApplyStructuralDamage(coord, force, source)` from melee, ranged hitscan, blast hops, chemistry, etc. — one apply path. Pass the hit's `StructuralDamageKind`. Resistance applies inside the service to `Melee` and `Ranged` only; a new weapon-like source must be added to `ResolveLandedForce`. Lookup prefers structural Turf, then supported furniture on FurnitureBase; destruction clears only the chosen layer. Sources include `StructuralDamageSource.Melee` / `Ranged` / `Blast` / `Console`.
 - Call `StructuralDamageSubSystem.ResolveBlast(epicenter, yield, falloff)` from grenades/charges (Phase 5) — also broadcasts blast VFX.
+- Pass `impactDirection` (the shot, or the aim ray) with a contact point, so a cell with more than one piece resolves which one was hit; without it the reverse of the normal stands in.
 - Override max HP per SO via `TileObjectSo.structuralMaxIntegrity` (> 0).
 - Wall/window, supported table, locker, machine and airlock prefabs + blast assets: **SS3D → Structural Damage → Run Content Prefab Recipes**.
 - Give an object a different impact sound with `TileObjectSo.impactMaterial`. New clips go in `StructuralAudioTrackIds`.
@@ -101,6 +106,9 @@ Blast floors and the hull beneath them now take independent accumulated damage: 
 
 - **Destroying storage must release contents before clearing the tile:** `AttachedContainer.ReleaseForDestruction` bypasses removal locks; skip containers belonging to stored items so backpacks retain their contents. Damage overlays likewise exclude item descendants.
 
+- **A wall's contact point is on its collider, not on what is drawn:** every wall carries one box the size of the whole tile, so picking a piece by the contact point alone puts every hit on whichever piece is nearest the box face. `StructuralHitResolver` follows the ray into the cell instead; the meshes it tests must be readable (the dual-grid model is imported Read/Write).
+- **A wall cleared with no plating under it takes every layer with it** (`BuildChecker.GetToBeClearedLocations`), the grille under a glass panel included. Tests that expect the grille to survive the glass must place a plenum.
+
 ## Tests
 
 - `TimedChargeTests`: physical content scale, countdown/clip wiring, wirecutter-only defuse, expiry gating. Cone propagation and barrier tests are in `BlastResolutionTests`; separate-client acceptance remains.
@@ -109,6 +117,7 @@ Blast floors and the hull beneath them now take independent accumulated damage: 
 - `StructuralAudioTests`: material resolve, cue rules, clip registration, break hold, debris cap, frame hitch.
 - `StructuralDamageTests`: direct steel/wood-table hits preserve flooring/plenum; table material eligibility includes glass. `BlastFloorDamageTests` covers the separate blast-floor path and atmosphere consequences.
 - `StructuralResistanceTests`: reduction before the coefficient, each material's modifier set, blasts and console unresisted, rounds per steel and reinforced wall, hand weapons never denting steel walls or doors, SS14 swing counts on tables and windows, a fully resisted hit still landing, and gun and melee prefabs carrying their code force.
+- `WindowGlassDamageTests`: the resolver (glass height, sill, no direction, a missed ray, overlays ignored), glass and frame pools apart, frame resisting like a wall, broken glass leaving the frame with its integrity, the frame venting, the frame clearing the window, blasts on both pieces and on the glass panel and its grille, frame rules and the glaze/dismantle steps. `EnvironmentScenarios.Windows` (PlayMode, category Environment): a body beside a hull wall that goes, a broken dual-grid window and a broken glass panel is blown out into space each time; the frame and the grille still stand.
 - `StructuralIntegrityPresentationTests`: tabletop/leaf selection, moving surface inheritance, stage changes, repair clearing, and wall adjacency regression.
 - Run `Testing/ui/validate.sh --steps compile,editmode,visual`; inspect object renders separately from the lobby visual smoke.
 
