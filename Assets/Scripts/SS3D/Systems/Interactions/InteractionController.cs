@@ -252,6 +252,14 @@ namespace SS3D.Systems.Interactions
             _controls.ViewInteractions.performed -= HandleView;
             _cancelInteractionAction.performed -= HandleCancelInteraction;
             _hotkeysControls.Use.performed -= HandleUse;
+
+            // The menu stays up until it is picked from or cancelled, and it is a full-screen overlay: one left open when the
+            // owner's body goes (a session ending) would sit over the main menu. Only the body that subscribed has a menu to close.
+            if (_gameplayHandle != null && _radialView != null)
+            {
+                _radialView.Close();
+            }
+
             _gameplayHandle?.Dispose();
             _gameplayHandle = null;
             _aimHold.Reset();
@@ -756,6 +764,13 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
+            // The menu is a click menu, like the armed cursor: the right button pressed again takes it down. This comes before
+            // the over-the-interface check, since the open menu covers the screen.
+            if (_radialView != null && _radialView.TryCancel())
+            {
+                return;
+            }
+
             if (InputInterface.IsPointerOverInterface())
             {
                 return;
@@ -861,8 +876,6 @@ namespace SS3D.Systems.Interactions
 
             if (interactions.Count <= 0) { return; }
 
-            _radialView.SuppressLeftButtonForMenu();
-
             void handleInteractionSelected(IInteraction interaction)
             {
                 _radialView.OnInteractionSelected -= handleInteractionSelected;
@@ -943,8 +956,7 @@ namespace SS3D.Systems.Interactions
                 // The view keeps the wheel on screen (RadialInteractionMenuView.PositionAt).
                 Vector3 mousePosition = Mouse.current.position.ReadValue();
 
-                // Same hold-right-button menu as the world radial (ViewTargetInteractions): left clicks pick a petal.
-                _radialView.SuppressLeftButtonForMenu();
+                // Same click menu as the world radial (ViewTargetInteractions): a left click picks a verb.
                 _radialView.SetInteractions(interactions, interactionEvent, mousePosition);
 
                 void handleInteractionSelected(IInteraction interaction)
