@@ -18,6 +18,7 @@ namespace SS3D.Systems.Atmospherics
         private static readonly Collider[] Nearby = new Collider[64];
 
         private readonly HashSet<Collider> _ignored = new();
+        private List<Collider> _own;
         private bool _passing;
 
         /// <summary>Whether it is passing through passable colliders now.</summary>
@@ -32,6 +33,24 @@ namespace SS3D.Systems.Atmospherics
         /// </summary>
         public static bool Carries(Vector3 wind, bool alreadyPassing) =>
             alreadyPassing ? wind.sqrMagnitude > 0f : wind.sqrMagnitude >= AtmosWind.KnockdownSpeed * AtmosWind.KnockdownSpeed;
+
+        /// <summary>
+        /// <see cref="Update(IReadOnlyList{Collider}, Vector3, Vector3)"/> for everything <paramref name="root"/> collides
+        /// with, its colliders read once; nothing to do while the wind is still and it isn't passing.
+        /// </summary>
+        public void Update(Component root, Vector3 centre, Vector3 wind)
+        {
+            if (wind == Vector3.zero && !_passing)
+                return;
+
+            if (_own == null)
+            {
+                _own = new List<Collider>();
+                root.GetComponentsInChildren(true, _own);
+            }
+
+            Update(_own, centre, wind);
+        }
 
         /// <summary>
         /// Starts or keeps passing the passable colliders within <see cref="Reach"/> of <paramref name="centre"/> while
