@@ -26,6 +26,6 @@ MonoBehaviour:
   indestructible: 0
   structuralMaxIntegrity: 0
   airtight: 1
-  blocksVision: 1
+  blocksVision: 0
   reinforced: 0
   impactMaterial: 3

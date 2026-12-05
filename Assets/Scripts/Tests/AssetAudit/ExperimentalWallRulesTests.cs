@@ -26,11 +26,13 @@ namespace AssetAudit
         [Test]
         public void DualGridNamedTiles_AreExactlyTheTilesDrawnByTheDualGridConnector()
         {
-            string[] dualGrid = TilesWithPrefabComponent<DualGridWallConnector>().ToArray();
+            // The grille is a dual-grid piece too, drawn by its own connector (GlassPanelRules).
+            string[] dualGrid = TilesWithPrefabComponent<DualGridWallConnector>()
+                .Concat(TilesWithPrefabComponent<DualGridGrilleConnector>()).ToArray();
             string[] named = AllTiles().Select(tile => tile.Tile.name).Where(ExperimentalWallRules.IsDualGridWall).ToArray();
             Assert.IsNotEmpty(dualGrid, "No dual-grid wall tiles found; run SS3D → Construction → Run Content Prefab Recipes");
             CollectionAssert.AreEquivalent(dualGrid, named,
-                $"Dual-grid wall tile assets must be named with the {ExperimentalWallRules.DualGridPrefix} prefix, and only they");
+                $"Dual-grid wall and grille tile assets must be named with the {ExperimentalWallRules.DualGridPrefix} prefix, and only they");
         }
 
         private static IEnumerable<string> TilesWithPrefabComponent<T>() where T : Component =>

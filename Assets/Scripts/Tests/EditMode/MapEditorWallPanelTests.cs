@@ -1,5 +1,5 @@
 using NUnit.Framework;
-using SS3D.Systems.Construction;
+using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
 
 namespace SS3D.Tests.EditMode
@@ -39,15 +39,15 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void With_SetsOnlyTheMaskedSides()
         {
-            uint sides = WallPanels.With(0, 0b0101, WallPanelKind.Wood);
+            uint sides = WallPanelSides.With(0, 0b0101, WallPanelKind.Wood);
 
-            Assert.AreEqual(WallPanelKind.Wood, WallPanels.KindOn(sides, 0));
-            Assert.AreEqual(WallPanelKind.None, WallPanels.KindOn(sides, 1));
-            Assert.AreEqual(WallPanelKind.Wood, WallPanels.KindOn(sides, 2));
+            Assert.AreEqual(WallPanelKind.Wood, WallPanelSides.KindOn(sides, 0));
+            Assert.AreEqual(WallPanelKind.None, WallPanelSides.KindOn(sides, 1));
+            Assert.AreEqual(WallPanelKind.Wood, WallPanelSides.KindOn(sides, 2));
 
-            sides = WallPanels.With(sides, 0b0001, WallPanelKind.None);
-            Assert.AreEqual(WallPanelKind.None, WallPanels.KindOn(sides, 0));
-            Assert.AreEqual(WallPanelKind.Wood, WallPanels.KindOn(sides, 2));
+            sides = WallPanelSides.With(sides, 0b0001, WallPanelKind.None);
+            Assert.AreEqual(WallPanelKind.None, WallPanelSides.KindOn(sides, 0));
+            Assert.AreEqual(WallPanelKind.Wood, WallPanelSides.KindOn(sides, 2));
         }
     }
 }

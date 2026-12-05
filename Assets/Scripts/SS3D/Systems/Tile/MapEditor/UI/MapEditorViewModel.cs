@@ -27,10 +27,10 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         public bool IsFloorPaintCategory => CurrentSubcategory == MapEditorSubcategory.FloorPaint;
         public bool IsWallPanelCategory => CurrentSubcategory == MapEditorSubcategory.WallPanels;
 
-        private Construction.WallPanelKind _wallPanelKind = Construction.WallPanelKind.Metal;
+        private WallPanelKind _wallPanelKind = WallPanelKind.Metal;
 
-        /// <summary>The panelling Wall Panels fits (<see cref="Construction.WallPanels"/>).</summary>
-        public Construction.WallPanelKind WallPanelKind
+        /// <summary>The panelling Wall Panels fits (Construction's <c>WallPanels</c>).</summary>
+        public WallPanelKind WallPanelKind
         {
             get => _wallPanelKind;
             set
@@ -42,7 +42,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         }
 
         /// <summary>"Panel: Wood", for the cursor badge.</summary>
-        public string WallPanelLabel { get; private set; } = "Panel: " + MapEditorWallPanelCatalog.DisplayName(Construction.WallPanelKind.Metal);
+        public string WallPanelLabel { get; private set; } = "Panel: " + MapEditorWallPanelCatalog.DisplayName(WallPanelKind.Metal);
 
         private byte _floorPaintColor = 1;
 

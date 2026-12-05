@@ -123,6 +123,13 @@ namespace SS3D.Systems.Tile.MapEditor
         }
 
         /// <summary>
+        /// What Delete narrows to (<see cref="PickedPiece"/>): the held object while erasing from Construct, else the
+        /// library slot still picked under the Delete tool.
+        /// </summary>
+        public static string PickedAssetName(GenericObjectSo held, MapEditorSubSystem editor) =>
+            held != null ? held.NameString : editor != null ? editor.SelectedAssetName : null;
+
+        /// <summary>
         /// The one piece Delete takes on <paramref name="scope"/> because of what the library holds ("grille", "glass"),
         /// or null when it takes the whole scope (<see cref="CollectWalls"/>).
         /// </summary>

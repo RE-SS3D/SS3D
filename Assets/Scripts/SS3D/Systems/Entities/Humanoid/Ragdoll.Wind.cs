@@ -72,19 +72,17 @@ namespace SS3D.Systems.Entities.Humanoid
         private void TickWind(float seconds)
         {
             Vector3 target = Time.time < _windExpires ? _windTarget : Vector3.zero;
-            bool stepPasses = IsOwner && !IsServerInitialized && TakesUprightPushes;
             if (target == Vector3.zero && _windFelt == Vector3.zero)
             {
-                if (!stepPasses) PassWind(Vector3.zero);
+                PassWind(Vector3.zero);
                 return;
             }
 
             _windFelt = AtmosWind.Follow(_windFelt, target, seconds);
             if (target == Vector3.zero && _windFelt.sqrMagnitude < 0.0001f) _windFelt = Vector3.zero;
 
-            // Through broken windows where the body's physics runs: here the server's, or an owner's bones; an owner's
-            // upright body passes in its predicted step.
-            if (!stepPasses) PassWind(_windFelt);
+            // Through broken windows where the body feels the wind: the server (whose step wins), an owner's bones.
+            PassWind(_windFelt);
 
             // An owned body's movement step takes the wind (P4.4); here only the server's for a body nobody owns.
             if (!MovesUprightHere()) return;
@@ -95,7 +93,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _currentState == RagdollState.Walking && !Owner.IsValid && IsRagdollPhysicsAuthority() && _characterController != null;
 
         /// <summary>Lets the body through empty frames and grilles while <paramref name="wind"/> carries it (<see cref="WindPassage"/>).</summary>
-        internal void PassWind(Vector3 wind) => _windPassage.Update(this, WindSamplePosition, wind);
+        private void PassWind(Vector3 wind) => _windPassage.Update(this, WindSamplePosition, wind);
 
         private void MoveUpright(Vector3 motion)
         {

@@ -23,7 +23,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
     /// refuses the whole move (<see cref="Refusal"/>), as the single-tile move's preview does.
     /// </para>
     /// </summary>
-    public sealed class MoveCellsCommand : IMapEditorCommand, IReportsChange
+    public sealed class MoveCellsCommand : IMapEditorCommand, IReportsChange, IToastsResult
     {
         private readonly Vector3[] _cells;
         private readonly Vector3 _from;
@@ -65,6 +65,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>Why the last <see cref="Apply"/> moved nothing, for a toast; null when it was not refused.</summary>
         public string Refusal { get; private set; }
+
+        string IToastsResult.Toast => Refusal;
 
         public MapEditorCommandDto ToDto() =>
             new()
@@ -263,7 +265,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// <summary>Whether a wall or a door mover would land, on any cell of its footprint, on a player's body.</summary>
         private static bool LandsOnABody(MapEditorCommandContext ctx, Mover mover, Vector3 shift)
         {
-            if (!TileMap.IsSolidTurf(mover.Tile))
+            if (!BuildChecker.IsSolidTurf(mover.Tile))
                 return false;
 
             foreach (Vector2Int offset in mover.Tile.GetGridOffsetList(mover.Direction))

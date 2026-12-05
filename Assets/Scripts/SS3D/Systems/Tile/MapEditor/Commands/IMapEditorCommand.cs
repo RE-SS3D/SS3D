@@ -16,4 +16,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
     {
         bool Changed { get; }
     }
+
+    /// <summary>A command whose builder hears how it went (a room's summary, why a move was refused); null says nothing.</summary>
+    public interface IToastsResult
+    {
+        string Toast { get; }
+    }
 }

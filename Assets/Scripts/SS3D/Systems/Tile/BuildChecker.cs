@@ -25,6 +25,11 @@ namespace SS3D.Systems.Tile
         /// Order is stable and suitable for toasting the first entry as the primary reason.
         /// </summary>
         /// <param name="map">Map the cell belongs to, for the neighbour wall-mount rule. Null falls back to the current map.</param>
+        /// <summary>A wall or a door: what spawns colliders that push a body out (<see cref="TileMap.IsBodyInCell"/>).</summary>
+        public static bool IsSolidTurf(TileObjectSo tileObjectSo) =>
+            tileObjectSo.layer == TileLayer.Turf
+            && tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door;
+
         public static BuildFailReason[] Evaluate(ITileLocation[] tileLocations, TileObjectSo tileObjectSo, Direction dir,
             Vector3 gridPosition, PlacedTileObject[] adjacentObjects, bool replaceExisting, TileMap map = null)
         {
@@ -33,6 +38,10 @@ namespace SS3D.Systems.Tile
 
             var failures = new List<BuildFailReason>(4);
             TileLayer placedLayer = tileObjectSo.layer;
+
+            // A map takes one wall set: dual-grid walls on maps tagged for them, classic walls on the rest.
+            if (map != null && !ExperimentalWallRules.AllowedOn(tileObjectSo.name, map.Tags.Has(ExperimentalWallRules.MapTag)))
+                failures.Add(BuildFailReason.WallSetNotForThisMap);
 
             if (!replaceExisting && !tileLocations[(int)placedLayer].IsEmpty(dir))
                 failures.Add(BuildFailReason.LayerOccupied);

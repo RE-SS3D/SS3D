@@ -50,7 +50,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 MapEditorCommandKind.ClearCells =>
                     new ClearCellsCommand(dto.Cells),
                 MapEditorCommandKind.SetWallPanels =>
-                    new SetWallPanelsCommand(dto.Position, dto.PanelSides, (Construction.WallPanelKind)dto.PanelKind),
+                    new SetWallPanelsCommand(dto.Position, dto.PanelSides, (WallPanelKind)dto.PanelKind),
                 _ => throw new ArgumentOutOfRangeException(nameof(dto), dto.Kind, "Not an edit a client can ask for."),
             };
         }
@@ -59,6 +59,11 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// Whether a client may ask for this kind of edit: the ones <see cref="FromDto"/> builds, bar a setup change, which
         /// only the server makes. An undefined number, a move of an item and a compound are none of them.
         /// </summary>
+        /// <summary>The edits that place something, which <see cref="TryCreatePlaceCommands"/> builds (a subfloor may go first).</summary>
+        public static bool IsPlaceKind(MapEditorCommandKind kind) => kind is MapEditorCommandKind.PlaceTile
+            or MapEditorCommandKind.PlaceItem or MapEditorCommandKind.SetFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
+            or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint or MapEditorCommandKind.SetWallPanels;
+
         public static bool IsClientKind(MapEditorCommandKind kind) => kind is
             MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem or MapEditorCommandKind.ClearTile
             or MapEditorCommandKind.ClearItem or MapEditorCommandKind.MoveTile or MapEditorCommandKind.SetFloorDecal
@@ -85,10 +90,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             if (dto.Kind == MapEditorCommandKind.SetWallPanels)
             {
                 // Only real kinds, only a panellable wall, and only its faces that meet open floor.
-                if (!System.Enum.IsDefined(typeof(Construction.WallPanelKind), (Construction.WallPanelKind)dto.PanelKind))
+                if (!System.Enum.IsDefined(typeof(WallPanelKind), (WallPanelKind)dto.PanelKind))
                     return false;
 
-                Construction.WallPanels wall = SetWallPanelsCommand.WallAt(dto.Position);
+                IWallPanelSides wall = SetWallPanelsCommand.WallAt(dto.Position);
                 if (wall == null)
                     return false;
 

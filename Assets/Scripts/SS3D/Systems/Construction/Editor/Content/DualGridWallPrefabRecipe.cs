@@ -304,6 +304,11 @@ namespace SS3D.Systems.Construction.Editor
                 tile.reinforced = false;
             }
 
+            // The glass + grille set is glass with no "Window" in its name: sight goes by name, so it would be taken for
+            // solid steel (tile.md Pitfalls) and given a sight blocker it has no straight wall to size from.
+            if (GlassPanelRules.IsSet(kind.Name))
+                tile.blocksVision = false;
+
             if (kind.EmptyFrame)
             {
                 // The glass is gone: air passes and a hit rings on steel (WindowFrameRules).

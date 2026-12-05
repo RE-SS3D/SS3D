@@ -1,5 +1,4 @@
 using SS3D.Core;
-using SS3D.Systems.Construction;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using System.Collections.Generic;
@@ -9,27 +8,27 @@ using UnityEngine.InputSystem;
 namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
-    /// Upper › Wall Panels: panels wall faces (<see cref="WallPanels"/>), one face at a time, as the map editor's own
+    /// Upper › Wall Panels: panels wall faces (<see cref="IWallPanelSides"/>), one face at a time, as the map editor's own
     /// tool for what a floor tile does in game. Click a face, drag along a wall for a line of faces on that side, Shift-drag
     /// over a room for every face that looks into the rectangle; the Delete tool, Ctrl held when the stroke starts, or a
     /// right click strips; Dropper (or Select) takes a face's kind. The walls draw the result while the cursor is on them
-    /// (<see cref="WallPanels.SetPreview"/>), so what shows is what a click does, and a stroke is one undo step.
+    /// (<see cref="IWallPanelSides.SetPreview"/>), so what shows is what a click does, and a stroke is one undo step.
     /// </summary>
     public sealed class MapEditorWallPanelPainter
     {
         private const float HoldSeconds = 1.5f;
         private const string TooBigMessage = "That's more than 4096 tiles — drag a smaller area";
 
-        /// <summary>Sides clockwise from north, as tile offsets (x east, y north), as <see cref="WallPanels"/> numbers them.</summary>
+        /// <summary>Sides clockwise from north, as tile offsets (x east, y north), as <see cref="IWallPanelSides"/> numbers them.</summary>
         private static readonly Vector2Int[] SideOffsets = { new(0, 1), new(1, 0), new(0, -1), new(-1, 0) };
 
         private readonly MapEditorSubSystem _editor;
         private readonly List<Direction> _closest = new(4);
-        private readonly Dictionary<WallPanels, int> _stroke = new();
-        private readonly Dictionary<WallPanels, uint> _shown = new();
-        private readonly Dictionary<WallPanels, uint> _wanted = new();
-        private readonly Dictionary<WallPanels, (uint Sides, float Until)> _held = new();
-        private readonly List<WallPanels> _drop = new();
+        private readonly Dictionary<IWallPanelSides, int> _stroke = new();
+        private readonly Dictionary<IWallPanelSides, uint> _shown = new();
+        private readonly Dictionary<IWallPanelSides, uint> _wanted = new();
+        private readonly Dictionary<IWallPanelSides, (uint Sides, float Until)> _held = new();
+        private readonly List<IWallPanelSides> _drop = new();
         private bool _dragging;
         private bool _tooBig;
         private bool _rightPressCancelled;
@@ -72,8 +71,8 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 EndStroke();
                 ShowPreview(WallPanelKind.None);
-                if (mouse.leftButton.wasPressedThisFrame && !overUi && TryAim(out WallPanels picked, out int pickedSide))
-                    _editor.PickWallPanel(picked.Get(pickedSide));
+                if (mouse.leftButton.wasPressedThisFrame && !overUi && TryAim(out IWallPanelSides picked, out int pickedSide))
+                    _editor.PickPaint(MapEditorPaintTabs.WallPanelEntry(picked.Get(pickedSide)), MapEditorPaintTabs.NoWallPanel);
                 return;
             }
 
@@ -94,7 +93,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
 
-            WallPanels wall = null;
+            IWallPanelSides wall = null;
             int side = -1;
             bool aimed = !overUi && TryAim(out wall, out side);
 
@@ -102,7 +101,7 @@ namespace SS3D.Systems.Tile.MapEditor
             if (!_dragging && rightClicked)
             {
                 if (aimed)
-                    Submit(new Dictionary<WallPanels, int> { [wall] = 1 << side }, WallPanelKind.None);
+                    Submit(new Dictionary<IWallPanelSides, int> { [wall] = 1 << side }, WallPanelKind.None);
                 ShowPreview(target);
                 return;
             }
@@ -161,7 +160,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// back to the open side nearest the hit), else the open side of the wall cell under the cursor nearest it, else the
         /// nearest wall beside the floor cell under the cursor, facing back into that cell.
         /// </summary>
-        private bool TryAim(out WallPanels wall, out int side)
+        private bool TryAim(out IWallPanelSides wall, out int side)
         {
             wall = null;
             side = -1;
@@ -173,7 +172,7 @@ namespace SS3D.Systems.Tile.MapEditor
             if (Physics.Raycast(ray, out RaycastHit hit, 500f, StationBounds.WithoutCeiling(Physics.DefaultRaycastLayers),
                     QueryTriggerInteraction.Ignore))
             {
-                WallPanels hitWall = hit.collider.GetComponentInParent<WallPanels>();
+                IWallPanelSides hitWall = hit.collider.GetComponentInParent<IWallPanelSides>();
                 if (hitWall != null)
                 {
                     Vector3 centre = hitWall.transform.position;
@@ -186,7 +185,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
             Vector3 ground = TileHelper.GetPointedPosition(false, camera);
             Vector3 cell = TileHelper.GetClosestPosition(ground);
-            WallPanels here = WallPanels.At(CellOf(cell));
+            IWallPanelSides here = WallPanelSides.At(CellOf(cell));
             if (here != null)
             {
                 side = here.SideToward(ground);
@@ -197,7 +196,7 @@ namespace SS3D.Systems.Tile.MapEditor
             MapEditorPlacementRules.CardinalsByCloseness(ground - cell, _closest);
             foreach (Direction toward in _closest)
             {
-                WallPanels beside = WallPanels.At(CellOf(MapEditorPlacementRules.Step(cell, toward)));
+                IWallPanelSides beside = WallPanelSides.At(CellOf(MapEditorPlacementRules.Step(cell, toward)));
                 int facing = (int)TileHelper.GetOpposite(toward) / 2;
                 if (beside != null && beside.IsOpen(facing))
                 {
@@ -224,7 +223,7 @@ namespace SS3D.Systems.Tile.MapEditor
             for (int i = from; i != to + step; i += step)
             {
                 Vector2Int cell = alongX ? new Vector2Int(i, start.y) : new Vector2Int(start.x, i);
-                WallPanels wall = WallPanels.At(cell);
+                IWallPanelSides wall = WallPanelSides.At(cell);
                 if (wall != null && wall.IsOpen(side))
                     _stroke[wall] = 1 << side;
             }
@@ -242,7 +241,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 for (int y = min.y; y <= max.y; y++)
                 {
-                    WallPanels wall = WallPanels.At(new Vector2Int(x, y));
+                    IWallPanelSides wall = WallPanelSides.At(new Vector2Int(x, y));
                     if (wall == null)
                         continue;
 
@@ -260,16 +259,16 @@ namespace SS3D.Systems.Tile.MapEditor
             }
         }
 
-        private void Submit(Dictionary<WallPanels, int> stroke, WallPanelKind kind)
+        private void Submit(Dictionary<IWallPanelSides, int> stroke, WallPanelKind kind)
         {
             List<MapEditorCommandDto> commands = new(stroke.Count);
-            foreach (KeyValuePair<WallPanels, int> face in stroke)
+            foreach (KeyValuePair<IWallPanelSides, int> face in stroke)
             {
-                WallPanels wall = face.Key;
-                if (wall == null)
+                IWallPanelSides wall = face.Key;
+                if (WallPanelSides.IsGone(wall))
                     continue;
 
-                uint next = WallPanels.With(wall.Sides, face.Value, kind);
+                uint next = WallPanelSides.With(wall.Sides, face.Value, kind);
                 if (next == wall.Sides)
                     continue;
 
@@ -294,25 +293,25 @@ namespace SS3D.Systems.Tile.MapEditor
         private void ShowPreview(WallPanelKind kind)
         {
             _wanted.Clear();
-            foreach (KeyValuePair<WallPanels, (uint Sides, float Until)> held in _held)
+            foreach (KeyValuePair<IWallPanelSides, (uint Sides, float Until)> held in _held)
                 _wanted[held.Key] = held.Value.Sides;
 
-            foreach (KeyValuePair<WallPanels, int> face in _stroke)
+            foreach (KeyValuePair<IWallPanelSides, int> face in _stroke)
             {
                 uint from = _wanted.TryGetValue(face.Key, out uint heldSides) ? heldSides : face.Key.Sides;
-                _wanted[face.Key] = WallPanels.With(from, face.Value, kind);
+                _wanted[face.Key] = WallPanelSides.With(from, face.Value, kind);
             }
 
-            foreach (KeyValuePair<WallPanels, uint> shown in _shown)
+            foreach (KeyValuePair<IWallPanelSides, uint> shown in _shown)
             {
-                if (shown.Key != null && !_wanted.ContainsKey(shown.Key))
+                if (!WallPanelSides.IsGone(shown.Key) && !_wanted.ContainsKey(shown.Key))
                     shown.Key.ClearPreview();
             }
 
             _shown.Clear();
-            foreach (KeyValuePair<WallPanels, uint> wanted in _wanted)
+            foreach (KeyValuePair<IWallPanelSides, uint> wanted in _wanted)
             {
-                if (wanted.Key == null)
+                if (WallPanelSides.IsGone(wanted.Key))
                     continue;
 
                 wanted.Key.SetPreview(wanted.Value);
@@ -327,13 +326,13 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
 
             _drop.Clear();
-            foreach (KeyValuePair<WallPanels, (uint Sides, float Until)> held in _held)
+            foreach (KeyValuePair<IWallPanelSides, (uint Sides, float Until)> held in _held)
             {
-                if (held.Key == null || held.Key.Sides == held.Value.Sides || Time.unscaledTime > held.Value.Until)
+                if (WallPanelSides.IsGone(held.Key) || held.Key.Sides == held.Value.Sides || Time.unscaledTime > held.Value.Until)
                     _drop.Add(held.Key);
             }
 
-            foreach (WallPanels wall in _drop)
+            foreach (IWallPanelSides wall in _drop)
                 _held.Remove(wall);
         }
 

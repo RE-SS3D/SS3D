@@ -1,10 +1,9 @@
-using SS3D.Systems.Construction;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.MapEditor.Commands
 {
     /// <summary>
-    /// Panels (or, with <see cref="WallPanelKind.None"/>, strips) some faces of one wall (<see cref="WallPanels"/>). A
+    /// Panels (or, with <see cref="WallPanelKind.None"/>, strips) some faces of one wall (<see cref="IWallPanelSides"/>). A
     /// panel stroke sends one per wall it touches, all in the gesture's compound, so one undo takes the whole stroke. Finds
     /// its wall by cell each time, so it survives the wall being re-spawned by other undo steps.
     /// </summary>
@@ -35,18 +34,18 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             };
 
         /// <summary>The panellable wall at <paramref name="position"/>, or null.</summary>
-        public static WallPanels WallAt(Vector3 position) =>
-            WallPanels.At(new Vector2Int(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z)));
+        public static IWallPanelSides WallAt(Vector3 position) =>
+            WallPanelSides.At(new Vector2Int(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z)));
 
         public void Apply(MapEditorCommandContext ctx)
         {
             Changed = false;
-            WallPanels wall = WallAt(_position);
+            IWallPanelSides wall = WallAt(_position);
             if (wall == null)
                 return;
 
             _previous = wall.Sides;
-            uint next = WallPanels.With(_previous, _sideMask, _kind);
+            uint next = WallPanelSides.With(_previous, _sideMask, _kind);
             if (next == _previous)
                 return;
 
@@ -59,7 +58,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             if (!Changed)
                 return;
 
-            WallPanels wall = WallAt(_position);
+            IWallPanelSides wall = WallAt(_position);
             if (wall != null)
                 wall.ServerSetSides(_previous);
         }

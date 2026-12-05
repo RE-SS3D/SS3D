@@ -103,13 +103,6 @@ namespace SS3D.Systems.Tile.TileMapCreator
         public bool IsErasing => _erasing;
         private bool IsDeleting => _mapEditor != null && (_mapEditor.IsDeleting || _erasing);
 
-        /// <summary>
-        /// What Delete narrows to (<see cref="MapEditorDeleteTargeting.PickedPiece"/>): the held object while erasing
-        /// from Construct, else the library slot still picked under the Delete tool.
-        /// </summary>
-        private string PickedAssetName =>
-            _selectedObject != null ? _selectedObject.NameString : _mapEditor != null ? _mapEditor.SelectedAssetName : null;
-
         /// <summary>Ctrl flips between building and erasing between gestures; a drag keeps the mode it started in.</summary>
         private void UpdateEraseModifier()
         {
@@ -344,9 +337,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
         private void HandleUpdate(ref EventContext context, in UpdateEvent updateEvent)
         {
-            if (_mapEditor == null || !_mapEditor.IsActive || _mapEditor.IsRoomCategory || _mapEditor.IsFloorPaintCategory
-                || _mapEditor.IsWallPanelCategory
-                || !IsActiveTool(_mapEditor.CurrentTool))
+            if (_mapEditor == null || !_mapEditor.IsActive || _mapEditor.TakesOwnInput || !IsActiveTool(_mapEditor.CurrentTool))
             {
                 if (_placePressActive || _isDragging)
                     CancelPlacementGesture(resetHolograms: _selectedObject != null || _selectedFloorDecal != null ||
@@ -783,10 +774,6 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 RefreshHologram(hologram);
             }
 
-            // A lone dual-grid wall turns by changing shape, which the ghosts only take when shaped again.
-            if (!IsDeleting)
-                ShapeGhosts();
-
             if (_holograms.Count > 0)
                 _lastRegisteredDirection = _holograms.First().Direction;
 
@@ -796,6 +783,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 _mapEditor.SetPlacementHint(
                     $"Delete {MapEditorSubTabs.LabelOf(_mapEditor.CurrentSubcategory)} ({_lastRegisteredDirection}) — R to change face");
             }
+            else
+                ShapeGhosts(); // A lone dual-grid wall turns by changing shape, which the ghosts take only when shaped again.
         }
 
         public ConstructionHologram CreateFloorDecalHologram(Vector3 position, bool addToActive = true)
@@ -1181,7 +1170,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             if (!map.TryGetTileLocations(position, out ITileLocation[] locations))
                 return false;
 
-            MapEditorDeleteTargeting.Resolve(scope, _lastRegisteredDirection, locations, _deleteTargets, PickedAssetName);
+            MapEditorDeleteTargeting.Resolve(scope, _lastRegisteredDirection, locations, _deleteTargets, MapEditorDeleteTargeting.PickedAssetName(_selectedObject, _mapEditor));
             if (_deleteTargets.Count == 0)
                 return false;
 
@@ -1380,7 +1369,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             }
             else if (map != null && map.TryGetTileLocations(position, out ITileLocation[] locations))
             {
-                MapEditorDeleteTargeting.Resolve(scope, _lastRegisteredDirection, locations, _deleteTargets, PickedAssetName);
+                MapEditorDeleteTargeting.Resolve(scope, _lastRegisteredDirection, locations, _deleteTargets, MapEditorDeleteTargeting.PickedAssetName(_selectedObject, _mapEditor));
                 hintAsset = MapEditorDeleteTargeting.GhostAssetOf(_deleteTargets);
             }
 

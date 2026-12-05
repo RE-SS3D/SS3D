@@ -517,11 +517,6 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public Func<Vector3, bool> IsBodyInCell { get; set; } = IsSpawnedPlayerInCell;
 
-        /// <summary>A wall or a door: what spawns colliders that push a body out (<see cref="IsBodyInCell"/>).</summary>
-        internal static bool IsSolidTurf(TileObjectSo tileObjectSo) =>
-            tileObjectSo.layer == TileLayer.Turf
-            && tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door;
-
         private static bool IsSpawnedPlayerInCell(Vector3 gridPosition)
         {
             if (!SubSystems.TryGet(out SS3D.Systems.Entities.EntitySubSystem entities))
@@ -548,9 +543,6 @@ namespace SS3D.Systems.Tile
             if (tileObjectSo.IsMultiTile && !TileHelper.IsCardinalDirection(dir))
                 failures.Add(BuildFailReason.MultiTileNeedsCardinalFacing);
 
-            if (!ExperimentalWallRules.AllowedOn(tileObjectSo.name, Tags.Has(ExperimentalWallRules.MapTag)))
-                failures.Add(BuildFailReason.WallSetNotForThisMap);
-
             foreach (Vector2Int gridOffset in gridPositionList)
             {
                 Vector3 gridPosition = new(placePosition.x + gridOffset.x, 0, placePosition.z + gridOffset.y);
@@ -565,7 +557,7 @@ namespace SS3D.Systems.Tile
                     replaceExisting,
                     this);
 
-                if (IsSolidTurf(tileObjectSo) && IsBodyInCell(gridPosition) && !failures.Contains(BuildFailReason.BodyInTheWay))
+                if (BuildChecker.IsSolidTurf(tileObjectSo) && IsBodyInCell(gridPosition) && !failures.Contains(BuildFailReason.BodyInTheWay))
                     failures.Add(BuildFailReason.BodyInTheWay);
 
                 foreach (BuildFailReason failure in cellFailures)
@@ -649,10 +641,7 @@ namespace SS3D.Systems.Tile
                 {
                     TileUnderfloorVisibility.RefreshUnderfloorForTurf(this, placedObject);
                     if (!skipAdjacency)
-                    {
-                        AirlockFloorSides.RefreshDoorsBeside(this, placedObject);
-                        QueueTurfFollowers(TileFootprint.WorldCells(placedObject));
-                    }
+                        TurfNeighbours.RefreshBeside(this, placedObject);
                 }
             }
 
@@ -712,15 +701,7 @@ namespace SS3D.Systems.Tile
                 for (int i = 0; i < underfloorRefreshCells.Count; i++)
                 {
                     TileUnderfloorVisibility.RefreshUnderfloorAt(this, underfloorRefreshCells[i]);
-                    AirlockFloorSides.RefreshDoorsBeside(this, underfloorRefreshCells[i]);
-                }
-
-                if (layer == TileLayer.Turf)
-                {
-                    for (int i = 0; i < underfloorRefreshCells.Count; i++)
-                        _adjacencyEngine.QueueTurfFollowers(underfloorRefreshCells[i]);
-
-                    _adjacencyEngine.ProcessQueue();
+                    TurfNeighbours.RefreshAt(this, underfloorRefreshCells[i], layer == TileLayer.Turf);
                 }
             }
 
@@ -935,9 +916,7 @@ namespace SS3D.Systems.Tile
             // points cannot survive a load that has no spawn-points contributor payload.
             if (SubSystems.TryGet(out TileSubSystem tileSubSystem) && tileSubSystem.CurrentMap == this)
                 tileSubSystem.ClearMarkers();
-
-            // Tags are the map's content too; a template's map-info chunk restores them after its tiles.
-            Tags.Clear();
+            Tags.Clear(); // A template's map-info chunk restores them after its tiles.
         }
 
         /// <summary>
@@ -1238,15 +1217,6 @@ namespace SS3D.Systems.Tile
                 _adjacencyEngine.QueueCascadeFrom(placedObject);
             else
                 placedObject.UpdateAdjacencies();
-        }
-
-        /// <summary>Reshapes the grilles beside a Turf object's cells: they join the walls around them (<see cref="IFollowsTurfNeighbours"/>).</summary>
-        private void QueueTurfFollowers(List<Vector2Int> cells)
-        {
-            foreach (Vector2Int cell in cells)
-                _adjacencyEngine.QueueTurfFollowers(new Vector3(cell.x, 0f, cell.y));
-
-            _adjacencyEngine.ProcessQueue();
         }
 
         private void RedrawPipesBeside(TileLayer[] lines, Vector3 position)

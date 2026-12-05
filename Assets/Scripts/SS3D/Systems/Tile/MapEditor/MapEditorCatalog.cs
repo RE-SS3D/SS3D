@@ -1,5 +1,4 @@
 using SS3D.Data.AssetDatabases;
-using SS3D.Systems.Construction;
 using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.SpawnPoints;

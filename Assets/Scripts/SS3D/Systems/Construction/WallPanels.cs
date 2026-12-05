@@ -15,19 +15,6 @@ using UnityEngine;
 
 namespace SS3D.Systems.Construction
 {
-    /// <summary>What covers one side of a wall: the 2021 wall panels, in three shades (each whole or split) or wood.</summary>
-    public enum WallPanelKind : byte
-    {
-        None = 0,
-        Metal = 1,
-        MetalSplit = 2,
-        Dark = 3,
-        DarkSplit = 4,
-        Light = 5,
-        LightSplit = 6,
-        Wood = 7,
-    }
-
     /// <summary>
     /// Wall panelling, a layer of its own on a wall or window like a floor tile on plating. Each side of the wall that
     /// faces a room can carry a panel: use a floor tile on it (grey for metal, dark, white for light, or wood), and a
@@ -44,8 +31,10 @@ namespace SS3D.Systems.Construction
     /// before it can be taken apart.</para>
     /// <para>Being on the wall's root makes this the wall's interaction target, so it must name the wall
     /// (<see cref="IGameObjectProvider"/>): tools in hand (C4, welders, wrenches) find the wall through it.</para>
+    /// <para>Registered by cell in <see cref="WallPanelSides"/>, through which the map editor edits it face by face.</para>
     /// </summary>
-    public sealed class WallPanels : NetworkActor, IInteractionTarget, IGameObjectProvider, IPersistentSetup, IAdjacencyViewListener
+    public sealed class WallPanels : NetworkActor, IInteractionTarget, IGameObjectProvider, IPersistentSetup, IAdjacencyViewListener,
+        IWallPanelSides
     {
         /// <summary>Panels are modelled for the classic wall; RE:SS3D's are this much taller.</summary>
         public const float TallStretch = 1f / ClassicWallHeight.Squash;
@@ -65,8 +54,6 @@ namespace SS3D.Systems.Construction
 
         private const float FitSeconds = 1.5f;
         private const float PrySeconds = 1.5f;
-
-        private static readonly Dictionary<Vector2Int, WallPanels> Registry = new();
 
         [SerializeField]
         private WallPanelPieces _pieces;
@@ -113,9 +100,6 @@ namespace SS3D.Systems.Construction
         }
 #endif
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Registry.Clear();
-
         /// <summary>Whether <paramref name="placed"/> carries panelling (construction refuses to take it apart).</summary>
         public static bool IsPanelled(PlacedTileObject placed) =>
             placed != null && placed.TryGetComponent(out WallPanels panels) && panels.HasAny;
@@ -124,30 +108,7 @@ namespace SS3D.Systems.Construction
 
         /// <summary>Whether the wall at <paramref name="cell"/> is panelled on <paramref name="side"/> (for wall mounts).</summary>
         public static bool IsPanelledAt(Vector2Int cell, int side) =>
-            Registry.TryGetValue(cell, out WallPanels wall) && wall != null && wall.Get(side) != WallPanelKind.None;
-
-        /// <summary>The panellable wall at <paramref name="cell"/> (x east, y north), or null.</summary>
-        public static WallPanels At(Vector2Int cell) =>
-            Registry.TryGetValue(cell, out WallPanels wall) && wall != null ? wall : null;
-
-        /// <summary><paramref name="sides"/> with every side in <paramref name="sideMask"/> (a bit per side) set to <paramref name="kind"/>.</summary>
-        public static uint With(uint sides, int sideMask, WallPanelKind kind)
-        {
-            for (int side = 0; side < 4; side++)
-            {
-                if ((sideMask & (1 << side)) == 0)
-                {
-                    continue;
-                }
-
-                sides &= ~(0xFFu << (side * 8));
-                sides |= (uint)kind << (side * 8);
-            }
-
-            return sides;
-        }
-
-        public static WallPanelKind KindOn(uint sides, int side) => (WallPanelKind)((sides >> (side * 8)) & 0xFF);
+            WallPanelSides.At(cell) is { } wall && wall.Get(side) != WallPanelKind.None;
 
         public static string Describe(WallPanelKind kind) => kind switch
         {
@@ -191,7 +152,7 @@ namespace SS3D.Systems.Construction
             ClassicWallHeight.Changed += OnClassicWallsChanged;
             Vector3 p = transform.position;
             _cell = new Vector2Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.z));
-            Registry[_cell] = this;
+            WallPanelSides.Register(_cell, this);
             _registered = true;
             RefreshAround();
             WallMountStandoff.RefreshCell(_cell);
@@ -200,9 +161,9 @@ namespace SS3D.Systems.Construction
         public override void OnStopNetwork()
         {
             ClassicWallHeight.Changed -= OnClassicWallsChanged;
-            if (_registered && Registry.TryGetValue(_cell, out WallPanels here) && here == this)
+            if (_registered)
             {
-                Registry.Remove(_cell);
+                WallPanelSides.Unregister(_cell, this);
             }
 
             _registered = false;
@@ -239,7 +200,7 @@ namespace SS3D.Systems.Construction
             {
                 for (int dy = -1; dy <= 1; dy++)
                 {
-                    if ((dx != 0 || dy != 0) && Registry.TryGetValue(_cell + new Vector2Int(dx, dy), out WallPanels other) && other != null)
+                    if ((dx != 0 || dy != 0) && WallPanelSides.At(_cell + new Vector2Int(dx, dy)) is WallPanels other)
                     {
                         other.Rebuild();
                     }
@@ -258,7 +219,7 @@ namespace SS3D.Systems.Construction
         private static int Turn(int side, int quarterTurns) => (((side + quarterTurns) % 4) + 4) % 4;
 
         private WallPanels Neighbour(Vector2Int offset) =>
-            Registry.TryGetValue(_cell + offset, out WallPanels other) && other != null && other != this ? other : null;
+            WallPanelSides.At(_cell + offset) is WallPanels other && other != this ? other : null;
 
         /// <summary>
         /// The sides one panel covers when fitted to <paramref name="side"/>: a straight face alone, or the two sides
@@ -374,7 +335,7 @@ namespace SS3D.Systems.Construction
         /// <summary>What is drawn: the preview while there is one, else the real sides.</summary>
         private uint ShownSides => _hasPreview ? _preview : _sides.Value;
 
-        private WallPanelKind Shown(int side) => KindOn(ShownSides, side);
+        private WallPanelKind Shown(int side) => WallPanelSides.KindOn(ShownSides, side);
 
         public string CaptureSetup() => _sides.Value == 0 ? null : JsonUtility.ToJson(new Setup { sides = unchecked((int)_sides.Value) });
 
