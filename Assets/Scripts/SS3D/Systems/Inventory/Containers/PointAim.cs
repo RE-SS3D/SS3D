@@ -1,10 +1,14 @@
+using FishNet.Object;
+using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Selection;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -25,6 +29,9 @@ namespace SS3D.Systems.Inventory.Containers
     /// </summary>
     public sealed class PointAim
     {
+        /// <summary>How far the click's spot may be from the highlighted object's own hit point and still be on it (squared, metres).</summary>
+        private const float OnObjectSqrMetres = 0.05f * 0.05f;
+
         private readonly Hands _hands;
         private readonly InputAction _key;
         private bool _pressed;
@@ -33,6 +40,7 @@ namespace SS3D.Systems.Inventory.Containers
         private bool _pointing;
         private HandSide _side;
         private float _startedAt;
+        private float _clickedAt = float.NegativeInfinity;
 
         public PointAim(Hands hands, InputAction key)
         {
@@ -42,6 +50,9 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>This body is pointing now.</summary>
         public bool IsPointing => _pointing;
+
+        /// <summary>Seconds since the last point click (infinity before the first): the cursor's confirmation runs on it.</summary>
+        public float SecondsSinceClick => Time.time - _clickedAt;
 
         /// <summary>Every frame: watches for a middle click, and ends a point that should not go on.</summary>
         public void Tick()
@@ -126,7 +137,7 @@ namespace SS3D.Systems.Inventory.Containers
         private void Start()
         {
             Hand hand = _hands.SelectedHand;
-            if (!CanPoint(hand) || !TryGetPoint(out Vector3 point) || !_hands.TryGetComponent(out HumanoidPointGesture gesture))
+            if (!CanPoint(hand) || !TryGetPoint(out Ray ray, out Vector3 point) || !_hands.TryGetComponent(out HumanoidPointGesture gesture))
             {
                 return;
             }
@@ -134,9 +145,47 @@ namespace SS3D.Systems.Inventory.Containers
             _pointing = true;
             _side = hand.Side;
             _startedAt = Time.time;
+            _clickedAt = Time.time;
+            NetworkObject target = PointedAt(ray, point);
             // Here at once; the others are told, and draw it when it reaches them.
             gesture.Aim(hand.Side, point);
-            _hands.CmdPoint(hand.Side, point);
+            _hands.CmdPoint(hand.Side, point, target);
+            ShowOwnBubble(target);
+        }
+
+        /// <summary>
+        /// What the click landed on: the highlighted object, when the point is on its own colliders (the aim point comes from
+        /// the highlight, else from a physics ray that may have hit something behind it), and not this body. Null for a bare
+        /// spot or an object with no network identity, which the line then calls "over there".
+        /// </summary>
+        private NetworkObject PointedAt(Ray ray, Vector3 point)
+        {
+            if (!SubSystems.TryGet(out SelectionSubSystem selection)
+                || !selection.TryGetCurrentSelectable(out Selectable highlighted)
+                || highlighted == null
+                || highlighted.transform.IsChildOf(_hands.transform)
+                || !SelectionTargetUtility.TryRaycastSelectable(ray, highlighted, out Vector3 hit, out _)
+                || (hit - point).sqrMagnitude > OnObjectSqrMetres)
+            {
+                return null;
+            }
+
+            return highlighted.GetComponentInParent<NetworkObject>();
+        }
+
+        /// <summary>
+        /// The owner's own copy of the line the others get: the server does not send a body its own (action-messages.md), and
+        /// the owner's screen already shows what was pointed at.
+        /// </summary>
+        private void ShowOwnBubble(NetworkObject target)
+        {
+            if (!SubSystems.TryGet(out ActionMessageSubSystem actions))
+            {
+                return;
+            }
+
+            bool person = target != null && target.GetComponent<HumanInventory>() != null;
+            actions.ShowOwnLine(ActionMessageKeys.PointKey(target != null, person), _hands.NetworkObject, target);
         }
 
         /// <summary>The server refuses the same cases; asking here keeps the click quiet.</summary>
@@ -165,10 +214,11 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>The spot under the cursor: the highlighted object's own point, or whatever the camera ray hits first.</summary>
-        private bool TryGetPoint(out Vector3 point)
+        private bool TryGetPoint(out Ray ray, out Vector3 point)
         {
+            ray = default;
             point = default;
-            return _hands.TryGetComponent(out HumanoidController controller) && controller.TryGetCombatAimRay(out _, out point);
+            return _hands.TryGetComponent(out HumanoidController controller) && controller.TryGetCombatAimRay(out ray, out point);
         }
 
         private static bool IsFocused() =>

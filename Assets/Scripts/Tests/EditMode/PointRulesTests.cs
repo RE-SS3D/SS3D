@@ -23,6 +23,52 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void TheCursorConfirmation_RunsHalfASecondFromTheClick_AndNotBeforeOrAfter()
+        {
+            Assert.IsTrue(PointRules.IsConfirming(0f));
+            Assert.IsTrue(PointRules.IsConfirming(PointRules.ConfirmSeconds - 0.01f));
+            Assert.IsFalse(PointRules.IsConfirming(PointRules.ConfirmSeconds), "over at half a second");
+            Assert.IsFalse(PointRules.IsConfirming(-0.1f), "not before the click");
+            Assert.IsFalse(PointRules.IsConfirming(float.PositiveInfinity), "no click yet");
+        }
+
+        [Test]
+        public void TheConfirmationHand_TiltsToItsMaximumInTheMiddle_AndIsUprightAtBothEnds()
+        {
+            Assert.AreEqual(0f, PointRules.ConfirmTilt(0f), 0.001f);
+            Assert.AreEqual(PointRules.ConfirmTiltDegrees, PointRules.ConfirmTilt(PointRules.ConfirmSeconds * 0.5f), 0.001f);
+            Assert.AreEqual(0f, PointRules.ConfirmTilt(PointRules.ConfirmSeconds - 0.0001f), 0.01f);
+            Assert.AreEqual(0f, PointRules.ConfirmTilt(PointRules.ConfirmSeconds), "upright again once it is over");
+            Assert.AreEqual(0f, PointRules.ConfirmTilt(float.PositiveInfinity));
+        }
+
+        [Test]
+        public void TheConfirmationTilt_RisesThenFallsWithoutOvershoot()
+        {
+            float previous = 0f;
+            float peak = 0f;
+            for (float t = 0f; t < PointRules.ConfirmSeconds; t += 0.01f)
+            {
+                float tilt = PointRules.ConfirmTilt(t);
+                Assert.GreaterOrEqual(tilt, 0f, "never tilts the other way");
+                Assert.LessOrEqual(tilt, PointRules.ConfirmTiltDegrees + 0.001f, "never past its maximum");
+                if (t < PointRules.ConfirmSeconds * 0.5f)
+                {
+                    Assert.GreaterOrEqual(tilt, previous - 0.001f, "still rising");
+                }
+                else
+                {
+                    Assert.LessOrEqual(tilt, previous + 0.001f, "falling back");
+                }
+
+                previous = tilt;
+                peak = Mathf.Max(peak, tilt);
+            }
+
+            Assert.Greater(peak, PointRules.ConfirmTiltDegrees * 0.99f);
+        }
+
+        [Test]
         public void SideSign_IsPositiveForTheRightHand()
         {
             Assert.AreEqual(1f, PointRules.SideSign(HandSide.Right));

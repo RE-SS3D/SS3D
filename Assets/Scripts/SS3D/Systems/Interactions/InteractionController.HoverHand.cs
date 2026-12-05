@@ -13,6 +13,12 @@ namespace SS3D.Systems.Interactions
         /// <summary>Owner: the placing cross, while a throw or an aimed drop is on or a click would put the held item down.</summary>
         public PlaceCursor PlaceCursor => _hoverCursor.Place;
 
+        /// <summary>Owner: a point click was just made and the pointer is over the world: the cursor is the pointing hand, briefly.</summary>
+        public bool PointCursor => _hoverCursor.PointCursor;
+
+        /// <summary>Owner: degrees clockwise the pointing hand is turned now (it tilts and comes back).</summary>
+        public float PointTilt => _hoverCursor.PointTilt;
+
         private void RefreshHoverCursor()
         {
             _hoverCursor.Refresh(

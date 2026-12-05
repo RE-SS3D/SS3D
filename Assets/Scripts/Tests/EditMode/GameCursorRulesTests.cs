@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using SS3D.Systems.Interactions;
 using SS3D.UI.MainHud.Components;
+using UnityEngine;
 
 namespace EditorTests
 {
@@ -72,11 +73,118 @@ namespace EditorTests
             Assert.AreEqual(GameCursorMode.HandClosed, GameCursorRules.Resolve(inRound: true, reticleDrawnOverWorld: false, HoverHand.Closed, PlaceCursor.Hover));
         }
 
+        [TestCase(false, HoverHand.None, PlaceCursor.None)]
+        [TestCase(true, HoverHand.None, PlaceCursor.None)]
+        [TestCase(false, HoverHand.Open, PlaceCursor.None)]
+        [TestCase(true, HoverHand.Closed, PlaceCursor.Hover)]
+        public void APointShowsThePointingHandOverTheReticleTheHandsAndTheHoverCross(bool reticleDrawnOverWorld, HoverHand hand, PlaceCursor place)
+        {
+            Assert.AreEqual(GameCursorMode.Point, GameCursorRules.Resolve(inRound: true, reticleDrawnOverWorld, hand, place, pointing: true));
+        }
+
+        [Test]
+        public void AnAimedDropOrThrowStillShowsTheCrossWhileTheBodyPoints()
+        {
+            Assert.AreEqual(GameCursorMode.Place, GameCursorRules.Resolve(inRound: true, reticleDrawnOverWorld: false, HoverHand.None, PlaceCursor.Aim, pointing: true));
+        }
+
+        [Test]
+        public void OutsideARoundAPointLeavesTheSystemArrow()
+        {
+            Assert.AreEqual(GameCursorMode.System, GameCursorRules.Resolve(inRound: false, reticleDrawnOverWorld: false, pointing: true));
+        }
+
         [TestCase(PlaceCursor.Hover)]
         [TestCase(PlaceCursor.Aim)]
         public void OutsideARoundTheSystemArrowStaysWhateverIsBeingPlaced(PlaceCursor place)
         {
             Assert.AreEqual(GameCursorMode.System, GameCursorRules.Resolve(inRound: false, reticleDrawnOverWorld: false, HoverHand.None, place));
+        }
+
+        private static Color32[] OnePixel(int size, int x, int y)
+        {
+            Color32[] pixels = new Color32[size * size];
+            pixels[(y * size) + x] = new Color32(255, 255, 255, 255);
+            return pixels;
+        }
+
+        private static (int X, int Y, int Opaque) OnlyOpaquePixel(Color32[] pixels, int size)
+        {
+            (int X, int Y, int Opaque) found = (-1, -1, 0);
+            int lit = 0;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                if (pixels[i].a > 0)
+                {
+                    lit++;
+                    found = (i % size, i / size, pixels[i].a);
+                }
+            }
+
+            Assert.AreEqual(1, lit, "a whole-quarter turn about the hotspot moves a pixel onto a pixel");
+            return found;
+        }
+
+        [Test]
+        public void RotatingByNothingKeepsEveryPixel()
+        {
+            Color32[] source = OnePixel(8, 6, 4);
+            Color32[] turned = GameCursorRules.Rotate(source, 8, 0f);
+            CollectionAssert.AreEqual(source, turned);
+        }
+
+        [Test]
+        public void AQuarterTurnClockwiseMovesAPixelRightOfTheMiddleToBelowIt()
+        {
+            // The middle of an 8 px square is the corner between pixels 3 and 4: (6,4) is right of it and just above;
+            // clockwise on screen (y up in the texture) that lands at (4,1): below the middle and just right.
+            (int x, int y, int opaque) = OnlyOpaquePixel(GameCursorRules.Rotate(OnePixel(8, 6, 4), 8, 90f), 8);
+            Assert.AreEqual((4, 1), (x, y));
+            Assert.AreEqual(255, opaque);
+        }
+
+        [Test]
+        public void AHalfTurnSwingsAPixelToTheOppositeSideOfTheMiddle()
+        {
+            (int x, int y, int opaque) = OnlyOpaquePixel(GameCursorRules.Rotate(OnePixel(8, 6, 4), 8, 180f), 8);
+            Assert.AreEqual((1, 3), (x, y));
+            Assert.AreEqual(255, opaque);
+        }
+
+        [Test]
+        public void AnOddTurnSpreadsAnEdgeWithoutDarkeningItsColourOrLosingItsOpacity()
+        {
+            const int Size = 16;
+            Color32[] disc = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++)
+            {
+                for (int x = 0; x < Size; x++)
+                {
+                    float dx = x + 0.5f - (Size * 0.5f);
+                    float dy = y + 0.5f - (Size * 0.5f);
+                    if ((dx * dx) + (dy * dy) <= 25f)
+                    {
+                        disc[(y * Size) + x] = new Color32(240, 200, 120, 255);
+                    }
+                }
+            }
+
+            Color32[] turned = GameCursorRules.Rotate(disc, Size, 20f);
+            int coveredBefore = 0;
+            int coveredAfter = 0;
+            for (int i = 0; i < disc.Length; i++)
+            {
+                coveredBefore += disc[i].a;
+                coveredAfter += turned[i].a;
+                if (turned[i].a > 0)
+                {
+                    Assert.AreEqual(240, turned[i].r, 1, "premultiplied sampling keeps the colour at the edge");
+                    Assert.AreEqual(200, turned[i].g, 1);
+                    Assert.AreEqual(120, turned[i].b, 1);
+                }
+            }
+
+            Assert.AreEqual(coveredBefore, coveredAfter, coveredBefore * 0.03f, "a disc about its own middle covers the same area");
         }
 
         [TestCase(1f)]

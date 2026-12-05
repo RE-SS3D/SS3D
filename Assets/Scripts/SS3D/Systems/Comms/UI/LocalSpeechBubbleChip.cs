@@ -1,3 +1,4 @@
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.IdAccess;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -10,7 +11,9 @@ namespace SS3D.Systems.Comms.UI
     /// they show none); HOW is said is the icon and the outline (shout warn all round, whisper access blue, muffled
     /// faint, an action pink, radio info on the left, an announcement warn on top). An action line names its actor in
     /// the sentence: that name is a label of its own in the department's colour, never a rich-text tag, since the name
-    /// is whatever the player chose. Rich text is off on every label here for the same reason.
+    /// is whatever the player chose. Rich text is off on every label here for the same reason, but for a gesture's line
+    /// (the point): that one is drawn as speech, led by the gesture's own icon, and colours its actor and target with
+    /// <see cref="ActionNameColours"/>, which takes the names' angle brackets out before it wraps them.
     /// </summary>
     internal sealed class LocalSpeechBubbleChip
     {
@@ -25,6 +28,9 @@ namespace SS3D.Systems.Comms.UI
         private const float WhoGap = 4f;
 
         private const string IconClassPrefix = "comms-subtitle__icon--";
+
+        // A gesture's icon kind: its picture is the one the line brings (LocalSpeechConfig.PointIcon), not a class's.
+        private const string GestureIconKind = "gesture";
 
         private static readonly string[] ModeClasses =
         {
@@ -46,6 +52,7 @@ namespace SS3D.Systems.Comms.UI
 
         private string _departmentClass;
         private string _iconKind;
+        private VectorImage _iconImage;
 
         internal LocalSpeechBubbleChip()
         {
@@ -81,7 +88,10 @@ namespace SS3D.Systems.Comms.UI
 
         internal void Hide() => Root.style.display = DisplayStyle.None;
 
-        /// <summary>Fills and places the chip. Screen coords are bottom-left origin; <paramref name="stackAge"/> is 0 for the newest line.</summary>
+        /// <summary>
+        /// Fills and places the chip. Screen coords are bottom-left origin; <paramref name="stackAge"/> is 0 for the newest line.
+        /// A <paramref name="gesture"/> line wears the speech look and leads with <paramref name="gestureIcon"/> when there is one.
+        /// </summary>
         internal void Show(
             float left,
             float bottom,
@@ -92,18 +102,24 @@ namespace SS3D.Systems.Comms.UI
             float opacity,
             int stackAge,
             Department department,
-            string actorName)
+            string actorName,
+            bool gesture = false,
+            VectorImage gestureIcon = null)
         {
             Root.style.display = DisplayStyle.Flex;
             Root.style.left = left;
             Root.style.bottom = bottom;
             Root.style.opacity = opacity;
 
+            // The chip is drawn as speech; the mode itself stays Action for everything that decides who sees it and in what order.
+            SpeechMode look = gesture ? SpeechMode.Speak : mode;
+
             Root.EnableInClassList("comms-subtitle--clear", tier == AudibilityTier.Clear);
             Root.EnableInClassList("comms-subtitle--muffled", tier == AudibilityTier.Muffled);
             Root.EnableInClassList("comms-subtitle--aged", stackAge > 0);
             Root.EnableInClassList("comms-subtitle--aged-far", stackAge > 1);
-            ApplyModeClass(mode);
+            Root.EnableInClassList("comms-subtitle--gesture", gesture);
+            ApplyModeClass(look);
             ApplyDepartment(mode, department);
 
             bool showName = !string.IsNullOrEmpty(speakerName);
@@ -111,9 +127,11 @@ namespace SS3D.Systems.Comms.UI
             _head.style.display = showName ? DisplayStyle.Flex : DisplayStyle.None;
             _name.text = nameText;
 
+            // A gesture's line carries its own coloured names, so its actor is not split out into the who label.
             string whoText = null;
             string lineText = displayText;
-            if (mode == SpeechMode.Action
+            if (!gesture
+                && mode == SpeechMode.Action
                 && LocalSpeechChipText.TrySplitActionName(displayText, actorName, out string who, out string rest))
             {
                 whoText = who;
@@ -122,17 +140,22 @@ namespace SS3D.Systems.Comms.UI
 
             _who.style.display = whoText != null ? DisplayStyle.Flex : DisplayStyle.None;
             _who.text = whoText ?? string.Empty;
+            _line.enableRichText = gesture;
             _line.text = lineText;
-            _line.style.unityFontStyleAndWeight = mode switch
+            _line.style.unityFontStyleAndWeight = look switch
             {
                 // A shout's weight is the SemiBold face the USS picks (comms-subtitle--shout), not a synthetic bold.
                 SpeechMode.Whisper or SpeechMode.Emote or SpeechMode.Action => FontStyle.Italic,
                 _ => FontStyle.Normal,
             };
 
-            string iconKind = IconKindFor(mode, tier);
-            ApplyIcon(iconKind, showName);
-            FitWidth(nameText, lineText, whoText, mode, showName, iconKind);
+            VectorImage iconImage = gesture ? gestureIcon : null;
+            string iconKind = iconImage != null ? GestureIconKind : IconKindFor(look, tier);
+            ApplyIcon(iconKind, iconImage, showName);
+
+            // The colour and italic tags take no room, so a gesture's line is measured without them.
+            string measuredText = gesture ? ActionNameColours.Strip(lineText) : lineText;
+            FitWidth(nameText, measuredText, whoText, look, showName, iconKind);
         }
 
         /// <summary>The words that say how a line was said, as an icon: null for plain speech.</summary>
@@ -223,8 +246,11 @@ namespace SS3D.Systems.Comms.UI
             _departmentClass = target;
         }
 
-        /// <summary>The icon leads the name when the chip has one, else the line.</summary>
-        private void ApplyIcon(string iconKind, bool showName)
+        /// <summary>
+        /// The icon leads the name when the chip has one, else the line. <paramref name="image"/> is a picture the line brings
+        /// (a gesture's); without one the icon kind's class supplies it.
+        /// </summary>
+        private void ApplyIcon(string iconKind, VectorImage image, bool showName)
         {
             if (iconKind != _iconKind)
             {
@@ -239,6 +265,15 @@ namespace SS3D.Systems.Comms.UI
                 }
 
                 _iconKind = iconKind;
+            }
+
+            if (image != _iconImage)
+            {
+                _iconImage = image;
+                // Null hands the picture back to the kind's class.
+                _icon.style.backgroundImage = image != null
+                    ? new StyleBackground(Background.FromVectorImage(image))
+                    : StyleKeyword.Null;
             }
 
             if (iconKind == null)
