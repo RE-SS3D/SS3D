@@ -56,3 +56,6 @@ MonoBehaviour:
   _alertShock: {fileID: 21300000, guid: 9567bac6c68e43a5a1f3e1336294739b, type: 3}
   _internals: {fileID: 21300000, guid: ad3b1a0ac7854491b9e4e977594d3bc9, type: 3}
   _magboots: {fileID: 21300000, guid: 908e6fd9eeb04607bd6bb7fb1d999e91, type: 3}
+  _cursorHandOpen: {fileID: 2800000, guid: 5494b24d557b87f439b38cc5a49aebc1, type: 3}
+  _cursorHandClosed: {fileID: 2800000, guid: ef2e791a941764b42ab3bfb6989bc87a, type: 3}
+  _cursorPlace: {fileID: 2800000, guid: f61172dceb2f4e56a390d645d8411e19, type: 3}
