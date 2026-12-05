@@ -42,6 +42,15 @@ namespace SS3D.Interactions.Extensions
 
         public static bool RangeCheck(InteractionEvent interactionEvent)
         {
+            return RangeCheck(interactionEvent, 1f);
+        }
+
+        /// <summary>
+        /// <see cref="RangeCheck(InteractionEvent)"/> with the source's horizontal reach scaled by
+        /// <paramref name="horizontalScale"/> (0.5 = half as far). The vertical reach and the wall check are unchanged.
+        /// </summary>
+        public static bool RangeCheck(InteractionEvent interactionEvent, float horizontalScale)
+        {
             IInteractionRangeLimit interactionRangeLimit = interactionEvent.Source.GetComponentInTree<IInteractionRangeLimit>(out IGameObjectProvider provider);
             if (interactionRangeLimit == null)
             {
@@ -67,7 +76,7 @@ namespace SS3D.Interactions.Extensions
                 sourcePosition = provider.GameObject.transform.position;
             }
 
-            RangeLimit range = interactionEvent.Source.GetRange();
+            RangeLimit range = interactionEvent.Source.GetRange().WithHorizontalScale(horizontalScale);
             if (interactionEvent.HasPoint && range.IsInRange(sourcePosition, interactionEvent.Point))
             {
                 return IsReachUnobstructed(sourcePosition, interactionEvent.Point, interactionEvent.Target);

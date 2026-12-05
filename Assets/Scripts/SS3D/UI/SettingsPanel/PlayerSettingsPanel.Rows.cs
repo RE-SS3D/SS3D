@@ -97,12 +97,20 @@ namespace SS3D.UI.SettingsPanel
                 DisplayDefaults.ClassicWalls ? 1 : 0, i => _settings.SetClassicWalls(i == 1),
                 () => new RowState("Lower walls, as in classic SS3D. Only changes what you see."));
 
+            VisualElement camera = Group("Camera");
+            Segmented(camera, "alternativeCamera", "Alternative controls", OffOn, () => Display.AlternativeCamera ? 1 : 0,
+                DisplayDefaults.AlternativeCamera ? 1 : 0, i => _settings.SetAlternativeCamera(i == 1),
+                () => new RowState("1 and 3 snap the view, middle-mouse stays a smooth turn, and zooming in lowers the angle a little."));
+
             VisualElement ui = Group("Interface");
             PercentSlider(ui, "uiScale", "UI scale", Mathf.RoundToInt(PlayerDisplaySettings.MinUiScale * 100f),
                 Mathf.RoundToInt(PlayerDisplaySettings.MaxUiScale * 100f), () => Mathf.RoundToInt(Display.UiScale * 100f),
                 Mathf.RoundToInt(DisplayDefaults.UiScale * 100f), v => _settings.SetUiScale(v / 100f), "Applies as you drag.");
             Segmented(ui, "showFps", "Show FPS counter", OffOn, () => Display.ShowFps ? 1 : 0, DisplayDefaults.ShowFps ? 1 : 0,
                 i => _settings.SetShowFps(i == 1));
+            Segmented(ui, "showHoverHints", "Hover hints", OffOn, () => Display.ShowHoverHints ? 1 : 0,
+                DisplayDefaults.ShowHoverHints ? 1 : 0, i => _settings.SetShowHoverHints(i == 1),
+                () => new RowState("Outline and name under the cursor. A key toggles it in game (Controls)."));
             Segmented(ui, "showLogIndicator", "Show log indicator", OffOn, () => Display.ShowLogIndicator ? 1 : 0,
                 DisplayDefaults.ShowLogIndicator ? 1 : 0, i => _settings.SetShowLogIndicator(i == 1),
                 () => new RowState("On-screen error and warning count, for bug reports."));

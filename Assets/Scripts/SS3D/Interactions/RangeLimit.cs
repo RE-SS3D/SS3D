@@ -33,6 +33,15 @@ namespace SS3D.Interactions
             return isInVerticalRange && isInHorizontalRange;
         }
 
+        /// <summary>
+        /// The same limit with the horizontal reach scaled (the vertical one stays), for verbs that reach less far than
+        /// the hand does, such as picking something up.
+        /// </summary>
+        public RangeLimit WithHorizontalScale(float scale)
+        {
+            return new RangeLimit(Horizontal * scale, Vertical);
+        }
+
         public static readonly RangeLimit Max = new() {Horizontal = float.MaxValue, Vertical = float.MaxValue};
     }
 }

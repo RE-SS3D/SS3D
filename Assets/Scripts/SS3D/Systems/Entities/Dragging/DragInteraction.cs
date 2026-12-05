@@ -46,7 +46,10 @@ namespace SS3D.Systems.Entities.Dragging
             return target == null ? null : target.Dragged ? "Drop" : "Drag";
         }
 
-        public string GetGenericName() => "Drag";
+        /// <summary>The wire name: the Ctrl+click shortcut finds the drag entry by it.</summary>
+        public const string GenericName = "Drag";
+
+        public string GetGenericName() => GenericName;
 
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {
@@ -98,6 +101,21 @@ namespace SS3D.Systems.Entities.Dragging
             HandSide hand = interactionEvent.Source is Hand source ? source.Side : HandSide.Right;
             target.ServerSetDrag(!target.Dragged, dragger, hand);
             return false;
+        }
+    }
+
+    /// <summary>
+    /// The drag entry of a loose item: on the menu and on Ctrl + click, but never what a plain click runs
+    /// (<see cref="IMenuOnlyInteraction"/>, <see cref="InteractionPipeline.DefaultIndex"/>). A plain click runs the first
+    /// viable entry, and Pick up (priority 30) is first only while it is viable: an item out of the grab's half reach,
+    /// or too heavy to lift, would otherwise be dragged by a plain click (owner hand test 2026-12-05: "sometimes the
+    /// player starts dragging an item without Ctrl"). Furniture and bodies keep <see cref="DragInteraction"/>, which a
+    /// click can run when it is all they have.
+    /// </summary>
+    public sealed class MenuOnlyDragInteraction : DragInteraction, IMenuOnlyInteraction
+    {
+        public MenuOnlyDragInteraction(IDragTarget target) : base(target)
+        {
         }
     }
 }

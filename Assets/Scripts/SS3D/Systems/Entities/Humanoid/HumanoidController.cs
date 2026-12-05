@@ -103,7 +103,13 @@ namespace SS3D.Systems.Entities.Humanoid
         #region Properties
         public virtual float WalkAnimatorValue => DefaultWalkAnimatorValue;
         public virtual float RunAnimatorValue => DefaultRunAnimatorValue;
-        public virtual bool IsRunning => _isRunning;
+        public virtual bool IsRunning => _isRunning || RunKeyHeld;
+
+        /// <summary>
+        /// The Run key (Space) is down, on the body the local player controls. Polled, so it follows the input
+        /// context: it reads false while typing, in a menu or in the Map Editor. Other players' bodies never read it.
+        /// </summary>
+        private bool RunKeyHeld => _inputSubscribed && _inputSystem != null && _inputSystem.Run.IsPressed();
 
         /// <summary>Sets the run toggle as the run key would, for automation that checks what a held sprint does.</summary>
         public void SetRunToggleForTesting(bool running) => _isRunning = running;
@@ -706,11 +712,11 @@ namespace SS3D.Systems.Entities.Humanoid
 
         protected virtual float FilterSpeed()
         {
-            return _isRunning ? RunAnimatorValue : WalkAnimatorValue;
+            return IsRunning ? RunAnimatorValue : WalkAnimatorValue;
         }
 
         /// <summary>
-        /// Toggles your movement between run/walk
+        /// Toggles your movement between run/walk (Caps Lock); holding Run (Space) runs on top of it
         /// </summary>
         protected void HandleToggleRun(InputAction.CallbackContext context)
         {
