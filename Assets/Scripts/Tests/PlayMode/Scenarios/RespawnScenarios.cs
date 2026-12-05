@@ -11,6 +11,7 @@ using SS3D.Networking;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Rounds;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -76,6 +77,28 @@ namespace SS3D.Tests
                 yield return Console.Run("spawn MedicalPatch hand");
                 StringAssert.Contains("not empty", Console.LastAnswer, $"Life {life}: the new body's hand holds what it was given");
             }
+        }
+
+        // 2026-12-05 playtest: a player who died with a storage panel open left a corpse whose ContainerViewer threw a
+        // NullReferenceException every server frame (death disposes Hands, the viewer kept checking reach with them).
+        // A logged exception fails the test.
+        [UnityTest]
+        public IEnumerator DyingWithAStoragePanelOpen_ClosesIt_AndTheCorpseStaysQuiet()
+        {
+            Entity body = HostEntity;
+            ContainerViewer viewer = body.GetComponent<ContainerViewer>();
+            AttachedContainer own = body.GetComponentInChildren<AttachedContainer>();
+            Assert.IsNotNull(own, "The body has a container of its own");
+            viewer.ShowContainerUI(own);
+            Assert.AreEqual(1, viewer.DisplayedContainerCount, "The panel is open before death");
+
+            yield return Console.Expect($"kill {ServerHelpers.LocalCkey}", "Player killed");
+            yield return WaitFor(IsGhost, "the dead player becomes a ghost");
+            Assert.AreEqual(0, viewer.DisplayedContainerCount, "Death closes the dead player's panels");
+
+            // The viewer's reach check runs every half second: give it a few.
+            yield return Hold(2f);
+            Assert.IsTrue(body != null && body.IsSpawned, "The corpse is still there");
         }
 
         [UnityTest]

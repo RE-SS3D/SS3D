@@ -81,6 +81,9 @@ namespace SS3D.Systems.Inventory.Containers
             container.ContainerInteractive.SetOpenState(state);
         }
 
+        /// <summary>How many containers this player has open (server).</summary>
+        public int DisplayedContainerCount => _displayedContainers.Count;
+
         /// <summary>
         /// Does the player have the UI opened for a specific container ?
         /// </summary>
@@ -159,6 +162,23 @@ namespace SS3D.Systems.Inventory.Containers
             return hands != null && hands.SelectedHand != null && hands.SelectedHand.CanInteract(container.gameObject);
         }
 
+        /// <summary>Closes every container this player has open, telling the owning client.</summary>
+        [Server]
+        public void CloseAllContainerUI()
+        {
+            for (int i = _displayedContainers.Count - 1; i >= 0; i--)
+            {
+                AttachedContainer container = _displayedContainers[i];
+                if (container == null)
+                {
+                    _displayedContainers.RemoveAt(i);
+                    continue;
+                }
+
+                CloseContainerUI(container);
+            }
+        }
+
         /// <summary>
         /// Removes a container from the list of visible containers UI.
         /// </summary>
@@ -184,8 +204,18 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
+            // Before any work: a check that throws must not run again next frame.
+            _nextAccessCheck = time + 0.5f;
+
             // Remove all containers from the inventory that can't be interacted with anymore.
             Hands hands = GetComponent<Hands>();
+            if (hands == null)
+            {
+                // A body without hands (dead: Human disposes them) can reach nothing.
+                CloseAllContainerUI();
+                return;
+            }
+
             for (int i = 0; i < _displayedContainers.Count; i++)
             {
                 AttachedContainer attachedContainer = _displayedContainers[i];
@@ -204,8 +234,6 @@ namespace SS3D.Systems.Inventory.Containers
                 CloseContainerUI(attachedContainer);
                 i--;
             }
-
-            _nextAccessCheck = time + 0.5f;
         }
 
         [AuthorityCheck(AuthorityKind.ServerDerived)]
