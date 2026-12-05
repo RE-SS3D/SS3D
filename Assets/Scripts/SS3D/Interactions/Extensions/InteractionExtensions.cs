@@ -46,8 +46,10 @@ namespace SS3D.Interactions.Extensions
         }
 
         /// <summary>
-        /// <see cref="RangeCheck(InteractionEvent)"/> with the source's horizontal reach scaled by
-        /// <paramref name="horizontalScale"/> (0.5 = half as far). The vertical reach and the wall check are unchanged.
+        /// Whether the interaction's point (or its target, when it has none) is within the source's reach, measured from the
+        /// source's <see cref="IInteractionOriginProvider.ReachOrigin"/> (a hand's shoulder) and not through a reach blocker,
+        /// with the source's horizontal reach scaled by <paramref name="horizontalScale"/> (0.5 = half as far). The vertical
+        /// reach and the wall check are unchanged.
         /// </summary>
         public static bool RangeCheck(InteractionEvent interactionEvent, float horizontalScale)
         {
@@ -67,8 +69,8 @@ namespace SS3D.Interactions.Extensions
             Vector3 sourcePosition;
             if (provider is IInteractionOriginProvider origin)
             {
-                // Object has a custom interaction origin
-                sourcePosition = origin.InteractionOrigin;
+                // Object reaches from a point of its own (a hand, from its shoulder)
+                sourcePosition = origin.ReachOrigin;
             }
             else
             {

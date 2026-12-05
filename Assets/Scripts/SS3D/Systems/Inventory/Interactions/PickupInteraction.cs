@@ -17,10 +17,11 @@ namespace SS3D.Systems.Inventory.Interactions
     public class PickupInteraction : IScaledReachInteraction, IGrabInteraction, IClientInteractionSource
     {
         /// <summary>
-        /// Grabbing reaches this fraction of the hand's horizontal reach (owner's decision 2026-12-05: half). SS13's one
-        /// tile fits a body that stands on a tile's centre; here a body stands anywhere on the tile and its arm can't
-        /// reach a full tile away. Other hand verbs (doors, containers, drag) keep the full reach. Pick up and Add to stack
-        /// share it, and the game cursor's open hand reads the same <c>CanInteract</c>, so it follows.
+        /// Grabbing reaches this fraction of the hand's horizontal reach (owner's decision 2026-12-05: half), measured from
+        /// the arm's shoulder like every hand verb (<see cref="Hand.ReachOrigin"/>). SS13's one tile fits a body that stands
+        /// on a tile's centre; here a body stands anywhere on the tile and its arm can't reach a full tile away. Other hand
+        /// verbs (doors, containers, drag) keep the full reach. Pick up and Add to stack share it, and the game cursor's open
+        /// hand reads the same <c>CanInteract</c>, so it follows.
         /// </summary>
         public const float ReachScale = 0.5f;
 
