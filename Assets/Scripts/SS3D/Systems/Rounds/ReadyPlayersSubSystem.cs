@@ -37,6 +37,16 @@ namespace SS3D.Systems.Rounds
             AddHandle(RoundStateUpdated.AddListener(HandleRoundStateUpdated));
         }
 
+        public override void OnStopServer()
+        {
+            if (ServerManager != null)
+            {
+                ServerManager.UnregisterBroadcast<ChangePlayerReadyMessage>(HandleChangePlayerReady);
+            }
+
+            base.OnStopServer();
+        }
+
         public override void OnStartClient()
         {
             base.OnStartClient();
