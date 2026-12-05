@@ -24,7 +24,7 @@ using UnityEngine.InputSystem.LowLevel;
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// Automation steps for mppm:server-walking (Documents/architecture/2026-12_body-network-state.md Phase 4, P4.0, Decision
+    /// Automation steps for mppm:server-walking (Documents/architecture/systems/body-network.md Phase 4, P4.0, Decision
     /// 10): a client at a simulated round trip walks its body with real key presses on the station, and the server checks the
     /// walk it got against the one the owner made.
     /// <list type="bullet">

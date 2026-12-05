@@ -9,7 +9,7 @@ using UnityEngine;
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// The ragdoll pose snapshot (Documents/architecture/2026-12_body-network-state.md Phase 1): its wire format, the receive
+    /// The ragdoll pose snapshot (Documents/architecture/systems/body-network.md Phase 1): its wire format, the receive
     /// buffer and render clock, the bone order, and Human.prefab's wiring.
     /// </summary>
     public class RagdollPoseSyncTests

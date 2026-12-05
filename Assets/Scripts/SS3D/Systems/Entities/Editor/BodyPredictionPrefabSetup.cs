@@ -7,7 +7,7 @@ namespace SS3D.Systems.Entities.Editor
 {
     /// <summary>
     /// Tier-B recipe (registered on <see cref="HumanPrefabRecipes"/>): the body walks with FishNet's prediction v2
-    /// (Documents/architecture/2026-12_body-network-state.md Phase 4, P4.2). Turns prediction on for <c>Human.prefab</c>'s root
+    /// (Documents/architecture/systems/body-network.md Phase 4, P4.2). Turns prediction on for <c>Human.prefab</c>'s root
     /// <see cref="NetworkObject"/>, of the Other type (a <c>CharacterController</c>, no rigidbody), with state forwarding off
     /// (Decision 20: no client gets another body's input) and no graphical object or network transform: the root eases
     /// itself between steps (<c>BodyRootSmoother</c>), and watchers see it through the body's timeline.

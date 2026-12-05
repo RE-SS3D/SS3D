@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// Body network state Phase 4, P4.2 (Documents/architecture/2026-12_body-network-state.md): the pure parts of predicted
+    /// Body network state Phase 4, P4.2 (Documents/architecture/systems/body-network.md): the pure parts of predicted
     /// walking. The server adds the Downed fall's travel up for its step (<see cref="ServerRootMotion"/>); walking bodies drift apart instead of blocking each other (<see cref="BodySoftContact"/>,
     /// Decision 21); a late input is stood in for by the last (<see cref="ServerMoveInputs"/>); and a modified client's input
     /// is made safe before it is stepped (<see cref="BodyMoveReplicate.Sanitize"/>).

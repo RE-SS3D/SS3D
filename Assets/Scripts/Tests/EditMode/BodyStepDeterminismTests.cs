@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// Body network state Phase 4 (Documents/architecture/2026-12_body-network-state.md): prediction replays the owner's inputs
+    /// Body network state Phase 4 (Documents/architecture/systems/body-network.md): prediction replays the owner's inputs
     /// from the server's state, so <see cref="BodyMoveStep"/> must give the same result from the same state and inputs at the
     /// fixed tick delta, and a replay from a state saved mid-walk must land exactly where the unbroken walk did. The open-floor
     /// step (<see cref="BodyMoveStep.StepOpen"/>) stands in for the controller's collision move.

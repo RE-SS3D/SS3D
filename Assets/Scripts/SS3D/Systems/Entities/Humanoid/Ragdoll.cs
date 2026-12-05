@@ -494,7 +494,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Who runs non-kinematic ragdoll physics and sends the pose (<see cref="BodyTimeline"/>): the server, for every body,
-        /// living or dead, owned or not (Documents/architecture/2026-12_body-network-state.md Phase 5). Every client, the
+        /// living or dead, owned or not (Documents/architecture/systems/body-network.md Phase 5). Every client, the
         /// owner too, shows the pose it receives on kinematic bones. The body drag pushes on the same peer.
         /// </summary>
         public bool IsRagdollPhysicsAuthority() => IsServerInitialized;

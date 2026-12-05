@@ -41,7 +41,7 @@ events PascalCase (no `On` prefix required). Protected and public fields are out
 `.editorconfig` encodes the same convention for Rider.
 
 #### SS3D0006
-A humanoid body's replicated state goes through its one tick-stamped timeline ([body network state](../2026-12_body-network-state.md)
+A humanoid body's replicated state goes through its one tick-stamped timeline ([body network](body-network.md)
 Decision 1). Runtime code under `Systems/Entities/Humanoid/` declares no SyncVar or SyncObject (FishNet 3's attributes, or
 FishNet 4's `SyncVar<T>` and synced collections) and names no `NetworkTransform` or `NetworkAnimator`. It landed after
 that effort's Phase 2 had moved every body channel onto `BodyTimeline`, so it has no suppressions and allows none. The rule reads code only: the components on `Human.prefab`
@@ -58,7 +58,7 @@ The rule's scope is the folder: a body-motion SyncVar on a `Human.prefab` compon
 checks.
 
 #### SS3D0007
-No FishNet 3 patterns in SS3D code (game, editor and tests): the project is on FishNet 4 ([body network state](../2026-12_body-network-state.md)
+No FishNet 3 patterns in SS3D code (game, editor and tests): the project is on FishNet 4 ([body network](body-network.md)
 Decision 12). Each diagnostic names the 4.x replacement, so code written from 3.x examples is turned around rather than shimmed. It flags
 `[SyncVar]` and `[SyncObject]` (a `readonly SyncVar<T>` field read through `.Value`; a synced collection needs no attribute); a
 `SyncVar<T>` field used as its value (compared, interpolated or passed on without `.Value`); any FishNet member FishNet marks

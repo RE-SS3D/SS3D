@@ -7,7 +7,7 @@ using SS3D.Systems.Inventory.Containers;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// The body's discrete changes (Documents/architecture/2026-12_body-network-state.md Decision 3): the server sends each
+    /// The body's discrete changes (Documents/architecture/systems/body-network.md Decision 3): the server sends each
     /// reliably, stamped with the tick it holds the body at (<see cref="ServerBodyTick"/>), and applies it at once; a pure
     /// client holds it until the body's render tick reaches that tick, so it shows with the root and the pose of the same
     /// moment. The owner applies its own body's events

@@ -67,7 +67,7 @@ Proposed by the agent; the owner confirms or overrides them in [Open questions](
 | [H](#phase-h--replicate-only-what-a-client-may-see) | Hidden state stays on the server | §1.31 | M | D |
 | [I](#phase-i--other-single-owners) | One owner for focus, knockdown, HUD visibility, property blocks | §1.40 | M | A6 |
 
-A and B can run in parallel. C, D, E and I can run in parallel once their dependencies land. The body's root transform and `CharacterController` get one owner in [body network state](2026-12_body-network-state.md) Phase 4, not here.
+A and B can run in parallel. C, D, E and I can run in parallel once their dependencies land. The body's root transform and `CharacterController` get one owner in [body network state](../archive/architecture/2026-12_body-network-state.md) Phase 4, not here.
 
 ## Phases
 

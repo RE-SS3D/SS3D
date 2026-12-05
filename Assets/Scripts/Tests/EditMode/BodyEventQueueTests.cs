@@ -4,7 +4,7 @@ using SS3D.Systems.Entities.Humanoid;
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// A body's tick-stamped events wait for the render tick (Documents/architecture/2026-12_body-network-state.md
+    /// A body's tick-stamped events wait for the render tick (Documents/architecture/systems/body-network.md
     /// Decision 2), come out in arrival order, and the server's tick keeps a standing body's clock running.
     /// </summary>
     public class BodyEventQueueTests

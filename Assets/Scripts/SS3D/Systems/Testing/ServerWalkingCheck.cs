@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// The measurements behind mppm:server-walking (Documents/architecture/2026-12_body-network-state.md Phase 4, P4.0): how
+    /// The measurements behind mppm:server-walking (Documents/architecture/systems/body-network.md Phase 4, P4.0): how
     /// far the owner's walk strays from the server's, and how far the server's copy of a body moved in a short window, the
     /// most an honest walker can. Pure, so EditMode tests them (<c>ServerWalkingCheckTests</c>).
     /// </summary>

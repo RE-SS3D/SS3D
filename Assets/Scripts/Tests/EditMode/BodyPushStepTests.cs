@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// Body network state Phase 4, P4.4 (Documents/architecture/2026-12_body-network-state.md): the float and the outside
+    /// Body network state Phase 4, P4.4 (Documents/architecture/systems/body-network.md): the float and the outside
     /// pushes in the movement step. Entering the float coasts with the walk (or a get-up's drift), wind eases in and moves
     /// the body, a shove dies away, and the server's queued pushes land at its next step (<see cref="BodyPushStep"/>,
     /// <see cref="ServerBodyPushes"/>). The owner holds the wind the reconcile brought, so a steady gust replays exactly.

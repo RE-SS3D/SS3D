@@ -5,7 +5,7 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// Server: how far ahead of the body the server draws its moving owner was when it sent a request
-    /// (Documents/architecture/2026-12_body-network-state.md Phase 4, P4.8; tech-debt P1.9). A request arrives with the
+    /// (Documents/architecture/systems/body-network.md Phase 4, P4.8; tech-debt P1.9). A request arrives with the
     /// owner's input of the same tick, but the server steps that input only after the ones queued before it, and draws the
     /// body a tick behind its step. A reach check that fails from where the server draws the body is tried again from there
     /// plus the lead (<c>RangeLimit.InReach</c>; <c>Hand</c> offers it to interactions as

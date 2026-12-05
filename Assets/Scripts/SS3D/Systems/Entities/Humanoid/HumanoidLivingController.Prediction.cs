@@ -10,7 +10,7 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// Predicted walking (Documents/architecture/2026-12_body-network-state.md Phase 4, P4.2). Each tick the owner turns its
+    /// Predicted walking (Documents/architecture/systems/body-network.md Phase 4, P4.2). Each tick the owner turns its
     /// keys, camera and mouse into a <see cref="BodyMoveReplicate"/> and steps the body with it; the server steps the same
     /// input, and its result comes back as a <see cref="BodyMoveReconcile"/> the owner replays from (FishNet prediction v2,
     /// state forwarding off: no other client gets the input). Watchers see the server's root through the body's timeline.

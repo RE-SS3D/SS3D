@@ -5,7 +5,7 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// Where the body is and what its producer means it to do at one tick, sent every tick while it changes
-    /// (Documents/architecture/2026-12_body-network-state.md Phase 2, S3 and S4): the root, the aim, the body-local gait
+    /// (Documents/architecture/systems/body-network.md Phase 2, S3 and S4): the root, the aim, the body-local gait
     /// velocity and the movement input (<c>MovementIntentCode</c>).
     /// </summary>
     public struct BodyMotionSample

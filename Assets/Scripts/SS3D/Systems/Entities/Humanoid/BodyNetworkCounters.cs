@@ -11,7 +11,7 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// Server counters a playtest's logs can be summed from (Documents/architecture/2026-12_body-network-state.md Decision 14):
+    /// Server counters a playtest's logs can be summed from (Documents/architecture/systems/body-network.md Decision 14):
     /// every <see cref="IntervalSeconds"/>, one <c>BodyNet</c> line: the bytes per second all bodies sent on each channel this
     /// effort owns and the milliseconds per second their updates took, the busiest body's share, and the server's whole traffic
     /// and physics time. One line a minute keeps the always-on server's log small (owner, 2026-12-03); a playtest's lines still

@@ -16,7 +16,7 @@ using UnityEngine.InputSystem.LowLevel;
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// Automation steps for mppm:body-timeline (Documents/architecture/2026-12_body-network-state.md Phase 2, Decision 10):
+    /// Automation steps for mppm:body-timeline (Documents/architecture/systems/body-network.md Phase 2, Decision 10):
     /// a client walks its body in a straight line with real key presses, and ties every channel to how far the root has
     /// walked (<see cref="BodyTimelineSkew"/>): aim yaw follows the distance, a one-shot fires and the gait goes to a run at
     /// fixed distances, and the server collapses it at a fixed distance of its own copy. The server and a second client

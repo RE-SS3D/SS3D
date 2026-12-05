@@ -8,7 +8,7 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// The ragdoll pose stream (Documents/architecture/2026-12_body-network-state.md Phase 1), which replaced the 13 bone
+    /// The ragdoll pose stream (Documents/architecture/systems/body-network.md Phase 1), which replaced the 13 bone
     /// <c>NetworkTransform</c>s, each interpolated on its own clock against the root's.
     /// <para>
     /// The server simulates every ragdoll (Phase 5). It captures the root, the hips and every <see cref="RagdollPoseRig"/>

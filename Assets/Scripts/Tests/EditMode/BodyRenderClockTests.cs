@@ -4,7 +4,7 @@ using SS3D.Systems.Entities.Humanoid;
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// The body's one render clock (Documents/architecture/2026-12_body-network-state.md Decision 2) over more than one
+    /// The body's one render clock (Documents/architecture/systems/body-network.md Decision 2) over more than one
     /// stream: every stream is shown at the same tick, behind the newest data any of them holds, and one stream starting
     /// a new timeline doesn't jerk the others' clock. Single-stream behaviour is in <c>RagdollPoseSyncTests</c>.
     /// </summary>

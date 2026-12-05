@@ -13,7 +13,7 @@ namespace SS3D.Systems.Testing
     /// <summary>
     /// Automation steps for mppm:ragdoll-observer: the server collapses one client's body, and the server, a second client and
     /// the body's owner measure how smoothly it falls as they see it. The server simulates every ragdoll and sends the pose
-    /// (<see cref="BodyTimeline"/>, Documents/architecture/2026-12_body-network-state.md Phase 5); a body whose bones arrive a
+    /// (<see cref="BodyTimeline"/>, Documents/architecture/systems/body-network.md Phase 5); a body whose bones arrive a
     /// few times a second moves in jumps, with still frames between, and one whose root turns under its bones swings across
     /// the floor while the two interpolate apart. The server then rolls the body with a blast and drags it with the host's
     /// body, and both clients check through the whole collapse that the hips they show sit where the pose data puts them at

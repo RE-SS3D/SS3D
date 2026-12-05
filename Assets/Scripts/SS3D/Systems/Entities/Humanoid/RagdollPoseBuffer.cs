@@ -4,7 +4,7 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// The snapshots a peer that doesn't simulate a ragdoll has received, sampled as a whole at the body's render tick
-    /// (<see cref="BodyRenderClock"/>; Documents/architecture/2026-12_body-network-state.md Decision 2). Pure C#, so EditMode
+    /// (<see cref="BodyRenderClock"/>; Documents/architecture/systems/body-network.md Decision 2). Pure C#, so EditMode
     /// tests drive it (<c>RagdollPoseSyncTests</c>).
     /// </summary>
     public sealed class RagdollPoseBuffer : IBodyTimelineStream

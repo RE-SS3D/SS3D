@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// The motion stream (Documents/architecture/2026-12_body-network-state.md Phase 2, S3 and S4): samples are shown at the
+    /// The motion stream (Documents/architecture/systems/body-network.md Phase 2, S3 and S4): samples are shown at the
     /// render tick, the aim turns the short way round, the input steps at its own tick, a root that was put somewhere jumps
     /// there, and an owner's ticks land on the server's.
     /// </summary>

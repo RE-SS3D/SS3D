@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// Outside pushes in the movement step (Documents/architecture/2026-12_body-network-state.md, Phase 4, P4.4): the float
+    /// Outside pushes in the movement step (Documents/architecture/systems/body-network.md, Phase 4, P4.4): the float
     /// and its coast, wind, and a blast's shove. All of it is <see cref="BodyMoveState"/>, so the reconcile carries it. The
     /// server's step decides floating from its own map and takes each new push at a tick; the owner steps on from what the
     /// last reconcile brought, holding the wind as it was, and sees a new push about a round trip late (Decision 22). Pure,

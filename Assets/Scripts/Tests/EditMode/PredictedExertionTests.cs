@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// Body network state Phase 4, P4.3 (Documents/architecture/2026-12_body-network-state.md): the server drains stamina in
+    /// Body network state Phase 4, P4.3 (Documents/architecture/systems/body-network.md): the server drains stamina in
     /// its movement step, and the owner predicts the drain with <see cref="PredictedExertion"/> from the state each reconcile
     /// carries. The prediction must follow the server's pool tick for tick, so the speed the two steps read agrees.
     /// </summary>
