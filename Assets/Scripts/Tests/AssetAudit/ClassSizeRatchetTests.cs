@@ -35,16 +35,16 @@ namespace SS3D.Tests.AssetAudit
             // Planned splits: TECH_DEBT §1.9, §1.20, §1.21, §1.40 and the contributor-scale debt phases D, F, G, I.
             { "MapEditorSubSystem", 2842 },
             { "MapEditorView", 2191 },
-            { "InteractionController", 1831 },
+            { "InteractionController", 1818 },
             { "MainHudSubSystem", 1781 },
             { "CombatInteractionNetwork", 1622 },
             { "Ragdoll", 1461 },
             { "ConstructionHologramManager", 1530 },
             { "AreaSubSystem", 1444 },
             { "TileMap", 1337 },
-            { "AutomationSubSystem", 1125 },
+            { "AutomationSubSystem", 1130 }, // Owner, 2026-12-05: +5 for the server-walking dispatch case (#1621), which merged before the ratchet.
             { "AttachedContainer", 1073 },
-            { "MainMenuSubSystem", 1065 },
+            { "MainMenuSubSystem", 1066 }, // Owner, 2026-12-05: +1 to mark a chosen leave (#1627), which merged before the ratchet.
             { "StoragePanelHost", 1048 },
             { "Item", 975 },
             // Over the cap but not yet planned for a split.
@@ -53,7 +53,7 @@ namespace SS3D.Tests.AssetAudit
             { "HumanHealthController", 1221 },
             { "EntitySubSystem", 1046 },
             { "LocalSpeechBubbleView", 1006 },
-            { "RoundSubSystem", 1000 },
+            { "RoundSubSystem", 1003 }, // +3 to hold ServerPerf (#1627), which moved out into its own type.
             { "AtmosSimulation", 975 },
             { "CommsSubSystem", 959 },
         };

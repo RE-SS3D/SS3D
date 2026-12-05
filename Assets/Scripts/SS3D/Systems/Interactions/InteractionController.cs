@@ -1187,26 +1187,7 @@ namespace SS3D.Systems.Interactions
                 reason = InteractionPipeline.ExplainNotViable(source, discovered, interactionEvent, CurrentIntent, id);
             }
 
-            Vector3 serverEye = EyePosition();
-            float eyeDelta = RpcInput.IsFinite(clientEye) ? Vector3.Distance(serverEye, clientEye) : -1f;
-            string ckey = SubSystems.TryGet(out PlayerControl.PlayerSubSystem players) ? players.GetCkey(Owner) ?? "?" : "?";
-            float distance = targetGameObject != null ? Vector3.Distance(serverEye, targetGameObject.transform.position) : -1f;
-            if (id.GenericName == "Drop")
-            {
-                Log.Warning(this,
-                    "Server refused {genericName} on {target} for {ckey}: {reason}. LOS miss {losMiss:F3} m (allowed {losTolerance} m), server/client eye delta {eyeDelta:F3} m",
-                    Logs.Generic, id.GenericName, targetGameObject, ckey, reason,
-                    DropInteraction.LineOfSightMiss(serverEye, point), DropInteraction.LineOfSightTolerance, eyeDelta);
-                return;
-            }
-
-            // Where the server thinks the target is: an item the client shows loose may sit in a container here.
-            Item item = targetGameObject != null ? targetGameObject.GetComponent<Item>() : null;
-            string container = item != null && item.Container != null ? item.Container.ContainerName : "none";
-            Log.Warning(this,
-                "Server refused {genericName} at target index {targetIndex} on {target} for {ckey}: {reason}. " +
-                "Eye distance {distance:F2} m, target container {container}, server/client eye delta {eyeDelta:F3} m",
-                Logs.Generic, id.GenericName, id.TargetComponentIndex, targetGameObject, ckey, reason, distance, container, eyeDelta);
+            InteractionRefusalLog.Write(this, Owner, targetGameObject, point, id, reason, EyePosition(), clientEye);
         }
 
         private static bool TryResolveDispatchedInteraction(
