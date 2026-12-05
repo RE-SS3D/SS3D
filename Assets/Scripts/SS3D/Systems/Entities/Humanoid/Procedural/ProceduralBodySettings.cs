@@ -208,6 +208,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float HeadLookWeight = 0.65f;
         public float MaxHeadLookYaw = 70f;
         public float MaxHeadLookPitch = 45f;
+        [Tooltip("Share of the head's turn toward the spot under the cursor while the look button is held (Help intent), "
+            + "within the same yaw and pitch limits as the aim's head look.")]
+        [Range(0f, 1f)]
+        public float LookPointWeight = 0.9f;
+        [Tooltip("Rate the head's look angles follow the cursor's, per second (exponential).")]
+        public float LookPointSmoothing = 12f;
+        [Tooltip("Fastest the head turns toward the cursor, degrees per second: a cursor that goes round the body or jumps "
+            + "is a turn to follow, not a snap.")]
+        public float LookPointTurnRate = 240f;
+        [Tooltip("Rate the head turns to the look and back, per second.")]
+        public float LookPointBlendRate = 6f;
+        [Tooltip("Share of the turn toward the cursor the torso takes while the look button is held; the head takes the rest.")]
+        [Range(0f, 1f)]
+        public float LookTorsoShare = 0.4f;
+        [Tooltip("Furthest the torso turns toward the cursor, degrees. Beyond it the head, then (standing still) the whole body.")]
+        public float MaxLookTorsoTwist = 28f;
+        [Tooltip("Rate the torso follows the turn it is asked for, per second (exponential); slower than the head, which leads it.")]
+        public float LookTorsoSmoothing = 5f;
+        [Tooltip("Fastest the torso turns toward the cursor, degrees per second.")]
+        public float LookTorsoTurnRate = 120f;
         [Tooltip("Melee turns only this share of the aim's pitch into the torso: a guard watches, it does not point.")]
         [Range(0f, 1f)]
         public float MeleePitchShare = 0.4f;

@@ -41,6 +41,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly TorsoPoser _torso = new();
         private readonly ArmPoser _arms = new();
         private readonly AimLayer _aim = new();
+        private readonly LookLayer _look = new();
         private readonly ThrowTwistLayer _throwTwist = new();
         private readonly Recoil _recoil = new();
         private readonly HitReactions _reactions = new();
@@ -522,8 +523,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actions.Strike.Apply(_frame, _actions);
             _actions.ApplyWholeBody(_frame);
             _actions.Reach.Apply(_frame, _actions);
+            // The look twists the torso before the head is stabilised, so the head rides the twist level, then turns it.
+            _look.Track(_frame, _aim.Blend, _actions.WholeBodyWeight, dt);
             _torso.StabilizeHead(_frame, _actions.WholeBodyWeight, _stances.CombatBlend);
             _aim.LookAtAim(_frame, _actions.WholeBodyWeight);
+            _look.TurnHead(_frame);
             _actions.Throw.LookAtTarget(_frame);
             _recoil.Apply(_frame, dt);
             _reactions.Apply(_frame, dt);
