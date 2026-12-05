@@ -40,6 +40,9 @@ namespace SS3D.Systems.Testing
         private const float MinMovingShare = 0.6f;
         /// <summary>The most the shown hips may sit from where the data puts them at the shown tick (metres).</summary>
         private const float MaxHipsError = 0.05f;
+        /// <summary>How long the owner watches its root after it gets up, and the most it may jump in a frame (seconds, metres).</summary>
+        private const float SettleSeconds = 1.5f;
+        private const float MaxGetUpJump = 0.05f;
         /// <summary>The fewest frames shown from snapshots for the hips check to count: about a second at 30 fps.</summary>
         private const int MinHipsFrames = 30;
         /// <summary>The roll: a sideways blast on the lying body (m/s).</summary>
@@ -69,7 +72,7 @@ namespace SS3D.Systems.Testing
         public static bool Handles(string opcode) =>
             opcode is "offer_ragdoll" or "watch_remote_ragdoll" or "collapse_offered" or "recover_offered"
                 or "roll_offered" or "drag_offered" or "assert_ragdoll_hips" or "collapse_reclaimed"
-                or "watch_remote_ragdoll_again" or "watch_own_ragdoll" or "watch_own_ragdoll_again";
+                or "watch_remote_ragdoll_again" or "watch_own_ragdoll" or "watch_own_ragdoll_again" or "assert_getup_root";
 
         public static IEnumerator Run(string opcode, float timeoutSeconds) => opcode switch
         {
@@ -84,6 +87,7 @@ namespace SS3D.Systems.Testing
             "watch_remote_ragdoll_again" => WatchRemoteAgain(timeoutSeconds),
             "watch_own_ragdoll" => WatchOwn(timeoutSeconds),
             "watch_own_ragdoll_again" => WatchOwnAgain(timeoutSeconds),
+            "assert_getup_root" => AssertGetUpRoot(timeoutSeconds),
             _ => throw new InvalidOperationException($"RagdollObserverAutomation has no step {opcode}"),
         };
 
@@ -145,6 +149,46 @@ namespace SS3D.Systems.Testing
             Ragdoll own = OwnBody().GetComponent<Ragdoll>();
             yield return WaitKnockedDown(own, "watch_own_ragdoll_again", timeoutSeconds);
             yield return AssertShown(own, "owner");
+        }
+
+        /// <summary>
+        /// Victim, standing still: once its own get-up gives control back, the server's reconcile takes over its root. The owner
+        /// blended its get-up from the same last snapshot as the server, so the root must not jump more than
+        /// <see cref="MaxGetUpJump"/> in a frame over the next <see cref="SettleSeconds"/> (Phase 5, P5.3).
+        /// </summary>
+        private static IEnumerator AssertGetUpRoot(float timeoutSeconds)
+        {
+            Ragdoll own = OwnBody().GetComponent<Ragdoll>();
+            float start = Time.time;
+            while (own.IsKnockedDown || own.IsGettingUp)
+            {
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException("assert_getup_root: the own body never got up");
+                }
+
+                yield return null;
+            }
+
+            Transform root = own.transform;
+            WaitForEndOfFrame endOfFrame = new();
+            yield return endOfFrame;
+            Vector3 last = root.position;
+            float worst = 0f;
+            float began = Time.time;
+            while (Time.time - began < SettleSeconds)
+            {
+                yield return endOfFrame;
+                worst = Mathf.Max(worst, Vector3.Distance(root.position, last));
+                last = root.position;
+            }
+
+            string report = $"owner: root jumped up to {worst * 100f:F1} cm a frame over {SettleSeconds:F1} s after its get-up";
+            TestSignal.Emit(own, "RagdollGetUpRoot", report);
+            if (worst > MaxGetUpJump)
+            {
+                throw new InvalidOperationException($"the get-up's root disagrees with the server's: {report}");
+            }
         }
 
         private static IEnumerator WaitKnockedDown(Ragdoll ragdoll, string step, float timeoutSeconds)

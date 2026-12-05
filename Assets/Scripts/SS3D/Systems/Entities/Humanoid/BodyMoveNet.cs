@@ -21,20 +21,11 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The body faces its aim (a combat stance or a throw), so it strafes at the combat speeds.</summary>
         FacesAim = 1 << 2,
 
-        /// <summary>
-        /// A ragdoll's get-up or lie-down blend just gave the root back to the step: <see cref="BodyMoveReplicate.GetUpRoot"/>
-        /// is where the owner's left it (<see cref="GetUpWindow"/>).
-        /// </summary>
-        GetUp = 1 << 3,
-
         /// <summary>The owner has no floor colliders under it yet (its map is still arriving): it walks without gravity.</summary>
         NoGravity = 1 << 4,
 
         /// <summary>The body can't move (it lies ragdolled): the movement stops dead.</summary>
         Halt = 1 << 5,
-
-        /// <summary>The body just got up from a ragdoll that drifted: <see cref="BodyMoveReplicate.Drift"/> joins its coast.</summary>
-        Drift = 1 << 6,
     }
 
     /// <summary>
@@ -51,18 +42,6 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>The yaw an aim, a throw or a held facing turns to, degrees.</summary>
         public float FacingYaw;
-
-        /// <summary>
-        /// With <see cref="BodyMoveFlags.Drift"/>: the ragdoll's velocity at the get-up, m/s, so a body standing up over open
-        /// space keeps drifting (M15 R2). The owner simulates the ragdoll until Phase 5; the server takes it only while it
-        /// knows the body lay ragdolled (<see cref="GetUpWindow"/>), capped at run speed.
-        /// </summary>
-        public Vector3 Drift;
-
-        /// <summary>With <see cref="BodyMoveFlags.GetUp"/>: the root and its yaw (degrees) where the owner's get-up left them.</summary>
-        public Vector3 GetUpRoot;
-
-        public float GetUpYaw;
 
         /// <summary>The owner's <c>TimeManager.Tick</c> when it made this input: its motion sample of the same tick has it too.</summary>
         public uint MotionTick;
@@ -82,8 +61,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Server: the input made safe to step (finite, at most a run, a known facing); false drops it.</summary>
         public bool Sanitize()
         {
-            if (!RpcInput.IsFinite(Intent) || !RpcInput.IsFinite(FacingYaw) || !RpcInput.IsFinite(Drift)
-                || !RpcInput.IsFinite(GetUpRoot) || !RpcInput.IsFinite(GetUpYaw))
+            if (!RpcInput.IsFinite(Intent) || !RpcInput.IsFinite(FacingYaw))
             {
                 return false;
             }

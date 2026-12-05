@@ -689,9 +689,9 @@ namespace SS3D.Systems.Entities.Humanoid
             _currentState = RagdollState.Walking;
             ToggleController(true);
             EnableAnimationDrivers();
-            // The next input carries where the get-up left the root (P4.5), and over open space the ragdoll's drift (M15 R2).
-            if (IsOwner && _humanoidLivingController != null)
-                _humanoidLivingController.ReportGetUp(_recoveryDrift);
+            // Over open space the ragdoll's drift becomes the coast (M15 R2); the owner gets it, and the root, by the reconcile.
+            if (IsServerInitialized && _humanoidLivingController != null && _recoveryDrift != Vector3.zero)
+                _humanoidLivingController.ServerAddCoastImpulse(_recoveryDrift);
             _recoveryDrift = Vector3.zero;
         }
 

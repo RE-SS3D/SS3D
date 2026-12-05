@@ -167,7 +167,6 @@ namespace SS3D.Systems.Entities.Humanoid
             _animator.Play(stateName, DownedAnimation.Layer, 0f);
             ToggleController(true);
             EnableAnimationDrivers();
-            if (IsOwner && _humanoidLivingController != null) _humanoidLivingController.ReportGetUp(Vector3.zero);
         }
 
         /// <summary>Freeze the lying (or falling) pose and blend it into the get-up clip, as a ragdoll recovery does.</summary>

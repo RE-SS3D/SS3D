@@ -46,7 +46,6 @@ namespace SS3D.Systems.Entities.Humanoid
             _last.SetTick(_last.GetTick() + 1);
             _last.MotionTick++;
             input = _last;
-            input.Flags &= ~(BodyMoveFlags.Drift | BodyMoveFlags.GetUp);
             _missingSeconds += tickDelta;
             if (_missingSeconds > RepeatSeconds)
             {
@@ -55,74 +54,6 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             return input;
-        }
-    }
-
-    /// <summary>
-    /// Server: when it takes what an owner reports at a get-up. The owner simulates the ragdoll until Phase 5, so only it knows
-    /// how fast the body drifted (<see cref="BodyMoveFlags.Drift"/>) and where its get-up left the root
-    /// (<see cref="BodyMoveFlags.GetUp"/>): the server starts its own get-up from its copy of the pose, which the owner's
-    /// ragdoll has moved on from by the time the owner hears of it (0.2 m in <c>mppm:ragdoll-observer</c>). The server takes
-    /// either while the body lies ragdolled or gets up, or for <see cref="GraceSeconds"/> after, each once a window, and the
-    /// root at most <see cref="MaxRootMetres"/> from its own. No other root the owner reports is taken: since P4.5 the server's
-    /// step alone moves an owned body. Pure, so EditMode tests it (<c>BodyMoveNetTests</c>).
-    /// </summary>
-    public sealed class GetUpWindow
-    {
-        /// <summary>How long after the ragdoll and its get-up the server still takes a drift: the owner hears of the get-up late.</summary>
-        public const float GraceSeconds = 1.5f;
-
-        /// <summary>The furthest an owner's get-up root may be from the server's (metres).</summary>
-        public const float MaxRootMetres = 1.5f;
-
-        private float _until = float.NegativeInfinity;
-        private bool _rootTaken;
-        private bool _driftTaken;
-
-        /// <summary>The body lies ragdolled or is getting up now (<paramref name="now"/>, seconds).</summary>
-        public void Open(float now)
-        {
-            if (!IsOpen(now))
-            {
-                _rootTaken = false;
-                _driftTaken = false;
-            }
-
-            _until = Mathf.Max(_until, now + GraceSeconds);
-        }
-
-        public void Reset()
-        {
-            _until = float.NegativeInfinity;
-            _rootTaken = false;
-            _driftTaken = false;
-        }
-
-        /// <summary>Whether the body lay ragdolled, or got up, within <see cref="GraceSeconds"/>.</summary>
-        public bool IsOpen(float now) => now < _until;
-
-        /// <summary>Whether the server takes a drift the owner reports at <paramref name="now"/>: once a window, like the root.</summary>
-        public bool TakeDrift(float now)
-        {
-            if (_driftTaken || !IsOpen(now))
-            {
-                return false;
-            }
-
-            _driftTaken = true;
-            return true;
-        }
-
-        /// <summary>Whether the server takes the owner's get-up root <paramref name="reported"/> over its own <paramref name="server"/>.</summary>
-        public bool TakeRoot(Vector3 reported, Vector3 server, float now)
-        {
-            if (_rootTaken || !IsOpen(now) || (reported - server).magnitude > MaxRootMetres)
-            {
-                return false;
-            }
-
-            _rootTaken = true;
-            return true;
         }
     }
 

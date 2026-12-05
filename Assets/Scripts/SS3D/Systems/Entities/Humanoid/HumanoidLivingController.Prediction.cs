@@ -19,13 +19,12 @@ namespace SS3D.Systems.Entities.Humanoid
     /// and takes each push at a tick, and the reconcile carries them (<see cref="BodyPushStep"/>). The movers the owner
     /// doesn't control are the server's alone (P4.5): its step pulls a dragged body on its controller and plays the Downed
     /// fall's root motion, and the owner sees them when the reconcile brings them. The owner never reports a root: one it
-    /// moved itself (a cheat, its own get-up) is corrected when the reconcile comes. Until Phase 5 the owner simulates a
-    /// ragdoll, so the server's root follows the owner's pose while the body lies, and its step goes on from there.
+    /// moved itself (a cheat, its own get-up) is corrected when the reconcile comes. The server simulates every ragdoll
+    /// (Phase 5), so its root follows its own pose while the body lies, and its step goes on from there.
     /// </para>
     /// </summary>
     public partial class HumanoidLivingController
     {
-        private readonly GetUpWindow _getUpWindow = new();
         private readonly ServerRootMotion _serverFall = new();
         private BodyDraggable _draggable;
         private Ragdoll _ragdoll;
@@ -40,8 +39,6 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Server teleports so far (<see cref="BodyMoveReconcile.Teleports"/>), wrapping; on the owner, the last one taken.</summary>
         private byte _teleports;
 
-        /// <summary>Owner: a get-up for the next input, with its drift (<see cref="BodyMoveFlags.GetUp"/>).</summary>
-        private Vector3? _ownerGetUp;
 
         /// <summary>Server: a step ran this tick, for the owner's motion sample of <see cref="_serverStepMotionTick"/>.</summary>
         private bool _serverStepped;
@@ -113,11 +110,9 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             // FishNet still calls ownership changes on this component after a death destroyed it.
             if (this == null) return;
-            _getUpWindow.Reset();
             _serverFall.Take();
             _serverInputs.Reset();
             _serverPushes.Reset();
-            _ownerGetUp = null;
             _serverStepped = false;
             _rootSmoother.Stop(transform);
             RememberStepped();
@@ -171,10 +166,6 @@ namespace SS3D.Systems.Entities.Humanoid
             if (IsOwner)
             {
                 input = OwnerMoveInput();
-            }
-            else
-            {
-                ServerWatchGetUp();
             }
 
             Move(input);
@@ -240,15 +231,6 @@ namespace SS3D.Systems.Entities.Humanoid
                 FillWalkInput(ref input);
             }
 
-            if (_ownerGetUp.HasValue)
-            {
-                input.Flags |= BodyMoveFlags.GetUp | (_ownerGetUp.Value != Vector3.zero ? BodyMoveFlags.Drift : BodyMoveFlags.None);
-                input.Drift = _ownerGetUp.Value;
-                input.GetUpRoot = transform.position;
-                input.GetUpYaw = transform.eulerAngles.y;
-                _ownerGetUp = null;
-            }
-
             return input;
         }
 
@@ -303,15 +285,6 @@ namespace SS3D.Systems.Entities.Humanoid
             return !BodyGround.HasFloorUnder(_characterController, transform.position);
         }
 
-        /// <summary>Server: while the body lies ragdolled or gets up, it takes the root and drift the owner reports at the get-up.</summary>
-        private void ServerWatchGetUp()
-        {
-            if (!enabled || RootIsRagdolls || (BodyRagdoll != null && BodyRagdoll.Presentation.IsRagdolled()))
-            {
-                _getUpWindow.Open(Time.time);
-            }
-        }
-
         /// <summary>
         /// Server: the Downed fall's travel its animator played since the last step (<see cref="Ragdoll"/>), for a body an
         /// owner steps; the step moves the controller by it (P4.5, Decision 23).
@@ -356,14 +329,7 @@ namespace SS3D.Systems.Entities.Humanoid
             bool sideEffects = IsOwner && !state.ContainsReplayed();
             if (enabled && !RootIsRagdolls)
             {
-                if (input.Has(BodyMoveFlags.GetUp) && (!server || _getUpWindow.TakeRoot(input.GetUpRoot, start, Time.time)))
-                {
-                    transform.SetPositionAndRotation(input.GetUpRoot, Quaternion.Euler(0f, input.GetUpYaw, 0f));
-                    Physics.SyncTransforms();
-                    start = input.GetUpRoot;
-                }
-
-                TakePushes(input, server, deltaTime);
+                TakePushes(input, deltaTime);
                 if (input.Has(BodyMoveFlags.Halt))
                 {
                     BodyMoveStep.Stop(ref _move);
@@ -402,9 +368,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// The pushes this step: the server decides floating from its map and puts in its wind and what arrived since its last
-        /// step; the owner steps on from the reconcile's, holding the wind. Both add a get-up's drift the owner reported.
+        /// step (a get-up's drift among them, M15 R2); the owner steps on from the reconcile's, holding the wind.
         /// </summary>
-        private void TakePushes(in BodyMoveReplicate input, bool server, float deltaTime)
+        private void TakePushes(in BodyMoveReplicate input, float deltaTime)
         {
             Vector3 windTarget = _move.Wind;
             if (IsServerInitialized)
@@ -419,11 +385,6 @@ namespace SS3D.Systems.Entities.Humanoid
 
                 windTarget = BodyRagdoll != null ? BodyRagdoll.ServerWindTarget : Vector3.zero;
                 _serverPushes.ApplyTo(ref _move, RunSpeed);
-            }
-
-            if (input.Has(BodyMoveFlags.Drift) && (!server || _getUpWindow.TakeDrift(Time.time)))
-            {
-                _move.CoastVelocity = ZeroGravityRules.AddImpulse(_move.CoastVelocity, input.Drift, RunSpeed);
             }
 
             BodyPushStep.FollowWind(ref _move, windTarget, deltaTime);
