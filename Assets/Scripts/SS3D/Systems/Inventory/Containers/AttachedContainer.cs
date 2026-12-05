@@ -768,7 +768,7 @@ namespace SS3D.Systems.Inventory.Containers
 		/// </summary>
 		public void Dump()
 		{
-            Log.Information(this, "dumping the content of container on" + gameObject);
+            Log.Verbose(this, "Dumping the content of container on {container}", Logs.Generic, gameObject);
 			Item[] oldItems = _storedItems.Select(x => x.Item).ToArray();
 
             for(int i= _storedItems.Count-1; i>=0; i--)

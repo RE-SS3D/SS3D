@@ -253,6 +253,13 @@ namespace SS3D.Systems.Settings
             Changed?.Invoke();
         }
 
+        public void SetSendErrorReports(bool on)
+        {
+            Settings.Display.SendErrorReports = on;
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
         /// <summary>Classic wall height for this player; <see cref="ClassicWallHeight"/> applies it to the world.</summary>
         public void SetClassicWalls(bool on)
         {

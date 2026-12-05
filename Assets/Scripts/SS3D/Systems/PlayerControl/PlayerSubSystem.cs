@@ -19,7 +19,7 @@ namespace SS3D.Systems.PlayerControl
     /// <summary>
     /// Controls the player flux, when users want to authenticate, rejoin the game, leave the game
     /// </summary>
-    public sealed class PlayerSubSystem : NetworkSubSystem
+    public sealed partial class PlayerSubSystem : NetworkSubSystem
     {
         [Header("Settings")]
         [SerializeField]
@@ -51,9 +51,28 @@ namespace SS3D.Systems.PlayerControl
             base.OnStartServer();
 
             ServerManager.RegisterBroadcast<UserAuthorizationMessage>(ProcessAuthorizePlayer);
+            ServerManager.RegisterBroadcast<ClientHealthReport>(ProcessClientHealthReport);
 
             SceneManager.OnClientLoadedStartScenes += HandleClientLoadedStartScenes;
             ServerManager.OnRemoteConnectionState += HandleRemoteConnectionState;
+        }
+
+        public override void OnStopServer()
+        {
+            // The NetworkManager outlives this subsystem. Left registered, a stopped session's handlers keep
+            // running in the next one: the stale login handler takes the login and the live one ignores it.
+            if (ServerManager != null)
+            {
+                ServerManager.UnregisterBroadcast<UserAuthorizationMessage>(ProcessAuthorizePlayer);
+                ServerManager.OnRemoteConnectionState -= HandleRemoteConnectionState;
+            }
+
+            if (SceneManager != null)
+            {
+                SceneManager.OnClientLoadedStartScenes -= HandleClientLoadedStartScenes;
+            }
+
+            base.OnStopServer();
         }
 
         private void AddEventListeners()

@@ -43,7 +43,7 @@ The procedural scripts' time comes from the `ProceduralProfiling` markers, summe
 
 | Check | Limit |
 |---|---|
-| All procedural scripts at 60 bodies, host | 3 ms a frame ([review](../../reports/Procedural%20animation%20review.md)) |
+| All procedural scripts at 60 bodies, host | 3 ms a frame (the procedural review's targets, [procedural animation](../../Documents/architecture/2026-11_procedural-humanoid-animation.md) **Cost**) |
 | All procedural scripts at 60 bodies, server | 2 ms a 30 Hz tick (same) |
 | Allocations at 60 bodies, server | the procedural body adds none to a frame |
 | Errors while measuring | no more with the procedural body on than off |

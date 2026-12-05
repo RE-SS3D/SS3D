@@ -326,7 +326,7 @@ namespace SS3D.Editor.Automation
                     Require(shell.Query(className: "settings-panel__tab").ToList().Count == 3, "Settings has Display, Audio and Controls tabs");
                     // A UiSelect (SS3D.UI.Shell, not referenced here): a DropdownField's popup breaks under the scaled root.
                     Require(shell.Q("settings-resolution") is INotifyValueChanged<string>, "Display has a resolution dropdown");
-                    foreach (string row in new[] { "windowMode", "vsync", "frameCap", "quality", "renderScale", "upscaler", "antiAliasing", "showFps", "showPing" })
+                    foreach (string row in new[] { "windowMode", "vsync", "frameCap", "quality", "renderScale", "upscaler", "antiAliasing", "showFps", "showPing", "sendErrorReports" })
                         Require(shell.Q<Button>($"settings-{row}-0") != null, $"Display has a {row} row");
                     Require(shell.Q("settings-row-brightness") == null, "Brightness is gone (darkness keeps its gameplay meaning)");
                     Require(!shell.Q<Button>("settings-frameCap-0").enabledSelf, "Frame cap is locked while VSync is on");

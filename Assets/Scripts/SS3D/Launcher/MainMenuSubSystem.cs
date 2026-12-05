@@ -766,6 +766,7 @@ namespace SS3D.Launcher
                 return;
             }
 
+            ConnectionNotices.MarkLeavingByChoice();
             networkManager.ClientManager.StopConnection();
             if (server)
             {
