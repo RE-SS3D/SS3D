@@ -103,6 +103,7 @@ Settled with the owner on 2026-12-05, from the Phase 5 plan:
 
 27. **The owner sees its own collapse at its render tick (Phase 5 open question 1).** It holds the presentation event like a watcher, so its fall starts with the server's pose, about a round trip plus two ticks after the server's. Applying it on arrival was rejected: the body would freeze in its last animated frame until the pose came.
 28. **The get-up's drift comes with the reconcile (Phase 5 open question 2).** The server alone knows the hips' velocity; the owner learns the coast from the next reconcile. Estimating it from the last snapshots waits for a hand test that shows the jump.
+29. **Nothing overtakes a held event on the owner (#1630 review, 2026-12-05).** The owner still applies its own body's other events on arrival, but one that arrives while an earlier event is held waits behind it, so a drag or a one-shot never shows before the fall it follows. Holding every event to the render tick was rejected: the owner's prediction reads the drag and can-move state, and its own attack swing comes only from the one-shot event, so each would land about two ticks later.
 
 **Depends on the Roslyn analyzer gate** (tech-debt P9.1's analyzer, being built in a separate effort to land first). This effort assumes it runs in CI before any of its phases merge, and adds rules to it rather than writing source-scanning tests.
 

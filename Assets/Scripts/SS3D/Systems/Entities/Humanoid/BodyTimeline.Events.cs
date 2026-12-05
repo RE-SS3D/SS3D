@@ -11,7 +11,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// reliably, stamped with the tick it holds the body at (<see cref="ServerBodyTick"/>), and applies it at once; a pure
     /// client holds it until the body's render tick reaches that tick, so it shows with the root and the pose of the same
     /// moment. The owner applies its own body's events
-    /// on arrival: nothing of its body is shown behind a clock. All kinds share one queue, so two of the same tick apply in
+    /// on arrival, except its presentation and whatever arrives while one is held (Decision 27). All kinds share one queue, so two of the same tick apply in
     /// the order the server made them.
     /// <list type="bullet">
     /// <item><description>A one-shot with its hit direction (<see cref="HumanoidBodyStateMachine.ApplyOneShot"/>, S2a).</description></item>
@@ -170,7 +170,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
             // The owner applies its own body's events at once, except the presentation: the server's ragdoll pose shows the
             // collapse and the get-up here at the render tick, as on a watcher, so the change waits for it (Decision 27).
-            if (IsOwner && kind != EventKind.Presentation)
+            // Anything after a held one waits behind it, so a drag or a one-shot never shows before the fall it follows.
+            if (IsOwner && kind != EventKind.Presentation && _events.Count == 0)
             {
                 ApplyEvent(kind, code, detail, snap: false);
             }

@@ -44,6 +44,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 24. **Reach leads a moving client** (`ReachLead`, `IInteractionReachLead`), capped at 0.5 m.
 25. **A body whose input stops comes to rest after 0.25 s** (`ServerMoveInputs.RepeatSeconds`).
 27. **The owner holds its own presentation event to its render tick.** 28: the get-up's drift comes with the reconcile.
+29. **Nothing overtakes a held event on the owner.** Its other events apply on arrival unless one is held; then they wait behind it.
 
 ## Start here
 
@@ -76,9 +77,18 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 
 ## Tests
 
-- `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; known single-sample flake under load), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`, `mppm:downed`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
+- `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; known single-sample flake under load), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:running-fall` (a running owner's fall-back when the server holds it down, at 75 ms each way; 2 m guard), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`, `mppm:downed`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
 - EditMode: `BodyChannelPrefabTests`, `BodyEventQueueTests`, `BodyMotionBufferTests`, `BodyMoveNetTests`, `BodyPushStepTests`, `BodyRenderClockTests`, `BodyStepDeterminismTests`, `BodySpawnCopyTests`, `RagdollPoseSyncTests`, `PredictedExertionTests`.
-- Not yet run: a ragdoll on a dedicated server (the host and MPPM paths are covered); playtest `BodyNet` numbers.
+
+## Open checks
+
+The effort was archived with two of its Phase 5 "Done when" checks open (owner, 2026-12-05):
+
+- A ragdoll on a dedicated server. Host and MPPM runs always start a client, so they can't catch server-only gaps: the
+  walking step read health and EVA gear as null there until `fd4bc7d3b`.
+- A playtest's `BodyNet` counters with the server's physics time while ragdolls are on it (Contract 14).
+- How far a running owner falls back when knocked down: `mppm:running-fall` measured 1.2–1.7 m at 75 ms each way and
+  ~3.8 m/s (2026-12-05), about 0.3–0.4 s of lead over the server's copy. The owner decides whether that needs work.
 
 ## Depends on / Used by
 
