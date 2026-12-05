@@ -6,9 +6,11 @@ using Cysharp.Threading.Tasks;
 using FishNet;
 using FishNet.Broadcast;
 using FishNet.Transporting;
+using SS3D.Core;
 using SS3D.Logging;
 using SS3D.Networking;
 using SS3D.Systems.Rounds;
+using SS3D.Systems.Settings;
 using UnityEngine;
 
 namespace SS3D.Systems.BugReports
@@ -35,6 +37,7 @@ namespace SS3D.Systems.BugReports
     /// (first of each kind per session), loses its connection without having chosen to leave, or crashed last time
     /// (the session marker was still there at start). Reports wait on disk until the next accepted login, so a lost
     /// connection or a crash still arrives once the player rejoins. Two playtests on 2026-12-04/05 sent no F8 reports.
+    /// The player turns it off with Settings → Display → Send error reports.
     /// </summary>
     public static class ClientAutoReports
     {
@@ -197,8 +200,16 @@ namespace SS3D.Systems.BugReports
             };
         }
 
+        /// <summary>The player's Send error reports setting; true until settings load (the check repeats before sending).</summary>
+        private static bool Allowed => !SubSystems.TryGet(out PlayerSettingsSubSystem settings) || settings.Settings.Display.SendErrorReports;
+
         private static void Queue(ClientAutoReportMessage report)
         {
+            if (!Allowed)
+            {
+                return;
+            }
+
             lock (Gate)
             {
                 Pending.Reports.Add(report);
@@ -227,8 +238,10 @@ namespace SS3D.Systems.BugReports
                 Pending.Reports.Clear();
             }
 
-            if (reports.Length == 0)
+            // Turned off since these were queued: drop them unsent.
+            if (reports.Length == 0 || !Allowed)
             {
+                SavePending();
                 return;
             }
 
