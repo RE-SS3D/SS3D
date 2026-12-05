@@ -31,7 +31,7 @@ namespace SS3D.Systems.Interactions
     /// <summary>
     /// Player-owned interaction router: input policy (Shift Search → armed → Harm combat → Help primary),
     /// intent SyncVar, world/inventory/examine RPCs, and delayed-interaction tracking.
-    /// The owner's intent and stance: <see cref="OwnerIntent"/>; Ctrl+click drag: <see cref="DragClickInput"/>;
+    /// The owner's intent, aim hold and stance: <see cref="OwnerIntent"/>; Ctrl+click drag: <see cref="DragClickInput"/>;
     /// the game cursor's hovers: <see cref="HoverCursor"/>.
     /// Combat Harm primary lives on sibling <see cref="CombatInteractionNetwork"/>.
     /// Discovery/dispatch/outline helpers: <see cref="InteractionDiscovery"/>,
@@ -52,7 +52,7 @@ namespace SS3D.Systems.Interactions
 
         private readonly SyncVar<IntentType> _currentIntent = new(IntentType.Help);
 
-        /// <summary>Owner: the intent ahead of the replicated one, and the stance.</summary>
+        /// <summary>Owner: the intent ahead of the replicated one, the right button's aim hold and the stance.</summary>
         private OwnerIntent _ownerIntent;
 
         private CombatInteractionNetwork _combatNetwork;
@@ -114,7 +114,7 @@ namespace SS3D.Systems.Interactions
         protected override void OnAwake()
         {
             base.OnAwake();
-            _ownerIntent = new OwnerIntent(this, CmdSetIntent);
+            _ownerIntent = new OwnerIntent(this, CmdSetIntent, OpenInteractionMenu, GetCombatNetwork);
             _currentIntent.OnChange += SyncIntent;
 
             // Wire inputs before camera — a missing PlayerCamera must not leave _controls null
@@ -164,6 +164,7 @@ namespace SS3D.Systems.Interactions
             // Client-side tracking for interactions that registered a ClientInteract instance.
             // Take-from-character (CreateClient => null) waits for TargetNotify / Cancel instead.
             RefreshClientDelayedInteractionTracking();
+            _ownerIntent.TickAimHold(_controls.ViewInteractions);
             GetCombatNetwork()?.ContinueRangedFirePrimary(
                 _controls.RunPrimary.enabled && _controls.RunPrimary.IsPressed()
                 && CurrentIntent == IntentType.Harm && !_armedSystem.IsArmed
@@ -260,6 +261,7 @@ namespace SS3D.Systems.Interactions
 
             _gameplayHandle?.Dispose();
             _gameplayHandle = null;
+            _ownerIntent.ResetAim();
         }
 
         protected override void OnDestroyed()
@@ -624,6 +626,18 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
+            // A wielded gun decides between a click (the menu, on release) and a hold (aim) in OwnerIntent.TickAimHold.
+            if (_ownerIntent.TryPressAim())
+            {
+                return;
+            }
+
+            OpenInteractionMenu();
+        }
+
+        [Client]
+        private void OpenInteractionMenu()
+        {
             List<InteractionEntry> viableInteractions = FilterRadialInteractions(
                 GetViableInteractionsFromSelection(out InteractionEvent interactionEvent));
             _radialMenu.Open(viableInteractions, interactionEvent, RunPickedTargetInteraction);

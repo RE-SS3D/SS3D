@@ -96,7 +96,7 @@ namespace SS3D.Systems.Inputs
 
             Controls.InteractionsActions interactions = Inputs.Interactions;
             Plain("Interactions", interactions.RunPrimary, "Interact", readOnly: true, fixedText: "Left click");
-            Plain("Interactions", interactions.ViewInteractions, "Interaction Menu", readOnly: true, fixedText: "Right click");
+            Plain("Interactions", interactions.ViewInteractions, "Interaction Menu", readOnly: true, hint: "Hold with a gun to aim", fixedText: "Right click");
             Plain("Interactions", interactions.CancelInteraction, "Cancel Interaction");
             Plain("Interactions", _point, "Point", readOnly: true, hint: "Moving lowers it", fixedText: "Middle click");
 
