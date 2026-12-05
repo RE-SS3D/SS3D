@@ -94,7 +94,6 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             long started = Stopwatch.GetTimestamp();
-            PoseBeforeClock();
             EventsBeforeClock();
             _clock.Delay = IsServerInitialized ? BodyRenderClock.ServerDelayTicks : BodyRenderClock.DelayTicks;
             _clockRunning = _clock.Advance(Time.deltaTime, TimeManager.TickRate);

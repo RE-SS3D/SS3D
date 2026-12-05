@@ -112,8 +112,9 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// A presentation event from the server reaches this peer (<see cref="BodyTimeline"/>): at once for the owner, at its
-        /// tick for a watcher, and with the body's spawn for a late joiner (<paramref name="snap"/>: already lying, so no fall).
+        /// A presentation event from the server reaches this client (<see cref="BodyTimeline"/>): at its tick, with the pose of
+        /// the same moment, for the owner too (Decision 27), and with the body's spawn for a late joiner (<paramref name="snap"/>:
+        /// already lying, so no fall).
         /// </summary>
         internal void ApplyPresentationEvent(BodyPresentationState next, byte push, bool snap)
 		{

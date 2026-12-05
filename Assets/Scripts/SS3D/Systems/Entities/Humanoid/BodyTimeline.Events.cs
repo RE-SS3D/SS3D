@@ -168,7 +168,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            if (IsOwner)
+            // The owner applies its own body's events at once, except the presentation: the server's ragdoll pose shows the
+            // collapse and the get-up here at the render tick, as on a watcher, so the change waits for it (Decision 27).
+            if (IsOwner && kind != EventKind.Presentation)
             {
                 ApplyEvent(kind, code, detail, snap: false);
             }
@@ -235,7 +237,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>Everyone but the owner: applies each event the render tick has reached (on the server, an owner's held action).</summary>
+        /// <summary>Applies each held event the render tick has reached: a watcher's, the owner's presentation, the server's owner actions.</summary>
         private void EventsUpdate()
         {
             (EventKind Kind, uint Code, byte Detail) next;

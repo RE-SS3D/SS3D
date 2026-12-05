@@ -40,6 +40,10 @@ namespace SS3D.Systems.Testing
         private const float MinMovingShare = 0.6f;
         /// <summary>The most the shown hips may sit from where the data puts them at the shown tick (metres).</summary>
         private const float MaxHipsError = 0.05f;
+        /// <summary>How far the owner's root may move while the server holds it down before its collapse shows (metres).</summary>
+        private const float MaxHeldSlide = 0.02f;
+        /// <summary>How soon the owner's fall must show from snapshots once its collapse applies: a frame or two (seconds).</summary>
+        private const float MaxCollapseSkewSeconds = 0.05f;
         /// <summary>How long the owner watches its root after it gets up, and the most it may jump in a frame (seconds, metres).</summary>
         private const float SettleSeconds = 1.5f;
         private const float MaxGetUpJump = 0.05f;
@@ -138,9 +142,55 @@ namespace SS3D.Systems.Testing
         {
             yield return Offer(VictimPitch);
             Ragdoll own = OwnBody().GetComponent<Ragdoll>();
-            yield return WaitKnockedDown(own, "watch_own_ragdoll", timeoutSeconds);
+            yield return WatchOwnCollapseStart(own, timeoutSeconds);
             TrackHips(own, "owner");
             yield return MeasureFall(own, "owner", timeoutSeconds);
+        }
+
+        /// <summary>
+        /// Victim: from the first reconcile that has its body down on the server until its collapse shows here, the root may
+        /// move no more than <see cref="MaxHeldSlide"/> (it doesn't slide along under the server's falling hips), and the fall
+        /// must show from snapshots within <see cref="MaxCollapseSkewSeconds"/> of the collapse (Phase 5, P5.2, Decision 27).
+        /// </summary>
+        private static IEnumerator WatchOwnCollapseStart(Ragdoll own, float timeoutSeconds)
+        {
+            HumanoidLivingController living = own.GetComponent<HumanoidLivingController>();
+            BodyTimeline sync = own.GetComponent<BodyTimeline>();
+            Transform root = own.transform;
+            int heldFrames = 0;
+            Vector3 heldAt = default;
+            float slide = 0f;
+            float start = Time.time;
+            while (!own.IsRagdollPhase)
+            {
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException("watch_own_ragdoll: the own body never collapsed");
+                }
+
+                if (living.HeldDownByServer)
+                {
+                    heldAt = heldFrames++ == 0 ? root.position : heldAt;
+                    slide = Mathf.Max(slide, Vector3.Distance(root.position, heldAt));
+                }
+
+                yield return null;
+            }
+
+            float collapsedAt = Time.time;
+            while (!sync.IsShowingSnapshots && Time.time - collapsedAt < ShowWithinSeconds)
+            {
+                yield return null;
+            }
+
+            float skew = Time.time - collapsedAt;
+            string report = $"owner: held by the server's reconcile for {heldFrames} frames, root moved {slide * 100f:F1} cm; "
+                + $"fall shown from snapshots {skew * 1000f:F0} ms after the collapse applied";
+            TestSignal.Emit(own, "RagdollOwnCollapse", report);
+            if (slide > MaxHeldSlide || skew > MaxCollapseSkewSeconds)
+            {
+                throw new InvalidOperationException($"the owner's collapse is off the server's: {report}");
+            }
         }
 
         /// <summary>Victim, after it reconnected: the server collapses its body again, and it must show the fall from snapshots.</summary>

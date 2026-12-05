@@ -55,8 +55,11 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private Ragdoll BodyRagdoll => _ragdoll != null ? _ragdoll : _ragdoll = GetComponent<Ragdoll>();
 
-        /// <summary>The root is a ragdoll's: its pose places it, and no step moves it.</summary>
-        private bool RootIsRagdolls => BodyRagdoll != null && BodyRagdoll.IsRagdollPhase;
+        /// <summary>Owner: the server has the body down (<see cref="BodyMoveReconcile.Down"/>), and its collapse doesn't show here yet.</summary>
+        internal bool HeldDownByServer { get; private set; }
+
+        /// <summary>The root is a ragdoll's, or the server's while it has the body down: no step moves it.</summary>
+        private bool RootIsRagdolls => (BodyRagdoll != null && BodyRagdoll.IsRagdollPhase) || HeldDownByServer;
 
         /// <summary>The step moves the root this tick: the walk's, or the server's Downed fall with the walk off (P4.5).</summary>
         private bool StepMovesRoot => !RootIsRagdolls && (enabled || (BodyRagdoll != null && BodyRagdoll.IsPlayingDownedFall));
@@ -114,6 +117,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _serverInputs.Reset();
             _serverPushes.Reset();
             _serverStepped = false;
+            HeldDownByServer = false;
             _rootSmoother.Stop(transform);
             RememberStepped();
         }
@@ -532,17 +536,26 @@ namespace SS3D.Systems.Entities.Humanoid
                 Shove = _move.Shove,
                 Exertion = BodyExertion.Save(_staminaController),
                 Teleports = _teleports,
+                Down = BodyRagdoll != null && BodyRagdoll.Presentation.IsRagdolled(),
             });
         }
 
         /// <summary>
         /// Owner: the server's step at a past tick; FishNet replays the owner's inputs since from here. Not while a ragdoll or
-        /// a get-up has the root: the first reconcile after it brings the server's.
+        /// a get-up has the root: the first reconcile after it brings the server's. The first one with the body down on the
+        /// server places it, and none after it until one finds the body up again (<see cref="HeldDownByServer"/>).
         /// </summary>
         [Reconcile]
         private void ReconcileMove(BodyMoveReconcile data, Channel channel = Channel.Unreliable)
         {
-            if (!IsOwner || IsServerInitialized || !StepMovesRoot)
+            if (!IsOwner || IsServerInitialized)
+            {
+                return;
+            }
+
+            bool takes = StepMovesRoot;
+            HeldDownByServer = data.Down;
+            if (!takes)
             {
                 return;
             }

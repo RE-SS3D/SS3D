@@ -98,6 +98,12 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>The server's teleport count (<see cref="BodyMover"/>): a new one makes the owner snap, not ease (P4.6).</summary>
         public byte Teleports;
+
+        /// <summary>
+        /// The body lies ragdolled on the server at the tick. The owner shows its collapse only at its render tick (Decision 27),
+        /// so until then it stands where the first such reconcile put it, not sliding along under the falling hips (P5.2).
+        /// </summary>
+        public bool Down;
         private uint _tick;
 
         public void Dispose()

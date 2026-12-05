@@ -197,8 +197,11 @@ namespace SS3D.Systems.Entities.Humanoid
             _hasPrevious = true;
         }
 
-        /// <summary>Before the clock moves: a ragdoll that ended here closes its stream.</summary>
-        private void PoseBeforeClock()
+        /// <summary>
+        /// Every client: shows the pose at the render tick while ragdolled here. Decided after this frame's events applied, so
+        /// a collapse shows its pose the frame it applies, and a get-up's blend isn't overwritten the frame it starts.
+        /// </summary>
+        private void PoseUpdate()
         {
             bool receiving = _ragdoll.IsRagdollPhase && !IsServerInitialized;
             if (_receiving && !receiving)
@@ -208,11 +211,6 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             _receiving = receiving;
-        }
-
-        /// <summary>Every client: shows the pose at the render tick while ragdolled here.</summary>
-        private void PoseUpdate()
-        {
             IsShowingSnapshots = _receiving && _clockRunning && _poseBuffer.Count > 0 && _poseBuffer.Sample(RenderTick, ref _shown);
             if (IsShowingSnapshots)
             {
