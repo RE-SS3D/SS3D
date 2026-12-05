@@ -48,6 +48,12 @@ namespace SS3D.Logging
 
         public static int TotalExceptions => Installed?.ExceptionCount ?? 0;
 
+        /// <summary>
+        /// Raised for each exception the installed handler writes (the first of its kind per minute). May run on any
+        /// thread: a listener that touches Unity or the network must hop to the main thread.
+        /// </summary>
+        public static event Action<Exception> InstalledExceptionWritten;
+
         /// <summary>Installs the handler once, in player builds; the Editor keeps Unity's own so tests see every log.</summary>
         public static void Install()
         {
@@ -103,6 +109,10 @@ namespace SS3D.Logging
 
             _inner.LogException(exception, context);
             ExceptionWritten?.Invoke(exception, suppressed);
+            if (ReferenceEquals(this, Installed))
+            {
+                InstalledExceptionWritten?.Invoke(exception);
+            }
         }
 
         /// <summary>

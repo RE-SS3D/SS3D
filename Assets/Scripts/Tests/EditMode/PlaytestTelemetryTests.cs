@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Logging;
+using SS3D.Systems.BugReports;
 using SS3D.Systems.Rounds;
 using UnityEngine;
 using LogType = UnityEngine.LogType;
@@ -122,6 +123,20 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(1, summary.MultiTickFrames);
             Assert.AreEqual(3, summary.MaxTicksInFrame);
             Assert.AreEqual(101 / summary.Seconds, summary.Fps, 1e-6);
+        }
+
+        [Test]
+        public void ClientReports_AreCappedPerPlayerPerHour()
+        {
+            ClientReportLimiter limiter = new();
+            for (int i = 0; i < ClientReportLimiter.MaxPerHour; i++)
+            {
+                Assert.IsTrue(limiter.TryTake("a", i));
+            }
+
+            Assert.IsFalse(limiter.TryTake("a", 100f));
+            Assert.IsTrue(limiter.TryTake("b", 100f), "another player has their own allowance");
+            Assert.IsTrue(limiter.TryTake("a", 3600f), "the oldest report leaves the hour window");
         }
     }
 }
