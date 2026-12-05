@@ -347,7 +347,7 @@ namespace SS3D.Systems.Entities.Humanoid
             bool server = !IsOwner;
             if (server)
             {
-                input = _serverInputs.Take(input, state.ContainsCreated());
+                input = _serverInputs.Take(input, state.ContainsCreated(), (float)TimeManager.TickDelta);
             }
 
             float deltaTime = (float)TimeManager.TickDelta;
@@ -421,7 +421,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _serverPushes.ApplyTo(ref _move, RunSpeed);
             }
 
-            if (input.Has(BodyMoveFlags.Drift) && (!server || _getUpWindow.IsOpen(Time.time)))
+            if (input.Has(BodyMoveFlags.Drift) && (!server || _getUpWindow.TakeDrift(Time.time)))
             {
                 _move.CoastVelocity = ZeroGravityRules.AddImpulse(_move.CoastVelocity, input.Drift, RunSpeed);
             }

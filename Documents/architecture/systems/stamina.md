@@ -20,7 +20,7 @@ Posture scales regen ([health parity plan](../../archive/plans/health-gitbook-pa
 - `Assets/Scripts/SS3D/Systems/Stamina/StaminaFactory.cs` — defaults
 - `Assets/Scripts/SS3D/Systems/Stamina/StaminaPosture.cs` — posture regen scale and `StillnessTracker` (pure, EditMode-tested)
 - `Assets/Scripts/SS3D/Systems/Stamina/SprintExertion.cs` — sprint drain, regen delay and movement slowdown curve (pure, EditMode-tested in `SprintExertionTests`)
-- `Assets/Scripts/SS3D/Systems/Stamina/PredictedExertion.cs` — the owner's predicted exertion between reconciles (pure, `PredictedExertionTests`); `BodyExertion` in `Entities/Humanoid/BodyMoveNet.cs` wires it into the step
+- `Assets/Scripts/SS3D/Systems/Stamina/PredictedExertion.cs` — the owner's predicted exertion between reconciles (pure, `PredictedExertionTests`); `BodyExertion` in `Entities/Humanoid/BodyExertion.cs` wires it into the step
 - `Assets/Scripts/SS3D/Systems/Health/HumanHealthController.cs` — `ApplyOxyDebt` / `ApplyOxyRelief`
 - `Assets/Scripts/SS3D/Systems/Stamina/StaminaPersonalAudioMapper.cs` — stamina → personal breathing intensity
 

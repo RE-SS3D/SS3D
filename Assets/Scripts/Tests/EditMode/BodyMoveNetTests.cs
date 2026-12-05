@@ -13,6 +13,81 @@ namespace SS3D.Tests.EditMode
     /// </summary>
     public class BodyMoveNetTests
     {
+        /// <summary>The game's tick length (30 Hz).</summary>
+        private const float Tick = 1f / 30f;
+
+        [Test]
+        public void ServerInputs_LetTheKeysGo_OnceInputsAreMissingForLongerThanTheRepeat()
+        {
+            ServerMoveInputs inputs = new();
+            BodyMoveReplicate sent = new() { Intent = Vector3.forward, Flags = BodyMoveFlags.Walks | BodyMoveFlags.Run };
+            inputs.Take(sent, created: true, Tick);
+
+            int repeats = Mathf.FloorToInt(ServerMoveInputs.RepeatSeconds / Tick);
+            for (int i = 0; i < repeats; i++)
+            {
+                BodyMoveReplicate repeated = inputs.Take(default, created: false, Tick);
+                Assert.That(repeated.Intent, Is.EqualTo(Vector3.forward), $"missing input {i + 1}: a lost packet is stood in for");
+                Assert.IsTrue(repeated.Has(BodyMoveFlags.Run));
+            }
+
+            BodyMoveReplicate stopped = inputs.Take(default, created: false, Tick);
+            Assert.That(stopped.Intent, Is.EqualTo(Vector3.zero), "a client that went quiet stops walking");
+            Assert.IsFalse(stopped.Has(BodyMoveFlags.Run));
+            Assert.IsTrue(stopped.Has(BodyMoveFlags.Walks), "it still steps: gravity, the coast and the wind move it");
+
+            Assert.That(inputs.Take(sent, created: true, Tick).Intent, Is.EqualTo(Vector3.forward), "its next input walks again");
+            Assert.That(inputs.Take(default, created: false, Tick).Intent, Is.EqualTo(Vector3.forward), "and the repeat starts over");
+        }
+
+        [Test]
+        public void ServerInputs_StandIn_ATickOn_InBothCounters()
+        {
+            ServerMoveInputs inputs = new();
+            BodyMoveReplicate sent = new() { Flags = BodyMoveFlags.Walks, MotionTick = 40 };
+            sent.SetTick(100);
+            inputs.Take(sent, created: true, Tick);
+
+            BodyMoveReplicate estimated = default;
+            estimated.SetTick(106);
+            BodyMoveReplicate late = inputs.Take(estimated, created: false, Tick);
+            Assert.That(late.GetTick(), Is.EqualTo(101u), "the owner's next tick, not FishNet's estimate");
+            Assert.That(late.MotionTick, Is.EqualTo(41u), "and its motion tick with it");
+            Assert.That(inputs.Take(estimated, created: false, Tick).GetTick(), Is.EqualTo(102u));
+        }
+
+        [Test]
+        public void GetUpDrift_IsTakenOnce_AWindow()
+        {
+            GetUpWindow window = new();
+            Assert.IsFalse(window.TakeDrift(10f), "no ragdoll, no get-up: a cheat");
+
+            window.Open(10f);
+            Assert.IsTrue(window.TakeDrift(10f));
+            Assert.IsFalse(window.TakeDrift(10.1f), "a modified client sending it every tick adds it once");
+
+            window.Open(10f + GetUpWindow.GraceSeconds + 1f);
+            Assert.IsTrue(window.TakeDrift(10f + GetUpWindow.GraceSeconds + 1f), "the next ragdoll's get-up");
+        }
+
+        [Test]
+        public void ServerStepStamp_IsTheOwnersMotionTick_WhileItKeepsUp()
+        {
+            Assert.That(ServerStepMotion.Stamp(498, 500), Is.EqualTo(498u), "the aim's tick, a queue behind");
+            Assert.That(ServerStepMotion.Stamp(500 - ServerStepMotion.MaxLagTicks, 500), Is.EqualTo(500 - ServerStepMotion.MaxLagTicks));
+            Assert.That(ServerStepMotion.Stamp(4, 6), Is.EqualTo(4u), "right after the server starts");
+        }
+
+        [Test]
+        public void ServerStepStamp_FollowsTheServer_WhenTheOwnersTickFallsBehind()
+        {
+            for (uint server = 500; server < 510; server++)
+            {
+                Assert.That(ServerStepMotion.Stamp(0, server), Is.EqualTo(server - ServerStepMotion.MaxLagTicks),
+                    "a motion tick stuck at 0 would show the server's root standing in the past");
+            }
+        }
+
         [Test]
         public void DriftWindow_IsOpen_WhileTheBodyLies_AndForItsGrace()
         {
@@ -102,9 +177,9 @@ namespace SS3D.Tests.EditMode
                 MotionTick = 40,
             };
 
-            inputs.Take(sent, created: true);
-            BodyMoveReplicate late = inputs.Take(default, created: false);
-            BodyMoveReplicate later = inputs.Take(default, created: false);
+            inputs.Take(sent, created: true, Tick);
+            BodyMoveReplicate late = inputs.Take(default, created: false, Tick);
+            BodyMoveReplicate later = inputs.Take(default, created: false, Tick);
 
             Assert.IsTrue(inputs.HasInput);
             Assert.That(late.Intent, Is.EqualTo(Vector3.forward), "keeps walking the way it went");
@@ -119,7 +194,7 @@ namespace SS3D.Tests.EditMode
         public void ServerInputs_HaveNoInput_UntilTheOwnerSendsOne()
         {
             ServerMoveInputs inputs = new();
-            inputs.Take(default, created: false);
+            inputs.Take(default, created: false, Tick);
 
             Assert.IsFalse(inputs.HasInput);
         }

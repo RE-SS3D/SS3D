@@ -20,10 +20,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private readonly BodyMotionBuffer _motionBuffer = new();
         /// <summary>Server, for a body an owner steps: the owner's samples, for the aim of each tick it steps.</summary>
         private readonly BodyMotionBuffer _ownerMotion = new();
-        private readonly OwnerTickOffset _motionOffset = new();
-
-        /// <summary>Server: how far the owner's packet ticks (its <c>LocalTick</c>) run behind the server's, for its actions.</summary>
-        private readonly OwnerTickOffset _packetOffset = new();
+        private readonly ServerStepMotion _serverStep = new();
         private BodyMotionSample _motionCapture;
         private BodyMotionSample _motionPrevious;
         private BodyMotionSample _motionSent;
@@ -39,8 +36,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             base.OnOwnershipServer(previousOwner);
             PoseOwnerChanged();
-            _motionOffset.Reset();
-            _packetOffset.Reset();
+            _serverStep.Reset();
             _motionBuffer.Clear();
             _ownerMotion.Clear();
             _serverMotionTick = 0;
@@ -57,8 +53,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _motionCapture = CaptureMotion(TimeManager.Tick);
             }
-            else if (!IsServerInitialized || !ServerStepMotion.TryCapture(GetComponent<HumanoidLivingController>(), _motionOffset,
-                _ownerMotion, _body, TimeManager.Tick, out _motionCapture))
+            else if (!IsServerInitialized || !_serverStep.TryCapture(this, _ownerMotion, _body, TimeManager.Tick, out _motionCapture))
             {
                 return;
             }
@@ -122,8 +117,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            sample.Tick = _motionOffset.ToServerTick(sample.Tick, TimeManager.Tick);
-            _packetOffset.ToServerTick(Owner.PacketTick.LastRemoteTick, TimeManager.Tick);
+            sample.Tick = _serverStep.MotionOffset.ToServerTick(sample.Tick, TimeManager.Tick);
+            _serverStep.PacketOffset.ToServerTick(Owner.PacketTick.LastRemoteTick, TimeManager.Tick);
             if (sample.Tick >= _serverMotionTick)
             {
                 // Gameplay reads the newest: a late packet doesn't turn the aim back.
