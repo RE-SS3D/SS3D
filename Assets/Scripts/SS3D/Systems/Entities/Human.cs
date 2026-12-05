@@ -9,6 +9,7 @@ using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 using Coimbra;
 using SS3D.Core;
+using SS3D.Logging;
 
 namespace SS3D.Systems.Entities
 {
@@ -169,6 +170,7 @@ namespace SS3D.Systems.Entities
             }
 
             _killStarted = true;
+            LogDeath();
 
             // Death presentation must not depend on the ghost hand-off. Mindless bodies (combat
             // dummies) are never in EntitySubSystem's spawned-player list, so TryTransferEntity
@@ -199,6 +201,20 @@ namespace SS3D.Systems.Entities
                 _killStarted = false;
             }
 		}
+
+        /// <summary>
+        /// Server: one structured line per death, so a playtest's deaths line up with whatever broke around them
+        /// (a body that died with a storage panel open threw every frame afterwards, 2026-12-05).
+        /// </summary>
+        private void LogDeath()
+        {
+            bool hasMind = Mind != null && Mind != Mind.Empty;
+            Player player = hasMind ? Mind.player.Value : null;
+            int openPanels = TryGetComponent(out ContainerViewer viewer) ? viewer.DisplayedContainerCount : 0;
+            Log.Information(this, "Death of {character} ({ckey}) at {position}, {openPanels} storage panels open",
+                Logs.ServerOnly, hasMind ? Mind.DisplayName : name, player != null ? player.Ckey : "no player",
+                transform.position, openPanels);
+        }
 
         public override void DeactivateComponents()
         {
