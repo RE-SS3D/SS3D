@@ -19,6 +19,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>A held facing (an interaction, a throw's release): it stays on the yaw.</summary>
         Held,
+
+        /// <summary>A standing body following the cursor it looks at (<c>HeadLookAim</c>): it eases round to the yaw, slower than a throw.</summary>
+        Look,
     }
 
     /// <summary>One tick's movement input, world space: what the owner's keys, camera and mouse came to.</summary>
@@ -32,7 +35,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public BodyFacing Facing;
 
-        /// <summary>The yaw <see cref="BodyFacing.Aim"/>, <see cref="BodyFacing.Throw"/> and <see cref="BodyFacing.Held"/> turn to, degrees.</summary>
+        /// <summary>The yaw <see cref="BodyFacing.Aim"/>, <see cref="BodyFacing.Throw"/>, <see cref="BodyFacing.Held"/> and <see cref="BodyFacing.Look"/> turn to, degrees.</summary>
         public float FacingYaw;
     }
 
@@ -52,6 +55,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>The throw turn's rate, degrees per second (<see cref="BodyFacing.Throw"/>).</summary>
         public float ThrowTurnRate;
+
+        /// <summary>The look turn's rate, degrees per second (<see cref="BodyFacing.Look"/>).</summary>
+        public float LookTurnRate;
 
         /// <summary>The body floats: no floor under it on the server's map (P4.4). Only the server's step decides it.</summary>
         public bool Floating;
@@ -91,6 +97,7 @@ namespace SS3D.Systems.Entities.Humanoid
             state.Movement = Vector3.zero;
             state.Inertia = default;
             state.ThrowTurnRate = 0f;
+            state.LookTurnRate = 0f;
         }
 
         /// <summary>The server placed the body (<see cref="BodyMover"/>, P4.6): it stands there at rest, with no coast or shove.</summary>
@@ -106,6 +113,14 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public const float ThrowTurnSeconds = 0.17f;
         public const float ThrowTurnRate = 600f;
+
+        /// <summary>
+        /// A body turns to follow the cursor it looks at eased over about this long, seconds, no faster than
+        /// <see cref="LookTurnRate"/>, degrees/s: slower than a throw's turn, which is a snap of intent; this is a body turning
+        /// to look.
+        /// </summary>
+        public const float LookTurnSeconds = 0.28f;
+        public const float LookTurnRate = 200f;
 
         /// <summary>How quickly <see cref="BodyMoveState.MovedShare"/> follows the floor, per second.</summary>
         public const float MovedShareSmoothing = 12f;
@@ -152,6 +167,15 @@ namespace SS3D.Systems.Entities.Humanoid
                     break;
                 case BodyFacing.Held:
                     state.Rotation = Quaternion.Euler(0f, input.FacingYaw, 0f);
+                    break;
+                case BodyFacing.Look:
+                    if (deltaTime > 0f)
+                    {
+                        float yaw = Mathf.SmoothDampAngle(state.Rotation.eulerAngles.y, input.FacingYaw, ref state.LookTurnRate,
+                            LookTurnSeconds, LookTurnRate, deltaTime);
+                        state.Rotation = Quaternion.Euler(0f, yaw, 0f);
+                    }
+
                     break;
             }
         }
