@@ -4885,7 +4885,7 @@
         { id: 'debug-menu', group: 'Not porting', name: 'F1 debug menu and dev windows', layer: 'Own documents', status: 'not-porting',
             files: { view: 'UI/MainHud/Dev/DebugMenuView.cs, AlertStackDebugMenuView.cs' }, reason: 'Not porting: developer tools for the editor and development builds, not player UI.' },
         { id: 'fps', group: 'Not porting', name: 'FPS counter', layer: 'Own document (order 3000)', status: 'not-porting',
-            files: { view: 'UI/MainHud/Components/FpsCounterView.cs' }, reason: 'Not porting: a bare developer readout (Settings → Show FPS).' },
+            files: { view: 'UI/MainHud/Components/CornerReadoutView.cs' }, reason: 'Not porting: a bare developer readout (Settings → Show FPS / Show ping).' },
         { id: 'intro-ugui', group: 'Not porting', name: 'Old intro and server connection screens', layer: 'uGUI', status: 'not-porting',
             files: { view: 'Networking/ServerConnectionView.cs, Networking/Debug/ApplicationModeView.cs' }, reason: 'Not porting: the old uGUI path the main menu replaced.' },
         { id: 'map-markers', group: 'Not porting', name: 'Map editor marker pins', layer: 'uGUI (world pins)', status: 'not-porting',

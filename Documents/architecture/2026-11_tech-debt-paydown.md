@@ -302,7 +302,7 @@ Follows the order the [UI shell consolidation](2026-07_ui-shell-consolidation.md
 - **P7.5 — Split `MainMenuSubSystem`** (1,013 lines): `MainMenuConnectionFlow` (state machine, no UI, EditMode-testable), `MainMenuAmbience` (music, video, wallpaper), and the view host. The wallpaper and video part landed as `MainMenuAmbience` on 2026-11-23; music is still in `MainMenuSubSystem`.
 - **P7.6 — Catalogs onto `UiAssetCatalogBase`,** in order: MainHud, StoragePanel, Lobby, Examine, MachineUi. Each builder moves onto `UiCatalogBuilderKit` and the umbrella. G5 keeps it that way.
 - **P7.7 — Hosts onto UiShell layers.**
-  - `FpsCounterView`, `AlertStackDebugMenuView` and the F1 `DebugMenuView` → `UiLayer.Debug`.
+  - `CornerReadoutView` (was `FpsCounterView`), `AlertStackDebugMenuView` and the F1 `DebugMenuView` → `UiLayer.Debug`.
   - The Map Editor → its own layer.
   - Main HUD and Storage Panel → `UiLayer.Hud`, after P7.2 and P7.3.
   - Machine UI last.

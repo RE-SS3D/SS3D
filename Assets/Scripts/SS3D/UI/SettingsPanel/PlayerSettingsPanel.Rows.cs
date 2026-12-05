@@ -103,6 +103,9 @@ namespace SS3D.UI.SettingsPanel
                 Mathf.RoundToInt(DisplayDefaults.UiScale * 100f), v => _settings.SetUiScale(v / 100f), "Applies as you drag.");
             Segmented(ui, "showFps", "Show FPS counter", OffOn, () => Display.ShowFps ? 1 : 0, DisplayDefaults.ShowFps ? 1 : 0,
                 i => _settings.SetShowFps(i == 1));
+            Segmented(ui, "showPing", "Show ping", OffOn, () => Display.ShowPing ? 1 : 0, DisplayDefaults.ShowPing ? 1 : 0,
+                i => _settings.SetShowPing(i == 1),
+                () => new RowState("Round-trip time to the server, in the top-left corner."));
             Segmented(ui, "showLogIndicator", "Show log indicator", OffOn, () => Display.ShowLogIndicator ? 1 : 0,
                 DisplayDefaults.ShowLogIndicator ? 1 : 0, i => _settings.SetShowLogIndicator(i == 1),
                 () => new RowState("On-screen error and warning count, for bug reports."));
