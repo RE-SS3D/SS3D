@@ -22,7 +22,6 @@ namespace SS3D.Systems.Comms
     public partial class CommsSubSystem : NetworkSubSystem
     {
         private const int MaxMessageLength = 256;
-        private const string CommsLogFolderName = "Comms";
 
         /// <summary>
         /// Raised on every client that receives a local speech line.
@@ -35,7 +34,7 @@ namespace SS3D.Systems.Comms
         public Action<CommsMessage> OnCommsMessageReceived;
 
         private readonly Dictionary<string, CommsChannel> _channelsById = new();
-        private string _commsLogPath;
+        private readonly CommsServerLog _serverLog = new();
         private CommsChannels _channelSettings;
 
         public CommsChannels ChannelSettings => _channelSettings;
@@ -50,7 +49,6 @@ namespace SS3D.Systems.Comms
         {
             base.OnStartNetwork();
 
-            _commsLogPath = $"{UnityEngine.Application.dataPath}/../Logs/{CommsLogFolderName}.txt";
             EnsureChannelRegistry();
 
             InstanceFinder.ClientManager.RegisterBroadcast<CommsMessage>(OnClientReceiveCommsMessage);
@@ -243,6 +241,7 @@ namespace SS3D.Systems.Comms
                 ServerTimestamp = Time.time,
             };
 
+            _serverLog.Append($"[{mode}] [{CommsServerLog.SpeakerLabel(emitter)}] {text}");
             emitter.ServerBroadcastSpeech(speechEvent);
         }
 
@@ -291,7 +290,7 @@ namespace SS3D.Systems.Comms
                 }
             }
 
-            BroadcastCommsMessage(new CommsMessage
+            BroadcastCommsMessage(player.Ckey, new CommsMessage
             {
                 ChannelId = channel.name,
                 Sender = entity.Mind.DisplayName,
@@ -346,7 +345,7 @@ namespace SS3D.Systems.Comms
                 }
             }
 
-            BroadcastCommsMessage(new CommsMessage
+            BroadcastCommsMessage(player.Ckey, new CommsMessage
             {
                 ChannelId = channel.name,
                 Sender = entity.Mind.DisplayName,
@@ -440,14 +439,16 @@ namespace SS3D.Systems.Comms
             OnLocalSpeechReceived?.Invoke(speaker, speechEvent);
         }
 
-        private void BroadcastCommsMessage(CommsMessage message)
+        private void BroadcastCommsMessage(CommsMessage message) => BroadcastCommsMessage(null, message);
+
+        private void BroadcastCommsMessage(string senderCkey, CommsMessage message)
         {
             if (!InstanceFinder.IsServerStarted)
             {
                 return;
             }
 
-            AppendServerLog(message);
+            _serverLog.Append(message, senderCkey);
 
             // Station announcements are in-world: only crew with a spawned body hear them, not lobby clients.
             if (message.Kind == CommsChannelKind.Announcement)
@@ -483,24 +484,6 @@ namespace SS3D.Systems.Comms
         private void OnClientReceiveCommsMessage(CommsMessage message, Channel channel)
         {
             OnCommsMessageReceived?.Invoke(message);
-        }
-
-        private void AppendServerLog(CommsMessage msg)
-        {
-            AppendServerLogLine($"[{msg.Kind}] [{msg.ChannelId}] [{msg.Sender}] {msg.Text}");
-        }
-
-        private void AppendServerLogLine(string line)
-        {
-            try
-            {
-                using StreamWriter writer = new StreamWriter(_commsLogPath, true);
-                writer.WriteLine(line);
-            }
-            catch (Exception e)
-            {
-                Log.Information(typeof(CommsSubSystem), "Error writing comms log: {error}", Logs.ServerOnly, e.Message);
-            }
         }
 
         private static bool TryNormalizeText(string text, out string normalized)

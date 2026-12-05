@@ -222,7 +222,7 @@ namespace SS3D.Systems.Inventory.Containers
             foreach (var container in attachedContainers)
             {
                 AddContainer(container);
-                Log.Information(this, "Adding {container} container to inventory", Logs.Generic, container);
+                Log.Verbose(this, "Adding {container} container to inventory", Logs.Generic, container);
             }
         }
 
