@@ -50,6 +50,11 @@
     --ui-radial-wedge: rgba(255, 255, 255, 0.41);
     --ui-radial-hub: rgba(156, 146, 130, 0.9);
     --ui-radial-hub-hover: rgba(178, 168, 152, 0.95);
+    --ui-radial-size: 290px;       /* reference disc: 541 screenshot px at 1.87 */
+    --ui-radial-hub-size: 109px;   /* the ring's hole, which is the hub: 37.7 % of the disc */
+    --ui-radial-ring: 90.5px;      /* hub inset from the disc's edge: (size - hub) / 2 */
+    --ui-radial-band: 91.5px;      /* the disc's dark band: 1 px past the hub's edge, so the two anti-aliased edges
+                                      don't meet and leave a light seam */
 
     /* Menus (character setup and kin) */
     --ui-menu-tab: rgba(0, 0, 0, 0.46);

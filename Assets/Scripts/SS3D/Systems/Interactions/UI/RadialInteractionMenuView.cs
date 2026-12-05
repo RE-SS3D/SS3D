@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using DG.Tweening;
 using SS3D.Interactions;
-using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.UI.Shell;
 using SS3D.Systems.Inputs;
@@ -13,18 +12,25 @@ using UnityEngine.UIElements;
 namespace SS3D.Systems.Interactions.UI
 {
     /// <summary>
-    /// UI Toolkit view for the radial interaction menu.
+    /// UI Toolkit view for the radial interaction menu: the UI bible's <c>#radial</c> wheel. A black ring carries the verbs
+    /// evenly round it, each an icon over its name; a white wedge turns to the verb under the pointer, and the whole band is
+    /// that verb's button; the hole in the middle shows the held item, and a click there, or off the wheel, closes it.
+    /// <para>
+    /// The wheel is a click menu: it stays up once opened until a verb is picked or something dismisses it, so the view takes
+    /// the pointer itself (<see cref="RadialWheelRules.Classify"/> says what a point is) and reports
+    /// <see cref="InteractionSelected"/> or <see cref="CloseRequested"/>. Opening and closing it on the right button is the
+    /// subsystem's.
+    /// </para>
     /// </summary>
     public sealed class RadialInteractionMenuView : IUiSurface
     {
-        public const float MenuDiameter = 240f;
-        private const float PetalSize = 52f;
-        private const float PetalOrbitFactor = 0.56f;
+        public const float MenuDiameter = RadialWheelRules.Size;
         private const float ShowDuration = 0.2f;
+        private const float TurnDuration = 0.16f;
+        private const string WedgeOnClass = "radial-interaction-menu__wedge--on";
 
         private readonly StyleSheet _menuStyleSheet;
         private readonly Sprite _missingIcon;
-        private readonly Sprite _closeIcon;
         private readonly int _maxPetals;
 
         private readonly PanelAnimator _animator = new(new PanelAnimatorConfig
@@ -39,14 +45,17 @@ namespace SS3D.Systems.Interactions.UI
 
         private VisualElement _overlayRoot;
         private VisualElement _menuRoot;
-        private VisualElement _petalLayer;
-        private VisualElement _closeButton;
+        private VisualElement _hubItem;
+        private RadialWedgeElement _wedge;
+        private Tweener _turn;
+        private int _count;
+        private int _pointed = -1;
+        private float _wedgeAngle;
 
-        public RadialInteractionMenuView(StyleSheet menuStyleSheet, Sprite missingIcon, Sprite closeIcon, int maxPetals = 12)
+        public RadialInteractionMenuView(StyleSheet menuStyleSheet, Sprite missingIcon, int maxPetals = 12)
         {
             _menuStyleSheet = menuStyleSheet;
             _missingIcon = missingIcon;
-            _closeIcon = closeIcon;
             _maxPetals = maxPetals;
         }
 
@@ -54,6 +63,9 @@ namespace SS3D.Systems.Interactions.UI
         public event Action<IInteraction> InteractionSelected;
 
         public float MenuHeight => MenuDiameter;
+
+        /// <summary>The wheel is up: set by <see cref="Show"/>, cleared as <see cref="Hide"/> starts (before its animation ends).</summary>
+        public bool IsShown { get; private set; }
 
         public void Attach(VisualElement layerRoot)
         {
@@ -70,6 +82,11 @@ namespace SS3D.Systems.Interactions.UI
                 _overlayRoot.styleSheets.Add(_menuStyleSheet);
             }
 
+            // The overlay is the whole screen while the wheel is up, so a click anywhere lands here: on a verb, the hub or off
+            // the wheel. Nothing inside takes the pointer itself.
+            _overlayRoot.RegisterCallback<PointerMoveEvent>(OnPointerMove);
+            _overlayRoot.RegisterCallback<ClickEvent>(OnClick);
+
             layerRoot.Add(_overlayRoot);
 
             BuildMenuTree();
@@ -78,30 +95,42 @@ namespace SS3D.Systems.Interactions.UI
 
         public void Detach()
         {
+            KillTurn();
             _animator.CancelImmediate();
+            IsShown = false;
             _menuRoot = null;
-            _petalLayer = null;
-            _closeButton = null;
+            _hubItem = null;
+            _wedge = null;
             _petalPool.Clear();
             _overlayRoot?.RemoveFromHierarchy();
             _overlayRoot = null;
         }
 
-        public void Show(IReadOnlyList<IInteraction> interactions, InteractionEvent interactionEvent, Vector2 screenPosition)
+        /// <param name="heldItemIcon">The held item, drawn in the hub; null leaves the hub empty (empty hands).</param>
+        public void Show(IReadOnlyList<IInteraction> interactions, InteractionEvent interactionEvent, Vector2 screenPosition, Sprite heldItemIcon = null)
         {
             if (_menuRoot == null)
             {
                 return;
             }
 
+            IsShown = true;
             PopulatePetals(interactions, interactionEvent);
-            PositionAt(screenPosition);
+            _hubItem.style.backgroundImage = heldItemIcon != null ? new StyleBackground(heldItemIcon) : StyleKeyword.None;
+
+            Vector2 pointerOffset = PositionAt(screenPosition);
             SetOverlayInteractive(true);
             _animator.PlayOpen(_menuRoot);
+
+            // Opened near an edge the wheel is pushed in, which can leave the pointer on the band already.
+            PointAt(pointerOffset);
         }
 
         public void Hide(Action onComplete = null)
         {
+            IsShown = false;
+            Point(-1);
+
             if (_menuRoot == null)
             {
                 onComplete?.Invoke();
@@ -123,31 +152,24 @@ namespace SS3D.Systems.Interactions.UI
             _menuRoot.pickingMode = PickingMode.Position;
             _menuRoot.style.display = DisplayStyle.None;
 
-            VisualElement background = new();
-            background.AddToClassList("radial-interaction-menu__background");
-            background.pickingMode = PickingMode.Ignore;
+            VisualElement disc = new();
+            disc.AddToClassList("radial-interaction-menu__disc");
+            disc.pickingMode = PickingMode.Ignore;
 
-            _petalLayer = new VisualElement();
-            _petalLayer.AddToClassList("radial-interaction-menu__petal-layer");
-            _petalLayer.pickingMode = PickingMode.Ignore;
+            _wedge = new RadialWedgeElement();
 
-            _closeButton = new VisualElement();
-            _closeButton.AddToClassList("radial-interaction-menu__close");
-            _closeButton.pickingMode = PickingMode.Position;
-            _closeButton.RegisterCallback<ClickEvent>(_ => CloseRequested?.Invoke());
+            VisualElement hub = new();
+            hub.AddToClassList("radial-interaction-menu__hub");
+            hub.pickingMode = PickingMode.Ignore;
 
-            VisualElement closeIcon = new();
-            closeIcon.AddToClassList("radial-interaction-menu__close-icon");
-            closeIcon.pickingMode = PickingMode.Ignore;
-            if (_closeIcon != null)
-            {
-                closeIcon.style.backgroundImage = new StyleBackground(_closeIcon);
-            }
+            _hubItem = new VisualElement();
+            _hubItem.AddToClassList("radial-interaction-menu__hub-item");
+            _hubItem.pickingMode = PickingMode.Ignore;
+            hub.Add(_hubItem);
 
-            _closeButton.Add(closeIcon);
-            _menuRoot.Add(background);
-            _menuRoot.Add(_petalLayer);
-            _menuRoot.Add(_closeButton);
+            _menuRoot.Add(disc);
+            _menuRoot.Add(_wedge);
+            _menuRoot.Add(hub);
             _overlayRoot.Add(_menuRoot);
         }
 
@@ -156,8 +178,9 @@ namespace SS3D.Systems.Interactions.UI
             ClearPetals();
 
             int count = Mathf.Min(interactions.Count, _maxPetals);
-            float radius = MenuDiameter * 0.5f;
-            float petalOrbit = radius * PetalOrbitFactor;
+            _count = count;
+            _wedge.Spread = RadialWheelRules.Spread(count);
+            float half = MenuDiameter * 0.5f;
 
             for (int i = 0; i < count; i++)
             {
@@ -169,19 +192,13 @@ namespace SS3D.Systems.Interactions.UI
                 }
 
                 RadialInteractionPetal petal = GetOrCreatePetal(i);
-                InteractionTier tier = interaction.GetInteractionTier(interactionEvent);
-                string label = interaction.GetName(interactionEvent);
+                petal.SetInteraction(interaction, icon, interaction.GetName(interactionEvent));
 
-                float angle = (i / (float)count) * Mathf.PI * 2f - Mathf.PI / 2f;
-                bool labelAbove = Mathf.Sin(angle) <= -0.4f;
-                petal.SetInteraction(interaction, icon, tier, label, labelAbove);
-
-                float x = Mathf.Cos(angle) * petalOrbit;
-                float y = Mathf.Sin(angle) * petalOrbit;
-
-                petal.style.left = radius + x - PetalSize * 0.5f;
-                petal.style.top = radius + y - PetalSize * 0.5f;
-                _petalLayer.Add(petal);
+                // The petal's own margins centre its box on this point (see the USS).
+                Vector2 offset = RadialWheelRules.PetalOffset(i, count);
+                petal.style.left = half + offset.x;
+                petal.style.top = half + offset.y;
+                _menuRoot.Add(petal);
             }
         }
 
@@ -189,21 +206,15 @@ namespace SS3D.Systems.Interactions.UI
         {
             while (_petalPool.Count <= index)
             {
-                RadialInteractionPetal petal = new();
-                petal.Clicked += HandlePetalClicked;
-                _petalPool.Add(petal);
+                _petalPool.Add(new RadialInteractionPetal());
             }
 
             return _petalPool[index];
         }
 
-        private void HandlePetalClicked(IInteraction interaction)
-        {
-            InteractionSelected?.Invoke(interaction);
-        }
-
         private void ClearPetals()
         {
+            _count = 0;
             foreach (RadialInteractionPetal petal in _petalPool)
             {
                 petal.ResetPetal();
@@ -211,25 +222,113 @@ namespace SS3D.Systems.Interactions.UI
             }
         }
 
-        private void PositionAt(Vector2 screenPosition)
+        private void OnPointerMove(PointerMoveEvent evt)
+        {
+            if (IsShown && _menuRoot != null)
+            {
+                PointAt(_menuRoot.WorldToLocal(evt.position) - WheelCentre);
+            }
+        }
+
+        private void OnClick(ClickEvent evt)
+        {
+            // The right button's click is not a pick: pressing it again is the subsystem's cancel.
+            if (!IsShown || _menuRoot == null || evt.button != 0)
+            {
+                return;
+            }
+
+            evt.StopPropagation();
+            Vector2 offset = _menuRoot.WorldToLocal(evt.position) - WheelCentre;
+            if (RadialWheelRules.Classify(offset, _count, out int verb) == RadialWheelRegion.Verb)
+            {
+                IInteraction interaction = _petalPool[verb].Interaction;
+                if (interaction != null)
+                {
+                    InteractionSelected?.Invoke(interaction);
+                    return;
+                }
+            }
+
+            CloseRequested?.Invoke();
+        }
+
+        private static Vector2 WheelCentre => new(MenuDiameter * 0.5f, MenuDiameter * 0.5f);
+
+        /// <summary>Lights the verb under <paramref name="offset"/> (from the wheel's centre), or none off the band.</summary>
+        private void PointAt(Vector2 offset)
+        {
+            bool onVerb = RadialWheelRules.Classify(offset, _count, out int verb) == RadialWheelRegion.Verb;
+            Point(onVerb ? verb : -1);
+        }
+
+        /// <summary>
+        /// Turns the wedge to <paramref name="verb"/>, or puts it out when the pointer is on no verb, so what is lit is what a
+        /// click does. It fades in already pointing at its verb, and turns the short way between two.
+        /// </summary>
+        private void Point(int verb)
+        {
+            if (verb == _pointed || _wedge == null)
+            {
+                return;
+            }
+
+            bool wasOn = _pointed >= 0;
+            _pointed = verb;
+            _wedge.EnableInClassList(WedgeOnClass, verb >= 0);
+            if (verb < 0)
+            {
+                return;
+            }
+
+            float target = RadialWheelRules.TurnTo(_wedgeAngle, RadialWheelRules.AngleOf(verb, _count));
+            KillTurn();
+            if (!wasOn)
+            {
+                SetWedgeAngle(target);
+                return;
+            }
+
+            _turn = DOTween.To(() => _wedgeAngle, SetWedgeAngle, target, TurnDuration).SetEase(Ease.OutCubic).SetUpdate(true);
+        }
+
+        private void SetWedgeAngle(float degrees)
+        {
+            _wedgeAngle = degrees;
+            if (_wedge != null)
+            {
+                _wedge.style.rotate = new Rotate(Angle.Degrees(degrees));
+            }
+        }
+
+        private void KillTurn()
+        {
+            _turn?.Kill();
+            _turn = null;
+        }
+
+        /// <returns>The pointer's offset from the wheel's centre once the wheel is placed (not zero where it was pushed in).</returns>
+        private Vector2 PositionAt(Vector2 screenPosition)
         {
             if (_overlayRoot.panel == null)
-                return;
+                return Vector2.zero;
 
-            Vector2 point = _overlayRoot.WorldToLocal(InputInterface.ScreenToPanel(_overlayRoot.panel, screenPosition));
+            Vector2 pointer = _overlayRoot.WorldToLocal(InputInterface.ScreenToPanel(_overlayRoot.panel, screenPosition));
+            Vector2 centre = pointer;
             float half = MenuDiameter * 0.5f;
 
             // Keep the whole wheel on screen: opened from a HUD slot at the bottom edge, half of it used to hang below.
             Rect bounds = _overlayRoot.layout;
             if (bounds.width >= MenuDiameter && bounds.height >= MenuDiameter)
             {
-                point.x = Mathf.Clamp(point.x, half, bounds.width - half);
-                point.y = Mathf.Clamp(point.y, half, bounds.height - half);
+                centre.x = Mathf.Clamp(centre.x, half, bounds.width - half);
+                centre.y = Mathf.Clamp(centre.y, half, bounds.height - half);
             }
 
-            _menuRoot.style.left = point.x - half;
-            _menuRoot.style.top = point.y - half;
+            _menuRoot.style.left = centre.x - half;
+            _menuRoot.style.top = centre.y - half;
             _menuRoot.style.bottom = StyleKeyword.Auto;
+            return pointer - centre;
         }
 
         private void SetOverlayInteractive(bool interactive)
