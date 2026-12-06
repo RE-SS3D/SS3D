@@ -274,6 +274,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 case "ConstructionPullPlate":
                 case "ConstructionLiftPane":
                 case "ConstructionDismantleGirder":
+                case "ConstructionGlazeFrame":
+                case "ConstructionDismantleFrame":
                 // Wall panelling (WallPanels): fitting or prying a panel is wall work too.
                 case "WallPanelFit":
                 case "WallPanelFitSplit":
