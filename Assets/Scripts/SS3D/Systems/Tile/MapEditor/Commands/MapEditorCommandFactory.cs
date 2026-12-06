@@ -49,9 +49,16 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     new BuildRoomCommand(dto.PreviousPosition, dto.Position, dto.AssetName, dto.SecondaryAssetName, dto.AutoSubfloor),
                 MapEditorCommandKind.ClearCells =>
                     new ClearCellsCommand(dto.Cells),
+                MapEditorCommandKind.SetWallPanels =>
+                    new SetWallPanelsCommand(dto.Position, dto.PanelSides, (WallPanelKind)dto.PanelKind),
                 _ => throw new ArgumentOutOfRangeException(nameof(dto), dto.Kind, "Not an edit a client can ask for."),
             };
         }
+
+        /// <summary>The edits that place something, which <see cref="TryCreatePlaceCommands"/> builds (a subfloor may go first).</summary>
+        public static bool IsPlaceKind(MapEditorCommandKind kind) => kind is MapEditorCommandKind.PlaceTile
+            or MapEditorCommandKind.PlaceItem or MapEditorCommandKind.SetFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
+            or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint or MapEditorCommandKind.SetWallPanels;
 
         /// <summary>
         /// Whether a client may ask for this kind of edit: the ones <see cref="FromDto"/> builds, bar a setup change, which
@@ -63,7 +70,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             or MapEditorCommandKind.ClearFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
             or MapEditorCommandKind.ClearSpawnPoint or MapEditorCommandKind.PlaceGasMarker
             or MapEditorCommandKind.ClearGasMarker or MapEditorCommandKind.SetFloorPaint
-            or MapEditorCommandKind.MoveCells or MapEditorCommandKind.BuildRoom or MapEditorCommandKind.ClearCells;
+            or MapEditorCommandKind.MoveCells or MapEditorCommandKind.BuildRoom or MapEditorCommandKind.ClearCells
+            or MapEditorCommandKind.SetWallPanels;
 
         public static bool TryCreatePlaceCommands(
             MapEditorCommandDto dto,
@@ -72,8 +80,29 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         {
             if (dto.Kind is not (MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem
                 or MapEditorCommandKind.SetFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
-                or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint))
+                or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint
+                or MapEditorCommandKind.SetWallPanels))
             {
+                into.Add(FromDto(dto, ctx));
+                return true;
+            }
+
+            if (dto.Kind == MapEditorCommandKind.SetWallPanels)
+            {
+                // Only real kinds, only a panellable wall, and only its faces that meet open floor, each widened to the
+                // sides its panel covers (a classic corner, end or pillar is panelled whole).
+                if (!System.Enum.IsDefined(typeof(WallPanelKind), (WallPanelKind)dto.PanelKind))
+                    return false;
+
+                IWallPanelSides wall = SetWallPanelsCommand.WallAt(dto.Position);
+                if (wall == null)
+                    return false;
+
+                int open = WallPanelSides.Widen(wall, dto.PanelSides);
+                if (open == 0)
+                    return false;
+
+                dto.PanelSides = (byte)open;
                 into.Add(FromDto(dto, ctx));
                 return true;
             }
