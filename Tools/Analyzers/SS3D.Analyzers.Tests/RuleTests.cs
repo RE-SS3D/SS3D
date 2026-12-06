@@ -367,4 +367,37 @@ private void B() { using (PooledWriter w = WriterPool.Retrieve()) { } }"));
         public void ExternalCodeIsOutOfScope() =>
             Assert.Empty(Run("[SyncVar] private float _aim;", Harness.ExternalPath));
     }
+
+    public sealed class CoimbraPlayerLoopEventTests
+    {
+        private static string[] Run(string members, string path = Harness.RuntimePath, string assembly = "SS3D.Systems") =>
+            Harness.Run(new CoimbraPlayerLoopEventAnalyzer(), @"
+using Coimbra.Services.Events;
+using Coimbra.Services.PlayerLoopEvents;
+using UnityEngine;
+class Sample : MonoBehaviour
+{
+" + members + @"
+}", path, assembly);
+
+        [Fact]
+        public void FlagsAsyncLoopEventListenerAndHandler() =>
+            Assert.Equal(new[] { "SS3D0008:7", "SS3D0008:8" },
+                Run("void Awake() { PreLateUpdateEvent.AddListener(Draw); }\nvoid Draw(ref EventContext c, in PreLateUpdateEvent e) { }"));
+
+        [Fact]
+        public void FlagsFixedLoopEventAsTypeArgument() =>
+            Assert.Equal(new[] { "SS3D0008:7" }, Run("System.Type _type = typeof(FirstFixedUpdateEvent);"));
+
+        [Fact]
+        public void AllowsMonoBehaviourListenerEvents() =>
+            Assert.Empty(Run("void Awake() { LateUpdateEvent.AddListener(Draw); }\nvoid Draw(ref EventContext c, in LateUpdateEvent e) { }"));
+
+        [Fact]
+        public void IgnoresEditorAndTests()
+        {
+            Assert.Empty(Run("System.Type _type = typeof(PreLateUpdateEvent);", Harness.EditorPath));
+            Assert.Empty(Run("System.Type _type = typeof(PreLateUpdateEvent);", Harness.TestPath, "SS3D.Tests.EditMode"));
+        }
+    }
 }
