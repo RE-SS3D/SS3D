@@ -2096,7 +2096,6 @@
 
 /* Chat: each channel's colour on its tag, its plate when chosen, and the field's edge while it's chosen. */
 
-.lobby .lobby-chat__channel--ooc,
 .lobby .lobby-chat__channel-button--ooc,
 .lobby .lobby-chat__composer--ooc {
     --chan: var(--ui-menu-selected);

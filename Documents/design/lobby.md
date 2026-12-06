@@ -92,7 +92,7 @@ The lobby is what's on screen when a player isn't in a body: before the round, a
 **The tabs** are:
 
 - **Server Info**, where a player lands. It leads with a piece of the game's banner art (decoration only, never information) and shows the server's name, the message of the day, the map and the configured mode as plain text (a Secret server reads "Secret", so nothing leaks per §4), the build the server runs and its recent changes. A player knows where they are, what's being played and what changed since last time.
-- **Chat**, for OOC and the other out-of-character channels (`comms.md` §7).
+- **Chat**, for OOC and the other out-of-character channels (`comms.md` §7). The log follows new lines while the reader is at its end; scrolled up, it stays put and a "N new messages" pill counts what came in. Sending a line, the pill or opening the tab goes to the newest line (owner, 2026-12-04).
 - **Settings**, for the player's own display, audio and controls.
 - **Last Round**, the previous round's summary (`round-end.md`), until the next round ends.
 - **Server Settings**, for admins only (`round-config.md`). It shows only rules that have a consumer in the game (§1).

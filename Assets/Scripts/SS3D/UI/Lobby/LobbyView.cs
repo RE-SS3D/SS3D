@@ -550,6 +550,8 @@ namespace SS3D.UI.Lobby
                 _ => _serverInfo.Root,
             };
             _tabContent.Add(content);
+            // Opening Chat goes to its newest line; a same-tab repaint leaves the reader where they are.
+            if (key == TabChat && _shownTab != key) _chat.Opened();
             // A real switch eases the content in from the side of the tab it came from (a later tab from the right);
             // re-showing the same tab (an admin or Last Round repaint) doesn't replay it.
             if (_shownTab != null && _shownTab != key)

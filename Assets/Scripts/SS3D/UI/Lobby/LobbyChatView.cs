@@ -85,8 +85,9 @@ namespace SS3D.UI.Lobby
             _log.verticalScroller.valueChanged += OnScrolled;
             _log.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => OnLayout());
             _log.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => OnLayout());
-            // The tab's content is detached and re-added on every switch: opening it goes to the newest line.
-            Root.RegisterCallback<AttachToPanelEvent>(_ => JumpToBottom());
+            // Opening the tab goes to the newest line: LobbyView calls Opened on a real switch. Not AttachToPanelEvent,
+            // because ShowTab also re-adds the content on a same-tab repaint (Last Round, admin status), and a reader
+            // scrolled up would lose their place.
 
             // The channels over the field, so the field keeps the narrow panel's width; the field's edge and the
             // chosen channel take the channel's colour (lobby-chat__composer--<channel>).
@@ -322,6 +323,9 @@ namespace SS3D.UI.Lobby
             PinToEnd();
             _log.schedule.Execute(PinIfFollowing).ExecuteLater(1);
         }
+
+        /// <summary>The tab was opened (a switch to it, not a repaint of it): go to the newest line.</summary>
+        public void Opened() => JumpToBottom();
 
         /// <summary>To the newest line: after a line you sent, the pill, or opening the tab.</summary>
         private void JumpToBottom()
