@@ -109,6 +109,7 @@ Discover / `HasPoint` contract: [interactions-framework](interactions-framework.
 
 - **A held pose sticks after the step's item is used up:** a step that spends the last of a stack destroys its interaction source. Through the `IInteractionSource` interface the destroyed item is not C#-null, and its interaction list still holds the reference, so `DelayedInteractionTracker.TryRefreshServerEnded` never saw the end and the kneel stayed on. It now treats a Unity-null source as ended; keep that check if the tracker changes.
 - **Flat meshes draw no hull outline:** the hull extrudes along screen-projected normals, and a floor's normals face the camera, so nothing drew. `InteractionOutlineView` gives flat meshes the fill material instead; a new outline mode must handle flat geometry too.
+- **UI holding a despawned target:** the radial menu and examine overlay outlive their target, and through an interface a destroyed object isn't C#-null: `Component.gameObject` throws, and an `Actor` hands back its cached, destroyed GameObject. Read targets with `GetGameObject()` / `GetGameObjectOrNull()` (`GameObjectProviderExtensions`), never by casting to `IGameObjectProvider`. The radial menu closes when `InteractionEvent.HasDestroyedParticipant` turns true. Hit by four players 2026-12-06; `DestroyedInteractionTargetTests` covers the lookups.
 
 ## Tests
 
