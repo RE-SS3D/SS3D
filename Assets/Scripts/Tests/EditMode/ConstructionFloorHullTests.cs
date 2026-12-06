@@ -175,11 +175,42 @@ namespace EditorTests
             Assert.AreEqual(string.Empty, ConstructionApply.ReturnNameFor(Rule(ConstructionStep.PryFloorTile), null));
         }
 
+        /// <summary>The hand's reach (<c>Hand._range</c>): construction reads it from the hand, it has no reach of its own.</summary>
+        private const float HandReach = 1.5f;
+
         [Test]
         public void Reach_IsOneCellAroundTheBody()
         {
-            Assert.True(ConstructionCellRules.InReach(new Vector3(0.4f, 0f, 0.2f), new Vector3(1f, 0f, 1f)));
-            Assert.False(ConstructionCellRules.InReach(Vector3.zero, new Vector3(3f, 0f, 0f)));
+            Assert.True(ConstructionCellRules.InReach(new Vector3(0.4f, 0f, 0.2f), new Vector3(1f, 0f, 1f), HandReach));
+            Assert.False(ConstructionCellRules.InReach(Vector3.zero, new Vector3(3f, 0f, 0f), HandReach));
+        }
+
+        [TestCase(0f, 0f, true, TestName = "The cell you stand in")]
+        [TestCase(1f, 0f, true, TestName = "The cell next door")]
+        [TestCase(-1f, 1f, true, TestName = "A diagonal neighbour")]
+        [TestCase(2f, 0f, true, TestName = "Two cells along a line, just")]
+        [TestCase(2f, 1f, false, TestName = "Two across and one up")]
+        [TestCase(3f, 0f, false, TestName = "Three cells away")]
+        public void Reach_FromTheMiddleOfACell_IsItsNeighboursAndTheNextOneAlongALine(float cellX, float cellZ, bool expected)
+        {
+            Assert.AreEqual(expected, ConstructionCellRules.InReach(Vector3.zero, new Vector3(cellX, 0f, cellZ), HandReach));
+        }
+
+        [Test]
+        public void Reach_IsMeasuredToTheCellsNearestEdge_NotItsCentre()
+        {
+            // The neighbour's centre is a whole tile away from the middle of your cell, which a reach of 0.6 would refuse;
+            // its near edge is half a tile, which it reaches.
+            Assert.True(ConstructionCellRules.InReach(Vector3.zero, new Vector3(1f, 0f, 0f), 0.6f));
+            Assert.False(ConstructionCellRules.InReach(Vector3.zero, new Vector3(2f, 0f, 0f), 0.6f));
+        }
+
+        [Test]
+        public void Reach_IsWhateverTheHandReaches()
+        {
+            // A shorter reach (a different hand, a tuned prefab) reaches fewer cells, with no number of its own in the rule.
+            Assert.True(ConstructionCellRules.InReach(Vector3.zero, new Vector3(1f, 0f, 0f), 1f));
+            Assert.False(ConstructionCellRules.InReach(Vector3.zero, new Vector3(2f, 0f, 0f), 1f));
         }
 
         [Test]

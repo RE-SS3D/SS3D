@@ -437,7 +437,7 @@ namespace SS3D.UI.MainHud
             }
 
             return ZoneTargetResolver.IsMeleeZoneReachInRange(
-                hand.InteractionOrigin,
+                hand.ReachOrigin,
                 hand.GetInteractionRange(),
                 zoneCollider);
         }

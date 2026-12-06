@@ -683,10 +683,14 @@ namespace SS3D.Systems.Construction
             return string.IsNullOrEmpty(resultName) ? null : tiles.GetAsset(resultName) as TileObjectSo;
         }
 
-        /// <summary>Reach and materials, from the holder's side. Null when fine.</summary>
+        /// <summary>
+        /// Reach (the hand holding the item: its shoulder and its own reach, like every hand interaction) and materials, from
+        /// the holder's side. Null when fine.
+        /// </summary>
         private static string CheckHolder(ConstructionRule rule, Hands hands, Item item, Vector3 grid)
         {
-            if (!ConstructionCellRules.InReach(hands.transform.position, grid))
+            Hand hand = hands.SelectedHand;
+            if (hand == null || !ConstructionCellRules.InReach(hand.ReachOrigin, grid, hand.GetInteractionRange().Horizontal))
             {
                 return "Out of reach";
             }

@@ -260,21 +260,11 @@ namespace SS3D.Systems.Combat.Interactions
             return base.ResolveMoveCheckPosition(interactionEvent);
         }
 
-        /// <summary>
-        /// Melee reach: horizontal distance from the attacker's chest to the struck surface (body-zone
-        /// collider or wall face). Arm plus a held tool reaches ~0.85 m past the body; the hand's 1.5 m
-        /// interaction range let swings land on walls from well over a metre away.
-        /// </summary>
-        public static readonly RangeLimit Reach = new(1.1f, 2f);
-
-        /// <summary>Entity chest, not the hand bone — the swinging hand moves through the reach check.</summary>
-        private static Vector3 ResolveReachOrigin(Hand hand)
-        {
-            Entity entity = hand.GetComponentInParent<Entity>();
-            return entity != null
-                ? entity.transform.position + Vector3.up * MeleeStructuralHitResolver.ReachHeight
-                : hand.InteractionOrigin;
-        }
+        // Melee reach is the hand's own (Hand.GetInteractionRange), measured from the swinging arm's shoulder
+        // (Hand.ReachOrigin, the origin every hand verb uses, not the hand bone, which swings through the check) to the
+        // struck surface (body-zone collider or wall face). It used to be its own constant, 1.1 m against the hand's 1.5 m,
+        // so that swings could not land on walls from well over a metre away; the owner (2026-12-05) wanted every hand
+        // interaction to share one reach, so a swing reaches as far as a door or a container does.
 
         private static bool TryResolveConnectHit(
             Hand hand,
@@ -303,10 +293,10 @@ namespace SS3D.Systems.Combat.Interactions
                 return false;
             }
 
-            return ReachLead.InReach(hand, ResolveReachOrigin(hand), from => ZoneTargetResolver.IsMeleeZoneReachInRange(from, Reach, zoneCollider));
+            return ReachLead.InReach(hand, hand.ReachOrigin, from => ZoneTargetResolver.IsMeleeZoneReachInRange(from, hand.GetInteractionRange(), zoneCollider));
         }
 
-        /// <summary>A working breakable machine under the aim ray whose casing is within melee reach of the chest.</summary>
+        /// <summary>A working breakable machine under the aim ray whose casing is within melee reach of the shoulder.</summary>
         private static bool TryResolveDeviceConnect(Hand hand, out BreakableDevice device, out RaycastHit hit)
         {
             device = null;
@@ -318,7 +308,8 @@ namespace SS3D.Systems.Combat.Interactions
             }
 
             Collider casing = hit.collider;
-            return ReachLead.InReach(hand, ResolveReachOrigin(hand), chest => Reach.IsInRange(chest, casing.ClosestPoint(chest)));
+            RangeLimit reach = hand.GetInteractionRange();
+            return ReachLead.InReach(hand, hand.ReachOrigin, shoulder => reach.IsInRange(shoulder, casing.ClosestPoint(shoulder)));
         }
 
         /// <summary>Camera aim rays start well behind an orbiting camera's subject; reach is checked separately.</summary>
@@ -331,17 +322,21 @@ namespace SS3D.Systems.Combat.Interactions
             contact = null;
             aim = Vector3.zero;
 
-            // Reach from entity root — swinging hand bone often sits past RangeLimit at connect.
+            // The tile stood on comes from the entity root; the reach is from the shoulder, which stays with the body
+            // while the swinging hand bone often sits past RangeLimit at connect.
             Entity entity = hand.GetComponentInParent<Entity>();
             Vector3 attackerPosition = entity != null
                 ? entity.transform.position
                 : hand.InteractionOrigin;
+            Vector3 shoulder = hand.ReachOrigin;
+            RangeLimit reach = hand.GetInteractionRange();
 
             if (TryBuildConnectAimRay(hand, out Ray aimRay)
                 && MeleeStructuralHitResolver.TryResolve(
                     aimRay,
                     attackerPosition,
-                    Reach,
+                    shoulder,
+                    reach,
                     out coord,
                     out contact))
             {
@@ -354,8 +349,9 @@ namespace SS3D.Systems.Combat.Interactions
             {
                 return MeleeStructuralHitResolver.TryResolveAdjacent(
                     attackerPosition,
+                    shoulder,
                     entity.transform.forward,
-                    Reach,
+                    reach,
                     out coord);
             }
 

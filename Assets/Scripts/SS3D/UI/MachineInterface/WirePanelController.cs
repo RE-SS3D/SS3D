@@ -28,9 +28,6 @@ namespace SS3D.UI.MachineInterface
     [RequireComponent(typeof(MachineWiring))]
     public sealed class WirePanelController : MachineInterfaceBehaviour
     {
-        /// <summary>Walk further than this from the machine and the panel closes (metres).</summary>
-        public const float WalkAwayRange = 2.5f;
-
         /// <summary>
         /// A shock that gets through throws you off the panel: it closes this long after, so the arc and the red flash
         /// still play on the panel first.
@@ -315,9 +312,15 @@ namespace SS3D.UI.MachineInterface
             _notes[conn] = note;
         }
 
+        /// <summary>
+        /// The viewer can still reach the machine: their selected hand, from the shoulder, to its nearest edge, within the
+        /// hand's reach: the same reach that opened the panel and that keeps a container open
+        /// (<see cref="Hand.CanInteract(GameObject)"/>).
+        /// </summary>
         private bool InReach(Entity entity)
         {
-            return entity != null && Vector3.Distance(entity.transform.position, transform.position) <= WalkAwayRange;
+            return entity != null && entity.TryGetHumanInventory(out HumanInventory inventory) && inventory.Hands != null
+                && inventory.Hands.SelectedHand != null && inventory.Hands.SelectedHand.CanInteract(gameObject);
         }
 
         /// <summary>/tg/: engineers know airlock wiring by sight. Nobody knows a vending machine's by trade.</summary>
