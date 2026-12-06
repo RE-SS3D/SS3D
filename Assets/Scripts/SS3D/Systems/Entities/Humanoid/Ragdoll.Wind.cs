@@ -21,7 +21,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private const float WindKnockdownHoldSeconds = 1f;
         private bool _windKnockdown;
         private Vector3 _windTarget;
-        internal Vector3 WindFelt { get; private set; }
+        private Vector3 _windFelt;
         private float _windExpires;
 
         public override void OnStopNetwork()
@@ -71,13 +71,13 @@ namespace SS3D.Systems.Entities.Humanoid
         private void TickWind(float seconds)
         {
             Vector3 target = Time.time < _windExpires ? _windTarget : Vector3.zero;
-            if (target == Vector3.zero && WindFelt == Vector3.zero) return;
-            WindFelt = AtmosWind.Follow(WindFelt, target, seconds);
-            if (target == Vector3.zero && WindFelt.sqrMagnitude < 0.0001f) WindFelt = Vector3.zero;
+            if (target == Vector3.zero && _windFelt == Vector3.zero) return;
+            _windFelt = AtmosWind.Follow(_windFelt, target, seconds);
+            if (target == Vector3.zero && _windFelt.sqrMagnitude < 0.0001f) _windFelt = Vector3.zero;
 
             // An owned body's movement step takes the wind (P4.4); here only the server's for a body nobody owns.
             if (!MovesUprightHere()) return;
-            MoveUpright(WindFelt * seconds);
+            MoveUpright(_windFelt * seconds);
         }
 
         private bool MovesUprightHere() =>
@@ -95,14 +95,14 @@ namespace SS3D.Systems.Entities.Humanoid
         private void FixedUpdate()
         {
             TickShockSpasm();
-            if (WindFelt == Vector3.zero || _currentState != RagdollState.Ragdoll || !IsRagdollPhysicsAuthority())
+            if (_windFelt == Vector3.zero || _currentState != RagdollState.Ragdoll || !IsRagdollPhysicsAuthority())
                 return;
 
             foreach (Transform part in _ragdollParts)
             {
                 Rigidbody body = part.GetComponent<Rigidbody>();
                 if (!body.isKinematic)
-                    body.AddForce(AtmosWind.DragAcceleration(WindFelt, body.linearVelocity), ForceMode.Acceleration);
+                    body.AddForce(AtmosWind.DragAcceleration(_windFelt, body.linearVelocity), ForceMode.Acceleration);
             }
         }
     }

@@ -1,5 +1,4 @@
 using SS3D.Core;
-using SS3D.Data.Persistence;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
@@ -105,13 +104,9 @@ namespace SS3D.Systems.Construction
                         return false;
                     }
 
-                    // The wall's setup goes with it: a glazed frame keeps its panelling. Steps that would drop a
-                    // setup the next stage can't hold (a panelled wall to a girder) refuse panelled walls instead.
-                    SavedSetupEntry[] setup = ObjectSetup.Capture(target.gameObject);
                     using (tiles.KeepWreckage())
                     {
-                        if (!tiles.Construction.TryPlaceTile(next, world, target.Direction, replaceExisting: true,
-                                setup: setup).Success)
+                        if (!tiles.Construction.TryPlaceTile(next, world, target.Direction, replaceExisting: true).Success)
                         {
                             return false;
                         }
@@ -142,12 +137,6 @@ namespace SS3D.Systems.Construction
             StructuralIntegrityStage previous = target.IntegrityStage;
             target.ServerSetIntegrity(StructuralIntegrityRules.ResolveMaxIntegrity(target.tileObjectSO),
                 StructuralIntegrityStage.Intact);
-
-            // A glazed window's frame is welded back with its glass.
-            if (target.TryGetComponent(out WindowFrameIntegrity frame))
-            {
-                frame.ServerSet(frame.MaxIntegrity, StructuralIntegrityStage.Intact);
-            }
 
             if (target.Layer == TileLayer.Turf && StructuralIntegrityRules.LeaksAtmosphere(previous))
             {

@@ -650,11 +650,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 5b99eeeea58e3b445ac7471580f4840c
-    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWindowFrameReinforced.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5bc6a623e86c4d0479c4f8652a770712
     m_Address: StampAccepted
     m_ReadOnly: 0
@@ -1442,11 +1437,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: db3cfce179d76313a8e4099a4bb08ede
     m_Address: Assets/Content/WorldObjects/Structures/Doors/MaintenanceAirlockGlass.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: db5d6b00f0009514e9fc40fd8c498d1a
-    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWindowFrame.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

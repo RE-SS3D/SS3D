@@ -76,17 +76,6 @@ namespace SS3D.Systems.Construction
                 Layer = TileLayer.Turf, Cost = 2, Seconds = 7f, Outcome = ConstructionOutcome.Replace,
                 ResultName = ConstructionNames.Window,
             },
-            // A dual-grid window whose glass broke stands as its empty frame (WindowFrameRules): glazing it is the girder's
-            // step, at the girder's cost, and gives the window back. It names the classic window, which a tagged map (the
-            // only one with frames) builds as its dual-grid one (ExperimentalWallRules.ForMap). The reinforced frame has
-            // no step yet, like the reinforced window.
-            new ConstructionRule
-            {
-                Step = ConstructionStep.GlazeFrame, GenericName = "ConstructionGlazeFrame", Verb = "Fit pane",
-                Input = ConstructionInput.GlassSheet, Target = ConstructionTargetKind.NamedTile, TargetName = WindowFrameRules.Frame,
-                Layer = TileLayer.Turf, Cost = 2, Seconds = 7f, Outcome = ConstructionOutcome.Replace,
-                ResultName = ConstructionNames.Window,
-            },
             new ConstructionRule
             {
                 Step = ConstructionStep.ClearWreckage, GenericName = "ConstructionClearWreckage", Verb = "Clear wreckage",
@@ -117,13 +106,6 @@ namespace SS3D.Systems.Construction
                 Input = ConstructionInput.Crowbar, Target = ConstructionTargetKind.NamedTile, TargetName = ConstructionNames.Window,
                 Layer = TileLayer.Turf, Seconds = 14f, Outcome = ConstructionOutcome.Replace, ResultName = ConstructionNames.Girder,
                 ReturnItemName = ConstructionNames.GlassSheetItem, ReturnCount = 2, RequiresIntact = true, RefusesReinforced = true,
-            },
-            new ConstructionRule
-            {
-                Step = ConstructionStep.DismantleFrame, GenericName = "ConstructionDismantleFrame", Verb = "Dismantle frame",
-                Input = ConstructionInput.Welder, Target = ConstructionTargetKind.NamedTile, TargetName = WindowFrameRules.Frame,
-                Layer = TileLayer.Turf, Seconds = 10f, Outcome = ConstructionOutcome.Remove,
-                ReturnItemName = ConstructionNames.SteelSheetItem, ReturnCount = 2, RequiresIntact = true, RefusesReinforced = true,
             },
             new ConstructionRule
             {

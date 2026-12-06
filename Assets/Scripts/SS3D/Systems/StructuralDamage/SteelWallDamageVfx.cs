@@ -6,9 +6,6 @@ namespace SS3D.Systems.StructuralDamage
 {
     internal static class SteelWallDamageVfx
     {
-        /// <summary>The overlay child's name: not a surface of its own (damage marks, hit tests).</summary>
-        public const string OverlayName = "Steel wall damage overlay";
-
         private static readonly int CrackedId = Shader.PropertyToID("_Cracked");
         private static readonly int ParticleId = Shader.PropertyToID("_Particle");
         private static Material Dent;
@@ -30,7 +27,7 @@ namespace SS3D.Systems.StructuralDamage
         public static bool IsDamageSurface(MeshRenderer renderer, PlacedTileObject placed)
         {
             if (SS3D.Systems.Interactions.InteractionOutlineView.IsOutlineRenderer(renderer)
-                || renderer.name == OverlayName)
+                || renderer.name == "Steel wall damage overlay")
                 return false;
 
             // Never mark stored items or nested independent tile objects.
@@ -72,28 +69,12 @@ namespace SS3D.Systems.StructuralDamage
             overlay.SetPropertyBlock(block);
         }
 
-        /// <summary>
-        /// A glazed dual-grid window's pane, on the glass's stage: the glass tables' impact star and fractures, placed on
-        /// the pane's upright faces by its bounds (the door leaves' mode) rather than the steel dent.
-        /// </summary>
-        public static void ConfigurePane(MeshRenderer overlay, Mesh mesh, PlacedTileObject placed)
-        {
-            var block = new MaterialPropertyBlock();
-            block.SetFloat("_SurfaceMode", 2f);
-            block.SetFloat("_Glass", 1f);
-            block.SetFloat("_Wood", 0f);
-            block.SetVector("_SurfaceCenter", mesh.bounds.center);
-            block.SetVector("_SurfaceExtents", mesh.bounds.extents);
-            block.SetFloat("_Variation", Mathf.Repeat(placed.WorldOrigin.x * 0.618f + placed.WorldOrigin.y * 0.414f, 1f));
-            overlay.SetPropertyBlock(block);
-        }
-
         public static MeshRenderer CreateOverlay(MeshRenderer surface)
         {
             if (!surface.TryGetComponent(out MeshFilter source) || source.sharedMesh == null)
                 return null;
 
-            GameObject overlay = new(OverlayName);
+            GameObject overlay = new("Steel wall damage overlay");
             overlay.transform.SetParent(surface.transform, false);
             overlay.layer = surface.gameObject.layer;
             overlay.AddComponent<MeshFilter>().sharedMesh = source.sharedMesh;

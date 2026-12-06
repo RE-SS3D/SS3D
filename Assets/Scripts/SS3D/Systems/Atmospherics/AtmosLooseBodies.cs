@@ -31,10 +31,6 @@ namespace SS3D.Systems.Atmospherics
         private readonly Dictionary<Rigidbody, float> _adrift = new();
         private readonly List<Rigidbody> _settled = new();
 
-        /// <summary>Items strong wind is carrying through empty frames and grilles (<see cref="WindPassable"/>).</summary>
-        private readonly Dictionary<Rigidbody, (WindPassage Passage, Collider[] Colliders)> _passing = new();
-        private readonly List<Rigidbody> _stoppedPassing = new();
-
         public int PushedCount => _pushed.Count;
         public int AdriftCount => _adrift.Count;
 
@@ -77,48 +73,10 @@ namespace SS3D.Systems.Atmospherics
                 if (speed >= AtmosWind.MinSpeed) _pushed.Add(new Push(body, wind, speed));
             }
 
-            if (_pushed.Count > MaxPushed)
-            {
-                _pushed.Sort(StrongestFirst);
-                _pushed.RemoveRange(MaxPushed, _pushed.Count - MaxPushed);
-            }
-
-            UpdatePassages();
+            if (_pushed.Count <= MaxPushed) return;
+            _pushed.Sort(StrongestFirst);
+            _pushed.RemoveRange(MaxPushed, _pushed.Count - MaxPushed);
         }
-
-        /// <summary>
-        /// Lets each pushed item through the empty frames and grilles near it while the wind is strong enough, and the
-        /// items no longer pushed (settled, adrift in space, gone) collide with them again.
-        /// </summary>
-        private void UpdatePassages()
-        {
-            foreach (Push push in _pushed)
-            {
-                if (!_passing.TryGetValue(push.Body, out var passing))
-                {
-                    if (!WindPassage.Carries(push.Wind, false)) continue;
-                    passing = (new WindPassage(), push.Body.GetComponentsInChildren<Collider>(true));
-                    _passing.Add(push.Body, passing);
-                }
-
-                passing.Passage.Update(passing.Colliders, push.Body.position, push.Wind);
-            }
-
-            foreach (KeyValuePair<Rigidbody, (WindPassage Passage, Collider[] Colliders)> passing in _passing)
-            {
-                if (passing.Key == null || !passing.Value.Passage.IsPassing || !IsPushed(passing.Key))
-                {
-                    passing.Value.Passage.Restore(passing.Value.Colliders);
-                    _stoppedPassing.Add(passing.Key);
-                }
-            }
-
-            foreach (Rigidbody body in _stoppedPassing) _passing.Remove(body);
-            _stoppedPassing.Clear();
-        }
-
-        /// <summary>Whether strong wind is carrying <paramref name="body"/> through empty frames and grilles now.</summary>
-        public bool IsPassing(Rigidbody body) => body != null && _passing.TryGetValue(body, out var passing) && passing.Passage.IsPassing;
 
         /// <summary>Once per physics step.</summary>
         public void ApplyForces()

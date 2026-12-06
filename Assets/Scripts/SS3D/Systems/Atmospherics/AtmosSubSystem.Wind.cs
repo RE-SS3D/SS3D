@@ -8,8 +8,6 @@ namespace SS3D.Systems.Atmospherics
         /// <summary>Server only, and only while a simulation exists.</summary>
         public AtmosLooseBodies LooseBodies { get; private set; }
 
-        private readonly AtmosBodyPassages _bodyPassages = new();
-
         private void TickWind()
         {
             foreach (Ragdoll body in Ragdoll.WindBodies)
@@ -26,8 +24,6 @@ namespace SS3D.Systems.Atmospherics
         private void FixedUpdate()
         {
             if (!SimulationPaused && !WorldSimSuspension.IsSuspended) LooseBodies?.ApplyForces();
-            // Server with a simulation, as LooseBodies; a paused sim still lets bodies collide again as their wind fades.
-            if (LooseBodies != null) _bodyPassages.Update();
         }
     }
 }

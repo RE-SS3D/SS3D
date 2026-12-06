@@ -43,7 +43,6 @@ namespace SS3D.Tests.EditMode
 
         [TestCase(GlassPanelRules.GlassPanel)]
         [TestCase("DualGridSteelWindow")]
-        [TestCase(WindowFrameRules.Frame)]
         public void GlassWalls_TakeLightsButNoLowMounts(string wallName)
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);

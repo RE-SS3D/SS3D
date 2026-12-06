@@ -677,8 +677,4 @@ MonoBehaviour:
       _value: {fileID: 3591147544166670882, guid: 24b778f3fac2bb346b61bd0fa8058195, type: 3}
     - _key: 2e9ff944342c3694287104c9480b98a2
       _value: {fileID: 3591147544166670882, guid: 2e9ff944342c3694287104c9480b98a2, type: 3}
-    - _key: db5d6b00f0009514e9fc40fd8c498d1a
-      _value: {fileID: 3591147544166670882, guid: db5d6b00f0009514e9fc40fd8c498d1a, type: 3}
-    - _key: 5b99eeeea58e3b445ac7471580f4840c
-      _value: {fileID: 3591147544166670882, guid: 5b99eeeea58e3b445ac7471580f4840c, type: 3}
     _new: 

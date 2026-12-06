@@ -44,43 +44,27 @@ namespace SS3D.Systems.StructuralDamage
             }
         }
 
-        /// <summary>
-        /// A weapon or console hit on <paramref name="coord"/>. <paramref name="impactDirection"/> is the way the hit was
-        /// travelling (the shot, or the camera ray a swing aims with); it picks the piece the hit lands on when the cell
-        /// holds more than one (<see cref="StructuralHitResolver"/>). Without it, the reverse of
-        /// <paramref name="impactNormal"/> stands in; without either, the first piece takes it.
-        /// </summary>
         public bool TryApplyStructuralDamage(TileCoord coord, float force, StructuralDamageSource source,
             Vector3 impactPoint = default, Vector3 impactNormal = default,
-            StructuralDamageKind kind = StructuralDamageKind.Blunt, Vector3 impactDirection = default)
+            StructuralDamageKind kind = StructuralDamageKind.Blunt)
         {
             IStructuralDamageService service = Service;
             if (service == null)
                 return false;
 
-            bool hasSurface = impactNormal.sqrMagnitude > 0.0001f;
-            Vector3 along = impactDirection.sqrMagnitude > 0.0001f ? impactDirection
-                : hasSurface ? -impactNormal : Vector3.zero;
-            if (!StructuralHitResolver.TryResolve(_boundQuery, coord, impactPoint, along, out StructuralHitTarget target))
+            if (!StructuralIntegrityRules.TryGetTarget(_boundQuery, coord, out PlacedTileObject placed))
                 return false;
 
-            PlacedTileObject placed = target.Placed;
-            WindowFrameIntegrity frame = target.Piece == StructuralPiece.Frame ? placed.GetComponent<WindowFrameIntegrity>() : null;
+            bool hasSurface = impactNormal.sqrMagnitude > 0.0001f;
             bool showParticles = hasSurface && SteelWallDamageVfx.SupportsOverlay(placed);
-            StructuralMaterial material = target.Piece switch
-            {
-                StructuralPiece.Frame => StructuralMaterial.Metal,
-                StructuralPiece.Glass => StructuralMaterial.Glass,
-                _ => StructuralMaterials.Resolve(placed.tileObjectSO),
-            };
-            StructuralIntegrityStage before = frame != null ? frame.Stage : placed.IntegrityStage;
+            StructuralMaterial material = StructuralMaterials.Resolve(placed.tileObjectSO);
+            StructuralIntegrityStage before = placed.IntegrityStage;
             Vector3 point = hasSurface ? impactPoint : placed.transform.position + Vector3.up;
 
-            if (!service.TryApplyStructuralDamage(target, coord, force, source, kind))
+            if (!service.TryApplyStructuralDamage(coord, force, source, kind))
                 return false;
 
-            StructuralIntegrityStage after = placed == null ? StructuralIntegrityStage.Destroyed
-                : frame != null ? frame.Stage : placed.IntegrityStage;
+            StructuralIntegrityStage after = placed == null ? StructuralIntegrityStage.Destroyed : placed.IntegrityStage;
             StructuralImpactCue cue = StructuralImpactCues.Resolve(before, after, material, source);
             if ((showParticles || cue != StructuralImpactCue.None)
                 && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)

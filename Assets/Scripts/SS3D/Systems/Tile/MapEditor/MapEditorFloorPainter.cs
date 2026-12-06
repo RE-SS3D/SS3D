@@ -63,7 +63,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 Cancel();
                 if (mouse.leftButton.wasPressedThisFrame && !overUi)
-                    _editor.PickPaint(MapEditorPaintTabs.FloorPaintEntry(FloorPaintView.IndexAt(texel)), MapEditorPaintTabs.NoFloorPaint);
+                    _editor.PickFloorPaintColor(FloorPaintView.IndexAt(texel));
                 return;
             }
 

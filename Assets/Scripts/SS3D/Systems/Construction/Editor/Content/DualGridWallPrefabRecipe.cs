@@ -60,13 +60,6 @@ namespace SS3D.Systems.Construction.Editor
             // The map editor's glass + grille set: the glass over the grille, as one library entry and ghost. Placing
             // it places the two pieces (MapEditorCommandFactory).
             new(GlassPanelRules.Set, "GlassPanel_", "SteelWindow", true, false, true, "Grille_Tile_{0}"),
-
-            // The empty frames a dual-grid window leaves when its glass breaks (owner, 2026-12-05; WindowFrameRules):
-            // the window's own kit with no pane, so a broken window in a run keeps its neighbours' shape. Air passes.
-            // After the windows, whose kits they share.
-            new(WindowFrameRules.Frame, "Glass_", "SteelWindow", false, true, kitOf: "DualGridSteelWindow"),
-            new(WindowFrameRules.FrameReinforced, "ReinforcedGlass_", "SteelWindowReinforced", false, false,
-                kitOf: "DualGridSteelWindowReinforced"),
         };
 
         public static int SetupAll()
@@ -107,10 +100,6 @@ namespace SS3D.Systems.Construction.Editor
                 changed += RegisterFishNetPrefab(kind) ? 1 : 0;
                 Save(kit, tile, tile.PrefabAsset);
             }
-
-            // Once every frame tile exists: each glazed window learns the frame its glass breaks to.
-            foreach (Kind kind in Kinds)
-                changed += WireWindowFrame(kind) ? 1 : 0;
 
             changed += VisionOccluderRecipe.SetupAll();
             RegenerateMapEditorCatalog();
@@ -157,10 +146,6 @@ namespace SS3D.Systems.Construction.Editor
         {
             if (!DB.IsValidFolder(KitFolder.TrimEnd('/')))
                 DB.CreateFolder("Assets/Content/Data/TileMap", "DualGridWallKits");
-
-            // An empty frame draws its window's kit: same kind to its neighbours, so a run keeps its shape.
-            if (kind.KitOf != null)
-                return DB.LoadAssetAtPath<DualGridWallKit>(KitFolder + kind.KitOf + "Kit.asset");
 
             DualGridWallKit kit = EnsureAsset<DualGridWallKit>(KitFolder + kind.Name + "Kit.asset");
             kit.EditorSetClear(kind.Clear);
@@ -368,14 +353,6 @@ namespace SS3D.Systems.Construction.Editor
             if (GlassPanelRules.IsSet(kind.Name))
                 tile.blocksVision = false;
 
-            if (kind.EmptyFrame)
-            {
-                // The glass is gone: air passes and a hit rings on steel (WindowFrameRules).
-                tile.airtight = false;
-                tile.impactMaterial = StructuralMaterialOverride.Metal;
-                tile.structuralMaxIntegrity = 0f;
-            }
-
             EditorUtility.SetDirty(tile);
 
             if (database != null && database.AssetGroup != null)
@@ -424,10 +401,9 @@ namespace SS3D.Systems.Construction.Editor
                     SerializedObject panellingSo = new(panelling);
                     changed |= SetReference(panellingSo, "_pieces", null);
                     SerializedProperty window = panellingSo.FindProperty("_window");
-                    bool windowShape = kind.HasPane || kind.EmptyFrame;
-                    if (window.boolValue != windowShape)
+                    if (window.boolValue != kind.HasPane)
                     {
-                        window.boolValue = windowShape;
+                        window.boolValue = kind.HasPane;
                         changed = true;
                     }
 
@@ -436,21 +412,6 @@ namespace SS3D.Systems.Construction.Editor
                 else
                 {
                     changed |= Remove<WallPanels>(root);
-                }
-
-                // What a broken window leaves (an empty frame, the grille under a glass panel) blocks walking but lets
-                // decompression carry bodies and loose items through it.
-                if (kind.EmptyFrame || kind.Grille)
-                {
-                    if (!root.TryGetComponent(out SS3D.Systems.Atmospherics.WindPassable _))
-                    {
-                        root.AddComponent<SS3D.Systems.Atmospherics.WindPassable>();
-                        changed = true;
-                    }
-                }
-                else
-                {
-                    changed |= Remove<SS3D.Systems.Atmospherics.WindPassable>(root);
                 }
 
                 // The grille draws its whole-tile pieces with its own connector; every other kind is a dual-grid wall.
@@ -545,59 +506,6 @@ namespace SS3D.Systems.Construction.Editor
                         ManagedObjects.InitializePrefab(networkObject, -1);
                     }
                 }
-
-                PrefabUtility.SaveAsPrefabAsset(root, kind.PrefabPath);
-                return true;
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(root);
-            }
-        }
-
-        /// <summary>
-        /// A glazed dual-grid window's frame pool (<see cref="SS3D.Systems.StructuralDamage.WindowFrameIntegrity"/>),
-        /// pointing at the empty frame its glass breaks to; none on any other kind.
-        /// </summary>
-        private static bool WireWindowFrame(Kind kind)
-        {
-            string frameName = WindowFrameRules.FrameOf(kind.Name);
-            GameObject root = PrefabUtility.LoadPrefabContents(kind.PrefabPath);
-            try
-            {
-                bool changed;
-                if (frameName == null)
-                {
-                    changed = Remove<SS3D.Systems.StructuralDamage.WindowFrameIntegrity>(root);
-                }
-                else
-                {
-                    TileObjectSo frameTile = DB.LoadAssetAtPath<TileObjectSo>(TileFolder + frameName + ".asset");
-                    if (frameTile == null)
-                    {
-                        Debug.LogError($"[DualGridWallPrefabRecipe] Missing {TileFolder}{frameName}.asset for {kind.Name}");
-                        return false;
-                    }
-
-                    changed = false;
-                    if (!root.TryGetComponent(out SS3D.Systems.StructuralDamage.WindowFrameIntegrity frame))
-                    {
-                        frame = root.AddComponent<SS3D.Systems.StructuralDamage.WindowFrameIntegrity>();
-                        changed = true;
-                    }
-                    if (frame.EmptyFrame != frameTile)
-                    {
-                        frame.EditorSet(frameTile);
-                        EditorUtility.SetDirty(frame);
-                        changed = true;
-                    }
-                }
-
-                if (!changed)
-                    return false;
-
-                if (root.TryGetComponent(out NetworkObject networkObject))
-                    RebuildNetworkBehaviours(networkObject);
 
                 PrefabUtility.SaveAsPrefabAsset(root, kind.PrefabPath);
                 return true;
@@ -817,16 +725,9 @@ namespace SS3D.Systems.Construction.Editor
             /// <summary>The grille: a FurnitureBase piece drawn by <see cref="DualGridGrilleConnector"/>, with no quarters.</summary>
             public readonly bool Grille;
 
-            /// <summary>The kind whose kit this one draws (an empty frame draws its window's); null to fill its own.</summary>
-            public readonly string KitOf;
-
-            /// <summary>A window's empty frame (<see cref="WindowFrameRules"/>): not airtight, steel to hit.</summary>
-            public bool EmptyFrame => KitOf != null;
-
             public Kind(string name, string meshPrefix, string source, bool hasPane, bool hasPanels, bool clear = false,
-                string tileFrames = null, bool grille = false, string kitOf = null)
+                string tileFrames = null, bool grille = false)
             {
-                KitOf = kitOf;
                 Name = name;
                 MeshPrefix = meshPrefix;
                 Source = source;
