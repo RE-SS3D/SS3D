@@ -677,8 +677,11 @@ namespace SS3D.Systems.Construction
 
         #region Shared
 
-        private static TileObjectSo ResolveResult(TileSubSystem tiles, ConstructionRule rule) =>
-            string.IsNullOrEmpty(rule.ResultName) ? null : tiles.GetAsset(rule.ResultName) as TileObjectSo;
+        private static TileObjectSo ResolveResult(TileSubSystem tiles, ConstructionRule rule)
+        {
+            string resultName = ConstructionApply.ResultNameFor(rule, null, tiles);
+            return string.IsNullOrEmpty(resultName) ? null : tiles.GetAsset(resultName) as TileObjectSo;
+        }
 
         /// <summary>Reach and materials, from the holder's side. Null when fine.</summary>
         private static string CheckHolder(ConstructionRule rule, Hands hands, Item item, Vector3 grid)

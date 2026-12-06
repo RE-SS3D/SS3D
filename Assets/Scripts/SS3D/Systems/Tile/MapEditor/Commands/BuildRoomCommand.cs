@@ -13,7 +13,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
     /// for each wall and floor run as it is built, against the cleared map, so nothing that stood there can block it.
     /// </para>
     /// </summary>
-    public sealed class BuildRoomCommand : IMapEditorCommand, IReportsChange
+    public sealed class BuildRoomCommand : IMapEditorCommand, IReportsChange, IToastsResult
     {
         private static readonly HashSet<TileLayer> ClearedLayers = new()
         {
@@ -50,6 +50,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         }
 
         public bool Changed { get; private set; }
+
+        string IToastsResult.Toast => Summary;
 
         /// <summary>What the last <see cref="Apply"/> did, in a line for the builder: what went up, what it replaced, what it couldn't build.</summary>
         public string Summary

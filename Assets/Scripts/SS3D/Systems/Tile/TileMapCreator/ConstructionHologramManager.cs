@@ -784,6 +784,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 _mapEditor.SetPlacementHint(
                     $"Delete {MapEditorSubTabs.LabelOf(_mapEditor.CurrentSubcategory)} ({_lastRegisteredDirection}) — R to change face");
             }
+            else
+                ShapeGhosts(); // A lone dual-grid wall turns by changing shape, which the ghosts take only when shaped again.
         }
 
         public ConstructionHologram CreateFloorDecalHologram(Vector3 position, bool addToActive = true)
@@ -1169,7 +1171,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             if (!map.TryGetTileLocations(position, out ITileLocation[] locations))
                 return false;
 
-            MapEditorDeleteTargeting.Resolve(scope, _lastRegisteredDirection, locations, _deleteTargets);
+            MapEditorDeleteTargeting.Resolve(scope, _lastRegisteredDirection, locations, _deleteTargets, MapEditorDeleteTargeting.PickedAssetName(_selectedObject, _mapEditor));
             if (_deleteTargets.Count == 0)
                 return false;
 
@@ -1368,9 +1370,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
             }
             else if (map != null && map.TryGetTileLocations(position, out ITileLocation[] locations))
             {
-                MapEditorDeleteTargeting.Resolve(scope, _lastRegisteredDirection, locations, _deleteTargets);
-                if (_deleteTargets.Count > 0 && !_deleteTargets[0].IsFloorDecal && !_deleteTargets[0].IsSpawnPoint)
-                    hintAsset = _deleteTargets[0].AssetName;
+                MapEditorDeleteTargeting.Resolve(scope, _lastRegisteredDirection, locations, _deleteTargets, MapEditorDeleteTargeting.PickedAssetName(_selectedObject, _mapEditor));
+                hintAsset = MapEditorDeleteTargeting.GhostAssetOf(_deleteTargets);
             }
 
             if (_deleteTargets.Count > 0 && hintAsset != null && hintAsset != "floor-decal" && hintAsset != "spawn-point")

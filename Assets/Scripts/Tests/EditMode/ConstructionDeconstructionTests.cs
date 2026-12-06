@@ -113,6 +113,32 @@ namespace EditorTests
             Assert.True(ConstructionObjectRules.Matches(Rule(ConstructionStep.RepairStructure), vault), "Reinforced walls can be repaired");
         }
 
+        // Guards: a dual-grid map's wall and window come apart like the classic ones they stand in for
+        [TestCase("DualGridSteelWall", ConstructionStep.CutSeams)]
+        [TestCase("DualGridSteelWindow", ConstructionStep.LiftPane)]
+        public void DualGridWall_TakesTheClassicDeconstructionStep(string name, ConstructionStep step)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            PlacedTileObject wall = Wall(context, name, new Vector3(2, 0, 2));
+
+            Assert.True(ConstructionObjectRules.Matches(Rule(step), wall));
+        }
+
+        // Guards: the reinforced dual-grid walls stay refused, and the glass panel takes no classic step
+        [TestCase("DualGridSteelWallReinforced", true)]
+        [TestCase("DualGridSteelWindowReinforced", true)]
+        [TestCase(GlassPanelRules.GlassPanel, false)]
+        public void DualGridPiecesOffTheLadder_TakeNoDeconstructionStep(string name, bool reinforced)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            PlacedTileObject wall = Wall(context, name, new Vector3(2, 0, 2), reinforced);
+
+            foreach (ConstructionStep step in Deconstruction)
+            {
+                Assert.False(ConstructionObjectRules.Matches(Rule(step), wall), step.ToString());
+            }
+        }
+
         [Test]
         public void NoRule_BuildsAReinforcedStructure()
         {

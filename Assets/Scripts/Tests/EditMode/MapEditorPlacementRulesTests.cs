@@ -112,6 +112,25 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(0, plan.Subfloor.Count);
         }
 
+        [TestCase(Direction.North, Direction.North, true)]
+        [TestCase(Direction.North, Direction.South, true)]
+        [TestCase(Direction.North, Direction.East, false)]
+        [TestCase(Direction.East, Direction.West, true)]
+        public void DualGridWall_TurnedIsANewPlacement(Direction placing, Direction existing, bool same)
+        {
+            TileObjectSo wall = Tile(TileLayer.Turf, "DualGridSteelWall", TileObjectGenericType.Wall);
+
+            Assert.AreEqual(same, MapEditorPlacementRules.IsSameObject(wall, placing, wall, existing));
+        }
+
+        [Test]
+        public void ClassicWall_AnyFacingIsTheSame()
+        {
+            TileObjectSo wall = Tile(TileLayer.Turf, "SteelWall", TileObjectGenericType.Wall);
+
+            Assert.IsTrue(MapEditorPlacementRules.IsSameObject(wall, Direction.North, wall, Direction.East));
+        }
+
         [Test]
         public void SameFloorAgain_IsAlreadyThere()
         {

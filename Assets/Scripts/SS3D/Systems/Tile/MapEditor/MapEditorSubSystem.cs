@@ -159,6 +159,9 @@ namespace SS3D.Systems.Tile.MapEditor
         public MapEditorMode CurrentMode => _viewModel.CurrentMode;
         public MapEditorSubcategory CurrentSubcategory => _viewModel.CurrentSubcategory;
 
+        /// <summary>The library slot picked, which stays picked under the Delete tool; null when none.</summary>
+        public string SelectedAssetName => _viewModel.SelectedEntry?.AssetName;
+
         /// <summary>Client-local toast (placement blocked, delete miss, etc.).</summary>
         public void ShowLocalToast(string message)
         {
@@ -1850,11 +1853,11 @@ namespace SS3D.Systems.Tile.MapEditor
             _commandService.ExecuteCompound(list, conn.ClientId);
             TargetSyncUndoState(conn, _commandService.UndoDepth, _commandService.RedoDepth, true);
 
-            // A room says what it built and what it couldn't, so a drawn room never looks like it did nothing.
+            // A room says what it built and what it couldn't, and a refused move why, so neither looks like it did nothing.
             foreach (IMapEditorCommand command in list)
             {
-                if (command is BuildRoomCommand room)
-                    TargetToast(conn, room.Summary);
+                if (command is IToastsResult { Toast: { } toast })
+                    TargetToast(conn, toast);
             }
         }
 

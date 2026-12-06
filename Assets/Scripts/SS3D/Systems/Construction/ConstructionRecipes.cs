@@ -76,6 +76,17 @@ namespace SS3D.Systems.Construction
                 Layer = TileLayer.Turf, Cost = 2, Seconds = 7f, Outcome = ConstructionOutcome.Replace,
                 ResultName = ConstructionNames.Window,
             },
+            // A dual-grid window whose glass broke stands as its empty frame (WindowFrameRules): glazing it is the girder's
+            // step, at the girder's cost, and gives the window back. It names the classic window, which a tagged map (the
+            // only one with frames) builds as its dual-grid one (ExperimentalWallRules.ForMap). The reinforced frame has
+            // no step yet, like the reinforced window.
+            new ConstructionRule
+            {
+                Step = ConstructionStep.GlazeFrame, GenericName = "ConstructionGlazeFrame", Verb = "Fit pane",
+                Input = ConstructionInput.GlassSheet, Target = ConstructionTargetKind.NamedTile, TargetName = WindowFrameRules.Frame,
+                Layer = TileLayer.Turf, Cost = 2, Seconds = 7f, Outcome = ConstructionOutcome.Replace,
+                ResultName = ConstructionNames.Window,
+            },
             new ConstructionRule
             {
                 Step = ConstructionStep.ClearWreckage, GenericName = "ConstructionClearWreckage", Verb = "Clear wreckage",
@@ -109,6 +120,13 @@ namespace SS3D.Systems.Construction
             },
             new ConstructionRule
             {
+                Step = ConstructionStep.DismantleFrame, GenericName = "ConstructionDismantleFrame", Verb = "Dismantle frame",
+                Input = ConstructionInput.Welder, Target = ConstructionTargetKind.NamedTile, TargetName = WindowFrameRules.Frame,
+                Layer = TileLayer.Turf, Seconds = 10f, Outcome = ConstructionOutcome.Remove,
+                ReturnItemName = ConstructionNames.SteelSheetItem, ReturnCount = 2, RequiresIntact = true, RefusesReinforced = true,
+            },
+            new ConstructionRule
+            {
                 Step = ConstructionStep.DismantleGirder, GenericName = "ConstructionDismantleGirder", Verb = "Dismantle girder",
                 Input = ConstructionInput.Welder, Target = ConstructionTargetKind.NamedTile, TargetName = ConstructionNames.Girder,
                 Layer = TileLayer.Turf, Seconds = 10f, Outcome = ConstructionOutcome.Remove,
@@ -117,11 +135,16 @@ namespace SS3D.Systems.Construction
         };
 
         /// <summary>
-        /// Wall tiles that are not reinforced yet have no deconstruction rule, each with why. Empty today:
-        /// every plain wall is on the ladder. <c>ConstructionCoverageTests</c> fails for a new wall tile that
-        /// is neither on the ladder, reinforced, nor listed here.
+        /// Wall tiles that are not reinforced yet have no deconstruction rule, each with why. The dual-grid wall and
+        /// window are on the ladder under their classic names (<see cref="ExperimentalWallRules.ClassicFor"/>); the
+        /// experimental glass panel is not. <c>ConstructionCoverageTests</c> fails for a new wall tile that is neither
+        /// on the ladder, reinforced, nor listed here.
         /// </summary>
-        public static readonly (string Tile, string Reason)[] NotDeconstructible = System.Array.Empty<(string, string)>();
+        public static readonly (string Tile, string Reason)[] NotDeconstructible =
+        {
+            (GlassPanelRules.GlassPanel, "Experimental glass panel: taking it off its grille is not built yet, and no step builds one"),
+            (GlassPanelRules.Set, "The map editor's glass + grille set: placing it places the glass panel and the grille, so it never stands in a round"),
+        };
 
         public static ConstructionRule Get(ConstructionStep step)
         {
@@ -156,7 +179,14 @@ namespace SS3D.Systems.Construction
             foreach (ConstructionRule rule in Rules)
             {
                 if (!string.IsNullOrEmpty(rule.TargetName)) yield return rule.TargetName;
-                if (!string.IsNullOrEmpty(rule.ResultName)) yield return rule.ResultName;
+                if (!string.IsNullOrEmpty(rule.ResultName))
+                {
+                    yield return rule.ResultName;
+
+                    // A map tagged experimental_walls builds the dual-grid counterpart instead.
+                    string dualGrid = ExperimentalWallRules.ForMap(rule.ResultName, experimentalWallsMap: true);
+                    if (dualGrid != rule.ResultName) yield return dualGrid;
+                }
                 if (!string.IsNullOrEmpty(rule.ReturnItemName)) yield return rule.ReturnItemName;
             }
 
