@@ -172,6 +172,11 @@
                                            its a-z draw as A-Z, 0.7 em wide, so labels run smaller than SquareDeal's */
     --ui-font-text: "Kode Mono";        /* text: sentences, values, code; radial labels, export code. On trial (was
                                            LiberationSans) */
+    --ui-font-bubble: "Chakra Petch"; /* a speech chip's line and the compose chip's text. The owner picked it 2026-12-04 from
+                                         a trial of eight faces: the speech card's font picker still sets this and
+                                         --ui-bubble-fk (a size factor, so each face is judged at its own x-height; the port
+                                         just uses this face at one size). Google Fonts, OFL: not in the project yet. */
+    --ui-bubble-fk: 0.85;
     --ui-type-title: 49px;   /* screen title, SquareDeal (measured) */
     --ui-type-heading: 19px; /* field label, tab, segmented, dropdown value, SquareDeal (measured) */
     --ui-type-label: 11px;   /* labels, SquareDeal */

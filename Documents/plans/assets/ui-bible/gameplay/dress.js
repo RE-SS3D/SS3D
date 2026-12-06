@@ -583,11 +583,30 @@ window.GpDress = (() => {
         mark(root.querySelector('[data-name="respawn-prompt-label"]'), 'skull');
         mark(root.querySelector('[data-name="respawn-prompt-button"]'), 'refresh');
         all(root, '[data-name="construction-ghost-label"]').forEach(e => mark(e, /need/i.test(textOf(e)) ? 'ban' : 'box'));
+        // The sample speakers' departments (C#: from the speaker's job). A line with no name of its own, an older line of
+        // the same speaker, keeps the speaker above it; an action names its speaker in the line.
+        const SPEAKERS = { 'maria santos': 'engineering', 'omar maddox': 'security', 'ada vance': 'medical', 'ben kim': 'science' };
+        let speaker = null;
         all(root, '.comms-subtitle').forEach(chip => {
+            const nameEl = chip.querySelector('.comms-subtitle__name');
+            const said = (nameEl ? textOf(nameEl) : textOf(chip.querySelector('.comms-subtitle__line'))).toLowerCase();
+            const who = Object.keys(SPEAKERS).find(n => said.startsWith(n));
+            if (who || nameEl) speaker = who || null;
+            if (speaker && !chip.classList.contains('comms-subtitle--radio') && !chip.classList.contains('comms-subtitle--announce')) chip.dataset.dept = SPEAKERS[speaker];
             const kind = ['shout', 'whisper', 'action', 'radio', 'announce', 'muffled'].find(k => chip.classList.contains('comms-subtitle--' + k));
             const name = { shout: 'megaphone', whisper: 'mute', action: 'hand', radio: 'antenna', announce: 'megaphone', muffled: 'mute' }[kind];
             if (!name) return;
             chip.dataset.speech = kind;
+            // An action line names its speaker in the sentence ("Maria Santos waves at you."): that name takes the
+            // department's colour too (C#: a <color> span around the speaker's name in the string).
+            const run = kind === 'action' && who ? chip.querySelector('.comms-subtitle__line .u-text__run') : null;
+            if (run && run.textContent.toLowerCase().startsWith(who)) {
+                const text = run.textContent;
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'comms-subtitle__who';
+                nameSpan.textContent = text.slice(0, who.length);
+                run.replaceChildren(nameSpan, document.createTextNode(text.slice(who.length)));
+            }
             mark(chip.querySelector('.comms-subtitle__name') || chip.querySelector('.comms-subtitle__line'), name);
         });
         mark(root.querySelector('.comms-overflow-chip__label'), 'chat');

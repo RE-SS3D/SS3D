@@ -1174,24 +1174,29 @@
     text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
 }
 
-/* ── Speech chips: the HUD's see-through plate; channels coded as in the lobby's chat ── */
-.gp .comms-subtitle { background-color: var(--ui-hud-panel); border-radius: var(--ui-panel-radius); }
-.gp .comms-subtitle__name { font-family: var(--ui-font-label), monospace; --gp-fk: 0.7; color: var(--ui-text-dim); }
-.gp .comms-subtitle__line { font-family: var(--ui-font-text), monospace; --gp-fk: 0.84; color: var(--ui-text); }
+/* ── Speech chips: the HUD's see-through plate, two codes kept apart (2026-12-04, owner: "more color coded") ──
+   WHO is the speaker's department: the name and a 2 px edge under the chip (--dept, set by C# from the speaker's job; a
+   speaker with none keeps the grey frame line). HOW is the icon, the weight and an outline: shout warn all round, whisper
+   access blue, muffled faint, an action pink, radio info on the left, an announcement warn on top. The line's face is
+   --ui-font-bubble, which the bubble card's font picker swaps (web-only; the port picks one and drops the picker). */
+.gp .comms-subtitle { background-color: var(--ui-hud-panel); border-radius: var(--ui-panel-radius); border-bottom-style: solid; border-bottom-color: var(--dept, var(--ui-line-frame)); } /* the 2 px: layout.css */
+.gp .comms-subtitle__name { font-family: var(--ui-font-label), monospace; --gp-fk: 0.7; color: var(--dept, var(--ui-text-dim)); }
+.gp .comms-subtitle__line { font-family: var(--ui-font-bubble), monospace; --gp-fk: var(--ui-bubble-fk, 0.84); color: var(--ui-text); }
 .gp .comms-subtitle--aged { background-color: var(--ui-hud-well); }
 .gp .comms-subtitle--aged .comms-subtitle__line { color: var(--ui-text-dim); }
 .gp .comms-subtitle--muffled .comms-subtitle__name,
 .gp .comms-subtitle--muffled .comms-subtitle__line { color: var(--ui-text-dim); }
 .gp .comms-subtitle--whisper { background-color: var(--ui-hud-well); }
 .gp .comms-subtitle--whisper .comms-subtitle__line { color: var(--ui-text-dim); font-style: italic; }
-.gp .comms-subtitle--shout { background-color: var(--ui-hud-panel); border-width: var(--ui-hairline); border-color: var(--ui-line-frame); }
+.gp .comms-subtitle--shout { background-color: var(--ui-hud-panel); border-style: solid; border-color: var(--ui-warn); } /* 2 px all round: layout.css */
 .gp .comms-subtitle--shout .comms-subtitle__line { color: var(--ui-text); font-weight: bold; }
 .gp .comms-subtitle--emote .comms-subtitle__line { font-style: italic; color: var(--ui-text-dim); }
-.gp .comms-subtitle--action { background-color: var(--ui-hud-well); border-color: var(--ui-cell-edge); border-radius: var(--ui-cell-radius); }
+.gp .comms-subtitle--action { background-color: var(--ui-hud-well); border-radius: var(--ui-cell-radius); }
 .gp .comms-subtitle--action .comms-subtitle__line { color: var(--ui-text-dim); font-style: italic; }
-.gp .comms-subtitle--radio { background-color: var(--ui-hud-panel); border-left-color: var(--ui-info); border-radius: var(--ui-cell-radius); }
+.gp .comms-subtitle__who { color: var(--dept, var(--ui-text)); font-style: normal; } /* the speaker's name inside an action line */
+.gp .comms-subtitle--radio { background-color: var(--ui-hud-panel); border-left-color: var(--ui-info); border-bottom-width: 0; border-radius: var(--ui-cell-radius); }
 .gp .comms-subtitle--radio .comms-subtitle__name { color: var(--ui-info); }
-.gp .comms-subtitle--announce { background-color: var(--ui-hud-panel); border-top-color: var(--ui-warn); border-radius: var(--ui-cell-radius); }
+.gp .comms-subtitle--announce { background-color: var(--ui-hud-panel); border-top-color: var(--ui-warn); border-bottom-width: 0; border-radius: var(--ui-cell-radius); }
 .gp .comms-subtitle--announce .comms-subtitle__name { color: var(--ui-warn); }
 
 .gp .comms-overflow-chip { background-color: var(--ui-hud-panel); border-radius: var(--ui-cell-radius); }
@@ -1200,7 +1205,7 @@
 .gp .comms-draft { background-color: var(--ui-editor-search); border-radius: var(--ui-cell-radius); border-left-width: 3px; border-left-color: var(--ui-line-active); }
 .gp .comms-draft__name { font-family: var(--ui-font-label), monospace; color: var(--ui-text-dim); }
 .gp .comms-draft__field .unity-text-element,
-.gp .comms-draft__measure { font-family: var(--ui-font-text), monospace; color: var(--ui-text); }
+.gp .comms-draft__measure { font-family: var(--ui-font-bubble), monospace; color: var(--ui-text); }
 
 /* ── Comms feed: radio cards and the all-station banner. The channel's colour is set in code. C# ── */
 .gp .comms-feed__radio-card {

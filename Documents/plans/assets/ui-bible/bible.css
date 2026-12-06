@@ -1764,3 +1764,203 @@ table.gp-changed td:nth-child(2) {
 /* A screen with nothing old to compare against: only its states. */
 .cmp-bar--bare > :not(.mm-chips):not(.cmp-bar__state):not(.cmp-bar__modes) { display: none; }
 .cmp-bar--bare [data-cmp-mode-chip]:not([data-cmp-mode-chip="ui"]):not([data-cmp-mode-chip="ss13"]) { display: none; }
+
+/* ── Pending changes (#pending): every change drawn here and not in the game yet ── */
+.nav__tabs a[data-count]::after {
+    content: attr(data-count);
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 9px;
+    background: #e6e5df;
+    color: #111;
+    font: 10px/1.3 var(--pg-mono);
+}
+
+.nav__tabs a[data-count="0"]::after {
+    display: none;
+}
+
+.pend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin: 0 0 10px;
+    font: 12px var(--pg-mono);
+    color: var(--pg-dim);
+}
+
+table.pend-summary {
+    margin-bottom: 30px;
+}
+
+table.pend-summary td:first-child {
+    width: 34px;
+    font: 18px/1 "SquareDeal", monospace;
+    color: var(--pg-faint);
+}
+
+table.pend-summary td a {
+    color: var(--pg-link);
+}
+
+.pend {
+    margin: 0 0 30px;
+    padding: 2px 18px 20px;
+    border: 1px solid var(--pg-line);
+    border-radius: 12px;
+    background: var(--pg-card);
+}
+
+.pend.is-reviewed {
+    opacity: 0.6;
+}
+
+.pend__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+}
+
+.pend__head h3 {
+    flex: 1 1 320px;
+    margin: 14px 0 10px;
+    font-size: 22px;
+}
+
+.pend__n {
+    margin-top: 4px;
+    font: 28px/1 "SquareDeal", monospace;
+    color: var(--pg-faint);
+}
+
+.pend__area {
+    padding: 2px 8px;
+    border: 1px solid var(--pg-line);
+    border-radius: 9px;
+    font: 10px var(--pg-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--pg-dim);
+}
+
+.pend__asked {
+    max-width: 900px;
+    margin: 4px 0 0;
+    padding: 10px 14px;
+    border-left: 3px solid #e6e5df;
+    border-radius: 0 8px 8px 0;
+    background: var(--pg-card-2);
+    font-size: 13px;
+}
+
+.pend__asked span {
+    display: block;
+    margin-bottom: 4px;
+    font: 10px var(--pg-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--pg-faint);
+}
+
+.pend__asked p {
+    margin: 0;
+}
+
+.pend h4 {
+    margin: 20px 0 6px;
+    font: 15px/1.2 "SquareDeal", monospace;
+    color: #e7e6e1;
+}
+
+.pend table.gp-changed td:first-child {
+    width: 130px;
+}
+
+.pend__shots {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 6px;
+}
+
+.pend-shot {
+    flex: 1 1 360px;
+    margin: 0;
+}
+
+.pend-shot .stage {
+    margin: 0;
+}
+
+.pend-shot figcaption {
+    margin-top: 5px;
+    font: 11px var(--pg-mono);
+    color: var(--pg-faint);
+}
+
+.pend__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.pend__link {
+    padding: 3px 9px;
+    border: 1px solid var(--pg-line);
+    border-radius: 6px;
+    font: 11px var(--pg-mono);
+    color: var(--pg-link);
+}
+
+.pend__link:hover {
+    border-color: #444;
+    color: #fff;
+}
+
+.pend__link--card {
+    margin-left: auto;
+}
+
+.pend-fonts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 0 0 8px;
+    font: 11px var(--pg-mono);
+    color: var(--pg-dim);
+}
+
+.cmp-bar__note {
+    flex: 1 1 260px;
+    font: 11px var(--pg-mono);
+    color: var(--pg-faint);
+}
+
+.pend__asked + .pend__asked {
+    margin-top: 6px;
+}
+
+.pend__approved {
+    padding: 1px 7px;
+    border: 1px solid #3c6b49;
+    border-radius: 9px;
+    font: 10px var(--pg-mono);
+    letter-spacing: 0.04em;
+    color: #7bd88f;
+}
+
+p.pend__approved--card {
+    display: inline-block;
+    margin: 4px 0 8px;
+}
+
+.pend__none {
+    margin: 0;
+    font-size: 13px;
+    color: var(--pg-faint);
+}
