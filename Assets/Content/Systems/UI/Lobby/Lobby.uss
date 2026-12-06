@@ -2,6 +2,7 @@
 @import url("../Tokens/ui-controls.uss");
 @import url("CharacterSwitcher.uss");
 @import url("LobbyJoin.uss");
+@import url("LobbyPlayers.uss");
 
 /*
  * Lobby shell, drawn with the UI bible's parts (Documents/plans/assets/ui-bible, "lobby" tab, layout B; its
@@ -2443,14 +2444,20 @@
     font-size: 15px;
 }
 
+/* Six tabs fit the narrow panel at this size (the Players tab joined the strip); the Server tab's Admin badge goes, the
+   admin switch beside the header says it. */
 .lobby--stage .lobby__tabs {
-    padding: 0 12px 0 16px;
+    padding: 0 10px 0 12px;
 }
 
 .lobby--stage .lobby__tab {
-    margin-right: 3px;
-    padding: 0 9px;
-    font-size: 11px;
+    margin-right: 2px;
+    padding: 0 7px;
+    font-size: 10px;
+}
+
+.lobby--stage .lobby__tab-badge {
+    display: none;
 }
 
 /* Server Info in one column: banner, message of the day, server, change log, scrolling together (server-info-scroll).

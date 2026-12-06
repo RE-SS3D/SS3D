@@ -93,11 +93,12 @@ The lobby is what's on screen when a player isn't in a body: before the round, a
 
 - **Server Info**, where a player lands. It leads with a piece of the game's banner art (decoration only, never information) and shows the server's name, the message of the day, the map and the configured mode as plain text (a Secret server reads "Secret", so nothing leaks per §4), the build the server runs and its recent changes. A player knows where they are, what's being played and what changed since last time.
 - **Chat**, for OOC and the other out-of-character channels (`comms.md` §7).
+- **Players**, the online accounts, like SS13's Who list: one row per account, never per character, so no job leaks. Each row carries Host, Admin and You tags and the connection's ping. Before the round a row also says whether the player is ready. During the round only a ghost (or the host) sees whether an account is in the round, a ghost or still in the lobby. A living player sees names, tags and pings only, because a row turning from "in the round" to "ghost" would tell the living who has died (`observer.md` §1); the round-end summary says that (`round-end.md`). The header's player count opens the tab.
 - **Settings**, for the player's own display, audio and controls.
 - **Last Round**, the previous round's summary (`round-end.md`), until the next round ends.
 - **Server Settings**, for admins only (`round-config.md`). It shows only rules that have a consumer in the game (§1).
 
-There's no player list tab. The player count and OOC chat say who's around, and moderation belongs to the admin tools (`admin-tools.md`), not to lobby buttons.
+Moderation belongs to the admin tools (`admin-tools.md`), not to buttons on the Players tab.
 
 **Behind the lobby**, the live station shows through, blurred. It's free, it's three-dimensional, and it's the map the player is about to play on.
 
