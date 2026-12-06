@@ -218,6 +218,41 @@ namespace SS3D.Tests
                 "the conscious body recovers after the wind stops", 8f);
         }
 
+        // Guards: a wind knockdown ends in the mid-room tug of a draining room; only wind at AtmosWind.HoldDownSpeed holds a
+        // body down (Ragdoll.ServerApplyWind → ZeroGravityRules.WindHoldsDown) · Not cheaper because: needs the server's
+        // knockdown timer and recovery on a live body
+        [UnityTest]
+        public IEnumerator WindKnockdown_GetsUpInTheMidRoomTug()
+        {
+            Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
+            float nextGust = 0f;
+            for (float elapsed = 0f; elapsed < 2f && ragdoll.Presentation != BodyPresentationState.Collapsed; elapsed += Time.deltaTime)
+            {
+                if (elapsed >= nextGust)
+                {
+                    ragdoll.ServerApplyWind(Vector3.right * 30f);
+                    nextGust += AtmosConstants.TickInterval;
+                }
+
+                yield return null;
+            }
+
+            Assert.That(ragdoll.Presentation, Is.EqualTo(BodyPresentationState.Collapsed), "the gale floors the body");
+            nextGust = 0f;
+            for (float elapsed = 0f; elapsed < 8f && ragdoll.Presentation != BodyPresentationState.Locomotion; elapsed += Time.deltaTime)
+            {
+                if (elapsed >= nextGust)
+                {
+                    ragdoll.ServerApplyWind(Vector3.right * 1f);
+                    nextGust += AtmosConstants.TickInterval;
+                }
+
+                yield return null;
+            }
+
+            Assert.That(ragdoll.Presentation, Is.EqualTo(BodyPresentationState.Locomotion), "a 1 m/s tug lets the body get up");
+        }
+
         // Guards: recovery hands walking back to HumanoidLivingController · Not cheaper because: the bug is the two movement paths' live enable state, and only real key input shows it
         [UnityTest]
         public IEnumerator KnockedDownOwner_WalksAgainAfterRecovering()

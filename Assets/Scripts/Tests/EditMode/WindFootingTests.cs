@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities.Humanoid;
+using UnityEngine;
 
 namespace SS3D.Tests.EditMode
 {
@@ -17,31 +18,29 @@ namespace SS3D.Tests.EditMode
         public void OneGust_Staggers_ASustainedOneFloors()
         {
             WindFooting footing = default;
+            int samplesBefore = Mathf.RoundToInt(AtmosWind.KnockdownExposureSeconds / Tick);
 
-            Assert.IsFalse(footing.KnocksDown(Strong, 0f, false, false), "the first sample only staggers");
-            float now = 0f;
-            while (now < AtmosWind.KnockdownExposureSeconds - Tick)
+            for (int sample = 0; sample < samplesBefore; sample++)
             {
-                now += Tick;
-                Assert.IsFalse(footing.KnocksDown(Strong, now, false, false), $"still standing at {now:F1} s");
+                Assert.IsFalse(footing.KnocksDown(Strong, sample * Tick, false, false), $"still standing at sample {sample}");
             }
 
-            Assert.IsTrue(footing.KnocksDown(Strong, now + Tick, false, false), "a gust that keeps blowing floors");
+            Assert.IsTrue(footing.KnocksDown(Strong, samplesBefore * Tick, false, false), "a gust that keeps blowing floors");
         }
 
         [Test]
         public void ABreakInTheGust_StartsItOver()
         {
             WindFooting footing = default;
-            float now = 0f;
-            for (; now < AtmosWind.KnockdownExposureSeconds - Tick; now += Tick)
+            int samplesBefore = Mathf.RoundToInt(AtmosWind.KnockdownExposureSeconds / Tick);
+            for (int sample = 0; sample < samplesBefore - 1; sample++)
             {
-                footing.KnocksDown(Strong, now, false, false);
+                footing.KnocksDown(Strong, sample * Tick, false, false);
             }
 
-            footing.KnocksDown(1f, now, false, false);
+            footing.KnocksDown(1f, (samplesBefore - 1) * Tick, false, false);
 
-            Assert.IsFalse(footing.KnocksDown(Strong, now + Tick, false, false), "a lull resets the footing");
+            Assert.IsFalse(footing.KnocksDown(Strong, samplesBefore * Tick, false, false), "a lull resets the footing");
         }
 
         [Test]

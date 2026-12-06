@@ -52,7 +52,7 @@ Settled in an implementation grill on 2026-11-04.
 | 4 | Substeps stay fixed at 4 while any edge exceeds a threshold, and 1 otherwise. A calm station keeps today's cost. |
 | 5 | Target feel: a 10×10 room with a one-tile hole reaches half pressure in about 15–20 s. Bigger holes go faster. Design §1's telegraphed catastrophe drove this. |
 | 6 | One hole may drain every connected space, with closed doors as the only barrier. No firelocks in this effort (design §12). Reviewed after the playtest. |
-| 7 | Knockdown is a wind speed threshold of about 5 m/s, run speed. Below it, wind adds to movement and can be fought. After the 2026-12-06 playtest (no counterplay to a breach), the wind must hold the line for half a second, a body that just got up has 3 s of grace, a body already down stays down only in wind of 3 m/s or more, a standing body takes half the wind, and a lying or floating body feels a third of an item's drag. See [Counterplay tuning](#counterplay-tuning). |
+| 7 | Knockdown is a wind speed threshold of about 5 m/s, run speed. Below it, wind adds to movement and can be fought. After the 2026-12-06 playtest (no counterplay to a breach), the wind must hold the line for 0.6 s, a body that just got up has 3 s of grace, a body already down stays down only in wind of 3 m/s or more, a standing body takes half of a tug but all of a gale, and a lying or floating body feels a third of an item's drag. See [Counterplay tuning](#counterplay-tuning). |
 | 8 | Wind stays server-authoritative. Owners feel it by `RpcWind`; clients see it through the atlas. No new per-frame traffic. |
 | 9 | Fire changes from moving air are accepted. Tests pin design §5's rules, not today's burn numbers. |
 | 10 | Budgets during a Metastation breach: at most 4 ms per atmos tick, and at most 300 KB/s per client with 8 clients. Phase 0 measures both. Over on network puts [client sync](2026-07_atmos-client-visualization-sync.md) Phase 2 AOI ahead of phase 1; over on sim reviews the substep rule first. |
@@ -158,12 +158,12 @@ The 2026-12-06 playtest found no counterplay to a breach: a knocked-down body st
 
 The wind field, drain times and streaks are unchanged. Only how a body takes the wind changed:
 
-- `WindFooting` floors a standing body only after `KnockdownExposureSeconds` (0.5 s) at `KnockdownSpeed`, and not within `GetUpGraceSeconds` (3 s) of its last knockdown.
+- `WindFooting` floors a standing body only after `KnockdownExposureSeconds` (0.6 s, four 5 Hz samples) at `KnockdownSpeed`, and not within `GetUpGraceSeconds` (3 s) of its last knockdown.
 - A body already down is held down only by wind at `HoldDownSpeed` (3 m/s), about two tiles from a one-tile hole.
-- A standing body moves by `UprightShare` (half) of the wind. Three tiles from the hole that is about 1 m/s, which a walk beats. Two tiles out a run still beats it.
+- A standing body moves by `AtmosWind.UprightPush`: `UprightShare` (half) of the wind up to `HoldDownSpeed`, rising to all of it at `KnockdownSpeed`. Three tiles from the hole that is about 1 m/s, which a walk beats. Two tiles out it is about 2.5 m/s, which a run beats. Beside the hole it is the full 7 m/s, which nothing on foot beats (design §2).
 - Ragdoll bones and a floating body's coast use `BodyDragAcceleration` (rate 2, cap 12 m/s²). Loose items keep `DragAcceleration`.
 
-Measured on the 10×10 room with a one-tile hole and on the door between two 6×6 rooms, with a body walking (1.5 m/s) or running (4 m/s) away from the hole or in through the door. Before, a walk was blown out from three tiles and a run from one, and nobody got in through the door. Now a walk is blown out from two tiles, a run gets clear from beside the hole, and either gets in through the door after one knockdown (8.2 s walking, 4.8 s running). The playtest decides whether beside the hole is now too forgiving.
+Measured on the 10×10 room with a one-tile hole and on the door between two 6×6 rooms, with a body walking (1.5 m/s) or running (4 m/s) away from the hole or in through the door. Before, a walk was blown out from three tiles and a run from one, and nobody got in through the door. Now a walk is blown out from two tiles and a run from beside the hole, as before, but a walk gets clear from three tiles and a run from two. Both get in through the door: walking in 7.8 s, running in 4.5 s after one knockdown.
 
 **Budgets** are now a repeatable run, `Testing/ui/validate.sh --steps mppm:breach-budget`, which logs `[atmos-budget]`: the sealed map, a true hull hole and one real remote client, sampled for 45 s after the breach.
 

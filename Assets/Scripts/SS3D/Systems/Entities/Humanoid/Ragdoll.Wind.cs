@@ -75,7 +75,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             // An owned body's movement step takes the wind (P4.4); here only the server's for a body nobody owns.
             if (!MovesUprightHere()) return;
-            MoveUpright(WindFelt * (AtmosWind.UprightShare * seconds));
+            MoveUpright(AtmosWind.UprightPush(WindFelt) * seconds);
         }
 
         private bool MovesUprightHere() =>

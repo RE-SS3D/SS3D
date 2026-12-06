@@ -23,9 +23,9 @@ namespace SS3D.Systems.Atmospherics
 
         /// <summary>
         /// Wind must stay at <see cref="KnockdownSpeed"/> this long to floor a body, so a door's first
-        /// gust staggers rather than floors (playtest 2026-12-06: no counterplay to a breach).
+        /// gust staggers rather than floors (playtest 2026-12-06: no counterplay to a breach). Four 5 Hz samples.
         /// </summary>
-        public const float KnockdownExposureSeconds = 0.5f;
+        public const float KnockdownExposureSeconds = 0.6f;
 
         /// <summary>After a knockdown, a body that is back on its feet can't be floored again for this long.</summary>
         public const float GetUpGraceSeconds = 3f;
@@ -37,8 +37,9 @@ namespace SS3D.Systems.Atmospherics
         public const float HoldDownSpeed = 3f;
 
         /// <summary>
-        /// Share of the wind that moves a standing body: feet grip the deck. Walking into the mid-room tug
-        /// makes headway, and a run beats anything short of <see cref="KnockdownSpeed"/>.
+        /// Share of the tug that moves a standing body: feet grip the deck. It rises to the full wind between
+        /// <see cref="HoldDownSpeed"/> and <see cref="KnockdownSpeed"/> (<see cref="UprightPush"/>), so walking into
+        /// the mid-room tug makes headway, a run gets clear two tiles out, and beside a hole is irresistible (design §2).
         /// </summary>
         public const float UprightShare = 0.5f;
 
@@ -83,6 +84,10 @@ namespace SS3D.Systems.Atmospherics
 
         /// <summary>A body stops feeling the last update after this long, covering a dropped tick.</summary>
         public const float HoldSeconds = AtmosConstants.TickInterval * 2.5f;
+
+        /// <summary>The velocity felt wind adds to a standing body: <see cref="UprightShare"/> of a tug, all of a gale.</summary>
+        public static Vector3 UprightPush(Vector3 wind) =>
+            wind * Mathf.Lerp(UprightShare, 1f, Mathf.InverseLerp(HoldDownSpeed, KnockdownSpeed, wind.magnitude));
 
         public static Vector3 Sample(AtmosSimulation simulation, TileCoord coord) =>
             simulation.TryGetCellIndex(coord, out int index) ? SampleCell(simulation, index) : Vector3.zero;
