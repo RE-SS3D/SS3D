@@ -66,7 +66,7 @@ OOC, LOOC, dead chat, and admin messages have no in-world speaker to anchor a bu
 
 **The column is quiet when idle.** A new line appears, then fades after a few seconds; with nothing new, the column is empty — minimal chrome, per `main-hud.md` §1 rule 3. A key or hovering the column brings back recent lines to read. A player setting keeps it always visible instead, for those who want it.
 
-**Every line carries its channel.** A short tag and colour per channel (OOC, LOOC, DEAD, ADMIN), so four channels in one column stay distinct. OOC and admin lines show the sender's **account name**, never their character, so OOC can't casually tie a player to who they're playing. LOOC shows both — "Marcus Voss (henk)" — since it's about the people around you.
+**Every line carries its channel.** A short tag and colour per channel (OOC, LOOC, DEAD, ADMIN), so four channels in one column stay distinct. In the lobby's Chat tab, where OOC is the default, OOC lines go untagged and the other channels keep their tag and a coloured edge. OOC and admin lines show the sender's **account name**, never their character, so OOC can't casually tie a player to who they're playing. LOOC shows both — "Marcus Voss (henk)" — since it's about the people around you.
 
 **Admin messages can't be missed.** A message from an admin to you persists in the column until you dismiss it, with its own sound. Server and system notices (a round restarting, a bug-report confirmation) sit in the same column in neutral grey.
 

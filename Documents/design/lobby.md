@@ -92,7 +92,7 @@ The lobby is what's on screen when a player isn't in a body: before the round, a
 **The tabs** are:
 
 - **Server Info**, where a player lands. It leads with a piece of the game's banner art (decoration only, never information) and shows the server's name, the message of the day, the map and the configured mode as plain text (a Secret server reads "Secret", so nothing leaks per §4), the build the server runs and its recent changes. A player knows where they are, what's being played and what changed since last time.
-- **Chat**, for OOC and the other out-of-character channels (`comms.md` §7).
+- **Chat**, for OOC and the other out-of-character channels (`comms.md` §7). The log follows new lines while the reader is at its end; scrolled up, it stays put and a "N new messages" pill counts what came in. Sending a line, the pill or opening the tab goes to the newest line (owner, 2026-12-04).
 - **Players**, the online accounts, like SS13's Who list: one row per account, never per character, so no job leaks. Each row carries Host, Admin and You tags and the connection's ping. Before the round a row also says whether the player is ready. During the round only a ghost (or the host) sees whether an account is in the round, a ghost or still in the lobby. A living player sees names, tags and pings only, because a row turning from "in the round" to "ghost" would tell the living who has died (`observer.md` §1); the round-end summary says that (`round-end.md`). The header's player count opens the tab.
 - **Settings**, for the player's own display, audio and controls.
 - **Last Round**, the previous round's summary (`round-end.md`), until the next round ends.
