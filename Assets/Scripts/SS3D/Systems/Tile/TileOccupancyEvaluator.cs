@@ -24,11 +24,14 @@ namespace SS3D.Systems.Tile
                 case TileObjectGenericType.Wall:
                     if (IsWindow(placed))
                     {
+                        // A window frame with no glass in it (WindowFrameRules) stands like a window but lets the air
+                        // through, as a girder does.
+                        bool glazed = placed.tileObjectSO == null || placed.tileObjectSO.airtight;
                         occupancy.IsWindow = true;
                         occupancy.HasWall = true;
                         occupancy.BlocksVision = false;
-                        occupancy.BlockedEdges = ComputeWallBlockedEdges(placed, map);
-                        occupancy.IsAirtight = !leaks;
+                        occupancy.BlockedEdges = glazed ? ComputeWallBlockedEdges(placed, map) : (byte)0;
+                        occupancy.IsAirtight = glazed && !leaks;
                     }
                     else if (placed.tileObjectSO != null && !placed.tileObjectSO.airtight)
                     {
