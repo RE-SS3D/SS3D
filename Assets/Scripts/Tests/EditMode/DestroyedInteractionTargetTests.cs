@@ -2,6 +2,7 @@ using NUnit.Framework;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Interactions;
 using UnityEngine;
 
 namespace EditorTests
@@ -87,6 +88,24 @@ namespace EditorTests
         public void HasDestroyedParticipant_NoTargetIsNotDestroyed()
         {
             Assert.IsFalse(new InteractionEvent(null, null).HasDestroyedParticipant);
+        }
+
+        [Test]
+        public void RadialSelection_StopsRunningOnceTheTargetDespawns()
+        {
+            BareTarget target = new GameObject("bare").AddComponent<BareTarget>();
+            InteractionEvent interactionEvent = new(null, target);
+            Assert.IsTrue(RadialInteractionSubSystem.CanRunSelection(interactionEvent));
+
+            Object.DestroyImmediate(target.gameObject);
+
+            Assert.IsFalse(RadialInteractionSubSystem.CanRunSelection(interactionEvent));
+        }
+
+        [Test]
+        public void RadialSelection_NeverRunsWithoutAnEvent()
+        {
+            Assert.IsFalse(RadialInteractionSubSystem.CanRunSelection(null));
         }
     }
 }

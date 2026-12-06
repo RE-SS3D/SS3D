@@ -26,6 +26,7 @@ RPCs identify interactions with `InteractionIdentifier` (`genericName` + `target
 - `Assets/Scripts/SS3D/Interactions/InteractionTier.cs` — instant / targeted / folder tiers for radial menu
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IInteractionTierProvider.cs` — per-interaction tier override
 - `Assets/Scripts/SS3D/Interactions/Extensions/InteractionExtensions.cs` — `RangeCheck` (uses `HasPoint`), `GetInteractionTier()`
+- `Assets/Scripts/SS3D/Interactions/Extensions/GameObjectProviderExtensions.cs` — `GetGameObjectOrNull`, the destroy-safe read of an `IGameObjectProvider` that `GetGameObject()` / `GetComponent<T>()` on targets and sources use; a destroyed provider reads as null. `InteractionEvent.HasDestroyedParticipant` builds on it
 - `Assets/Scripts/SS3D/Interactions/InteractionOptimisticFeedback.cs` — delayed loading bars during server confirm
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IIntentRestrictedInteraction.cs` — Help/Harm gate (unrestricted = Help-default; Harm must opt in)
 - `Assets/Scripts/SS3D/Interactions/Interfaces/ITargetedInteraction.cs` — armed-mode second-click targeting
@@ -53,6 +54,7 @@ RPCs identify interactions with `InteractionIdentifier` (`genericName` + `target
 - **Source-only vs outline:** Drop is `IsSourceOnly`. Outline LateUpdate must use `TryEvaluateOutlineInteractability` (skips source discovery) or `FilterForOutline` — never treat full Discover as “available on this hover.”
 - **Unresolved point:** build events with the two-arg ctor (`HasPoint = false`), not `Point = Vector3.zero`. World-origin hits use the four-arg ctor with `Point = zero` and `HasPoint = true`.
 - **Unconditional source `Add` pollutes Discover:** any extension that adds for every target lights yellow outlines / menus on every hover when that source is active. Gate at discover time. Historical example: empty-hand `Craft` → `OpenCraftingMenu` (purged with [crafting](crafting.md) / TECH_DEBT 1.6).
+- **Destroyed providers aren't C#-null:** through the interface a despawned target or source still compares non-null, its `gameObject` throws, and an `Actor` returns its cached, destroyed GameObject. Read it with `GetGameObjectOrNull()` / `GetGameObject()`, which return null. UI that keeps an event is where this bites ([interactions-runtime](interactions-runtime.md) Pitfalls).
 - **Outline evaluation reuses the event and may get cached arrays:** `TryEvaluateOutlineInteractability` sets `interactionEvent.Target` in place per candidate (restored on return), and hot targets such as `AirLockOpener` return a cached `IInteraction[]`. `CreateTargetInteractions` / `CanInteract` must not keep the event, and callers must not mutate the returned array.
 
 ## Tests

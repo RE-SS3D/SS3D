@@ -78,15 +78,6 @@ namespace SS3D.Systems.Atmospherics
 
         private void Update()
         {
-            // The streak object sits in the scene that was active at Awake, not with this view on the network hub, so
-            // a disconnect's scene unload destroys it before the hub despawns. Each connection spawns a fresh view.
-            if (_renderer == null)
-            {
-                enabled = false;
-                VisibleStreaks = 0;
-                return;
-            }
-
             if (AtmosRenderContext.IsRenderingSuppressed)
             {
                 // Expire every streak so none resume mid-flight when the editor closes.

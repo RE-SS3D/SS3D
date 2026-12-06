@@ -73,10 +73,18 @@ namespace SS3D.Systems.Interactions
         {
             // The target (or the held item) can despawn while the menu is open: someone else picks it up, a body is
             // gibbed, the round resets. Its entries then name and run against a destroyed object, so close instead.
-            if (_isShown && _event != null && _event.HasDestroyedParticipant)
+            if (_isShown && !CanRunSelection(_event))
             {
                 HandleCloseRequested();
             }
+        }
+
+        /// <summary>
+        /// Whether the menu's entries may still run: false with no event, or once its source or target was destroyed.
+        /// </summary>
+        public static bool CanRunSelection(InteractionEvent interactionEvent)
+        {
+            return interactionEvent != null && !interactionEvent.HasDestroyedParticipant;
         }
 
         protected override void OnDestroyed()
@@ -115,9 +123,9 @@ namespace SS3D.Systems.Interactions
             _menuView.InteractionSelected -= HandleInteractionSelected;
             ReleaseLeftButtonSuppression();
             // A click can land in the frame the target despawned, before Update closes the menu.
-            bool targetGone = _event == null || _event.HasDestroyedParticipant;
+            bool canRun = CanRunSelection(_event);
             Disappear();
-            if (!targetGone)
+            if (canRun)
             {
                 OnInteractionSelected?.Invoke(interaction);
             }
