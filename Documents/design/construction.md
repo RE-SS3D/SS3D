@@ -90,6 +90,8 @@ Without this, patching a hull hole would save nobody without a suit for the rest
 
 A window blocks movement and air and lets light and sight through. Plain glass only; reinforced windows are out of scope (§14).
 
+**A broken dual-grid window leaves its frame** (owner, 2026-12-05; maps tagged for the experimental dual-grid walls only). Its glass and its frame take damage separately, by where a hit lands (`explosives-destruction.md` §3). When the glass breaks, the empty frame stays: it still blocks movement, but air passes, so the room vents through it. This is SS13's broken window that leaves its grille behind. Glass sheets on a plain frame glaze it again, the girder's step at the girder's cost. A reinforced frame can't be glazed, since nothing builds a reinforced window; it is cut away instead (§9). On classic maps a window still breaks whole.
+
 ## 8. Wreckage and salvage
 
 A destroyed wall or window leaves wreckage (`explosives-destruction.md` §3).
@@ -111,10 +113,13 @@ Materials are finite: a loadout's stacks plus a stocked engineering closet. Salv
 | Plated | Crowbar: pull the plate off | Girder | steel sheets |
 | Window | Crowbar: lift the pane out | Girder | glass sheets |
 | Girder | Welder: cut it apart | Open | steel sheets |
+| Empty window frame (dual-grid) | Welder: cut it apart | Open | steel sheets |
 
 Deconstruction takes clearly longer than building, and it makes no debris. Anyone can do it, operatives included: quietly cutting through a side wall instead of blowing it is fair play.
 
 **Reinforced walls can be repaired, not deconstructed or built.** The vault and other reinforced walls still need explosives to open, so the vault stays the operatives' C4 problem.
+
+**One exception: a reinforced window's empty frame** (owner, 2026-12-06). Once its glass is shot out it is wreckage, not a reinforced wall, and nothing else would seal the breach. A welder cuts it away, about twice as long as a plain frame, and the engineer builds a plain window from a girder in its place. In SS13 the grille a broken reinforced window leaves is cut the same way.
 
 **The contrast is the point.** Deconstruction is slow, quiet, tool-gated and gives material back. A breach is instant, loud, and leaves only wreckage. Same structure, two exits.
 
