@@ -265,6 +265,20 @@ namespace SS3D.Systems.Construction
             return group;
         }
 
+        /// <inheritdoc/>
+        public int PanelGroup(int side)
+        {
+            // A dual-grid wall draws each side's panel on its own quarters, so a side stands alone.
+            if (TryGetComponent(out DualGridWallConnector _))
+                return IsOpen(side) ? 1 << side : 0;
+
+            int mask = 0;
+            foreach (int covered in GroupOf(side))
+                mask |= 1 << covered;
+
+            return mask;
+        }
+
         /// <summary>The open side of the wall facing <paramref name="from"/>, or -1 when every side joins another wall.</summary>
         public int SideToward(Vector3 from)
         {

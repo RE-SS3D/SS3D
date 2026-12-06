@@ -32,6 +32,13 @@ namespace SS3D.Systems.Tile
         /// <summary>Whether <paramref name="side"/> faces open floor (not another wall) and can take a panel.</summary>
         bool IsOpen(int side);
 
+        /// <summary>
+        /// The sides one panel fitted to <paramref name="side"/> covers, a bit per side: a classic wall's whole wrap (two
+        /// at an outside corner, three at a wall end, four on a pillar), a dual-grid wall's side alone. 0 when the side
+        /// joins another wall.
+        /// </summary>
+        int PanelGroup(int side);
+
         /// <summary>The open side facing <paramref name="from"/>, or -1 when every side joins another wall.</summary>
         int SideToward(Vector3 from);
 
@@ -64,6 +71,23 @@ namespace SS3D.Systems.Tile
 
         /// <summary>Whether <paramref name="wall"/> is gone: null, or a destroyed component.</summary>
         public static bool IsGone(IWallPanelSides wall) => wall == null || (wall is Object unityObject && unityObject == null);
+
+        /// <summary>
+        /// <paramref name="sideMask"/> widened to every side its panels cover (<see cref="IWallPanelSides.PanelGroup"/>),
+        /// open sides only. One editor click then panels a classic corner, end or pillar whole, as crew fitting does,
+        /// instead of storing one face of a wrap that draws on all of them.
+        /// </summary>
+        public static int Widen(IWallPanelSides wall, int sideMask)
+        {
+            int widened = 0;
+            for (int side = 0; side < 4; side++)
+            {
+                if ((sideMask & (1 << side)) != 0)
+                    widened |= wall.PanelGroup(side);
+            }
+
+            return widened;
+        }
 
         /// <summary><paramref name="sides"/> with every side in <paramref name="sideMask"/> (a bit per side) set to <paramref name="kind"/>.</summary>
         public static uint With(uint sides, int sideMask, WallPanelKind kind)

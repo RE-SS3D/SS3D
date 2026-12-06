@@ -55,15 +55,15 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             };
         }
 
-        /// <summary>
-        /// Whether a client may ask for this kind of edit: the ones <see cref="FromDto"/> builds, bar a setup change, which
-        /// only the server makes. An undefined number, a move of an item and a compound are none of them.
-        /// </summary>
         /// <summary>The edits that place something, which <see cref="TryCreatePlaceCommands"/> builds (a subfloor may go first).</summary>
         public static bool IsPlaceKind(MapEditorCommandKind kind) => kind is MapEditorCommandKind.PlaceTile
             or MapEditorCommandKind.PlaceItem or MapEditorCommandKind.SetFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
             or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint or MapEditorCommandKind.SetWallPanels;
 
+        /// <summary>
+        /// Whether a client may ask for this kind of edit: the ones <see cref="FromDto"/> builds, bar a setup change, which
+        /// only the server makes. An undefined number, a move of an item and a compound are none of them.
+        /// </summary>
         public static bool IsClientKind(MapEditorCommandKind kind) => kind is
             MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem or MapEditorCommandKind.ClearTile
             or MapEditorCommandKind.ClearItem or MapEditorCommandKind.MoveTile or MapEditorCommandKind.SetFloorDecal
@@ -89,7 +89,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
             if (dto.Kind == MapEditorCommandKind.SetWallPanels)
             {
-                // Only real kinds, only a panellable wall, and only its faces that meet open floor.
+                // Only real kinds, only a panellable wall, and only its faces that meet open floor, each widened to the
+                // sides its panel covers (a classic corner, end or pillar is panelled whole).
                 if (!System.Enum.IsDefined(typeof(WallPanelKind), (WallPanelKind)dto.PanelKind))
                     return false;
 
@@ -97,13 +98,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 if (wall == null)
                     return false;
 
-                int open = 0;
-                for (int side = 0; side < 4; side++)
-                {
-                    if ((dto.PanelSides & (1 << side)) != 0 && wall.IsOpen(side))
-                        open |= 1 << side;
-                }
-
+                int open = WallPanelSides.Widen(wall, dto.PanelSides);
                 if (open == 0)
                     return false;
 

@@ -268,7 +268,10 @@ namespace SS3D.Systems.Tile.MapEditor
                 if (WallPanelSides.IsGone(wall))
                     continue;
 
-                uint next = WallPanelSides.With(wall.Sides, face.Value, kind);
+                // The server widens the faces the same way (MapEditorCommandFactory); widening here keeps the held
+                // stroke what the server will draw.
+                int faces = WallPanelSides.Widen(wall, face.Value);
+                uint next = WallPanelSides.With(wall.Sides, faces, kind);
                 if (next == wall.Sides)
                     continue;
 
@@ -277,7 +280,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 {
                     Kind = MapEditorCommandKind.SetWallPanels,
                     Position = new Vector3(cell.x, 0f, cell.y),
-                    PanelSides = (byte)face.Value,
+                    PanelSides = (byte)faces,
                     PanelKind = (byte)kind,
                 });
 
@@ -299,7 +302,7 @@ namespace SS3D.Systems.Tile.MapEditor
             foreach (KeyValuePair<IWallPanelSides, int> face in _stroke)
             {
                 uint from = _wanted.TryGetValue(face.Key, out uint heldSides) ? heldSides : face.Key.Sides;
-                _wanted[face.Key] = WallPanelSides.With(from, face.Value, kind);
+                _wanted[face.Key] = WallPanelSides.With(from, WallPanelSides.Widen(face.Key, face.Value), kind);
             }
 
             foreach (KeyValuePair<IWallPanelSides, uint> shown in _shown)
