@@ -18,6 +18,13 @@ spec.loader.exec_module(class_size)
 ROOT = "Assets/Scripts/SS3D/"
 
 
+def numbered_source(name, lines, skip=0, extra=0):
+    """Like type_source, with distinct body lines so git merges edits at either end cleanly. `skip` drops body lines
+    from the top; `extra` adds lines before the closing brace."""
+    body = "".join(f"    // line {i}\n" for i in range(skip, lines - 4)) + "".join(f"    // tool {i}\n" for i in range(extra))
+    return f"public class {name}\n{{\n" + body + "}\n"
+
+
 def type_source(name, lines, partial=False):
     """A file whose split('\\n') count is exactly `lines` (a trailing newline counts one piece)."""
     head = f"public {'partial ' if partial else ''}class {name}\n{{\n"
@@ -82,7 +89,7 @@ class RepoTests(unittest.TestCase):
         self.git("init", "-q", "-b", "develop")
         # The check refuses a scan of under 100 types, so the tree has 100 small ones besides those under test.
         self.commit({f"{ROOT}Filler/F{i}.cs": type_source(f"F{i}", 10) for i in range(100)} |
-                    {f"{ROOT}Map/MapEditor.cs": type_source("MapEditor", 1000),
+                    {f"{ROOT}Map/MapEditor.cs": numbered_source("MapEditor", 1000),
                      f"{ROOT}Round/Round.cs": type_source("Round", 880)}, "root")
 
     def git(self, *args):
@@ -108,15 +115,26 @@ class RepoTests(unittest.TestCase):
         return class_size.main(["--repo", self.repo, *extra])
 
     def test_a_stale_branch_is_measured_against_develop_today(self):
-        # The PR branched before develop shrank MapEditor (as #1616 branched before #1633): it passes against its
-        # own old base, but its merge grows MapEditor past develop's size.
+        # The PR branches at MapEditor 1000 and adds 10 lines; develop then cuts 30 (as #1616 branched before
+        # #1633). The merge is 980: under the fork point, so a check against the PR's own base would pass it, but
+        # over develop's 970, so the check against HEAD^1 fails it.
+        fork_point = self.git("rev-parse", "develop")
         self.git("checkout", "-q", "-b", "stale")
-        self.commit({f"{ROOT}Map/MapEditor.cs": type_source("MapEditor", 1000) + "// tool\n" * 20}, "grow")
+        self.commit({f"{ROOT}Map/MapEditor.cs": numbered_source("MapEditor", 1000, extra=10)}, "grow")
         self.git("checkout", "-q", "develop")
-        self.commit({f"{ROOT}Map/MapEditorPart.cs": "public class Part\n{\n}\n"}, "unrelated")
+        self.commit({f"{ROOT}Map/MapEditor.cs": numbered_source("MapEditor", 1000, skip=30)}, "shrink")
         self.merge_into_develop("stale")
+        self.assertEqual(class_size.measure_ref(self.repo, "HEAD^1")["MapEditor"], 970)
+        self.assertEqual(class_size.measure_ref(self.repo, "HEAD")["MapEditor"], 980)
+        self.assertEqual(self.check("--base", fork_point), 0)
         self.assertEqual(self.check(), 1)
         self.assertEqual(self.check("--waived"), 0)
+
+    def test_a_scan_that_finds_almost_no_types_fails(self):
+        self.git("checkout", "-q", "-b", "empty")
+        self.git("rm", "-q", "-r", ROOT)
+        self.git("commit", "-q", "-m", "empty")
+        self.assertEqual(self.check("--base", "develop", "--head", "empty"), 1)
 
     def test_a_pr_that_does_not_grow_a_big_type_passes_although_develop_is_over(self):
         self.git("checkout", "-q", "-b", "small")

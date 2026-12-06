@@ -4,9 +4,11 @@
 # against today's develop, and develop's own size never fails a PR.
 # Contributor-scale debt Decision 3 (Documents/architecture/2026-12_contributor-scale-debt.md).
 #
-# The check itself runs from the base branch (HEAD^1), so a PR can't change the rule it is judged by; the PR's
-# copy only runs its unit tests. A maintainer lets one PR's growth through with the class-size-waived label
-# (only people with triage access or more can add labels); the growth is still listed in the run summary.
+# The rule runs from the base branch's copy of the script (HEAD^1), so a PR that edits the script is still judged
+# by develop's; the PR's copy only runs its unit tests. This workflow file itself comes from the PR, so a change to
+# it shows in the diff, as an entry raise did before. A maintainer lets one PR's growth through with the
+# class-size-waived label (only people with triage access or more can add labels); the growth is still listed in
+# the run summary.
 #
 # Run locally:
 #   python3 -I -B Tools/ci/class_size.py --base upstream/develop --head HEAD
@@ -50,8 +52,9 @@ jobs:
           args=()
           if [ "$WAIVED" = true ]; then
             who=$(gh api --paginate "repos/$REPO/issues/$PR/events" \
-              --jq '[.[] | select(.event == "labeled" and .label.name == "class-size-waived") | .actor.login] | last // "unknown"' \
-              2>/dev/null | tail -n 1 || echo unknown)
+              --jq '.[] | select(.event == "labeled" and .label.name == "class-size-waived") | .actor.login' \
+              2>/dev/null | tail -n 1 || true)
+            who=${who:-unknown}
             echo "class-size-waived added by $who" | tee -a "$GITHUB_STEP_SUMMARY"
             args+=(--waived)
           fi
