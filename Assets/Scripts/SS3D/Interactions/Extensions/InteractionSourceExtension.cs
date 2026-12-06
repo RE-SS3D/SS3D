@@ -18,13 +18,13 @@ namespace SS3D.Interactions.Extensions
 
         public static T GetComponent<T>(this IInteractionSource source) where T : class
         {
-            GameObject gameObject = (source as IGameObjectProvider)?.GameObject;
+            GameObject gameObject = (source as IGameObjectProvider).GetGameObjectOrNull();
             return gameObject != null ? gameObject.GetComponent<T>() : null;
         }
 
 		public static T GetComponentInParent<T>(this IInteractionSource source) where T : class
 		{
-			GameObject gameObject = (source as IGameObjectProvider)?.GameObject;
+			GameObject gameObject = (source as IGameObjectProvider).GetGameObjectOrNull();
 			return gameObject != null ? gameObject.GetComponentInParent<T>() : null;
 		}
 
@@ -38,12 +38,13 @@ namespace SS3D.Interactions.Extensions
             IInteractionSource current = source;
             while (current != null)
             {
-                if (current is IGameObjectProvider gameObjectProvider)
+                GameObject gameObject = (current as IGameObjectProvider).GetGameObjectOrNull();
+                if (gameObject != null)
                 {
-                    T component = gameObjectProvider.GameObject.GetComponent<T>();
+                    T component = gameObject.GetComponent<T>();
                     if (component != null)
                     {
-                        provider = gameObjectProvider;
+                        provider = (IGameObjectProvider)current;
                         return component;
                     }
                 }

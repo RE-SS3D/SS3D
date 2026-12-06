@@ -69,8 +69,8 @@ namespace SS3D.Systems.Tile.MapEditor
             if (tracker == null || owner == null || !owner.IsValid || !tracker.IsEditing(owner.ClientId))
                 return step();
 
-            GameObject target = (instance.Event.Target as IGameObjectProvider)?.GameObject;
-            GameObject source = (instance.Event.Source as IGameObjectProvider)?.GameObject;
+            GameObject target = SS3D.Interactions.Extensions.GameObjectProviderExtensions.GetGameObjectOrNull(instance.Event.Target as IGameObjectProvider);
+            GameObject source = SS3D.Interactions.Extensions.GameObjectProviderExtensions.GetGameObjectOrNull(instance.Event.Source as IGameObjectProvider);
             return tracker.RunStep(owner.ClientId, new[] { target, source }, step);
         }
 

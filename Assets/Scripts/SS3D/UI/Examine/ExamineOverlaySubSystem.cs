@@ -126,14 +126,8 @@ namespace SS3D.UI.Examine
                 SubSystems.TryGet(out _inputSystem);
             }
 
-            // The hover target can be destroyed with no selection change (a disconnect despawns the
-            // round's objects). The interface null check misses a destroyed Unity object.
-            if ((_currentExaminable is UnityEngine.Object target && target == null)
-                || (_currentExaminable is ItemFallbackExaminable fallback && fallback.Item == null))
+            if (DropDestroyedTarget())
             {
-                _currentExaminable = null;
-                _hoveredCharacterInventory = null;
-                InvalidateContentCache();
                 RefreshGenericDisplay();
             }
 
@@ -564,12 +558,34 @@ namespace SS3D.UI.Examine
             actions.RequestExamineCue(target.NetworkObject);
         }
 
+        /// <summary>
+        /// Forgets a hover target that was destroyed with no selection change (a despawn, or a disconnect despawning the
+        /// round's objects). The interface null check misses a destroyed Unity object. Runs before every refresh, not
+        /// only in <see cref="Update"/>: event-driven refreshes (the Map Editor's cursor label) can land first.
+        /// </summary>
+        /// <returns>True when a destroyed target was dropped.</returns>
+        private bool DropDestroyedTarget()
+        {
+            if (!(_currentExaminable is UnityEngine.Object target && target == null)
+                && !(_currentExaminable is ItemFallbackExaminable fallback && fallback.Item == null))
+            {
+                return false;
+            }
+
+            _currentExaminable = null;
+            _hoveredCharacterInventory = null;
+            InvalidateContentCache();
+            return true;
+        }
+
         private void RefreshGenericDisplay()
         {
             if (_genericView == null)
             {
                 return;
             }
+
+            DropDestroyedTarget();
 
             // Shift is held for Shift+Click open; Update() re-calls this every frame while detailed.
             // Re-showing the hover name after HandleWindowRequested.Hide() is what stuck

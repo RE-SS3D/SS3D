@@ -92,8 +92,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public GameObject GetGameObject() => gameObject;
 
-        /// <summary>Interaction targets resolve their object through this (interactions-framework Pitfalls).</summary>
-        public GameObject GameObject => gameObject;
+        /// <summary>Interaction targets resolve their object through this (interactions-framework Pitfalls); null once despawned.</summary>
+        public GameObject GameObject => this != null ? gameObject : null;
 
         /// <summary>Any body can be dragged (Decision 86); false only before the body is set up.</summary>
         public bool IsDraggableNow => Cache();
