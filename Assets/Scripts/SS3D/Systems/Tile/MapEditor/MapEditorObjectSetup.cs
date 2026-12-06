@@ -4,7 +4,6 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Interactions;
-using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using System;
 using UnityEngine;
@@ -70,8 +69,8 @@ namespace SS3D.Systems.Tile.MapEditor
             if (tracker == null || owner == null || !owner.IsValid || !tracker.IsEditing(owner.ClientId))
                 return step();
 
-            GameObject target = (instance.Event.Target as IGameObjectProvider).GetGameObjectOrNull();
-            GameObject source = (instance.Event.Source as IGameObjectProvider).GetGameObjectOrNull();
+            GameObject target = SS3D.Interactions.Extensions.GameObjectProviderExtensions.GetGameObjectOrNull(instance.Event.Target as IGameObjectProvider);
+            GameObject source = SS3D.Interactions.Extensions.GameObjectProviderExtensions.GetGameObjectOrNull(instance.Event.Source as IGameObjectProvider);
             return tracker.RunStep(owner.ClientId, new[] { target, source }, step);
         }
 
