@@ -10,7 +10,6 @@ namespace SS3D.UI.Lobby
         Ready = 1,
         /// <summary>Watching as a ghost before the round starts.</summary>
         Observing = 2,
-        Away = 3,
         /// <summary>Connected, but the client hasn't reported its first round trip yet.</summary>
         Loading = 4,
         /// <summary>Has a body in the round. Never says which job: the list is of accounts, not characters.</summary>
@@ -18,6 +17,11 @@ namespace SS3D.UI.Lobby
         Ghost = 6,
         /// <summary>The round runs and this player hasn't joined it.</summary>
         InLobby = 7,
+        /// <summary>
+        /// The round runs and the viewer can't see ghosts: the row shows no status, because a body turning into a ghost
+        /// would tell the living who has died (observer.md §1).
+        /// </summary>
+        Hidden = 8,
     }
 
     /// <summary>How good a round trip is: three bars lit by it.</summary>
@@ -45,8 +49,6 @@ namespace SS3D.UI.Lobby
         /// <summary>Has a body or a ghost this round.</summary>
         public bool HasEntity;
         public bool IsGhost;
-        /// <summary>Minutes since the player last did anything; 0 when active or not known.</summary>
-        public int IdleMinutes;
     }
 
     /// <summary>A status as the row shows it: the word, its colour key and its glyph.</summary>
@@ -156,17 +158,18 @@ namespace SS3D.UI.Lobby
         private const string NoHost = "—";
 
         /// <summary>
-        /// Where a player is. A client that hasn't reported its round trip is still loading, and an idle one is away;
-        /// then, in a round, a ghost, a body or still in the lobby; before one, observing, ready or not.
+        /// Where a player is. A client that hasn't reported its round trip is still loading; then, in a round, a ghost,
+        /// a body or still in the lobby; before one, observing, ready or not. In a round only a viewer who
+        /// <paramref name="seesGhosts"/> gets a status: on a living client a ghost is never spawned, so the dead would
+        /// read as back in the lobby and give the death away.
         /// </summary>
-        public static LobbyPlayerState State(in LobbyPlayerEntry player, bool inRound)
+        public static LobbyPlayerState State(in LobbyPlayerEntry player, bool inRound, bool seesGhosts)
         {
             if (player.PingMs < 0 && !player.IsHost)
                 return new LobbyPlayerState(LobbyPlayerStatus.Loading, "loading", "Loading", "refresh");
-            if (player.IdleMinutes > 0)
-                return new LobbyPlayerState(LobbyPlayerStatus.Away, "away", $"Away {player.IdleMinutes} min", "moon");
             if (inRound)
             {
+                if (!seesGhosts) return new LobbyPlayerState(LobbyPlayerStatus.Hidden, "hidden", string.Empty, string.Empty);
                 if (player.IsGhost) return new LobbyPlayerState(LobbyPlayerStatus.Ghost, "ghost", "Ghost", "ghost");
                 return player.HasEntity
                     ? new LobbyPlayerState(LobbyPlayerStatus.InRound, "round", "In round", "user")
@@ -192,8 +195,9 @@ namespace SS3D.UI.Lobby
         /// <summary>
         /// The tab's snapshot from the online accounts: the host first, then everyone by name, so a row stays where it
         /// is while pings move. <paramref name="cap"/> is the server's player cap (0 when it isn't known).
+        /// <paramref name="seesGhosts"/> is true when the viewer's client holds every ghost: it hosts, or is a ghost itself.
         /// </summary>
-        public static LobbyPlayersSnapshot Build(IEnumerable<LobbyPlayerEntry> players, bool inRound, int cap)
+        public static LobbyPlayersSnapshot Build(IEnumerable<LobbyPlayerEntry> players, bool inRound, bool seesGhosts, int cap)
         {
             List<LobbyPlayerEntry> sorted = new(players);
             sorted.Sort(CompareRows);
@@ -205,7 +209,7 @@ namespace SS3D.UI.Lobby
             {
                 string name = string.IsNullOrEmpty(player.Name) ? "?" : player.Name;
                 LobbyPing ping = Ping(player.PingMs, player.IsHost);
-                rows.Add(new LobbyPlayerRow(name, player.IsYou, player.IsHost, player.IsAdmin, State(player, inRound), ping));
+                rows.Add(new LobbyPlayerRow(name, player.IsYou, player.IsHost, player.IsAdmin, State(player, inRound, seesGhosts), ping));
                 if (player.IsHost && !hasHost)
                 {
                     hasHost = true;

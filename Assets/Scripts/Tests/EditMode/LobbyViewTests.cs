@@ -65,7 +65,7 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(_view.Root.Q("tab-players").ClassListContains("lobby__tab--active"));
 
             LobbyPlayerEntry me = new() { Name = "Rory", IsYou = true, PingMs = 38 };
-            _view.SetPlayerList(LobbyPlayersModel.Build(new[] { me }, false, 40));
+            _view.SetPlayerList(LobbyPlayersModel.Build(new[] { me }, false, true, 40));
             Assert.AreEqual("1 / 40", _view.Root.Q<Label>("players-count").text);
             Assert.AreEqual(1, _view.Root.Query(className: "lobby-players__row").ToList().Count);
             Assert.AreEqual("Last round", _view.Root.Q("tab-last-round").tooltip, "Layout B's strip abbreviates the tab");

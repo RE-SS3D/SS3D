@@ -128,21 +128,28 @@ namespace SS3D.UI.Lobby
             Show(row.AdminTag, data.IsAdmin);
             Show(row.YouTag, data.IsYou);
 
-            if (row.StateKey != data.State.Key)
+            // A hidden status (the round runs and the viewer can't see ghosts) leaves the cell empty.
+            bool hasState = data.State.Status != LobbyPlayerStatus.Hidden;
+            Show(row.State, hasState);
+            if (hasState)
             {
-                if (row.StateKey != null) row.State.RemoveFromClassList("lobby-players__state--" + row.StateKey);
-                row.State.AddToClassList("lobby-players__state--" + data.State.Key);
-                row.StateKey = data.State.Key;
+                if (row.StateKey != data.State.Key)
+                {
+                    if (row.StateKey != null) row.State.RemoveFromClassList("lobby-players__state--" + row.StateKey);
+                    row.State.AddToClassList("lobby-players__state--" + data.State.Key);
+                    row.StateKey = data.State.Key;
+                }
+
+                if (row.IconKey != data.State.Icon)
+                {
+                    if (row.IconKey != null) row.StateIcon.RemoveFromClassList("lobby__icon--" + row.IconKey);
+                    row.StateIcon.AddToClassList("lobby__icon--" + data.State.Icon);
+                    row.IconKey = data.State.Icon;
+                }
+
+                row.StateLabel.text = data.State.Label;
             }
 
-            if (row.IconKey != data.State.Icon)
-            {
-                if (row.IconKey != null) row.StateIcon.RemoveFromClassList("lobby__icon--" + row.IconKey);
-                row.StateIcon.AddToClassList("lobby__icon--" + data.State.Icon);
-                row.IconKey = data.State.Icon;
-            }
-
-            row.StateLabel.text = data.State.Label;
             row.Ping.tooltip = data.Ping.Slow ? SlowTooltip : string.Empty;
             SetPing(row.PingBars, row.Ms, data.Ping);
         }

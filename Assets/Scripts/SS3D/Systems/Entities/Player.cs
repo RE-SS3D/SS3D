@@ -20,10 +20,10 @@ namespace SS3D.Systems.Entities
         private const float PingReportSeconds = 4f;
 
         /// <summary>The server takes a report no faster than this (seconds), whatever the client sends.</summary>
-        private const float PingAcceptSeconds = 1f;
+        public const float PingAcceptSeconds = 1f;
 
         /// <summary>A report is clamped to this many ms, so a bad client can't write nonsense for everyone to read.</summary>
-        private const int MaxPingMs = 9999;
+        public const int MaxPingMs = 9999;
 
         private readonly SyncVar<string> _ckey = new(string.Empty);
 
@@ -139,13 +139,28 @@ namespace SS3D.Systems.Entities
         [ServerRpc]
         private void CmdReportPing(int pingMs)
         {
-            if (_isSessionHost.Value || Time.unscaledTime < _nextPingAccepted)
+            if (TryAcceptPingReport(pingMs, _isSessionHost.Value, Time.unscaledTime, ref _nextPingAccepted, out int accepted))
             {
-                return;
+                _pingMs.Value = accepted;
+            }
+        }
+
+        /// <summary>
+        /// The server's rule for a ping report, pure so it can be tested: the host's is dropped (it stays "local"), one
+        /// that comes within <see cref="PingAcceptSeconds"/> of the last one taken is dropped, and the rest are clamped
+        /// to 0..<see cref="MaxPingMs"/>. Moves <paramref name="nextAccepted"/> on only when the report is taken.
+        /// </summary>
+        public static bool TryAcceptPingReport(int reportedMs, bool fromHost, float now, ref float nextAccepted, out int pingMs)
+        {
+            pingMs = 0;
+            if (fromHost || now < nextAccepted)
+            {
+                return false;
             }
 
-            _nextPingAccepted = Time.unscaledTime + PingAcceptSeconds;
-            _pingMs.Value = Math.Clamp(pingMs, 0, MaxPingMs);
+            nextAccepted = now + PingAcceptSeconds;
+            pingMs = Math.Clamp(reportedMs, 0, MaxPingMs);
+            return true;
         }
 
         /// <summary>

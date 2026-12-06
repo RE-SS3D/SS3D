@@ -33,6 +33,8 @@ The muffled tier is worth keeping deliberately even though it's the more complex
 
 **Speaker attribution is free.** The bubble originates at the speaker and sits near their nameplate, so there's no "Name: message" prefix to parse the way a scrolling log needs — position and the character model already answer "who's talking" the way they would in person.
 
+**The chip reads the speaker the way their ID does.** The speaker's name on the chip and the chip's edge take the colour of the department on the ID they present: a card in the ID slot, bare or in a worn PDA, or a card in a hand (`examine.md` §5). An action line names its actor by that ID's name. A speaker with no card shows no colour and is named by their look. Because it is the presented ID, a stolen or forged card carries through here as it does on examine. /tg/'s runechat colours a speaker by their name instead; department colour is the 3D addition, so a crowd reads as "who is who" at a glance (`vision.md` §3).
+
 ## 4. Crowd handling
 
 Bubbles are capped per viewer, prioritized by proximity — the nearest handful of speakers get bubbles, everyone beyond that compresses into a small "+4 more talking nearby" chip. Same restraint the alerts stack already uses: show what's actionable, compress the rest instead of enumerating everything. A packed bar or a security debrief with a dozen people talking at once needs this from day one, not as a later fix. Shouts get priority in this cap — see §8.
@@ -77,7 +79,7 @@ Each channel can be **filtered** out of the column by a player who'd rather not 
 
 - **Admins can mute OOC mid-round** from the server settings (`round-config.md` §2) — a common guard against out-of-character coordination. LOOC, dead chat and admin messages are never muted by it.
 
-**Out-of-character messages use the same compose box** (§5): the channel tag and slash words route them, and the box takes the destination channel's **colour** as well as its tag, so "you are typing in OOC" is unmistakable before you send — typing in the wrong world is the mistake worth designing against. A dedicated "talk OOC" key exists for those who want one, unbound by default.
+**Out-of-character messages use the same compose box** (§5): the channel tag and slash words route them, and the box takes the destination channel's **colour** as well as its tag, so "you are typing in OOC" is unmistakable before you send — typing in the wrong world is the mistake worth designing against. A dedicated "talk OOC" key, F5 by default (owner, 2026-12-04), opens the compose box already on OOC from anywhere in the round.
 
 ## 8. Communication modes
 

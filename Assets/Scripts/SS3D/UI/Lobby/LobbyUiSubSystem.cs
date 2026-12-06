@@ -322,7 +322,7 @@ namespace SS3D.UI.Lobby
                 }
             int playerCap = connected && serverSettings != null ? serverSettings.PublicPlayerCap : 0;
             _shellView.SetPlayers(onlineCount, readyCount, playerCap);
-            RefreshPlayerList(connected ? players : null, ready, entities, rounds, playerCap);
+            RefreshPlayerList(connected ? players : null, local, ready, entities, rounds, playerCap);
             RefreshCharacterCard();
             RefreshWindowData(serverSettings);
             RefreshJoinPicker(rounds);
@@ -355,8 +355,8 @@ namespace SS3D.UI.Lobby
         /// (ready list, spawned entities, the permission table, each Player's ping and host flag). Null players while
         /// not connected.
         /// </summary>
-        private void RefreshPlayerList(PlayerSubSystem players, ReadyPlayersSubSystem ready, EntitySubSystem entities,
-            RoundSubSystem rounds, int playerCap)
+        private void RefreshPlayerList(PlayerSubSystem players, Player local, ReadyPlayersSubSystem ready,
+            EntitySubSystem entities, RoundSubSystem rounds, int playerCap)
         {
             if (_shellView == null || !_shellView.WantsPlayerList) return;
             if (players == null)
@@ -380,13 +380,20 @@ namespace SS3D.UI.Lobby
                     PingMs = player.PingMs,
                     Ready = ready != null && ready.IsReady(player),
                     HasEntity = entity != null,
-                    IsGhost = entity != null && entity.TryGetComponent(out SS3D.Systems.Entities.Humanoid.HumanoidGhostController _),
+                    IsGhost = IsGhost(entity),
                 });
             }
 
             bool inRound = rounds != null && rounds.CurrentRoundState is RoundState.Ongoing or RoundState.Ending;
-            _shellView.SetPlayerList(LobbyPlayersModel.Build(entries, inRound, playerCap));
+            // Ghosts are spawned only on ghosts (GhostObserverCondition), so only the host and a ghost can tell the dead
+            // from the lobby; everyone else gets no in-round status at all (observer.md §1).
+            bool seesGhosts = InstanceFinder.IsServerStarted
+                || (local != null && entities != null && IsGhost(entities.GetSpawnedEntity(local)));
+            _shellView.SetPlayerList(LobbyPlayersModel.Build(entries, inRound, seesGhosts, playerCap));
         }
+
+        private static bool IsGhost(Entity entity) =>
+            entity != null && entity.TryGetComponent(out SS3D.Systems.Entities.Humanoid.HumanoidGhostController _);
 
         /// <summary>The sidebar card: the saved selected character, its High job and that job's department.</summary>
         private void RefreshCharacterCard()

@@ -23,10 +23,6 @@
     background-image: url("project://database/Assets/Art/Icons/Heroicons/Solid/Server.png");
 }
 
-.lobby .lobby__icon--moon {
-    background-image: url("project://database/Assets/Art/Icons/Heroicons/Solid/Moon.png");
-}
-
 .lobby .lobby__icon--eye {
     background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Eye.png");
 }
@@ -221,10 +217,6 @@
 
 .lobby .lobby-players__state--ghost {
     --state: var(--ui-cat-access);
-}
-
-.lobby .lobby-players__state--away {
-    --state: var(--ui-warn);
 }
 
 .lobby .lobby-players__state--loading {
