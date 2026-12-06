@@ -11,8 +11,7 @@ namespace SS3D.Systems.Construction
     /// </summary>
     public static class ConstructionCellRules
     {
-        /// <summary>Horizontal reach from the body to the cell centre. One cell around you, diagonals included.</summary>
-        public const float ReachMeters = 2f;
+        private const float CellHalfExtent = 0.5f;
 
         public static TileCoord CoordOf(TileMap map, Vector3 gridPosition) =>
             new(map.MapId, new Vector2Int(Mathf.RoundToInt(gridPosition.x), Mathf.RoundToInt(gridPosition.z)));
@@ -99,10 +98,20 @@ namespace SS3D.Systems.Construction
         public static bool IsInsideStation(TileMap map, Vector3 gridPosition) =>
             map.TryGetAreaId(CoordOf(map, gridPosition), out ushort areaId) && areaId != 0;
 
-        public static bool InReach(Vector3 bodyPosition, Vector3 gridPosition)
+        /// <summary>
+        /// Whether the cell at <paramref name="gridPosition"/> is within <paramref name="reach"/> metres (horizontally) of
+        /// <paramref name="reachOrigin"/>, the arm's shoulder (<c>Hand.ReachOrigin</c>), measured to the cell's nearest edge, not
+        /// its centre, as every other hand reach is measured to the nearest edge of its target. The reach is the hand's own
+        /// (<c>Hand.GetInteractionRange().Horizontal</c>, owner 2026-12-05: every hand interaction shares one reach), which
+        /// puts the cell you stand in and its eight neighbours in reach, and the cell two away along a line when you stand
+        /// toward it.
+        /// </summary>
+        public static bool InReach(Vector3 reachOrigin, Vector3 gridPosition, float reach)
         {
-            Vector2 delta = new(bodyPosition.x - gridPosition.x, bodyPosition.z - gridPosition.z);
-            return delta.sqrMagnitude <= ReachMeters * ReachMeters;
+            // Cells are 1 m squares on the integer grid, as CoordOf rounds.
+            float edgeX = Mathf.Max(0f, Mathf.Abs(reachOrigin.x - Mathf.Round(gridPosition.x)) - CellHalfExtent);
+            float edgeZ = Mathf.Max(0f, Mathf.Abs(reachOrigin.z - Mathf.Round(gridPosition.z)) - CellHalfExtent);
+            return (edgeX * edgeX) + (edgeZ * edgeZ) <= reach * reach;
         }
 
         /// <summary>Plating, not a catwalk or lattice. Same name test as <see cref="BuildChecker"/>.</summary>

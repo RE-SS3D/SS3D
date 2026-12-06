@@ -9,16 +9,16 @@ namespace SS3D.Systems.Combat
 {
     /// <summary>
     /// Resolves a melee aim ray to structural Turf (wall/door/window) within reach of the attacker.
-    /// Reach uses the entity root (not the swinging hand bone) — hand IK during windup often sits
-    /// past <see cref="SS3D.Interactions.RangeLimit"/> even when the player is adjacent to the wall.
+    /// Reach is measured from the swinging arm's shoulder (<c>Hand.ReachOrigin</c>), like every other hand verb, not from the
+    /// hand bone: hand IK during windup often sits past <see cref="SS3D.Interactions.RangeLimit"/> even when the player is
+    /// adjacent to the wall, while the shoulder stays with the body. The tile the attacker stands on still comes from the
+    /// entity root.
     /// </summary>
     public static class MeleeStructuralHitResolver
     {
         /// <summary>Same order of magnitude as <c>ZoneTargetResolver</c> camera hover rays.</summary>
         private const float MaxAimRayDistance = 8f;
         private const float AimSampleStep = 0.25f;
-        /// <summary>Chest height above the entity root; melee reach is measured from here.</summary>
-        public const float ReachHeight = 1.2f;
 
         /// <summary>Tiles are 1 m, centred on <c>TileToWorld</c>; structural turf fills its tile.</summary>
         private const float TileHalfExtent = 0.5f;
@@ -34,14 +34,15 @@ namespace SS3D.Systems.Combat
         };
 
         /// <param name="aimRay">Synced camera mouse ray (not hand→aim).</param>
-        /// <param name="attackerPosition">Entity root world position (stable reach origin).</param>
-        /// <param name="range">Hand interaction range; applied from entity torso, not the hand bone.</param>
-        public static bool TryResolve(Ray aimRay, Vector3 attackerPosition, RangeLimit range, out TileCoord coord)
+        /// <param name="attackerPosition">Entity root world position: the tile the attacker stands on.</param>
+        /// <param name="reachOrigin">The swinging arm's shoulder (<c>Hand.ReachOrigin</c>): where the reach is measured from.</param>
+        /// <param name="range">The melee reach, applied from <paramref name="reachOrigin"/>.</param>
+        public static bool TryResolve(Ray aimRay, Vector3 attackerPosition, Vector3 reachOrigin, RangeLimit range, out TileCoord coord)
         {
-            return TryResolve(aimRay, attackerPosition, range, out coord, out _);
+            return TryResolve(aimRay, attackerPosition, reachOrigin, range, out coord, out _);
         }
 
-        public static bool TryResolve(Ray aimRay, Vector3 attackerPosition, RangeLimit range,
+        public static bool TryResolve(Ray aimRay, Vector3 attackerPosition, Vector3 reachOrigin, RangeLimit range,
             out TileCoord coord, out RaycastHit? contact)
         {
             coord = default;
@@ -51,8 +52,6 @@ namespace SS3D.Systems.Combat
             {
                 return false;
             }
-
-            Vector3 reachOrigin = attackerPosition + Vector3.up * ReachHeight;
 
             if (TryResolveFromRaycast(aimRay, reachOrigin, range, tiles, out coord, out contact))
             {
@@ -66,7 +65,7 @@ namespace SS3D.Systems.Combat
 
             // Same idea as hurtstructure: standing tile + cardinal step along aim. Catches adjacent
             // walls when the camera ray grazes past thin colliders or range samples miss.
-            if (TryResolveCardinalAhead(attackerPosition, aimRay.direction, range, tiles, out coord))
+            if (TryResolveCardinalAhead(attackerPosition, reachOrigin, aimRay.direction, range, tiles, out coord))
             {
                 return true;
             }
@@ -78,7 +77,7 @@ namespace SS3D.Systems.Combat
         /// Standing tile + one cardinal step along <paramref name="facingDirection"/> — same targeting
         /// as admin <c>hurtstructure</c>. Use when the attacker is adjacent and swinging into a wall.
         /// </summary>
-        public static bool TryResolveAdjacent(Vector3 attackerPosition, Vector3 facingDirection, RangeLimit range, out TileCoord coord)
+        public static bool TryResolveAdjacent(Vector3 attackerPosition, Vector3 reachOrigin, Vector3 facingDirection, RangeLimit range, out TileCoord coord)
         {
             coord = default;
 
@@ -87,7 +86,7 @@ namespace SS3D.Systems.Combat
                 return false;
             }
 
-            return TryResolveCardinalAhead(attackerPosition, facingDirection, range, tiles, out coord);
+            return TryResolveCardinalAhead(attackerPosition, reachOrigin, facingDirection, range, tiles, out coord);
         }
 
         private static bool TryResolveFromRaycast(
@@ -169,6 +168,7 @@ namespace SS3D.Systems.Combat
 
         private static bool TryResolveCardinalAhead(
             Vector3 attackerPosition,
+            Vector3 reachOrigin,
             Vector3 aimDirection,
             RangeLimit range,
             TileSubSystem tiles,
@@ -193,7 +193,7 @@ namespace SS3D.Systems.Combat
             }
 
             // The tile ahead can be up to a full tile away from the far side of the standing tile.
-            if (!IsTileFaceInRange(tiles, ahead, attackerPosition + Vector3.up * ReachHeight, range))
+            if (!IsTileFaceInRange(tiles, ahead, reachOrigin, range))
             {
                 return false;
             }

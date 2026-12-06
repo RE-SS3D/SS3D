@@ -142,16 +142,17 @@ namespace SS3D.Systems.Health
         /// <summary>
         /// Melee reach uses the closest point on the resolved zone collider — not the ray impact.
         /// Extended limbs (forearm, hand) can be past hand range at the hit point while still reachable.
+        /// <paramref name="reachOrigin"/> is the arm's shoulder (<c>Hand.ReachOrigin</c>), like every hand reach.
         /// </summary>
-        public static bool IsMeleeZoneReachInRange(Vector3 handOrigin, RangeLimit range, Collider zoneCollider)
+        public static bool IsMeleeZoneReachInRange(Vector3 reachOrigin, RangeLimit range, Collider zoneCollider)
         {
             if (zoneCollider == null)
             {
                 return false;
             }
 
-            Vector3 reachPoint = zoneCollider.ClosestPoint(handOrigin);
-            return range.IsInRange(handOrigin, reachPoint);
+            Vector3 reachPoint = zoneCollider.ClosestPoint(reachOrigin);
+            return range.IsInRange(reachOrigin, reachPoint);
         }
 
         public static bool TryResolveZone(Vector3 worldPoint, HumanHealthController health, out BodyZone zone)

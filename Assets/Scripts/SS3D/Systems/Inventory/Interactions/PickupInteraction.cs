@@ -15,16 +15,11 @@ namespace SS3D.Systems.Inventory.Interactions
     // you can only pick things that are not in a container
     public class PickupInteraction : IInteraction, IClientInteractionSource
     {
-        /// <summary>
-        /// Grabbing reaches this fraction of the hand's horizontal reach, measured from the arm's shoulder like every hand
-        /// verb (<see cref="Hand.ReachOrigin"/>): 0.7 of 1.5 m is 1.05 m, about 1.0 m straight ahead of the body centre. It was
-        /// half (0.75 m) from a point on the palm, which with the arm hanging sits 0.3 m out to the side and swings with the
-        /// walk, so the reach straight ahead was about 0.77 m and changed with the arm (owner, 2026-12-05: a bit bigger, and
-        /// from the shoulders). Other hand verbs (doors, containers, drag) keep the full reach. Pick up and Add to stack
-        /// share this one, and the game cursor's open hand reads the same <c>CanInteract</c>, so it follows.
-        /// </summary>
-        public const float ReachScale = 0.7f;
-
+        // Grabbing reaches as far as every other hand verb: the hand's reach (Hand._range, 1.5 m) from the arm's shoulder
+        // (Hand.ReachOrigin). It was a fraction of that (0.7, 1.05 m, 2026-12-05) while the other verbs reached the full
+        // 1.5 m; the owner then wanted every hand interaction uniform, so there is no grab-specific scale any more. Pick up
+        // and Add to stack read the same RangeCheck as the rest, and the game cursor's open hand reads this CanInteract, so
+        // it follows.
         public string Name;
         public Sprite Icon;
 
@@ -52,7 +47,7 @@ namespace SS3D.Systems.Inventory.Interactions
             if (target is IGameObjectProvider targetBehaviour && source is Hand hand)
             {
                 // check that the item is within range
-                bool isInRange = InteractionExtensions.RangeCheck(interactionEvent, ReachScale);
+                bool isInRange = InteractionExtensions.RangeCheck(interactionEvent);
 
                 if (!isInRange)
                 {

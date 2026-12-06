@@ -26,7 +26,7 @@ namespace SS3D.Systems.Inventory.Interactions
             Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Take);
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            TryResolve(interactionEvent, out _, out _) && InteractionExtensions.RangeCheck(interactionEvent, PickupInteraction.ReachScale);
+            TryResolve(interactionEvent, out _, out _) && InteractionExtensions.RangeCheck(interactionEvent);
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
