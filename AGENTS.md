@@ -45,7 +45,7 @@ Before adding a SubSystem, entity behaviour or UI surface, read [agent-first com
 - New UI is UI Toolkit (UXML/USS) with the catalog/path pattern: interim reference [machine-interface](Documents/architecture/systems/machine-interface.md), target shell [ui-shell](Documents/architecture/systems/ui-shell.md). Extend `UiCatalogBuilderKit` / the umbrella rebuild rather than adding a per-surface `Rebuild Asset Catalog` MenuItem.
 - uGUI/TMP is condemned: replace it, never extend or bridge-migrate it. Analyzer rule SS3D0004 enforces this outside the ten grandfathered views; keep those views from growing, and fix rather than suppress ([analyzer gate](Documents/architecture/systems/analyzer-gate.md)).
 - A system map marked **condemned** is replaced per its linked design doc with a Phase 0 purge, not fixed or extended.
-- **Guardrails:** when `ClassSizeRatchetTests`, `SystemsFolderCycleTests` or an analyzer rule fails, split the code. Raising an entry needs the owner's go: give the reason under the PR's **Code decisions**, and a maintainer accepts it with the `review-waived` label.
+- **Guardrails:** when the **Class size** check, `SystemsFolderCycleTests` or an analyzer rule fails, split the code. Class size fails a PR that grows a type over 900 lines past its size on develop (`python3 -I -B Tools/ci/class_size.py --base upstream/develop` runs it locally). Letting growth through needs the owner's go: give the reason under the PR's **Code decisions**; a maintainer accepts class-size growth with the `class-size-waived` label and any other raise with `review-waived`.
 
 ## Networking and interactions
 
