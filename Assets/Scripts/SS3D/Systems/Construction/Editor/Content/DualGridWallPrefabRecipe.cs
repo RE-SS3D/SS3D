@@ -231,25 +231,53 @@ namespace SS3D.Systems.Construction.Editor
         /// </summary>
         private static float MeasureFaceDepth(params Mesh[] meshes)
         {
-            GameObject probe = new("Face probe") { hideFlags = HideFlags.HideAndDontSave };
-            try
+            Vector3 origin = new(-1f, FaceMeasureHeight, 0.2f); // Off the seam between two quarters.
+            float nearest = float.PositiveInfinity;
+            foreach (Mesh mesh in meshes)
             {
-                MeshFilter filter = probe.AddComponent<MeshFilter>();
-                Ray ray = new(new Vector3(-1f, FaceMeasureHeight, 0.2f), Vector3.right); // Off the seam between two quarters.
-                float nearest = float.PositiveInfinity;
-                foreach (Mesh mesh in meshes)
+                if (mesh == null || !mesh.isReadable)
+                    continue;
+
+                Vector3[] vertices = mesh.vertices;
+                int[] triangles = mesh.triangles;
+                for (int i = 0; i + 2 < triangles.Length; i += 3)
                 {
-                    filter.sharedMesh = mesh;
-                    if (mesh != null && SS3D.Systems.StructuralDamage.StructuralHitResolver.TryRaycast(filter, ray, 2f, out float distance))
+                    if (TryHitAlongX(origin, vertices[triangles[i]], vertices[triangles[i + 1]], vertices[triangles[i + 2]], out float distance)
+                        && distance <= 2f)
                         nearest = Mathf.Min(nearest, distance);
                 }
+            }
 
-                return float.IsPositiveInfinity(nearest) ? 0f : 1f - nearest;
-            }
-            finally
-            {
-                Object.DestroyImmediate(probe);
-            }
+            return float.IsPositiveInfinity(nearest) ? 0f : 1f - nearest;
+        }
+
+        /// <summary>
+        /// How far along +x from <paramref name="origin"/> a ray meets triangle a-b-c, either face (Möller–Trumbore with the
+        /// direction fixed to +x). The recipe's own, so the walls don't lean on the damage code's raycasts.
+        /// </summary>
+        private static bool TryHitAlongX(Vector3 origin, Vector3 a, Vector3 b, Vector3 c, out float distance)
+        {
+            distance = 0f;
+            Vector3 ab = b - a;
+            Vector3 ac = c - a;
+            Vector3 p = Vector3.Cross(Vector3.right, ac);
+            float det = Vector3.Dot(ab, p);
+            if (Mathf.Abs(det) < 1e-10f)
+                return false;
+
+            float inverse = 1f / det;
+            Vector3 s = origin - a;
+            float u = Vector3.Dot(s, p) * inverse;
+            if (u < 0f || u > 1f)
+                return false;
+
+            Vector3 q = Vector3.Cross(s, ab);
+            float v = Vector3.Dot(Vector3.right, q) * inverse;
+            if (v < 0f || u + v > 1f)
+                return false;
+
+            distance = Vector3.Dot(ac, q) * inverse;
+            return distance >= 0f;
         }
 
         /// <summary>The quarter's mesh name in the model, as Tools/split_wall_quarters.py names it.</summary>

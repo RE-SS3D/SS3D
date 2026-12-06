@@ -21,9 +21,8 @@ namespace SS3D.Systems.Entities.Humanoid
         private const float WindKnockdownHoldSeconds = 1f;
         private bool _windKnockdown;
         private Vector3 _windTarget;
-        private Vector3 _windFelt;
+        internal Vector3 WindFelt { get; private set; }
         private float _windExpires;
-        private readonly WindPassage _windPassage = new();
 
         public override void OnStopNetwork()
         {
@@ -72,28 +71,17 @@ namespace SS3D.Systems.Entities.Humanoid
         private void TickWind(float seconds)
         {
             Vector3 target = Time.time < _windExpires ? _windTarget : Vector3.zero;
-            if (target == Vector3.zero && _windFelt == Vector3.zero)
-            {
-                PassWind(Vector3.zero);
-                return;
-            }
-
-            _windFelt = AtmosWind.Follow(_windFelt, target, seconds);
-            if (target == Vector3.zero && _windFelt.sqrMagnitude < 0.0001f) _windFelt = Vector3.zero;
-
-            // Through broken windows where the body feels the wind: the server (whose step wins), an owner's bones.
-            PassWind(_windFelt);
+            if (target == Vector3.zero && WindFelt == Vector3.zero) return;
+            WindFelt = AtmosWind.Follow(WindFelt, target, seconds);
+            if (target == Vector3.zero && WindFelt.sqrMagnitude < 0.0001f) WindFelt = Vector3.zero;
 
             // An owned body's movement step takes the wind (P4.4); here only the server's for a body nobody owns.
             if (!MovesUprightHere()) return;
-            MoveUpright(_windFelt * seconds);
+            MoveUpright(WindFelt * seconds);
         }
 
         private bool MovesUprightHere() =>
             _currentState == RagdollState.Walking && !Owner.IsValid && IsRagdollPhysicsAuthority() && _characterController != null;
-
-        /// <summary>Lets the body through empty frames and grilles while <paramref name="wind"/> carries it (<see cref="WindPassage"/>).</summary>
-        private void PassWind(Vector3 wind) => _windPassage.Update(this, WindSamplePosition, wind);
 
         private void MoveUpright(Vector3 motion)
         {
@@ -107,14 +95,14 @@ namespace SS3D.Systems.Entities.Humanoid
         private void FixedUpdate()
         {
             TickShockSpasm();
-            if (_windFelt == Vector3.zero || _currentState != RagdollState.Ragdoll || !IsRagdollPhysicsAuthority())
+            if (WindFelt == Vector3.zero || _currentState != RagdollState.Ragdoll || !IsRagdollPhysicsAuthority())
                 return;
 
             foreach (Transform part in _ragdollParts)
             {
                 Rigidbody body = part.GetComponent<Rigidbody>();
                 if (!body.isKinematic)
-                    body.AddForce(AtmosWind.DragAcceleration(_windFelt, body.linearVelocity), ForceMode.Acceleration);
+                    body.AddForce(AtmosWind.DragAcceleration(WindFelt, body.linearVelocity), ForceMode.Acceleration);
             }
         }
     }

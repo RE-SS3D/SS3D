@@ -21,6 +21,11 @@ namespace SS3D.Systems.Construction
     /// (<see cref="DualGridWallKit.FaceDepth"/>, against the classic face's <see cref="ClassicFaceDepth"/>), and a light
     /// on one comes down as on a classic wall (<see cref="ClassicWallHeight.SetOnShortWall"/>).
     /// </para>
+    /// <para>
+    /// A mount looks its wall up in the tile map, so it looks again whenever a turf lands on or leaves its cell
+    /// (<see cref="TurfObserver"/>): on a remote client a wall only reaches the map once its <see cref="PlacedTileObject"/>
+    /// registers, which can be after the mount spawned, and not every dual-grid wall has <see cref="WallPanels"/> to refresh it.
+    /// </para>
     /// </summary>
     public sealed class WallMountStandoff : MonoBehaviour
     {
@@ -31,6 +36,8 @@ namespace SS3D.Systems.Construction
         public const float ClassicFaceDepth = 0.221f;
 
         private static readonly Dictionary<Vector2Int, List<WallMountStandoff>> ByCell = new();
+        private static readonly TurfObserver Turfs = new();
+        private static TileMap ObservedMap;
 
         private Vector2Int _cell;
         private bool _registered;
@@ -84,6 +91,7 @@ namespace SS3D.Systems.Construction
                 _registered = true;
             }
 
+            ObserveCurrentMap();
             Vector2Int facing = Facing();
             DualGridWallKit dualGrid = DualGridKitAt(cell);
             float inset = dualGrid != null && dualGrid.FaceDepth > 0f ? ClassicFaceDepth - dualGrid.FaceDepth : 0f;
@@ -114,6 +122,19 @@ namespace SS3D.Systems.Construction
             _registered = false;
         }
 
+        /// <summary>Watches the current map's turfs, once per map: a session has one, and a gone map's observers go with it.</summary>
+        private static void ObserveCurrentMap()
+        {
+            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            if (map == null || map == ObservedMap)
+            {
+                return;
+            }
+
+            map.RegisterMutationObserver(Turfs);
+            ObservedMap = map;
+        }
+
         /// <summary>The kit of the dual-grid wall at <paramref name="cell"/>, or null when it isn't one.</summary>
         private static DualGridWallKit DualGridKitAt(Vector2Int cell)
         {
@@ -137,5 +158,33 @@ namespace SS3D.Systems.Construction
         /// <summary>The wall side (clockwise from north, as <see cref="WallPanels"/> counts them) the mount faces.</summary>
         private static int Side(Vector2Int facing) =>
             facing.y > 0 ? 0 : facing.x > 0 ? 1 : facing.y < 0 ? 2 : 3;
+
+        /// <summary>Re-checks the mounts on a cell when a wall is placed there or taken away, on the server or a client's map.</summary>
+        private sealed class TurfObserver : ITileMutationObserver
+        {
+            public void OnTilePlaced(ITileOccupant occupant, TileCoord coord)
+            {
+                if (occupant != null && occupant.Layer == TileLayer.Turf)
+                {
+                    RefreshCell(coord.Grid);
+                }
+            }
+
+            public void OnTileCleared(ITileOccupant occupant, TileCoord coord, TileLayer layer)
+            {
+                if (layer == TileLayer.Turf)
+                {
+                    RefreshCell(coord.Grid);
+                }
+            }
+
+            public void OnChunkCreated(TileChunkRef chunk)
+            {
+            }
+
+            public void OnTileStateChanged(TileCoord coord)
+            {
+            }
+        }
     }
 }

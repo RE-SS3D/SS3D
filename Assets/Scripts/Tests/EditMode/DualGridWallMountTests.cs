@@ -85,6 +85,38 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void LightUpFirst_ComesInAndDown_WhenTheClientMapGetsItsWall()
+        {
+            // A remote client or late joiner: the light can spawn before its wall's PlacedTileObject reaches the client's map,
+            // and a reinforced dual-grid wall has no WallPanels to refresh the light once it does.
+            TileMapTestUtilities.MapContext server = TileMapTestUtilities.CreateContext(_objects);
+            TileMapTestUtilities.MapContext client = TileMapTestUtilities.CreateContext(_objects);
+            TileMapTestUtilities.PlacePlenum(server, Cell);
+            DualGridWallKit kit = ScriptableObject.CreateInstance<DualGridWallKit>();
+            _assets.Add(kit);
+            kit.EditorSetFaceDepth(0.164f);
+            Assert.IsTrue(server.Map.PlaceTileObject(DualGridWall(kit), Cell, Direction.North, true, false, true, out GameObject wall));
+            TileSubSystem tiles = RegisterTiles(client.Map);
+            try
+            {
+                (Transform light, Transform visual) = Light(Cell, Direction.East);
+                Refresh(light);
+                Assert.AreEqual(Cell.x, light.position.x, 1e-4f, "No wall on the client's map yet");
+
+                client.Map.AddClientPlacedObject(wall.GetComponent<PlacedTileObject>());
+
+                float inset = WallMountStandoff.ClassicFaceDepth - kit.FaceDepth;
+                Assert.AreEqual(Cell.x - inset, light.position.x, 1e-4f, "The light meets the thinner face once the wall arrives");
+                Assert.AreEqual(VisualHeight - ClassicWallHeight.Drop, visual.localPosition.y, 1e-4f,
+                    "and comes down to a classic wall's height");
+            }
+            finally
+            {
+                SubSystems.Unregister(tiles);
+            }
+        }
+
+        [Test]
         public void MountOnAClassicWall_StaysAsModelled()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
