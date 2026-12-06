@@ -41,6 +41,12 @@ python Documents/plans/assets/ui-bible/serve.py
 
 The page is tabbed: one section at a time, named by the URL hash (`#strip`, `#setup`, …), so a link opens a tab and back/forward step between them. The **open questions** tab lists where the references, the design docs and the shipped HUD disagree, and the gameplay redraw's judgement calls.
 
+## The pending changes tab
+
+`#pending` is the first tab: one card per change the owner asked for and has not approved and ported (`#pending/<id>` opens one). Each card has the owner's words, a before / now table, live previews of the gameplay surfaces it touches or a link into the lobby on the right state (`#lobby/players`, `#lobby/chat`: a lobby hash sets the state chip of that name), what is still open, and what the code does once approved. A **mark reviewed** tick per card is remembered in the browser against the card's `rev` date, so a card edited afterwards comes back unticked; the nav shows how many are left. The cards come from one array, `PENDING` in `bible.js`: add an entry when a change is drawn, bump `rev` when it changes, delete it when it is approved and ported (the system docs keep the record). A gameplay surface with an entry shows a "pending change: review" link on its card.
+
+The speech bubbles' **bubble font** picker (on the speech card and on its pending card) sets `--ui-font-bubble` and `--ui-bubble-fk` on the page for every bubble drawn, and the pick is remembered. The trial faces other than the project's own load from Google Fonts (`index.html`). The picker and `--ui-bubble-fk` are web-only: the port keeps the one chosen face.
+
 ## The gameplay tab
 
 `#gameplay` tracks the in-round UI's redraw and its port with tabs of its own. **overview** (`#gameplay/overview`, also the bare `#gameplay`) holds the counts, one row per surface and the new tokens. Each group then has a tab per surface (`#gameplay/apc`) marked with its port status (not started → captured → redrawn → approved → ported → verified, or not porting; a screen the game doesn't have goes drawn → approved → built → verified), which the surface's card repeats as steps. Tabs, rows and cards come from one array, `GAMEPLAY_SURFACES` in `bible.js`: change a surface's `status` there. Each card compares the shipped capture (**old**) with the redraw (**new**), states switch both, and an **in game** image waits for the port.

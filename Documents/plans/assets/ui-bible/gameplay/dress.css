@@ -284,6 +284,19 @@
 .gp [data-speech="shout"] .gp-icon { width: 15px; height: 15px; color: var(--ui-warn); }
 .gp [data-speech="radio"] .gp-icon { color: var(--ui-info); }
 .gp [data-speech="announce"] .gp-icon { color: var(--ui-warn); }
+.gp [data-speech="whisper"] .gp-icon { color: var(--ui-cat-access); }
+.gp [data-speech="muffled"] .gp-icon { color: var(--ui-text-faint); }
+.gp [data-speech="action"] .gp-icon { color: var(--ui-cat-sweet); }
+/* The speaker's department, as a speech chip's name and edge (dress.js sets data-dept from the name in this sample;
+   C# sets it from the speaker's job). */
+.gp .comms-subtitle[data-dept="command"] { --dept: var(--ui-dept-command); }
+.gp .comms-subtitle[data-dept="security"] { --dept: var(--ui-dept-security); }
+.gp .comms-subtitle[data-dept="engineering"] { --dept: var(--ui-dept-engineering); }
+.gp .comms-subtitle[data-dept="medical"] { --dept: var(--ui-dept-medical); }
+.gp .comms-subtitle[data-dept="science"] { --dept: var(--ui-dept-science); }
+.gp .comms-subtitle[data-dept="cargo"] { --dept: var(--ui-dept-cargo); }
+.gp .comms-subtitle[data-dept="service"] { --dept: var(--ui-dept-service); }
+.gp .comms-subtitle[data-dept="civilian"] { --dept: var(--ui-dept-civilian); }
 .gp .comms-subtitle__name.gp-icontext,
 .gp .comms-subtitle__line.gp-icontext { justify-content: center !important; }
 .gp .comms-feed__announce-title { justify-content: center !important; }
