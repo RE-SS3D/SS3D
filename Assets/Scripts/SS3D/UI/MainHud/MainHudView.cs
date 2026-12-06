@@ -2,6 +2,8 @@ using System;
 using DG.Tweening;
 using SS3D.Interactions;
 using SS3D.Systems.Gamemodes;
+using SS3D.Systems.Inputs;
+using SS3D.Systems.Interactions;
 using SS3D.UI.MainHud.Components;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -65,6 +67,7 @@ namespace SS3D.UI.MainHud
         private IntentModule _intentModule;
         private ZoneTargetReticle _zoneReticle;
         private ZoneReticleDriver _zoneReticleDriver;
+        private readonly GameCursor _gameCursor = new();
         private Sequence _visibilitySequence;
         private bool _visible;
         private float _scale = 1f;
@@ -106,9 +109,20 @@ namespace SS3D.UI.MainHud
             _notice = null;
             _root?.RemoveFromHierarchy();
             _root = null;
+            ReleaseGameCursor();
             _zoneReticle = null;
             _zoneReticleDriver = null;
             _pinpointerChip = null;
+        }
+
+        /// <summary>
+        /// Gives the Windows arrow back. In a round the pointer is the game's dot (or hidden under the reticle); anything
+        /// that stops driving it (leaving the round, losing the body, detaching the HUD) must call this so the player
+        /// is never left with a dot or no pointer in the lobby.
+        /// </summary>
+        public void ReleaseGameCursor()
+        {
+            _gameCursor.Release();
         }
 
         public void SetVisible(bool visible)
@@ -212,7 +226,8 @@ namespace SS3D.UI.MainHud
         }
 
         /// <summary>
-        /// Pushes aim / recovery / visibility into the reticle driver and paints one composed frame.
+        /// Pushes aim / recovery / visibility into the reticle driver and paints one composed frame, then sets the OS
+        /// pointer: <paramref name="inRound"/> turns the Windows arrow into the game's dot.
         /// </summary>
         public void ApplyZoneReticle(
             bool visible,
@@ -221,19 +236,69 @@ namespace SS3D.UI.MainHud
             bool inRange,
             float lockReadyProgress01,
             bool recharging,
-            float bloom01 = 0f)
+            float bloom01 = 0f,
+            ZoneReticleLook look = ZoneReticleLook.Brackets,
+            bool inRound = false)
         {
             if (_zoneReticle == null || _zoneReticleDriver == null)
             {
                 return;
             }
 
-            _zoneReticleDriver.SetVisible(visible);
+            // The owner's hover cursors (Unity null check: the controller is a Unity object).
+            InteractionController controller = inRound ? InteractionController.Local : null;
+            bool hasController = controller != null;
+            HoverHand hand = hasController ? controller.HoverHand : HoverHand.None;
+            PlaceCursor place = hasController ? controller.PlaceCursor : PlaceCursor.None;
+            bool pointing = hasController && controller.PointCursor;
+            float pointTilt = hasController ? controller.PointTilt : 0f;
+
+            _zoneReticleDriver.SetLook(look);
+
+            // A throw or an aimed drop marks its own spot with the placing cross, so the reticle steps aside.
+            _zoneReticleDriver.SetVisible(visible && place != PlaceCursor.Aim);
             _zoneReticleDriver.SetAimInput(screenPosition, zoneLabel, inRange);
             _zoneReticleDriver.SetRecoveryInput(lockReadyProgress01, recharging);
             _zoneReticleDriver.SetBloomInput(bloom01);
             _zoneReticleDriver.Tick(out ZoneReticleFrame frame);
             _zoneReticle.Apply(in frame);
+
+            // Where the reticle is drawn over the world it is the cursor, so the pointer hides; over a panel (which can
+            // cover the reticle) and everywhere else in the round the pointer is the OS-drawn dot. This check never
+            // hides the reticle itself, because leftover uGUI canvases can keep it true over the world: the dot then
+            // just sits on the reticle's centre.
+            // Over a world object a click would grab or drag, the dot turns into the matching hand, and where a click
+            // would put the held item down (or a throw or an aimed drop is on) it turns into the placing cross, and for half
+            // a second after a point click it is the pointing hand, tilting and coming back.
+            GameCursorMode cursorMode = GameCursorRules.Resolve(
+                inRound,
+                reticleDrawnOverWorld: frame.Visible && !InputInterface.IsPointerOverInterface(),
+                hand: hand,
+                place: place,
+                pointing: pointing);
+            _gameCursor.Apply(
+                cursorMode,
+                cursorMode == GameCursorMode.Dot ? PixelsPerPanelUnit(_zoneReticle.Root.panel) : 1f,
+                pointTilt);
+        }
+
+        /// <summary>
+        /// How many screen pixels one HUD panel unit covers (the panel scales with the screen width), read from the
+        /// panel's own screen-to-panel mapping so it follows whatever scale mode the panel settings use. The pointer
+        /// dot is sized with it to match the reticle's centre dot.
+        /// </summary>
+        private static float PixelsPerPanelUnit(IPanel panel)
+        {
+            if (panel == null)
+            {
+                return 1f;
+            }
+
+            const float probeScreenPx = 100f;
+            Vector2 origin = InputInterface.ScreenToPanel(panel, Vector2.zero);
+            Vector2 probe = InputInterface.ScreenToPanel(panel, new Vector2(probeScreenPx, 0f));
+            float panelSpan = Mathf.Abs(probe.x - origin.x);
+            return panelSpan > 0.0001f ? probeScreenPx / panelSpan : 1f;
         }
 
         public void NotifyZoneReticleConnectHit()

@@ -37,7 +37,14 @@ namespace SS3D.Systems.Entities.Editor
         public override void OnInspectorGUI()
         {
             ProceduralAnimationViewer viewer = (ProceduralAnimationViewer)target;
-            DrawItemPositioning(viewer);
+            // The hold mode replaces the weapon grips below; decided before its toggle can change it mid-event (IMGUI control count).
+            bool holdsActive = viewer.HoldSetup != null && viewer.HoldSetup.Active;
+            ViewerHoldEditorTools.DrawInspector(viewer);
+            EditorGUILayout.Space();
+            if (!holdsActive)
+            {
+                DrawItemPositioning(viewer);
+            }
 
             EditorGUILayout.Space();
             _settingsOpen = EditorGUILayout.Foldout(_settingsOpen, "Viewer settings", true);
@@ -209,6 +216,8 @@ namespace SS3D.Systems.Entities.Editor
             if (!Application.isPlaying)
             {
                 SceneViewer = null;
+                // The grip tools hide Unity's own while they show; leaving Play must not leave it hidden.
+                Tools.hidden = false;
                 return;
             }
 
@@ -222,6 +231,12 @@ namespace SS3D.Systems.Entities.Editor
             }
 
             ProceduralAnimationViewer viewer = SceneViewer;
+            if (viewer.HoldSetup != null && viewer.HoldSetup.Active)
+            {
+                ViewerHoldEditorTools.DrawScene(sceneView, viewer);
+                return;
+            }
+
             ViewerItemPositioning positioning = viewer.ItemPositioning;
             if (positioning == null)
             {

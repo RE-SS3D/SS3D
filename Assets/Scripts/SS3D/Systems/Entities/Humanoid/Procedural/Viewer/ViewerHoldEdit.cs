@@ -1,0 +1,683 @@
+using System.Collections.Generic;
+using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Inventory.Items;
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
+{
+    /// <summary>
+    /// The combat hold's numbers (the item's <see cref="HeldItemPose"/>): where the hands grip it in a combat stance, and
+    /// where the item itself is placed (hung from the primary hand, or in the chest's or the body's frame). How the fingers
+    /// close is the hand pose's (<see cref="ViewerHoldEdit.HandPoseOf"/>), not part of this.
+    /// </summary>
+    public readonly struct CombatGrips
+    {
+        public CombatGrips(HandGrip primary, HandGrip secondary, bool hasSecondary, bool captured = true,
+            HeldItemAnchor anchor = HeldItemAnchor.PrimaryHand, HandGrip placement = default)
+        {
+            Primary = primary;
+            Secondary = secondary;
+            HasSecondary = hasSecondary;
+            Captured = captured;
+            Anchor = anchor;
+            Placement = placement;
+        }
+
+        /// <summary>The hand that holds the item: its bone in the item's frame, metres.</summary>
+        public HandGrip Primary { get; }
+
+        /// <summary>The other hand's bone in the item's frame, when it holds the item too.</summary>
+        public HandGrip Secondary { get; }
+
+        public bool HasSecondary { get; }
+
+        /// <summary>The grips are the twin's capture or an edit's, not the game's attachment the entry starts from (which the viewer captures over).</summary>
+        public bool Captured { get; }
+
+        /// <summary>What the item hangs from: the primary hand, or (placed from the body) the chest or the root, with both hands reaching their grips on it.</summary>
+        public HeldItemAnchor Anchor { get; }
+
+        /// <summary>The item's pose in the chest's or the root's frame, metres: only used while the item is placed from the body.</summary>
+        public HandGrip Placement { get; }
+
+        public static CombatGrips Of(HeldItemPose pose) =>
+            new(pose.Primary, pose.Secondary, pose.HasSecondary, pose.CapturedFromAnimation, pose.Anchor, pose.ItemPlacement);
+
+        /// <summary>The grips and the placement into the item's entry (what undo, revert and paste put back).</summary>
+        public void WriteTo(HeldItemPose pose)
+        {
+            pose.Primary = Primary;
+            pose.Secondary = Secondary;
+            pose.HasSecondary = HasSecondary;
+            pose.CapturedFromAnimation = Captured;
+            pose.Anchor = Anchor;
+            pose.ItemPlacement = Placement;
+        }
+
+        /// <summary>The same hold; the placement only counts while the item is placed from the body (it is unused while the item hangs from the hand).</summary>
+        public bool Same(CombatGrips other) =>
+            Captured == other.Captured && HasSecondary == other.HasSecondary && Anchor == other.Anchor
+            && SameGrip(Primary, other.Primary) && (!HasSecondary || SameGrip(Secondary, other.Secondary))
+            && (Anchor == HeldItemAnchor.PrimaryHand || SameGrip(Placement, other.Placement));
+
+        internal static bool SameGrip(HandGrip a, HandGrip b) =>
+            new ItemGrip(a.Position, a.RotationQuaternion).Same(new ItemGrip(b.Position, b.RotationQuaternion));
+    }
+
+    /// <summary>Everything one item's edit can change, copied: what undo and redo put back.</summary>
+    public readonly struct ViewerHoldState
+    {
+        public ViewerHoldState(ItemGrip right, ItemGrip ownLeft, bool leftOwn, HoldStyle style, ItemGrip throwGrip, bool hasThrow,
+            CombatGrips? combat, ItemGrip pointGrip = default, bool hasPoint = false, ItemGrip throwUnderGrip = default, bool hasThrowUnder = false,
+            HoldGuide.Pose[] handPoses = null)
+        {
+            ThrowUnder = throwUnderGrip;
+            HasThrowUnder = hasThrowUnder;
+            HandPoses = handPoses ?? new HoldGuide.Pose[ViewerHoldEdit.HandPoseSlots];
+            Point = pointGrip;
+            HasPoint = hasPoint;
+            Right = right;
+            OwnLeft = ownLeft;
+            LeftOwn = leftOwn;
+            Style = style;
+            Throw = throwGrip;
+            HasThrow = hasThrow;
+            Combat = combat;
+        }
+
+        public ItemGrip Right { get; }
+
+        public ItemGrip OwnLeft { get; }
+
+        public bool LeftOwn { get; }
+
+        public HoldStyle Style { get; }
+
+        public ItemGrip Throw { get; }
+
+        public bool HasThrow { get; }
+
+        public CombatGrips? Combat { get; }
+
+        public ItemGrip Point { get; }
+
+        public bool HasPoint { get; }
+
+        /// <summary>The grip while thrown from below the waist, when the item has one of its own.</summary>
+        public ItemGrip ThrowUnder { get; }
+
+        public bool HasThrowUnder { get; }
+
+        /// <summary>The item's hand poses (copies), one slot per situation and hand (<see cref="ViewerHoldEdit.HandPoseSlot"/>); null where it has none.</summary>
+        public HoldGuide.Pose[] HandPoses { get; }
+
+        public bool Same(ViewerHoldState other)
+        {
+            if (!(Right.Same(other.Right) && LeftOwn == other.LeftOwn && (!LeftOwn || OwnLeft.Same(other.OwnLeft)) && Style == other.Style
+                && HasThrow == other.HasThrow && (!HasThrow || Throw.Same(other.Throw))
+                && HasThrowUnder == other.HasThrowUnder && (!HasThrowUnder || ThrowUnder.Same(other.ThrowUnder))
+                && HasPoint == other.HasPoint && (!HasPoint || Point.Same(other.Point))
+                && Combat.HasValue == other.Combat.HasValue && (!Combat.HasValue || Combat.Value.Same(other.Combat.Value))))
+            {
+                return false;
+            }
+
+            for (int slot = 0; slot < ViewerHoldEdit.HandPoseSlots; slot++)
+            {
+                if (!ViewerHoldEdit.SameHandPose(HandPoses[slot], other.HandPoses[slot]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// One item's hold as the Item holds mode edits it: where each hand grips it and which hold style carries it, where
+    /// the throwing hand grips it while it is thrown (from above the head, from below the waist), where a pointing hand does,
+    /// where a combat stance grips it, and how its fingers sit in each of those. The carry grips and style start from the
+    /// item prefab (its <c>AttachmentPoint</c>, <c>AttachmentPointAlt</c> and <see cref="ItemHoldStyle"/>) and the other
+    /// grips and the fingers from the held item poses asset; they change only here, live in the viewer, until saved
+    /// (<see cref="ViewerHoldSetup.Save"/>). Every situation starts as the carry hold and keeps it until something is set
+    /// for it. The combat grips are the asset's own entry, edited live and saved with it.
+    /// </summary>
+    public sealed class ViewerHoldEdit
+    {
+        /// <summary>How many situations an item has a hand pose for (<see cref="HeldItemSituation"/>: aim, both throws, point and carry).</summary>
+        public const int Situations = 5;
+
+        /// <summary>How many hand poses an item has room for: each situation, for the hand that holds it and the other hand of a two-handed hold.</summary>
+        public const int HandPoseSlots = Situations * 2;
+
+        private ItemGrip _ownLeft;
+        private ItemGrip _savedRight;
+        private ItemGrip _savedLeft;
+        private bool _savedLeftOwn;
+        private HoldStyle _savedStyle;
+        private ItemGrip _throw;
+        private ItemGrip _savedThrow;
+        private bool _savedHasThrow;
+        private ItemGrip _point;
+        private ItemGrip _savedPoint;
+        private bool _savedHasPoint;
+        private ItemGrip _throwUnder;
+        private ItemGrip _savedThrowUnder;
+        private bool _savedHasThrowUnder;
+        private readonly HoldGuide.Pose[] _handPoses = new HoldGuide.Pose[HandPoseSlots];
+        private readonly HoldGuide.Pose[] _savedHandPoses = new HoldGuide.Pose[HandPoseSlots];
+        private CombatGrips? _combatBaseline;
+
+        private readonly HeldItemPoseLibrary _library;
+        private readonly ViewerHoldMode?[] _modeOverrides = new ViewerHoldMode?[2];
+
+        public ViewerHoldEdit(GameObject prefab, HeldItemPoseLibrary library = null)
+        {
+            Prefab = prefab;
+            _library = library;
+            Kind = ViewerHeldItem.KindOf(prefab);
+            Reload();
+        }
+
+        public GameObject Prefab { get; }
+
+        /// <summary>How the game carries the item: a rifle or a pistol by its profile's hold style, anything else melee.</summary>
+        public ViewerItemKind Kind { get; }
+
+        /// <summary>Whether a gun is held in two hands or one when aimed (Auto: as its hold style says). A tester's override, not saved.</summary>
+        public ViewerHoldWield Wield { get; set; }
+
+        /// <summary>The mode the item is shown in under an intent: the tester's pick, else the default (<see cref="ViewerHoldModes.DefaultMode"/>).</summary>
+        public ViewerHoldMode ModeFor(ViewerHoldIntent intent) => _modeOverrides[(int)intent] ?? ViewerHoldModes.DefaultMode(Kind, intent);
+
+        /// <summary>The mode under an intent is the default one, not the tester's pick.</summary>
+        public bool ModeIsDefault(ViewerHoldIntent intent) => !_modeOverrides[(int)intent].HasValue;
+
+        /// <summary>Picks the mode under an intent; the default one clears the pick.</summary>
+        public void SetMode(ViewerHoldIntent intent, ViewerHoldMode mode)
+        {
+            _modeOverrides[(int)intent] = mode == ViewerHoldModes.DefaultMode(Kind, intent) ? null : mode;
+        }
+
+        /// <summary>Back to the defaults: each intent's own mode, and the hands the item style says.</summary>
+        public void ResetModes()
+        {
+            _modeOverrides[0] = null;
+            _modeOverrides[1] = null;
+            Wield = ViewerHoldWield.Auto;
+        }
+
+        public string Name => Prefab.name;
+
+        /// <summary>The item root's local scale, which the grip's units are measured in.</summary>
+        public Vector3 Scale => Prefab.transform.localScale;
+
+        /// <summary>The right hand's grip (the item's <c>AttachmentPoint</c>); the left hand's too unless it has its own.</summary>
+        public ItemGrip Right { get; private set; }
+
+        /// <summary>The left hand has its own grip (an <c>AttachmentPointAlt</c> of its own), not the right's mirrored.</summary>
+        public bool LeftOwn { get; private set; }
+
+        /// <summary>The left hand's own grip; the right's mirrored image while <see cref="LeftOwn"/> is false.</summary>
+        public ItemGrip Left => LeftOwn ? _ownLeft : Right.Mirrored();
+
+        /// <summary>The hold style set on the item itself: <see cref="HoldStyle.Auto"/> lets the table and the item's size pick.</summary>
+        public HoldStyle OwnStyle { get; set; }
+
+        /// <summary>The hold a hand takes for this item, as the game resolves it; never <see cref="HoldStyle.Auto"/>.</summary>
+        public HoldStyle ResolvedStyle
+        {
+            get
+            {
+                Item item = Prefab.GetComponent<Item>();
+                return HoldStyles.Resolve(OwnStyle, Prefab.name, item != null ? item.SizeClass : SizeClass.Normal);
+            }
+        }
+
+        /// <summary>The hold the item would get with no style of its own.</summary>
+        public HoldStyle AutoStyle
+        {
+            get
+            {
+                Item item = Prefab.GetComponent<Item>();
+                return HoldStyles.Resolve(HoldStyle.Auto, Prefab.name, item != null ? item.SizeClass : SizeClass.Normal);
+            }
+        }
+
+        /// <summary>Something changed since the prefab and the poses asset were read.</summary>
+        public bool Dirty => GripsDirty || HandPosesDirty;
+
+        /// <summary>A grip changed: a carry grip or the hold style, a throw grip, the point grip or the combat grips (not the hand poses, which the Hand pose tab has).</summary>
+        public bool GripsDirty => PrefabDirty || ThrowDirty || ThrowUnderDirty || PointDirty || CombatGripsDirty;
+
+        /// <summary>A carry grip or the hold style changed: the prefab is to be written.</summary>
+        public bool PrefabDirty => RightDirty || LeftDirty || StyleDirty;
+
+        /// <summary>The throw grip was set, changed or cleared since it was read from the poses asset.</summary>
+        public bool ThrowDirty => HasThrow != _savedHasThrow || (HasThrow && !_throw.Same(_savedThrow));
+
+        /// <summary>The point grip was set, changed or cleared since it was read from the poses asset.</summary>
+        public bool PointDirty => HasPoint != _savedHasPoint || (HasPoint && !_point.Same(_savedPoint));
+
+        /// <summary>The below-the-waist throw grip was set, changed or cleared since it was read from the poses asset.</summary>
+        public bool ThrowUnderDirty => HasThrowUnder != _savedHasThrowUnder || (HasThrowUnder && !_throwUnder.Same(_savedThrowUnder));
+
+        /// <summary>The combat grips (or the placement) changed since they were first edited (or last saved).</summary>
+        public bool CombatDirty => CombatGripsDirty;
+
+        /// <summary>The combat grips (or the placement) changed since they were first edited (or last saved).</summary>
+        public bool CombatGripsDirty => _combatBaseline.HasValue && CombatPose != null && !CombatGrips.Of(CombatPose).Same(_combatBaseline.Value);
+
+        /// <summary>The item's entry in the held item poses asset the combat stances read live (set while the body holds it in one), or null.</summary>
+        public HeldItemPose CombatPose { get; set; }
+
+        /// <summary>The item is thrown from a grip of its own, not the one it is carried by.</summary>
+        public bool HasThrow { get; private set; }
+
+        /// <summary>The right hand's grip while the item is thrown (the carry grip when it has none of its own); the left takes it mirrored.</summary>
+        public ItemGrip ThrowGrip => HasThrow ? _throw : Right;
+
+        /// <summary>A hand's grip while the item is thrown: the throw grip, mirrored for the left, else the carry grip it has.</summary>
+        public ItemGrip ThrowGripOf(bool left) => HasThrow ? (left ? _throw.Mirrored() : _throw) : GripOf(left);
+
+        /// <summary>
+        /// Sets the throw grip from a hand's grip: the item has a throw grip of its own from then on. The left's is the right's
+        /// mirrored, so setting the left sets the right to the mirror image.
+        /// </summary>
+        public void SetThrowGrip(bool left, ItemGrip grip)
+        {
+            if (!HasThrow)
+            {
+                // Starts where the carry grip is, so the item looks the same until it is moved.
+                _throw = Right;
+                HasThrow = true;
+            }
+
+            _throw = left ? grip.Mirrored() : grip;
+        }
+
+        /// <summary>The item is thrown from its carry grip again.</summary>
+        public void ClearThrowGrip() => HasThrow = false;
+
+        /// <summary>The item is held by a grip of its own while the arm points, not the one it is carried by.</summary>
+        public bool HasPoint { get; private set; }
+
+        /// <summary>The right hand's grip while the arm points (the carry grip when it has none of its own); the left takes it mirrored.</summary>
+        public ItemGrip PointGrip => HasPoint ? _point : Right;
+
+        /// <summary>A hand's grip while its arm points: the point grip, mirrored for the left, else the carry grip it has.</summary>
+        public ItemGrip PointGripOf(bool left) => HasPoint ? (left ? _point.Mirrored() : _point) : GripOf(left);
+
+        /// <summary>
+        /// Sets the point grip from a hand's grip: the item has a point grip of its own from then on. The left's is the right's
+        /// mirrored, so setting the left sets the right to the mirror image.
+        /// </summary>
+        public void SetPointGrip(bool left, ItemGrip grip)
+        {
+            if (!HasPoint)
+            {
+                // Starts where the carry grip is, so the item looks the same until it is moved.
+                _point = Right;
+                HasPoint = true;
+            }
+
+            _point = left ? grip.Mirrored() : grip;
+        }
+
+        /// <summary>The item is held by its carry grip while the arm points again.</summary>
+        public void ClearPointGrip() => HasPoint = false;
+
+        /// <summary>The point grip as the poses asset has it saved, or null when the item has none.</summary>
+        public ItemGrip? SavedPointGrip => _savedHasPoint ? _savedPoint : null;
+
+        /// <summary>The throw grip as the poses asset has it saved (what a save writes it as), or null when the item has none.</summary>
+        public ItemGrip? SavedThrowGrip => _savedHasThrow ? _savedThrow : null;
+
+        /// <summary>Takes the combat grips as they are now for the baseline Revert and the dirty mark compare with (the first edit of them, or a save).</summary>
+        public void RememberCombat()
+        {
+            _combatBaseline = CombatPose != null ? CombatGrips.Of(CombatPose) : null;
+        }
+
+        /// <summary>Whether the combat grips have a baseline yet.</summary>
+        public bool HasCombatBaseline => _combatBaseline.HasValue;
+
+        /// <summary>The combat grips back to the baseline.</summary>
+        public void RevertCombat()
+        {
+            if (CombatPose != null && _combatBaseline.HasValue)
+            {
+                _combatBaseline.Value.WriteTo(CombatPose);
+            }
+        }
+
+        /// <summary>Copies everything an edit can change.</summary>
+        public ViewerHoldState Capture() =>
+            new(Right, _ownLeft, LeftOwn, OwnStyle, _throw, HasThrow, CombatPose != null ? CombatGrips.Of(CombatPose) : null, _point, HasPoint,
+                _throwUnder, HasThrowUnder, CloneHandPoses(_handPoses));
+
+        /// <summary>Puts a copy back (the combat grips only while the item's entry is there to put them in).</summary>
+        public void Restore(ViewerHoldState state)
+        {
+            Right = state.Right;
+            _ownLeft = state.OwnLeft;
+            LeftOwn = state.LeftOwn;
+            OwnStyle = state.Style;
+            _throw = state.Throw;
+            HasThrow = state.HasThrow;
+            _point = state.Point;
+            HasPoint = state.HasPoint;
+            _throwUnder = state.ThrowUnder;
+            HasThrowUnder = state.HasThrowUnder;
+            for (int slot = 0; slot < HandPoseSlots; slot++)
+            {
+                _handPoses[slot] = state.HandPoses[slot]?.Clone();
+            }
+
+            if (state.Combat.HasValue && CombatPose != null)
+            {
+                state.Combat.Value.WriteTo(CombatPose);
+            }
+        }
+
+        /// <summary>
+        /// Takes one hold from a copy of another item's (or this one's) state: the carry grips and style, a throw grip, the
+        /// point grip or the combat grips. A combat hold needs this item's entry in the poses asset to be there to take it;
+        /// false when it is not (nothing changed).
+        /// </summary>
+        public bool Paste(ViewerHoldContext context, ViewerHoldState from)
+        {
+            switch (context)
+            {
+                case ViewerHoldContext.Throw:
+                    _throw = from.Throw;
+                    HasThrow = from.HasThrow;
+                    return true;
+                case ViewerHoldContext.ThrowUnder:
+                    _throwUnder = from.ThrowUnder;
+                    HasThrowUnder = from.HasThrowUnder;
+                    return true;
+                case ViewerHoldContext.Point:
+                    _point = from.Point;
+                    HasPoint = from.HasPoint;
+                    return true;
+                case ViewerHoldContext.Combat:
+                    if (CombatPose == null || !from.Combat.HasValue)
+                    {
+                        return false;
+                    }
+
+                    from.Combat.Value.WriteTo(CombatPose);
+                    return true;
+                default:
+                    Right = from.Right;
+                    _ownLeft = from.OwnLeft;
+                    LeftOwn = from.LeftOwn;
+                    OwnStyle = from.Style;
+                    return true;
+            }
+        }
+
+        /// <summary>The item is held by a grip of its own while thrown from below the waist, not the throw grip it has (else the carry grip).</summary>
+        public bool HasThrowUnder { get; private set; }
+
+        /// <summary>The right hand's grip while the item is thrown from below the waist: its own, else the throw grip, else the carry grip; the left takes it mirrored.</summary>
+        public ItemGrip ThrowUnderGrip => HasThrowUnder ? _throwUnder : ThrowGrip;
+
+        /// <summary>A hand's grip while the item is thrown from below the waist.</summary>
+        public ItemGrip ThrowUnderGripOf(bool left) => HasThrowUnder ? (left ? _throwUnder.Mirrored() : _throwUnder) : ThrowGripOf(left);
+
+        /// <summary>
+        /// Sets the below-the-waist throw grip from a hand's grip: the item has one of its own from then on, starting where the
+        /// grip it had (the throw grip, else the carry grip) was, so it looks the same until it is moved. The left's is the
+        /// right's mirrored.
+        /// </summary>
+        public void SetThrowUnderGrip(bool left, ItemGrip grip)
+        {
+            if (!HasThrowUnder)
+            {
+                _throwUnder = ThrowGrip;
+                HasThrowUnder = true;
+            }
+
+            _throwUnder = left ? grip.Mirrored() : grip;
+        }
+
+        /// <summary>The item is thrown from below by its throw grip (else its carry grip) again.</summary>
+        public void ClearThrowUnderGrip() => HasThrowUnder = false;
+
+        /// <summary>The below-the-waist throw grip as the poses asset has it saved, or null when the item has none.</summary>
+        public ItemGrip? SavedThrowUnderGrip => _savedHasThrowUnder ? _savedThrowUnder : null;
+
+        // The hand poses --------------------------------------------------------------------------------------------------------
+
+        /// <summary>The slot a situation's hand pose is in: for the hand that holds the item, or the other hand of a two-handed hold.</summary>
+        public static int HandPoseSlot(HeldItemSituation situation, bool secondary) => ((int)situation * 2) + (secondary ? 1 : 0);
+
+        /// <summary>
+        /// The fingers the item sets in a situation (right side bones; the left hand takes them mirrored), or null while it
+        /// leaves them as the carry hold has them. Only the bones set are in it.
+        /// </summary>
+        public HoldGuide.Pose HandPoseOf(HeldItemSituation situation, bool secondary) => _handPoses[HandPoseSlot(situation, secondary)];
+
+        /// <summary>The same as the poses asset has it saved, or null when it has none.</summary>
+        public HoldGuide.Pose SavedHandPoseOf(HeldItemSituation situation, bool secondary) => _savedHandPoses[HandPoseSlot(situation, secondary)];
+
+        /// <summary>The situation's hand pose changed since the poses asset was read.</summary>
+        public bool HandPoseDirty(HeldItemSituation situation, bool secondary)
+        {
+            int slot = HandPoseSlot(situation, secondary);
+            return !SameHandPose(_handPoses[slot], _savedHandPoses[slot]);
+        }
+
+        /// <summary>Some situation's hand pose changed since the poses asset was read.</summary>
+        public bool HandPosesDirty
+        {
+            get
+            {
+                for (int slot = 0; slot < HandPoseSlots; slot++)
+                {
+                    if (!SameHandPose(_handPoses[slot], _savedHandPoses[slot]))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>The situation has fingers of its own set.</summary>
+        public bool HasHandPose(HeldItemSituation situation, bool secondary) => _handPoses[HandPoseSlot(situation, secondary)] is { Bones: { Length: > 0 } };
+
+        /// <summary>Turns one finger bone in a situation (right side local rotation), adding the bone to the item's hand pose for it.</summary>
+        public void SetHandBone(HeldItemSituation situation, bool secondary, string bone, Quaternion rightLocal)
+        {
+            int slot = HandPoseSlot(situation, secondary);
+            _handPoses[slot] ??= new HoldGuide.Pose { Bones = new string[0], Rotations = new Quaternion[0] };
+            _handPoses[slot].SetRotation(bone, rightLocal);
+        }
+
+        /// <summary>One bone back to what the poses asset has: its saved rotation, or left as the carry hold has it when the asset sets none.</summary>
+        public void RevertHandBone(HeldItemSituation situation, bool secondary, string bone)
+        {
+            int slot = HandPoseSlot(situation, secondary);
+            HoldGuide.Pose saved = _savedHandPoses[slot];
+            int index = saved?.IndexOf(bone) ?? -1;
+            if (index >= 0)
+            {
+                SetHandBone(situation, secondary, bone, saved.Rotations[index]);
+            }
+            else
+            {
+                RemoveHandBone(situation, secondary, bone);
+            }
+        }
+
+        /// <summary>One bone is left as the carry hold has it again.</summary>
+        public void RemoveHandBone(HeldItemSituation situation, bool secondary, string bone)
+        {
+            int slot = HandPoseSlot(situation, secondary);
+            HoldGuide.Pose pose = _handPoses[slot];
+            int index = pose?.IndexOf(bone) ?? -1;
+            if (index < 0)
+            {
+                return;
+            }
+
+            List<string> bones = new(pose.Bones);
+            List<Quaternion> rotations = new(pose.Rotations);
+            bones.RemoveAt(index);
+            rotations.RemoveAt(index);
+            _handPoses[slot] = bones.Count == 0 ? null : new HoldGuide.Pose { Bones = bones.ToArray(), Rotations = rotations.ToArray() };
+        }
+
+        /// <summary>The situation's fingers are left as the carry hold has them again.</summary>
+        public void ClearHandPose(HeldItemSituation situation, bool secondary) => _handPoses[HandPoseSlot(situation, secondary)] = null;
+
+        /// <summary>The situation's hand pose back to what the poses asset has.</summary>
+        public void RevertHandPose(HeldItemSituation situation, bool secondary)
+        {
+            int slot = HandPoseSlot(situation, secondary);
+            _handPoses[slot] = _savedHandPoses[slot]?.Clone();
+        }
+
+        /// <summary>Takes the situation's fingers from <paramref name="pose"/> (its bones, copied; its arm and grip point are not kept): null clears them.</summary>
+        public void SetHandPose(HeldItemSituation situation, bool secondary, HoldGuide.Pose pose)
+        {
+            _handPoses[HandPoseSlot(situation, secondary)] = pose == null || pose.Bones.Length == 0
+                ? null
+                : new HoldGuide.Pose { Bones = (string[])pose.Bones.Clone(), Rotations = (Quaternion[])pose.Rotations.Clone() };
+        }
+
+        /// <summary>The two hand poses turn the same bones the same way (none and an empty one are the same).</summary>
+        internal static bool SameHandPose(HoldGuide.Pose a, HoldGuide.Pose b)
+        {
+            bool aNone = a == null || a.Bones.Length == 0;
+            bool bNone = b == null || b.Bones.Length == 0;
+            return aNone || bNone ? aNone && bNone : a.Same(b);
+        }
+
+        private static HoldGuide.Pose[] CloneHandPoses(HoldGuide.Pose[] poses)
+        {
+            HoldGuide.Pose[] copy = new HoldGuide.Pose[poses.Length];
+            for (int slot = 0; slot < poses.Length; slot++)
+            {
+                copy[slot] = poses[slot]?.Clone();
+            }
+
+            return copy;
+        }
+
+        /// <summary>The right hand's grip changed since the prefab was read.</summary>
+        public bool RightDirty => !Right.Same(_savedRight);
+
+        /// <summary>The left hand's grip, or whether it has one of its own, changed since the prefab was read.</summary>
+        public bool LeftDirty => LeftOwn != _savedLeftOwn || (LeftOwn && !_ownLeft.Same(_savedLeft));
+
+        public bool StyleDirty => OwnStyle != _savedStyle;
+
+        /// <summary>The left hand had its own grip when the prefab was read.</summary>
+        public bool SavedLeftOwn => _savedLeftOwn;
+
+        public ItemGrip GripOf(bool left) => left ? Left : Right;
+
+        /// <summary>A hand's grip as the prefab has it saved (what the Compare view shows as the old one).</summary>
+        public ItemGrip SavedGripOf(bool left) => !left ? _savedRight : _savedLeftOwn ? _savedLeft : _savedRight.Mirrored();
+
+        /// <summary>The hold a hand took for this item when the prefab was read; never <see cref="HoldStyle.Auto"/>.</summary>
+        public HoldStyle SavedResolvedStyle
+        {
+            get
+            {
+                Item item = Prefab.GetComponent<Item>();
+                return HoldStyles.Resolve(_savedStyle, Prefab.name, item != null ? item.SizeClass : SizeClass.Normal);
+            }
+        }
+
+        /// <summary>
+        /// Sets a hand's grip. The left hand's, while it has none of its own, is the right's mirrored: setting it sets the
+        /// right grip to the mirror image, so editing either hand edits the shared grip and both hands show it.
+        /// </summary>
+        public void SetGrip(bool left, ItemGrip grip)
+        {
+            if (!left)
+            {
+                Right = grip;
+            }
+            else if (LeftOwn)
+            {
+                _ownLeft = grip;
+            }
+            else
+            {
+                Right = grip.Mirrored();
+            }
+        }
+
+        /// <summary>Gives the left hand its own grip, starting where the mirrored one is, so the item looks the same until it is moved.</summary>
+        public void SplitLeft()
+        {
+            if (LeftOwn)
+            {
+                return;
+            }
+
+            _ownLeft = Right.Mirrored();
+            LeftOwn = true;
+        }
+
+        /// <summary>The left hand shares the right's grip again (mirrored).</summary>
+        public void JoinLeft() => LeftOwn = false;
+
+        /// <summary>
+        /// Reads the carry grips and style from the prefab, and the throw grip from the poses asset, again: after a save, or to
+        /// drop every edit (the combat grips go back with <see cref="RevertCombat"/>).
+        /// </summary>
+        public void Reload()
+        {
+            ViewerHeldItem.GripFor(Prefab, false, out Vector3 position, out Quaternion rotation);
+            Right = new ItemGrip(position, rotation);
+
+            Item item = Prefab.GetComponent<Item>();
+            LeftOwn = item != null && item.AttachmentPointAlt != null && item.AttachmentPointAlt != item.AttachmentPoint;
+            ViewerHeldItem.GripFor(Prefab, true, out position, out rotation);
+            _ownLeft = new ItemGrip(position, rotation);
+
+            OwnStyle = Prefab.TryGetComponent(out ItemHoldStyle own) ? own.Style : HoldStyle.Auto;
+
+            _savedRight = Right;
+            _savedLeftOwn = LeftOwn;
+            _savedLeft = _ownLeft;
+            _savedStyle = OwnStyle;
+
+            HandGrip savedGrip = default;
+            HasThrow = _library != null && _library.TryGetThrowGrip(Prefab, out savedGrip);
+            _throw = HasThrow ? new ItemGrip(savedGrip.Position, savedGrip.RotationQuaternion) : Right;
+            _savedHasThrow = HasThrow;
+            _savedThrow = _throw;
+
+            HasPoint = _library != null && _library.TryGetPointGrip(Prefab, out savedGrip);
+            _point = HasPoint ? new ItemGrip(savedGrip.Position, savedGrip.RotationQuaternion) : Right;
+            _savedHasPoint = HasPoint;
+            _savedPoint = _point;
+
+            HasThrowUnder = _library != null && _library.TryGetThrowUnderGrip(Prefab, out savedGrip);
+            _throwUnder = HasThrowUnder ? new ItemGrip(savedGrip.Position, savedGrip.RotationQuaternion) : ThrowGrip;
+            _savedHasThrowUnder = HasThrowUnder;
+            _savedThrowUnder = _throwUnder;
+
+            for (int situation = 0; situation < Situations; situation++)
+            {
+                for (int other = 0; other < 2; other++)
+                {
+                    HeldItemHandPose saved = _library?.GetHandPose(Prefab, (HeldItemSituation)situation, other == 1);
+                    int slot = HandPoseSlot((HeldItemSituation)situation, other == 1);
+                    _handPoses[slot] = saved != null && saved.Bones.Length > 0 ? new HoldGuide.Pose { Bones = (string[])saved.Bones.Clone(), Rotations = (Quaternion[])saved.Rotations.Clone() } : null;
+                    _savedHandPoses[slot] = _handPoses[slot]?.Clone();
+                }
+            }
+        }
+    }
+}

@@ -41,6 +41,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly TorsoPoser _torso = new();
         private readonly ArmPoser _arms = new();
         private readonly AimLayer _aim = new();
+        private readonly LookLayer _look = new();
         private readonly ThrowTwistLayer _throwTwist = new();
         private readonly Recoil _recoil = new();
         private readonly HitReactions _reactions = new();
@@ -85,6 +86,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>How far an action, a readied throw or a held loop has the arms, 0 to 1.</summary>
         public float ArmsTaken => Mathf.Max(_actions.Ownership, _actions.Loop.Weight);
+
+        /// <summary>How far a throw, or the body readied for one, has the throwing arm, 0 to 1: the held item sits in its throw grip by this much.</summary>
+        public float ThrowWeight => _actions.Throw.Weight;
+
+        /// <summary>How far the throw (or its ready) is from above the head rather than from below the waist, 0 (below) to 1 (above).</summary>
+        public float ThrowOverFraction => _actions.Throw.OverFraction;
 
         public bool DebugDraw
         {
@@ -522,8 +529,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actions.Strike.Apply(_frame, _actions);
             _actions.ApplyWholeBody(_frame);
             _actions.Reach.Apply(_frame, _actions);
+            // The look twists the torso before the head is stabilised, so the head rides the twist level, then turns it.
+            _look.Track(_frame, _aim.Blend, _actions.WholeBodyWeight, dt);
             _torso.StabilizeHead(_frame, _actions.WholeBodyWeight, _stances.CombatBlend);
             _aim.LookAtAim(_frame, _actions.WholeBodyWeight);
+            _look.TurnHead(_frame);
             _actions.Throw.LookAtTarget(_frame);
             _recoil.Apply(_frame, dt);
             _reactions.Apply(_frame, dt);

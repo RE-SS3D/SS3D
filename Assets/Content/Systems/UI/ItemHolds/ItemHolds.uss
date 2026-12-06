@@ -1,0 +1,1355 @@
+@import url("../Tokens/ui-tokens.uss");
+
+/*
+ * Item holds (the Procedural Animation Viewer's second mode), drawn with the UI bible's editor look: near-solid plates,
+ * hairline edges, caps labels in Disket Mono Bold, text and numbers in Kode Mono, one colour per thing it stands for.
+ *   categories   the map editor's item categories, each its own hue (chips, list headers, row stripes, the item's tag)
+ *   hands        right is amber, left is blue: the hand selector, the grip title and the view's outlines agree
+ *   axes         X red, Y green, Z blue, the gizmo's own
+ *   hand parts   grip point amber, arm white, then one hue per finger, as the dots over the hand
+ *   state        warn = unsaved, ok = saved, danger = error
+ * Layout is in reference px (1600 x 900, scaled with the screen by the panel settings): the bar on top, the item browser
+ * on the left, the editor on the right, one hint line under the view. Buttons are plain labels (a Clickable), so the
+ * runtime theme's .unity-button look never shows.
+ */
+
+.ih-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    -unity-text-generator: standard;
+    font-size: 11px;
+    color: var(--ui-text);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.12s;
+}
+
+.ih-root.is-in {
+    opacity: 1;
+}
+
+.is-hidden {
+    display: none;
+}
+
+/* ── Plates ──────────────────────────────────────────────────────────────── */
+.ih-plate {
+    position: absolute;
+    background-color: var(--ui-editor-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+    padding: 5px 7px;
+}
+
+.ih-bar {
+    left: 50%;
+    top: 8px;
+    translate: -50% 0;
+    flex-direction: row;
+    align-items: flex-end;
+    padding: 4px 8px;
+}
+
+.ih-browser {
+    left: 10px;
+    top: 56px;
+    bottom: 34px;
+    width: 280px;
+}
+
+.ih-editor {
+    right: 10px;
+    top: 56px;
+    bottom: 34px;
+    width: 330px;
+}
+
+.ih-hint {
+    left: 50%;
+    bottom: 8px;
+    translate: -50% 0;
+    padding: 3px 12px;
+    border-radius: var(--ui-cell-radius);
+}
+
+.ih-hint__text {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    white-space: nowrap;
+}
+
+.ih-spacer {
+    flex-grow: 1;
+}
+
+/* ── Type ────────────────────────────────────────────────────────────────── */
+.ih-cap {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    margin: 0 0 2px 1px;
+    padding: 0;
+    white-space: nowrap;
+}
+
+.ih-cap--field {
+    margin-top: 5px;
+}
+
+.ih-title {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 13px;
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+}
+
+.ih-count {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 11px;
+    color: var(--ui-text-dim);
+    margin: 0 0 0 6px;
+    padding: 0;
+    align-self: center;
+}
+
+.ih-foot {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: var(--ui-text-faint);
+    margin: 4px 0 0 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.ih-note {
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    margin: 3px 0 0 1px;
+    padding: 0;
+    white-space: normal;
+}
+
+.ih-note--warn {
+    color: var(--ui-warn);
+    background-color: var(--ui-warn-soft);
+    border-left-width: 3px;
+    border-color: var(--ui-warn);
+    padding: 3px 6px;
+    border-radius: 3px;
+}
+
+/* ── Scroll bars: a thin light thumb, no arrow buttons ───────────────────── */
+.ih-root .unity-scroller--vertical {
+    width: 6px;
+    min-width: 6px;
+    margin-left: 3px;
+}
+
+.ih-root .unity-scroller--vertical .unity-scroller__low-button,
+.ih-root .unity-scroller--vertical .unity-scroller__high-button {
+    display: none;
+}
+
+.ih-root .unity-scroller--vertical .unity-scroller__slider {
+    width: 6px;
+    min-width: 6px;
+    margin: 0;
+}
+
+.ih-root .unity-scroller--vertical .unity-base-slider__tracker {
+    width: 6px;
+    left: 0;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0.3);
+}
+
+.ih-root .unity-scroller--vertical .unity-base-slider__dragger {
+    width: 6px;
+    left: 0;
+    margin-left: 0;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.ih-root .unity-scroller--vertical .unity-base-slider__dragger:hover {
+    background-color: rgba(255, 255, 255, 0.4);
+}
+
+.ih-root .unity-scroller--vertical .unity-base-slider__dragger-border {
+    display: none;
+}
+
+/* ── Categories: one hue each, read through --ih-tint ────────────────────── */
+.cat-all {
+    --ih-tint: var(--ui-text);
+}
+
+.cat-tools {
+    --ih-tint: var(--ui-dept-engineering);
+}
+
+.cat-materialsandparts {
+    --ih-tint: var(--ui-dept-cargo);
+}
+
+.cat-clothing {
+    --ih-tint: var(--ui-dept-command);
+}
+
+.cat-medical {
+    --ih-tint: var(--ui-dept-medical);
+}
+
+.cat-foodanddrink {
+    --ih-tint: var(--ui-dept-service);
+}
+
+.cat-devices {
+    --ih-tint: var(--ui-dept-science);
+}
+
+.cat-weapons {
+    --ih-tint: var(--ui-dept-security);
+}
+
+.cat-misc {
+    --ih-tint: var(--ui-dept-civilian);
+}
+
+.ih-tint-bg {
+    background-color: var(--ih-tint);
+}
+
+.ih-tint-text {
+    color: var(--ih-tint);
+}
+
+.ih-tint-line {
+    border-color: var(--ih-tint);
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+.ih-btn {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 11px;
+    color: var(--ui-text);
+    -unity-text-align: middle-center;
+    padding: 3px 8px;
+    margin: 0;
+    background-color: var(--ui-editor-button);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-editor-cell-edge);
+    border-radius: var(--ui-cell-radius);
+    white-space: nowrap;
+    transition-property: background-color, border-color, color;
+    transition-duration: 0.08s;
+}
+
+.ih-btn:hover {
+    background-color: var(--ui-editor-button-hover);
+    border-color: var(--ui-editor-cell-edge-hover);
+}
+
+.ih-btn:active {
+    background-color: var(--ui-editor-button-pressed);
+}
+
+.ih-btn--small {
+    font-size: 10px;
+    padding: 2px 6px;
+}
+
+.ih-btn--bar {
+    align-self: flex-end;
+    margin-left: 6px;
+    padding: 4px 10px;
+}
+
+.ih-btn--wide {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 2px;
+}
+
+.ih-btn--primary {
+    background-color: rgba(92, 214, 122, 0.16);
+    border-color: var(--ui-ok);
+    color: var(--ui-ok);
+}
+
+.ih-btn--primary:hover {
+    background-color: rgba(92, 214, 122, 0.26);
+    border-color: var(--ui-ok);
+}
+
+.ih-btn.is-off,
+.ih-btn.is-off:hover,
+.ih-btn--primary.is-off,
+.ih-btn--primary.is-off:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: var(--ui-text-faint);
+}
+
+/* ── Segmented choices ───────────────────────────────────────────────────── */
+.ih-group-col {
+    margin-right: 9px;
+}
+
+.ih-seg {
+    flex-direction: row;
+    padding: 2px;
+    background-color: var(--ui-editor-field);
+    border-radius: 7px;
+}
+
+.ih-seg__item,
+.ih-seg__item:hover,
+.ih-seg__item:active {
+    padding: 2px 8px;
+    margin: 0;
+    border-width: 0;
+    border-radius: 5px;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--ui-text-dim);
+}
+
+.ih-seg__item:hover {
+    color: var(--ui-text);
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.ih-seg__item.is-on,
+.ih-seg__item.is-on:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+    color: var(--ui-text);
+}
+
+.ih-seg__item--right.is-on,
+.ih-seg__item--right.is-on:hover {
+    background-color: rgba(255, 189, 64, 0.26);
+    color: rgb(255, 189, 64);
+}
+
+.ih-seg__item--left.is-on,
+.ih-seg__item--left.is-on:hover {
+    background-color: rgba(87, 179, 255, 0.26);
+    color: rgb(87, 179, 255);
+}
+
+.ih-seg.is-locked {
+    opacity: 0.35;
+}
+
+.ih-seg--small .ih-seg__item {
+    padding: 1px 6px;
+    font-size: 10px;
+}
+
+/* ── Item browser ────────────────────────────────────────────────────────── */
+.ih-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.ih-search {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+    background-color: var(--ui-editor-search);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-editor-cell-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.ih-search__field {
+    flex-grow: 1;
+    margin: 0;
+}
+
+.ih-search__field .unity-base-text-field__input,
+.ih-search__field .unity-base-text-field__input:hover,
+.ih-search__field .unity-base-text-field__input:focus {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    color: var(--ui-text);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 11px;
+    padding: 2px 6px;
+    margin: 0;
+}
+
+.ih-search__clear,
+.ih-search__clear:hover {
+    padding: 0 7px;
+    margin: 0 2px 0 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--ui-text-dim);
+    font-size: 12px;
+}
+
+.ih-search__clear:hover {
+    color: var(--ui-text);
+}
+
+.ih-chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 3px;
+}
+
+.ih-chip {
+    flex-direction: row;
+    align-items: center;
+    height: 15px;
+    padding: 0 5px 0 4px;
+    margin: 0 3px 3px 0;
+    border-width: var(--ui-hairline);
+    border-color: rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.04);
+    transition-property: background-color, border-color;
+    transition-duration: 0.08s;
+}
+
+.ih-chip:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.ih-chip.is-on {
+    border-color: var(--ih-tint);
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.ih-chip__dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 3px;
+    margin: 0 4px 0 0;
+}
+
+.ih-chip__label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 8px;
+    color: var(--ui-text-dim);
+    margin: 0;
+    padding: 0;
+}
+
+.ih-chip.is-on .ih-chip__label {
+    color: var(--ui-text);
+}
+
+.ih-chip__count {
+    font-size: 8px;
+    color: var(--ui-text-faint);
+    margin: 0 0 0 4px;
+    padding: 0;
+}
+
+.ih-list {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.ih-group {
+    flex-direction: row;
+    align-items: center;
+    height: 14px;
+    margin: 5px 0 2px 0;
+}
+
+.ih-group__bar {
+    width: 10px;
+    height: 2px;
+    border-radius: 1px;
+    margin: 0 5px 0 0;
+}
+
+.ih-group__label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 8px;
+    margin: 0;
+    padding: 0;
+}
+
+.ih-group__count {
+    font-size: 8px;
+    color: var(--ui-text-faint);
+    margin: 0 0 0 5px;
+    padding: 0;
+}
+
+.ih-row {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+    padding: 0 6px 0 0;
+    margin: 0 0 1px 0;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.03);
+    transition-property: background-color;
+    transition-duration: 0.06s;
+}
+
+.ih-row:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.ih-row.is-selected,
+.ih-row.is-selected:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.ih-row__stripe {
+    width: 3px;
+    align-self: stretch;
+    margin: 2px 6px 2px 0;
+    border-radius: 2px;
+    opacity: 0.8;
+}
+
+.ih-row.is-selected .ih-row__stripe {
+    opacity: 1;
+}
+
+.ih-row__name {
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+}
+
+.ih-row__detail {
+    flex-grow: 1;
+    flex-shrink: 0;
+    -unity-text-align: middle-right;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 8px;
+    color: var(--ui-text-faint);
+    margin: 0 0 0 8px;
+    padding: 0;
+}
+
+.ih-row__dirty {
+    width: 7px;
+    height: 7px;
+    margin-left: 6px;
+    border-radius: 4px;
+    background-color: var(--ui-warn);
+    display: none;
+}
+
+.ih-row__dirty.is-on {
+    display: flex;
+}
+
+.ih-empty {
+    margin-top: 14px;
+    -unity-text-align: middle-center;
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+/* ── Editor: header, tabs ────────────────────────────────────────────────── */
+.ih-title-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 2px;
+}
+
+.ih-name {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 14px;
+    margin: 0;
+    padding: 0;
+    color: var(--ui-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ih-tags {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+
+.ih-tag {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 8px;
+    padding: 1px 6px;
+    margin: 0 3px 2px 0;
+    border-width: var(--ui-hairline);
+    border-color: rgba(255, 255, 255, 0.2);
+    border-radius: 9px;
+    color: var(--ui-text-dim);
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.ih-tag--hold {
+    color: var(--ui-text);
+}
+
+.ih-tag--info {
+    color: var(--ui-info);
+    border-color: var(--ui-info);
+    background-color: var(--ui-info-soft);
+    margin: 0;
+}
+
+.ih-tag--warn {
+    color: var(--ui-warn);
+    border-color: var(--ui-warn);
+    background-color: var(--ui-warn-soft);
+}
+
+.ih-tabs {
+    flex-direction: row;
+    margin-bottom: 4px;
+    border-bottom-width: var(--ui-hairline);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+.ih-tab {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 4px 2px 4px;
+    border-bottom-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    margin-bottom: -2px;
+}
+
+.ih-tab:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.ih-tab.is-on {
+    border-color: var(--ui-line-active);
+}
+
+.ih-tab__label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 11px;
+    color: var(--ui-menu-tab-text-hover);
+}
+
+.ih-tab.is-on .ih-tab__label {
+    color: var(--ui-text);
+}
+
+.ih-tab__dirty {
+    width: 6px;
+    height: 6px;
+    margin-left: 6px;
+    border-radius: 3px;
+    background-color: var(--ui-warn);
+    display: none;
+}
+
+.ih-tab__dirty.is-on {
+    display: flex;
+}
+
+.ih-scroll {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.ih-body {
+    padding-right: 2px;
+}
+
+.ih-row-head {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 6px;
+    margin-bottom: 1px;
+}
+
+.ih-row-head .ih-cap {
+    margin-bottom: 0;
+}
+
+/* ── Editor: hold styles, grip ───────────────────────────────────────────── */
+.ih-chips--holds {
+    margin-bottom: 0;
+}
+
+.ih-pick {
+    font-size: 9px;
+    padding: 1px 6px;
+    margin: 0 3px 3px 0;
+    border-radius: 4px;
+}
+
+.ih-pick.is-on,
+.ih-pick.is-on:hover {
+    background-color: rgba(255, 255, 255, 0.22);
+    border-color: var(--ui-line-active);
+}
+
+.ih-share {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 2px;
+}
+
+.ih-share__text {
+    flex-grow: 1;
+    margin: 0;
+}
+
+/* A hold's own fingers: the note on a line of its own (it wraps), the two buttons under it. */
+.ih-own {
+    margin-top: 2px;
+}
+
+.ih-own__buttons {
+    flex-direction: row;
+    margin-top: 3px;
+    margin-bottom: 4px;
+}
+
+.ih-own__buttons > .ih-btn {
+    margin-right: 4px;
+}
+
+.ih-fields {
+    flex-direction: row;
+}
+
+/* Not overflow: hidden. A rounded clip over the field's text input draws the whole box solid white in this panel. */
+.ih-num {
+    overflow: visible;
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 4px 0 0;
+    min-width: 0;
+    background-color: var(--ui-editor-field);
+    border-radius: var(--ui-cell-radius);
+    align-items: center;
+}
+
+.ih-num > .unity-base-field__label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    min-width: 0;
+    width: 18px;
+    margin: 0 0 0 2px;
+    padding: 2px 0;
+    -unity-text-align: middle-center;
+    font-size: 11px;
+    color: var(--ui-text-dim);
+}
+
+.ih-num > .unity-base-field__input,
+.ih-num .unity-base-text-field__input,
+.ih-num .unity-base-text-field__input:hover,
+.ih-num .unity-base-text-field__input:focus {
+    flex-grow: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 2px 4px 2px 2px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--ui-text);
+    font-size: 11px;
+}
+
+.ih-num--x > .unity-base-field__label {
+    color: rgb(242, 88, 74);
+}
+
+.ih-num--y > .unity-base-field__label {
+    color: rgb(92, 214, 122);
+}
+
+.ih-num--z > .unity-base-field__label {
+    color: rgb(86, 178, 255);
+}
+
+/* ── Editor: hand pose ───────────────────────────────────────────────────── */
+.ih-pose-title {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 12px;
+    margin: 0;
+    padding: 0;
+    color: var(--ui-text);
+}
+
+.ih-parts.is-off {
+    opacity: 0.4;
+}
+
+.ih-part-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 2px;
+}
+
+.ih-part-name {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 10px;
+    width: 46px;
+    flex-shrink: 0;
+}
+
+.ih-part {
+    font-size: 9px;
+    padding: 1px 0;
+    margin: 0 3px 0 0;
+    min-width: 32px;
+    flex-grow: 0;
+    border-radius: 4px;
+    color: var(--ih-part);
+}
+
+.ih-part.is-on,
+.ih-part.is-on:hover {
+    background-color: var(--ih-part);
+    border-color: var(--ih-part);
+    color: var(--ui-text-on-light);
+}
+
+.ih-part.is-off,
+.ih-part.is-off:hover {
+    opacity: 0.3;
+}
+
+.ih-part-title {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 12px;
+    color: var(--ih-part);
+}
+
+.ih-bend {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 0 0 4px;
+    min-width: 40px;
+}
+
+.ih-bend .unity-base-slider__tracker {
+    height: 3px;
+    background-color: rgba(255, 255, 255, 0.14);
+    border-width: 0;
+    border-radius: 2px;
+}
+
+.ih-bend .unity-base-slider__dragger {
+    width: 10px;
+    height: 10px;
+    border-width: 0;
+    border-radius: 5px;
+    background-color: var(--ih-part);
+}
+
+.ih-bend .unity-base-slider__dragger-border {
+    display: none;
+}
+
+/* Hand parts: the grip point amber, the arm white, then one hue per finger, as the dots over the hand. */
+.grp-grip {
+    --ih-part: rgb(255, 189, 64);
+}
+
+.grp-arm {
+    --ih-part: rgb(235, 235, 230);
+}
+
+.grp-thumb {
+    --ih-part: rgb(222, 156, 96);
+}
+
+.grp-index {
+    --ih-part: rgb(112, 163, 255);
+}
+
+.grp-middle {
+    --ih-part: rgb(105, 224, 135);
+}
+
+.grp-ring {
+    --ih-part: rgb(255, 105, 135);
+}
+
+.grp-pinky {
+    --ih-part: rgb(191, 125, 255);
+}
+
+.ih-part-name.grp-grip,
+.ih-part-name.grp-arm,
+.ih-part-name.grp-thumb,
+.ih-part-name.grp-index,
+.ih-part-name.grp-middle,
+.ih-part-name.grp-ring,
+.ih-part-name.grp-pinky {
+    color: var(--ih-part);
+}
+
+/* ── Editor: actions and status ──────────────────────────────────────────── */
+.ih-actions {
+    flex-direction: row;
+    margin: 5px -2px 0 -2px;
+}
+
+.ih-status {
+    margin-top: 4px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    background-color: rgba(255, 255, 255, 0.05);
+    white-space: normal;
+}
+
+.ih-status.is-ok {
+    color: var(--ui-ok);
+    background-color: var(--ui-ok-soft);
+}
+
+.ih-status.is-error {
+    color: var(--ui-danger);
+    background-color: var(--ui-danger-soft);
+}
+
+/* ── Situation bar: intent, mode, a gun's hands, where it aims ────────────── */
+.ih-scene {
+    left: 50%;
+    bottom: 40px;
+    translate: -50% 0;
+    padding: 4px 8px 3px 8px;
+}
+
+.ih-scene__row {
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.ih-scene__note {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: var(--ui-text-faint);
+    margin: 3px 0 0 0;
+    padding: 0;
+    white-space: nowrap;
+}
+
+.ih-scene__note.is-warn {
+    color: var(--ui-warn);
+}
+
+.ih-seg__item--help.is-on,
+.ih-seg__item--help.is-on:hover {
+    background-color: rgba(92, 214, 122, 0.24);
+    color: var(--ui-ok);
+}
+
+.ih-seg__item--harm.is-on,
+.ih-seg__item--harm.is-on:hover {
+    background-color: rgba(242, 88, 74, 0.26);
+    color: var(--ui-danger);
+}
+
+/* The mode the game would use for the item: a line under it, so a pick that differs from it shows. */
+.ih-seg__item.is-default {
+    border-bottom-width: 2px;
+    border-bottom-color: rgba(255, 255, 255, 0.45);
+}
+
+.ih-seg__item.is-off,
+.ih-seg__item.is-off:hover {
+    color: var(--ui-text-faint);
+    background-color: rgba(0, 0, 0, 0);
+    border-color: rgba(0, 0, 0, 0);
+}
+
+.ih-btn--toggle.is-on {
+    background-color: rgba(255, 255, 255, 0.2);
+    border-color: var(--ui-text-dim);
+}
+
+/* ── Editor: why editing is off, compare ─────────────────────────────────── */
+.ih-banner {
+    margin: 0 0 4px 0;
+}
+
+.ih-compare {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 5px;
+}
+
+.ih-compare__cap {
+    margin: 0 6px 0 1px;
+}
+
+.ih-compare__seg {
+    flex-grow: 1;
+}
+
+.ih-compare__seg .ih-seg__item {
+    flex-grow: 1;
+    -unity-text-align: middle-center;
+}
+
+.ih-compare__note {
+    margin-top: 3px;
+}
+
+/* What cannot be edited now (the arms follow a stance, a point or a saved hold) is dimmed. */
+.ih-scroll.is-locked {
+    opacity: 0.4;
+}
+
+/* ── Editor: which hold the Grip tab edits (carry, throw, combat) ─────────── */
+.ih-which {
+    margin: 0 0 3px 0;
+    padding: 3px 6px;
+    border-radius: 4px;
+    border-left-width: 3px;
+    border-color: var(--ui-text-dim);
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.ih-which__name {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 10px;
+    margin: 0;
+    padding: 0;
+    color: var(--ih-hue, var(--ui-text));
+}
+
+.ih-which__text {
+    font-size: 9px;
+    margin: 1px 0 0 0;
+    padding: 0;
+    color: var(--ui-text-dim);
+    white-space: normal;
+}
+
+/* ── Hues: the tools, modes and holds each have a colour ─────────────────────
+ * A class named ih-hue-<name> sets the colour (--ih-hue) with a soft fill (--ih-hue-soft), a faint one and an edge; the view
+ * adds ih-hued beside it, which is what the rules below read. The same hue means the same thing everywhere it shows:
+ * point is pink in the focus, the mode, and the point grip's box; carry is green; aim and combat are red; throw is amber;
+ * world is orange and local is lime, in the bar and over the numbers they set. */
+.ih-hue-move {
+    --ih-hue: rgb(72, 210, 232);
+    --ih-hue-soft: rgba(72, 210, 232, 0.26);
+    --ih-hue-faint: rgba(72, 210, 232, 0.1);
+    --ih-hue-edge: rgba(72, 210, 232, 0.55);
+}
+
+.ih-hue-turn {
+    --ih-hue: rgb(190, 130, 255);
+    --ih-hue-soft: rgba(190, 130, 255, 0.26);
+    --ih-hue-faint: rgba(190, 130, 255, 0.1);
+    --ih-hue-edge: rgba(190, 130, 255, 0.55);
+}
+
+.ih-hue-local {
+    --ih-hue: rgb(190, 225, 90);
+    --ih-hue-soft: rgba(190, 225, 90, 0.26);
+    --ih-hue-faint: rgba(190, 225, 90, 0.1);
+    --ih-hue-edge: rgba(190, 225, 90, 0.55);
+}
+
+.ih-hue-world {
+    --ih-hue: rgb(255, 150, 70);
+    --ih-hue-soft: rgba(255, 150, 70, 0.26);
+    --ih-hue-faint: rgba(255, 150, 70, 0.1);
+    --ih-hue-edge: rgba(255, 150, 70, 0.55);
+}
+
+.ih-hue-point {
+    --ih-hue: rgb(255, 120, 190);
+    --ih-hue-soft: rgba(255, 120, 190, 0.26);
+    --ih-hue-faint: rgba(255, 120, 190, 0.1);
+    --ih-hue-edge: rgba(255, 120, 190, 0.55);
+}
+
+.ih-hue-item {
+    --ih-hue: rgb(255, 208, 96);
+    --ih-hue-soft: rgba(255, 208, 96, 0.26);
+    --ih-hue-faint: rgba(255, 208, 96, 0.1);
+    --ih-hue-edge: rgba(255, 208, 96, 0.55);
+}
+
+.ih-hue-char {
+    --ih-hue: rgb(130, 160, 255);
+    --ih-hue-soft: rgba(130, 160, 255, 0.26);
+    --ih-hue-faint: rgba(130, 160, 255, 0.1);
+    --ih-hue-edge: rgba(130, 160, 255, 0.55);
+}
+
+.ih-hue-frame {
+    --ih-hue: rgb(110, 190, 255);
+    --ih-hue-soft: rgba(110, 190, 255, 0.26);
+    --ih-hue-faint: rgba(110, 190, 255, 0.1);
+    --ih-hue-edge: rgba(110, 190, 255, 0.55);
+}
+
+.ih-hue-undo {
+    --ih-hue: rgb(255, 170, 90);
+    --ih-hue-soft: rgba(255, 170, 90, 0.26);
+    --ih-hue-faint: rgba(255, 170, 90, 0.1);
+    --ih-hue-edge: rgba(255, 170, 90, 0.55);
+}
+
+.ih-hue-redo {
+    --ih-hue: rgb(100, 220, 200);
+    --ih-hue-soft: rgba(100, 220, 200, 0.26);
+    --ih-hue-faint: rgba(100, 220, 200, 0.1);
+    --ih-hue-edge: rgba(100, 220, 200, 0.55);
+}
+
+.ih-hue-pause {
+    --ih-hue: rgb(242, 88, 74);
+    --ih-hue-soft: rgba(242, 88, 74, 0.26);
+    --ih-hue-faint: rgba(242, 88, 74, 0.1);
+    --ih-hue-edge: rgba(242, 88, 74, 0.55);
+}
+
+.ih-hue-copy {
+    --ih-hue: rgb(100, 180, 255);
+    --ih-hue-soft: rgba(100, 180, 255, 0.26);
+    --ih-hue-faint: rgba(100, 180, 255, 0.1);
+    --ih-hue-edge: rgba(100, 180, 255, 0.55);
+}
+
+.ih-hue-paste {
+    --ih-hue: rgb(92, 214, 122);
+    --ih-hue-soft: rgba(92, 214, 122, 0.26);
+    --ih-hue-faint: rgba(92, 214, 122, 0.1);
+    --ih-hue-edge: rgba(92, 214, 122, 0.55);
+}
+
+.ih-hue-revert {
+    --ih-hue: rgb(255, 170, 90);
+    --ih-hue-soft: rgba(255, 170, 90, 0.26);
+    --ih-hue-faint: rgba(255, 170, 90, 0.1);
+    --ih-hue-edge: rgba(255, 170, 90, 0.55);
+}
+
+.ih-hue-carry {
+    --ih-hue: rgb(92, 214, 122);
+    --ih-hue-soft: rgba(92, 214, 122, 0.26);
+    --ih-hue-faint: rgba(92, 214, 122, 0.1);
+    --ih-hue-edge: rgba(92, 214, 122, 0.55);
+}
+
+.ih-hue-aim {
+    --ih-hue: rgb(242, 88, 74);
+    --ih-hue-soft: rgba(242, 88, 74, 0.26);
+    --ih-hue-faint: rgba(242, 88, 74, 0.1);
+    --ih-hue-edge: rgba(242, 88, 74, 0.55);
+}
+
+.ih-hue-combat {
+    --ih-hue: rgb(242, 88, 74);
+    --ih-hue-soft: rgba(242, 88, 74, 0.26);
+    --ih-hue-faint: rgba(242, 88, 74, 0.1);
+    --ih-hue-edge: rgba(242, 88, 74, 0.55);
+}
+
+.ih-hue-throw {
+    --ih-hue: rgb(255, 188, 64);
+    --ih-hue-soft: rgba(255, 188, 64, 0.26);
+    --ih-hue-faint: rgba(255, 188, 64, 0.1);
+    --ih-hue-edge: rgba(255, 188, 64, 0.55);
+}
+
+.ih-hue-throwunder {
+    --ih-hue: rgb(214, 214, 80);
+    --ih-hue-soft: rgba(214, 214, 80, 0.26);
+    --ih-hue-faint: rgba(214, 214, 80, 0.1);
+    --ih-hue-edge: rgba(214, 214, 80, 0.55);
+}
+
+.ih-hue-aimoff {
+    --ih-hue: rgb(170, 170, 170);
+    --ih-hue-soft: rgba(170, 170, 170, 0.26);
+    --ih-hue-faint: rgba(170, 170, 170, 0.1);
+    --ih-hue-edge: rgba(170, 170, 170, 0.55);
+}
+
+.ih-hue-mouse {
+    --ih-hue: rgb(110, 190, 255);
+    --ih-hue-soft: rgba(110, 190, 255, 0.26);
+    --ih-hue-faint: rgba(110, 190, 255, 0.1);
+    --ih-hue-edge: rgba(110, 190, 255, 0.55);
+}
+
+.ih-hue-sweep {
+    --ih-hue: rgb(190, 130, 255);
+    --ih-hue-soft: rgba(190, 130, 255, 0.26);
+    --ih-hue-faint: rgba(190, 130, 255, 0.1);
+    --ih-hue-edge: rgba(190, 130, 255, 0.55);
+}
+
+.ih-hue-fixed {
+    --ih-hue: rgb(255, 208, 96);
+    --ih-hue-soft: rgba(255, 208, 96, 0.26);
+    --ih-hue-faint: rgba(255, 208, 96, 0.1);
+    --ih-hue-edge: rgba(255, 208, 96, 0.55);
+}
+
+.ih-hue-pending {
+    --ih-hue: rgb(255, 189, 64);
+    --ih-hue-soft: rgba(255, 189, 64, 0.26);
+    --ih-hue-faint: rgba(255, 189, 64, 0.1);
+    --ih-hue-edge: rgba(255, 189, 64, 0.55);
+}
+
+.ih-hue-saved {
+    --ih-hue: rgb(92, 214, 122);
+    --ih-hue-soft: rgba(92, 214, 122, 0.26);
+    --ih-hue-faint: rgba(92, 214, 122, 0.1);
+    --ih-hue-edge: rgba(92, 214, 122, 0.55);
+}
+
+.ih-hue-split {
+    --ih-hue: rgb(87, 179, 255);
+    --ih-hue-soft: rgba(87, 179, 255, 0.26);
+    --ih-hue-faint: rgba(87, 179, 255, 0.1);
+    --ih-hue-edge: rgba(87, 179, 255, 0.55);
+}
+
+.ih-hue-grip {
+    --ih-hue: rgb(255, 189, 64);
+    --ih-hue-soft: rgba(255, 189, 64, 0.26);
+    --ih-hue-faint: rgba(255, 189, 64, 0.1);
+    --ih-hue-edge: rgba(255, 189, 64, 0.55);
+}
+
+.ih-hue-pose {
+    --ih-hue: rgb(190, 130, 255);
+    --ih-hue-soft: rgba(190, 130, 255, 0.26);
+    --ih-hue-faint: rgba(190, 130, 255, 0.1);
+    --ih-hue-edge: rgba(190, 130, 255, 0.55);
+}
+
+/* A choice in a segmented row: its hue in the text, filled when on. */
+.ih-seg__item.ih-hued,
+.ih-seg__item.ih-hued:active {
+    color: var(--ih-hue);
+}
+
+.ih-seg__item.ih-hued:hover {
+    color: var(--ih-hue);
+    background-color: var(--ih-hue-faint);
+}
+
+.ih-seg__item.ih-hued.is-on,
+.ih-seg__item.ih-hued.is-on:hover {
+    color: var(--ih-hue);
+    background-color: var(--ih-hue-soft);
+    border-bottom-width: 0;
+}
+
+.ih-seg__item.ih-hued.is-off,
+.ih-seg__item.ih-hued.is-off:hover {
+    color: var(--ui-text-faint);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* A button: its hue in the text and the edge, a faint fill. */
+.ih-btn.ih-hued {
+    color: var(--ih-hue);
+    border-color: var(--ih-hue-edge);
+    background-color: var(--ih-hue-faint);
+}
+
+.ih-btn.ih-hued:hover {
+    background-color: var(--ih-hue-soft);
+    border-color: var(--ih-hue);
+}
+
+.ih-btn.ih-hued:active {
+    background-color: var(--ih-hue-edge);
+}
+
+.ih-btn.ih-hued.is-on,
+.ih-btn.ih-hued.is-on:hover {
+    background-color: var(--ih-hue-soft);
+    border-color: var(--ih-hue);
+}
+
+.ih-btn.ih-hued.is-off,
+.ih-btn.ih-hued.is-off:hover {
+    color: var(--ui-text-faint);
+    border-color: rgba(255, 255, 255, 0.12);
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+/* A caption over a hued thing takes the hue (the numbers' LOCAL and WORLD). */
+.ih-cap.ih-hued {
+    color: var(--ih-hue);
+}
+
+/* A tab: its hue under it when open, and in its name. */
+.ih-tab.ih-hued .ih-tab__label {
+    color: var(--ih-hue-edge);
+}
+
+.ih-tab.ih-hued.is-on {
+    border-color: var(--ih-hue);
+}
+
+.ih-tab.ih-hued.is-on .ih-tab__label {
+    color: var(--ih-hue);
+}
+
+/* The box that says which hold the grip tab edits: its hue on the edge, the fill and the name. */
+.ih-which.ih-hued {
+    border-color: var(--ih-hue);
+    background-color: var(--ih-hue-faint);
+}
+
+/* ── Editor: copy and paste ──────────────────────────────────────────────── */
+.ih-clip {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 4px 0;
+}
+
+.ih-clip .ih-btn {
+    margin-right: 4px;
+}
+
+.ih-clip__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0 0 0 4px;
+    font-size: 9px;
+    color: var(--ui-text-faint);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ih-clip__text.is-held {
+    color: var(--ui-text-dim);
+}
+
+.ih-clip__text.is-warn {
+    color: var(--ui-warn);
+}

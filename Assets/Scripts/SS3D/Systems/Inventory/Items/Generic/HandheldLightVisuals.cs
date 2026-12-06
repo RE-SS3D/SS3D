@@ -74,6 +74,16 @@ namespace SS3D.Systems.Inventory.Items.Generic
         [Tooltip("Metres ahead of the body's middle the light never falls behind, however far the arm swings back.")]
         [SerializeField] private float _minimumReachAhead = 0.32f;
 
+        [Header("Aim while its holder looks at the cursor")]
+        [Tooltip("Furthest the light turns either side of where the body faces, degrees: the arm does not reach back round the body.")]
+        [SerializeField] private float _lookMaxYaw = 100f;
+        [Tooltip("Furthest the light tips down toward the cursor, degrees.")]
+        [SerializeField] private float _lookMaxDown = 80f;
+        [Tooltip("Furthest the light tips up toward the cursor, degrees.")]
+        [SerializeField] private float _lookMaxUp = 60f;
+        [Tooltip("How fast the light follows the hand while the arm aims it (it is the barrel's own line then); higher is stiffer.")]
+        [SerializeField] private float _armedStiffness = 60f;
+
         private HandheldLight _state;
         private MaterialPropertyBlock _lensBlock;
         private Vector3 _modelPosition;
@@ -89,8 +99,33 @@ namespace SS3D.Systems.Inventory.Items.Generic
         private Quaternion _lightRotation;
         private Hands _holder;
         private Ragdoll _holderRagdoll;
+        private HumanoidLightAim _holderAimer;
         private Quaternion _aim;
         private bool _aiming;
+        private readonly LightAimFollower _lookFollower = new();
+
+        /// <summary>The light is switched on (the arm aims a lit one).</summary>
+        public bool IsLit => _state != null && _state.IsOn;
+
+        /// <summary>
+        /// Where the light sits and which way the item's barrel points as the hand holds it now, world space (the barrel's line
+        /// follows the hand, not the light the holder's look has turned): what the aiming arm turns the hand to the spot by.
+        /// </summary>
+        public void GetBarrel(out Vector3 origin, out Vector3 direction)
+        {
+            Transform parent = _light.transform.parent;
+            origin = parent.TransformPoint(_lightPosition);
+            direction = (parent.rotation * _lightRotation) * Vector3.forward;
+        }
+
+        /// <summary>
+        /// The way the light points from <paramref name="origin"/> to a spot the holder looks at, within the arm's reach round
+        /// the body, followed as angles in <paramref name="follower"/> at <see cref="HumanoidLightAim.AimFollowRate"/> and no
+        /// faster than <see cref="HumanoidLightAim.AimTurnRate"/> (a spot going round behind the body is one capped turn, not a snap).
+        /// </summary>
+        public Vector3 FollowToward(LightAimFollower follower, Vector3 origin, Vector3 spot, Vector3 bodyForward, float dt) =>
+            follower.Follow(origin, spot, bodyForward, _lookMaxYaw, _lookMaxDown, _lookMaxUp,
+                HumanoidLightAim.AimFollowRate, HumanoidLightAim.AimTurnRate, dt);
 
         private void Awake()
         {
@@ -207,6 +242,7 @@ namespace SS3D.Systems.Inventory.Items.Generic
             {
                 _holder = holder;
                 _holderRagdoll = holder != null ? holder.GetComponent<Ragdoll>() : null;
+                _holderAimer = holder != null ? holder.GetComponent<HumanoidLightAim>() : null;
                 _aiming = false;
             }
 
@@ -214,21 +250,43 @@ namespace SS3D.Systems.Inventory.Items.Generic
             if (holder == null || (_holderRagdoll != null && (_holderRagdoll.IsKnockedDown || _holderRagdoll.IsDowned)))
             {
                 _aiming = false;
+                _lookFollower.Reset();
                 lamp.SetLocalPositionAndRotation(_lightPosition, _lightRotation);
                 return;
             }
 
             Transform body = holder.transform;
-            Quaternion ahead = body.rotation * Quaternion.Euler(_aimPitch, 0f, 0f);
-            Quaternion hand = lamp.parent.rotation * _lightRotation;
-            Quaternion target = Quaternion.Slerp(ahead, hand, _handSway);
-            _aim = _aiming ? Quaternion.Slerp(_aim, target, 1f - Mathf.Exp(-_aimStiffness * Time.deltaTime)) : target;
-            _aiming = true;
-
             Vector3 held = body.InverseTransformPoint(lamp.parent.TransformPoint(_lightPosition));
             Vector3 middle = body.TransformPoint(new Vector3(0f, held.y, 0f));
             held.z = Mathf.Max(held.z, _minimumReachAhead);
-            lamp.SetPositionAndRotation(ShortOfSolid(middle, body.TransformPoint(held), body), _aim);
+            Vector3 position = ShortOfSolid(middle, body.TransformPoint(held), body);
+
+            Quaternion hand = lamp.parent.rotation * _lightRotation;
+            Quaternion target;
+            if (holder.TryGetLookPoint(out Vector3 look))
+            {
+                // The holder looks at the cursor (right button held, Help intent): the light shines at the same spot.
+                target = Quaternion.LookRotation(FollowToward(_lookFollower, position, look, body.forward, Time.deltaTime), Vector3.up);
+            }
+            else
+            {
+                _lookFollower.Reset();
+                Quaternion ahead = body.rotation * Quaternion.Euler(_aimPitch, 0f, 0f);
+                target = Quaternion.Slerp(ahead, hand, _handSway);
+            }
+
+            // The arm aiming it (HumanoidLightAim) turns the hand to the spot: the light is the barrel's own line then, so it
+            // goes where the hand goes, in and out of the aim, instead of ahead of it.
+            float armed = _holderAimer != null && _holderAimer.Target == this ? _holderAimer.Weight : 0f;
+            if (armed > 0.001f)
+            {
+                target = Quaternion.Slerp(target, hand, armed);
+            }
+
+            float stiffness = Mathf.Lerp(_aimStiffness, _armedStiffness, armed);
+            _aim = _aiming ? Quaternion.Slerp(_aim, target, 1f - Mathf.Exp(-stiffness * Time.deltaTime)) : target;
+            _aiming = true;
+            lamp.SetPositionAndRotation(position, _aim);
         }
 
         /// <summary><paramref name="to"/>, or just short of the first solid thing (not the body) on the way there.</summary>

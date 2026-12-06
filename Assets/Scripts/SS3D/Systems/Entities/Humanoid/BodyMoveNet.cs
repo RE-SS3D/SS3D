@@ -40,7 +40,7 @@ namespace SS3D.Systems.Entities.Humanoid
         public BodyMoveFlags Flags;
         public BodyFacing Facing;
 
-        /// <summary>The yaw an aim, a throw or a held facing turns to, degrees.</summary>
+        /// <summary>The yaw an aim, a throw, a held facing or a look turns to, degrees.</summary>
         public float FacingYaw;
 
         /// <summary>The owner's <c>TimeManager.Tick</c> when it made this input: its motion sample of the same tick has it too.</summary>
@@ -67,7 +67,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             Intent = Vector3.ClampMagnitude(new Vector3(Intent.x, 0f, Intent.z), 1f);
-            if (Facing > BodyFacing.Held)
+            if (Facing > BodyFacing.Look)
             {
                 Facing = BodyFacing.Keep;
             }
@@ -84,6 +84,7 @@ namespace SS3D.Systems.Entities.Humanoid
         public Vector3 Movement;
         public MovementInertia.State Inertia;
         public float ThrowTurnRate;
+        public float LookTurnRate;
         public float MovedShare;
 
         /// <summary>The float and the outside pushes at the tick (P4.4): the owner never decides floating itself.</summary>

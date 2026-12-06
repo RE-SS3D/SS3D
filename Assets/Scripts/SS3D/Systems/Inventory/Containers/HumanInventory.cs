@@ -463,7 +463,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             Hands hands = GetComponent<Hands>();
             Hand hand = hands != null ? hands.SelectedHand : null;
-            if (hand == null || !ReachLead.InReach(hand, hand.InteractionOrigin, from => hand.GetInteractionRange().IsInRange(from, point)))
+            if (hand == null || !ReachLead.InReach(hand, hand.ReachOrigin, from => hand.GetInteractionRange().IsInRange(from, point)))
             {
                 return false;
             }

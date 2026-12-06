@@ -72,6 +72,11 @@ namespace SS3D.Editor
                 Magboots = LoadRequiredAlertSprite("magboots", missing),
             };
 
+            Texture2D cursorHandOpen = LoadRequired<Texture2D>(MainHudAssetPaths.CursorHandOpen, missing);
+            Texture2D cursorHandClosed = LoadRequired<Texture2D>(MainHudAssetPaths.CursorHandClosed, missing);
+            Texture2D cursorPlace = LoadRequired<Texture2D>(MainHudAssetPaths.CursorPlace, missing);
+            Texture2D cursorHandPoint = LoadRequired<Texture2D>(MainHudAssetPaths.CursorHandPoint, missing);
+
             if (missing.Count > 0)
             {
                 error = "Main HUD asset catalog rebuild failed. Missing assets:\n- "
@@ -103,7 +108,11 @@ namespace SS3D.Editor
                 equipmentStyle,
                 inventorySlotStyle,
                 icons,
-                alertIcons);
+                alertIcons,
+                cursorHandOpen,
+                cursorHandClosed,
+                cursorPlace,
+                cursorHandPoint);
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
             return true;

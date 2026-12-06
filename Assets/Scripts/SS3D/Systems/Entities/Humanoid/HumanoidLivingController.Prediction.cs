@@ -529,6 +529,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 Movement = _move.Movement,
                 Inertia = _move.Inertia,
                 ThrowTurnRate = _move.ThrowTurnRate,
+                LookTurnRate = _move.LookTurnRate,
                 MovedShare = _move.MovedShare,
                 Floating = _move.Floating,
                 CoastVelocity = _move.CoastVelocity,
@@ -563,6 +564,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _move.Movement = data.Movement;
             _move.Inertia = data.Inertia;
             _move.ThrowTurnRate = data.ThrowTurnRate;
+            _move.LookTurnRate = data.LookTurnRate;
             _move.MovedShare = data.MovedShare;
             _move.Floating = data.Floating;
             _move.CoastVelocity = data.CoastVelocity;

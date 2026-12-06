@@ -42,6 +42,17 @@ namespace SS3D.Interactions.Extensions
 
         public static bool RangeCheck(InteractionEvent interactionEvent)
         {
+            return RangeCheck(interactionEvent, 1f);
+        }
+
+        /// <summary>
+        /// Whether the interaction's point (or its target, when it has none) is within the source's reach, measured from the
+        /// source's <see cref="IInteractionOriginProvider.ReachOrigin"/> (a hand's shoulder) and not through a reach blocker,
+        /// with the source's horizontal reach scaled by <paramref name="horizontalScale"/> (0.5 = half as far). The vertical
+        /// reach and the wall check are unchanged.
+        /// </summary>
+        public static bool RangeCheck(InteractionEvent interactionEvent, float horizontalScale)
+        {
             IInteractionRangeLimit interactionRangeLimit = interactionEvent.Source.GetComponentInTree<IInteractionRangeLimit>(out IGameObjectProvider provider);
             if (interactionRangeLimit == null)
             {
@@ -58,8 +69,8 @@ namespace SS3D.Interactions.Extensions
             Vector3 sourcePosition;
             if (provider is IInteractionOriginProvider origin)
             {
-                // Object has a custom interaction origin
-                sourcePosition = origin.InteractionOrigin;
+                // Object reaches from a point of its own (a hand, from its shoulder)
+                sourcePosition = origin.ReachOrigin;
             }
             else
             {
@@ -67,7 +78,7 @@ namespace SS3D.Interactions.Extensions
                 sourcePosition = provider.GameObject.transform.position;
             }
 
-            RangeLimit range = interactionEvent.Source.GetRange();
+            RangeLimit range = interactionEvent.Source.GetRange().WithHorizontalScale(horizontalScale);
 
             // On the server, a moving client's body is drawn behind where it was when it asked: try again from there.
             return RangeLimit.InReach(sourcePosition, provider as IInteractionReachLead, from => IsReachableFrom(from, range, interactionEvent));

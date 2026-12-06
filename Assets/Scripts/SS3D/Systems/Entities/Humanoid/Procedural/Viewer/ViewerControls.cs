@@ -26,6 +26,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
+            if (_viewer.HoldSetup.Active)
+            {
+                HandleHoldKeys(keyboard);
+                return;
+            }
+
             Key[] programKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8 };
             for (int i = 0; i < programKeys.Length; i++)
             {
@@ -144,10 +150,128 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
+        /// <summary>
+        /// Item holds: only the keys that make sense with a body standing holding an item (H hides the panel, Up and Down go
+        /// through the items, W and E pick the gizmo, X its axes, 1 2 3 the hands, F frames the camera on its focus, Ctrl+S saves,
+        /// Ctrl+C and Ctrl+V copy and paste the open hold, Space pauses, G toggles the debug lines); the animation tests' keys would swing, throw and fire. None while a text field is typed in.
+        /// </summary>
+        private void HandleHoldKeys(Keyboard keyboard)
+        {
+            ViewerHoldSetup holds = _viewer.HoldSetup;
+            bool ctrl = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
+            bool shift = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+            if (ctrl && (keyboard.zKey.wasPressedThisFrame || keyboard.yKey.wasPressedThisFrame) && (!holds.IsTyping || holds.IsTypingNumber))
+            {
+                // Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes; a number box that has the keyboard hands it back first.
+                holds.Unfocus();
+                if (keyboard.yKey.wasPressedThisFrame || shift)
+                {
+                    holds.Redo();
+                }
+                else
+                {
+                    holds.Undo();
+                }
+
+                return;
+            }
+
+            if (holds.IsTyping)
+            {
+                return;
+            }
+
+            if (ctrl && keyboard.cKey.wasPressedThisFrame)
+            {
+                holds.Copy();
+                return;
+            }
+
+            if (ctrl && keyboard.vKey.wasPressedThisFrame)
+            {
+                holds.Paste();
+                return;
+            }
+
+            if (keyboard.hKey.wasPressedThisFrame)
+            {
+                _viewer.Panel.Toggle();
+            }
+
+            if (keyboard.downArrowKey.wasPressedThisFrame || keyboard.pageDownKey.wasPressedThisFrame)
+            {
+                holds.Step(1);
+            }
+
+            if (keyboard.upArrowKey.wasPressedThisFrame || keyboard.pageUpKey.wasPressedThisFrame)
+            {
+                holds.Step(-1);
+            }
+
+            bool control = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
+            if (control && keyboard.sKey.wasPressedThisFrame)
+            {
+                holds.SaveCurrent();
+            }
+
+            if (!control)
+            {
+                if (keyboard.wKey.wasPressedThisFrame)
+                {
+                    holds.GizmoTool = ViewerGizmo.Tool.Move;
+                }
+
+                if (keyboard.eKey.wasPressedThisFrame)
+                {
+                    holds.GizmoTool = ViewerGizmo.Tool.Rotate;
+                }
+
+                if (keyboard.xKey.wasPressedThisFrame)
+                {
+                    holds.GizmoLocal = !holds.GizmoLocal;
+                }
+
+                if (keyboard.digit1Key.wasPressedThisFrame)
+                {
+                    holds.Hands = ViewerHands.Right;
+                }
+
+                if (keyboard.digit2Key.wasPressedThisFrame)
+                {
+                    holds.Hands = ViewerHands.Both;
+                }
+
+                if (keyboard.digit3Key.wasPressedThisFrame)
+                {
+                    holds.Hands = ViewerHands.Left;
+                }
+
+                if (keyboard.fKey.wasPressedThisFrame)
+                {
+                    holds.Frame();
+                }
+            }
+
+            if (keyboard.spaceKey.wasPressedThisFrame)
+            {
+                holds.Paused = !holds.Paused;
+            }
+
+            if (keyboard.enterKey.wasPressedThisFrame)
+            {
+                holds.DoAction();
+            }
+
+            if (keyboard.gKey.wasPressedThisFrame && _viewer.ProceduralAnimator != null)
+            {
+                _viewer.ProceduralAnimator.DebugDraw = !_viewer.ProceduralAnimator.DebugDraw;
+            }
+        }
+
         internal Vector2 ReadManualInput()
         {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null || _viewer.Program != ViewerProgram.Manual)
+            if (keyboard == null || _viewer.Program != ViewerProgram.Manual || _viewer.HoldSetup.Active || _viewer.HoldSetup.IsTyping)
             {
                 return Vector2.zero;
             }

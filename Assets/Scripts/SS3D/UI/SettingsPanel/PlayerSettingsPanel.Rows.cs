@@ -97,6 +97,11 @@ namespace SS3D.UI.SettingsPanel
                 DisplayDefaults.ClassicWalls ? 1 : 0, i => _settings.SetClassicWalls(i == 1),
                 () => new RowState("Lower walls, as in classic SS3D. Only changes what you see."));
 
+            VisualElement camera = Group("Camera");
+            Segmented(camera, "alternativeCamera", "Alternative controls", OffOn, () => Display.AlternativeCamera ? 1 : 0,
+                DisplayDefaults.AlternativeCamera ? 1 : 0, i => _settings.SetAlternativeCamera(i == 1),
+                () => new RowState("1 and 3 snap the view, middle-mouse stays a smooth turn, and zooming in lowers the angle, pulls back a little and looks ahead of your head."));
+
             VisualElement ui = Group("Interface");
             PercentSlider(ui, "uiScale", "UI scale", Mathf.RoundToInt(PlayerDisplaySettings.MinUiScale * 100f),
                 Mathf.RoundToInt(PlayerDisplaySettings.MaxUiScale * 100f), () => Mathf.RoundToInt(Display.UiScale * 100f),
@@ -106,6 +111,9 @@ namespace SS3D.UI.SettingsPanel
             Segmented(ui, "showPing", "Show ping", OffOn, () => Display.ShowPing ? 1 : 0, DisplayDefaults.ShowPing ? 1 : 0,
                 i => _settings.SetShowPing(i == 1),
                 () => new RowState("Round-trip time to the server, in the top-left corner."));
+            Segmented(ui, "showHoverHints", "Hover hints", OffOn, () => Display.ShowHoverHints ? 1 : 0,
+                DisplayDefaults.ShowHoverHints ? 1 : 0, i => _settings.SetShowHoverHints(i == 1),
+                () => new RowState("Outline and name under the cursor. A key toggles it in game (Controls)."));
             Segmented(ui, "showLogIndicator", "Show log indicator", OffOn, () => Display.ShowLogIndicator ? 1 : 0,
                 DisplayDefaults.ShowLogIndicator ? 1 : 0, i => _settings.SetShowLogIndicator(i == 1),
                 () => new RowState("On-screen error and warning count, for bug reports."));

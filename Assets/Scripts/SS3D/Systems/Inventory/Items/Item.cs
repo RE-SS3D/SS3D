@@ -43,7 +43,7 @@ namespace SS3D.Systems.Inventory.Items
     [RequireComponent(typeof(NetworkTransform))]
     [RequireComponent(typeof(Selectable))]
     [RequiredLayer("Items")]
-    public class Item : InteractionSource, IInteractionTarget, IWorldObjectAsset, ISetupRecordRoot
+    public partial class Item : InteractionSource, IInteractionTarget, IWorldObjectAsset, ISetupRecordRoot
     {
         [SerializeField]
 #if UNITY_EDITOR
@@ -173,6 +173,9 @@ namespace SS3D.Systems.Inventory.Items
 
         public ReadOnlyCollection<Trait> Traits => ((List<Trait>) _traits.Collection).AsReadOnly();
 
+        /// <summary>The traits the item starts with (what <see cref="Traits"/> holds once it spawns), readable on a prefab that never spawns.</summary>
+        public IReadOnlyList<Trait> StartingTraits => _startingTraits;
+
         /// <summary>
         /// Where the item is stored
         /// </summary>
@@ -283,6 +286,7 @@ namespace SS3D.Systems.Inventory.Items
         {
             base.OnAwake();
             _restScale = transform.localScale;
+            AwakeDragging();
         }
 
         protected override void OnEnabled()
@@ -376,6 +380,12 @@ namespace SS3D.Systems.Inventory.Items
         public override void Update()
         {
             base.Update();
+
+            // A dragged item is an ordinary rigidbody pulled by its rope (Item.Dragging.cs), so the support checks below still apply.
+            if (IsServerInitialized && Dragged)
+            {
+                TickDrag(Time.deltaTime);
+            }
 
             if (!IsServerInitialized || _rigidbody == null || _rigidbody.isKinematic)
             {
@@ -614,8 +624,12 @@ namespace SS3D.Systems.Inventory.Items
 
         public virtual IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
-            // Pickup needs an empty hand; Add to stack is for the matching stack already in hand.
-            return new IInteraction[] { new PickupInteraction { Icon = null }, new StackPickupInteraction() };
+            // Pickup needs an empty hand; Add to stack is for the matching stack already in hand. Drag (Ctrl+click) is
+            // offered on a loose item, and Drop on your own drag, after those: a plain click still picks the item up.
+            IInteraction drag = CreateDragInteraction(interactionEvent);
+            return drag == null
+                ? new IInteraction[] { new PickupInteraction { Icon = null }, new StackPickupInteraction() }
+                : new IInteraction[] { new PickupInteraction { Icon = null }, new StackPickupInteraction(), drag };
         }
 
         // this creates the base interactions for an item, in this case, the drop interaction

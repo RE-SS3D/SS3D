@@ -176,8 +176,17 @@ MonoBehaviour:
     PeacefulRunFactor: 0.8
     CombatWalkFactor: 0.7
     CombatRunFactor: 0.5
-    AccelerationTime: 0.1
-    DecelerationTime: 0.08
+    Feel:
+      AccelerationSmoothTime: 0.18
+      DecelerationSmoothTime: 0.12
+      StandingTurnRate: 480
+      WalkTurnRate: 360
+      RunTurnRate: 270
+      TurnSmoothTime: 0.08
+      SharpTurnSpeedShare: 0.2
+      FullSlowdownDegrees: 90
+      SharpTurnBrakeTime: 0.05
+      FacingTurnRate: 720
     FacingTurnRate: 15
     CombatTurnRate: 3.5
     TurnVelocityScale: 4

@@ -142,7 +142,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float freeWeapon = state.Mode switch
             {
                 HumanoidCombatMode.Melee => meleeWeapon ? 0f : body.MeleeArmFreedom,
-                HumanoidCombatMode.Ranged => 0f,
+                // The gun arm of a pistol that hangs from the hand keeps some of the body's own motion (the walking swing, the idle
+                // arm) by the setting: a rifle's arms are held by its pose and its grips, and so are those of a pistol placed from the
+                // chest or the body (its hand reaches the grip on it).
+                HumanoidCombatMode.Ranged => pistol && state.PrimaryGrip == null ? body.PistolArmFreedom : 0f,
                 _ => 1f,
             };
             float freeOther = state.Mode switch

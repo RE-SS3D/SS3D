@@ -13,6 +13,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     internal sealed class ViewerPanel
     {
         private const float PanelWidth = 340f;
+        private static readonly string[] ModeNames = { "Animation tests", "Item holds" };
         private static readonly string[] ProgramNames = { "Manual", "Walk course", "Run course", "Strafe box", "Start/stop", "Turn in place", "Circle", "Aim sweep" };
         private static readonly string[] StanceNames = { "Peaceful", "Melee", "Rifle", "Pistol" };
         private static readonly string[] AimNames = { "Off", "Mouse", "Sweep", "Fixed", "Dummy" };
@@ -27,6 +28,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         private bool _showPanel = true;
+        private bool? _pendingHolds;
         private Rect _panelRect = new(10f, 10f, PanelWidth, 10f);
         private Vector2 _panelScroll;
         private string[] _poseNames;
@@ -34,9 +36,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The key pose the procedural body holds instead of living (the pose preview), or null.</summary>
         internal string PreviewPose { get; private set; }
 
-        /// <summary>H: shows or hides the panel.</summary>
+        /// <summary>H: shows or hides the panel (the Item holds mode has a panel of its own, which H hides instead).</summary>
         internal void Toggle()
         {
+            if (_viewer.HoldSetup.Active)
+            {
+                _viewer.HoldSetup.TogglePanel();
+                return;
+            }
+
             _showPanel = !_showPanel;
         }
 
@@ -49,6 +57,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>True when <paramref name="screen"/> (Input System pixels, origin bottom left) is over the panel.</summary>
         internal bool IsOver(Vector2 screen)
         {
+            if (_viewer.HoldSetup.Active)
+            {
+                return _viewer.HoldSetup.IsOverPanel(screen);
+            }
+
             return _showPanel && _panelRect.Contains(new Vector2(screen.x, Screen.height - screen.y));
         }
 
@@ -56,6 +69,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             if (!_showPanel || _viewer.ProceduralAnimator == null)
             {
+                return;
+            }
+
+            // The mode changes between events, not in the middle of one: every event of a frame needs the same controls.
+            if (_pendingHolds.HasValue && Event.current.type == EventType.Layout)
+            {
+                _viewer.HoldSetup.Active = _pendingHolds.Value;
+                _pendingHolds = null;
+            }
+
+            if (_viewer.HoldSetup.Active)
+            {
+                // The Item holds mode draws its own panel (UI Toolkit), not this window.
                 return;
             }
 
@@ -72,6 +98,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _panelScroll = GUILayout.BeginScrollView(_panelScroll, GUILayout.Height(Screen.height - 60f));
             }
 
+            ViewerGui.Section("Mode");
+            bool holds = _viewer.HoldSetup.Active;
+            if ((GUILayout.Toolbar(holds ? 1 : 0, ModeNames) == 1) != holds)
+            {
+                // Switching changes every control of the panel: it waits for the next Layout event (Draw).
+                _pendingHolds = !holds;
+            }
+
+            DrawAnimationSections();
+
+            if (scroll)
+            {
+                GUILayout.EndScrollView();
+            }
+
+            GUI.DragWindow(new Rect(0f, 0f, 10000f, 20f));
+        }
+
+        /// <summary>The animation tests: program, stance, aim, actions, key poses, item positioning, view, time and the readout.</summary>
+        private void DrawAnimationSections()
+        {
             ViewerGui.Section("Program");
             _viewer.Program = (ViewerProgram)GUILayout.SelectionGrid((int)_viewer.Program, ProgramNames, 3);
             if (_viewer.Program == ViewerProgram.Manual)
@@ -147,13 +194,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             ViewerGui.Section("Readout");
             DrawReadout();
-
-            if (scroll)
-            {
-                GUILayout.EndScrollView();
-            }
-
-            GUI.DragWindow(new Rect(0f, 0f, 10000f, 20f));
         }
 
         private void DrawActions()

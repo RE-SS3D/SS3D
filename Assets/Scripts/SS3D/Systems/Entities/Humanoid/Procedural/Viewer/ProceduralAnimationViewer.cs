@@ -12,10 +12,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// same item and aiming at the same point. No session, no subsystems. The debug panel (H) sets everything.
     /// </summary>
     /// <remarks>
+    /// The panel's Mode switch picks what the scene is for: the animation tests (everything below), or Item holds
+    /// (<see cref="ViewerHoldSetup"/>): the body stands holding one item at a time, in both hands, and the item's grips and
+    /// hold style are set up and saved into its prefab.
+    /// <para>
     /// Keys: H debug panel; 1–8 programs (Manual, Walk course, Run course, Strafe box, Start/stop, Turn in place,
     /// Circle, Aim sweep); C stance; V aim mode; Q swing (Melee), T throw, E pick up, X fire (held, at the gun's rate), Z reload
     /// (Rifle), J flinch, K stagger, N go down or stand up, B knock down; WASD move (Manual, crawls while Downed), Shift run, Tab strafe; Space pause, period steps a paused frame, [ and ] time scale; G debug
-    /// lines; F focus (both, procedural, twin); R restart; right mouse orbits, wheel zooms.
+    /// lines; F focus (both, procedural, twin); R restart; right mouse orbits, wheel zooms. In Item holds: Up and Down step
+    /// through the items.
+    /// </para>
     /// <para>
     /// This component holds the scene's settings, builds the bodies and runs the frame in order. Each concern is a plain
     /// class it owns, with its own state: the twin, the held items, the aim, the swings, throws, interactions, guns and hits,
@@ -52,6 +58,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public ViewerLoadout Loadout { get; private set; }
         public ViewerAim Aim { get; private set; }
         public ViewerItemPositioning ItemPositioning { get; private set; }
+        public ViewerHoldSetup HoldSetup { get; private set; }
         public ViewerSwings Swings { get; private set; }
         public ViewerThrows Throws { get; private set; }
         public ViewerInteractions Interactions { get; private set; }
@@ -139,6 +146,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Loadout = new ViewerLoadout(this);
             Aim = new ViewerAim(this);
             ItemPositioning = new ViewerItemPositioning(this);
+            HoldSetup = new ViewerHoldSetup(this);
             Swings = new ViewerSwings(this);
             Throws = new ViewerThrows(this);
             Interactions = new ViewerInteractions(this);
@@ -261,6 +269,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             // The Animator's Speed as published this frame (eased, as the orchestrator sets it): what the game's Ragdoll reads
             // when the next frame goes Downed.
             Twin.PublishGaitSpeed();
+            HoldSetup.Tick();
             View.Update();
 
             Clock.EndFrame();
@@ -275,6 +284,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Guns.Track();
             Hits.Track();
             ItemPositioning.DrawGizmos();
+            HoldSetup.DrawGizmos();
         }
 
         private void OnGUI()
@@ -341,7 +351,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             ProceduralCombatState state = new()
             {
                 Mode = mode,
-                ArmHold = Loadout.Weapon != null ? ArmHoldPose.Weapon : ArmHoldPose.Default,
+                ArmHold = Loadout.ArmHold,
                 PistolHold = _stance == ViewerStance.Pistol,
                 WeaponInLeftHand = Loadout.WeaponInLeftHand,
                 OffHandBusy = _stance == ViewerStance.Pistol && Loadout.OffHandBusy,
@@ -356,6 +366,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 GripBaseRight = ItemPositioning.FingerBaseFor(false),
             };
             Actions.Drive(ref state);
+            HoldSetup.DriveThrowReady(ref state);
             _proceduralAnimator.Combat = state;
             DriveProceduralBody();
         }

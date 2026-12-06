@@ -42,7 +42,8 @@ namespace SS3D.Tests.EditMode
                 < 60 => Heading(Vector3.right * MovementInertia.RunGait),
                 < 85 => Heading(Vector3.left * MovementInertia.WalkGait),
                 < 110 => new BodyMoveInput { Intent = Vector3.back * MovementInertia.WalkGait, Facing = BodyFacing.Aim, FacingYaw = 200f },
-                < 130 => new BodyMoveInput { Intent = Vector3.right * MovementInertia.WalkGait, Facing = BodyFacing.Throw, FacingYaw = 45f },
+                < 125 => new BodyMoveInput { Intent = Vector3.right * MovementInertia.WalkGait, Facing = BodyFacing.Throw, FacingYaw = 45f },
+                < 135 => new BodyMoveInput { Facing = BodyFacing.Look, FacingYaw = 100f },
                 < 140 => new BodyMoveInput { Facing = BodyFacing.Held, FacingYaw = 300f },
                 _ => new BodyMoveInput(),
             };
@@ -78,6 +79,7 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(expected.Inertia.TurnSign, actual.Inertia.TurnSign, 0f, because);
             Assert.AreEqual(expected.Inertia.YawRate, actual.Inertia.YawRate, 0f, because);
             Assert.AreEqual(expected.ThrowTurnRate, actual.ThrowTurnRate, 0f, because);
+            Assert.AreEqual(expected.LookTurnRate, actual.LookTurnRate, 0f, because);
             Assert.AreEqual(expected.MovedShare, actual.MovedShare, 0f, because);
             Assert.IsTrue(expected.CoastVelocity.Equals(actual.CoastVelocity), because + " (coast)");
         }
@@ -126,6 +128,19 @@ namespace SS3D.Tests.EditMode
             }
 
             Assert.AreEqual(120f, throwing.Rotation.eulerAngles.y, 0.5f, "It reaches the throw's yaw within a second.");
+
+            BodyMoveState looking = Start;
+            float lastLook = looking.Rotation.eulerAngles.y;
+            for (int i = 0; i < 90; i++)
+            {
+                looking = Step(looking, new BodyMoveInput { Facing = BodyFacing.Look, FacingYaw = 120f });
+                float yaw = looking.Rotation.eulerAngles.y;
+                Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(lastLook, yaw)), BodyMoveStep.LookTurnRate * TickDelta + 0.01f, "A look turns no faster than its rate.");
+                lastLook = yaw;
+            }
+
+            Assert.AreEqual(120f, looking.Rotation.eulerAngles.y, 0.5f, "It follows the cursor round to its yaw.");
+            Assert.Less(BodyMoveStep.LookTurnRate, BodyMoveStep.ThrowTurnRate, "A body turning to look is slower than one turning to throw.");
         }
 
         [Test]

@@ -13,6 +13,7 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -52,6 +53,12 @@ namespace SS3D.Systems.Interactions
         private readonly SyncVar<IntentType> _currentIntent = new(IntentType.Help);
 
         private IntentType _ownerIntent = IntentType.Help;
+
+        /// <summary>Right button with a gun in hand: a hold aims (Harm while held), a click opens the menu.</summary>
+        private AimHold _aimHold;
+
+        /// <summary>The aim hold took the owner from Help to Harm, so letting go gives Help back.</summary>
+        private bool _aimRaisedIntent;
 
         private CombatInteractionNetwork _combatNetwork;
 
@@ -158,10 +165,11 @@ namespace SS3D.Systems.Interactions
             // Client-side tracking for interactions that registered a ClientInteract instance.
             // Take-from-character (CreateClient => null) waits for TargetNotify / Cancel instead.
             RefreshClientDelayedInteractionTracking();
+            TickAimHold();
             GetCombatNetwork()?.ContinueRangedFirePrimary(
                 _controls.RunPrimary.enabled && _controls.RunPrimary.IsPressed()
                 && CurrentIntent == IntentType.Harm && !_armedSystem.IsArmed
-                && !IsShiftModifierHeld() && !InputInterface.IsPointerOverInterface());
+                && !IsShiftModifierHeld() && !IsDragModifierHeld() && !InputInterface.IsPointerOverInterface());
         }
 
         private void LateUpdate()
@@ -179,6 +187,7 @@ namespace SS3D.Systems.Interactions
             }
 
             _outlineDriver.Refresh(_selectionSystem, _camera, CurrentIntent, GetActiveInteractionSource());
+            RefreshHoverCursor();
         }
 
         protected override void OnEnabled()
@@ -198,6 +207,7 @@ namespace SS3D.Systems.Interactions
             if (IsOwner)
             {
                 _outlineDriver.Clear();
+                _hoverCursor.Clear();
             }
 
             // Not gated on IsOwner: when the session ends, ownership is already gone by the time the body is
@@ -242,8 +252,18 @@ namespace SS3D.Systems.Interactions
             _controls.ViewInteractions.performed -= HandleView;
             _cancelInteractionAction.performed -= HandleCancelInteraction;
             _hotkeysControls.Use.performed -= HandleUse;
+
+            // The menu stays up until it is picked from or cancelled, and it is a full-screen overlay: one left open when the
+            // owner's body goes (a session ending) would sit over the main menu. Only the body that subscribed has a menu to close.
+            if (_gameplayHandle != null && _radialView != null)
+            {
+                _radialView.Close();
+            }
+
             _gameplayHandle?.Dispose();
             _gameplayHandle = null;
+            _aimHold.Reset();
+            _aimRaisedIntent = false;
         }
 
         protected override void OnDestroyed()
@@ -304,6 +324,12 @@ namespace SS3D.Systems.Interactions
             if (_armedSystem.IsArmed)
             {
                 TryResolveArmedInteraction();
+                return;
+            }
+
+            // Ctrl+click drags (or lets go), in Help and Harm alike.
+            if (TryHandleDragClick())
+            {
                 return;
             }
 
@@ -387,41 +413,98 @@ namespace SS3D.Systems.Interactions
                 return false;
             }
 
-            List<InteractionEntry> viableInteractions = FilterRadialInteractions(
-                GetViableInteractionsFromSelection(out InteractionEvent interactionEvent));
+            return TryRunViableEntryByName(SearchInteraction.GenericName);
+        }
 
-            InteractionEntry searchEntry = default;
-            bool found = false;
+        /// <summary>
+        /// Ctrl+Click (<see cref="DragRules.ClassifyClick"/>): drags what is under the cursor through the same
+        /// Discover/RPC path as the radial petal, or lets go of what this body already drags, wherever the cursor is. With
+        /// nothing draggable under it the click does nothing, rather than falling through to a pickup or an attack.
+        /// Returns whether the click was a drag click.
+        /// </summary>
+        [Client]
+        private bool TryHandleDragClick()
+        {
+            bool modifierHeld = IsDragModifierHeld();
+            HumanoidLivingController body = GetComponentInParent<HumanoidLivingController>();
+            bool dragging = body != null && body.IsDragging;
+            InteractionEntry entry = default;
+            InteractionEvent interactionEvent = null;
+            bool offered = modifierHeld && !dragging
+                && TryFindViableEntry(DragInteraction.GenericName, out entry, out interactionEvent);
+
+            switch (DragRules.ClassifyClick(modifierHeld, dragging, offered))
+            {
+                case DragClick.NotADragClick:
+                    return false;
+                case DragClick.Release:
+                    body.CmdReleaseDrag();
+                    return true;
+                case DragClick.Start:
+                    TryRunEntry(entry, interactionEvent);
+                    return true;
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>Runs the viable entry named <paramref name="genericName"/> under the cursor, if there is one.</summary>
+        [Client]
+        private bool TryRunViableEntryByName(string genericName) =>
+            TryFindViableEntry(genericName, out InteractionEntry entry, out InteractionEvent interactionEvent)
+            && TryRunEntry(entry, interactionEvent);
+
+        /// <summary>The viable interaction named <paramref name="genericName"/> on the selection under the cursor.</summary>
+        [Client]
+        private bool TryFindViableEntry(string genericName, out InteractionEntry entry, out InteractionEvent interactionEvent)
+        {
+            if (_selectionSystem == null)
+            {
+                SubSystems.TryGet(out _selectionSystem);
+            }
+
+            List<InteractionEntry> viableInteractions = FilterRadialInteractions(
+                GetViableInteractionsFromSelection(out interactionEvent));
+
             for (int i = 0; i < viableInteractions.Count; i++)
             {
-                if (viableInteractions[i].Interaction?.GetGenericName() == SearchInteraction.GenericName)
+                if (viableInteractions[i].Interaction?.GetGenericName() == genericName)
                 {
-                    searchEntry = viableInteractions[i];
-                    found = true;
-                    break;
+                    entry = viableInteractions[i];
+                    return true;
                 }
             }
 
-            if (!found)
+            entry = default;
+            return false;
+        }
+
+        /// <summary>Sends <paramref name="entry"/> to the server the way a click does.</summary>
+        [Client]
+        private bool TryRunEntry(InteractionEntry entry, InteractionEvent interactionEvent)
+        {
+            interactionEvent.Target = entry.Target ?? ResolveFallbackTarget(interactionEvent, entry);
+            if (!TryGetNetworkTargetForDispatch(entry, interactionEvent, out NetworkObject networkTarget))
             {
                 return false;
             }
 
-            interactionEvent.Target = searchEntry.Target ?? ResolveFallbackTarget(interactionEvent, searchEntry);
-            if (!TryGetNetworkTargetForDispatch(searchEntry, interactionEvent, out NetworkObject networkTarget))
+            if (!BeginOwnerInteraction(entry.Interaction, interactionEvent))
             {
                 return false;
             }
 
-            if (!BeginOwnerInteraction(searchEntry.Interaction, interactionEvent))
-            {
-                return false;
-            }
-
-            InteractionOptimisticFeedback.TryBeginDelayed(searchEntry.Interaction, interactionEvent);
-            InteractionOutlineView.TryBeginPending(searchEntry.Interaction, interactionEvent);
-            SendRunInteraction(networkTarget, interactionEvent.Point, searchEntry.Id.GenericName, searchEntry.Id.TargetComponentIndex);
+            InteractionOptimisticFeedback.TryBeginDelayed(entry.Interaction, interactionEvent);
+            InteractionOutlineView.TryBeginPending(entry.Interaction, interactionEvent);
+            SendRunInteraction(networkTarget, interactionEvent.Point, entry.Id.GenericName, entry.Id.TargetComponentIndex);
             return true;
+        }
+
+        /// <summary>The drag modifier (Ctrl, either side) is down. Read from the keyboard, as Shift is: a modifier, not a rebindable action.</summary>
+        private static bool IsDragModifierHeld()
+        {
+            Keyboard keyboard = Keyboard.current;
+            return keyboard != null && keyboard.ctrlKey.isPressed;
         }
 
         private bool IsShiftModifierHeld()
@@ -560,9 +643,61 @@ namespace SS3D.Systems.Interactions
         [Client]
         public void RequestToggleIntent()
         {
-            _ownerIntent = _ownerIntent == IntentType.Harm ? IntentType.Help : IntentType.Harm;
-            CmdSetIntent(_ownerIntent);
-            ApplyCombatModeForIntent(_ownerIntent);
+            // The player's own choice outlives an aim hold: letting go of the button no longer gives Help back.
+            _aimRaisedIntent = false;
+            SetOwnerIntent(_ownerIntent == IntentType.Harm ? IntentType.Help : IntentType.Harm);
+        }
+
+        [Client]
+        private void SetOwnerIntent(IntentType intent)
+        {
+            if (_ownerIntent == intent)
+            {
+                return;
+            }
+
+            _ownerIntent = intent;
+            CmdSetIntent(intent);
+            ApplyCombatModeForIntent(intent);
+        }
+
+        /// <summary>
+        /// Right button with a wielded gun: held, it aims by taking Harm intent for as long as it stays down (the stance, the
+        /// reticle and the server's fire gate all follow intent); clicked, it opens the menu as without a gun.
+        /// </summary>
+        [Client]
+        private void TickAimHold()
+        {
+            if (!_aimHold.IsPending && !_aimHold.IsAiming)
+            {
+                return;
+            }
+
+            bool enabled = _controls.ViewInteractions.enabled;
+            bool down = enabled && _controls.ViewInteractions.IsPressed();
+            bool mayAim = AimHold.MayAim(GetComponent<Hands>(), GetCombatNetwork());
+            switch (_aimHold.Tick(down, mayAim, Time.unscaledTime))
+            {
+                case AimHoldEvent.Begin:
+                    _aimRaisedIntent = _ownerIntent != IntentType.Harm;
+                    SetOwnerIntent(IntentType.Harm);
+                    break;
+                case AimHoldEvent.End:
+                    if (_aimRaisedIntent && _ownerIntent == IntentType.Harm)
+                    {
+                        SetOwnerIntent(IntentType.Help);
+                    }
+
+                    _aimRaisedIntent = false;
+                    break;
+                case AimHoldEvent.Tap:
+                    if (enabled && !InputInterface.IsPointerOverInterface())
+                    {
+                        OpenInteractionMenu();
+                    }
+
+                    break;
+            }
         }
 
         public override void OnStartClient()
@@ -629,10 +764,31 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
+            // The menu is a click menu, like the armed cursor: the right button pressed again takes it down. This comes before
+            // the over-the-interface check, since the open menu covers the screen.
+            if (_radialView != null && _radialView.TryCancel())
+            {
+                return;
+            }
+
             if (InputInterface.IsPointerOverInterface())
             {
                 return;
             }
+
+            // A wielded gun decides between a click (the menu, on release) and a hold (aim) in TickAimHold.
+            if (AimHold.MayAim(GetComponent<Hands>(), GetCombatNetwork()))
+            {
+                _aimHold.Press(Time.unscaledTime);
+                return;
+            }
+
+            OpenInteractionMenu();
+        }
+
+        [Client]
+        private void OpenInteractionMenu()
+        {
             List<InteractionEntry> viableInteractions = FilterRadialInteractions(
                 GetViableInteractionsFromSelection(out InteractionEvent interactionEvent));
 
@@ -720,8 +876,6 @@ namespace SS3D.Systems.Interactions
 
             if (interactions.Count <= 0) { return; }
 
-            _radialView.SuppressLeftButtonForMenu();
-
             void handleInteractionSelected(IInteraction interaction)
             {
                 _radialView.OnInteractionSelected -= handleInteractionSelected;
@@ -802,8 +956,7 @@ namespace SS3D.Systems.Interactions
                 // The view keeps the wheel on screen (RadialInteractionMenuView.PositionAt).
                 Vector3 mousePosition = Mouse.current.position.ReadValue();
 
-                // Same hold-right-button menu as the world radial (ViewTargetInteractions): left clicks pick a petal.
-                _radialView.SuppressLeftButtonForMenu();
+                // Same click menu as the world radial (ViewTargetInteractions): a left click picks a verb.
                 _radialView.SetInteractions(interactions, interactionEvent, mousePosition);
 
                 void handleInteractionSelected(IInteraction interaction)

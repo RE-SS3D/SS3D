@@ -56,9 +56,30 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private GameObject _gripItem;
         private bool _gripLeft;
         private HeldItemPose _gripPose;
+        /// <summary>The held item's grip while it is thrown, when the library has one for it (the hold socket's pose in the item's frame).</summary>
+        private HandGrip _throwGrip;
+        private bool _hasThrowGrip;
+        /// <summary>The held item's grip while it is thrown from below the waist: its own, else the throw grip (so there is one whenever either is).</summary>
+        private HandGrip _throwUnderGrip;
+        private bool _hasThrowUnderGrip;
+        /// <summary>The held item's grip while the arm points, when the library has one for it (as <see cref="_throwGrip"/> is measured).</summary>
+        private HandGrip _pointGrip;
+        private bool _hasPointGrip;
+        private HumanoidPointGesture _pointGesture;
         private Transform _secondaryGrip;
         private Transform _muzzle;
         private Transform _gameMuzzle;
+        /// <summary>
+        /// The bone or root the held item is placed in when its library entry places it from the body (chest or body anchor)
+        /// instead of hanging it from the hand; null when it hangs from the hand.
+        /// </summary>
+        private Transform _placedFrame;
+        /// <summary>The holding hand's grip, as a marker in <see cref="_placedFrame"/> (so it turns with the chest before the arms read it).</summary>
+        private Transform _primaryGrip;
+        /// <summary>The gun's muzzle as a marker in <see cref="_placedFrame"/>: the item itself is placed after the pose, the aim needs the muzzle in it.</summary>
+        private Transform _placedMuzzle;
+        private Vector3 _muzzleInItemPosition;
+        private Quaternion _muzzleInItemRotation;
         private Transform _heldParent;
         private Camera _view;
         private Vector3 _heldLocalPosition;
@@ -140,6 +161,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (_holds != null)
             {
                 _holds.OnPosed -= PlaceHeldItem;
+            }
+
+            if (_pointGesture != null)
+            {
+                _pointGesture.ArmTurned -= PointArmTurned;
             }
 
             if (_procedural != null)
@@ -251,6 +277,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // A pistol's off hand that holds something else leaves the grip (a two-handed gun's other hand is reserved).
             bool secondary = _gripPose != null && _gripPose.HasSecondary && _secondaryGrip != null
                 && !(snapshot.PistolHold && snapshot.OffHandBusy);
+            // An item placed from the body is reached by both hands, and its muzzle aims the torso from where it will sit.
+            bool placed = _placedFrame != null && _primaryGrip != null;
+            Transform gunMuzzle = placed && _placedMuzzle != null ? _placedMuzzle : (_gameMuzzle != null ? _gameMuzzle : _muzzle);
             ProceduralCombatState state = new()
             {
                 Mode = snapshot.CombatMode,
@@ -258,7 +287,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 PistolHold = snapshot.PistolHold,
                 WeaponInLeftHand = snapshot.MirrorUpperBody,
                 OffHandBusy = snapshot.PistolHold && snapshot.OffHandBusy,
-                Muzzle = snapshot.CombatMode == HumanoidCombatMode.Ranged ? (_gameMuzzle != null ? _gameMuzzle : _muzzle) : null,
+                Muzzle = snapshot.CombatMode == HumanoidCombatMode.Ranged ? gunMuzzle : null,
+                PrimaryGrip = placed ? _primaryGrip : null,
                 SecondaryGrip = secondary ? _secondaryGrip : null,
                 PrimaryFingers = _gripPose?.PrimaryFingers,
                 SecondaryFingers = secondary ? _gripPose.SecondaryFingers : null,
@@ -269,6 +299,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 state.HasAimPoint = true;
                 state.AimPoint = aim;
+            }
+
+            if (_hands != null && _hands.TryGetLookPoint(out Vector3 look))
+            {
+                state.HasLookPoint = true;
+                state.LookPoint = look;
             }
 
             return state;
@@ -344,13 +380,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void AdoptGrip(GameObject itemObject)
         {
+            _hasThrowGrip = _settings.HeldItemPoses != null && _settings.HeldItemPoses.TryGetThrowGripByName(itemObject.name, out _throwGrip);
+            _hasThrowUnderGrip = _settings.HeldItemPoses != null && _settings.HeldItemPoses.TryGetThrowGripByName(itemObject.name, true, out _throwUnderGrip);
+            AdoptHandPoses(itemObject.name);
+            _hasPointGrip = _settings.HeldItemPoses != null && _settings.HeldItemPoses.TryGetPointGripByName(itemObject.name, out _pointGrip);
             if (_settings.HeldItemPoses != null && _settings.HeldItemPoses.TryGetByName(itemObject.name, out HeldItemPose pose))
             {
                 _gripPose = pose;
+                Transform placed = pose.Anchor != HeldItemAnchor.PrimaryHand && _procedural != null ? HeldItemPlacement.FrameOf(pose.Anchor, _procedural.Rig) : null;
+                if (placed != null)
+                {
+                    _placedFrame = placed;
+                    _primaryGrip = new GameObject("Procedural Primary Grip").transform;
+                    _primaryGrip.SetParent(placed, false);
+                }
+
                 if (pose.HasSecondary)
                 {
                     _secondaryGrip = new GameObject("Procedural Secondary Grip").transform;
-                    _secondaryGrip.SetParent(itemObject.transform, false);
+                    _secondaryGrip.SetParent(_placedFrame != null ? _placedFrame : itemObject.transform, false);
                 }
             }
 
@@ -370,6 +418,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     _muzzle.SetParent(weapon.transform, false);
                     _muzzle.SetPositionAndRotation(position, Quaternion.LookRotation(forward));
                 }
+
+                Transform realMuzzle = _gameMuzzle != null ? _gameMuzzle : _muzzle;
+                if (_placedFrame != null && realMuzzle != null)
+                {
+                    // The muzzle's pose in the item, in metres: it moves with the item wherever the item is placed.
+                    Transform itemTransform = itemObject.transform;
+                    Quaternion inverse = Quaternion.Inverse(itemTransform.rotation);
+                    _muzzleInItemPosition = inverse * (realMuzzle.position - itemTransform.position);
+                    _muzzleInItemRotation = inverse * realMuzzle.rotation;
+                    _placedMuzzle = new GameObject("Procedural Placed Muzzle").transform;
+                    _placedMuzzle.SetParent(_placedFrame, false);
+                }
             }
         }
 
@@ -387,10 +447,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _muzzle.gameObject.Dispose(true);
             }
 
+            if (_primaryGrip != null)
+            {
+                _primaryGrip.gameObject.Dispose(true);
+            }
+
+            if (_placedMuzzle != null)
+            {
+                _placedMuzzle.gameObject.Dispose(true);
+            }
+
             _secondaryGrip = null;
+            _primaryGrip = null;
+            _placedMuzzle = null;
+            _placedFrame = null;
             _muzzle = null;
             _gameMuzzle = null;
             _gripPose = null;
+            _hasThrowGrip = false;
+            _hasThrowUnderGrip = false;
+            _hasPointGrip = false;
+            ReleaseHandPoses();
             _gripItem = null;
             _mirroredFingers[0] = _mirroredFingers[1] = null;
             _mirroredFingerSources[0] = _mirroredFingerSources[1] = null;
@@ -404,14 +481,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Bridge.Auto();
             RestoreHeldItem();
-            if (_procedural == null || _procedural.Rig == null || _gripItem == null || _gripPose == null)
+            PoseSituationHands();
+            if (_procedural == null || _procedural.Rig == null || _gripItem == null || (_gripPose == null && !_hasThrowGrip && !_hasThrowUnderGrip && !_hasPointGrip))
             {
                 return;
             }
 
-            float weight = _procedural.CombatBlend * _procedural.CoverWeight;
+            float weight = _gripPose != null ? _procedural.CombatBlend * _procedural.CoverWeight : 0f;
+            float throwWeight = _hasThrowGrip || _hasThrowUnderGrip ? _procedural.ThrowWeight : 0f;
+            float pointWeight = _hasPointGrip ? PointingWeight() : 0f;
             Transform item = _gripItem.transform;
-            if (weight <= 0f || item.parent == null)
+            if ((weight <= 0f && throwWeight <= 0f && pointWeight <= 0f) || item.parent == null)
             {
                 return;
             }
@@ -419,16 +499,113 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // Where the inventory placed it, to put back.
             _heldParent = item.parent;
             item.GetLocalPositionAndRotation(out _heldLocalPosition, out _heldLocalRotation);
-            Transform hand = _gripLeft ? _procedural.Rig.ArmLeft.End : _procedural.Rig.ArmRight.End;
-            _gripPose.Primary.ItemInHand(out Vector3 position, out Quaternion rotation);
-            if (_gripLeft)
+            if (weight > 0f && _placedFrame != null)
             {
-                _procedural.Rig.MirrorInBone(hand, ref position, ref rotation);
+                // Placed from the body: the item sits at its placement in the chest's (or the root's) frame and both hands reach it.
+                HeldItemPlacement.ItemInFrame(_gripPose, _procedural.Rig, _placedFrame, _gripLeft, out Vector3 placedPosition, out Quaternion placedRotation);
+                item.SetPositionAndRotation(Vector3.Lerp(item.position, _placedFrame.position + (_placedFrame.rotation * placedPosition), weight),
+                    Quaternion.Slerp(item.rotation, _placedFrame.rotation * placedRotation, weight));
+            }
+            else if (weight > 0f)
+            {
+                Transform hand = _gripLeft ? _procedural.Rig.ArmLeft.End : _procedural.Rig.ArmRight.End;
+                _gripPose.Primary.ItemInHand(out Vector3 position, out Quaternion rotation);
+                if (_gripLeft)
+                {
+                    _procedural.Rig.MirrorInBone(hand, ref position, ref rotation);
+                }
+
+                item.SetPositionAndRotation(Vector3.Lerp(item.position, hand.position + (hand.rotation * position), weight),
+                    Quaternion.Slerp(item.rotation, hand.rotation * rotation, weight));
             }
 
-            item.SetPositionAndRotation(Vector3.Lerp(item.position, hand.position + (hand.rotation * position), weight),
-                Quaternion.Slerp(item.rotation, hand.rotation * rotation, weight));
+            if (throwWeight > 0f)
+            {
+                BlendToThrowGrips(item, throwWeight);
+            }
+
+            if (pointWeight > 0f)
+            {
+                BlendToGrip(item, _pointGrip, pointWeight);
+            }
+
             _heldMoved = true;
+        }
+
+        /// <summary>How far the arm of the hand that holds the item is into a point, 0 to 1.</summary>
+        private float PointingWeight()
+        {
+            if (_pointGesture == null)
+            {
+                _pointGesture = GetComponent<HumanoidPointGesture>();
+                if (_pointGesture != null)
+                {
+                    _pointGesture.ArmTurned += PointArmTurned;
+                }
+            }
+
+            if (_pointGesture == null || (_pointGesture.Side == HandSide.Left) != _gripLeft)
+            {
+                return 0f;
+            }
+
+            return Mathf.Clamp01(_pointGesture.Weight);
+        }
+
+        /// <summary>
+        /// The held item by <paramref name="weight"/> toward where <paramref name="grip"/> puts it. A throw grip and a point grip
+        /// are the hold socket's pose in the item, as a carry grip is, and the inventory hangs the item the same way
+        /// (<c>ContainerItemDisplay.PlaceAtPoint</c>): a pivot at the display turned by the inverse of the grip, the item at minus
+        /// the grip's place, unturned.
+        /// </summary>
+        private void BlendToGrip(Transform item, HandGrip grip, float weight)
+        {
+            GripTarget(item, grip, out Vector3 target, out Quaternion rotation);
+            item.SetPositionAndRotation(Vector3.Lerp(item.position, target, weight), Quaternion.Slerp(item.rotation, rotation, weight));
+        }
+
+        /// <summary>
+        /// The held item by <paramref name="weight"/> toward where a throw holds it: from above the head by the throw grip, from
+        /// below the waist by the underhand grip (the throw grip when it has none of its own), the two mixed while the ready
+        /// moves between them. An item with neither for one of them stays where it was placed for that one.
+        /// </summary>
+        private void BlendToThrowGrips(Transform item, float weight)
+        {
+            Vector3 over = item.position;
+            Quaternion overRotation = item.rotation;
+            if (_hasThrowGrip)
+            {
+                GripTarget(item, _throwGrip, out over, out overRotation);
+            }
+
+            Vector3 under = item.position;
+            Quaternion underRotation = item.rotation;
+            if (_hasThrowUnderGrip)
+            {
+                GripTarget(item, _throwUnderGrip, out under, out underRotation);
+            }
+
+            float above = Mathf.Clamp01(_procedural.ThrowOverFraction);
+            item.SetPositionAndRotation(Vector3.Lerp(item.position, Vector3.Lerp(under, over, above), weight),
+                Quaternion.Slerp(item.rotation, Quaternion.Slerp(underRotation, overRotation, above), weight));
+        }
+
+        /// <summary>Where <paramref name="grip"/> puts the held item (see <see cref="BlendToGrip"/>).</summary>
+        private void GripTarget(Transform item, HandGrip grip, out Vector3 target, out Quaternion rotation)
+        {
+            Vector3 gripPosition = grip.Position;
+            Quaternion gripRotation = grip.RotationQuaternion;
+            if (_gripLeft)
+            {
+                gripPosition = HoldGuide.MirrorPosition(gripPosition);
+                gripRotation = HoldGuide.MirrorRotation(gripRotation);
+            }
+
+            bool pivoted = _gripItem.TryGetComponent(out Item held) && ContainerItemDisplay.TryGetPivot(held, out Transform pivot) && pivot.parent != null;
+            Transform display = pivoted ? item.parent.parent : item.parent;
+            Quaternion turned = Quaternion.Inverse(gripRotation);
+            target = display.TransformPoint(turned * -Vector3.Scale(gripPosition, item.localScale));
+            rotation = display.rotation * turned;
         }
 
         /// <summary>The held item back where the inventory placed it, if it is still there.</summary>
@@ -449,6 +626,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The second hand's grip on the item (captured right-handed; mirrored onto the right hand for a left-handed hold).</summary>
         private void PlaceSecondaryGrip()
         {
+            if (_gripPose != null && _gripItem != null && _placedFrame != null)
+            {
+                PlacePlacedMarkers();
+                return;
+            }
+
             if (_secondaryGrip == null || _gripPose == null || _gripItem == null)
             {
                 return;
@@ -464,6 +647,37 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 scale = _gripItem.transform.lossyScale;
             _secondaryGrip.localPosition = new Vector3(position.x / scale.x, position.y / scale.y, position.z / scale.z);
             _secondaryGrip.localRotation = rotation;
+        }
+
+        /// <summary>
+        /// For an item placed from the body: both hands' grips and the muzzle, as markers in the placement's frame (the pose
+        /// they will have on the item once it is placed there), so the arms and the torso aim read them where the chest is
+        /// this frame. A left-handed hold mirrors the right-handed placement and grips.
+        /// </summary>
+        private void PlacePlacedMarkers()
+        {
+            ProceduralRig rig = _procedural.Rig;
+            HeldItemPlacement.ItemInFrame(_gripPose, rig, _placedFrame, _gripLeft, out Vector3 itemPosition, out Quaternion itemRotation);
+            Transform primaryHand = _gripLeft ? rig.ArmLeft.End : rig.ArmRight.End;
+            Transform otherHand = _gripLeft ? rig.ArmRight.End : rig.ArmLeft.End;
+            PlaceMarker(_primaryGrip, _gripPose.Primary, _gripLeft ? primaryHand : null, itemPosition, itemRotation);
+            if (_secondaryGrip != null)
+            {
+                PlaceMarker(_secondaryGrip, _gripPose.Secondary, _gripLeft ? otherHand : null, itemPosition, itemRotation);
+            }
+
+            if (_placedMuzzle != null)
+            {
+                HeldItemPlacement.OnItemInFrame(itemPosition, itemRotation, _muzzleInItemPosition, _muzzleInItemRotation, out Vector3 muzzlePosition, out Quaternion muzzleRotation);
+                HeldItemPlacement.SetLocalPose(_placedMuzzle, _placedFrame, muzzlePosition, muzzleRotation);
+            }
+        }
+
+        private void PlaceMarker(Transform marker, HandGrip grip, Transform mirroredHand, Vector3 itemPosition, Quaternion itemRotation)
+        {
+            HeldItemPlacement.GripInItem(grip, _procedural.Rig, mirroredHand, out Vector3 gripPosition, out Quaternion gripRotation);
+            HeldItemPlacement.OnItemInFrame(itemPosition, itemRotation, gripPosition, gripRotation, out Vector3 position, out Quaternion rotation);
+            HeldItemPlacement.SetLocalPose(marker, _placedFrame, position, rotation);
         }
 
         /// <summary>A hand's finger base for the grip: the item's own (captured with it, mirrored for a left-handed hold) or the library's.</summary>

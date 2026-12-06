@@ -90,6 +90,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public HumanoidCombatMode Mode;
         /// <summary>What the active hand holds (the game's <c>ArmHold</c>): a melee <see cref="ArmHoldPose.Weapon"/> is raised ready.</summary>
         public ArmHoldPose ArmHold;
+        /// <summary>
+        /// A melee stance that is not holding a weapon in the raised pose (<see cref="ArmHoldPose.Weapon"/>): both fists come
+        /// up in the guard, an item in one hand as much as an empty hand. The other hand guards beside the item.
+        /// </summary>
+        public readonly bool GuardsBothFists => Mode == HumanoidCombatMode.Melee && ArmHold != ArmHoldPose.Weapon;
+
         /// <summary>With <see cref="HumanoidCombatMode.Ranged"/>: the gun is held as a pistol (arms out to a grip on the aim line).</summary>
         public bool PistolHold;
         /// <summary>The held weapon is in the left hand (the game's <c>MirrorUpperBody</c>).</summary>
@@ -99,6 +105,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public bool HasAimPoint;
         /// <summary>World point the body aims at.</summary>
         public Vector3 AimPoint;
+        /// <summary>
+        /// The body looks at a spot out of combat (its owner holds the look button, in Help intent): the head turns toward
+        /// <see cref="LookPoint"/>. In a combat stance the aim's own head look wins.
+        /// </summary>
+        public bool HasLookPoint;
+        /// <summary>World point the head looks at.</summary>
+        public Vector3 LookPoint;
         /// <summary>The held gun's muzzle, if any: the rifle aim turns the torso until it points at <see cref="AimPoint"/>.</summary>
         public Transform Muzzle;
         /// <summary>

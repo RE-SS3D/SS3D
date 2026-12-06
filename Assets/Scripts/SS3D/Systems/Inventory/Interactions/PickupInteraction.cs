@@ -15,6 +15,11 @@ namespace SS3D.Systems.Inventory.Interactions
     // you can only pick things that are not in a container
     public class PickupInteraction : IInteraction, IClientInteractionSource
     {
+        // Grabbing reaches as far as every other hand verb: the hand's reach (Hand._range, 1.5 m) from the arm's shoulder
+        // (Hand.ReachOrigin). It was a fraction of that (0.7, 1.05 m, 2026-12-05) while the other verbs reached the full
+        // 1.5 m; the owner then wanted every hand interaction uniform, so there is no grab-specific scale any more. Pick up
+        // and Add to stack read the same RangeCheck as the rest, and the game cursor's open hand reads this CanInteract, so
+        // it follows.
         public string Name;
         public Sprite Icon;
 

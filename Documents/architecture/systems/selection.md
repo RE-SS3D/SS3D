@@ -20,6 +20,7 @@ Outline shells and other auxiliary meshes use `SelectionRenderingLayers.ExcludeF
 - `Assets/Scripts/SS3D/Systems/Selection/Selectable.cs` — component marking pickable meshes; `PickWorldCenter` / `PreferAlwaysScan`
 - `Assets/Scripts/SS3D/Systems/Selection/SelectionCamera.cs` — async pick buffer readback
 - `Assets/Scripts/SS3D/Systems/Selection/SelectionTargetUtility.cs` — ray / closest-point interaction point for range checks
+- `Assets/Scripts/SS3D/Systems/Selection/HoverHints.cs` — the player's "hover hints" flag (static `Enabled` + `Changed`): the hover outline and the cursor name label read it; `PlayerSettingsSubSystem` pushes it, so Selection never depends on Settings
 - `Assets/Scripts/SS3D/Rendering/URP/SelectionPickRendererFeature.cs` — URP render feature for ID pass
 - `Assets/Scripts/SS3D/Rendering/URP/SelectionPickContext.cs` — pick context, spatial index, ray/frustum cull
 - `Assets/Scripts/SS3D/Rendering/URP/SelectionRenderingLayers.cs` — pick-pass exclude bit (lives in Rendering.URP to avoid assembly cycles)
