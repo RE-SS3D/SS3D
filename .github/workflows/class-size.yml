@@ -1,0 +1,61 @@
+# Class-size check (tech-debt guardrail G3), seconds on GitHub-hosted, no Unity.
+# A PR fails when its merge leaves a type over 900 lines and bigger than it is on the base branch. The baseline
+# is the base branch as it is now, read from the merge commit's first parent, so a stale branch is measured
+# against today's develop, and develop's own size never fails a PR.
+# Contributor-scale debt Decision 3 (Documents/architecture/2026-12_contributor-scale-debt.md).
+#
+# The rule runs from the base branch's copy of the script (HEAD^1), so a PR that edits the script is still judged
+# by develop's; the PR's copy only runs its unit tests. This workflow file itself comes from the PR, so a change to
+# it shows in the diff, as an entry raise did before. A maintainer lets one PR's growth through with the
+# class-size-waived label (only people with triage access or more can add labels); the growth is still listed in
+# the run summary.
+#
+# Run locally:
+#   python3 -I -B Tools/ci/class_size.py --base upstream/develop --head HEAD
+#   python3 -I -B Tools/ci/test_class_size.py
+name: Class size
+on:
+  pull_request:
+    # labeled/unlabeled: the waiver. edited: a stacked PR whose base became develop. Every event runs the
+    # whole job, never a skipped one, since a skipped required check would count as passed.
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+concurrency:
+  group: class-size-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  issues: read
+jobs:
+  class-size:
+    name: Class size
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The merge commit (refs/pull/N/merge) and its parents: HEAD^1 is the base branch tip.
+          fetch-depth: 2
+          lfs: false
+          persist-credentials: false
+      - name: Unit tests (the PR's copy)
+        run: python3 -I -B Tools/ci/test_class_size.py
+      - name: No type over the cap grew (the base branch's copy)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          WAIVED: ${{ contains(github.event.pull_request.labels.*.name, 'class-size-waived') }}
+        run: |
+          set -euo pipefail
+          script="$RUNNER_TEMP/class_size.py"
+          # The PR that adds the check has no base copy yet; it runs its own.
+          git show HEAD^1:Tools/ci/class_size.py > "$script" 2>/dev/null || cp Tools/ci/class_size.py "$script"
+          args=()
+          if [ "$WAIVED" = true ]; then
+            who=$(gh api --paginate "repos/$REPO/issues/$PR/events" \
+              --jq '.[] | select(.event == "labeled" and .label.name == "class-size-waived") | .actor.login' \
+              2>/dev/null | tail -n 1 || true)
+            who=${who:-unknown}
+            echo "class-size-waived added by $who" | tee -a "$GITHUB_STEP_SUMMARY"
+            args+=(--waived)
+          fi
+          python3 -I -B "$script" --base HEAD^1 --head HEAD "${args[@]}"
