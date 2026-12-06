@@ -100,7 +100,7 @@ namespace SS3D.UI.SettingsPanel
             VisualElement camera = Group("Camera");
             Segmented(camera, "alternativeCamera", "Alternative controls", OffOn, () => Display.AlternativeCamera ? 1 : 0,
                 DisplayDefaults.AlternativeCamera ? 1 : 0, i => _settings.SetAlternativeCamera(i == 1),
-                () => new RowState("1 and 3 snap the view, middle-mouse stays a smooth turn, and zooming in lowers the angle a little."));
+                () => new RowState("1 and 3 snap the view, middle-mouse stays a smooth turn, and zooming in lowers the angle, pulls back a little and looks ahead of your head."));
 
             VisualElement ui = Group("Interface");
             PercentSlider(ui, "uiScale", "UI scale", Mathf.RoundToInt(PlayerDisplaySettings.MinUiScale * 100f),
