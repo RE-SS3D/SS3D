@@ -52,7 +52,7 @@ Settled in an implementation grill on 2026-11-04.
 | 4 | Substeps stay fixed at 4 while any edge exceeds a threshold, and 1 otherwise. A calm station keeps today's cost. |
 | 5 | Target feel: a 10×10 room with a one-tile hole reaches half pressure in about 15–20 s. Bigger holes go faster. Design §1's telegraphed catastrophe drove this. |
 | 6 | One hole may drain every connected space, with closed doors as the only barrier. No firelocks in this effort (design §12). Reviewed after the playtest. |
-| 7 | Knockdown is a wind speed threshold of about 5 m/s, run speed. Below it, wind adds to movement and can be fought. |
+| 7 | Knockdown is a wind speed threshold of about 5 m/s, run speed. Below it, wind adds to movement and can be fought. After the 2026-12-06 playtest (no counterplay to a breach), the wind must hold the line for half a second, a body that just got up has 3 s of grace, a body already down stays down only in wind of 3 m/s or more, a standing body takes half the wind, and a lying or floating body feels a third of an item's drag. See [Counterplay tuning](#counterplay-tuning). |
 | 8 | Wind stays server-authoritative. Owners feel it by `RpcWind`; clients see it through the atlas. No new per-frame traffic. |
 | 9 | Fire changes from moving air are accepted. Tests pin design §5's rules, not today's burn numbers. |
 | 10 | Budgets during a Metastation breach: at most 4 ms per atmos tick, and at most 300 KB/s per client with 8 clients. Phase 0 measures both. Over on network puts [client sync](2026-07_atmos-client-visualization-sync.md) Phase 2 AOI ahead of phase 1; over on sim reviews the substep rule first. |
@@ -151,6 +151,19 @@ Measured 2026-11-04. The felt-wind question closed as Decision 12. `AtmosEdgeFlo
 | 40×8 corridor | 71.2 s | 240 s | 10.0 s | 7.0 / 5.6 / 2.3 / 1.8 / 1.5 |
 
 Knockdown therefore fires beside the hole and not three tiles out, and mid-room is a tug of about 1 m/s. Wind caps at `MaxSpeed`, 7 m/s. The door between two 6×6 rooms still equalises in 9.8 s, and its gust now knocks down. The awake front stays at 5 tiles/s: the corridor's 10 s onset reads as a telegraph, so it was left alone.
+
+### Counterplay tuning
+
+The 2026-12-06 playtest found no counterplay to a breach: a knocked-down body stayed down until the room emptied, and opening a door onto a pressurised room made it impossible to get in. Three rules stacked. Any wind above `MinSpeed` (0.3 m/s) topped up the knockdown timer, and mid-room air barely fades during the drain. A standing body moved by the full wind on top of its walk, so walking into 2 m/s went backwards. Lying ragdoll bones were pulled toward full wind speed at up to 35 m/s².
+
+The wind field, drain times and streaks are unchanged. Only how a body takes the wind changed:
+
+- `WindFooting` floors a standing body only after `KnockdownExposureSeconds` (0.5 s) at `KnockdownSpeed`, and not within `GetUpGraceSeconds` (3 s) of its last knockdown.
+- A body already down is held down only by wind at `HoldDownSpeed` (3 m/s), about two tiles from a one-tile hole.
+- A standing body moves by `UprightShare` (half) of the wind. Three tiles from the hole that is about 1 m/s, which a walk beats. Two tiles out a run still beats it.
+- Ragdoll bones and a floating body's coast use `BodyDragAcceleration` (rate 2, cap 12 m/s²). Loose items keep `DragAcceleration`.
+
+Measured on the 10×10 room with a one-tile hole and on the door between two 6×6 rooms, with a body walking (1.5 m/s) or running (4 m/s) away from the hole or in through the door. Before, a walk was blown out from three tiles and a run from one, and nobody got in through the door. Now a walk is blown out from two tiles, a run gets clear from beside the hole, and either gets in through the door after one knockdown (8.2 s walking, 4.8 s running). The playtest decides whether beside the hole is now too forgiving.
 
 **Budgets** are now a repeatable run, `Testing/ui/validate.sh --steps mppm:breach-budget`, which logs `[atmos-budget]`: the sealed map, a true hull hole and one real remote client, sampled for 45 s after the breach.
 

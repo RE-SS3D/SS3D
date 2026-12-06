@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities.Humanoid;
 using UnityEngine;
 
@@ -83,13 +84,13 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void TakePush_MovesByWindAndShove_AndTheShoveDiesAway()
+        public void TakePush_MovesByItsShareOfTheWindAndShove_AndTheShoveDiesAway()
         {
             BodyMoveState state = new() { Wind = new Vector3(3f, 0f, 0f), Shove = new Vector3(0f, 0f, 2f) };
 
             Vector3 push = BodyPushStep.TakePush(ref state, true, Tick);
 
-            Assert.That(push.x, Is.EqualTo(3f * Tick).Within(1e-6f));
+            Assert.That(push.x, Is.EqualTo(3f * AtmosWind.UprightShare * Tick).Within(1e-6f), "feet grip the deck");
             Assert.That(push.z, Is.EqualTo(2f * Tick).Within(1e-6f));
             Assert.That(state.Shove.z, Is.LessThan(2f), "the shove dies away");
             for (int i = 0; i < 30; i++)

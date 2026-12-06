@@ -53,10 +53,13 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>The move this tick from the shove (and, on an upright body, the wind); then the shove dies away a tick.</summary>
+        /// <summary>
+        /// The move this tick from the shove (and, on an upright body, its <see cref="AtmosWind.UprightShare"/> of the wind);
+        /// then the shove dies away a tick.
+        /// </summary>
         public static Vector3 TakePush(ref BodyMoveState state, bool withWind, float deltaTime)
         {
-            Vector3 push = ((withWind ? state.Wind : Vector3.zero) + state.Shove) * deltaTime;
+            Vector3 push = ((withWind ? state.Wind * AtmosWind.UprightShare : Vector3.zero) + state.Shove) * deltaTime;
             state.Shove *= Mathf.Exp(-ShoveDecayRate * deltaTime);
             if (state.Shove.sqrMagnitude < ShoveRestSpeed * ShoveRestSpeed)
             {

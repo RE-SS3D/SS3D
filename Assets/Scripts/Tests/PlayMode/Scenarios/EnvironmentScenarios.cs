@@ -187,7 +187,7 @@ namespace SS3D.Tests
             Assert.IsTrue(Body.GetComponent<Animator>().enabled, "Recovery enables the Animator");
         }
 
-        // Guards: server wind reaches the physics owner, collapses a standing body and accelerates its bones.
+        // Guards: sustained server wind reaches the physics owner, collapses a standing body and accelerates its bones.
         // Not cheaper because: FishNet TargetRpc delivery and non-kinematic ragdoll ownership are runtime contracts.
         [UnityTest]
         public IEnumerator ViolentGust_KnocksDownAndPullsOwner_ThenRecovers()
@@ -195,8 +195,21 @@ namespace SS3D.Tests
             Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
             Vector3 start = ragdoll.WindSamplePosition;
             ragdoll.ServerApplyWind(Vector3.right * 30f);
-            yield return WaitFor(() => ragdoll.Presentation == BodyPresentationState.Collapsed,
-                "a violent gust knocks the owner down");
+            yield return null;
+            Assert.That(ragdoll.Presentation, Is.EqualTo(BodyPresentationState.Locomotion), "one gust staggers, it doesn't floor");
+            float nextGust = AtmosConstants.TickInterval;
+            for (float elapsed = 0f; elapsed < 2f && ragdoll.Presentation != BodyPresentationState.Collapsed; elapsed += Time.deltaTime)
+            {
+                if (elapsed >= nextGust)
+                {
+                    ragdoll.ServerApplyWind(Vector3.right * 30f);
+                    nextGust += AtmosConstants.TickInterval;
+                }
+
+                yield return null;
+            }
+
+            Assert.That(ragdoll.Presentation, Is.EqualTo(BodyPresentationState.Collapsed), "a sustained violent gust knocks the owner down");
             yield return Hold(0.25f);
             Assert.That(ragdoll.WindSamplePosition.x, Is.GreaterThan(start.x + 0.1f),
                 "the owning ragdoll moves with the gust");
@@ -384,7 +397,7 @@ namespace SS3D.Tests
             {
                 Ragdoll ragdoll = dummy.GetComponent<Ragdoll>();
                 float nextUpdate = 0f;
-                for (float elapsed = 0f; elapsed < 2f; elapsed += Time.deltaTime)
+                for (float elapsed = 0f; elapsed < 3f; elapsed += Time.deltaTime)
                 {
                     if (elapsed >= nextUpdate)
                     {

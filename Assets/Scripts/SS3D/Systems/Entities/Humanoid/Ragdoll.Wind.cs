@@ -11,15 +11,13 @@ namespace SS3D.Systems.Entities.Humanoid
     {
         internal static readonly HashSet<Ragdoll> WindBodies = new();
 
-        /// <summary>
-        /// Time on the ground after a gust knocks a body down. 3 s lay still too long before the get-up
-        /// (owner hand test, 2026-11-09). Recovery still waits for floor support.
-        /// </summary>
+        /// <summary>Time down after a gust floors a body; 3 s lay still too long (owner hand test, 2026-11-09).</summary>
         private const float WindKnockdownSeconds = 1.5f;
 
-        /// <summary>A gust while already down keeps the body down at least this long.</summary>
+        /// <summary>A strong gust (<see cref="ZeroGravityRules.WindHoldsDown"/>) on a body already down keeps it down at least this long.</summary>
         private const float WindKnockdownHoldSeconds = 1f;
         private bool _windKnockdown;
+        private WindFooting _windFooting;
         private Vector3 _windTarget;
         internal Vector3 WindFelt { get; private set; }
         private float _windExpires;
@@ -45,14 +43,14 @@ namespace SS3D.Systems.Entities.Humanoid
             // Boots hold an upright body; wind it already felt fades by itself (armor.md §3).
             if (TryGetComponent(out EvaGearController gear) && gear.ServerAnchored()) return;
             // Do not convert an existing health-owned timeless collapse to a timed knockdown. A floating body is
-            // pushed along, never floored: there is no floor (M15 R3).
+            // pushed along, never floored: there is no floor (M15 R3). Only a sustained gust floors (WindFooting).
             bool floating = TryGetComponent(out HumanoidBodyStateMachine body) && body.Snapshot.IsFloating;
-            if (ZeroGravityRules.WindKnocksDown(wind.magnitude, IsKnockedDown, floating))
+            if (_windFooting.KnocksDown(wind.magnitude, Time.time, IsKnockedDown, floating))
             {
                 _windKnockdown = true;
                 ServerKnockdown(WindKnockdownSeconds);
             }
-            else if (_isKnockdownTimed)
+            else if (_isKnockdownTimed && ZeroGravityRules.WindHoldsDown(wind.magnitude))
                 _knockdownTimer = Mathf.Max(_knockdownTimer, WindKnockdownHoldSeconds);
 
             // The server's step pushes an owned body standing or floating (P4.4); lying, the server's bones feel it (Phase 5).
@@ -77,7 +75,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             // An owned body's movement step takes the wind (P4.4); here only the server's for a body nobody owns.
             if (!MovesUprightHere()) return;
-            MoveUpright(WindFelt * seconds);
+            MoveUpright(WindFelt * (AtmosWind.UprightShare * seconds));
         }
 
         private bool MovesUprightHere() =>
@@ -102,7 +100,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 Rigidbody body = part.GetComponent<Rigidbody>();
                 if (!body.isKinematic)
-                    body.AddForce(AtmosWind.DragAcceleration(WindFelt, body.linearVelocity), ForceMode.Acceleration);
+                    body.AddForce(AtmosWind.BodyDragAcceleration(WindFelt, body.linearVelocity), ForceMode.Acceleration);
             }
         }
     }

@@ -129,6 +129,17 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void BodyDrag_IsGentlerThanAnItems_AndNeverBrakes()
+        {
+            Vector3 wind = Vector3.right * 5f;
+            Assert.That(AtmosWind.BodyDragAcceleration(wind, Vector3.zero).x,
+                Is.GreaterThan(0f).And.LessThan(AtmosWind.DragAcceleration(wind, Vector3.zero).x));
+            Assert.That(AtmosWind.BodyDragAcceleration(Vector3.right * 1000f, Vector3.zero).magnitude,
+                Is.EqualTo(AtmosWind.BodyMaxAcceleration).Within(0.001f));
+            Assert.That(AtmosWind.BodyDragAcceleration(wind, Vector3.right * 9f), Is.EqualTo(Vector3.zero));
+        }
+
+        [Test]
         public void FlowEncoding_KeepsDirectionAndStrength()
         {
             Vector2 gentle = AtmosCellVisualEncoding.EncodeFlow(Vector3.right * 0.5f);
