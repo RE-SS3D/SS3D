@@ -13,7 +13,7 @@ Keep the PR a draft until the tests below have run. -->
 - 
 
 #### Code decisions
-<!-- A new pattern, dependency direction or registration, and any raised guardrail (class-size ratchet, folder cycle, analyzer suppression) with the split it defers. Where each is recorded. "None" if there are none. -->
+<!-- A new pattern, dependency direction or registration, and any raised guardrail (class-size waiver, folder cycle, analyzer suppression) with the split it defers. Where each is recorded. "None" if there are none. -->
 - 
 
 # Testing

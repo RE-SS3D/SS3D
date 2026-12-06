@@ -183,9 +183,9 @@ deleted, `PlayerSettingsPanel` shared); the 5 Hz view refresh itself is still op
 - Effort (interactions): [2026-07_interaction-controller-decomposition.md](../archive/architecture/2026-07_interaction-controller-decomposition.md) — shipped
 - Effort (MainHud): none yet
 
-**Guardrail (tech-debt G3):** `ClassSizeRatchetTests` stores the exact line count of every type over 900 lines
-(partial files summed, including those that declare a helper type first). Since 2026-12-04 there is no slack: a
-listed type that grows at all needs its entry raised, which is an owner decision, and an unlisted one may not pass 900.
+**Guardrail (tech-debt G3):** the **Class size** PR check (`Tools/ci/class_size.py`) fails a PR whose merge leaves a
+type over 900 lines (partial files summed, including those that declare a helper type first) bigger than it is on
+develop. Such a type may only shrink, and no type may pass 900; growth needs the owner's `class-size-waived` label.
 
 ### 1.10 Play Mode / multiplayer verification is optional in practice
 
