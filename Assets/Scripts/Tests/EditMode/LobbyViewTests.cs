@@ -50,9 +50,25 @@ namespace SS3D.Tests.EditMode
             Assert.AreSame(_layer, _view.Root.parent, "The root moved out of its TemplateContainer into the layer");
             Assert.Greater(_view.Root.styleSheets.count, 0, "Lobby.uss is linked on the root, so it survives the move");
             Assert.IsNull(_view.Root.Q("tab-jobs"), "No job list in the lobby (lobby.md §8)");
-            Assert.IsNull(_view.Root.Q("tab-players"), "No player list in the lobby (lobby.md §8)");
+            Assert.IsNotNull(_view.Root.Q("tab-players"), "The Players tab sits between Chat and Settings (UI bible, 2026-12-04)");
             Assert.AreEqual(LobbyView.TabServerInfo, _view.ActiveTab, "A player lands on Server Info");
             Assert.IsNotNull(_view.Root.Q("server-info"), "Server Info is mounted");
+        }
+
+        [Test]
+        public void PlayersTab_MountsItsListOnlyWhenOpened_AndPaintsASnapshot()
+        {
+            Assert.IsNull(_view.Root.Q("players"), "The list is not in the panel until its tab opens");
+            _view.SelectTab(LobbyView.TabPlayers);
+            Assert.AreEqual(LobbyView.TabPlayers, _view.ActiveTab);
+            Assert.IsNotNull(_view.Root.Q("players"), "The Players tab mounted its list");
+            Assert.IsTrue(_view.Root.Q("tab-players").ClassListContains("lobby__tab--active"));
+
+            LobbyPlayerEntry me = new() { Name = "Rory", IsYou = true, PingMs = 38 };
+            _view.SetPlayerList(LobbyPlayersModel.Build(new[] { me }, false, 40));
+            Assert.AreEqual("1 / 40", _view.Root.Q<Label>("players-count").text);
+            Assert.AreEqual(1, _view.Root.Query(className: "lobby-players__row").ToList().Count);
+            Assert.AreEqual("Last round", _view.Root.Q("tab-last-round").tooltip, "Layout B's strip abbreviates the tab");
         }
 
         [Test]

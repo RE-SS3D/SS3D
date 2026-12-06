@@ -22,6 +22,12 @@
     src: url("../../../../Assets/Art/Font/TextMesh%20Pro/Fonts/LiberationSans.ttf") format("truetype");
 }
 
+/* The game's terminal face, for the speech bubbles' font picker. */
+@font-face {
+    font-family: "SpessmanFont"; /* web-only. USS: -unity-font-definition */
+    src: url("../../../../Assets/Art/Font/Fonts/SpessmanFont.ttf") format("truetype");
+}
+
 /* SquareDeal has no capitals (its A–Z are the lowercase glyphs, so "L" draws as a bare bar). OdeToIdleGaming was the
    hand marks' font before the Disket Mono trial; it stays for the type tab's comparison and has a baked SDF asset. */
 @font-face {
@@ -4496,18 +4502,28 @@ input.main-menu__input { /* web-only selector: in UXML this is a TextField */
 }
 
 /* ── Chat: a near-black log and composer, the editor's search ── */
+/* Compact since 2026-12-04: a line is 16 px, not 22, and the log, the composer and the panel around them lose their
+ * air, so about twice the lines fit. OOC, the default, is unlabelled; LOOC and Admin carry a tag and a 2 px edge. */
 .lobby-chat {
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
-    padding: 16px 20px 16px 20px;
+    padding: 8px 12px 8px 12px;
+}
+
+/* The log and the "new messages" pill that floats over its bottom edge. */
+.lobby-chat__frame {
+    position: relative;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
 }
 
 .lobby-chat__log {
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
-    padding: 10px 14px;
+    padding: 4px 6px;
     background-color: var(--ui-editor-search);
     overflow-y: auto; /* web-only: a ScrollView */
 }
@@ -4515,23 +4531,33 @@ input.main-menu__input { /* web-only selector: in UXML this is a TextField */
 .lobby-chat__line {
     flex-direction: row;
     align-items: flex-start;
-    padding: 3px 0;
+    padding: 1px 0 1px 4px;
+    border-left-width: 2px;
+    border-color: var(--chan-edge, rgba(0, 0, 0, 0));
+}
+
+.lobby-chat__line--looc {
+    --chan-edge: var(--ui-info);
+}
+
+.lobby-chat__line--admin {
+    --chan-edge: var(--ui-warn);
 }
 
 .lobby-chat__time {
-    width: 44px;
+    width: 30px;
     flex-shrink: 0;
-    font-size: 10.5px;
-    line-height: 1.45; /* web-only */
-    color: rgba(255, 255, 255, 0.4);
+    font-size: 9px;
+    line-height: 1.5; /* web-only */
+    color: rgba(255, 255, 255, 0.35);
 }
 
 .lobby-chat__channel {
-    width: 46px;
+    margin-right: 5px;
     flex-shrink: 0;
     font-family: var(--ui-font-label), monospace; /* web-only. USS: -unity-font-definition */
-    font-size: 9px;
-    line-height: 1.7; /* web-only */
+    font-size: 8px;
+    line-height: 1.8; /* web-only */
     color: rgba(255, 255, 255, 0.45);
 }
 
@@ -4548,43 +4574,78 @@ input.main-menu__input { /* web-only selector: in UXML this is a TextField */
 }
 
 .lobby-chat__name {
-    margin-right: 6px;
-    font-size: 12px;
-    line-height: 1.3; /* web-only */
+    margin-right: 5px;
+    font-size: 11px;
+    line-height: 1.35; /* web-only */
 }
 
 .lobby-chat__text {
     flex-shrink: 1;
-    font-size: 12px;
-    line-height: 1.3; /* web-only */
+    font-size: 11px;
+    line-height: 1.35; /* web-only */
     color: rgba(255, 255, 255, 0.82);
 }
 
 .lobby-chat__system {
     flex-shrink: 1;
-    font-size: 11px;
+    font-size: 10px;
     line-height: 1.4; /* web-only */
-    color: rgba(255, 255, 255, 0.45);
+    color: rgba(255, 255, 255, 0.4);
+}
+
+/* New lines while you read further up: a pill at the log's bottom that counts them and jumps down. Hidden otherwise. */
+.lobby-chat__new {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    translate: -50% 0;
+    display: none;
+    flex-direction: row;
+    align-items: center;
+    padding: 3px 9px 3px 7px;
+    background-color: var(--ui-menu-selected);
+    color: var(--ui-text-on-light);
+}
+
+.lobby-chat__new--shown {
+    display: flex;
+}
+
+.lobby-chat__new:hover {
+    background-color: var(--ui-text);
+}
+
+.lobby-chat__new .lobby__icon {
+    width: 10px;
+    height: 10px;
+    margin-right: 5px;
+    background-color: var(--ui-text-on-light);
+}
+
+.lobby-chat__new-label {
+    font-family: var(--ui-font-label), monospace; /* web-only. USS: -unity-font-definition */
+    font-size: 9px;
+    line-height: 1; /* web-only */
 }
 
 .lobby-chat__composer {
     flex-direction: row;
     align-items: stretch;
-    height: 32px;
-    margin-top: 8px;
+    height: 26px;
+    margin-top: 6px;
     flex-shrink: 0;
 }
 
 /* Channels: the settings' segmented control. */
 .lobby-chat__channel-button {
-    min-width: 52px;
+    min-width: 40px;
     margin-right: 2px;
-    padding: 0 10px;
+    padding: 0 8px;
     align-items: center;
     justify-content: center;
     background-color: rgba(0, 0, 0, 0.5);
     font-family: var(--ui-font-label), monospace; /* web-only. USS: -unity-font-definition */
-    font-size: 11px;
+    font-size: 9px;
     line-height: 1; /* web-only */
     color: rgba(255, 255, 255, 0.45);
 }
@@ -4601,13 +4662,13 @@ input.main-menu__input { /* web-only selector: in UXML this is a TextField */
 
 .lobby-chat__input {
     flex-grow: 1;
-    margin: 0 6px 0 4px;
-    padding: 0 10px;
+    margin: 0 4px 0 3px;
+    padding: 0 8px;
     background-color: var(--ui-editor-search);
     border-width: 1px;
     border-color: rgba(0, 0, 0, 0);
     font-family: var(--ui-font-text), monospace; /* web-only. USS: -unity-font-definition */
-    font-size: 12px;
+    font-size: 11px;
     color: var(--ui-text);
 }
 
@@ -4625,10 +4686,12 @@ input.lobby-admin__input { /* web-only selector: in UXML these are TextFields */
     color: var(--ui-text-faint);
 }
 
+/* Send is an icon: Enter does the same, and the tooltip says so. */
 .lobby-chat__send {
-    flex-direction: row;
+    width: 26px;
+    flex-shrink: 0;
     align-items: center;
-    padding: 0 12px;
+    justify-content: center;
     background-color: var(--ui-editor-button);
 }
 
@@ -4637,23 +4700,288 @@ input.lobby-admin__input { /* web-only selector: in UXML these are TextFields */
 }
 
 .lobby-chat__send .lobby__icon {
-    width: 13px;
-    height: 13px;
-    margin-right: 8px;
+    width: 12px;
+    height: 12px;
     background-color: var(--ui-text);
 }
 
-.lobby-chat__send-label {
+/* ── Players (2026-12-04): who is here, who hosts, how each connection is. The same panel in the Escape menu. ──
+ * One row per account (not per character, so a round never gives a job away): its tags, a status and a ping. The
+ * header's player count opens it. */
+.lobby__meta-link {
+    border-bottom-width: 1px;
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.lobby__meta-link:hover {
+    border-color: var(--ui-text);
+    color: var(--ui-text);
+}
+
+.lobby-players {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    padding: 8px 12px 8px 12px;
+}
+
+.lobby-players__stats {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-bottom: 6px;
+}
+
+.lobby-players__stat {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 2px;
+    padding: 6px 10px 7px 10px;
+    background-color: var(--ui-editor-button);
+}
+
+.lobby-players__stat:last-child {
+    margin-right: 0;
+}
+
+.lobby-players__stat-value {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 5px;
+}
+
+.lobby-players__big {
+    font-size: 13px;
+    line-height: 1; /* web-only */
+    white-space: nowrap;
+}
+
+.lobby-players__host-icon {
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+    background-color: var(--ui-info);
+}
+
+.lobby-players__stat-value .lobby-players__signal {
+    margin-right: 6px;
+}
+
+.lobby-players__head {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 0 8px 4px 12px;
     font-family: var(--ui-font-label), monospace; /* web-only. USS: -unity-font-definition */
-    font-size: 11px;
+    font-size: 8px;
+    line-height: 1; /* web-only */
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.lobby-players__col-state {
+    width: 98px;
+}
+
+.lobby-players__col-ping {
+    width: 74px;
+    -unity-text-align: middle-right;
+    text-align: right; /* web-only */
+}
+
+.lobby-players__list {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    padding: 2px 0;
+    background-color: var(--ui-editor-search);
+    overflow-y: auto; /* web-only: a ScrollView */
+}
+
+.lobby-players__row {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 22px;
+    padding: 0 8px 0 10px;
+    border-left-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+}
+
+.lobby-players__row:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.lobby-players__row--you {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.lobby-players__row--host {
+    border-color: var(--ui-info);
+}
+
+.lobby-players__name {
+    flex-shrink: 1;
+    font-size: 12px;
+    line-height: 1; /* web-only */
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.lobby-players__name--admin {
+    color: var(--ui-warn);
+}
+
+/* Host, Admin and You sit beside the name: an outlined chip in the colour of what it says, You the white plate. */
+.lobby-players__tag {
+    margin-left: 6px;
+    padding: 2px 4px 2px 4px;
+    flex-shrink: 0;
+    border-width: 1px;
+    font-family: var(--ui-font-label), monospace; /* web-only. USS: -unity-font-definition */
+    font-size: 8px;
     line-height: 1; /* web-only */
 }
 
-.lobby-chat__hint {
-    margin-top: 8px;
-    font-size: 10.5px;
+.lobby-players__tag--host {
+    border-color: var(--ui-info);
+    color: var(--ui-info);
+}
+
+.lobby-players__tag--admin {
+    border-color: var(--ui-warn);
+    color: var(--ui-warn);
+}
+
+.lobby-players__tag--you {
+    border-color: var(--ui-menu-selected);
+    background-color: var(--ui-menu-selected);
+    color: var(--ui-text-on-light);
+}
+
+.lobby-players__state {
+    --state: rgba(255, 255, 255, 0.5);
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    width: 98px;
+}
+
+.lobby-players__state-icon {
+    width: 11px;
+    height: 11px;
+    margin-right: 5px;
+    background-color: var(--state);
+}
+
+.lobby-players__state-label {
+    font-size: 10px;
     line-height: 1; /* web-only */
-    color: rgba(255, 255, 255, 0.45);
+    color: var(--state);
+    white-space: nowrap;
+}
+
+.lobby-players__state--ready {
+    --state: var(--ui-ok);
+}
+
+.lobby-players__state--notready,
+.lobby-players__state--lobby {
+    --state: rgba(255, 255, 255, 0.45);
+}
+
+.lobby-players__state--observing {
+    --state: var(--ui-info);
+}
+
+.lobby-players__state--ghost {
+    --state: var(--ui-cat-access);
+}
+
+.lobby-players__state--away {
+    --state: var(--ui-warn);
+}
+
+.lobby-players__state--loading {
+    --state: rgba(255, 255, 255, 0.3);
+}
+
+.lobby-players__state--round {
+    --state: var(--ui-text);
+}
+
+/* Ping: three bars lit by the round trip (under 70 ms all, under 130 two, otherwise one) and the number beside them. */
+.lobby-players__ping {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    flex-shrink: 0;
+    width: 74px;
+}
+
+.lobby-players__signal {
+    --signal: var(--ui-ok);
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+    width: 11px;
+    height: 10px;
+    margin-right: 6px;
+}
+
+.lobby-players__signal--fair {
+    --signal: var(--ui-warn);
+}
+
+.lobby-players__signal--poor {
+    --signal: var(--ui-danger);
+}
+
+.lobby-players__bar {
+    width: 3px;
+    margin-right: 1px;
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.lobby-players__bar:nth-child(1) {
+    height: 4px;
+}
+
+.lobby-players__bar:nth-child(2) {
+    height: 7px;
+}
+
+.lobby-players__bar:nth-child(3) {
+    height: 10px;
+    margin-right: 0;
+}
+
+.lobby-players__bar--on {
+    background-color: var(--signal);
+}
+
+.lobby-players__ms {
+    min-width: 38px;
+    font-family: var(--ui-font-text), monospace; /* web-only. USS: -unity-font-definition */
+    font-size: 10px;
+    line-height: 1; /* web-only */
+    -unity-text-align: middle-right;
+    text-align: right; /* web-only */
+    white-space: nowrap;
+}
+
+.lobby-players__ms--good {
+    color: var(--ui-ok);
+}
+
+.lobby-players__ms--fair {
+    color: var(--ui-warn);
+}
+
+.lobby-players__ms--poor {
+    color: var(--ui-danger);
+}
+
+.lobby-players__ms--local {
+    color: rgba(255, 255, 255, 0.4);
 }
 
 /* ── Settings: PlayerSettingsPanel without its header; its sub-tabs sit under the lobby's tab plates ── */
@@ -6549,14 +6877,20 @@ input.lobby-admin__input { /* web-only selector: in UXML these are TextFields */
     font-size: 15px;
 }
 
+/* Six tabs (Players joined, 2026-12-04) in a panel 341 px wide: tighter plates, "Last" for Last round, and no Admin
+ * badge on Server (the header's Admin switch beside the strip already says it). */
 .lobby--stage .lobby__tabs {
-    padding: 0 12px 0 16px;
+    padding: 0 10px 0 12px;
 }
 
 .lobby--stage .lobby__tab {
-    margin-right: 3px;
-    padding: 0 9px;
-    font-size: 11px;
+    margin-right: 2px;
+    padding: 0 7px;
+    font-size: 10px;
+}
+
+.lobby--stage .lobby__tab-badge {
+    display: none;
 }
 
 /* Server Info in one column: banner, message of the day, server, change log, scrolling together. */
@@ -6594,7 +6928,7 @@ input.lobby-admin__input { /* web-only selector: in UXML these are TextFields */
 
 /* Chat: the channels over the field, so the field keeps the panel's width. */
 .lobby--stage .lobby-chat {
-    padding: 14px 16px 14px 16px;
+    padding: 8px 12px 8px 12px;
 }
 
 .lobby-chat__composer--stacked {
@@ -6605,12 +6939,12 @@ input.lobby-admin__input { /* web-only selector: in UXML these are TextFields */
 
 .lobby-chat__composer-row {
     flex-direction: row;
-    height: 26px;
+    height: 20px;
 }
 
 .lobby-chat__composer-row--field {
-    height: 32px;
-    margin-top: 4px;
+    height: 26px;
+    margin-top: 3px;
 }
 
 .lobby-chat__composer-row--field .lobby-chat__input {

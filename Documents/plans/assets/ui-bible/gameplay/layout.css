@@ -301,13 +301,18 @@
 .gp .armed-interaction-chip__hint { margin: 0 !important; padding: 0 !important; }
 .gp .armed-interaction-cant { padding: 1px 5px !important; }
 
-/* Speech chips hug their text. */
-.gp .comms-subtitle { padding: 3px 10px 4px !important; width: auto !important; height: auto !important; }
+/* Speech chips hug their text. 2026-12-04 (owner: "25% less padding between text and background"): 3 / 10 / 4 px became
+   2.25 / 7.5 / 3 px; then, with Chakra Petch a bit smaller, "more padding on the message text": 3 / 9 / 4 px. The compose
+   chip's 4 / 10 / 5 follows (3.75 / 9 / 4.5). */
+.gp .comms-subtitle { padding: 3px 9px 4px !important; width: auto !important; height: auto !important; border-bottom-width: 2px !important; }
+.gp .comms-subtitle--shout { border-width: 2px !important; }
+.gp .comms-subtitle--radio,
+.gp .comms-subtitle--announce { border-bottom-width: 0 !important; }
 .gp .comms-subtitle__name,
 .gp .comms-subtitle__line { margin: 0 !important; padding: 0 !important; }
 .gp .comms-overflow-chip { padding: 2px 8px !important; right: auto !important; width: auto !important; height: auto !important; }
 .gp .comms-overflow-chip__label { margin: 0 !important; padding: 0 !important; }
-.gp .comms-draft { padding: 4px 10px 5px !important; }
+.gp .comms-draft { padding: 3.75px 9px 4.5px !important; }
 .gp .comms-draft__name { margin: 0 !important; padding: 0 !important; }
 
 /* Radio cards share one width, so the stack reads as a column. */

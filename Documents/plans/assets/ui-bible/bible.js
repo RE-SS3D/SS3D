@@ -2858,6 +2858,8 @@
         music: 'Heroicons/Solid/MusicNote', next: 'Heroicons/Solid/FastForward', external: 'Heroicons/Outline/ExternalLink',
         send: 'Heroicons/Outline/PaperAirplane', duplicate: 'Heroicons/Outline/Duplicate', trash: 'Heroicons/Outline/Trash',
         plus: 'Heroicons/Outline/Plus', x: 'Heroicons/Outline/X',
+        host: 'Heroicons/Solid/Server', shield: 'Heroicons/Solid/ShieldCheck', eye: 'Heroicons/Outline/Eye', moon: 'Heroicons/Solid/Moon',
+        clock: 'Heroicons/Outline/Clock', refresh: 'Heroicons/Outline/Refresh', arrowDown: 'Heroicons/Solid/ArrowDown',
     };
     // Department symbols (game-icons.net, CC BY 3.0), as Lobby.uss's lobby__icon--dept-*.
     const LB_DEPT_ICON = {
@@ -2891,7 +2893,25 @@
         ['Pip Hollis', 'Atmospheric Technician'], ['Ana Sousa', 'Chemist'], ['Remy Laine', 'Scientist'], ['Bo Kessler', 'Quartermaster'],
         ['Nell Ortiz', 'Bartender'], ['Ike Brandvold', 'Chef'], ['Dot Pruitt', 'Assistant'],
     ];
+    // Enough history to scroll (the game keeps the last 200 lines), so "stay at the bottom" has something to prove.
     const LB_CHAT = [
+        { t: '20:41', ch: 'ooc', sys: 'Ines Duarte connected.' },
+        { t: '20:42', ch: 'ooc', who: 'Ines', text: 'evening all' },
+        { t: '20:43', ch: 'ooc', who: 'Sam', text: 'hey! is this the secret server?' },
+        { t: '20:43', ch: 'ooc', who: 'Hal', admin: true, text: 'yes, the round starts when four of you are in' },
+        { t: '20:45', ch: 'ooc', sys: 'Lia Moreau connected.' },
+        { t: '20:46', ch: 'ooc', who: 'Lia', text: 'did the engine change since last time?' },
+        { t: '20:46', ch: 'ooc', who: 'Oskar', text: 'new SMES layout, the loop is the same' },
+        { t: '20:48', ch: 'ooc', who: 'Bo', text: 'who is playing cargo? I need a second pair of hands' },
+        { t: '20:49', ch: 'ooc', who: 'Nell', text: 'bar is mine, come get a drink' },
+        { t: '20:50', ch: 'looc', who: 'Pip', text: 'wait, can you all hear me?' },
+        { t: '20:50', ch: 'looc', who: 'Ana', text: 'loud and clear' },
+        { t: '20:52', ch: 'ooc', sys: 'Remy Laine connected.' },
+        { t: '20:53', ch: 'ooc', who: 'Remy', text: 'science please, I want to try the new scanner' },
+        { t: '20:54', ch: 'ooc', who: 'Ike', text: 'I will cook anything for anyone, just say it' },
+        { t: '20:55', ch: 'ooc', who: 'Dot', text: 'assistant gang' },
+        { t: '20:55', ch: 'ooc', who: 'Sam', text: 'detective, so nobody tell me who did it' },
+        { t: '20:57', ch: 'ooc', who: 'Ada', text: 'o7' },
         { t: '20:58', ch: 'ooc', sys: 'Theo Brandt connected.' },
         { t: '20:59', ch: 'ooc', who: 'Juno', text: 'anyone up for engineering this round?' },
         { t: '21:00', ch: 'ooc', who: 'Oskar', text: "I'll take Chief Engineer if two of you come along" },
@@ -2899,6 +2919,34 @@
         { t: '21:02', ch: 'ooc', who: 'Hal', admin: true, text: 'Secret tonight. We start when the timer runs out, play nice.' },
         { t: '21:02', ch: 'admin', who: 'Hal', admin: true, text: 'holding a minute if Lia is still loading' },
         { t: '21:03', ch: 'ooc', who: 'Ada', text: 'o7' },
+    ];
+    // What "incoming line" in the lobby's chat bar sends, one after another: someone else speaking while you read.
+    const LB_INCOMING = [
+        { ch: 'ooc', who: 'Mira', text: 'ready when you are' },
+        { ch: 'ooc', who: 'Nova', text: 'does anyone have the wrench?' },
+        { ch: 'looc', who: 'Pip', text: 'by the lockers, east side' },
+        { ch: 'ooc', who: 'Henk', admin: true, text: 'two minutes, get your characters set' },
+        { ch: 'ooc', sys: 'Mira disconnected.' },
+        { ch: 'ooc', who: 'Ana', text: 'ok ok ok' },
+    ];
+    // The lobby's Players tab: accounts, not characters (OOC names are accounts too), so it spoils nothing about the round.
+    // `host` is the one running the server; `away` has been idle for minutes; `lag` is a connection worth a warning.
+    // Ping is the round trip to the server in ms; the host's is local.
+    const LB_PLAYERS = [
+        { name: 'henk', host: true, admin: true, ping: 0, pre: 'ready' },
+        { name: 'hal', admin: true, ping: 24, pre: 'ready' },
+        { name: 'Spessman', you: true, ping: 38, pre: 'self' },
+        { name: 'ana', ping: 41, pre: 'ready' },
+        { name: 'mira', ping: 47, pre: 'ready' },
+        { name: 'nova', ping: 52, pre: 'notready' },
+        { name: 'pip', ping: 58, pre: 'observing' },
+        { name: 'ada', ping: 66, pre: 'away', idle: '6 min' },
+        { name: 'sam', ping: 74, pre: 'ready' },
+        { name: 'juno', ping: 91, pre: 'ready' },
+        { name: 'oskar', ping: 118, pre: 'notready' },
+        { name: 'lia', ping: 143, pre: 'loading' },
+        { name: 'theo', ping: 176, pre: 'notready', lag: true },
+        { name: 'ines', ping: 212, pre: 'notready', lag: true },
     ];
     const LB_MOTD = 'Welcome to the RE:SS3D sandbox.\n\nRounds start on their own once four players are connected. Secret is on: anyone could be an operative, so lock your doors.\n\nFound a bug? F8 files it with your log attached. Be kind in OOC; the admins are on the Discord.';
     // Sample entries: the change log is the client build's merged PR titles under the release that shipped them.
@@ -2939,13 +2987,17 @@
         'switch character': { switcher: true },
         'delete character': { switcher: true, confirmDelete: 2 },
         'chat': { tab: 'chat' },
+        'players': { tab: 'players' },
+        'players in round': { round: 'ongoing', spawned: true, tab: 'players' },
         'settings': { tab: 'settings' },
         'last round': { tab: 'last' },
         'server settings': { tab: 'admin', adminOn: true },
         'unsaved map': { round: 'ongoing', spawned: true, tab: 'admin', adminOn: true, prompt: true },
     };
+    // chatSeen: how many lines the log has shown; unread: lines that came in while you were reading further up; chatJump:
+    // the next render goes to the bottom whatever (you sent a line, or pressed the "new messages" pill).
     const lb = { ...LB_BASE, chip: 'pre-round', secs: LB_SECS.countdown, chars: [], selected: 0, chat: [], draft: '',
-        music: true, track: 0, volume: 0.5, fields: {}, layout: 'b' };
+        music: true, track: 0, volume: 0.5, fields: {}, layout: 'b', chatSeen: 0, unread: 0, chatJump: false, incoming: 0 };
     // Layout B (the character stage): these tabs need the room, so the panel widens over the stage while they're open.
     const LB_WIDE_TABS = ['settings', 'last', 'admin'];
     const lbStageLayout = () => lb.layout === 'b';
@@ -3191,8 +3243,8 @@
         const tabs = lbEl(main, 'lobby__tabs');
         tabs.id = 'lobby-tabs';
         const names = stage
-            ? [['info', 'Info'], ['chat', 'Chat'], ['settings', 'Settings'], ['last', 'Last round'], ['admin', 'Server']]
-            : [['info', 'Server info'], ['chat', 'Chat'], ['settings', 'Settings'], ['last', 'Last round'], ['admin', 'Server settings']];
+            ? [['info', 'Info'], ['chat', 'Chat'], ['players', 'Players'], ['settings', 'Settings'], ['last', 'Last'], ['admin', 'Server']]
+            : [['info', 'Server info'], ['chat', 'Chat'], ['players', 'Players'], ['settings', 'Settings'], ['last', 'Last round'], ['admin', 'Server settings']];
         names.forEach(([id, label]) => {
             let cls = 'lobby__tab' + (lb.tab === id ? ' lobby__tab--active' : '');
             if (id === 'admin' && !lb.adminOn) cls += ' lobby__tab--hidden';
@@ -3201,6 +3253,7 @@
                 lbText(t, label, 'lobby__tab-label');
                 lbText(t, 'Admin', 'lobby__tab-badge');
             }
+            if (stage && id === 'last') t.title = 'Last round'; // the narrow panel's strip has no room for the full name
         });
         if (!stage) {
             lbEl(tabs, 'lobby__grow');
@@ -3211,6 +3264,7 @@
         content.id = 'lobby-tab-content';
         if (lb.tab === 'info') lbInfo(content);
         else if (lb.tab === 'chat') lbChat(content);
+        else if (lb.tab === 'players') lbPlayers(content);
         else if (lb.tab === 'settings') mmSettings(lbEl(content, 'lobby__settings-host'), { header: false });
         else if (lb.tab === 'last') lbLast(content);
         else lbAdmin(content);
@@ -3247,7 +3301,9 @@
         const bottom = lbEl(head, 'lobby__header-row');
         const meta = lbEl(bottom, 'lobby__header-meta');
         lbText(meta, 'Players', 'lobby__meta-key');
-        lbText(meta, lb.round === 'waiting' ? '3/40' : '14/40', 'lobby__meta-value');
+        // The count opens the Players tab (who is here, who hosts, everyone's ping).
+        const count = lbOn(lbText(meta, lb.round === 'waiting' ? '3/40' : '14/40', 'lobby__meta-value lobby__meta-link'), 'tab', 'players');
+        count.title = 'Who is here';
         lbEl(meta, 'lobby__meta-sep');
         lbText(meta, 'Round', 'lobby__meta-key');
         lbRoundMeta(meta);
@@ -3315,40 +3371,128 @@
         });
     }
 
+    // Compact since 2026-12-04 (owner: "too big, can be way smaller, it barely fits a few messages"): no channel column
+    // (OOC, the default, goes unlabelled and the others carry their colour as an edge and a tag), no hint line, one slim
+    // composer, and the send button is an icon. The log follows new lines only while you're at its bottom; read further
+    // up and a pill says how many came in (lbRender keeps the scroll).
     function lbChat(parent) {
         const chat = lbEl(parent, 'lobby-chat');
         chat.id = 'chat';
-        const log = lbEl(chat, 'lobby-chat__log');
+        const frame = lbEl(chat, 'lobby-chat__frame'); // the log and the pill that floats over its bottom edge
+        const log = lbEl(frame, 'lobby-chat__log');
         log.id = 'chat-log';
         lb.chat.forEach(m => {
-            const row = lbEl(log, 'lobby-chat__line');
+            const row = lbEl(log, `lobby-chat__line lobby-chat__line--${m.ch}` + (m.sys ? ' lobby-chat__line--system' : ''));
             lbText(row, m.t, 'lobby-chat__time');
-            lbText(row, m.ch.toUpperCase(), 'lobby-chat__channel lobby-chat__channel--' + m.ch);
             const body = lbEl(row, 'lobby-chat__body');
             if (m.sys) {
                 lbText(body, m.sys, 'lobby-chat__system');
                 return;
             }
+            if (m.ch !== 'ooc') lbText(body, m.ch === 'admin' ? 'ADMIN' : m.ch.toUpperCase(), 'lobby-chat__channel lobby-chat__channel--' + m.ch);
             lbText(body, m.who + ':', 'lobby-chat__name' + (m.admin ? ' lobby-chat__name--admin' : ''));
             lbText(body, m.text, 'lobby-chat__text');
         });
+        const pill = lbOn(lbEl(frame, 'lobby-chat__new'), 'jump');
+        pill.title = 'Jump to the newest line';
+        lbIcon(pill, 'arrowDown');
+        lbText(pill, '', 'lobby-chat__new-label');
+
         const stacked = lbStageLayout();
         const composer = lbEl(chat, 'lobby-chat__composer lobby-chat__composer--' + lb.channel + (stacked ? ' lobby-chat__composer--stacked' : ''));
         const channels = stacked ? lbEl(composer, 'lobby-chat__composer-row') : composer;
-        [['ooc', 'OOC'], ['looc', 'LOOC'], ['admin', 'Admin']].forEach(([id, label]) =>
-            lbOn(lbText(channels, label, `lobby-chat__channel-button lobby-chat__channel-button--${id}` + (lb.channel === id ? ' lobby-chat__channel-button--active' : '')), 'channel', id));
+        [['ooc', 'OOC', 'Everyone on the server'], ['looc', 'LOOC', 'Players near your character'], ['admin', 'Admin', 'The other admins']].forEach(([id, label, tip]) => {
+            const b = lbOn(lbText(channels, label, `lobby-chat__channel-button lobby-chat__channel-button--${id}` + (lb.channel === id ? ' lobby-chat__channel-button--active' : '')), 'channel', id);
+            b.title = tip;
+        });
         const line = stacked ? lbEl(composer, 'lobby-chat__composer-row lobby-chat__composer-row--field') : composer;
         const input = h('input', 'lobby-chat__input');
         input.value = lb.draft;
         input.spellcheck = false;
         input.dataset.field = 'chat';
-        input.placeholder = { ooc: 'Say something out of character', looc: 'Say something to players near your character', admin: 'Message the other admins' }[lb.channel];
+        input.placeholder = { ooc: 'Say something out of character', looc: 'Say something to players near you', admin: 'Message the other admins' }[lb.channel];
         line.append(input);
         const send = lbOn(lbEl(line, 'lobby-chat__send'), 'send');
         send.title = 'Send (Enter)';
         lbIcon(send, 'send');
-        lbText(send, 'Send', 'lobby-chat__send-label');
-        lbText(chat, 'Enter sends to the selected channel. LOOC reaches players near your character.', 'lobby-chat__hint');
+    }
+
+    // Players: who is here, who hosts, how each connection is. Accounts, not characters, so in a round it says who is
+    // playing and not as whom (a job would give the station away). The host's ping is local; a slow connection says so.
+    const LB_PING_TIERS = [[70, 'good', 3], [130, 'fair', 2], [Infinity, 'poor', 1]];
+
+    function lbPlayerState(p, inRound) {
+        if (p.pre === 'loading') return { key: 'loading', label: 'Loading', icon: 'refresh' };
+        if (p.pre === 'away') return { key: 'away', label: 'Away ' + p.idle, icon: 'moon' };
+        const spawned = p.you ? lb.spawned : p.pre !== 'notready';
+        if (inRound) {
+            if (p.pre === 'observing') return { key: 'ghost', label: 'Ghost', icon: 'ghost' };
+            return spawned ? { key: 'round', label: 'In round', icon: 'user' } : { key: 'lobby', label: 'In lobby', icon: 'clock' };
+        }
+        if (p.pre === 'observing') return { key: 'observing', label: 'Observing', icon: 'eye' };
+        const ready = p.you ? lb.ready : p.pre === 'ready';
+        return ready ? { key: 'ready', label: 'Ready', icon: 'check' } : { key: 'notready', label: 'Not ready', icon: 'clock' };
+    }
+
+    function lbPlayers(parent) {
+        const root = lbEl(parent, 'lobby-players');
+        root.id = 'players';
+        const inRound = lb.round === 'ongoing' || lb.round === 'ending';
+        const list = lb.round === 'waiting' ? LB_PLAYERS.filter(p => ['henk', 'Spessman', 'ana'].includes(p.name)) : LB_PLAYERS;
+        const host = list.find(p => p.host);
+        const you = list.find(p => p.you);
+        const tier = ms => LB_PING_TIERS.find(([max]) => ms < max);
+
+        const stats = lbEl(root, 'lobby-players__stats');
+        const stat = (label, build) => {
+            const cell = lbEl(stats, 'lobby-players__stat');
+            lbText(cell, label, 'lobby__eyebrow');
+            build(lbEl(cell, 'lobby-players__stat-value'));
+        };
+        stat('Players', v => lbText(v, `${list.length} / 40`, 'lobby-players__big'));
+        stat('Host', v => { lbIcon(v, 'host', 'lobby-players__host-icon'); lbText(v, host.name, 'lobby-players__big'); });
+        stat('Your ping', v => {
+            const [, name] = tier(you.ping);
+            lbSignal(v, you.ping);
+            lbText(v, you.ping + ' ms', 'lobby-players__big lobby-players__ms--' + name);
+        });
+
+        const head = lbEl(root, 'lobby-players__head');
+        lbText(head, 'Player', 'lobby-players__col-name');
+        lbEl(head, 'lobby__grow');
+        lbText(head, 'Status', 'lobby-players__col-state');
+        const pingCol = lbText(head, 'Ping', 'lobby-players__col-ping');
+        pingCol.title = 'Round trip to the server, refreshed every few seconds';
+
+        const rows = lbEl(root, 'lobby-players__list');
+        list.forEach(p => {
+            const [, tierName] = tier(p.ping);
+            const row = lbEl(rows, 'lobby-players__row' + (p.you ? ' lobby-players__row--you' : '') + (p.host ? ' lobby-players__row--host' : ''));
+            lbText(row, p.name, 'lobby-players__name' + (p.admin ? ' lobby-players__name--admin' : ''));
+            if (p.host) lbText(row, 'Host', 'lobby-players__tag lobby-players__tag--host');
+            if (p.admin) lbText(row, 'Admin', 'lobby-players__tag lobby-players__tag--admin');
+            if (p.you) lbText(row, 'You', 'lobby-players__tag lobby-players__tag--you');
+            lbEl(row, 'lobby__grow');
+            const st = lbPlayerState(p, inRound);
+            const state = lbEl(row, 'lobby-players__state lobby-players__state--' + st.key);
+            lbIcon(state, st.icon, 'lobby-players__state-icon');
+            lbText(state, st.label, 'lobby-players__state-label');
+            const ping = lbEl(row, `lobby-players__ping lobby-players__ping--${tierName}`);
+            if (p.lag) ping.title = 'A slow connection: its owner may lag';
+            if (p.host) {
+                lbText(ping, 'local', 'lobby-players__ms lobby-players__ms--local');
+            } else {
+                lbSignal(ping, p.ping);
+                lbText(ping, p.ping + ' ms', 'lobby-players__ms lobby-players__ms--' + tierName);
+            }
+        });
+    }
+
+    // Three bars, lit by how good the round trip is: under 70 ms all, under 130 two, otherwise one.
+    function lbSignal(parent, ms) {
+        const [, name, lit] = LB_PING_TIERS.find(([max]) => ms < max);
+        const sig = lbEl(parent, 'lobby-players__signal lobby-players__signal--' + name);
+        for (let i = 1; i <= 3; i++) lbEl(sig, 'lobby-players__bar' + (i <= lit ? ' lobby-players__bar--on' : ''));
     }
 
     function lbLast(parent) {
@@ -3705,6 +3849,9 @@
         const focus = document.activeElement && cv.contains(document.activeElement) ? document.activeElement : null;
         const field = focus && focus.dataset.field;
         const caret = focus && focus.selectionStart;
+        // Where the chat log was scrolled, read before the render replaces it (see the end of this function).
+        const was = $('#chat-log', cv);
+        const prev = was && { top: was.scrollTop, bottom: was.scrollTop + was.clientHeight >= was.scrollHeight - 4 };
         let root = $('.lobby', cv);
         if (!root) {
             root = h('div', 'lobby');
@@ -3723,8 +3870,33 @@
         if (lb.prompt) lbPrompt(root);
         $$('[data-lb-chip]').forEach(c => c.classList.toggle('is-on', c.dataset.lbChip === lb.chip));
         $$('[data-lb-layout]').forEach(c => c.classList.toggle('is-on', c.dataset.lbLayout === lb.layout));
+        // The log follows new lines only if you were at its bottom (or opened it, or sent a line, or pressed the pill);
+        // read further up, it stays where you were and the pill counts what came in below.
         const log = $('#chat-log', root);
-        if (log) log.scrollTop = log.scrollHeight;
+        if (log) {
+            const pill = $('.lobby-chat__new', root);
+            const showPill = () => {
+                pill.classList.toggle('lobby-chat__new--shown', lb.unread > 0);
+                $('.lobby-chat__new-label', pill).textContent = lb.unread === 1 ? '1 new message' : lb.unread + ' new messages';
+            };
+            if (!prev || prev.bottom || lb.chatJump) {
+                log.scrollTop = log.scrollHeight;
+                lb.unread = 0;
+            } else {
+                log.scrollTop = prev.top;
+                lb.unread += Math.max(0, lb.chat.length - lb.chatSeen);
+            }
+            lb.chatSeen = lb.chat.length;
+            lb.chatJump = false;
+            showPill();
+            log.addEventListener('scroll', () => {
+                // A log the next render has replaced can still fire a queued scroll; it must not clear the new pill's count.
+                if (log.isConnected && lb.unread && log.scrollTop + log.clientHeight >= log.scrollHeight - 4) {
+                    lb.unread = 0;
+                    showPill();
+                }
+            });
+        }
         if (field) {
             const again = $(`[data-field="${field}"]`, cv);
             if (again) {
@@ -3740,11 +3912,12 @@
         'loading': 'pre-round', 'starting': 'in-progress', 'in progress': 'in-progress', 'late join off': 'in-progress',
         'escape menu': 'in-progress', 'round over': 'round-over', 'join': 'join', 'join: job filled': 'join',
         'join: only assistant': 'join', 'switch character': 'switcher', 'delete character': 'switcher', 'chat': 'chat',
+        'players': 'pre-round', 'players in round': 'in-progress', // no shipped Players tab: the nearest capture shows the panel
         'settings': 'settings', 'last round': 'round-over', 'server settings': 'server-settings', 'unsaved map': 'server-settings',
     };
 
     function lbState(name) {
-        Object.assign(lb, LB_BASE, LB_STATES[name], { chip: name, chars: LB_CHARS.map(c => ({ ...c })), selected: 0, fields: {} });
+        Object.assign(lb, LB_BASE, LB_STATES[name], { chip: name, chars: LB_CHARS.map(c => ({ ...c })), selected: 0, fields: {}, chatJump: true });
         lb.secs = LB_SECS[lb.round] || 0;
         lbRender();
         syncOld('#lb-stage', 'lobby-' + LB_OLD[name]);
@@ -3762,6 +3935,15 @@
         const t = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
         lb.chat.push({ t, ch: lb.channel, who: mm.name.trim() || 'Spessman', admin: true, text });
         lb.draft = '';
+        lb.chatJump = true; // your own line always brings you to the bottom
+    }
+
+    // Someone else speaks: n lines arrive at the end of the log (the bar above the lobby has the buttons).
+    function lbIncoming(n) {
+        const now = new Date();
+        const t = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        for (let i = 0; i < n; i++) lb.chat.push({ ...LB_INCOMING[lb.incoming++ % LB_INCOMING.length], t });
+        lbRender();
     }
 
     function lbDo(action, arg) {
@@ -3862,6 +4044,9 @@
                 break;
             case 'send':
                 lbSend();
+                break;
+            case 'jump':
+                lb.chatJump = true;
                 break;
             case 'rule':
                 if (arg === 'lateJoin') {
@@ -4186,6 +4371,8 @@
             lbRender();
         }));
         lb.chat = LB_CHAT.slice();
+        lb.chatSeen = lb.chat.length;
+        $$('[data-lb-incoming]').forEach(b => b.addEventListener('click', () => lbIncoming(Number(b.dataset.lbIncoming) || 1)));
         cv.addEventListener('click', e => {
             const t = e.target.closest('[data-lb], [data-mm]');
             if (!t || !cv.contains(t)) return;
@@ -4696,15 +4883,25 @@
                 ['Caption', 'White 13 px with a shadow', 'Kode with the same shadow'],
             ],
             calls: ['A dark disc goes under the ring (new part) for contrast; drop it if the ring should stay bare.'] },
-        { id: 'speech', group: 'Overlays', name: 'Local speech bubbles and compose', layer: OVERLAY, status: 'redrawn',
+        { id: 'speech', group: 'Overlays', name: 'Local speech bubbles and compose', layer: OVERLAY, status: 'ported', pending: true, picker: 'bubble-font',
             files: { uss: 'Comms/LocalSpeechBubbles/LocalSpeechBubble.uss', view: 'Systems/Comms/UI/LocalSpeechBubbleView.cs' },
-            summary: 'Weighted speech chips over heads, action lines, the overflow chip and the compose field.',
+            summary: 'Weighted speech chips over heads, action lines, the overflow chip and the compose field. **Changed 2026-12-04** (owner: more colour coded, tighter, try another font; then: Chakra Petch, a bit smaller, a little more padding, the name in an action line coloured too): the speaker’s department colours the name and an edge, the line is Chakra Petch, and the picker above the stage keeps the other faces for comparison.',
             changed: [
                 ['Chips', 'Black at 42 %, 10 px corner', '`--ui-hud-panel` with the panel corner; aged and whispered ones `--ui-hud-well`'],
-                ['Name and line', 'Gurajada name, Liberation line', 'Disket name (dim), Kode line'],
-                ['Modes', 'Whisper and emote italic, shout bold and larger, aged smaller', 'The same hierarchy on tokens; shout gains a faint outline'],
+                ['Padding', 'Chip 6 / 14 / 7 px', '3 / 9 / 4 px, about half of what ships. A first cut to 2.25 / 7.5 / 3 px (25 % under this card’s old 3 / 10 / 4 px) was too tight, so it is back near that. The compose chip: 3.75 / 9 / 4.5 px'],
+                ['Colour code: who', 'A grey name', 'The speaker’s department colours the name and a 2 px edge under the chip (`--ui-dept-*`). A speaker with no job keeps the grey frame line. In an action line (“Maria Santos waves at you.”) the speaker’s name in the line takes the colour too'],
+                ['Colour code: how', 'Italic and bold only', 'An icon and an outline say how: shout warn all round (bold, larger), whisper access blue, muffled faint, an action pink, radio info on the left, an announcement warn on top'],
+                ['Name and line', 'Gurajada name, Liberation line', 'Disket name in the department’s colour; the line in Chakra Petch (the owner’s pick), 9 % under the size it first had'],
+                ['Modes', 'Whisper and emote italic, shout bold and larger, aged smaller', 'The same hierarchy on tokens; shout gains a warn outline'],
                 ['Radio, announce', 'Blue left edge; amber top edge', 'Info edge; warn top edge'],
                 ['Compose', 'Chip with channel chrome', 'A near-black field with a 3 px edge'],
+            ],
+            calls: [
+                'Font: Chakra Petch, the owner’s pick (2026-12-04), is the default now. The picker keeps Kode Mono, Liberation Sans (what ships), Nunito, Atkinson Hyperlegible, Pixelify Sans, Spessman and SquareDeal, each scaled to the same x-height, for comparison; a pick is kept in this browser. Only Liberation, Spessman and SquareDeal are in the project: Chakra Petch needs its TTF in `Assets/Art/Font/Fonts/` and a baked SDF asset (it is a Google Fonts face, OFL). The picker goes when you say so, and chat (the side column, the lobby) can follow the face.',
+                'Who beats how: the edge and the name are the speaker’s department, and the mode lives in the icon and the outline, so a shout from an engineer is a warn outline with a yellow name. The other way round (mode on the edge, speaker nowhere) loses who is talking in a crowd.',
+                'The department has to reach the chip: `LocalSpeechBubbleView` would add a class from the speaker’s job (the lobby’s manifest already maps a job to a department). A ghost or an unknown speaker keeps the grey edge.',
+                'The padding went 3 / 10 / 4 → 2.25 / 7.5 / 3 (the 25 % cut) → 3 / 9 / 4 once the face was smaller and the owner asked for more. Next to the shipped chip (6 / 14 / 7 px) it is still about half.',
+                'The action line’s name is coloured by the department in the line itself (a rich-text span in C#, as `<color>` in the string); it only works if the view knows which words are the speaker’s name.',
             ] },
         { id: 'comms-feed', group: 'Overlays', name: 'Comms feed (radio, announcements)', layer: 'Shell · Hud', status: 'redrawn',
             files: { uss: 'Comms/Feed/CommsFeed.uss', view: 'Systems/Comms/UI/CommsFeedView.cs' },
@@ -4842,10 +5039,21 @@
             needs: 'Cloning and possession.',
             summary: 'The one question a ghost is asked: enter your clone, or possess a ghost-role body.',
             calls: ['It never moves the ghost’s camera; “Not now” closes it.'] },
-        { id: 'ooc-column', group: 'New HUD', name: 'Out-of-character column', layer: 'Shell · Hud', status: 'built', fresh: true, design: 'comms.md §7',
-            needs: 'Built in game (the `ooc-column` plan, PR #1585) and ported from this card (OocColumn.uss, 2026-12-01). Its motion (slide in, the pinned line’s ring) waits for UiMotion; the compose box took the frame and plate but not the tag icon.',
-            summary: 'OOC, LOOC, dead chat, admin chat, admin help and server lines beside a tab the player can drag anywhere; hovering opens the history and the filters. An admin’s message to you is pinned, bwoinks and can be answered.',
-            calls: ['Channel colours are the lobby Chat tab’s (OOC white, LOOC info, admin warn), not this card’s first draft (OOC info, LOOC ok, admin danger), so a channel reads the same in both. Dead chat takes the ghost’s access blue; the lobby’s DEAD colour follows it in the port.',
+        { id: 'ooc-column', group: 'New HUD', name: 'Out-of-character column', layer: 'Shell · Hud', status: 'built', fresh: true, design: 'comms.md §7', pending: true,
+            needs: 'Built in game (the `ooc-column` plan, PR #1585) and ported from this card (OocColumn.uss, 2026-12-01). Its motion (slide in, the pinned line’s ring) waits for UiMotion; the compose box took the frame and plate but not the tag icon. **Redrawn again 2026-12-04** (bigger, F5, chips on top; sizes approved): `OocColumn.uss` and the F5 binding are not changed in the game yet.',
+            summary: 'OOC, LOOC, dead chat, admin chat, admin help and server lines beside a tab the player can drag anywhere; hovering opens the history and the filters. An admin’s message to you is pinned, bwoinks and can be answered. **F5 writes in OOC** from anywhere (said once, in the open panel’s last line), and the text is about 40 % bigger.',
+            changed: [
+                ['Words', '11 px', '15 px (name 10 → 13, channel tag 9 → 12): the lines were the smallest text on the HUD'],
+                ['A line', '380 px wide at most, 5 / 8 px padding, a 2 px channel edge', '500 px, 7 / 11 px, a 3 px edge: a sentence takes one or two lines, not four'],
+                ['Tab', '26 × 50 px, the “OOC” caption at 9 px', '40 × 56 px, a 17 px icon and “OOC”. No key cap (owner: keep the UI small, say F5 once)'],
+                ['Open panel', 'Lines, then the filters', 'The filter chips on top, the lines under them, then a hint row: F5 write in OOC, Tab switch channel. The same order when the tab is dragged to the top of the screen'],
+                ['Filter chips', '9 px', '12 px, 13 px icons'],
+                ['Compose box', 'A 420 px box', '520 px, text 17 px, a hint row under it: **Enter** send, **Tab** channel, **Esc** cancel'],
+                ['Hotkey', 'The “talk OOC” action exists and is unbound', 'F5 by default: it opens compose already on OOC, from anywhere in the round'],
+            ],
+            calls: [
+                'Size: the words are 15 px, as the bubbles’ lines are, and the tag and name rise with them. A text-size setting (small, medium, large) for the column would be one more row in Display → Interface: wanted, or is the one bigger size enough?',
+                'F5 is the original game’s OOC key (owner, 2026-12-04), so it is the default. LOOC and admin help have no key of their own: Tab cycles to them, and `/looc` / `/ahelp` still work. Rebindable like the other actions.','Channel colours are the lobby Chat tab’s (OOC white, LOOC info, admin warn), not this card’s first draft (OOC info, LOOC ok, admin danger), so a channel reads the same in both. Dead chat takes the ghost’s access blue; the lobby’s DEAD colour follows it in the port.',
                 'Admin help (AHELP, PM) shares the admin colour; the pinned message is told apart by its frame and the ring as it lands, not by a red.',
                 'A tab, not a bare column: it gives the hover something to find and the player something to drag. Open is shown by lines (the tab’s and the panel’s frame), not a fill.',
                 'The compose box is drawn where the game opens it, over your character, not under the column.',
@@ -5392,6 +5600,13 @@
         card.dataset.gpSurface = s.id;
         const head = h('div', 'gp-card__head');
         head.append(h('h3', '', { text: s.name }), s.status === 'not-porting' ? gpStatusChip(s.status) : gpSteps(s.status, s.fresh));
+        // A change drawn here and not approved yet: the pending tab has what was asked and what is open.
+        const pending = PENDING.find(p => p.surface === s.id);
+        if (pending) {
+            const a = gpLink('#pending/' + pending.id, 'pending change: review');
+            a.className = 'pend__link pend__link--card';
+            head.append(a);
+        }
         card.append(head);
 
         const meta = h('div', 'gp-card__meta');
@@ -5492,6 +5707,56 @@
         return b;
     }
 
+    // ── The speech bubbles' font picker (2026-12-04, owner: "you can add a font selector with a few options") ──
+    // One face for a bubble's line and the compose chip's text, on trial. It sets --ui-font-bubble and --ui-bubble-fk on
+    // the page (tokens.css), so every bubble drawn anywhere, the pending tab's too, follows; the pick is remembered per
+    // browser. `fk` scales the dump's 21 px line so each face sits at about the same x-height as Kode Mono at 0.84: faces
+    // differ, and equal font-size would favour the tall ones. All but the project's own come from Google Fonts (OFL).
+    const BUBBLE_FONTS = [
+        { id: 'chakra', name: 'Chakra Petch', stack: '"Chakra Petch", sans-serif', fk: 0.85, note: 'Chosen (owner, 2026-12-04). Squared corners and a sci-fi cut, closest to the UI’s labels.' },
+        { id: 'kode', name: 'Kode Mono', stack: '"Kode Mono"', fk: 0.84, note: 'Was the default. Monospaced, so the widest: every letter takes the same room.' },
+        { id: 'liberation', name: 'Liberation Sans', stack: '"LiberationSans", sans-serif', fk: 0.92, note: 'The shipped bubble face (project font). Plain, narrow, easy.' },
+        { id: 'nunito', name: 'Nunito', stack: '"Nunito", sans-serif', fk: 0.94, note: 'Rounded and friendly; reads as the cartoony side of the game.' },
+        { id: 'atkinson', name: 'Atkinson Hyperlegible', stack: '"Atkinson Hyperlegible", sans-serif', fk: 0.92, note: 'Made so similar letters (I l 1, O 0) stay apart. The safest read.' },
+        { id: 'pixelify', name: 'Pixelify Sans', stack: '"Pixelify Sans", sans-serif', fk: 0.94, note: 'A pixel face; fits the squared look, costs some legibility at small sizes.' },
+        { id: 'spessman', name: 'Spessman', stack: '"SpessmanFont"', fk: 0.84, note: 'The game’s terminal face (project font, used by radio lines today).' },
+        { id: 'square', name: 'SquareDeal', stack: '"SquareDeal"', fk: 1, note: 'The references’ squared face (project font): lowercase only.' },
+    ];
+
+    function applyBubbleFont(id, save) {
+        const f = BUBBLE_FONTS.find(x => x.id === id) || BUBBLE_FONTS[0];
+        const root = document.documentElement;
+        root.style.setProperty('--ui-font-bubble', f.stack);
+        root.style.setProperty('--ui-bubble-fk', String(f.fk));
+        if (save) store.set('bubble-font', f.id);
+        $$('[data-bubble-font]').forEach(b => b.classList.toggle('is-on', b.dataset.bubbleFont === f.id));
+        $$('[data-bubble-font-note]').forEach(n => { n.textContent = f.name + ': ' + f.note; });
+        // Faces differ in width, so a stage's fit and a reference's placement are measured again.
+        $$('.gp-stage').forEach(st => { if (st.dataset.w) { fitStage(st); placeRef(st); } });
+    }
+
+    // A row of one chip per face and the chosen face's note. `bar` makes it a compare-bar row on a card's stage.
+    function bubbleFontPicker(bar) {
+        const row = h('div', bar ? 'cmp-bar' : 'pend-fonts');
+        row.append(h('span', '', { text: 'bubble font' }));
+        const group = h('div', 'cmp-bar__group mm-chips');
+        BUBBLE_FONTS.forEach(f => {
+            const b = h('button', 'chip-btn', { text: f.name });
+            b.type = 'button';
+            b.dataset.bubbleFont = f.id;
+            b.style.fontFamily = f.stack;
+            b.addEventListener('click', () => applyBubbleFont(f.id, true));
+            group.append(b);
+        });
+        row.append(group, h('span', 'cmp-bar__note')); // not cmp-bar__hint: that one shows only beside a reference
+        row.lastChild.dataset.bubbleFontNote = '';
+        // Built after boot (a card is made when its tab opens), so it starts on the remembered face.
+        const now = BUBBLE_FONTS.find(f => f.id === store.get('bubble-font')) || BUBBLE_FONTS[0];
+        $$('[data-bubble-font]', row).forEach(b => b.classList.toggle('is-on', b.dataset.bubbleFont === now.id));
+        row.lastChild.textContent = now.name + ': ' + now.note;
+        return row;
+    }
+
     function gpStage(s, states) {
         const stage = h('div', 'stage gp-stage');
         stage.dataset.cmp = 'gp-' + s.id;
@@ -5520,7 +5785,7 @@
         vp.append(h('div', 'stage__canvas ui gp'));
         const note = h('div', 'spec__notes gp-state-note');
         const beside = gpBeside(s);
-        stage.append(bar, vp, ...(beside ? [beside] : []), note);
+        stage.append(bar, ...(s.picker === 'bubble-font' ? [bubbleFontPicker(true)] : []), vp, ...(beside ? [beside] : []), note);
         stage.onRef = i => gpShowState(stage, s, states[i]);
         return stage;
     }
@@ -5602,6 +5867,269 @@
         buildGameplayTabs();
         buildGameplayTokens();
         buildGameplayQuestions();
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // Pending changes: what is drawn here and not in the game yet (#pending)
+    // ══════════════════════════════════════════════════════════════════════
+    // One entry per change the owner asked for and has not approved and ported yet. An entry says what was asked (their
+    // words), what changed (before and now), where to look (live previews of the gameplay surfaces, links into the lobby),
+    // what is still open, and what the code does once approved. `rev` is the date of the entry's last change: the
+    // "reviewed" tick is remembered per browser against it, so an entry that changes again goes back to unreviewed.
+    // When a change is approved and ported, its entry leaves this list (the system docs keep the record).
+    // Text cells take `code` and [text](#link), as the gameplay cards' do.
+    const PENDING = [
+        {
+            id: 'ooc-column', rev: '2026-12-04 (2)', area: 'gameplay', surface: 'ooc-column',
+            title: 'Side chat (the OOC column): bigger, with an F5 hotkey',
+            approved: 'the sizes, 2026-12-04',
+            asked: 'gameplay chat is super small, no OOC hotkey (F5 in the original game), this is not the chat bubbles, it’s the chat on the side.',
+            then: 'looks better I think that’s ok. no need to show F5 to ooc in two different places, we can keep it in the chatbox not on the open chat button. trying to keep the UI small this is a immersive game. could be nice to move those buttons to the top. the ooc, looc, etc. you can keep the hotkey hints on the bottom.',
+            changed: [
+                ['Words', '11 px; a line up to 380 px wide', '15 px; a line up to 500 px, so a sentence takes one or two lines, not four (approved)'],
+                ['Tag and name', '9 px and 10 px', '12 px and 13 px (approved)'],
+                ['Tab', '26 × 50 px with a 7 px label', '40 × 56 px: the icon and OOC, no key cap (the first draft had F5 on it, under the icon, which made it 78 px tall)'],
+                ['Open panel, top to bottom', 'The lines, then the channel chips, no hint', 'The channel chips (OOC, LOOC, Dead, Admin, Always show) on top, the lines under them, and the hotkeys last: F5 write in OOC, Tab switch channel. F5 is said only here. Dragged to the top of the screen the order stays the same'],
+                ['Compose', 'About 13 px, no hint', '17 px, a taller caret, and a hint line: Enter send, Tab channel, Esc cancel'],
+                ['Floating', 'Left 264 px, top 97 px', 'Left 56 px, top 40 px'],
+            ],
+            shots: [['ooc-column', 'open', 'open: chips on top, lines, hotkeys last'], ['ooc-column', 'new', 'closed: the tab alone'], ['ooc-column', 'compose', 'compose']],
+            look: [['The whole card, with its other states', '#gameplay/ooc-column']],
+            decide: [],
+            ported: '2026-12-04',
+            code: [
+                '`InputSubSystem.cs`: `TalkOoc` is bound to `<Keyboard>/f5` (a saved rebind wins); *Show OOC Chat* stays unbound.',
+                '`OocColumn.uss`, `OocColumnView.cs` and `OocColumnController.cs`: the sizes above, a 40 × 56 px tab with no key on it, the chips above the lines and the hint row last (its key is the action’s own binding, so a rebind shows).',
+            ],
+        },
+        {
+            id: 'speech-bubbles', rev: '2026-12-04 (2)', area: 'gameplay', surface: 'speech', picker: true,
+            title: 'Chat bubbles: tighter, colour coded, in Chakra Petch',
+            asked: 'those were fairly fine. could be more color coded and a bit more compact (like 25% less padding between text and background), and we could try another font for the text too. you can add a font selector with a few options for me to see.',
+            then: 'I like the Chakra Petch font I think it works the best, could be a bit smaller and have more padding on the message text, the verb should highlight the name in the correct color too.',
+            changed: [
+                ['Font', 'Kode Mono', 'Chakra Petch, your pick, about 9 % smaller than it first showed (18 px against 20). The other faces stay in the picker for comparison until you say to drop them'],
+                ['Padding', '3 px top, 10 px sides, 4 px bottom', '3 / 9 / 4 px. The 25 % cut (2.25 / 7.5 / 3) was too tight once the text got smaller, so it is back close to where it was. The compose chip is 3.75 / 9 / 4.5'],
+                ['Who speaks', 'The name in dim grey', 'The speaker’s department colours the name and a 2 px edge under the bubble. A speaker with no job keeps the grey'],
+                ['Action line', 'Grey, the name inside it plain', 'The speaker’s name in “Maria Santos waves at you.” takes the department colour too. I read “the verb” as this line, the one that has a verb and a name; say if you meant another'],
+                ['How it is said', 'The icon alone, and a hairline frame on a shout', 'Shout: a warn outline all round. Whisper: access-blue icon. Muffled: faint icon. Action: pink icon. Radio: an info edge on the left. Announcement: a warn edge on top'],
+            ],
+            shots: [['speech', 'chips', 'speech chips in Chakra Petch: department colours in names and edges, and in the action line’s name'], ['speech', 'compose', 'the compose chip']],
+            look: [['The whole card, with its reference and SS13 beside it', '#gameplay/speech']],
+            decide: [
+                'Padding 3 / 9 / 4 px with the smaller text: right, or still more (or less) room?',
+                'A speaker with no job (a ghost, an unnamed NPC) keeps the grey name and edge. Give them a colour of their own?',
+            ],
+            ported: '2026-12-04',
+            code: [
+                '`LocalSpeechBubble.uss` and `LocalSpeechBubbleView.cs` (with `LocalSpeechBubbleChip`, `LocalSpeechBubbleComposeHint` and `LocalSpeechSpeakerLooks`): the padding, the 2 px department edge, the outlines and icon colours, and the sizes at 0.85. The department comes from the job on the ID the speaker presents; no ID keeps the grey.',
+                'An action line’s name is its own label (chat labels have rich text off, so no `<color>` span).',
+                'Font: Chakra Petch’s TTFs and licence are in `Assets/Art/Font/Fonts/`, and its Regular and SemiBold SDF assets are baked (`ChakraPetchRegularSDF`, `ChakraPetchSemiBoldSDF`). The line and the compose text use Regular; a shout uses SemiBold. The face is one declaration under “THE BUBBLE FACE” in the USS. The picker is web-only and stays until you say it goes.',
+            ],
+        },
+        {
+            id: 'lobby-follow', rev: '2026-12-04', area: 'lobby',
+            title: 'Lobby chat follows new lines at the bottom',
+            asked: 'lobby chat doesn’t auto-scroll to new message if you’re on the bottom, not sure about the others.',
+            changed: [
+                ['At the bottom', 'Reported: a new line does not scroll into view', 'It does'],
+                ['Reading further up', 'Nothing drawn', 'The log stays where you are. A pill at its bottom counts what came in (“3 new messages”); pressing it, or scrolling down, clears it'],
+                ['Your own line', 'Nothing drawn', 'Always takes you to the bottom'],
+                ['Opening the tab', 'Nothing drawn', 'Starts at the newest line'],
+            ],
+            look: [['Chat tab: scroll the log up, then press “incoming line” under the lobby', '#lobby/chat']],
+            decide: [
+                'You weren’t sure about the other chats. None is checked in game yet: this fixes the lobby’s, and any other log that scrolls gets the same rule (follow only at the bottom, count what came in otherwise).',
+            ],
+            ported: '2026-12-04',
+            code: [
+                '`LobbyChatFollow` (pure state) and `LobbyChatView`: following is what the reader did (scrolled to the end, sent a line, opened the tab), never a measurement after a line was added; a following log re-pins on the layout pass and a tick later. Nine EditMode cases in `LobbyChatFollowTests`, not run.',
+                'The cause is a guess from the code, not reproduced: `FollowEnd` set `scrollOffset` to `float.MaxValue` 1 ms after the row was added, before the new row had a layout, so the next 4 px `AtBottom()` check said no. Please check in the game that the log follows now.',
+                'The “N new messages” pill (`lobby-chat__new`) counts lines added while the reader is further up and clears on press or at the bottom.',
+            ],
+        },
+        {
+            id: 'lobby-chat-compact', rev: '2026-12-04', area: 'lobby',
+            title: 'Lobby chat: much smaller, many more lines',
+            asked: 'chat in the lobby tab is also too big, can be way smaller, it barely fits a few messages because the text and its components are too large.',
+            changed: [
+                ['A line', '12 px text, 3 px padding, about 22 px tall', '11 px text, 1 px padding, about 16 px tall'],
+                ['Channel column', 'A 46 px column on every line', 'OOC, the default, has none. LOOC and Admin carry a small tag and a 2 px edge in their colour'],
+                ['Time', '44 px wide, 10.5 px', '30 px wide, 9 px'],
+                ['Help line', 'A line of help under the field', 'Gone: the field’s placeholder and the Send tooltip say it'],
+                ['Composer', 'Channel chips 26 px, field 32 px, Send with a label', 'Chips 20 px, field 26 px, Send an icon'],
+                ['Panel padding', '14 / 16 px', '8 / 12 px'],
+                ['Lines in view', '9 of the 24 sample lines, without scrolling', '17 of the 24 (measured in layout B, the old sizes and structure rebuilt for the count)'],
+            ],
+            look: [['Chat tab, layout B (the one you chose)', '#lobby/chat']],
+            decide: [
+                'LOOC and Admin are told apart by tag and edge only. Enough, or does OOC want a tag too?',
+                'Tab to switch channel (the side column has it) in the lobby field as well, or keep the three chips?',
+            ],
+            ported: '2026-12-04',
+            code: [
+                '`Lobby.uss` (`lobby-chat__*`) has the compact sizes; `LobbyChatView.cs` lost the help line and the Send label (an icon button with a tooltip).',
+                'Only LOOC, Admin and help lines carry a tag (inside the body) and a 2 px edge in the channel’s colour; OOC is bare.',
+            ],
+        },
+        {
+            id: 'lobby-players', rev: '2026-12-04', area: 'lobby',
+            title: 'Players tab: who is here, who hosts, everyone’s ping',
+            approved: '2026-12-04',
+            asked: 'tab/list of players in the server menu is needed, with who’s the host, everyone’s ping, etc.',
+            then: 'player tab is good',
+            changed: [
+                ['Tab', 'Only a count in the header', 'A Players tab between Chat and Settings; the header’s count opens it'],
+                ['Top', '–', 'Three cells: the count out of 40, the host, and your own ping with its bars'],
+                ['A row', '–', 'The account name; Host, Admin and You tags; a status; a ping with three bars (under 70 ms green, under 130 amber, over that red). The host’s own shows “local”'],
+                ['Status', '–', 'In the lobby: Ready, Not ready, Observing, Away, Loading. In a round: In round, Ghost, In lobby, Away, Loading. Never the job, so the list cannot give the station away'],
+                ['Strip', 'Five tabs', 'Six tabs in the narrow layout, so Last round reads Last (tooltip: Last round) and Server drops its Admin badge'],
+            ],
+            look: [['Players, before the round', '#lobby/players'], ['Players, in a round (the Escape menu shows the same)', '#lobby/players%20in%20round']],
+            // Approved as drawn, so these stand: jobs hidden in a round, no admin actions on a row (the admin tools'),
+            // the ping bands, and "Last" in the narrow strip.
+            decide: [],
+            ported: '2026-12-04',
+            code: [
+                '`Player.cs` now replicates `PingMs` (the owner’s client reports its round trip every 4 s through `CmdReportPing`; the server clamps and rate-limits it) and `IsSessionHost`. New replicated data and a ServerRpc: a commit needs `Protocol-Bump: yes`.',
+                '`LobbyPlayersView`, `LobbyPlayersModel` and `LobbyPlayers.uss`: the Players tab between Chat and Settings, the header count opens it. Rows are host first, then alphabetical (the sample here sorts by ping; a live list would reshuffle). Away shows nowhere yet: the game has no idle data.',
+            ],
+        },
+    ];
+
+    // A live look at one state of a gameplay surface, scaled to its column (the same render as the surface’s own card).
+    function pendShot(surfaceId, stateId, caption) {
+        const s = GAMEPLAY_SURFACES.find(x => x.id === surfaceId);
+        const state = ((window.GP_TREES || {})[surfaceId] || []).find(x => x.id === stateId);
+        if (!s || !state) return null;
+        const [, , w, hh] = state.crop;
+        const cap = w < 460 && hh < 340 ? 2 : 1;
+        const fig = h('figure', 'pend-shot');
+        fig.style.flexBasis = w > 900 ? '100%' : Math.min(w * cap, 520) + 'px'; // a wide scene gets its own row, at game size
+        fig.style.maxWidth = w * cap + 'px';
+        const stage = h('div', 'stage pend-stage');
+        stage.dataset.w = w;
+        stage.dataset.h = hh;
+        stage.dataset.maxScale = String(cap);
+        const vp = h('div', 'stage__viewport');
+        const cv = h('div', 'stage__canvas ui gp');
+        vp.append(cv);
+        stage.append(vp);
+        window.GpRender.render(cv, state, s);
+        fig.append(stage, h('figcaption', '', { text: caption }));
+        return fig;
+    }
+
+    function buildPending() {
+        const list = $('#pend-list');
+        const table = $('#pend-summary');
+        if (!list || !table) return;
+        const done = () => store.get('pending-reviewed') || {};
+        const isDone = p => done()[p.id] === p.rev;
+        const nav = $('.nav__tabs a[href="#pending"]');
+        const sync = () => {
+            const left = PENDING.filter(p => !isDone(p)).length;
+            if (nav) nav.dataset.count = String(left);
+            $('#pend-left').textContent = left ? `${left} of ${PENDING.length} not reviewed yet.` : 'All reviewed.';
+            PENDING.forEach(p => {
+                const on = isDone(p);
+                $$(`[data-pend-tick="${p.id}"]`).forEach(b => {
+                    b.classList.toggle('is-on', on);
+                    b.textContent = on ? 'reviewed ✓' : 'mark reviewed';
+                });
+                $('#pend-' + p.id).classList.toggle('is-reviewed', on);
+            });
+        };
+        const tick = p => {
+            const b = h('button', 'chip-btn pend__tick');
+            b.type = 'button';
+            b.dataset.pendTick = p.id;
+            b.addEventListener('click', () => {
+                const now = done();
+                if (isDone(p)) delete now[p.id];
+                else now[p.id] = p.rev;
+                store.set('pending-reviewed', now);
+                sync();
+            });
+            return b;
+        };
+
+        const head = h('tr');
+        ['', 'Change', 'Where', 'Calls open', 'Reviewed'].forEach(t => head.append(h('th', '', { text: t })));
+        table.append(head);
+
+        PENDING.forEach((p, i) => {
+            const tr = h('tr');
+            const name = h('td');
+            name.append(gpLink('#pending/' + p.id, p.title));
+            if (p.approved) name.append(' ', h('span', 'pend__approved', { text: 'approved: ' + p.approved }));
+            const where = h('td');
+            where.append(h('span', 'pend__area pend__area--' + p.area, { text: p.area }));
+            const mark = h('td');
+            mark.append(tick(p));
+            tr.append(h('td', 'pend-summary__n', { text: String(i + 1) }), name, where, h('td', '', { text: String(p.decide.length) }), mark);
+            table.append(tr);
+
+            const card = h('article', 'pend');
+            card.id = 'pend-' + p.id;
+            const top = h('div', 'pend__head');
+            top.append(h('span', 'pend__n', { text: String(i + 1) }), h('h3', '', { text: p.title }), h('span', 'pend__area pend__area--' + p.area, { text: p.area }), tick(p));
+            const quote = (label, words) => {
+                const q = h('blockquote', 'pend__asked');
+                q.append(h('span', '', { text: label }), h('p', '', { text: '“' + words + '”' }));
+                return q;
+            };
+            card.append(top);
+            if (p.approved || p.ported) card.append(h('p', 'pend__approved pend__approved--card', { text: (p.approved ? 'Approved: ' + p.approved + '. ' : '') + (p.ported ? 'Ported to the game ' + p.ported + ', compiled offline and not seen in the Editor yet; it stays here until you have looked at it.' : 'It stays here until it is ported.') }));
+            card.append(quote('you asked', p.asked));
+            if (p.then) card.append(quote('then you said', p.then));
+
+            card.append(h('h4', '', { text: 'what changed' }));
+            const changes = h('table', 'port gp-changed');
+            const th = h('tr');
+            ['Part', 'Before', 'Now'].forEach(t => th.append(h('th', '', { text: t })));
+            changes.append(th);
+            p.changed.forEach(cols => {
+                const row = h('tr');
+                cols.forEach(c => row.append(gpRich(h('td'), c)));
+                changes.append(row);
+            });
+            card.append(changes);
+
+            card.append(h('h4', '', { text: 'look' }));
+            if (p.picker) card.append(bubbleFontPicker(false));
+            if (p.shots) {
+                const shots = h('div', 'pend__shots');
+                p.shots.forEach(([surface, state, caption]) => {
+                    const fig = pendShot(surface, state, caption);
+                    if (fig) shots.append(fig);
+                });
+                card.append(shots);
+            }
+            const links = h('div', 'pend__links');
+            p.look.forEach(([text, href]) => {
+                const a = gpLink(href, text);
+                a.className = 'pend__link';
+                links.append(a);
+            });
+            card.append(links);
+
+            card.append(h('h4', '', { text: 'for you to decide' }));
+            if (p.decide.length) {
+                const qs = h('ol', 'qs');
+                p.decide.forEach(t => qs.append(gpRich(h('li'), t)));
+                card.append(qs);
+            } else {
+                card.append(h('p', 'pend__none', { text: 'Nothing open.' }));
+            }
+
+            card.append(h('h4', '', { text: p.ported ? 'in code, ported ' + p.ported : 'in code, once you approve' }));
+            const code = h('ul', 'gp-calls');
+            p.code.forEach(t => code.append(gpRich(h('li'), t)));
+            card.append(code);
+            list.append(card);
+        });
+        sync();
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -6138,7 +6666,14 @@
             if (how !== 'boot' && !same) window.scrollTo({ top: 0, behavior: 'instant' });
             // Back to a bare #gameplay is back to the overview; a nav click keeps the screen that was open.
             if (id === 'gameplay') gpShow(sub || (how ? gp.current : 'overview'), !!sub);
+            // #lobby/chat opens the lobby on that state chip (the pending tab links to the ones it asks about).
+            if (id === 'lobby' && sub && LB_STATES[decodeURIComponent(sub)]) lbState(decodeURIComponent(sub));
             reanchor();
+            // The previews were laid out while this tab was hidden (no width): fit them now it shows.
+            if (id === 'pending') $$('.pend-stage').forEach(fitStage);
+            // #pending/<id> scrolls to that change.
+            const target = id === 'pending' && sub ? document.getElementById('pend-' + sub) : null;
+            if (target) window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - $('.nav').offsetHeight - 8, behavior: 'instant' });
         }
 
         // Any in-page link to a tab (nav, pager, notes) switches tabs instead of scrolling.
@@ -6206,6 +6741,8 @@
         step('charwin', buildCharwin);
         step('gameplay', buildGameplay);
         step('motion', () => setMotion(store.get('motion') !== 'off'));
+        step('bubble font', () => applyBubbleFont(store.get('bubble-font') || BUBBLE_FONTS[0].id));
+        step('pending changes', buildPending);
         step('kit', buildKit);
         step('slots', expandSlots);
         step('icons', () => $$('[data-icon]').forEach(el => setIcon(el, el.dataset.icon)));

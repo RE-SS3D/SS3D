@@ -6,6 +6,7 @@ using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inputs;
 using SS3D.UI.Shell;
 using System;
@@ -62,6 +63,7 @@ namespace SS3D.Systems.Comms
         private int _lastTabCycleFrame = -1;
         private bool _tabHeld;
         private readonly ComposeTargets _composeTargets = new();
+        private readonly LocalSpeechSpeakerLooks _speakerLooks = new();
         private Func<string, CommsChannel> _radioWord;
 
         protected override void OnAwake()
@@ -724,6 +726,9 @@ namespace SS3D.Systems.Comms
                     }
 
                     string speakerName = LocalSpeechChipText.ResolveSpeakerName(speaker);
+                    // The department of the job on the ID they show colours the chip; their ID's name opens an action line.
+                    Department speakerDepartment = _speakerLooks.DepartmentOf(speaker, now);
+                    string actorName = _speakerLooks.PresentedNameOf(speaker, now);
 
                     // While the local player is drafting, reserve the head slot so existing
                     // lines lift the same way they will after commit — nothing jumps.
@@ -753,7 +758,9 @@ namespace SS3D.Systems.Comms
                             entry.Mode,
                             entry.CurrentTier,
                             opacity,
-                            visualAge);
+                            visualAge,
+                            speakerDepartment,
+                            actorName);
                         shownCount++;
                     }
                 }

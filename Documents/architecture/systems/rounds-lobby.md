@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Rounds/, Assets/Scripts/SS3D/UI/Lobby/
 > Entry points: RoundSubSystem, ReadyPlayersSubSystem, RoundSubSystemBase, LobbyUiSubSystem
 > Status: partial
-> Verified: e03d3fca9 — 2026-11-14
+> Verified: f4f138910 — 2026-12-04
 
 # Rounds / lobby
 
@@ -31,8 +31,10 @@ tabs apply through `PlayerSettingsSubSystem`; controls use real binding override
 rules ([player settings](../2026-10_player-settings.md), [inputs](inputs.md)). The Chat tab carries
 OOC/LOOC/Admin chat ([comms](chat-audio-screens.md)). Server Info shows persisted server name/MOTD,
 configured mode, server build/uptime, git-generated change log and one of five banners per round
-(`RoundId` mod 5), in one column that scrolls as a whole (`server-info-scroll`). Ping and account-age fields are
-absent. In chat, Enter sends and the field stays focused for the next line (as does the Send button).
+(`RoundId` mod 5), in one column that scrolls as a whole (`server-info-scroll`). Server Info has no ping or account-age fields (pings are on the Players tab).
+In chat, Enter sends and the field stays focused for the next line (as does the Send button).
+
+**Chat and Players tabs (2026-12-04, owner: chat too big and not following, a player list needed):** the Chat tab is compact: no channel column (OOC lines are bare; LOOC, Admin and help lines carry a small tag and a 2 px edge in their colour), no help line, Send an icon button. The log follows new lines only while the reader is at its end; further up it stays put and a "N new messages" pill counts what came in. Whether to follow is what the reader did (`LobbyChatFollow`: scrolled to the end, sent a line, opened the tab), never a measurement after a line was added. The Players tab sits between Chat and Settings, and the header's count opens it: one row per account (never the character), host first and then alphabetical, with a status (`LobbyPlayerStatus`: Ready, Not ready, Observing, Loading, Away, Ghost, In round, In lobby; it never says the job), an admin tag, and the ping as three bars (the host reads "local"). The stats row holds the count, the host and your own ping. The rules are pure (`LobbyPlayersModel`); `LobbyUiSubSystem` builds the rows only while the tab is on screen. **Away is not wired**: no idle data exists yet, so no row shows it. Pings are cosmetic and reported by each client (FishNet keeps no per-connection round trip on the server), see `Player.PingMs`.
 
 The UITK shell is the sole lobby UI. Do not restore the removed uGUI lobby/customizer or
 `GameScreens`; the round simulation remains live ([composition policy](../2026-07_agent-first-composition.md)).
@@ -81,7 +83,9 @@ original) and tells admins in Admin chat. Unloading resets the editor's history 
 ## Start here
 
 - `Assets/Scripts/SS3D/UI/Lobby/LobbyUiSubSystem.cs` — host of the shell, character window and Join picker; attaches into Modal; handles the switchers' Select / New / Duplicate / Delete
-- `Assets/Scripts/SS3D/UI/Lobby/LobbyView.cs` — the lobby shell from `Content/Systems/UI/Lobby/Lobby.uxml` + `Lobby.uss` (on `Tokens/ui-tokens.uss` and `ui-controls.uss`): sidebar, header, tabs; hosts `LobbyServerInfoView`, `LobbyChatView`, `LobbyServerSettingsView`, `LobbyLastRoundView` (in `RoundEnd/`), `LobbyMapStopPrompt`. `LobbySidebarModel` is the pure round-state and Ready / Join / Observe text
+- `Assets/Scripts/SS3D/UI/Lobby/LobbyView.cs` — the lobby shell from `Content/Systems/UI/Lobby/Lobby.uxml` + `Lobby.uss` (on `Tokens/ui-tokens.uss` and `ui-controls.uss`): sidebar, header, tabs; hosts `LobbyServerInfoView`, `LobbyChatView`, `LobbyPlayersView`, `LobbyServerSettingsView`, `LobbyLastRoundView` (in `RoundEnd/`), `LobbyMapStopPrompt`. `LobbySidebarModel` is the pure round-state and Ready / Join / Observe text
+- `Assets/Scripts/SS3D/UI/Lobby/LobbyChatView.cs` / `LobbyChatFollow.cs` — the Chat tab and its pure follow-the-bottom state (`Following`, `Unread`, the pill's text; `LobbyChatFollowTests`)
+- `Assets/Scripts/SS3D/UI/Lobby/LobbyPlayersView.cs` / `LobbyPlayersModel.cs` + `Content/Systems/UI/Lobby/LobbyPlayers.uss` — the Players tab and its pure rules (status, ping tier and bars, order; `LobbyPlayersTests`); the data is `Player.PingMs` / `Player.IsSessionHost` ([entities](entities.md))
 - `Assets/Scripts/SS3D/UI/Lobby/CharacterWindowView.cs` — the character window from `CharacterWindow.uxml` + `CharacterWindow.uss` (which imports `Lobby.uss` for tokens, controls, icons and the prompt); hosts `CharacterAppearanceTab` (the Profile, Body, Skin & eyes, Hair and Facial hair panes), `CharacterJobsTab`, `CharacterAntagsTab`; every pane stays in the tree, hidden unless its tab is open. `CharacterWindowModel` is the pure saved/working-copy rules (dirty, name gate, one-High and all-Never notices)
 - `Assets/Scripts/SS3D/UI/Lobby/CharacterSwitcher.cs` — the character popover (above the stage's Switch character via `ToggleAbove`, under the window's dropdown via `ToggleBelowEnd`, beside the Join picker's Change)
 - `Assets/Scripts/SS3D/UI/Lobby/LobbyJoinPicker.cs` / `LobbyJoinModel.cs` — the Join picker and its pure rules (open jobs, first choice, filled-job notice, manifest columns)
@@ -145,6 +149,10 @@ original) and tells admins in Admin chat. Unloading resets the editor's history 
 - **Surface decals are client-local round state:** clearing the tilemap does not clear blood/bullet projectors held by static spawners. `SyncRoundState(Stopped)` clears both spawners on server/host and pure clients, including their instance materials.
 
 - **Server Info overflowed the panel in layout B.** The one-column layout sets every part to its full height (no shrink), but the port had no scroll view around the column, so the change log ran past the panel's bottom and could not be scrolled. The column now sits in `server-info-scroll`; `LobbyUiPilot` checks its viewport ends inside the tab content.
+- **The chat log stopped following after its first new line.** The old check measured "am I at the bottom?" right after adding a row, but the new row's layout lands a frame later, so the log was one line short of its new end and the check failed. Decide following from what the reader did and re-pin on the layout pass (`LobbyChatFollow`, `LobbyChatView.OnLayout`); the cause is reasoned from the code, not reproduced in the Editor.
+- **`ShowTab` re-attaches the chat root on every tab switch,** so `AttachToPanelEvent` on the chat means "opened" and jumps to the bottom. Centre a floating pill with a full-width flex host: `translate: -50%` goes stale when the label's text changes.
+- **An `@import`ed sheet loads before `Lobby.uss`,** so a rule in `Lobby.uss` that overrides `LobbyPlayers.uss` needs an extra class. Disket draws capitals only, so the Players tab's Disket copy is written in capitals.
+- **Players tab: FishNet has no per-connection RTT on the server,** so the owner's client reports its own (`CmdReportPing`, every 4 s, clamped 0–9999, one report per second accepted, the host ignored). It is for display only. `NetworkBehaviour.IsHost` is obsolete (SS3D0007): read `Player.IsSessionHost`.
 - **Enter in chat ended the edit.** Enter reaches a single-line `TextField` as two key events: the Return key, then a `'\n'` character. The chat took only the key, so the field saw the character and moved focus to its root. A navigation submit would start the edit again, but the `StandaloneInputModule` skips it once the panel has used that frame's key events, so typing stopped after each line. `LobbyChatView` takes both and refocuses the field after a send (`KeepTyping`). To reproduce from a script, send the two `KeyDownEvent`s without a `NavigationSubmitEvent`: adding the submit restarts the edit and hides the bug.
 - **The empty change log needs its own label style.** A row label with `flex-basis: 0` reused on the lone "No change log in this build." label in the ScrollView's column collapses to ~0 px, and only the tops of the glyphs show (v0.1.0, every build without `BuildInfo.json`). The editor always has the file, so only player builds show it. The empty line uses `lobby-info__empty`.
 - **Portrait capture must restore `RenderTexture.active`:** `Graphics.Blit` changes the global active target. Save/restore it around the head crop so later rendering/readback does not inherit the portrait target; the lifecycle pilot uses a sentinel target to check this.

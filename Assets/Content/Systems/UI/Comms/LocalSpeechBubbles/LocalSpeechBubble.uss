@@ -1,257 +1,349 @@
 @import url("../../Tokens/ss3d-tokens.uss");
 @import url("../../Tokens/ss3d-typography.uss");
+@import url("../../Tokens/ui-tokens.uss");
 
 /*
- * Local speech chips — Claude Design mockup option 1a (weighted chips).
- * Soft translucent plate, no comic outline. Name = Gurajada titling;
- * dialogue = UI sans body.
+ * Local speech chips and the compose box, ported from the UI bible's speech card (gameplay/skin.css "Speech chips",
+ * layout.css, and new.css for the out-of-character box; redrawn 2026-12-04): change the card first, then here.
+ * A chip is the HUD's see-through plate (--ui-hud-panel; older and whispered lines --ui-hud-well), padded 3 / 9 / 4 px.
+ * Two codes, kept apart:
+ *   WHO   the speaker's department (--ui-dept-*) colours the name and a 2 px edge under the chip. LocalSpeechBubbleChip
+ *         sets a comms-subtitle--dept-* class from the job on the speaker's ID; with none the edge is the grey frame line.
+ *   HOW   an icon and an outline: shout warn all round (bold, larger), whisper access blue, muffled faint, an action
+ *         pink, radio info on the left, an announcement warn on top.
+ * An action line names its actor inside the sentence; that name is its own label (.comms-subtitle__who) so it takes the
+ * department's colour without rich text.
+ *
+ * Text sizes are the old sizes at 0.85, the bible's size factor for Chakra Petch (the owner's pick):
+ * line 21 -> 17.85, aged 18 -> 15.3, far 16 -> 13.6, shout 23 -> 19.55, whisper 16 -> 13.6, action 15 -> 12.75.
+ * The compose draft's sizes are also in LocalSpeechBubbleView.cs (DraftSpeakSize and kin): keep the two in step.
  */
 
+/* ── THE BUBBLE FACE ──────────────────────────────────────────────────────────────────────────────────────────────
+   The one place the face of a chip's line, an action line's name and the compose text is chosen: Chakra Petch (OFL,
+   the owner's pick), the baked ChakraPetchRegularSDF.asset. A shout is the same face in SemiBold
+   (ChakraPetchSemiBoldSDF.asset, set on the shout rules below; the C# no longer asks for a synthetic bold). To swap the
+   face, change the url in the declaration below and in the shout rules. */
+.comms-subtitle__line,
+.comms-subtitle__who,
+.comms-draft__measure,
+.comms-draft__field,
+.comms-draft__field .unity-base-text-field__input,
+.comms-draft__field .unity-base-text-field__input > TextElement,
+.comms-draft__field Label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/ChakraPetchRegularSDF.asset");
+}
+
+/* ── A chip ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
 .comms-subtitle {
+    /* The action icon's pink is the bible's --ui-cat-sweet, which ui-tokens.uss does not carry yet. */
+    --ui-cat-sweet: rgb(240, 132, 196);
+    /* The edge and the two name colours: grey until a department class sets them. */
+    --dept-edge: var(--ui-line-frame);
+    --dept-name: var(--ui-text-dim);
+    --dept-who: var(--ui-text);
     translate: -50% 0;
     max-width: 420px;
     flex-grow: 0;
     flex-shrink: 0;
     flex-direction: column;
     align-items: center;
-    background-color: rgba(10, 10, 10, 0.42);
+    background-color: var(--ui-hud-panel);
     border-width: 0;
-    border-radius: 10px;
-    padding: 6px 14px 7px 14px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--dept-edge);
+    border-radius: var(--ui-panel-radius);
+    padding: 3px 9px 4px 9px;
+}
+
+.comms-subtitle--dept-command { --dept-edge: var(--ui-dept-command); --dept-name: var(--ui-dept-command); --dept-who: var(--ui-dept-command); }
+.comms-subtitle--dept-security { --dept-edge: var(--ui-dept-security); --dept-name: var(--ui-dept-security); --dept-who: var(--ui-dept-security); }
+.comms-subtitle--dept-engineering { --dept-edge: var(--ui-dept-engineering); --dept-name: var(--ui-dept-engineering); --dept-who: var(--ui-dept-engineering); }
+.comms-subtitle--dept-medical { --dept-edge: var(--ui-dept-medical); --dept-name: var(--ui-dept-medical); --dept-who: var(--ui-dept-medical); }
+.comms-subtitle--dept-science { --dept-edge: var(--ui-dept-science); --dept-name: var(--ui-dept-science); --dept-who: var(--ui-dept-science); }
+.comms-subtitle--dept-cargo { --dept-edge: var(--ui-dept-cargo); --dept-name: var(--ui-dept-cargo); --dept-who: var(--ui-dept-cargo); }
+.comms-subtitle--dept-service { --dept-edge: var(--ui-dept-service); --dept-name: var(--ui-dept-service); --dept-who: var(--ui-dept-service); }
+.comms-subtitle--dept-civilian { --dept-edge: var(--ui-dept-civilian); --dept-name: var(--ui-dept-civilian); --dept-who: var(--ui-dept-civilian); }
+
+/* The name row (icon, name) and the line row (icon, action name, line): each centred. */
+.comms-subtitle__head,
+.comms-subtitle__row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
 }
 
 .comms-subtitle__name {
-    margin-bottom: 0;
-    margin-top: 0;
-    padding-bottom: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    margin: 0;
+    padding: 0;
     white-space: nowrap;
     -unity-text-align: middle-center;
-    /* .font-titling → Gurajada — pull tight against the line below */
-    font-size: 16px;
+    font-size: 11.2px;
     letter-spacing: 1px;
-    color: rgb(170, 170, 170);
+    color: var(--dept-name);
     -unity-font-style: normal;
 }
 
 .comms-subtitle__line {
-    margin-top: -6px;
-    padding-top: 0;
+    margin: 0;
+    padding: 0;
     white-space: normal;
     -unity-text-align: middle-center;
-    /* .font-body → UI sans */
-    font-size: 21px;
-    color: rgb(255, 255, 255); /* --text-primary */
+    font-size: 17.85px;
+    color: var(--ui-text);
     -unity-font-style: normal;
 }
 
-/* Older stacked lines — smaller, no name. */
+/* The speaker's name inside an action line: the department's colour, upright where the line is italic. */
+.comms-subtitle__who {
+    display: none;
+    flex-shrink: 0;
+    margin: 0 4px 0 0;
+    padding: 0;
+    white-space: nowrap;
+    font-size: 17.85px;
+    color: var(--dept-who);
+    -unity-font-style: normal;
+}
+
+/* ── How it is said: the icon. White sprites, tinted per use. ────────────────────────────────────────────────────── */
+.comms-subtitle__icon {
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+    margin: 0 4px 0 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.comms-subtitle__icon--shout {
+    width: 15px;
+    height: 15px;
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/megaphone.svg");
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.comms-subtitle__icon--announce {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/megaphone.svg");
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.comms-subtitle__icon--whisper {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/VolumeOff.png");
+    -unity-background-image-tint-color: var(--ui-cat-access);
+}
+
+.comms-subtitle__icon--muffled {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/VolumeOff.png");
+    -unity-background-image-tint-color: var(--ui-text-faint);
+}
+
+.comms-subtitle__icon--action {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Hand.png");
+    -unity-background-image-tint-color: var(--ui-cat-sweet);
+}
+
+.comms-subtitle__icon--radio {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/aerial-signal.svg");
+    -unity-background-image-tint-color: var(--ui-info);
+}
+
+/* ── Modes. Same specificity throughout: a later rule wins, as in the bible's skin.css, so a shout that has aged keeps
+      its panel and its white line. ─────────────────────────────────────────────────────────────────────────────────── */
+
+/* Older stacked lines: the quieter plate, smaller, dimmer, no name. */
 .comms-subtitle--aged {
-    border-radius: 8px;
-    padding: 5px 12px;
-    background-color: rgba(10, 10, 10, 0.36);
+    background-color: var(--ui-hud-well);
+}
+
+.comms-subtitle--aged .comms-subtitle__line,
+.comms-subtitle--aged .comms-subtitle__who {
+    font-size: 15.3px;
 }
 
 .comms-subtitle--aged .comms-subtitle__line {
-    margin-top: 0;
-    font-size: 18px;
-    color: rgb(200, 200, 200);
+    color: var(--ui-text-dim);
 }
 
-.comms-subtitle--aged-far .comms-subtitle__line {
-    font-size: 16px;
+.comms-subtitle--aged-far .comms-subtitle__line,
+.comms-subtitle--aged-far .comms-subtitle__who {
+    font-size: 13.6px;
 }
 
-.comms-subtitle--muffled {
-    background-color: rgba(10, 10, 10, 0.38);
-}
-
+/* Muffled: through a wall or at a distance: the name and the line both go dim. */
 .comms-subtitle--muffled .comms-subtitle__name,
 .comms-subtitle--muffled .comms-subtitle__line {
-    color: rgb(190, 190, 190);
+    color: var(--ui-text-dim);
     letter-spacing: 1px;
 }
 
-/* --- Mode treatments (mock 1a) --- */
-
 .comms-subtitle--whisper {
-    background-color: rgba(10, 10, 10, 0.38);
-    border-radius: 8px;
-    padding: 4px 10px;
-    max-width: 300px;
+    background-color: var(--ui-hud-well);
+}
+
+.comms-subtitle--whisper .comms-subtitle__line,
+.comms-subtitle--whisper .comms-subtitle__who {
+    font-size: 13.6px;
 }
 
 .comms-subtitle--whisper .comms-subtitle__line {
-    margin-top: 0;
-    font-size: 16px;
     letter-spacing: 1px;
-    color: rgb(220, 220, 220);
+    color: var(--ui-text-dim);
     -unity-font-style: italic;
 }
 
+/* A shout: warn outline, 2 px all round, bold and larger. */
 .comms-subtitle--shout {
-    scale: 1.1;
-    background-color: rgba(10, 10, 10, 0.48);
-    border-width: 0;
-    padding: 7px 16px 8px 16px;
-    max-width: 480px;
+    background-color: var(--ui-hud-panel);
+    border-width: 2px;
+    border-color: var(--ui-warn);
 }
 
 .comms-subtitle--shout .comms-subtitle__name {
-    font-size: 17px;
-    color: rgb(216, 216, 216);
+    font-size: 11.9px;
+}
+
+.comms-subtitle--shout .comms-subtitle__line,
+.comms-subtitle--shout .comms-subtitle__who {
+    font-size: 19.55px;
 }
 
 .comms-subtitle--shout .comms-subtitle__line {
-    font-size: 23px;
-    color: rgb(255, 255, 255);
-    -unity-font-style: bold;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/ChakraPetchSemiBoldSDF.asset");
     letter-spacing: 1px;
+    color: var(--ui-text);
+    -unity-font-style: normal;
 }
 
-.comms-subtitle--shout.comms-subtitle--aged {
-    background-color: rgba(10, 10, 10, 0.4);
-}
-
-.comms-subtitle--shout.comms-subtitle--aged .comms-subtitle__line {
-    color: rgb(230, 230, 230);
-    -unity-font-style: bold;
-}
-
-.comms-subtitle--emote {
-    background-color: rgba(10, 10, 10, 0.38);
-    border-radius: 8px;
-    padding: 5px 12px;
+.comms-subtitle--emote .comms-subtitle__line,
+.comms-subtitle--emote .comms-subtitle__who {
+    font-size: 15.3px;
 }
 
 .comms-subtitle--emote .comms-subtitle__line {
-    margin-top: 0;
-    font-size: 18px;
-    color: rgb(220, 220, 220);
+    color: var(--ui-text-dim);
     -unity-font-style: italic;
 }
 
-/* Action line (action-messages.md §5): smaller, italic, quieter surface than speech so it never
-   reads as someone talking. Interim look until the examine-feedback visual brief returns. */
+/* Action line (action-messages.md §5): smaller, italic, quieter plate than speech so it never reads as someone talking. */
 .comms-subtitle--action {
-    background-color: rgba(10, 10, 10, 0.3);
-    border-width: 1px;
-    border-color: rgba(154, 150, 144, 0.35);
-    border-radius: 3px;
-    padding: 3px 8px;
+    background-color: var(--ui-hud-well);
+    border-radius: var(--ui-cell-radius);
+}
+
+.comms-subtitle--action .comms-subtitle__line,
+.comms-subtitle--action .comms-subtitle__who {
+    font-size: 12.75px;
 }
 
 .comms-subtitle--action .comms-subtitle__line {
-    margin-top: 0;
-    font-size: 15px;
-    color: rgb(200, 197, 192);
+    color: var(--ui-text-dim);
     -unity-font-style: italic;
 }
 
+/* Radio: an info edge on the left and none under. A channel's, not a person's: no department. */
 .comms-subtitle--radio {
-    background-color: rgba(61, 96, 137, 0.26);
+    background-color: var(--ui-hud-panel);
     border-left-width: 2px;
-    border-left-color: rgb(95, 134, 179); /* ramp-blue-300 */
-    border-top-left-radius: 4px;
-    border-bottom-left-radius: 4px;
-    border-top-right-radius: 10px;
-    border-bottom-right-radius: 10px;
-    padding: 7px 12px;
+    border-left-color: var(--ui-info);
+    border-bottom-width: 0;
+    border-radius: var(--ui-cell-radius);
     align-items: flex-start;
-    max-width: 260px;
 }
 
 .comms-subtitle--radio .comms-subtitle__name {
-    /* channel tag uses terminal face */
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/SpessmanFontSDF.asset");
-    font-size: 13px;
-    letter-spacing: 1px;
-    color: rgb(95, 134, 179);
+    color: var(--ui-info);
 }
 
 .comms-subtitle--radio .comms-subtitle__line {
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/SpessmanFontSDF.asset");
-    font-size: 19px;
-    color: rgb(255, 255, 255);
+    font-size: 16.15px;
     -unity-text-align: middle-left;
 }
 
+/* Announcement: a warn edge on top and none under. */
 .comms-subtitle--announce {
-    background-color: rgba(201, 143, 56, 0.24);
+    background-color: var(--ui-hud-panel);
     border-top-width: 2px;
-    border-top-color: rgb(230, 173, 83); /* ramp-amber-400 */
-    border-top-left-radius: 4px;
-    border-top-right-radius: 4px;
-    border-bottom-left-radius: 10px;
-    border-bottom-right-radius: 10px;
-    padding: 8px 20px 10px 20px;
-    max-width: 420px;
+    border-top-color: var(--ui-warn);
+    border-bottom-width: 0;
+    border-radius: var(--ui-cell-radius);
 }
 
 .comms-subtitle--announce .comms-subtitle__name {
-    /* arcade-ish small label — OdeToIdleGaming */
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/OdetoIdleGamingSDF.asset");
-    font-size: 12px;
-    letter-spacing: 1px;
-    color: rgb(240, 196, 125); /* ramp-amber-300 */
+    color: var(--ui-warn);
 }
 
 .comms-subtitle--announce .comms-subtitle__line {
-    /* announce body stays titling */
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/GurajadaRegularSDF.asset");
-    font-size: 21px;
     letter-spacing: 1px;
-    color: rgb(255, 255, 255);
 }
 
+/* ── The overflow chip ─────────────────────────────────────────────────────────────────────────────────────────── */
 .comms-overflow-chip {
     position: absolute;
     top: 16px;
     right: 16px;
-    background-color: rgba(10, 10, 10, 0.28);
+    background-color: var(--ui-hud-panel);
     border-width: 0;
-    border-radius: 10px;
-    padding: 4px 10px;
+    border-radius: var(--ui-cell-radius);
+    padding: 2px 8px;
 }
 
 .comms-overflow-chip__label {
+    margin: 0;
+    padding: 0;
     font-size: 13px;
-    color: rgb(113, 124, 127);
+    color: var(--ui-text-dim);
 }
 
-/*
- * Draft compose chip (mock 2a) — same anchor as a finished line.
- * Dashed outline is painted in C# (UITK has no border-style: dashed).
- * Body matches finished-chip size/contrast so typing stays readable;
- * dashed plate (not dim gray type) signals unsent.
- */
+/* ── The compose draft ───────────────────────────────────────────────────────────────────────────────────────────────
+   Same anchor as a finished line: a near-black field with a 3 px edge (the old dashed outline is gone), padded
+   3.75 / 9 / 4.5 px. The channel's tag sits above the field; out of character it leads the text on one row.
+   Positioned in code: left = headX - width/2, no translate (UITK keeps a stale % translate while the width changes). */
 .comms-draft {
-    /* Positioned in code: left = headX - width/2 (no translate — UITK stale-% bug while typing). */
     max-width: 420px;
     flex-grow: 0;
     flex-shrink: 0;
     flex-direction: column;
     align-items: center;
-    background-color: rgba(10, 10, 10, 0.42);
+    background-color: var(--ui-editor-search);
     border-width: 0;
-    border-radius: 10px;
-    padding: 8px 16px 9px 16px;
-    /* Dashed stroke is painted on the outer padding-box edge and may sit half-outside. */
+    border-left-width: 3px;
+    border-left-color: var(--ui-line-active);
+    border-radius: var(--ui-cell-radius);
+    padding: 3.75px 9px 4.5px 9px;
+    /* The key hints hang under the box, outside it. */
     overflow: visible;
 }
 
+.comms-draft__tag {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
 .comms-draft__name {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
     margin: 0 0 2px 0;
     padding: 0;
-    min-height: 16px;
+    min-height: 14px;
     flex-grow: 0;
     flex-shrink: 0;
     white-space: nowrap;
     -unity-text-align: middle-center;
-    font-size: 14px;
+    font-size: 12px;
     letter-spacing: 1px;
-    color: rgb(200, 200, 190);
+    color: var(--ui-text-dim);
     -unity-font-style: normal;
     opacity: 1;
+}
+
+.comms-draft__tag-icon {
+    display: none;
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    margin: 0 4px 0 0;
+    -unity-background-scale-mode: scale-to-fit;
 }
 
 /* Channel header present — never let the TextField climb on top of it. */
@@ -267,42 +359,35 @@
     opacity: 0;
     margin: 0;
     padding: 0;
-    font-size: 21px;
+    font-size: 17.85px;
     white-space: nowrap;
     -unity-font-style: normal;
 }
 
 .comms-draft--whisper .comms-draft__measure {
-    font-size: 16px;
+    font-size: 13.6px;
     letter-spacing: 1px;
     -unity-font-style: italic;
 }
 
 .comms-draft--shout .comms-draft__measure {
-    font-size: 23px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/ChakraPetchSemiBoldSDF.asset");
+    font-size: 19.55px;
     letter-spacing: 1px;
-    -unity-font-style: bold;
+    -unity-font-style: normal;
 }
 
 /* Visible TextField — real UITK caret; wrap budget matches finished chips.
- * Size/color also forced in C# (ApplyDraftTypeStyles) — .font-body is 11px gray. */
+ * Size/color also forced in C# (ApplyDraftTypeStyles): the theme's field text wins over USS here. */
 .comms-draft__field {
-    margin-top: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    margin-right: 0;
+    margin: 0;
     padding: 0;
     flex-grow: 0;
     flex-shrink: 0;
     min-width: 12px;
     background-color: rgba(0, 0, 0, 0);
-    font-size: 21px;
-    color: rgb(245, 245, 245);
-}
-
-.comms-draft__field.font-body {
-    font-size: 21px;
-    color: rgb(245, 245, 245);
+    font-size: 17.85px;
+    color: var(--ui-text);
 }
 
 .comms-draft__field > .unity-base-text-field__input {
@@ -319,127 +404,120 @@
 .comms-draft__field Label {
     margin: 0;
     padding: 0;
-    font-size: 21px;
-    color: rgb(245, 245, 245);
+    font-size: 17.85px;
+    color: var(--ui-text);
     -unity-text-align: middle-center;
     white-space: normal;
     -unity-font-style: normal;
 }
 
-.comms-draft--whisper {
-    background-color: rgba(10, 10, 10, 0.38);
-    border-radius: 8px;
-    padding: 4px 10px;
-    max-width: 300px;
-}
-
 .comms-draft--whisper .comms-draft__field {
-    margin-top: 0;
-}
-
-.comms-draft--whisper .comms-draft__field,
-.comms-draft--whisper .comms-draft__field.font-body {
-    font-size: 16px;
+    font-size: 13.6px;
     color: rgb(235, 235, 235);
 }
 
 .comms-draft--whisper .comms-draft__field .unity-base-text-field__input > TextElement,
 .comms-draft--whisper .comms-draft__field Label {
-    font-size: 16px;
+    font-size: 13.6px;
     letter-spacing: 1px;
     -unity-font-style: italic;
     color: rgb(235, 235, 235);
 }
 
-.comms-draft--shout {
-    background-color: rgba(10, 10, 10, 0.48);
-    padding: 7px 16px 8px 16px;
-    max-width: 480px;
-    scale: 1.1;
-}
-
-.comms-draft--shout .comms-draft__name {
-    font-size: 17px;
-    color: rgb(216, 216, 216);
-}
-
-.comms-draft--shout .comms-draft__field,
-.comms-draft--shout .comms-draft__field.font-body {
-    font-size: 23px;
+.comms-draft--shout .comms-draft__field {
+    font-size: 19.55px;
     color: rgb(255, 255, 255);
 }
 
 .comms-draft--shout .comms-draft__field .unity-base-text-field__input > TextElement,
 .comms-draft--shout .comms-draft__field Label {
-    font-size: 23px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/ChakraPetchSemiBoldSDF.asset");
+    font-size: 19.55px;
     letter-spacing: 1px;
-    -unity-font-style: bold;
+    -unity-font-style: normal;
     color: rgb(255, 255, 255);
 }
 
+/* A radio's or an announcement's draft keeps the near-black field; the 3 px edge says which. */
 .comms-draft--radio {
     align-items: flex-start;
-    background-color: rgba(18, 28, 42, 0.72);
-    border-left-width: 2px;
-    border-left-color: rgb(95, 134, 179);
-    border-top-left-radius: 4px;
-    border-bottom-left-radius: 4px;
-    border-top-right-radius: 10px;
-    border-bottom-right-radius: 10px;
+    border-left-color: var(--ui-info);
     max-width: 320px;
 }
 
 .comms-draft--announce {
     align-items: flex-start;
-    background-color: rgba(48, 36, 22, 0.88);
-    border-left-width: 2px;
-    border-left-color: rgb(230, 173, 83);
-    border-top-left-radius: 4px;
-    border-bottom-left-radius: 4px;
-    border-top-right-radius: 10px;
-    border-bottom-right-radius: 10px;
+    border-left-color: var(--ui-warn);
     max-width: 360px;
 }
 
-.comms-draft__name--radio {
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/SpessmanFontSDF.asset");
-    font-size: 13px;
-    letter-spacing: 1px;
-    color: rgb(95, 134, 179);
-    -unity-text-align: middle-left;
-}
-
-.comms-draft__name--announce {
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/OdetoIdleGamingSDF.asset");
-    font-size: 13px;
-    letter-spacing: 2px;
-    color: rgb(240, 196, 125);
-    -unity-text-align: middle-left;
-}
-
-.comms-draft--channelled .comms-draft__name {
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/SpessmanFontSDF.asset");
-}
-
-.comms-draft--announce.comms-draft--channelled .comms-draft__name {
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/OdetoIdleGamingSDF.asset");
-}
-
-/* Out of character (comms.md §7): the chip is framed all round in the channel's colour (set in code,
-   LocalSpeechBubbleView.ApplyDraftOocChrome) on the HUD's container plate (the bible's ooc-column card: 2 px, 8 px
-   corners, --ui-hud-panel), so "you are typing in OOC" can't be mistaken for speech or radio before sending. */
+/* ── Out of character (comms.md §7; the bible's ooc-column compose box) ──────────────────────────────────────────────
+   The tag and the text on one row, framed all round in the channel's colour (set in code, ApplyDraftOocChrome) on the
+   HUD's container plate: 2 px, 8 px corners, 8 / 13 px padding, text 17 px. So "you are typing in OOC" can't be mistaken for
+   speech or radio before sending. The caret is the TextField's own: UITK sets its width, not USS. */
 .comms-draft--ooc {
-    align-items: flex-start;
-    background-color: rgba(16, 16, 16, 0.93);
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--ui-hud-panel);
     border-width: 2px;
-    border-top-left-radius: 8px;
-    border-bottom-left-radius: 8px;
-    border-top-right-radius: 8px;
-    border-bottom-right-radius: 8px;
+    border-radius: 8px;
+    padding: 8px 13px;
 }
 
-/* The column's tag face (Disket Mono Bold). Chained classes so it beats the .font-terminal the view adds. */
-.comms-draft.comms-draft--ooc .comms-draft__name,
-.comms-draft.comms-draft--ooc .comms-draft__name.font-terminal {
+.comms-draft--ooc .comms-draft__tag {
+    margin-right: 10px;
+}
+
+.comms-draft--ooc .comms-draft__field .unity-base-text-field__input > TextElement,
+.comms-draft--ooc .comms-draft__field Label {
+    -unity-text-align: middle-left;
+    font-size: 17px;
+}
+
+/* The channel's icon: white sprites tinted in code to the channel's colour. */
+.comms-draft__tag-icon--ooc { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ChatAlt2.png"); }
+.comms-draft__tag-icon--looc { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Users.png"); }
+.comms-draft__tag-icon--dead { background-image: url("project://database/Assets/Art/Icons/External/lorc/ghost.svg"); }
+.comms-draft__tag-icon--admin { background-image: url("project://database/Assets/Art/Icons/External/andymeneely/police-badge.svg"); }
+.comms-draft__tag-icon--ahelp { background-image: url("project://database/Assets/Art/Icons/External/delapouite/megaphone.svg"); }
+/* Heroicons' plane points up; turned to point along the line. */
+.comms-draft__tag-icon--pm { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/PaperAirplane.png"); rotate: 90deg; }
+.comms-draft__tag-icon--muted { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Ban.png"); }
+
+/* The key hints under the box: a key cap, what it does, a key cap, what it does; 6 px between each (a left margin). The
+   row spans the box and centres its items, so a hint wider than a short draft spills evenly on both sides. */
+.comms-draft__hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    margin-top: 6px;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+}
+
+.comms-draft__key {
+    flex-shrink: 0;
+    margin: 0 0 0 6px;
+    padding: 1px 6px;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 11px;
+    color: var(--ui-text);
+    white-space: nowrap;
+    border-width: 2px;
+    border-color: var(--ui-line-frame);
+    border-radius: 4px;
+    overflow: visible;
+}
+
+.comms-draft__hint-text {
+    flex-shrink: 0;
+    margin: 0 0 0 6px;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 12px;
+    color: var(--ui-text-dim);
+    white-space: nowrap;
 }

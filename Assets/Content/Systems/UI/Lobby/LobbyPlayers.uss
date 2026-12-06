@@ -1,0 +1,311 @@
+/*
+ * Lobby, the Players tab (UI bible "Players", 2026-12-04; components.css "Players", converted to USS): who is here, who
+ * hosts and how each connection is. One row per account, never per character, so a round gives no job away: its Host /
+ * Admin / You tags, a status and a ping. The header's player count opens the tab. LobbyPlayersView builds it, from a
+ * LobbyPlayersSnapshot (LobbyPlayersModel decides the words, the status colours and the ping tiers).
+ * Lobby.uss imports this sheet after ui-tokens.uss, so a rule here that overrides one of Lobby.uss's (a glyph's tint)
+ * carries one more class to win; Disket Mono Bold draws capitals only, so its copy is written in capitals.
+ */
+
+/* The header's player count is a link to the tab. */
+.lobby .lobby__meta-link {
+    border-bottom-width: 1px;
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.lobby .lobby__meta-link:hover {
+    border-color: var(--ui-text);
+    color: var(--ui-text);
+}
+
+/* Glyphs the tab adds to Lobby.uss's set (Heroicons; ghost, check, clock, refresh and user are there already). */
+.lobby .lobby__icon--host {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Solid/Server.png");
+}
+
+.lobby .lobby__icon--moon {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Solid/Moon.png");
+}
+
+.lobby .lobby__icon--eye {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Eye.png");
+}
+
+.lobby .lobby-players {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    padding: 8px 12px 8px 12px;
+}
+
+/* ── The stats row: how many, who hosts, your own ping ── */
+
+.lobby .lobby-players__stats {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-bottom: 6px;
+}
+
+.lobby .lobby-players__stat {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin-right: 2px;
+    padding: 6px 10px 7px 10px;
+    background-color: var(--ui-editor-button);
+    overflow: hidden;
+}
+
+.lobby .lobby-players__stat--last {
+    margin-right: 0;
+}
+
+.lobby .lobby-players__stat-value {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 5px;
+}
+
+.lobby .lobby-players__big {
+    flex-shrink: 1;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lobby .lobby-players__stat-value .lobby-players__host-icon {
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+    -unity-background-image-tint-color: var(--ui-info);
+}
+
+.lobby .lobby-players__stat-value .lobby-players__signal {
+    margin-right: 6px;
+}
+
+/* ── The column header, over the list ── */
+
+.lobby .lobby-players__head {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 0 8px 4px 12px;
+}
+
+.lobby .lobby-players__col-name,
+.lobby .lobby-players__col-state,
+.lobby .lobby-players__col-ping {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 8px;
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.lobby .lobby-players__col-state {
+    width: 98px;
+}
+
+.lobby .lobby-players__col-ping {
+    width: 74px;
+    -unity-text-align: middle-right;
+}
+
+/* ── The rows: a near-black list, like the chat's log ── */
+
+.lobby .lobby-players__list {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    padding: 2px 0;
+    background-color: var(--ui-editor-search);
+}
+
+.lobby .lobby-players__row {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 22px;
+    padding: 0 8px 0 10px;
+    border-left-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+}
+
+.lobby .lobby-players__row:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.lobby .lobby-players__row--you {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+/* The host's row takes the info colour on its edge, as the Host tag does. */
+.lobby .lobby-players__row--host {
+    border-color: var(--ui-info);
+}
+
+.lobby .lobby-players__name {
+    flex-shrink: 1;
+    font-size: 12px;
+    color: var(--ui-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lobby .lobby-players__name--admin {
+    color: var(--ui-warn);
+}
+
+/* Host, Admin and You sit beside the name: an outlined chip in the colour of what it says, You the white plate. */
+.lobby .lobby-players__tag {
+    margin-left: 6px;
+    padding: 2px 4px 2px 4px;
+    flex-shrink: 0;
+    border-width: 1px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 8px;
+}
+
+.lobby .lobby-players__tag--host {
+    border-color: var(--ui-info);
+    color: var(--ui-info);
+}
+
+.lobby .lobby-players__tag--admin {
+    border-color: var(--ui-warn);
+    color: var(--ui-warn);
+}
+
+.lobby .lobby-players__tag--you {
+    border-color: var(--ui-menu-selected);
+    background-color: var(--ui-menu-selected);
+    color: var(--ui-text-on-light);
+}
+
+/* ── Status: a glyph and a word in the status's colour (--state) ── */
+
+.lobby .lobby-players__state {
+    --state: rgba(255, 255, 255, 0.5);
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    width: 98px;
+}
+
+.lobby .lobby-players__state .lobby-players__state-icon {
+    width: 11px;
+    height: 11px;
+    margin-right: 5px;
+    -unity-background-image-tint-color: var(--state);
+}
+
+.lobby .lobby-players__state-label {
+    font-size: 10px;
+    color: var(--state);
+    white-space: nowrap;
+}
+
+.lobby .lobby-players__state--ready {
+    --state: var(--ui-ok);
+}
+
+.lobby .lobby-players__state--notready,
+.lobby .lobby-players__state--lobby {
+    --state: rgba(255, 255, 255, 0.45);
+}
+
+.lobby .lobby-players__state--observing {
+    --state: var(--ui-info);
+}
+
+.lobby .lobby-players__state--ghost {
+    --state: var(--ui-cat-access);
+}
+
+.lobby .lobby-players__state--away {
+    --state: var(--ui-warn);
+}
+
+.lobby .lobby-players__state--loading {
+    --state: rgba(255, 255, 255, 0.3);
+}
+
+.lobby .lobby-players__state--round {
+    --state: var(--ui-text);
+}
+
+/* ── Ping: three bars lit by the round trip (under 70 ms all, under 130 two, otherwise one) and the number ── */
+
+.lobby .lobby-players__ping {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    flex-shrink: 0;
+    width: 74px;
+}
+
+.lobby .lobby-players__signal {
+    --signal: var(--ui-ok);
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+    width: 11px;
+    height: 10px;
+    margin-right: 6px;
+}
+
+.lobby .lobby-players__signal--fair {
+    --signal: var(--ui-warn);
+}
+
+.lobby .lobby-players__signal--poor {
+    --signal: var(--ui-danger);
+}
+
+.lobby .lobby-players__bar {
+    width: 3px;
+    margin-right: 1px;
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.lobby .lobby-players__bar--1 {
+    height: 4px;
+}
+
+.lobby .lobby-players__bar--2 {
+    height: 7px;
+}
+
+.lobby .lobby-players__bar--3 {
+    height: 10px;
+    margin-right: 0;
+}
+
+.lobby .lobby-players__bar--on {
+    background-color: var(--signal);
+}
+
+.lobby .lobby-players__ms {
+    min-width: 38px;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.5);
+    -unity-text-align: middle-right;
+    white-space: nowrap;
+}
+
+.lobby .lobby-players__ms--good {
+    color: var(--ui-ok);
+}
+
+.lobby .lobby-players__ms--fair {
+    color: var(--ui-warn);
+}
+
+.lobby .lobby-players__ms--poor {
+    color: var(--ui-danger);
+}
+
+.lobby .lobby-players__ms--local {
+    color: rgba(255, 255, 255, 0.4);
+}

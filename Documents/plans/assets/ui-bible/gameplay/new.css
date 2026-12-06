@@ -484,7 +484,7 @@
 .gp .gn.n-nearby { position: absolute; right: 24px; top: 24px; column-gap: 6px; padding: 5px 10px; border-radius: 8px; background-color: var(--ui-hud-well); }
 .gp .gn.n-nearby .gp-icon { width: 18px; height: 18px; color: var(--ui-cat-access); animation: n-bob 2.2s ease-in-out infinite; }
 .gp .gn.n-key { padding: 1px 6px; border: 2px solid var(--ui-line-frame); border-radius: 4px; }
-.gp .gn.n-key .u-text { --gp-fs: 10px; }
+.gp .gn.n-key .u-text { --gp-fs: 11px; color: var(--ui-text); }
 .gp .gn.n-speed { position: absolute; left: 50%; bottom: 40px; translate: -50% 0; width: 220px; column-gap: 8px; padding: 6px 10px; border-radius: 8px; background-color: var(--ui-hud-well); }
 .gp .gn.n-follow { position: absolute; left: 50%; top: 28px; translate: -50% 0; column-gap: 10px; padding: 7px 12px; border-top: 2px solid var(--ui-info); border-radius: 8px; background-color: var(--ui-hud-panel); animation: n-rise 260ms ease-out both; } /* web-only: translate in % */
 .gp .gn.n-follow > .gp-icon { width: 22px; height: 22px; color: var(--ui-info); animation: n-spin 6s linear infinite; }
@@ -501,21 +501,28 @@
 /* The OOC column. The panel hangs off the tab: docked, the tab's bottom edge sits at 60 % of the screen's height and
    the lines grow up from it. Every outline is 2 px; open is a line (the tab's and the frame's), not a fill. */
 .gp .gn.n-ooccol { position: absolute; right: 0; bottom: 119px; flex-direction: row; align-items: flex-end; column-gap: 6px; }
-.gp .gn.n-ooccol--float { right: auto; bottom: auto; left: 264px; top: 97px; }
+.gp .gn.n-ooccol--float { right: auto; bottom: auto; left: 56px; top: 40px; }
 .gp .gn.n-ooccol--top { align-items: flex-start; }
-.gp .gn.n-ooccol__body { align-items: flex-end; row-gap: 6px; max-width: 392px; padding: 0; border: 2px solid transparent; border-radius: 8px; }
-.gp .gn.n-ooccol--open .n-ooccol__body { padding: 6px; border-color: var(--ui-line-frame); }
-.gp .gn.n-ooccol__lines { align-items: flex-end; row-gap: 4px; }
+/* Sizes raised 2026-12-04 (owner: "gameplay chat is super small"): the words went from 11 to 15 px, the tag and name with
+   them, the tab and chips to match; a line may run 500 px wide, so a sentence takes one or two lines, not four. */
+.gp .gn.n-ooccol__body { align-items: flex-end; row-gap: 8px; max-width: 524px; padding: 0; border: 2px solid transparent; border-radius: 8px; }
+.gp .gn.n-ooccol--open .n-ooccol__body { padding: 8px; border-color: var(--ui-line-frame); }
+.gp .gn.n-ooccol__lines { align-items: flex-end; row-gap: 5px; }
+.gp .gn.n-ooccol__hint { flex-wrap: wrap; justify-content: flex-end; column-gap: 6px; row-gap: 4px; margin-top: 2px; }
+.gp .gn.n-ooccol--left .n-ooccol__hint { justify-content: flex-start; }
+.gp .gn.n-ooccol__hint > .u-text, .gp .gn.n-oocdraft__hint > .u-text { --gp-fs: 12px; color: var(--ui-text-dim); }
 .gp .gn.n-ooccol--left .n-ooccol__body, .gp .gn.n-ooccol--left .n-ooccol__lines { align-items: flex-start; }
-.gp .gn.n-ooccol--top .n-ooccol__body { flex-direction: column-reverse; }
+/* The channel chips sit at the top of the open panel, the lines under them, the key hints last (owner, 2026-12-04), so the
+   order is the same docked and dragged to the top. */
 .gp .gn.n-ooccol__options { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; column-gap: 4px; row-gap: 4px; }
 .gp .gn.n-ooccol--left .n-ooccol__options { justify-content: flex-start; }
 
-/* The tab: the one piece always on screen. Docked, its outer side is the screen edge; floating, it's framed all round. */
-.gp .gn.n-ooctab { align-items: center; justify-content: center; row-gap: 2px; width: 26px; height: 50px; flex: 0 0 auto;
+/* The tab: the one piece always on screen. Docked, its outer side is the screen edge; floating, it's framed all round.
+   No key cap on it (owner, 2026-12-04: keep the UI small, say F5 once): the open panel's last line has the hotkeys. */
+.gp .gn.n-ooctab { align-items: center; justify-content: center; row-gap: 3px; width: 40px; height: 56px; flex: 0 0 auto;
     border: 2px solid var(--ui-line-frame); border-right-width: 0; border-radius: 6px 0 0 6px; background-color: var(--ui-hud-well); }
-.gp .gn.n-ooctab .gp-icon { width: 12px; height: 12px; color: var(--ui-text-dim); }
-.gp .gn.n-ooctab .u-text { --gp-fs: 7px; color: var(--ui-text-dim); }
+.gp .gn.n-ooctab .gp-icon { width: 17px; height: 17px; color: var(--ui-text-dim); }
+.gp .gn.n-ooctab .u-text { --gp-fs: 11px; color: var(--ui-text-dim); }
 .gp .gn.n-ooctab--float { border-right-width: 2px; border-radius: 6px; }
 .gp .gn.n-ooctab--open { border-color: var(--ui-line-active); background-color: var(--ui-hud-panel); }
 .gp .gn.n-ooctab--open .gp-icon, .gp .gn.n-ooctab--open .u-text { color: var(--ui-text); }
@@ -528,38 +535,40 @@
 .gp .gn.n-ooc--system { --tone: var(--ui-text-dim); }
 
 /* A line: the channel's colour on its outer edge, where every in-character surface puts its accent on the left or none. */
-.gp .gn.n-ooc { align-items: flex-start; column-gap: 8px; max-width: 380px; padding: 5px 8px; border-right: 2px solid var(--tone); border-radius: 6px;
+.gp .gn.n-ooc { align-items: flex-start; column-gap: 10px; max-width: 500px; padding: 7px 11px; border-right: 3px solid var(--tone); border-radius: 7px;
     background-color: var(--ui-hud-well); animation: n-slide-in 260ms ease-out both; }
-.gp .gn.n-ooccol--left .n-ooc { border-right-width: 0; border-left: 2px solid var(--tone); animation-name: n-slide-in-left; }
-.gp .gn.n-ooc__tag { column-gap: 3px; width: 58px; flex: 0 0 auto; }
-.gp .gn.n-ooc__tag .gp-icon { width: 12px; height: 12px; color: var(--tone); }
-.gp .gn.n-ooc__tag .u-text { --gp-fs: 9px; color: var(--tone); }
-.gp .gn.n-ooc .n-col { flex: 0 1 auto; row-gap: 0; }
-.gp .gn.n-ooc__who { --gp-fs: 10px; }
-.gp .gn.n-ooc__words { white-space: normal !important; }
+.gp .gn.n-ooccol--left .n-ooc { border-right-width: 0; border-left: 3px solid var(--tone); animation-name: n-slide-in-left; }
+.gp .gn.n-ooc__tag { column-gap: 4px; width: 76px; flex: 0 0 auto; padding-top: 2px; }
+.gp .gn.n-ooc__tag .gp-icon { width: 15px; height: 15px; color: var(--tone); }
+.gp .gn.n-ooc__tag .u-text { --gp-fs: 12px; color: var(--tone); }
+.gp .gn.n-ooc .n-col { flex: 0 1 auto; row-gap: 1px; }
+.gp .gn.n-ooc__who { --gp-fs: 13px; }
+.gp .gn.n-ooc__words { --gp-fs: 15px; line-height: 1.3; white-space: normal !important; }
 .gp .gn.n-ooc--system .n-ooc__words { color: var(--ui-text-dim); }
 .gp .gn.n-ooc--fading { opacity: 0.45; }
-.gp .gn.n-ooc__reply { column-gap: 4px; margin-top: 3px; }
-.gp .gn.n-ooc__reply .gp-icon { width: 11px; height: 11px; color: var(--tone); }
-.gp .gn.n-ooc__reply .u-text { --gp-fs: 10px; color: var(--tone); }
+.gp .gn.n-ooc__reply { column-gap: 5px; margin-top: 4px; }
+.gp .gn.n-ooc__reply .gp-icon { width: 13px; height: 13px; color: var(--tone); }
+.gp .gn.n-ooc__reply .u-text { --gp-fs: 12px; color: var(--tone); }
 /* An admin's message to you: framed in the tone, on the panel fill, and it rings once it lands (the bwoink's picture). */
 .gp .gn.n-ooc--hold { border: 2px solid var(--tone); background-color: var(--ui-hud-panel); animation: n-slide-in 260ms ease-out both, n-ring 1.6s ease-out 300ms 3; }
 /* Dismissed, it keeps a frame in the history: the outline at rest, the channel's edge as any line. */
 .gp .gn.n-ooc--kept { border: 2px solid var(--ui-line-frame); border-right-color: var(--tone); }
 
 /* Filter chips: on in the channel's colour, off at half strength with the resting outline. */
-.gp .gn.n-oocchip { column-gap: 4px; padding: 2px 7px; border: 2px solid var(--tone); border-radius: 4px; background-color: var(--ui-hud-well); }
-.gp .gn.n-oocchip .gp-icon { width: 11px; height: 11px; color: var(--tone); }
-.gp .gn.n-oocchip .u-text { --gp-fs: 9px; color: var(--tone); }
+.gp .gn.n-oocchip { column-gap: 5px; padding: 3px 9px; border: 2px solid var(--tone); border-radius: 5px; background-color: var(--ui-hud-well); }
+.gp .gn.n-oocchip .gp-icon { width: 13px; height: 13px; color: var(--tone); }
+.gp .gn.n-oocchip .u-text { --gp-fs: 12px; color: var(--tone); }
 .gp .gn.n-oocchip.n-ooc--system { --tone: var(--ui-text); }
 .gp .gn.n-oocchip.is-off { opacity: 0.45; border-color: var(--ui-line-frame); }
 
 /* The compose box over your character, in the channel's tone. */
-.gp .gn.n-oocdraft { align-items: center; column-gap: 8px; max-width: 420px; padding: 6px 10px; border: 2px solid var(--tone); border-radius: 8px; background-color: var(--ui-hud-panel); }
-.gp .gn.n-oocdraft .n-ooc__tag { width: auto; }
-.gp .gn.n-oocdraft__text { color: var(--ui-text); }
+.gp .gn.n-oocwrap { align-items: center; row-gap: 6px; }
+.gp .gn.n-oocdraft { align-items: center; column-gap: 10px; max-width: 520px; padding: 8px 13px; border: 2px solid var(--tone); border-radius: 8px; background-color: var(--ui-hud-panel); }
+.gp .gn.n-oocdraft .n-ooc__tag { width: auto; padding-top: 0; }
+.gp .gn.n-oocdraft__text { --gp-fs: 17px; color: var(--ui-text); }
 .gp .gn.n-oocdraft.n-ooc--system .n-oocdraft__text { color: var(--ui-text-faint); }
-.gp .gn.n-caret { width: 2px; height: 13px; background-color: var(--ui-text); animation: n-blink 900ms steps(2) infinite; }
+.gp .gn.n-oocdraft__hint { column-gap: 6px; }
+.gp .gn.n-caret { width: 2px; height: 19px; background-color: var(--ui-text); animation: n-blink 900ms steps(2) infinite; }
 
 .gp .gn.n-area { position: absolute; left: 50%; top: 40px; translate: -50% 0; column-gap: 10px; padding: 7px 18px; border-bottom: 2px solid var(--ui-line-frame); border-radius: 8px; background-color: var(--ui-hud-well); animation: n-toast 4s ease-in-out infinite; } /* web-only: translate in % */
 .gp .gn.n-area > .gp-icon { width: 22px; height: 22px; }

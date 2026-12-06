@@ -615,16 +615,23 @@
             chip('ooc', 'chat', 'OOC', off.includes('OOC')), chip('looc', 'users', 'LOOC', off.includes('LOOC')),
             chip('dead', 'ghost', 'DEAD', off.includes('DEAD')), admin && chip('admin', 'badge', 'ADMIN', off.includes('ADMIN')),
             chip('system', 'pause', 'Always show', !always));
+        // A key cap, as the armed chip's. F5 opens the compose box on OOC from anywhere (owner, 2026-12-04: F5 is OOC in
+        // the original game). It's said once, in the open panel's last line; the tab carries no key (keep the UI small).
+        const key = text => box('n-key', cap('', text));
+        const hint = () => row('n-ooccol__hint', key('F5'), txt('', 'write in OOC'), key('Tab'), txt('', 'switch channel'));
         const tab = (open, float) => col('n-ooctab' + (open ? ' n-ooctab--open' : '') + (float ? ' n-ooctab--float' : ''), ic('chat'), cap('', 'OOC'));
+        // The open panel, top to bottom: the channel chips, the lines, the key hints.
         // Docked on the right edge at 60 % height (the default; double-click the tab to put it back).
         const column = ({ open, lines, opts }) => box('n-hud', row('n-ooccol' + (open ? ' n-ooccol--open' : ''),
-            col('n-ooccol__body', col('n-ooccol__lines', ...lines), open && opts), tab(open)));
+            col('n-ooccol__body', open && opts, col('n-ooccol__lines', ...lines), open && hint()), tab(open)));
         // Dragged to the upper left: the column mirrors (edge on the left) and grows downward, newest by the tab.
         const floating = ({ open, lines, opts }) => box('n-hud', row('n-ooccol n-ooccol--float n-ooccol--left n-ooccol--top' + (open ? ' n-ooccol--open' : ''),
-            tab(open, true), col('n-ooccol__body', col('n-ooccol__lines', ...lines), open && opts)));
+            tab(open, true), col('n-ooccol__body', open && opts, col('n-ooccol__lines', ...lines), open && hint())));
         // The compose box opens over your character, where speech does; Tab or a slash word picks the channel.
-        const draft = (tagName, label, words, muted) => box('n-hud n-center', row('n-oocdraft n-ooc--' + (muted ? 'system' : TAG[tagName][0]),
-            row('n-ooc__tag', ic(muted ? 'ban' : TAG[tagName][1]), cap('', label || tagName)), txt('n-oocdraft__text', words), !muted && box('n-caret')));
+        const draft = (tagName, label, words, muted) => box('n-hud n-center', col('n-oocwrap',
+            row('n-oocdraft n-ooc--' + (muted ? 'system' : TAG[tagName][0]),
+                row('n-ooc__tag', ic(muted ? 'ban' : TAG[tagName][1]), cap('', label || tagName)), txt('n-oocdraft__text', words), !muted && box('n-caret')),
+            !muted && row('n-oocdraft__hint', key('Enter'), txt('', 'send'), key('Tab'), txt('', 'channel'), key('Esc'), txt('', 'cancel'))));
         const s = (id, label, content, note) => state(id, label, [700, 500], content, { world: 'world', at: [1220, 290], place: 'fill', note });
         const history = [
             line('SERVER', null, 'The round ends in 5 minutes.'), line('OOC', 'mira', 'anyone else lagging?'), line('LOOC', 'Ada Price (mira)', 'sorry, back now'),
@@ -637,7 +644,7 @@
                 line('LOOC', 'Marcus Voss (henk)', 'how do I open this?'), line('OOC', 'nova', 'wrench the bolts first')] }),
             'The tab is the only part always on screen. A line shows for 8 s, then fades; lines from before you joined stay in the history.'),
             s('open', 'hovered', column({ open: true, lines: history, opts: options({ off: ['DEAD'] }) }),
-                'Hovering the tab or any showing line opens the panel: the last 12 lines, faded ones too, and the options. It stays open 0.3 s after the pointer leaves. Hidden here: dead chat. Server lines and an admin’s message to you are never hidden.'),
+                'Hovering the tab or any showing line opens the panel: the channel chips on top, the last 12 lines under them, faded ones too, and the hotkeys on the last line (F5 writes in OOC, Tab switches channel). It stays open 0.3 s after the pointer leaves. Hidden here: dead chat. Server lines and an admin’s message to you are never hidden.'),
             s('pm', 'admin message', column({ lines: [pm('n-ooc--hold'), line('OOC', 'nova', 'wrench the bolts first')] }),
                 'An admin’s message to you plays the bwoink, sits on top and stays until ×. Clicking it opens compose on AHELP, to the admins.'),
             s('kept', 'dismissed, in history', column({ open: true, lines: [history[0], history[1], pm('n-ooc--kept'), history[3], history[4]], opts: options({ off: ['DEAD'] }) }),
@@ -651,7 +658,7 @@
             s('muted', 'OOC muted', column({ lines: [line('SERVER', null, 'An admin muted OOC.'), line('LOOC', 'Marcus Voss (henk)', 'still here')] }),
                 'Mute OOC mutes OOC only: LOOC, dead chat, admin chat and admin help still work. Admins can still post, to say why.'),
             state('compose', 'typing in OOC', [600, 200], draft('OOC', null, 'thanks, that wor'), { world: 'world',
-                note: 'The compose box takes the channel’s colour and tag before anything is sent. Tab steps past the radios to OOC, LOOC, then AHELP (ADMIN for admins).' }),
+                note: 'F5 opens this from anywhere, already on OOC. The box takes the channel’s colour and tag before anything is sent. Tab steps past the radios to OOC, LOOC, then AHELP (ADMIN for admins); Enter sends and closes, Esc cancels.' }),
             state('compose-pm', 'admin replying', [600, 200], draft('PM', 'PM mira', 'on my way, sit tight'), { world: 'world',
                 note: '/pm <ckey> sends an admin’s message; the box shows who it goes to.' }),
             state('compose-muted', 'typing while muted', [600, 200], draft('OOC', null, 'OOC is muted', true), { world: 'world',
