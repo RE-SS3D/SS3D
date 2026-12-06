@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using SS3D.Data.Persistence;
 using SS3D.Logging;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -11,6 +13,7 @@ namespace SS3D.Systems.StructuralDamage
     {
         private readonly ITileQueryService _query;
         private readonly IConstructionService _construction;
+        private readonly List<StructuralHitTarget> _pieces = new(3);
 
         /// <summary>
         /// Structures blasts have destroyed since the last <see cref="TakeBlastDestroyedCount"/>. A big blast breaks
@@ -56,8 +59,54 @@ namespace SS3D.Systems.StructuralDamage
             if (source == StructuralDamageSource.Blast && force > 0f)
                 DamageMountedDevices(coord, force);
 
-            if (force <= 0f || !TryGetStructural(coord, out PlacedTileObject placed))
+            if (force <= 0f)
                 return false;
+
+            StructuralHitResolver.CollectPieces(_query, coord, _pieces);
+            if (_pieces.Count == 0)
+                return false;
+
+            // A hit with no point lands on the first piece: the glass before its frame, Turf before FurnitureBase.
+            if (source != StructuralDamageSource.Blast)
+                return TryApplyStructuralDamage(_pieces[0], coord, force, source, kind);
+
+            // A blast lands everywhere at once: the frame before its glass (the glass breaking swaps the tile, and the
+            // frame's integrity then lives on the new one), then the grille or table under it.
+            StructuralHitTarget[] pieces = _pieces.ToArray();
+            bool applied = false;
+            bool turfCleared = false;
+            for (int pass = 0; pass < 3; pass++)
+            {
+                foreach (StructuralHitTarget piece in pieces)
+                {
+                    bool turf = piece.Placed.Layer == TileLayer.Turf;
+                    int order = piece.Piece == StructuralPiece.Frame ? 0 : turf ? 1 : 2;
+                    if (order != pass || (turf && turfCleared))
+                        continue;
+
+                    applied |= TryApplyStructuralDamage(piece, coord, force, source, kind, out bool cleared);
+                    turfCleared |= turf && cleared;
+                }
+            }
+
+            return applied;
+        }
+
+        public bool TryApplyStructuralDamage(StructuralHitTarget target, TileCoord coord, float force,
+            StructuralDamageSource source, StructuralDamageKind kind = StructuralDamageKind.Blunt) =>
+            TryApplyStructuralDamage(target, coord, force, source, kind, out _);
+
+        /// <param name="replaced">Whether the hit took <paramref name="target"/>'s object off the map (destroyed, or its glass broke).</param>
+        private bool TryApplyStructuralDamage(StructuralHitTarget target, TileCoord coord, float force,
+            StructuralDamageSource source, StructuralDamageKind kind, out bool replaced)
+        {
+            replaced = false;
+            PlacedTileObject placed = target.Placed;
+            if (force <= 0f || placed == null)
+                return false;
+
+            if (target.Piece == StructuralPiece.Frame && placed.TryGetComponent(out WindowFrameIntegrity frame))
+                return ApplyToFrame(placed, frame, coord, force, source, kind, out replaced);
 
             float max = StructuralIntegrityRules.ResolveMaxIntegrity(placed.tileObjectSO);
             EnsureInitialized(placed, max);
@@ -69,49 +118,11 @@ namespace SS3D.Systems.StructuralDamage
 
             if (stage == StructuralIntegrityStage.Destroyed)
             {
-                if (placed.Layer == TileLayer.FurnitureBase)
-                {
-                    foreach (var container in placed.GetComponentsInChildren<SS3D.Systems.Inventory.Containers.AttachedContainer>(true))
-                    {
-                        // A stored backpack's contents belong to the backpack, not to this casing.
-                        if (container.GetComponentInParent<SS3D.Systems.Inventory.Items.Item>() == null)
-                            container.ReleaseForDestruction();
-                    }
-                }
-                SteelWreckageRecord wreckage = SteelWreckageRecord.Capture(placed, coord);
-                StructuralMaterial material = StructuralMaterials.Resolve(placed.tileObjectSO);
-                Vector3 breakPoint = placed.transform.position + Vector3.up;
-                placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
-                Vector3 world = _query.TileToWorld(coord);
-                ClearResult clear = _construction.TryClearTile(world, placed.Layer, placed.Direction);
-                if (!clear.Success)
-                {
-                    Log.Warning(nameof(StructuralDamageService),
-                        "Destroyed structural tile at {coord} but TryClearTile failed",
-                        Logs.Generic, coord);
-                }
+                replaced = true;
+                if (target.Piece == StructuralPiece.Glass && TryBreakGlass(placed, coord, source, force))
+                    return true;
 
-                if (clear.Success && SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
-                {
-                    // Steel's breakup carries its break sound. Anything else has no message of its
-                    // own, so it borrows the impact message with no surface and no particles.
-                    if (wreckage.Kind != 0)
-                        tiles.ServerAddSteelWreckage(wreckage);
-                    else
-                        tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCue.Break);
-                }
-
-                if (source == StructuralDamageSource.Blast)
-                {
-                    _blastDestroyed++;
-                }
-                else
-                {
-                    Log.Information(nameof(StructuralDamageService),
-                        "Structural Destroyed at {coord} via {source} (force {force})",
-                        Logs.Generic, coord, source, force);
-                }
-
+                Destroy(placed, coord, source, force);
                 return true;
             }
 
@@ -125,6 +136,118 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             return true;
+        }
+
+        /// <summary>A glazed window's frame: steel on its own pool. When it goes, the whole window goes with it.</summary>
+        private bool ApplyToFrame(PlacedTileObject placed, WindowFrameIntegrity frame, TileCoord coord, float force,
+            StructuralDamageSource source, StructuralDamageKind kind, out bool replaced)
+        {
+            replaced = false;
+            float max = frame.MaxIntegrity;
+            if (frame.Remaining < 0f)
+                frame.ServerSet(max, StructuralIntegrityStage.Intact);
+
+            force = StructuralIntegrityRules.ResolveLandedForce(frame.Resistance, force, source, kind);
+            float remaining = Mathf.Max(0f, frame.Remaining - force);
+            StructuralIntegrityStage stage = StructuralIntegrityRules.StageFromRemaining(remaining, max);
+            frame.ServerSet(remaining, stage);
+            if (stage != StructuralIntegrityStage.Destroyed)
+                return true;
+
+            replaced = true;
+            Destroy(placed, coord, source, force);
+            return true;
+        }
+
+        /// <summary>
+        /// The glass of a glazed window broke and its frame stands: the tile becomes the empty frame
+        /// (<see cref="WindowFrameIntegrity.EmptyFrame"/>), with the frame's integrity and the wall's setup (panelling)
+        /// carried on. False when the frame can't be placed; the caller then clears the tile as before.
+        /// </summary>
+        private bool TryBreakGlass(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
+        {
+            if (!placed.TryGetComponent(out WindowFrameIntegrity frame) || frame.EmptyFrame == null || _construction == null)
+                return false;
+
+            TileObjectSo next = frame.EmptyFrame;
+            float frameMax = StructuralIntegrityRules.ResolveMaxIntegrity(next);
+            float frameLeft = frame.Remaining < 0f ? frameMax : Mathf.Min(frame.Remaining, frameMax);
+            SavedSetupEntry[] setup = ObjectSetup.Capture(placed.gameObject);
+            Vector3 breakPoint = placed.transform.position + Vector3.up;
+            Vector3 world = _query.TileToWorld(coord);
+            Direction direction = placed.Direction;
+
+            placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
+            PlaceResult result = _construction.TryPlaceTile(next, world, direction, replaceExisting: true,
+                skipBuildCheck: true, setup: setup);
+            if (!result.Success)
+            {
+                Log.Warning(nameof(StructuralDamageService), "Glass broke at {coord} but its frame {frame} could not be placed",
+                    Logs.Generic, coord, next.NameString);
+                return false;
+            }
+
+            if (result.Instance != null && result.Instance.TryGetComponent(out PlacedTileObject empty))
+                empty.ServerSetIntegrity(frameLeft, StructuralIntegrityRules.StageFromRemaining(frameLeft, frameMax));
+
+            if (SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
+                tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, StructuralMaterial.Glass, StructuralImpactCue.Break);
+
+            // The frame lets air through: atmos and occupancy see the cell open.
+            NotifyTileStateChanged(world);
+            CountDestroyed(coord, source, force, "glass");
+            return true;
+        }
+
+        /// <summary>Destroyed: the object comes off its layer, with its wreckage or break sound.</summary>
+        private void Destroy(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
+        {
+            if (placed.Layer == TileLayer.FurnitureBase)
+            {
+                foreach (var container in placed.GetComponentsInChildren<SS3D.Systems.Inventory.Containers.AttachedContainer>(true))
+                {
+                    // A stored backpack's contents belong to the backpack, not to this casing.
+                    if (container.GetComponentInParent<SS3D.Systems.Inventory.Items.Item>() == null)
+                        container.ReleaseForDestruction();
+                }
+            }
+            SteelWreckageRecord wreckage = SteelWreckageRecord.Capture(placed, coord);
+            StructuralMaterial material = StructuralMaterials.Resolve(placed.tileObjectSO);
+            Vector3 breakPoint = placed.transform.position + Vector3.up;
+            placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
+            Vector3 world = _query.TileToWorld(coord);
+            ClearResult clear = _construction.TryClearTile(world, placed.Layer, placed.Direction);
+            if (!clear.Success)
+            {
+                Log.Warning(nameof(StructuralDamageService),
+                    "Destroyed structural tile at {coord} but TryClearTile failed",
+                    Logs.Generic, coord);
+            }
+
+            if (clear.Success && SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
+            {
+                // Steel's breakup carries its break sound. Anything else has no message of its
+                // own, so it borrows the impact message with no surface and no particles.
+                if (wreckage.Kind != 0)
+                    tiles.ServerAddSteelWreckage(wreckage);
+                else
+                    tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCue.Break);
+            }
+
+            CountDestroyed(coord, source, force, "structural tile");
+        }
+
+        private void CountDestroyed(TileCoord coord, StructuralDamageSource source, float force, string what)
+        {
+            if (source == StructuralDamageSource.Blast)
+            {
+                _blastDestroyed++;
+                return;
+            }
+
+            Log.Information(nameof(StructuralDamageService),
+                "Structural Destroyed ({what}) at {coord} via {source} (force {force})",
+                Logs.Generic, what, coord, source, force);
         }
 
         private bool TryGetStructural(TileCoord coord, out PlacedTileObject placed)

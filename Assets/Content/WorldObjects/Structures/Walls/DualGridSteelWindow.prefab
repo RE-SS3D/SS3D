@@ -111,6 +111,7 @@ GameObject:
   - component: {fileID: 1970998814711030603}
   - component: {fileID: 3287425734791785010}
   - component: {fileID: 490016959292656991}
+  - component: {fileID: 8800698569843607710}
   m_Layer: 0
   m_Name: DualGridSteelWindow
   m_TagString: Untagged
@@ -258,7 +259,11 @@ MonoBehaviour:
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 5385272248723591395}
+  - {fileID: 3287425734791785010}
+  - {fileID: 490016959292656991}
+  - {fileID: 8800698569843607710}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -391,6 +396,22 @@ MonoBehaviour:
   _networkObjectCache: {fileID: -2900075557854325373}
   _pieces: {fileID: 0}
   _window: 1
+--- !u!114 &8800698569843607710
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3591147544166670882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 353ebef4e3c6bcc44959d7f460475973, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.WindowFrameIntegrity
+  _componentIndexCache: 3
+  _addedNetworkObject: {fileID: -2900075557854325373}
+  _networkObjectCache: {fileID: -2900075557854325373}
+  _emptyFrame: {fileID: 11400000, guid: 371b08bca8bd5314b9fe8a3183c7de36, type: 2}
 --- !u!1 &7196288125155623839
 GameObject:
   m_ObjectHideFlags: 0

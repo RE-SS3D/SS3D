@@ -23,6 +23,9 @@ namespace SS3D.Systems.Construction
         PullPlate = 11,
         LiftPane = 12,
         DismantleGirder = 13,
+        GlazeFrame = 14,
+        DismantleFrame = 15,
+        DismantleFrameReinforced = 16,
     }
 
     /// <summary>What a rule acts on. Name-matched kinds also read <see cref="ConstructionRule.TargetName"/>.</summary>

@@ -76,6 +76,17 @@ namespace SS3D.Systems.Construction
                 Layer = TileLayer.Turf, Cost = 2, Seconds = 7f, Outcome = ConstructionOutcome.Replace,
                 ResultName = ConstructionNames.Window,
             },
+            // A dual-grid window whose glass broke stands as its empty frame (WindowFrameRules): glazing it is the girder's
+            // step, at the girder's cost, and gives the window back. It names the classic window, which a tagged map (the
+            // only one with frames) builds as its dual-grid one (ExperimentalWallRules.ForMap). The reinforced frame takes no
+            // glass, since no step builds a reinforced window; it is cut away instead (DismantleFrameReinforced).
+            new ConstructionRule
+            {
+                Step = ConstructionStep.GlazeFrame, GenericName = "ConstructionGlazeFrame", Verb = "Fit pane",
+                Input = ConstructionInput.GlassSheet, Target = ConstructionTargetKind.NamedTile, TargetName = WindowFrameRules.Frame,
+                Layer = TileLayer.Turf, Cost = 2, Seconds = 7f, Outcome = ConstructionOutcome.Replace,
+                ResultName = ConstructionNames.Window,
+            },
             new ConstructionRule
             {
                 Step = ConstructionStep.ClearWreckage, GenericName = "ConstructionClearWreckage", Verb = "Clear wreckage",
@@ -106,6 +117,24 @@ namespace SS3D.Systems.Construction
                 Input = ConstructionInput.Crowbar, Target = ConstructionTargetKind.NamedTile, TargetName = ConstructionNames.Window,
                 Layer = TileLayer.Turf, Seconds = 14f, Outcome = ConstructionOutcome.Replace, ResultName = ConstructionNames.Girder,
                 ReturnItemName = ConstructionNames.GlassSheetItem, ReturnCount = 2, RequiresIntact = true, RefusesReinforced = true,
+            },
+            new ConstructionRule
+            {
+                Step = ConstructionStep.DismantleFrame, GenericName = "ConstructionDismantleFrame", Verb = "Dismantle frame",
+                Input = ConstructionInput.Welder, Target = ConstructionTargetKind.NamedTile, TargetName = WindowFrameRules.Frame,
+                Layer = TileLayer.Turf, Seconds = 10f, Outcome = ConstructionOutcome.Remove,
+                ReturnItemName = ConstructionNames.SteelSheetItem, ReturnCount = 2, RequiresIntact = true, RefusesReinforced = true,
+            },
+            // The one step on a reinforced tile (owner, 2026-12-06, review of #1639): a shot-out reinforced window's empty
+            // frame is wreckage, not a reinforced wall, and nothing else seals the breach it leaves. Like cutting the
+            // grille a broken /tg/ reinforced window leaves; the engineer then builds a plain window from a girder.
+            new ConstructionRule
+            {
+                Step = ConstructionStep.DismantleFrameReinforced, GenericName = "ConstructionDismantleFrameReinforced",
+                Verb = "Dismantle frame", Input = ConstructionInput.Welder, Target = ConstructionTargetKind.NamedTile,
+                TargetName = WindowFrameRules.FrameReinforced, Layer = TileLayer.Turf, Seconds = 20f,
+                Outcome = ConstructionOutcome.Remove, ReturnItemName = ConstructionNames.SteelSheetItem, ReturnCount = 2,
+                RequiresIntact = true,
             },
             new ConstructionRule
             {

@@ -7,7 +7,9 @@ namespace SS3D.Systems.StructuralDamage
 {
     /// <summary>
     /// Client-visible structural stage feedback: Steel wall overlays, fallback tint, and optional Cracked hiss.
-    /// Driven by <see cref="PlacedTileObject"/> integrity SyncVar / local writes — no HUD.
+    /// Driven by <see cref="PlacedTileObject"/> integrity SyncVar / local writes — no HUD. A glazed dual-grid window
+    /// shows two stages: its own (the glass) as fractures on the pane, and its frame's
+    /// (<see cref="WindowFrameIntegrity"/>, <see cref="ApplyFrame"/>) as dents on the rest.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class StructuralIntegrityPresenter : MonoBehaviour
@@ -30,7 +32,9 @@ namespace SS3D.Systems.StructuralDamage
         private MaterialPropertyBlock _block;
         private AudioSource _hissSource;
         private List<(MeshRenderer Surface, MeshRenderer Overlay)> _wallOverlays;
+        private List<(MeshRenderer Surface, MeshRenderer Overlay)> _frameOverlays;
         private StructuralIntegrityStage _applied = StructuralIntegrityStage.Intact;
+        private StructuralIntegrityStage _frameApplied = StructuralIntegrityStage.Intact;
 
         private void Awake()
         {
@@ -104,42 +108,71 @@ namespace SS3D.Systems.StructuralDamage
             UpdateHiss(stage);
         }
 
+        /// <summary>A glazed dual-grid window's frame stage (<see cref="WindowFrameIntegrity"/>): dents on everything but the pane.</summary>
+        public void ApplyFrame(StructuralIntegrityStage stage)
+        {
+            if (_renderers == null || _renderers.Length == 0)
+                CacheRenderers();
+
+            _frameApplied = stage;
+            ApplyOverlays(ref _frameOverlays, stage, frame: true);
+            RefreshOverlayMeshes(_frameOverlays, _frameApplied, glass: false);
+        }
+
         private void ApplyWallOverlays(StructuralIntegrityStage stage)
         {
-            bool marked = stage is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked;
-            if (marked && _wallOverlays == null)
+            ApplyOverlays(ref _wallOverlays, stage, frame: false);
+            RefreshWallOverlayMesh();
+        }
+
+        private void ApplyOverlays(ref List<(MeshRenderer Surface, MeshRenderer Overlay)> overlays,
+            StructuralIntegrityStage stage, bool frame)
+        {
+            bool marked = IsMarked(stage);
+            if (marked && overlays == null && TryGetComponent(out PlacedTileObject placed))
             {
-                _wallOverlays = new();
+                overlays = new();
+                bool split = StructuralHitResolver.HasSeparateFrame(placed);
                 foreach (Renderer renderer in _renderers)
                 {
+                    // A window whose frame stands on its own marks the glass on its stage and the frame on the frame's.
                     if (renderer is MeshRenderer surface
-                        && TryGetComponent(out PlacedTileObject placed)
                         && SteelWallDamageVfx.IsDamageSurface(surface, placed)
+                        && (!split || (surface.name == StructuralHitResolver.PaneChild) != frame)
                         && SteelWallDamageVfx.CreateOverlay(surface) is { } overlay)
-                        _wallOverlays.Add((surface, overlay));
+                        overlays.Add((surface, overlay));
                 }
             }
 
-            if (_wallOverlays == null)
+            if (overlays == null)
                 return;
 
-            foreach (var (_, overlay) in _wallOverlays)
+            foreach (var (_, overlay) in overlays)
                 overlay.gameObject.SetActive(marked);
-
-            RefreshWallOverlayMesh();
         }
 
         internal void RefreshWallOverlayMesh()
         {
-            if (_wallOverlays == null || _applied is not (StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked))
+            bool split = TryGetComponent(out PlacedTileObject placed) && StructuralHitResolver.HasSeparateFrame(placed);
+            RefreshOverlayMeshes(_wallOverlays, _applied, glass: split);
+            RefreshOverlayMeshes(_frameOverlays, _frameApplied, glass: false);
+        }
+
+        private void RefreshOverlayMeshes(List<(MeshRenderer Surface, MeshRenderer Overlay)> overlays,
+            StructuralIntegrityStage stage, bool glass)
+        {
+            if (overlays == null || !IsMarked(stage))
                 return;
 
-            foreach (var (surface, overlay) in _wallOverlays)
+            TryGetComponent(out PlacedTileObject placed);
+            foreach (var (surface, overlay) in overlays)
             {
                 if (surface.TryGetComponent(out MeshFilter filter) && filter.sharedMesh != null)
                 {
-                    SteelWallDamageVfx.SetStage(overlay, filter.sharedMesh, _applied == StructuralIntegrityStage.Cracked);
-                    if (TryGetComponent(out PlacedTileObject placed))
+                    SteelWallDamageVfx.SetStage(overlay, filter.sharedMesh, stage == StructuralIntegrityStage.Cracked);
+                    if (glass && placed != null)
+                        SteelWallDamageVfx.ConfigurePane(overlay, filter.sharedMesh, placed);
+                    else if (placed != null)
                         SteelWallDamageVfx.ConfigureSurface(overlay, filter.sharedMesh, placed);
                 }
             }
@@ -147,19 +180,28 @@ namespace SS3D.Systems.StructuralDamage
             SyncWallOverlayVisibility();
         }
 
+        private static bool IsMarked(StructuralIntegrityStage stage) =>
+            stage is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked;
+
         private void LateUpdate()
         {
-            if (_applied is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked)
+            if (IsMarked(_applied) || IsMarked(_frameApplied))
                 SyncWallOverlayVisibility();
         }
 
         private void SyncWallOverlayVisibility()
         {
-            if (_wallOverlays == null)
+            // Construction variants and host AOI can toggle the source renderer independently.
+            SyncVisibility(_wallOverlays);
+            SyncVisibility(_frameOverlays);
+        }
+
+        private static void SyncVisibility(List<(MeshRenderer Surface, MeshRenderer Overlay)> overlays)
+        {
+            if (overlays == null)
                 return;
 
-            // Construction variants and host AOI can toggle the source renderer independently.
-            foreach (var (surface, overlay) in _wallOverlays)
+            foreach (var (surface, overlay) in overlays)
                 overlay.forceRenderingOff = !surface.enabled || surface.forceRenderingOff;
         }
 
@@ -173,6 +215,8 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         public StructuralIntegrityStage AppliedStage => _applied;
+
+        public StructuralIntegrityStage AppliedFrameStage => _frameApplied;
 
         private void CacheRenderers()
         {
