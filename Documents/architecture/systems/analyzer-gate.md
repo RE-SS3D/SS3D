@@ -67,6 +67,16 @@ Decision 12). Each diagnostic names the 4.x replacement, so code written from 3.
 `[Reconcile]` method with an `asServer` parameter); and `using` on a `PooledWriter` or `PooledReader` (FishNet 4's go back with
 `Store()`). Some of these are compile errors on FishNet 4 as well. It landed with the port, with no suppressions, and allows none.
 
+#### SS3D0008
+No Coimbra player-loop event raised by Coimbra's async loops in SS3D runtime code: `PreLateUpdateEvent`, `FirstUpdateEvent`,
+`PostTimeUpdateEvent`, `FirstFixedUpdateEvent` and the rest of `Coimbra.Services.PlayerLoopEvents`. Coimbra starts those loops
+from `Actor.Start`, which it compiles only with `UNITY_ASSERTIONS`, so they fire in the editor and development builds and
+never in a release build. v0.22's owner root draw listened to `PreLateUpdateEvent`: in release builds the root jumped once per
+tick, the procedural gait read each running jump as a teleport, and running bodies snapped to idle. For a per-frame hook at a
+player-loop phase, add a UniTask `IPlayerLoopItem` with `PlayerLoopHelper.AddAction` (`HumanoidLivingController.OwnerRootDraw`).
+Coimbra's `UpdateEvent`, `LateUpdateEvent` and `FixedUpdateEvent` come from MonoBehaviour listeners and stay allowed. Editor
+code and tests are out of scope. It landed with the fix, with no suppressions, and allows none.
+
 ## Start here
 
 - `Tools/Analyzers/SS3D.Analyzers/` — one `DiagnosticAnalyzer` per rule; `Descriptors.cs` (ids, messages), `Scope.cs` (path scope)

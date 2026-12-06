@@ -63,5 +63,13 @@ namespace SS3D.Analyzers
             Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
             description: "The project is on FishNet 4. Code written from FishNet 3 examples or docs is turned to the 4.x API rather than shimmed (body network state, Decision 12).",
             helpLinkUri: HelpBase + "ss3d0007");
+
+        public static readonly DiagnosticDescriptor CoimbraPlayerLoopEvent = new(
+            "SS3D0008",
+            "Don't use Coimbra's async player-loop events",
+            "'{0}' never fires in a release build; use a UniTask IPlayerLoopItem (PlayerLoopHelper.AddAction), or Coimbra's UpdateEvent, LateUpdateEvent or FixedUpdateEvent",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "Coimbra starts the loops behind these events from Actor.Start, which it compiles only with UNITY_ASSERTIONS: they fire in the editor and development builds only. v0.22's owner root draw hung on PreLateUpdateEvent, and running bodies snapped to idle in release builds.",
+            helpLinkUri: HelpBase + "ss3d0008");
     }
 }

@@ -1,4 +1,4 @@
-using Coimbra.Services.PlayerLoopEvents;
+using Cysharp.Threading.Tasks;
 using FishNet.Connection;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Dragging;
@@ -111,7 +111,7 @@ namespace SS3D.Systems.Entities.Humanoid
             base.OnAwake();
             _healthController = GetComponent<HumanHealthController>(); // Not OnStartClient: a dedicated server steps too.
             _evaGear = GetComponent<EvaGearController>();
-            AddHandle(PreLateUpdateEvent.AddListener(HandleDraw));
+            PlayerLoopHelper.AddAction(PlayerLoopTiming.PreLateUpdate, new OwnerRootDraw(this));
         }
 
         protected override void OnDisabled()
