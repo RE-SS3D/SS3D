@@ -10,13 +10,14 @@ namespace SS3D.Systems.Comms.UI
     /// The out-of-character column on the HUD layer (comms.md §7): draws what <see cref="OocColumnModel"/> collects.
     /// Lines stack from a small OOC tab, the one piece always on screen, toward the middle of the screen, so new and
     /// recalled lines grow the same way and nothing under the pointer jumps. Hovering the tab or a showing line opens
-    /// the panel (recent history plus the channel filters). The tab can be dragged anywhere and double-clicked back
-    /// home. The rest of the screen stays the world's.
+    /// the panel: the channel chips, the recent history, then the key hints (F5 write in OOC, Tab switch channel), in
+    /// that order wherever the tab sits. The tab can be dragged anywhere and double-clicked back home. The rest of the
+    /// screen stays the world's.
     /// </summary>
     public sealed class OocColumnView
     {
-        private const float TabWidth = 26f;
-        private const float TabHeight = 50f;
+        private const float TabWidth = 40f;
+        private const float TabHeight = 56f;
         private const float DragThreshold = 4f;
         private const float EdgeGap = 8f;
 
@@ -43,8 +44,11 @@ namespace SS3D.Systems.Comms.UI
         private VisualElement _body;
         private VisualElement _lines;
         private VisualElement _options;
+        private VisualElement _hint;
         private VisualElement _tab;
         private Label _empty;
+        private Label _writeKey;
+        private Label _writeLabel;
         private Button _alwaysShowChip;
         private bool _open;
         private bool _hovered;
@@ -93,6 +97,10 @@ namespace SS3D.Systems.Comms.UI
             _body = new VisualElement { pickingMode = PickingMode.Ignore };
             _body.AddToClassList("ooc-column__body");
 
+            // Top to bottom: the channel chips, the lines, the key hints. Always this order: the upper half of the
+            // screen turns only the lines' own order (OocColumn.uss), so the newest stays next to the tab.
+            _body.Add(BuildOptions());
+
             _lines = new VisualElement { name = "ooc-column-lines", pickingMode = PickingMode.Ignore };
             _lines.AddToClassList("ooc-column__lines");
             _body.Add(_lines);
@@ -100,13 +108,14 @@ namespace SS3D.Systems.Comms.UI
             _empty = Text("No out-of-character chat yet.", "ooc-column__empty");
             _body.Add(_empty);
 
-            _body.Add(BuildOptions());
+            _body.Add(BuildHint());
             _panel.Add(_body);
             _panel.Add(BuildTab());
             _root.Add(_panel);
             layerRoot.Add(_root);
             _open = false;
             _options.style.display = DisplayStyle.None;
+            _hint.style.display = DisplayStyle.None;
         }
 
         public void Detach()
@@ -117,8 +126,11 @@ namespace SS3D.Systems.Comms.UI
             _body = null;
             _lines = null;
             _options = null;
+            _hint = null;
             _tab = null;
             _empty = null;
+            _writeKey = null;
+            _writeLabel = null;
             _alwaysShowChip = null;
             _rows.Clear();
             _order.Clear();
@@ -134,13 +146,29 @@ namespace SS3D.Systems.Comms.UI
             if (!shown) _hovered = false;
         }
 
-        /// <summary>Open: the panel shows its history frame and the channel filters.</summary>
+        /// <summary>Open: the panel shows its history frame, the channel filters above the lines and the key hints under them.</summary>
         public void SetOpen(bool open)
         {
             if (_panel == null || _open == open) return;
             _open = open;
             _panel.EnableInClassList("ooc-column__panel--open", open);
             _options.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+            _hint.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        /// <summary>
+        /// The key that writes in OOC, as the hint row names it (the rebindable "OOC Chat" action's own display string:
+        /// "F5" by default). Empty when the player has unbound it, which hides that half of the hint.
+        /// </summary>
+        public void SetWriteKey(string key)
+        {
+            if (_writeKey == null) return;
+            key ??= string.Empty;
+            if (_writeKey.text == key) return;
+            _writeKey.text = key;
+            DisplayStyle display = key.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            _writeKey.style.display = display;
+            _writeLabel.style.display = display;
         }
 
         /// <summary>The saved tab position (its centre, as a fraction of the screen); ignored mid-drag.</summary>
@@ -317,6 +345,23 @@ namespace SS3D.Systems.Comms.UI
             _alwaysShowChip.AddToClassList("ooc-chip--setting");
             _options.Add(_alwaysShowChip);
             return _options;
+        }
+
+        // The panel's last line: key caps and what they do. Tab is the compose box's channel switch (not rebindable);
+        // the write key follows the "OOC Chat" action and stays hidden until SetWriteKey names it.
+        private VisualElement BuildHint()
+        {
+            _hint = new VisualElement { name = "ooc-column-hint", pickingMode = PickingMode.Ignore };
+            _hint.AddToClassList("ooc-column__hint");
+            _writeKey = Text(string.Empty, "ooc-column__key");
+            _writeLabel = Text("write in OOC", "ooc-column__hint-text");
+            _writeKey.style.display = DisplayStyle.None;
+            _writeLabel.style.display = DisplayStyle.None;
+            _hint.Add(_writeKey);
+            _hint.Add(_writeLabel);
+            _hint.Add(Text("Tab", "ooc-column__key"));
+            _hint.Add(Text("switch channel", "ooc-column__hint-text"));
+            return _hint;
         }
 
         private VisualElement BuildRow(OocChatMessage message, bool pinned)
