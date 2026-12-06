@@ -1,3 +1,4 @@
+using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -372,6 +373,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// the pose when it has finished.
         /// </summary>
         public void ReachSecondaryGrip() => _aim.ReachSecondaryAgain(_frame);
+
+        /// <summary>The free hand takes a pistol's magazine out and pulls its slide back in a reload (<see cref="PistolReloadHand"/>); false when it does not.</summary>
+        public bool PoseReloadHand(Hands hands) => PistolReloadHand.Pose(_frame, hands);
 
         private bool Holds() => UpdateInterval > 0f && SlotNow() == _posedSlot && CanHoldPose;
 

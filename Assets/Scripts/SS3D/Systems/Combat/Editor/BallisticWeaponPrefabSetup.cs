@@ -10,9 +10,11 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.Combat.Editor
 {
     /// <summary>
-    /// Repeatable import of the M1c ballistic guns (C20R, Stechkin, security pistol) from the FBXs written by
-    /// Tools/export_item_meshes.py. Each copies the M4's behaviour, takes its own profile, and keeps its
+    /// Repeatable import of the M1c ballistic gun (C20R) from the FBX written by
+    /// Tools/export_item_meshes.py. It copies the M4's behaviour, takes its own profile, and keeps its
     /// magazine as a child the reload hands to the left hand. Registered by <see cref="RangedPrefabSetup"/>.
+    /// The pistols (Stechkin and security pistol) are not built here any more: each prefab is put together by hand from its FBX's own
+    /// parts (mesh_body, mesh_slider, root_magazine) and carries a <see cref="FirearmParts"/>, which a rebuild would replace with the baked mesh.
     /// </summary>
     public static class BallisticWeaponPrefabSetup
     {
@@ -35,12 +37,8 @@ namespace SS3D.Systems.Combat.Editor
                 ImportedItemPrefab.RegisterSound("Assets/Art/Sound/Items/Weapons/Firearms/SS14/" + sound + ".ogg");
             Build("C20R", "C-20r SMG", "Rifles/", RangedWeaponProfile.C20R, 2.4f,
                 "A compact Syndicate submachine gun. Fast and light-hitting, it needs both hands. Use to reload.");
-            Build("Stechkin", "Stechkin Pistol", "Handguns/", RangedWeaponProfile.Stechkin, 0.8f,
-                "A Syndicate pistol: small, one-handed and hard-hitting. Use to reload.");
-            Build("SecurityPistol", "Security Pistol", "Handguns/", RangedWeaponProfile.SecurityPistol, 0.8f,
-                "The standard Security sidearm. One-handed, with a ten-round magazine. Use to reload.");
             DB.SaveAssets();
-            return 3;
+            return 1;
         }
 
         private static void Build(string name, string displayName, string category, RangedWeaponProfile profile,

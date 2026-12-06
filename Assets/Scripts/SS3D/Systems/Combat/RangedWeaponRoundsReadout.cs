@@ -20,6 +20,9 @@ namespace SS3D.Systems.Combat
 
         private RangedWeaponItemExtension _weapon;
 
+        /// <summary>The count the server last published, or -1 before the first publish (a fresh gun is full).</summary>
+        public int PublishedRounds => _rounds.Value;
+
         /// <summary>Server: publish the current count. A pure client or unspawned object ignores it.</summary>
         public void ServerPublish(int rounds)
         {
