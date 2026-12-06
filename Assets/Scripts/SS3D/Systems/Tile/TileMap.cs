@@ -38,6 +38,9 @@ namespace SS3D.Systems.Tile
 
         public int MapId { get; private set; }
 
+        /// <summary>The map's tags (station template <c>map-info</c>); <see cref="Clear"/> drops them.</summary>
+        public MapTags Tags { get; } = new();
+
         public AdjacencyEngine AdjacencyEngine => _adjacencyEngine;
 
         public int ChunkCount => _chunks.Count;
@@ -514,10 +517,6 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public Func<Vector3, bool> IsBodyInCell { get; set; } = IsSpawnedPlayerInCell;
 
-        private static bool IsSolidTurf(TileObjectSo tileObjectSo) =>
-            tileObjectSo.layer == TileLayer.Turf
-            && tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door;
-
         private static bool IsSpawnedPlayerInCell(Vector3 gridPosition)
         {
             if (!SubSystems.TryGet(out SS3D.Systems.Entities.EntitySubSystem entities))
@@ -558,7 +557,7 @@ namespace SS3D.Systems.Tile
                     replaceExisting,
                     this);
 
-                if (IsSolidTurf(tileObjectSo) && IsBodyInCell(gridPosition) && !failures.Contains(BuildFailReason.BodyInTheWay))
+                if (BuildChecker.IsSolidTurf(tileObjectSo) && IsBodyInCell(gridPosition) && !failures.Contains(BuildFailReason.BodyInTheWay))
                     failures.Add(BuildFailReason.BodyInTheWay);
 
                 foreach (BuildFailReason failure in cellFailures)
@@ -642,7 +641,7 @@ namespace SS3D.Systems.Tile
                 {
                     TileUnderfloorVisibility.RefreshUnderfloorForTurf(this, placedObject);
                     if (!skipAdjacency)
-                        AirlockFloorSides.RefreshDoorsBeside(this, placedObject);
+                        TurfNeighbours.RefreshBeside(this, placedObject);
                 }
             }
 
@@ -702,7 +701,7 @@ namespace SS3D.Systems.Tile
                 for (int i = 0; i < underfloorRefreshCells.Count; i++)
                 {
                     TileUnderfloorVisibility.RefreshUnderfloorAt(this, underfloorRefreshCells[i]);
-                    AirlockFloorSides.RefreshDoorsBeside(this, underfloorRefreshCells[i]);
+                    TurfNeighbours.RefreshAt(this, underfloorRefreshCells[i], layer == TileLayer.Turf);
                 }
             }
 
@@ -917,6 +916,7 @@ namespace SS3D.Systems.Tile
             // points cannot survive a load that has no spawn-points contributor payload.
             if (SubSystems.TryGet(out TileSubSystem tileSubSystem) && tileSubSystem.CurrentMap == this)
                 tileSubSystem.ClearMarkers();
+            Tags.Clear(); // A template's map-info chunk restores them after its tiles.
         }
 
         /// <summary>

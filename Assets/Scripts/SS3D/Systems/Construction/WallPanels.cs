@@ -10,6 +10,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
+using SS3D.Systems.Tile.Connections.DualGrid;
 using UnityEngine;
 
 namespace SS3D.Systems.Construction
@@ -334,7 +335,19 @@ namespace SS3D.Systems.Construction
 #if UNITY_SERVER
             return;
 #else
-            if (!_hasConnections || _pieces == null)
+            if (!_hasConnections)
+            {
+                return;
+            }
+
+            // A dual-grid wall draws its panels as shells over its quarters, one merged mesh on a child of its own.
+            if (TryGetComponent(out DualGridWallConnector dualGrid))
+            {
+                dualGrid.SetPanels(_connections, DualGridKey());
+                return;
+            }
+
+            if (_pieces == null)
             {
                 return;
             }
@@ -468,6 +481,75 @@ namespace SS3D.Systems.Construction
 
             return any;
         }
+
+        /// <summary>
+        /// The panel styles a dual-grid wall's quarters wear (<see cref="DualGridPanelKey"/>). Corner c's quarter sits
+        /// between side c (its north) and the side clockwise of it (its east). An open side wears that side's panel; an
+        /// inside corner (both joined, open floor between) continues the faces of the two walls it joins, as
+        /// <see cref="InsideCorners"/> does: its north half the east neighbour's, its east half the north neighbour's.
+        /// </summary>
+        private ushort DualGridKey()
+        {
+            if (_sides.Value == 0 && !AnyInsideCorner())
+            {
+                return 0;
+            }
+
+            ushort key = 0;
+            for (int corner = 0; corner < 4; corner++)
+            {
+                int n = corner, e = Turn(corner, 1);
+                WallPanelKind north, east;
+                if (Connected(n) && Connected(e))
+                {
+                    if (DiagonalWall(n))
+                    {
+                        continue;
+                    }
+
+                    WallPanels eastArm = Neighbour(Dir[e]), northArm = Neighbour(Dir[n]);
+                    north = eastArm != null ? eastArm.Get(n) : WallPanelKind.None;
+                    east = northArm != null ? northArm.Get(e) : WallPanelKind.None;
+                }
+                else
+                {
+                    north = Connected(n) ? WallPanelKind.None : Get(n);
+                    east = Connected(e) ? WallPanelKind.None : Get(e);
+                }
+
+                key = DualGridPanelKey.With(key, corner, StyleOf(north), StyleOf(east));
+            }
+
+            return key;
+        }
+
+        /// <summary>Whether a joined neighbour carries panelling into one of this wall's inside corners.</summary>
+        private bool AnyInsideCorner()
+        {
+            for (int d = 0; d < 4; d++)
+            {
+                if (!Connected(d))
+                {
+                    continue;
+                }
+
+                WallPanels arm = Neighbour(Dir[d]);
+                if (arm != null && arm.HasAny)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Dual-grid walls have one metal look (every shade, split or not) and wood.</summary>
+        private static DualGridPanelStyle StyleOf(WallPanelKind kind) => kind switch
+        {
+            WallPanelKind.None => DualGridPanelStyle.None,
+            WallPanelKind.Wood => DualGridPanelStyle.Wood,
+            _ => DualGridPanelStyle.Steel,
+        };
 
         private bool IsWindowAt(Vector2Int offset)
         {
