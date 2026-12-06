@@ -47,7 +47,7 @@ namespace SS3D.Systems.Furniture
         private readonly List<PendingArrival> _pendingArrivals = new();
         private readonly List<PendingArrival> _pendingSpits = new();
 
-        public GameObject GameObject => gameObject;
+        public GameObject GameObject => this != null ? gameObject : null;
 
         public Department TargetDepartment => _targetDepartment;
 

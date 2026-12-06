@@ -34,6 +34,8 @@ namespace SS3D.Systems.Interactions
         private Controls.InteractionsActions _controls;
         private InputSubSystem _inputSystem;
         private IInputHandle _leftButtonSuppress;
+        /// <summary>From show until close starts; the event and its entries stay set through the close animation.</summary>
+        private bool _isShown;
 
         public float MenuHeight => RadialInteractionMenuView.MenuDiameter;
 
@@ -67,6 +69,16 @@ namespace SS3D.Systems.Interactions
             _controls.ViewInteractions.canceled -= HandleDisappear;
         }
 
+        private void Update()
+        {
+            // The target (or the held item) can despawn while the menu is open: someone else picks it up, a body is
+            // gibbed, the round resets. Its entries then name and run against a destroyed object, so close instead.
+            if (_isShown && _event != null && _event.HasDestroyedParticipant)
+            {
+                HandleCloseRequested();
+            }
+        }
+
         protected override void OnDestroyed()
         {
             ReleaseLeftButtonSuppression();
@@ -95,14 +107,20 @@ namespace SS3D.Systems.Interactions
 
             Vector2 screenPos = Mouse.current.position.ReadValue();
             _menuView.Show(_interactions, _event, screenPos);
+            _isShown = true;
         }
 
         private void HandleInteractionSelected(IInteraction interaction)
         {
             _menuView.InteractionSelected -= HandleInteractionSelected;
             ReleaseLeftButtonSuppression();
+            // A click can land in the frame the target despawned, before Update closes the menu.
+            bool targetGone = _event == null || _event.HasDestroyedParticipant;
             Disappear();
-            OnInteractionSelected?.Invoke(interaction);
+            if (!targetGone)
+            {
+                OnInteractionSelected?.Invoke(interaction);
+            }
         }
 
         private void HandleCloseRequested()
@@ -125,6 +143,7 @@ namespace SS3D.Systems.Interactions
 
         private void Disappear()
         {
+            _isShown = false;
             if (_menuView == null)
             {
                 return;

@@ -1,4 +1,5 @@
-﻿using SS3D.Interactions.Interfaces;
+﻿using SS3D.Interactions.Extensions;
+using SS3D.Interactions.Interfaces;
 using UnityEngine;
 
 namespace SS3D.Interactions
@@ -13,6 +14,12 @@ namespace SS3D.Interactions
         /// The target of the interaction, can be null
         /// </summary>
         public IInteractionTarget Target { get; set; }
+        /// <summary>
+        /// True once the source or target world object was destroyed (despawned) after this event was built. UI that
+        /// keeps an event (the radial menu) must not run or name interactions against it then.
+        /// </summary>
+        public bool HasDestroyedParticipant =>
+            GameObjectProviderExtensions.IsDestroyedParticipant(Source) || GameObjectProviderExtensions.IsDestroyedParticipant(Target);
         /// <summary>
         /// True when <see cref="Point"/> and <see cref="Normal"/> come from a resolved hit.
         /// False when no point was resolved — do not treat <see cref="Point"/> as a world location.

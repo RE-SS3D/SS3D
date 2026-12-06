@@ -71,13 +71,14 @@ namespace SS3D.Systems.Inventory.Interactions
                 return false;
             }
 
-            if (interactionEvent.Target is IGameObjectProvider target)
+            GameObject target = interactionEvent.Target.GetGameObject();
+            if (target != null)
             {
                 // Check that the entity is actually capable of interacting with the target
-                if (entity.GetComponent<Hands>().SelectedHand.CanInteract(target.GameObject) && IsFirstContainerOpenable(target))
+                if (entity.GetComponent<Hands>().SelectedHand.CanInteract(target) && IsFirstContainerOpenable(target))
                 {
-                    return target.GameObject.GetComponent<NetworkedOpenable>() != null
-                        || target.GameObject.GetComponent<Animator>() != null;
+                    return target.GetComponent<NetworkedOpenable>() != null
+                        || target.GetComponent<Animator>() != null;
                 }
             }
 
@@ -87,11 +88,11 @@ namespace SS3D.Systems.Inventory.Interactions
         /// <summary>
         /// Verifies if the attachedContainer referenced by this script is the first one on the game object at the source of the interaction.
         /// </summary>
-        private bool IsFirstContainerOpenable(IGameObjectProvider target)
+        private bool IsFirstContainerOpenable(GameObject target)
         {
             // Only accept the first Openable container on the GameObject.
             // Note: if you want separately functioning doors etc, they must be on different GameObjects.
-            var attachedContainers = target.GameObject.GetComponents<ContainerInteractive>();
+            var attachedContainers = target.GetComponents<ContainerInteractive>();
 
             for (int i = 0; i < attachedContainers.Length; i++)
             {
@@ -111,7 +112,12 @@ namespace SS3D.Systems.Inventory.Interactions
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            GameObject target = ((IGameObjectProvider)interactionEvent.Target).GameObject;
+            GameObject target = interactionEvent.Target.GetGameObject();
+            if (target == null)
+            {
+                return false;
+            }
+
             NetworkedOpenable networkedOpenable = target.GetComponent<NetworkedOpenable>();
 
             if (networkedOpenable != null)
@@ -134,7 +140,13 @@ namespace SS3D.Systems.Inventory.Interactions
 
         private static bool GetOpenState(InteractionEvent interactionEvent)
         {
-            GameObject target = ((IGameObjectProvider)interactionEvent.Target).GameObject;
+            // Null once the target despawned: a radial menu can still ask for the entry's name.
+            GameObject target = interactionEvent.Target.GetGameObject();
+            if (target == null)
+            {
+                return false;
+            }
+
             NetworkedOpenable networkedOpenable = target.GetComponent<NetworkedOpenable>();
 
             if (networkedOpenable != null)

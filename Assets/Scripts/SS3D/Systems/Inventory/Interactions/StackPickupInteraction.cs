@@ -41,7 +41,7 @@ namespace SS3D.Systems.Inventory.Interactions
         private static bool TryResolve(InteractionEvent interactionEvent, out Hand hand, out Item target)
         {
             hand = interactionEvent?.Source?.GetRootSource() as Hand;
-            target = (interactionEvent?.Target as IGameObjectProvider)?.GameObject?.GetComponent<Item>();
+            target = interactionEvent?.Target.GetComponent<Item>();
             return interactionEvent?.Source is Item && hand != null && target != null && !target.IsInContainer()
                 && hand.CanStackOnto(target);
         }
