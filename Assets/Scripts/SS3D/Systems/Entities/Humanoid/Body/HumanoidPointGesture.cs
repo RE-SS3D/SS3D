@@ -179,11 +179,21 @@ namespace SS3D.Systems.Entities.Humanoid
         private SecondOrderFloat _raise;
         private SecondOrderVector _aim;
 
+        /// <summary>
+        /// Raised once the arm is turned toward the spot, before its bones are kept: what turns the hand further (the held
+        /// item's own wrist turn in a point) goes here, so the gesture puts it back with the rest. <see cref="Side"/> and
+        /// <see cref="Weight"/> are the arm's.
+        /// </summary>
+        public event System.Action ArmTurned;
+
         /// <summary>How far into the pose the body is, 0 to 1.</summary>
         public float Weight => _weight;
 
         /// <summary>The body is pointing, or lowering from it.</summary>
         public bool IsPointing => _active || _weight > 0f;
+
+        /// <summary>The arm that points (or pointed last).</summary>
+        public HandSide Side => _side;
 
         /// <summary>
         /// The body cannot point now: it is down, or something else has the arm (a reach, a drop's aim, a drag). Pointing that
@@ -387,6 +397,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 ShapeFingers(arm, side);
             }
 
+            ArmTurned?.Invoke();
             _torso.End();
             arm.Bones.End();
             // The other arm is not ours any more (a new point with the other hand).
@@ -515,8 +526,19 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>Whether that side's hand holds something, which keeps its grip.</summary>
+        /// <summary>
+        /// Says whether a hand holds something, for a body with no <see cref="Hands"/> (the Procedural Animation Viewer's):
+        /// a hand that does keeps its grip while the arm points.
+        /// </summary>
+        public System.Func<HandSide, bool> HoldsItemOverride { get; set; }
+
         private bool HoldsItem(HandSide side)
         {
+            if (HoldsItemOverride != null)
+            {
+                return HoldsItemOverride(side);
+            }
+
             if (_hands == null || _hands.PlayerHands == null)
             {
                 return false;

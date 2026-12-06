@@ -19,6 +19,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>World point the camera looks at; set every frame by the viewer.</summary>
         public Vector3 Target { get; set; }
 
+        /// <summary>Says whether a pointer position (screen pixels) is over a panel, which takes the wheel; null when nothing is.</summary>
+        public System.Func<Vector2, bool> IsPointerBlocked { get; set; }
+
         public float Yaw
         {
             get => _yaw;
@@ -50,7 +53,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
 
                 float scroll = mouse.scroll.ReadValue().y;
-                if (Mathf.Abs(scroll) > 0.01f)
+                if (Mathf.Abs(scroll) > 0.01f && !(IsPointerBlocked != null && IsPointerBlocked(mouse.position.ReadValue())))
                 {
                     Distance = _distance * (scroll > 0f ? 0.9f : 1.1f);
                 }

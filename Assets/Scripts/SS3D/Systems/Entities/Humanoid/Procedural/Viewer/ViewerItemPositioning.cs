@@ -108,7 +108,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public Transform ChestBone => _viewer.ProceduralAnimator != null && _viewer.ProceduralAnimator.Rig != null ? _viewer.ProceduralAnimator.Rig.Chest : null;
 
         /// <summary>The frame the held item is placed in: the chest, the body's root, or null when it hangs from the hand.</summary>
-        public Transform PlacementFrame => _heldPose == null ? null : _heldPose.Anchor switch
+        public Transform PlacementFrame => _heldPose == null ? null : FrameFor(_heldPose.Anchor);
+
+        /// <summary>The frame an item anchored at <paramref name="anchor"/> is placed in: the chest, the body's root, or null (hung from the hand).</summary>
+        public Transform FrameFor(HeldItemAnchor anchor) => anchor switch
         {
             HeldItemAnchor.Chest => ChestBone,
             HeldItemAnchor.Body => _viewer.Procedural != null ? _viewer.Procedural.transform : null,
@@ -203,8 +206,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>A world pose expressed in <paramref name="frame"/>'s space, in metres (its scale ignored).</summary>
         public static HandGrip PoseIn(Transform frame, Vector3 position, Quaternion rotation)
         {
-            Quaternion inverse = Quaternion.Inverse(frame.rotation);
-            return HandGrip.FromHandInItem(inverse * (position - frame.position), inverse * rotation);
+            return HeldItemPlacement.PoseIn(frame, position, rotation);
         }
 
         private Quaternion[] ReadFingers(bool left)
@@ -315,17 +317,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Quaternion itemRotation;
             if (frame != null)
             {
-                itemPosition = _heldPose.ItemPlacement.Position;
-                itemRotation = _heldPose.ItemPlacement.RotationQuaternion;
-                if (mirror && _heldPose.Anchor == HeldItemAnchor.Chest)
-                {
-                    rig.MirrorInBone(frame, ref itemPosition, ref itemRotation);
-                }
-                else if (mirror)
-                {
-                    itemPosition = ProceduralRig.Reflect(itemPosition);
-                    itemRotation = ProceduralRig.Reflect(itemRotation);
-                }
+                HeldItemPlacement.ItemInFrame(_heldPose, rig, frame, mirror, out itemPosition, out itemRotation);
             }
             else
             {
@@ -346,10 +338,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             PlaceGripMarker(_primaryGrip, _heldPose.Primary, mirror ? _primaryHand : null);
             _secondaryGrip.gameObject.SetActive(_heldPose.HasSecondary);
             PlaceGripMarker(_secondaryGrip, _heldPose.Secondary, mirror ? OtherHand : null);
+            // A readied or thrown item sits in its throw grip, whatever stance holds it (the Item holds mode's throw).
+            _viewer.HoldSetup.ApplyThrowGrip(_heldItemRoot, _primaryHandLeft, _heldPrefab);
         }
 
         /// <summary>The procedural body's hand bone that does not hold the item.</summary>
-        private Transform OtherHand
+        internal Transform OtherHand
         {
             get
             {
@@ -361,22 +355,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>A grip marker on the item; mirrored onto <paramref name="mirroredHand"/> when the item is held left-handed.</summary>
         private void PlaceGripMarker(Transform marker, HandGrip grip, Transform mirroredHand)
         {
-            Vector3 position = grip.Position;
-            Quaternion rotation = grip.RotationQuaternion;
-            if (mirroredHand != null)
-            {
-                _viewer.ProceduralAnimator.Rig.MirrorHandOnItem(mirroredHand, ref position, ref rotation);
-            }
-
+            HeldItemPlacement.GripInItem(grip, _viewer.ProceduralAnimator.Rig, mirroredHand, out Vector3 position, out Quaternion rotation);
             SetLocalPose(marker, _heldItemRoot, position, rotation);
         }
 
         /// <summary>A child's pose from an offset in metres and a rotation, both in the parent's frame (its scale divided out).</summary>
         private static void SetLocalPose(Transform child, Transform parent, Vector3 offset, Quaternion rotation)
         {
-            Vector3 scale = parent.lossyScale;
-            child.localPosition = new Vector3(offset.x / scale.x, offset.y / scale.y, offset.z / scale.z);
-            child.localRotation = rotation;
+            HeldItemPlacement.SetLocalPose(child, parent, offset, rotation);
         }
 
         /// <summary>The finger base for a hand: the item's own (captured with it) or the library's.</summary>
@@ -502,7 +488,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>An orange line when a hand does not reach its grip (more than a centimetre off).</summary>
-        private static void DrawReach(Vector3 hand, Vector3 grip)
+        internal static void DrawReach(Vector3 hand, Vector3 grip)
         {
             if (Vector3.Distance(hand, grip) > 0.01f)
             {
@@ -525,10 +511,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        /// <summary>The item's renderers' bounds, as a box in the item's frame.</summary>
-        private static void DrawItemOutline(Transform item, Color color)
+        /// <summary>The item's renderers' bounds, as a box in the item's frame; false when it has no mesh.</summary>
+        internal static bool TryLocalBounds(Transform item, out Bounds local)
         {
-            Bounds local = new();
+            local = new Bounds();
             bool any = false;
             foreach (MeshFilter filter in item.GetComponentsInChildren<MeshFilter>())
             {
@@ -554,7 +540,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
             }
 
-            if (!any)
+            return any;
+        }
+
+        /// <summary>The middle of the item's renderers' bounds, in the world (the item's own origin when it has no mesh): where a gizmo that moves the whole item sits.</summary>
+        internal static Vector3 ItemCentre(Transform item)
+        {
+            return TryLocalBounds(item, out Bounds local) ? item.TransformPoint(local.center) : item.position;
+        }
+
+        /// <summary>The item's renderers' bounds, as a box in the item's frame.</summary>
+        internal static void DrawItemOutline(Transform item, Color color)
+        {
+            if (!TryLocalBounds(item, out Bounds local))
             {
                 return;
             }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -42,6 +43,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             2 => Middle,
             _ => Ring,
         };
+
     }
 
     /// <summary>What a held item is placed from.</summary>
@@ -118,6 +120,97 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     }
 
     /// <summary>
+    /// Where a hand holds an item while it is thrown, when that is not where it carries it: the hold socket's pose in the
+    /// item's frame, as the item's <c>AttachmentPoint</c> measures a carry grip (right-handed; the left hand takes it mirrored).
+    /// </summary>
+    [Serializable]
+    public sealed class HeldItemThrowGrip
+    {
+        [Tooltip("The item prefab this throw grip is for.")]
+        public GameObject Item;
+        [Tooltip("The hold socket on the item, in the item's own units and axes (the same measure as its AttachmentPoint).")]
+        public HandGrip Grip;
+    }
+
+    /// <summary>
+    /// Where a hand holds an item while its arm points, when that is not where it carries it: the hold socket's pose in the
+    /// item's frame, as the item's <c>AttachmentPoint</c> measures a carry grip (right-handed; the left hand takes it mirrored).
+    /// </summary>
+    [Serializable]
+    public sealed class HeldItemPointGrip
+    {
+        [Tooltip("The item prefab this point grip is for.")]
+        public GameObject Item;
+        [Tooltip("The hold socket on the item, in the item's own units and axes (the same measure as its AttachmentPoint).")]
+        public HandGrip Grip;
+    }
+
+    /// <summary>
+    /// The things an item is held for besides being carried: each has its own grip on the item and its own hand pose, which
+    /// start as the carry hold's and change only when set. The carry hold itself is the item's attachment grips (the prefab)
+    /// and its hold style's hand pose (the hold guide, the preset); <see cref="Carry"/> is the item's own bones laid over that
+    /// preset.
+    /// </summary>
+    public enum HeldItemSituation
+    {
+        /// <summary>A combat stance: a gun raised and aimed, a melee weapon guarded.</summary>
+        Aim = 0,
+        /// <summary>Thrown from above the head (the overhand throw, and the wind-up toward it).</summary>
+        ThrowOver = 1,
+        /// <summary>Thrown from below the waist (the underhand toss at a close target).</summary>
+        ThrowUnder = 2,
+        /// <summary>The arm out toward a point (middle click).</summary>
+        Point = 3,
+        /// <summary>
+        /// Just carrying it: this item's own arm, wrist and fingers over its hold style's pose (the preset), as absolute
+        /// rotations like the preset's. The hold's own code lays them (<see cref="HumanoidHoldPoses"/>), not the body's.
+        /// </summary>
+        Carry = 4,
+    }
+
+    /// <summary>
+    /// How one hand's fingers sit on an item in one <see cref="HeldItemSituation"/>, where that is not how the carry hold
+    /// leaves them: only the bones set here are turned, the rest stay as the body has them. The rotations are the right
+    /// hand's local rotations by bone name (<c>c_index1_r</c>…); the left hand takes them mirrored. A two-handed hold has a
+    /// second one for the hand that supports the item. In the carry hold the bones are the arm, the wrist and the fingers,
+    /// absolute, over the hold style's pose; elsewhere the wrist is a turn on top of what the body does.
+    /// </summary>
+    [Serializable]
+    public sealed class HeldItemHandPose
+    {
+        [Tooltip("The item prefab this hand pose is for.")]
+        public GameObject Item;
+        public HeldItemSituation Situation;
+        [Tooltip("The other hand of a two-handed hold, not the hand that holds the item.")]
+        public bool Secondary;
+        [Tooltip("Right-side bone names (c_index1_r…): only these are turned.")]
+        public string[] Bones = new string[0];
+        [Tooltip("Each bone's local rotation, right side.")]
+        public Quaternion[] Rotations = new Quaternion[0];
+
+        [NonSerialized] private HoldGuide.Pose _pose;
+
+        /// <summary>The bones as a pose the hold guide's code applies (arms and grip point left alone); the same object until the bones change.</summary>
+        public HoldGuide.Pose AsPose()
+        {
+            if (_pose == null || _pose.Bones != Bones || _pose.Rotations != Rotations)
+            {
+                _pose = new HoldGuide.Pose { Bones = Bones, Rotations = Rotations };
+            }
+
+            return _pose;
+        }
+
+        /// <summary>Takes a pose's bones (copied); the grip point and the arm's own are not kept.</summary>
+        public void SetFrom(HoldGuide.Pose pose)
+        {
+            Bones = (string[])pose.Bones.Clone();
+            Rotations = (Quaternion[])pose.Rotations.Clone();
+            _pose = null;
+        }
+    }
+
+    /// <summary>
     /// Procedural held-item grips (Assets/Content/WorldObjects/Entities/Humanoids/Human/HeldItemPoses.asset): per item,
     /// where each hand holds it and how its fingers close, over a grip base captured from the Animator's own grip. Edited
     /// live in the procedural animation viewer's Item positioning mode.
@@ -132,8 +225,273 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("Finger local rotations of a gripping left hand (thumb, index, middle, ring; knuckle out), captured from the Animator.")]
         [SerializeField] private Quaternion[] _gripBaseLeft = new Quaternion[0];
         [SerializeField] private Quaternion[] _gripBaseRight = new Quaternion[0];
+        [Tooltip("Items that sit in the hand differently while they are thrown (the throw ready and the wind-up); the rest keep their carry grip.")]
+        [SerializeField] private List<HeldItemThrowGrip> _throwGrips = new();
+        [Tooltip("Items that sit in the hand differently while the arm points (the middle-click point); the rest keep their carry grip.")]
+        [SerializeField] private List<HeldItemPointGrip> _pointGrips = new();
+        [Tooltip("Items that sit in the hand differently while they are thrown from below the waist; the rest keep their throw grip, else their carry grip.")]
+        [SerializeField] private List<HeldItemThrowGrip> _throwUnderGrips = new();
+        [Tooltip("Items whose fingers sit differently while aimed, thrown or pointed than the carry hold leaves them.")]
+        [SerializeField] private List<HeldItemHandPose> _handPoses = new();
 
         public IReadOnlyList<HeldItemPose> Poses => _poses;
+
+        public IReadOnlyList<HeldItemThrowGrip> ThrowUnderGrips => _throwUnderGrips;
+
+        public IReadOnlyList<HeldItemHandPose> HandPoses => _handPoses;
+
+        public IReadOnlyList<HeldItemThrowGrip> ThrowGrips => _throwGrips;
+
+        public IReadOnlyList<HeldItemPointGrip> PointGrips => _pointGrips;
+
+        /// <summary>The throw grip set for an item prefab, or false when it is thrown from its carry grip.</summary>
+        public bool TryGetThrowGrip(GameObject item, out HandGrip grip)
+        {
+            foreach (HeldItemThrowGrip candidate in _throwGrips)
+            {
+                if (candidate != null && candidate.Item == item)
+                {
+                    grip = candidate.Grip;
+                    return true;
+                }
+            }
+
+            grip = default;
+            return false;
+        }
+
+        /// <summary>The throw grip for an item in the game, matched by its prefab's name (a spawned copy's name ends in "(Clone)").</summary>
+        public bool TryGetThrowGripByName(string itemName, out HandGrip grip)
+        {
+            string name = StripClone(itemName);
+            foreach (HeldItemThrowGrip candidate in _throwGrips)
+            {
+                if (candidate != null && candidate.Item != null && candidate.Item.name == name)
+                {
+                    grip = candidate.Grip;
+                    return true;
+                }
+            }
+
+            grip = default;
+            return false;
+        }
+
+        /// <summary>Sets the item's throw grip, adding it when it has none.</summary>
+        public void SetThrowGrip(GameObject item, HandGrip grip)
+        {
+            foreach (HeldItemThrowGrip candidate in _throwGrips)
+            {
+                if (candidate != null && candidate.Item == item)
+                {
+                    candidate.Grip = grip;
+                    return;
+                }
+            }
+
+            _throwGrips.Add(new HeldItemThrowGrip { Item = item, Grip = grip });
+        }
+
+        /// <summary>The item is thrown from its carry grip again; false when it had no throw grip.</summary>
+        public bool RemoveThrowGrip(GameObject item)
+        {
+            for (int i = 0; i < _throwGrips.Count; i++)
+            {
+                if (_throwGrips[i] != null && _throwGrips[i].Item == item)
+                {
+                    _throwGrips.RemoveAt(i);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The below-the-waist throw grip set for an item prefab, or false when it has none (it is thrown by its throw grip, else its carry grip).</summary>
+        public bool TryGetThrowUnderGrip(GameObject item, out HandGrip grip)
+        {
+            foreach (HeldItemThrowGrip candidate in _throwUnderGrips)
+            {
+                if (candidate != null && candidate.Item == item)
+                {
+                    grip = candidate.Grip;
+                    return true;
+                }
+            }
+
+            grip = default;
+            return false;
+        }
+
+        /// <summary>
+        /// The grip for a throw of an item in the game, matched by its prefab's name: from below the waist the underhand grip
+        /// when the item has one, else the throw grip (from above the head and the fallback); false when it has neither.
+        /// </summary>
+        public bool TryGetThrowGripByName(string itemName, bool under, out HandGrip grip)
+        {
+            if (under)
+            {
+                string name = StripClone(itemName);
+                foreach (HeldItemThrowGrip candidate in _throwUnderGrips)
+                {
+                    if (candidate != null && candidate.Item != null && candidate.Item.name == name)
+                    {
+                        grip = candidate.Grip;
+                        return true;
+                    }
+                }
+            }
+
+            return TryGetThrowGripByName(itemName, out grip);
+        }
+
+        /// <summary>Sets the item's below-the-waist throw grip, adding it when it has none.</summary>
+        public void SetThrowUnderGrip(GameObject item, HandGrip grip)
+        {
+            foreach (HeldItemThrowGrip candidate in _throwUnderGrips)
+            {
+                if (candidate != null && candidate.Item == item)
+                {
+                    candidate.Grip = grip;
+                    return;
+                }
+            }
+
+            _throwUnderGrips.Add(new HeldItemThrowGrip { Item = item, Grip = grip });
+        }
+
+        /// <summary>The item is thrown from below by its throw grip again; false when it had no grip of its own for it.</summary>
+        public bool RemoveThrowUnderGrip(GameObject item)
+        {
+            for (int i = 0; i < _throwUnderGrips.Count; i++)
+            {
+                if (_throwUnderGrips[i] != null && _throwUnderGrips[i].Item == item)
+                {
+                    _throwUnderGrips.RemoveAt(i);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The hand pose set for an item prefab in a situation, or null when the carry hold's fingers are left as they are.</summary>
+        public HeldItemHandPose GetHandPose(GameObject item, HeldItemSituation situation, bool secondary)
+        {
+            foreach (HeldItemHandPose candidate in _handPoses)
+            {
+                if (candidate != null && candidate.Item == item && candidate.Situation == situation && candidate.Secondary == secondary)
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>The hand pose for an item in the game, matched by its prefab's name (a spawned copy's name ends in "(Clone)"), or null.</summary>
+        public HeldItemHandPose GetHandPoseByName(string itemName, HeldItemSituation situation, bool secondary)
+        {
+            string name = StripClone(itemName);
+            foreach (HeldItemHandPose candidate in _handPoses)
+            {
+                if (candidate != null && candidate.Item != null && candidate.Item.name == name && candidate.Situation == situation && candidate.Secondary == secondary)
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Sets the item's hand pose in a situation to <paramref name="pose"/>'s bones (copied), adding it when it has none.</summary>
+        public void SetHandPose(GameObject item, HeldItemSituation situation, bool secondary, HoldGuide.Pose pose)
+        {
+            HeldItemHandPose existing = GetHandPose(item, situation, secondary);
+            if (existing == null)
+            {
+                existing = new HeldItemHandPose { Item = item, Situation = situation, Secondary = secondary };
+                _handPoses.Add(existing);
+            }
+
+            existing.SetFrom(pose);
+        }
+
+        /// <summary>The item's fingers are left as the carry hold has them in a situation again; false when it had no hand pose for it.</summary>
+        public bool RemoveHandPose(GameObject item, HeldItemSituation situation, bool secondary)
+        {
+            HeldItemHandPose existing = GetHandPose(item, situation, secondary);
+            return existing != null && _handPoses.Remove(existing);
+        }
+
+        /// <summary>The point grip set for an item prefab, or false when it is held by its carry grip while the arm points.</summary>
+        public bool TryGetPointGrip(GameObject item, out HandGrip grip)
+        {
+            foreach (HeldItemPointGrip candidate in _pointGrips)
+            {
+                if (candidate != null && candidate.Item == item)
+                {
+                    grip = candidate.Grip;
+                    return true;
+                }
+            }
+
+            grip = default;
+            return false;
+        }
+
+        /// <summary>The point grip for an item in the game, matched by its prefab's name (a spawned copy's name ends in "(Clone)").</summary>
+        public bool TryGetPointGripByName(string itemName, out HandGrip grip)
+        {
+            string name = StripClone(itemName);
+            foreach (HeldItemPointGrip candidate in _pointGrips)
+            {
+                if (candidate != null && candidate.Item != null && candidate.Item.name == name)
+                {
+                    grip = candidate.Grip;
+                    return true;
+                }
+            }
+
+            grip = default;
+            return false;
+        }
+
+        /// <summary>Sets the item's point grip, adding it when it has none.</summary>
+        public void SetPointGrip(GameObject item, HandGrip grip)
+        {
+            foreach (HeldItemPointGrip candidate in _pointGrips)
+            {
+                if (candidate != null && candidate.Item == item)
+                {
+                    candidate.Grip = grip;
+                    return;
+                }
+            }
+
+            _pointGrips.Add(new HeldItemPointGrip { Item = item, Grip = grip });
+        }
+
+        /// <summary>The item is held by its carry grip while the arm points again; false when it had no point grip.</summary>
+        public bool RemovePointGrip(GameObject item)
+        {
+            for (int i = 0; i < _pointGrips.Count; i++)
+            {
+                if (_pointGrips[i] != null && _pointGrips[i].Item == item)
+                {
+                    _pointGrips.RemoveAt(i);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static string StripClone(string itemName)
+        {
+            const string clone = "(Clone)";
+            return itemName.EndsWith(clone, StringComparison.Ordinal) ? itemName.Substring(0, itemName.Length - clone.Length).TrimEnd() : itemName;
+        }
 
         public bool TryGet(GameObject item, out HeldItemPose pose)
         {
