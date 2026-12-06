@@ -343,7 +343,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             edit.Reload();
-            edit.RememberCombat();
+            edit.RememberAllCombat();
             if (edit == _edit)
             {
                 RefreshStyle();
@@ -538,6 +538,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
+            SyncTwinGun();
             PoseCarryHolds();
             PoseSituationHands();
         }
@@ -766,6 +767,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private void DisposeCopies()
         {
+            DisposeTwinGun();
             foreach (HandSlot hand in _hands)
             {
                 if (hand.Pivot != null)

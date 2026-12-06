@@ -99,17 +99,19 @@ namespace SS3D.Systems.Combat
         public float ExhaustionSpreadDegrees;
 
         /// <summary>
-        /// When true, the gun may only occupy <see cref="RequiredHand"/> and reserves the other hand
-        /// (cannot pick up / receive items there) while wielded.
+        /// A heavy gun: a downed shooter cannot fire it (<c>DownedFireRules</c>). The name is from when it could only be held with
+        /// both hands. Every gun is held with one hand or both now, whatever this says: the player puts the other hand on it
+        /// (<c>Hands.TwoHandGrip</c>), and then it sits in <see cref="RequiredHand"/>, the other hand rests on it and takes
+        /// nothing (<c>TwoHandedWeaponRules</c>).
         /// </summary>
         public bool RequiresBothHands;
 
-        /// <summary>Primary grip hand for two-hand firearms (M4: Right).</summary>
+        /// <summary>The hand a gun sits in when both hands are on it (M4: Right; the default is Right).</summary>
         public HandSide RequiredHand;
 
         /// <summary>
-        /// Body pose while wielded. Presentation only: <see cref="RequiresBothHands"/> stays the gameplay
-        /// rule, and the pose is never inferred from it.
+        /// Body pose while wielded. Presentation only: how many hands hold the gun is the player's choice
+        /// (<c>TwoHandedWeaponRules</c>), and the pose is never inferred from <see cref="RequiresBothHands"/>.
         /// </summary>
         public WeaponHoldStyle HoldStyle;
 

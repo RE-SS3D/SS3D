@@ -366,6 +366,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Takes what was posed over this frame's pose (the hold poses) into the pose shown again between full ones.</summary>
         public void RecordPose() => _frame.Bones.Record(Rig);
 
+        /// <summary>
+        /// The other hand reaches the held item's second grip again: for after the arm that holds the item was turned once the
+        /// arms were posed (the item's arm turns), which moved the item and its grip with it. Not recorded; the caller records
+        /// the pose when it has finished.
+        /// </summary>
+        public void ReachSecondaryGrip() => _aim.ReachSecondaryAgain(_frame);
+
         private bool Holds() => UpdateInterval > 0f && SlotNow() == _posedSlot && CanHoldPose;
 
         /// <summary>

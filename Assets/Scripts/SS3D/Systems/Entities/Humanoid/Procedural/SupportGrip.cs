@@ -32,7 +32,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool left = frame.Combat.WeaponInLeftHand;
             TwoBoneChain holding = left ? frame.Rig.ArmLeft : frame.Rig.ArmRight;
             TwoBoneChain support = left ? frame.Rig.ArmRight : frame.Rig.ArmLeft;
-            bool supporting = frame.Combat.SecondaryGrip != null || (frame.HoldsGun && (!frame.Combat.PistolHold || !frame.Combat.OffHandBusy));
+            // (A gun from the hip is held by the one hand.)
+            bool supporting = frame.Combat.SecondaryGrip != null
+                || (frame.HoldsGun && !frame.Combat.HipHold && (!frame.Combat.PistolHold || !frame.Combat.OffHandBusy));
             grip = supporting
                 ? new SupportGrip(holding, support, left ? 1f : -1f,
                     Quaternion.Inverse(holding.End.rotation) * (support.End.position - holding.End.position),

@@ -280,8 +280,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 loadout.MarkDirty();
             }
 
-            _viewer.Stance = ViewerHoldModes.StanceFor(_edit.Kind, _intent, Mode, _edit.Wield);
+            ViewerStance stance = ViewerHoldModes.StanceFor(_edit.Kind, _intent, Mode, _edit.Wield);
+            _viewer.Stance = stance;
             _viewer.Throws.HeldInHands = _edit.Prefab;
+
+            // A gun in one hand has the other hand off it; a gun that is not a pistol is held from the hip, with its own grip (the
+            // one-handed variant of the combat hold) that the item is placed by and the numbers edit.
+            bool combat = stance == ViewerStance.Rifle || stance == ViewerStance.Pistol;
+            bool hip = combat && ViewerHoldModes.HipAim(_edit.Kind, _edit.Wield);
+            _viewer.OneHandedAim = combat && ViewerHoldModes.OneHandedAim(_edit.Kind, _edit.Wield);
+            _edit.OneHanded = hip;
+            _viewer.ItemPositioning.OneHanded = hip;
         }
 
         /// <summary>Every frame: a pause asked for freezes time once the stance has blended, the arm has come down and no throw is playing.</summary>
@@ -362,6 +371,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _viewer.Loadout.WeaponInLeftHand = _weaponLeftBefore;
             _viewer.Loadout.MarkDirty();
             _viewer.Stance = ViewerStance.Peaceful;
+            _viewer.OneHandedAim = false;
+            _viewer.ItemPositioning.OneHanded = false;
+            if (_edit != null)
+            {
+                _edit.OneHanded = false;
+            }
+
             _viewer.Throws.HeldInHands = null;
             _viewer.AimMode = _aimBefore;
             _viewer.Clock.SetPaused(_pausedBefore);

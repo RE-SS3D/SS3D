@@ -12,8 +12,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// </summary>
     public sealed partial class ProceduralGameBody
     {
-        /// <summary>The situations this body lays: aimed, thrown above, thrown below and pointed (the carry hold's own bones are laid by <see cref="HumanoidHoldPoses"/>).</summary>
-        private const int Situations = 4;
+        /// <summary>
+        /// The situations this body lays, as slots: aimed, thrown above, thrown below, pointed and aimed with one hand (the carry
+        /// hold's own bones, between them, are laid by <see cref="HumanoidHoldPoses"/>).
+        /// </summary>
+        private const int Situations = (int)HeldItemSituation.AimOneHanded + 1;
 
         /// <summary>The held item's hand poses by situation: the hand that holds it, then the other hand's (null where it has none).</summary>
         private readonly HeldItemHandPose[] _handPoses = new HeldItemHandPose[Situations * 2];
@@ -39,6 +42,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             for (int situation = 0; situation < Situations; situation++)
             {
+                if ((HeldItemSituation)situation == HeldItemSituation.Carry)
+                {
+                    continue;
+                }
+
                 for (int other = 0; other < 2; other++)
                 {
                     HeldItemHandPose pose = library.GetHandPoseByName(itemName, (HeldItemSituation)situation, other == 1);
@@ -56,41 +64,52 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// Once the arms are posed: the held item's fingers in the situation the body is in, each by how far into it the body
-        /// is (aimed by the combat stance, thrown from above or below by the throw, pointed by the gesture). Recorded into the
-        /// pose a body that poses less often shows again between its full ones.
+        /// is (aimed by the combat stance, thrown from above or below by the throw, pointed by the gesture). The hand that holds
+        /// the item and the other hand are posed apart (<paramref name="hands"/>): the item hangs from the first, so the other
+        /// hand reaches its grip between the two (<see cref="PlaceHeldItem"/>). True when a hand was posed.
         /// </summary>
-        private void PoseSituationHands()
+        private bool PoseSituationHands(HandsPosed hands)
         {
             if (!_hasHandPoses || _procedural == null || _procedural.Rig == null || _gripItem == null)
             {
-                return;
+                return false;
             }
 
             float throwWeight = _procedural.ThrowWeight;
             float above = Mathf.Clamp01(_procedural.ThrowOverFraction);
-            bool posed = PoseSituation(HeldItemSituation.Aim, _procedural.CombatBlend * _procedural.CoverWeight);
-            posed |= PoseSituation(HeldItemSituation.ThrowOver, throwWeight * above);
-            posed |= PoseSituation(HeldItemSituation.ThrowUnder, throwWeight * (1f - above));
+            // Aimed with one hand from the hip is its own situation, with its own fingers and arm turns.
+            bool posed = PoseSituation(_procedural.Combat.HipHold ? HeldItemSituation.AimOneHanded : HeldItemSituation.Aim,
+                _procedural.CombatBlend * _procedural.CoverWeight, hands: hands);
+            posed |= PoseSituation(HeldItemSituation.ThrowOver, throwWeight * above, hands: hands);
+            posed |= PoseSituation(HeldItemSituation.ThrowUnder, throwWeight * (1f - above), hands: hands);
             // A point poses the arm itself, so the item's arm turns for it come inside the gesture, after it (PointArmTurned).
-            posed |= PoseSituation(HeldItemSituation.Point, PointingWeight(), HoldGuide.SituationBones.Fingers);
-            if (posed)
-            {
-                _procedural.RecordPose();
-            }
+            posed |= PoseSituation(HeldItemSituation.Point, PointingWeight(), HoldGuide.SituationBones.Fingers, hands);
+            return posed;
         }
 
-        private bool PoseSituation(HeldItemSituation situation, float weight, HoldGuide.SituationBones which = HoldGuide.SituationBones.All)
+        /// <summary>Which of the item's hand poses a call lays: the hand that holds the item, the other hand, or both.</summary>
+        private enum HandsPosed
+        {
+            Both,
+            Holding,
+            Other,
+        }
+
+        private bool PoseSituation(HeldItemSituation situation, float weight, HoldGuide.SituationBones which = HoldGuide.SituationBones.All,
+            HandsPosed hands = HandsPosed.Both)
         {
             if (weight <= 0f)
             {
                 return false;
             }
 
-            bool posed = PoseHand(_handPoses[(int)situation * 2], _gripLeft, weight, which);
+            bool posed = hands != HandsPosed.Other && PoseHand(_handPoses[(int)situation * 2], _gripLeft, weight, which);
 
             // The other hand only has a pose of its own while it holds the item too, or guards beside it (a melee item that is not
             // held as a weapon is held in the unarmed guard, both fists up).
-            if ((_gripPose != null && _gripPose.HasSecondary) || (situation == HeldItemSituation.Aim && _procedural.Combat.GuardsBothFists))
+            // (From the hip the other hand is not part of it.)
+            if (hands != HandsPosed.Holding && situation != HeldItemSituation.AimOneHanded
+                && ((_gripPose != null && _gripPose.HasSecondary) || (situation == HeldItemSituation.Aim && _procedural.Combat.GuardsBothFists)))
             {
                 posed |= PoseHand(_handPoses[((int)situation * 2) + 1], !_gripLeft, weight, which);
             }

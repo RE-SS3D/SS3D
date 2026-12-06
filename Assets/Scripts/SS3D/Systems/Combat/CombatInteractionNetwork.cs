@@ -3,6 +3,7 @@ using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
 using FishNet.Object;
 using System;
+using System.Collections;
 using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
@@ -205,6 +206,18 @@ namespace SS3D.Systems.Combat
                 && hand.CanUseHand;
         }
 
+        /// <summary>The gun a shot came from: the wielded one, or (<paramref name="offHand"/>) the second gun of a dual wield.</summary>
+        [ServerOrClient]
+        private bool TryGetFiringWeapon(bool offHand, out RangedWeaponItemExtension weapon)
+        {
+            if (!offHand)
+            {
+                return TryGetHeldRangedWeapon(out _, out weapon);
+            }
+
+            return DualWieldRules.TryGet(GetComponent<Hands>(), out _, out _, out _, out weapon);
+        }
+
         [ServerRpc]
         private void CmdRunRangedFire()
         {
@@ -259,6 +272,80 @@ namespace SS3D.Systems.Combat
                 aimRay = new Ray(ServerEyePosition(), direction);
             }
 
+            // Aiming two guns: the second fires right after this one (a flamethrower is never one of the two).
+            RangedWeaponItemExtension offGun = null;
+            bool dual = weapon.Profile.VisualStyle != RangedVisualStyle.Flame
+                && DualWieldRules.TryGet(GetComponent<Hands>(), out _, out RangedWeaponItemExtension wielded, out Hand offHand, out offGun)
+                && wielded == weapon && offHand.CanUseHand;
+            ServerResolveRangedShot(weapon, aimRay, shooterHealth, stamina, dual ? DualWieldSpreadDegrees : 0f, false);
+            if (dual)
+            {
+                StartCoroutine(ServerFireOffHandGun(offGun, aimRay));
+            }
+        }
+
+        /// <summary>
+        /// Server: the second gun of a dual wield fires right after the first, at the same aim, with the same checks the first one
+        /// passed (still Harm, the gun still in that hand, not downed with a heavy gun, a round in it). A gun that is empty clicks and
+        /// starts its reload; nothing is rejected to the owner, the first shot already went.
+        /// </summary>
+        private IEnumerator ServerFireOffHandGun(RangedWeaponItemExtension gun, Ray aimRay)
+        {
+            yield return new WaitForSeconds(DualWieldFollowSeconds);
+            if (this == null || !IsServerInitialized || _interactionController.CurrentIntent != IntentType.Harm
+                || !DualWieldRules.TryGet(GetComponent<Hands>(), out _, out _, out Hand offHand, out RangedWeaponItemExtension current)
+                || current != gun || !offHand.CanUseHand)
+            {
+                yield break;
+            }
+
+            HealthSnapshot shooterHealth = TryGetComponent(out HumanHealthController shooter) ? shooter.Snapshot : HealthSnapshot.Default;
+            if (!DownedFireRules.MayFire(shooterHealth, gun.Profile.RequiresBothHands))
+            {
+                yield break;
+            }
+
+            gun.ServerCompleteReloadIfDue();
+            if (gun.RoundsRemaining <= 0)
+            {
+                PlayGunEmptySound(gun);
+                gun.ServerTryBeginReload();
+                yield break;
+            }
+
+            if (!gun.CanStartFire() || !gun.ServerTryConsumeRound())
+            {
+                yield break;
+            }
+
+            StaminaController stamina = GetComponent<StaminaController>();
+            if (gun.Profile.StaminaCost > 0f && stamina != null)
+            {
+                stamina.ServerDepleteStamina(gun.Profile.StaminaCost);
+            }
+
+            ServerResolveRangedShot(gun, aimRay, shooterHealth, stamina, DualWieldSpreadDegrees, true);
+        }
+
+        /// <summary>A second gun fires this long after the first, so the two shots are two sounds.</summary>
+        private const float DualWieldFollowSeconds = 0.08f;
+
+        /// <summary>
+        /// What aiming two guns costs each shot, in degrees of spread on top of the gun's own (placeholder: the design says the cost
+        /// of one-handed fire is open; /tg/station gives each gun of an akimbo pair a large flat spread).
+        /// </summary>
+        private const float DualWieldSpreadDegrees = 3f;
+
+        /// <summary>
+        /// Server: what a round that left <paramref name="weapon"/> does (the round is spent and the stamina paid by the caller): the
+        /// sound, the hitscan within the spread (plus <paramref name="extraSpreadDegrees"/>, the cost of a second gun), the damage or
+        /// the structural hit, and the notices. <paramref name="offHand"/>: the second gun of a dual wield, which does not use up the
+        /// aim point the first took.
+        /// </summary>
+        [Server]
+        private void ServerResolveRangedShot(RangedWeaponItemExtension weapon, Ray aimRay, HealthSnapshot shooterHealth,
+            StaminaController stamina, float extraSpreadDegrees, bool offHand)
+        {
             weapon.GetMuzzleWorldPose(out Vector3 firePosition, out _);
             if (weapon.Profile.VisualStyle == RangedVisualStyle.Flame)
             {
@@ -275,9 +362,9 @@ namespace SS3D.Systems.Combat
             }
 
             float horizontalSpeed = GetHorizontalMoveSpeed();
-            float exertionPenalty = stamina?.ExertionPenalty ?? 0f;
-            float spread = weapon.CurrentSpreadDegrees(horizontalSpeed, aimDistance, exertionPenalty)
-                * DownedFireRules.SpreadMultiplier(shooterHealth);
+            float exertionPenalty = stamina != null ? stamina.ExertionPenalty : 0f;
+            float spread = (weapon.CurrentSpreadDegrees(horizontalSpeed, aimDistance, exertionPenalty)
+                * DownedFireRules.SpreadMultiplier(shooterHealth)) + extraSpreadDegrees;
             var rng = new System.Random(unchecked(Environment.TickCount ^ GetInstanceID() ^ weapon.RoundsRemaining));
 
             HumanHealthController selfHealth = GetComponentInChildren<HumanHealthController>();
@@ -364,9 +451,13 @@ namespace SS3D.Systems.Combat
                 }
             }
 
-            ClearMeleeAimPoint();
+            if (!offHand)
+            {
+                ClearMeleeAimPoint();
+            }
+
             ServerNotifyRangedFireState(weapon, landed, hasImpact, impactPoint, shotDirection,
-                hasImpact ? impactPoint : aimRay.origin + shotDirection * maxRange, impactNormal);
+                hasImpact ? impactPoint : aimRay.origin + shotDirection * maxRange, impactNormal, offHand);
         }
 
         /// <summary>
@@ -509,7 +600,8 @@ namespace SS3D.Systems.Combat
             Vector3 impactPoint,
             Vector3 shotDirection,
             Vector3 endpoint,
-            Vector3 impactNormal)
+            Vector3 impactNormal,
+            bool offHand = false)
         {
             if (Owner == null || weapon == null)
             {
@@ -518,7 +610,7 @@ namespace SS3D.Systems.Combat
 
             weapon.GetMuzzleWorldPose(out Vector3 muzzlePosition, out Vector3 muzzleForward);
             ObserversNotifyMuzzleFlash(muzzlePosition, muzzleForward, weapon.Profile.VisualStyle,
-                endpoint, hasImpact, impactNormal);
+                endpoint, hasImpact, impactNormal, offHand);
 
             TargetNotifyRangedFireState(
                 Owner,
@@ -528,30 +620,31 @@ namespace SS3D.Systems.Combat
                 landed,
                 hasImpact,
                 impactPoint,
-                shotDirection);
+                shotDirection,
+                offHand);
         }
 
         [ObserversRpc(RunLocally = true)]
         private void ObserversNotifyMuzzleFlash(Vector3 fallbackPosition, Vector3 fallbackForward,
-            RangedVisualStyle style, Vector3 endpoint, bool hasImpact, Vector3 impactNormal)
+            RangedVisualStyle style, Vector3 endpoint, bool hasImpact, Vector3 impactNormal, bool offHand)
         {
             style = EnergyWeaponVfx.PreviewStyle ?? style;
             HumanoidIkController ik = GetComponentInChildren<HumanoidIkController>();
-            if (ik != null && style != RangedVisualStyle.Flame)
+            if (ik != null && style != RangedVisualStyle.Flame && !offHand)
             {
                 ik.PlayShotKick();
             }
 
             if (style != RangedVisualStyle.Ballistic)
             {
-                Transform socket = TryGetHeldRangedWeapon(out _, out RangedWeaponItemExtension energyWeapon)
+                Transform socket = TryGetFiringWeapon(offHand, out RangedWeaponItemExtension energyWeapon)
                     ? energyWeapon.Muzzle : null;
                 if (style == RangedVisualStyle.Flame)
                     FlamethrowerVfx.Play(socket, fallbackPosition, endpoint, hasImpact, impactNormal);
                 else EnergyWeaponVfx.Play(style, socket, fallbackPosition, endpoint, hasImpact, impactNormal);
                 return;
             }
-            if (TryGetHeldRangedWeapon(out _, out RangedWeaponItemExtension weapon))
+            if (TryGetFiringWeapon(offHand, out RangedWeaponItemExtension weapon))
             {
                 Transform muzzle = weapon.Muzzle;
                 if (muzzle != null)
@@ -584,9 +677,10 @@ namespace SS3D.Systems.Combat
             bool landed,
             bool hasImpact,
             Vector3 impactPoint,
-            Vector3 shotDirection)
+            Vector3 shotDirection,
+            bool offHand)
         {
-            if (TryGetHeldRangedWeapon(out _, out RangedWeaponItemExtension weapon))
+            if (TryGetFiringWeapon(offHand, out RangedWeaponItemExtension weapon))
             {
                 weapon.BeginLocalFireCooldown();
                 weapon.ClientSetRounds(rounds);

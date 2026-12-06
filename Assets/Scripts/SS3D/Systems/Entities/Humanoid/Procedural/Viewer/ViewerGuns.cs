@@ -59,8 +59,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             && _viewer.ProceduralAnimator != null && !Reloading && !_viewer.ActionCapture.IsCapturing && !_viewer.Interactions.FullBodyInteractionPlaying
             && !_viewer.Throws.InProgress && !_viewer.Hits.Staggered;
 
-        /// <summary>The rifle reload can start: a rifle held in the Rifle stance (the pistol has no reload clip), not already reloading.</summary>
-        public bool CanReload => _viewer.Stance == ViewerStance.Rifle && _viewer.Loadout.Weapon != null && _viewer.ProceduralAnimator != null && !Reloading
+        /// <summary>The rifle reload can start: a rifle held in two hands in the Rifle stance (the pistol and a gun held from the hip have no reload clip), not already reloading.</summary>
+        public bool CanReload => _viewer.Stance == ViewerStance.Rifle && !_viewer.OneHandedAim && _viewer.Loadout.Weapon != null && _viewer.ProceduralAnimator != null && !Reloading
             && !_viewer.ActionCapture.IsCapturing && !_viewer.Interactions.FullBodyInteractionPlaying && !_viewer.Throws.InProgress && !_viewer.Hits.Staggered;
 
         /// <summary>A reload is under way: the gun cannot fire until the hands are back on it (the game's ready time).</summary>

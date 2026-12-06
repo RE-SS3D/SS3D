@@ -32,6 +32,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         private HeldItemPose _heldPose;
+        /// <summary>The item's entry for the two-handed aim (the one <see cref="_heldPose"/> is unless the one-handed aim is shown).</summary>
+        private HeldItemPose _aimPose;
+        /// <summary>The item's entry for the one-handed aim from the hip: the library's, or one made from the aim grip's hand until it is first edited.</summary>
+        private HeldItemPose _hipPose;
+        private bool _hipInLibrary;
+        private bool _oneHanded;
         private GameObject _heldPrefab;
         private Transform _heldItemRoot;
         private Transform _primaryGrip;
@@ -95,8 +101,69 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The prefab the procedural body holds, or null.</summary>
         public GameObject HeldItemPrefab => _heldPrefab;
 
-        /// <summary>The library entry for the held item, or null.</summary>
+        /// <summary>The library entry for the held item, or null: its two-handed aim's, or its one-handed aim's while that is shown (<see cref="OneHanded"/>).</summary>
         public HeldItemPose HeldPose => _heldPose;
+
+        /// <summary>
+        /// The gun is shown aimed with one hand from the hip: its entry for that is the pose placed and edited (it always hangs
+        /// from the primary hand, whatever the two-handed aim's anchor is). A gun without one is held by its aim grip's hand until
+        /// the first edit (<see cref="Keep"/>) gives it an entry of its own.
+        /// </summary>
+        internal bool OneHanded
+        {
+            get => _oneHanded;
+            set
+            {
+                if (_oneHanded == value)
+                {
+                    return;
+                }
+
+                _oneHanded = value;
+                if (_aimPose != null)
+                {
+                    _heldPose = value ? OneHandedEntry() : _aimPose;
+                    Apply();
+                }
+            }
+        }
+
+        private HeldItemPose OneHandedEntry()
+        {
+            if (_hipPose != null)
+            {
+                return _hipPose;
+            }
+
+            if (_viewer.HeldItemPoses != null && _viewer.HeldItemPoses.TryGetOneHanded(_heldPrefab, out HeldItemPose own))
+            {
+                _hipInLibrary = true;
+                return _hipPose = own;
+            }
+
+            // Not set yet: it starts as the hand holds the aim grip, so the gun looks the same until it is moved.
+            _hipPose = new HeldItemPose
+            {
+                Item = _heldPrefab,
+                Anchor = HeldItemAnchor.PrimaryHand,
+                Primary = _aimPose.Primary,
+                HasSecondary = false,
+                CapturedFromAnimation = true,
+                PrimaryFingers = _aimPose.PrimaryFingers != null ? JsonUtility.FromJson<HandShape>(JsonUtility.ToJson(_aimPose.PrimaryFingers)) : new HandShape(),
+                PrimaryFingerBase = _aimPose.PrimaryFingerBase != null ? (Quaternion[])_aimPose.PrimaryFingerBase.Clone() : new Quaternion[0],
+            };
+            return _hipPose;
+        }
+
+        /// <summary>An edit touched the entry: the one-handed hold made for the gun becomes the library's, so it is saved and the game reads it.</summary>
+        internal void Keep(HeldItemPose pose)
+        {
+            if (pose != null && pose == _hipPose && !_hipInLibrary && _viewer.HeldItemPoses != null)
+            {
+                _viewer.HeldItemPoses.AddOneHanded(pose);
+                _hipInLibrary = true;
+            }
+        }
 
         /// <summary>The hand bone holding the item.</summary>
         public Transform PrimaryHand => _primaryHand;
@@ -107,8 +174,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The procedural body's chest bone (what a chest-anchored item is placed from).</summary>
         public Transform ChestBone => _viewer.ProceduralAnimator != null && _viewer.ProceduralAnimator.Rig != null ? _viewer.ProceduralAnimator.Rig.Chest : null;
 
+        /// <summary>
+        /// The held item hangs from its hand by its grip, whatever its anchor is: with a second gun in the other hand both guns
+        /// are reached by the arms, in the same hold, and neither is placed from the chest.
+        /// </summary>
+        internal bool HangFromHand { get; set; }
+
         /// <summary>The frame the held item is placed in: the chest, the body's root, or null when it hangs from the hand.</summary>
-        public Transform PlacementFrame => _heldPose == null ? null : FrameFor(_heldPose.Anchor);
+        public Transform PlacementFrame => _heldPose == null || HangFromHand ? null : FrameFor(_heldPose.Anchor);
 
         /// <summary>The frame an item anchored at <paramref name="anchor"/> is placed in: the chest, the body's root, or null (hung from the hand).</summary>
         public Transform FrameFor(HeldItemAnchor anchor) => anchor switch
@@ -131,7 +204,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public bool CaptureFromTwin()
         {
             // Grips are kept right-handed (a left-handed hold mirrors them): capture with the item in the right hand.
-            if (_heldPose == null || TwinItemRoot == null || _viewer.Twin.Body == null || _primaryHandLeft)
+            // (The twin has no hold to copy for a gun aimed with one hand from the hip.)
+            if (_heldPose == null || _heldPose != _aimPose || TwinItemRoot == null || _viewer.Twin.Body == null || _primaryHandLeft)
             {
                 return false;
             }
@@ -248,6 +322,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void Clear()
         {
             _heldPose = null;
+            _aimPose = null;
+            _hipPose = null;
+            _hipInLibrary = false;
             _heldPrefab = null;
             _heldItemRoot = null;
             _primaryGrip = null;
@@ -287,8 +364,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _secondaryGrip = new GameObject("Secondary Grip").transform;
             _secondaryGrip.SetParent(itemRoot, false);
             _heldItemRoot = itemRoot;
-            _heldPose = pose;
+            _aimPose = pose;
+            _hipPose = null;
+            _hipInLibrary = false;
             _heldPrefab = prefab;
+            _heldPose = _oneHanded ? OneHandedEntry() : pose;
             _primaryHand = hand;
             _primaryHandLeft = leftHand;
             _holdStartTime = Time.time;

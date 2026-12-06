@@ -438,9 +438,14 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             PublishSnapshot();
         }
 
-        public void SetRangedHold(bool pistolHold, bool offHandBusy)
+        /// <summary>
+        /// The wielded gun's hold: held as a pistol or not, and whether the other hand is off it (a pistol's other hand holding
+        /// an item) or the gun is aimed with the one hand (<paramref name="oneHanded"/>: any gun, a hip hold unless it is a
+        /// pistol, which then holds it out with its other arm free).
+        /// </summary>
+        public void SetRangedHold(bool pistolHold, bool offHandBusy, bool oneHanded = false)
         {
-            offHandBusy &= pistolHold;
+            offHandBusy = BodyAnimationSnapshot.OffHandFlag(pistolHold, offHandBusy, oneHanded);
             if (_snapshot.PistolHold == pistolHold && _snapshot.OffHandBusy == offHandBusy)
             {
                 return;

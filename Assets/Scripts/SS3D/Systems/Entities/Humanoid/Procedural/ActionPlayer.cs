@@ -476,8 +476,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 ProceduralAction.Swing when MeleeSwingAnimation.TryGetSwing(variant, out MeleeSwingAnimation.Swing swing) => swing.StateName,
                 ProceduralAction.Throw when ThrowAnimation.TryGetClip(variant, out ThrowAnimation.Clip clip) => clip.StateName,
                 ProceduralAction.Interact when InteractionAnimation.TryGetClip(variant, out InteractionAnimation.Clip entry) => entry.StateName,
-                // The controller's reload transition needs the Ranged stance; the pistol has no reload clip.
-                ProceduralAction.Reload when state.Mode == HumanoidCombatMode.Ranged && !state.PistolHold => ReloadActionName,
+                // The controller's reload transition needs the Ranged stance; the pistol has no reload clip, and nor does a gun in one hand.
+                ProceduralAction.Reload when state.Mode == HumanoidCombatMode.Ranged && !state.PistolHold && !state.OneHanded => ReloadActionName,
                 _ => null,
             };
             return actionName != null && frame.ActionLibrary.TryGet(actionName, out HumanoidAction action) ? action : null;

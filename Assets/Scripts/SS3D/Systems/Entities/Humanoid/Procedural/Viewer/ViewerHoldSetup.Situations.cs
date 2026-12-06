@@ -48,7 +48,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         internal HeldItemSituation? Situation => Context == ViewerHoldContext.Carry
             ? (_poseTarget == ViewerPoseTarget.Item ? HeldItemSituation.Carry : null)
-            : ViewerHoldModes.SituationOf(Context);
+            : ViewerHoldModes.SituationOf(Context, OneHandedHold);
+
+        /// <summary>The gun is held from the hip, aimed with one hand: the combat hold shown is its one-handed variant.</summary>
+        internal bool OneHandedHold => _edit != null && _edit.OneHanded;
 
         /// <summary>The hand pose edited is the preset: the hold style's, shared by every item held that way that sets none of its own.</summary>
         internal bool PoseShared => Situation == null;
@@ -98,6 +101,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             HeldItemSituation.ThrowUnder => "throw from below",
             HeldItemSituation.Point => "point",
             HeldItemSituation.Carry => "carry",
+            HeldItemSituation.AimOneHanded => "aim from the hip",
             _ => "aim",
         };
 
@@ -105,6 +109,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal string BaseText => Situation switch
         {
             HeldItemSituation.Aim => "THE STANCE'S OWN: THE FINGER BASE CAPTURED WITH THE ITEM",
+            HeldItemSituation.AimOneHanded => "THE TWO-HANDED AIM'S FINGERS, UNTIL THE HIP HOLD SETS ITS OWN",
             HeldItemSituation.Point => "THE CARRY HOLD'S FINGERS, AS THEY ARE WHILE THE ARM POINTS",
             HeldItemSituation.ThrowOver => "THE BODY'S OWN FINGERS WHILE THE ARM THROWS",
             HeldItemSituation.ThrowUnder => "THE BODY'S OWN FINGERS WHILE THE ARM THROWS",
@@ -179,31 +184,49 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             bool twoHanded = OtherHandInHold;
+            // From the hip the hand has the one-handed aim's pose in place of the aim's, as the game's body lays it.
+            HeldItemSituation aim = OneHandedHold ? HeldItemSituation.AimOneHanded : HeldItemSituation.Aim;
+            // The hand that holds the weapon first: its arm turns move the weapon that hangs from it, and the other hand reaches its
+            // grip on the weapon where it is then, before the turns of its own (or it would reach for where the grip was).
+            bool holdingPosed = false;
             foreach (HandSlot hand in _hands)
             {
-                if (hand.Socket == null || !ShowsHand(hand.Left))
+                if (hand.Socket == null || !ShowsHand(hand.Left) || hand.Left != WeaponLeft)
                 {
                     continue;
                 }
 
-                bool other = hand.Left != WeaponLeft;
-                if (other)
-                {
-                    // The other hand has a pose of its own only in a two-handed hold.
-                    if (twoHanded)
-                    {
-                        PoseSituation(hand, HeldItemSituation.Aim, true, SituationWeight(HeldItemSituation.Aim, hand.Left));
-                    }
-
-                    continue;
-                }
-
-                PoseSituation(hand, HeldItemSituation.Aim, false, SituationWeight(HeldItemSituation.Aim, hand.Left));
+                PoseSituation(hand, aim, false, SituationWeight(aim, hand.Left));
                 PoseSituation(hand, HeldItemSituation.ThrowOver, false, SituationWeight(HeldItemSituation.ThrowOver, hand.Left));
                 PoseSituation(hand, HeldItemSituation.ThrowUnder, false, SituationWeight(HeldItemSituation.ThrowUnder, hand.Left));
 
                 // A point poses the arm itself, so its arm turns come inside the gesture (PointArmTurned).
                 PoseSituation(hand, HeldItemSituation.Point, false, SituationWeight(HeldItemSituation.Point, hand.Left), HoldGuide.SituationBones.Fingers);
+                holdingPosed = true;
+            }
+
+            // A weapon placed from the chest or the body does not move with the arm: only one that hangs from the hand has to be followed.
+            if (holdingPosed && twoHanded && !Placed)
+            {
+                _viewer.ProceduralAnimator.ReachSecondaryGrip();
+            }
+
+            foreach (HandSlot hand in _hands)
+            {
+                if (hand.Socket == null || !ShowsHand(hand.Left) || hand.Left == WeaponLeft)
+                {
+                    continue;
+                }
+
+                // The other hand has a pose of its own only in a two-handed hold; with a second gun in it, it has the gun hand's.
+                if (twoHanded)
+                {
+                    PoseSituation(hand, HeldItemSituation.Aim, true, SituationWeight(HeldItemSituation.Aim, hand.Left));
+                }
+                else if (_twinRoot != null)
+                {
+                    PoseSituation(hand, aim, false, SituationWeight(aim, hand.Left));
+                }
             }
         }
 
@@ -236,6 +259,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             switch (situation)
             {
                 case HeldItemSituation.Aim:
+                case HeldItemSituation.AimOneHanded:
                     return Mathf.Clamp01(body.CombatBlend);
                 case HeldItemSituation.ThrowOver:
                     return Mathf.Clamp01(body.ThrowWeight) * Mathf.Clamp01(body.ThrowOverFraction);

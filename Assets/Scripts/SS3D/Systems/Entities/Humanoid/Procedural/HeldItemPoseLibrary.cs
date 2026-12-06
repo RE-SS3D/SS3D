@@ -166,6 +166,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// rotations like the preset's. The hold's own code lays them (<see cref="HumanoidHoldPoses"/>), not the body's.
         /// </summary>
         Carry = 4,
+        /// <summary>
+        /// A gun aimed with one hand from the hip: this item's own fingers and arm turns for the hand that holds it, over what
+        /// the hip aim does with the arm (the grip is the item's entry in <see cref="HeldItemPoseLibrary.OneHandedPoses"/>).
+        /// </summary>
+        AimOneHanded = 5,
     }
 
     /// <summary>
@@ -233,8 +238,69 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [SerializeField] private List<HeldItemThrowGrip> _throwUnderGrips = new();
         [Tooltip("Items whose fingers sit differently while aimed, thrown or pointed than the carry hold leaves them.")]
         [SerializeField] private List<HeldItemHandPose> _handPoses = new();
+        [Tooltip("Guns aimed with one hand from the hip: how the hand holds the gun then (only the primary grip counts; the gun always "
+            + "hangs from the hand). A gun with none is held there by its two-handed aim grip.")]
+        [SerializeField] private List<HeldItemPose> _oneHandedPoses = new();
 
         public IReadOnlyList<HeldItemPose> Poses => _poses;
+
+        /// <summary>The items' own holds for the one-handed aim from the hip.</summary>
+        public IReadOnlyList<HeldItemPose> OneHandedPoses => _oneHandedPoses;
+
+        /// <summary>The hold of an item prefab for the one-handed aim, or false when it is held there by its aim grip.</summary>
+        public bool TryGetOneHanded(GameObject item, out HeldItemPose pose)
+        {
+            foreach (HeldItemPose candidate in _oneHandedPoses)
+            {
+                if (candidate != null && candidate.Item == item)
+                {
+                    pose = candidate;
+                    return true;
+                }
+            }
+
+            pose = null;
+            return false;
+        }
+
+        /// <summary>The one-handed hold of an item in the game, matched by its prefab's name (a spawned copy's name ends in "(Clone)").</summary>
+        public bool TryGetOneHandedByName(string itemName, out HeldItemPose pose)
+        {
+            string name = StripClone(itemName);
+            foreach (HeldItemPose candidate in _oneHandedPoses)
+            {
+                if (candidate != null && candidate.Item != null && candidate.Item.name == name)
+                {
+                    pose = candidate;
+                    return true;
+                }
+            }
+
+            pose = null;
+            return false;
+        }
+
+        /// <summary>Adds an item's own hold for the one-handed aim (it hangs from the primary hand, whatever its anchor says).</summary>
+        public HeldItemPose AddOneHanded(HeldItemPose pose)
+        {
+            _oneHandedPoses.Add(pose);
+            return pose;
+        }
+
+        /// <summary>The item is held by its aim grip for the one-handed aim again; false when it had none of its own.</summary>
+        public bool RemoveOneHanded(GameObject item)
+        {
+            for (int i = 0; i < _oneHandedPoses.Count; i++)
+            {
+                if (_oneHandedPoses[i] != null && _oneHandedPoses[i].Item == item)
+                {
+                    _oneHandedPoses.RemoveAt(i);
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         public IReadOnlyList<HeldItemThrowGrip> ThrowUnderGrips => _throwUnderGrips;
 

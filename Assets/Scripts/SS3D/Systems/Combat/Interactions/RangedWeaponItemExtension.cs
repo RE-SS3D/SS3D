@@ -122,6 +122,9 @@ namespace SS3D.Systems.Combat.Interactions
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
             // Fire is Harm-primary on InteractionController — not a discovered Hit.
+            // Any gun takes both hands, as any gun is held with one.
+            interactions.Add(InteractionEntry.SourceOnly(new TwoHandGripInteraction(this)));
+
             if (!CanStartReload())
             {
                 return;

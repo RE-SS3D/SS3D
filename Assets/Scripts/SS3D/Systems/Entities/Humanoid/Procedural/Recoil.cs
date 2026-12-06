@@ -61,9 +61,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Transform gunHand = gunArm.End;
             bool supporting = SupportGrip.TryHold(frame, out SupportGrip grip);
 
-            if (frame.Combat.PistolHold)
+            if (frame.Combat.PistolHold || frame.Combat.HipHold)
             {
-                // As the game's kick: the gun forearm turns muzzle up about the body's right axis.
+                // As the game's kick: the gun forearm turns muzzle up about the body's right axis (a gun held in one hand from the
+                // hip kicks the same way).
                 gunArm.Lower.rotation = Quaternion.AngleAxis(-body.PistolKickDegrees * _shotKickValue, frame.Root.right) * gunArm.Lower.rotation;
             }
             else

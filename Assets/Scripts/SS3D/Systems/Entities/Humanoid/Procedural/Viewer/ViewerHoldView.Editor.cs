@@ -263,7 +263,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     {
                         ViewerCombatTarget.Weapon => _setup.MovesWeaponHand ? "WEAPON + HAND · TRIGGER HAND" : $"WEAPON PLACE · ON THE {AnchorName(_setup.CombatAnchor)}",
                         ViewerCombatTarget.OtherHand => "COMBAT GRIP · OTHER HAND",
-                        _ => "COMBAT GRIP · TRIGGER HAND",
+                        _ => _setup.OneHandedHold ? "HIP GRIP · TRIGGER HAND" : "COMBAT GRIP · TRIGGER HAND",
                     },
                     _ => _setup.MovesHand ? $"ITEM + HAND · {hand}" : $"GRIP · {hand}",
                 };
@@ -334,7 +334,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                                 ? "THE WEAPON MOVES WITH ITS HAND · THE ARM TURNS ARE THIS ITEM'S AIM HAND POSE"
                                 : "WHERE THE WEAPON SITS · BOTH HANDS FOLLOW IT",
                             ViewerCombatTarget.OtherHand => _setup.Placed ? "WHERE THE OTHER HAND SNAPS ON THE WEAPON" : "THE OTHER HAND ON THE ITEM",
-                            _ => _setup.Placed ? "WHERE THE TRIGGER HAND SNAPS ON THE WEAPON" : "THE HAND ON THE ITEM, AS THE COMBAT STANCE HOLDS IT",
+                            _ => _setup.Placed ? "WHERE THE TRIGGER HAND SNAPS ON THE WEAPON"
+                                : _setup.OneHandedHold ? "THE HAND ON THE GUN WHEN IT IS AIMED FROM THE HIP (NO OTHER HAND)"
+                                : "THE HAND ON THE ITEM, AS THE COMBAT STANCE HOLDS IT",
                         };
                         button = string.Empty;
                         break;
@@ -442,7 +444,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     anchor[i].EnableInClassList("is-off", !_setup.CanPlace);
                 }
 
-                string text = !_setup.CanPlace ? "ONLY GUNS CAN BE PLACED ON THE CHEST OR THE BODY"
+                string text = _setup.OneHandedHold ? "ONE HAND: THE GUN HANGS FROM THE TRIGGER HAND, HELD OUT FROM THE HIP"
+                    : !_setup.CanPlace ? "ONLY GUNS CAN BE PLACED ON THE CHEST OR THE BODY"
                     : _setup.CombatAnchor switch
                     {
                         HeldItemAnchor.Chest => "PLACED ON THE CHEST · TURNS WITH THE AIM · BOTH HANDS REACH IT",

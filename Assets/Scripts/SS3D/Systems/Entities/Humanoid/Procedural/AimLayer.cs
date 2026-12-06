@@ -19,6 +19,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private float _primaryGripBlend;
         private float _primaryFingerBlend;
         private float _aimError;
+        private float _secondaryReach;
 
         /// <summary>
         /// Degrees between where the held gun's muzzle points and the aim point after this frame's aim; negative when there
@@ -38,9 +39,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ProceduralCombatState state = frame.Combat;
             float rate = dt / Mathf.Max(0.01f, frame.Body.StanceBlendSeconds);
             bool combat = state.Mode.IsCombat();
-            bool pistol = state.Mode == HumanoidCombatMode.Ranged && state.PistolHold;
+            bool pistol = state.PistolStance;
             bool meleeWeapon = state.Mode == HumanoidCombatMode.Melee && state.ArmHold == ArmHoldPose.Weapon;
-            _pistolBlend = Mathf.MoveTowards(_pistolBlend, pistol && !pistolCaptured ? 1f : 0f, rate);
+            // The gun hand is reached out by IK for a pistol the stance does not hold, and always for a gun from the hip.
+            _pistolBlend = Mathf.MoveTowards(_pistolBlend, (pistol && !pistolCaptured) || state.HipHold || state.DualWield ? 1f : 0f, rate);
             _meleeGuardBlend = Mathf.MoveTowards(_meleeGuardBlend, state.Mode == HumanoidCombatMode.Melee && !meleeWeapon ? 1f : 0f, rate);
             _secondaryBlend = Mathf.MoveTowards(_secondaryBlend, combat && state.SecondaryGrip != null ? 1f : 0f, rate);
             _primaryGripBlend = Mathf.MoveTowards(_primaryGripBlend, combat && state.PrimaryGrip != null ? 1f : 0f, rate);
@@ -85,13 +87,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             // The muzzle aims the torso for a rifle, and for any gun the body places (its hands follow the gun). An action
             // holds the arms and carries the gun with them (a throw), so the muzzle stops steering the torso while it plays.
-            bool rifle = state.Mode == HumanoidCombatMode.Ranged && state.Muzzle != null
+            // (A gun from the hip is reached by the arm after the torso turns, so its muzzle is not where it will point yet.)
+            bool hip = state.HipHold;
+            bool rifle = state.Mode == HumanoidCombatMode.Ranged && state.Muzzle != null && !hip
                 && (!state.PistolHold || pistolCaptured || state.PrimaryGrip != null);
             float holding = 1f - actionOwnership;
             float torsoAim = _aimBlend * (1f - swingAimAside) * (rifle ? holding : 1f);
             if (torsoAim > 0.001f)
             {
                 float pitchShare = state.Mode == HumanoidCombatMode.Melee ? body.MeleePitchShare
+                    : hip ? body.HipPitchShare
+                    : rifle ? 1f
                     : state.PistolHold && !pistolCaptured ? body.PistolPitchShare : 1f;
                 float totalYaw = 0f;
                 float totalPitch = 0f;
@@ -130,9 +136,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             float secondaryGrip = _secondaryBlend * holding;
-            if (secondaryGrip > 0.001f && state.SecondaryGrip != null)
+            _secondaryReach = secondaryGrip > 0.001f && state.SecondaryGrip != null ? secondaryGrip : 0f;
+            if (_secondaryReach > 0f)
             {
-                GripWithOtherHand(frame, weaponLeft ? rig.ArmRight : rig.ArmLeft, weaponLeft ? 1f : -1f, state.SecondaryGrip, secondaryGrip);
+                GripWithOtherHand(frame, weaponLeft ? rig.ArmRight : rig.ArmLeft, weaponLeft ? 1f : -1f, state.SecondaryGrip, _secondaryReach);
             }
 
             if (_primaryFingerBlend > 0.001f && state.PrimaryFingers != null)
@@ -149,6 +156,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 _aimError = Vector3.Angle(state.Muzzle.forward, frame.AimDirection(BarrelAnchor(state.Muzzle, rig.Chest.position), target));
             }
+        }
+
+        /// <summary>
+        /// The other hand reaches the item's second grip again, by as much as <see cref="Apply"/> did: for after something
+        /// moved the item once the arms were posed (the arm turns of the item's aim hand pose on the arm it hangs from), so the
+        /// hand follows the grip it holds. Nothing when it was not on the grip this frame.
+        /// </summary>
+        public void ReachSecondaryAgain(ProceduralFrame frame)
+        {
+            ProceduralCombatState state = frame.Combat;
+            if (_secondaryReach <= 0f || state.SecondaryGrip == null)
+            {
+                return;
+            }
+
+            bool weaponLeft = state.WeaponInLeftHand;
+            GripWithOtherHand(frame, weaponLeft ? frame.Rig.ArmRight : frame.Rig.ArmLeft, weaponLeft ? 1f : -1f, state.SecondaryGrip, _secondaryReach);
         }
 
         /// <summary>
@@ -202,14 +226,35 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// Both arms out to a grip on the aim line, a little below the eyes: the gun hand solved so its item display sits
-        /// on the grip and turned so the muzzle points at the aim, the support hand cupping it (unless it is busy).
+        /// on the grip and turned so the muzzle points at the aim, the support hand cupping it (unless it is busy). A gun aimed
+        /// with one hand (<see cref="ProceduralCombatState.HipHold"/>) has the grip at the hip instead, out to its side, and no
+        /// support hand.
         /// </summary>
         private static void PosePistol(ProceduralFrame frame, Vector3 aimPoint, float weight)
         {
             ProceduralCombatState state = frame.Combat;
+            bool dual = state.DualWield;
+            PoseGunArm(frame, aimPoint, weight, state.WeaponInLeftHand, state.Muzzle, dual, null);
+            if (dual)
+            {
+                // The second gun in the other hand, the same hold on its own side (rolled as the first is, mirrored), aimed at the same point.
+                PoseGunArm(frame, aimPoint, weight, !state.WeaponInLeftHand, state.OffHandMuzzle, true, state.Muzzle);
+            }
+        }
+
+        /// <summary>
+        /// One gun arm out to its grip: <paramref name="left"/> is its side, <paramref name="muzzle"/> the gun it aims.
+        /// <paramref name="dual"/>: another gun is held in the other hand (the grips spread to each side by <see cref="ProceduralBodySettings.DualHandSide"/>, and no support hand cups).
+        /// <paramref name="rolledAs"/>: the first gun's muzzle, for the second gun's arm: the hand turns until its gun is the first
+        /// one mirrored across the body (the hand's own pose before it would leave the second gun rolled differently from the first),
+        /// then aims.
+        /// </summary>
+        private static void PoseGunArm(ProceduralFrame frame, Vector3 aimPoint, float weight, bool left, Transform muzzle, bool dual, Transform rolledAs)
+        {
+            ProceduralCombatState state = frame.Combat;
             ProceduralBodySettings body = frame.Body;
             ProceduralRig rig = frame.Rig;
-            bool left = state.WeaponInLeftHand;
+            bool hip = state.HipHold;
             TwoBoneChain gunArm = left ? rig.ArmLeft : rig.ArmRight;
             Transform display = left ? rig.HoldLeft : rig.HoldRight;
             HandAxes gunAxes = left ? rig.HandAxesLeft : rig.HandAxesRight;
@@ -217,16 +262,40 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             Vector3 eye = rig.Neck.position;
             Vector3 aim = frame.AimDirection(eye, aimPoint);
-            Vector3 grip = eye + (aim * body.PistolReach) - (Vector3.up * body.PistolDrop);
+            Vector3 toSide = Vector3.Cross(Vector3.up, aim).normalized * side;
+            Vector3 grip;
+            if (hip)
+            {
+                grip = eye + (aim * body.HipAimReach) - (Vector3.up * body.HipAimDrop) + (toSide * (dual ? body.DualHandSide : body.HipAimSide));
+            }
+            else if (dual)
+            {
+                grip = eye + (aim * body.DualPistolReach) - (Vector3.up * body.DualPistolDrop) + (toSide * body.DualHandSide);
+            }
+            else
+            {
+                grip = eye + (aim * body.PistolReach) - (Vector3.up * body.PistolDrop);
+            }
+
             Vector3 handStart = gunArm.End.position;
             for (int i = 0; i < 2; i++)
             {
                 Vector3 displayOffset = display != null ? display.position - gunArm.End.position : Vector3.zero;
                 gunArm.Solve(Vector3.Lerp(handStart, grip - displayOffset, weight), frame.ElbowPole(side));
-                Quaternion turn;
-                if (state.Muzzle != null)
+                if (muzzle != null && rolledAs != null)
                 {
-                    turn = Quaternion.FromToRotation(state.Muzzle.forward, frame.AimDirection(BarrelAnchor(state.Muzzle, gunArm.End.position), aimPoint));
+                    // Reflected across the body's sagittal plane a rotation keeps its angle and flips the axis' y and z (in the body's frame).
+                    Quaternion facing = frame.Root.rotation;
+                    Quaternion first = Quaternion.Inverse(facing) * rolledAs.rotation;
+                    Quaternion mirrored = facing * new Quaternion(first.x, -first.y, -first.z, first.w);
+                    Quaternion roll = Quaternion.Slerp(Quaternion.identity, mirrored * Quaternion.Inverse(muzzle.rotation), weight);
+                    gunArm.End.rotation = roll * gunArm.End.rotation;
+                }
+
+                Quaternion turn;
+                if (muzzle != null)
+                {
+                    turn = Quaternion.FromToRotation(muzzle.forward, frame.AimDirection(BarrelAnchor(muzzle, gunArm.End.position), aimPoint));
                 }
                 else if (gunAxes.IsValid)
                 {
@@ -240,8 +309,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 gunArm.End.rotation = Quaternion.Slerp(Quaternion.identity, turn, weight) * gunArm.End.rotation;
             }
 
-            // A held item with a secondary grip places the support hand itself (GripWithOtherHand).
-            if (state.OffHandBusy || state.SecondaryGrip != null)
+            // A held item with a secondary grip places the support hand itself (GripWithOtherHand); from the hip it has none.
+            if (hip || dual || state.OffHandBusy || state.SecondaryGrip != null)
             {
                 return;
             }

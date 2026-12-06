@@ -162,13 +162,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// item the game does not hold as a weapon: both fists come up, the unarmed guard). Either way it has an arm and
         /// fingers of its own to edit.
         /// </summary>
-        internal bool OtherHandInHold => Context == ViewerHoldContext.Combat && ((_edit?.CombatPose?.HasSecondary ?? false) || OffHandGuards);
+        internal bool OtherHandInHold => Context == ViewerHoldContext.Combat && !_viewer.OneHandedAim && ((_edit?.CombatPose?.HasSecondary ?? false) || OffHandGuards);
 
         /// <summary>The stance is the unarmed guard round an item: a melee item the game holds as a plain item, not a weapon (<see cref="ProceduralCombatState.GuardsBothFists"/>).</summary>
         internal bool OffHandGuards => _viewer.Stance == ViewerStance.Melee && _viewer.Loadout.Weapon != null && _viewer.Loadout.ArmHold != ArmHoldPose.Weapon;
 
-        /// <summary>The weapon can be placed from the chest or the body: guns only (a melee weapon swings in the hand).</summary>
-        public bool CanPlace => IsGun;
+        /// <summary>
+        /// The weapon can be placed from the chest or the body: guns only (a melee weapon swings in the hand), and not from the
+        /// hip (a gun aimed with one hand hangs from that hand).
+        /// </summary>
+        public bool CanPlace => IsGun && !OneHandedHold;
 
         /// <summary>The gizmo and the numbers edit the weapon's place (it is placed from the body and that was picked).</summary>
         public bool EditsWeapon => _combatWeapon && Placed;
@@ -231,7 +234,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             if (anchor != HeldItemAnchor.PrimaryHand && !CanPlace)
             {
-                Say("Only guns are placed from the chest or the body.", ViewerStatusKind.Info);
+                Say(OneHandedHold
+                    ? "A gun aimed with one hand hangs from that hand: only the two-handed aim is placed from the chest or the body."
+                    : "Only guns are placed from the chest or the body.", ViewerStatusKind.Info);
                 return;
             }
 
@@ -355,6 +360,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void TouchCombat(HeldItemPose pose)
         {
             pose.CapturedFromAnimation = true;
+            // A one-handed aim that falls back on the two-handed one's grip becomes an entry of its own on its first edit.
+            _viewer.ItemPositioning.Keep(pose);
             MarkLibraryDirty();
             WakeBody();
         }

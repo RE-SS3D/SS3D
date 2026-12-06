@@ -30,7 +30,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Quaternion _poseHipsRotation = Quaternion.identity;
         private float _moveAngle;
         private bool _pistolCaptured;
-        private float _offArmIdleBlend;
         private HumanoidKeyPose _stanceFrom;
         private HumanoidKeyPose _stanceTo;
         private float _stanceBlend = 1f;
@@ -132,7 +131,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             frame.Gait.SetIdleStance(frame.Measure.Left.AnkleRoot, frame.Measure.Right.AnkleRoot);
 
             bool combat = state.Mode.IsCombat();
-            bool pistol = state.Mode == HumanoidCombatMode.Ranged && state.PistolHold;
+            bool pistol = state.PistolStance;
+            // A gun aimed from the hip with one hand stays in the standing stance: its arm is reached out to the hip by IK, and
+            // the other arm is the body's own.
+            bool hip = state.HipHold;
             bool weaponLeft = state.WeaponInLeftHand;
             // A captured pistol stance holds the gun in its pose and aims it with the torso, as the rifle does; without
             // one the arms reach out to a grip on the aim line from the standing pose.
@@ -151,34 +153,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float freeOther = state.Mode switch
             {
                 HumanoidCombatMode.Melee => meleeWeapon ? 0f : body.MeleeArmFreedom,
-                HumanoidCombatMode.Ranged => pistol && state.OffHandBusy ? 1f : 0f,
+                // The other hand of a pistol that does not hold it, and of a gun aimed with one hand, is the body's own.
+                HumanoidCombatMode.Ranged => hip || (pistol && state.OffHandBusy) ? 1f : 0f,
                 _ => 1f,
             };
-            bool offArmIdle = _pistolCaptured && state.OffHandBusy;
 
-            // A pistol and a melee weapon close the hand round the grip; the rifle pose already holds its rifle.
-            float gripWeapon = state.Mode == HumanoidCombatMode.Melee || pistol ? body.GripFingerCurl : 0f;
-            float gripOther = pistol && !state.OffHandBusy ? body.GripFingerCurl * 0.7f : 0f;
+            // A pistol, a gun from the hip and a melee weapon close the hand round the grip; the rifle pose already holds its rifle.
+            float gripWeapon = state.Mode == HumanoidCombatMode.Melee || pistol || hip ? body.GripFingerCurl : 0f;
+            // The other hand cups the pistol it is on, and closes round the second gun of a dual wield.
+            float gripOther = pistol && !state.OffHandBusy ? body.GripFingerCurl * 0.7f : state.DualWield ? body.GripFingerCurl : 0f;
 
             _combatBlend = Mathf.MoveTowards(_combatBlend, combat ? 1f : 0f, rate);
             _armFreeLeft = Mathf.MoveTowards(_armFreeLeft, weaponLeft ? freeWeapon : freeOther, rate);
             _armFreeRight = Mathf.MoveTowards(_armFreeRight, weaponLeft ? freeOther : freeWeapon, rate);
             _gripCurlLeft = Mathf.MoveTowards(_gripCurlLeft, weaponLeft ? gripWeapon : gripOther, rate * body.GripFingerCurl);
             _gripCurlRight = Mathf.MoveTowards(_gripCurlRight, weaponLeft ? gripOther : gripWeapon, rate * body.GripFingerCurl);
-            _offArmIdleBlend = Mathf.MoveTowards(_offArmIdleBlend, offArmIdle ? 1f : 0f, rate);
-            if (_offArmIdleBlend > 0.001f)
-            {
-                // That arm hangs (and swings) from the standing pose's hang.
-                StanceMeasure standing = Measure(frame, _standing);
-                if (weaponLeft)
-                {
-                    frame.Measure.ArmHangRight = Mathf.LerpAngle(frame.Measure.ArmHangRight, standing.ArmHangRight, _offArmIdleBlend);
-                }
-                else
-                {
-                    frame.Measure.ArmHangLeft = Mathf.LerpAngle(frame.Measure.ArmHangLeft, standing.ArmHangLeft, _offArmIdleBlend);
-                }
-            }
         }
 
         /// <summary>
@@ -212,13 +201,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             AddToMix(frame, _stanceTo, stance);
             frame.Rig.ApplyPoseMix(_mixPoses, _mixWeights, out _poseHipsPosition, out _poseHipsRotation);
             MixInjured(frame, injuredBlend);
-
-            // A pistol with the off hand busy: that arm leaves the two-handed pose for the standing one (the game's
-            // Off Hand layer holds it there).
-            if (_offArmIdleBlend > 0.001f)
-            {
-                frame.Rig.BlendArmToward(_standing, !frame.Combat.WeaponInLeftHand, _offArmIdleBlend);
-            }
         }
 
         /// <summary>An Injured stance pose, mirrored for a left limp (the twin's clips limp on the right leg); null when not captured.</summary>
@@ -320,6 +302,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             string armedName = state.Mode switch
             {
                 HumanoidCombatMode.Melee when state.ArmHold == ArmHoldPose.Weapon => frame.Body.MeleeWeaponPose,
+                // From the hip, and a pistol in one hand, the body stands as it does unarmed: the gun arm is reached out by the aim
+                // (a captured pistol pose holds both arms, the other one cupping the grip).
+                HumanoidCombatMode.Ranged when state.HipHold || state.PistolOneHanded => null,
                 HumanoidCombatMode.Ranged => state.PistolHold ? frame.Body.PistolPose : frame.Body.RiflePose,
                 _ => null,
             };

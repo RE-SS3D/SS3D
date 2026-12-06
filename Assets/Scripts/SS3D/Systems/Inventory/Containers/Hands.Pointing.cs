@@ -98,7 +98,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// Whether <paramref name="hand"/>'s arm rises for a point, by what the owner and the server both know: the hand can
         /// act (<see cref="Hand.CanActNow"/>: a working arm, not getting up or staggered), it is not dragging, and it holds
-        /// nothing that takes both hands. The owner also needs the arm free of a reach, a drop's aim or a drag's hold, which
+        /// nothing held with both hands. The owner also needs the arm free of a reach, a drop's aim or a drag's hold, which
         /// only clients pose, and passes that as <paramref name="armFree"/>.
         /// </summary>
         internal bool MayRaiseArm(Hand hand, bool armFree)
@@ -109,7 +109,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             Item held = hand.ItemInHand;
-            bool twoHanded = held != null && TwoHandedWeaponRules.RequiresBothHands(held, out _);
+            bool twoHanded = held != null && TwoHandedWeaponRules.TryGetGrippedWeapon(this, out _, out _);
             return PointRules.CanRaiseArm(hand.CanActNow(), armFree && !DragHands.IsDraggingHand(hand), twoHanded);
         }
 

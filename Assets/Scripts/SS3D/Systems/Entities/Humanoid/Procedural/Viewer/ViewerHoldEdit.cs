@@ -69,8 +69,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     {
         public ViewerHoldState(ItemGrip right, ItemGrip ownLeft, bool leftOwn, HoldStyle style, ItemGrip throwGrip, bool hasThrow,
             CombatGrips? combat, ItemGrip pointGrip = default, bool hasPoint = false, ItemGrip throwUnderGrip = default, bool hasThrowUnder = false,
-            HoldGuide.Pose[] handPoses = null)
+            HoldGuide.Pose[] handPoses = null, bool combatHip = false)
         {
+            CombatHip = combatHip;
             ThrowUnder = throwUnderGrip;
             HasThrowUnder = hasThrowUnder;
             HandPoses = handPoses ?? new HoldGuide.Pose[ViewerHoldEdit.HandPoseSlots];
@@ -99,6 +100,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         public CombatGrips? Combat { get; }
 
+        /// <summary><see cref="Combat"/> is the grips of the gun aimed with one hand from the hip, not those of the two-handed aim.</summary>
+        public bool CombatHip { get; }
+
         public ItemGrip Point { get; }
 
         public bool HasPoint { get; }
@@ -117,7 +121,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 && HasThrow == other.HasThrow && (!HasThrow || Throw.Same(other.Throw))
                 && HasThrowUnder == other.HasThrowUnder && (!HasThrowUnder || ThrowUnder.Same(other.ThrowUnder))
                 && HasPoint == other.HasPoint && (!HasPoint || Point.Same(other.Point))
-                && Combat.HasValue == other.Combat.HasValue && (!Combat.HasValue || Combat.Value.Same(other.Combat.Value))))
+                && Combat.HasValue == other.Combat.HasValue && CombatHip == other.CombatHip
+                && (!Combat.HasValue || Combat.Value.Same(other.Combat.Value))))
             {
                 return false;
             }
@@ -145,8 +150,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// </summary>
     public sealed class ViewerHoldEdit
     {
-        /// <summary>How many situations an item has a hand pose for (<see cref="HeldItemSituation"/>: aim, both throws, point and carry).</summary>
-        public const int Situations = 5;
+        /// <summary>How many situations an item has a hand pose for (<see cref="HeldItemSituation"/>: aim, both throws, point, carry and aim from the hip).</summary>
+        public const int Situations = 6;
 
         /// <summary>How many hand poses an item has room for: each situation, for the hand that holds it and the other hand of a two-handed hold.</summary>
         public const int HandPoseSlots = Situations * 2;
@@ -167,7 +172,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private bool _savedHasThrowUnder;
         private readonly HoldGuide.Pose[] _handPoses = new HoldGuide.Pose[HandPoseSlots];
         private readonly HoldGuide.Pose[] _savedHandPoses = new HoldGuide.Pose[HandPoseSlots];
-        private CombatGrips? _combatBaseline;
+        /// <summary>The item's combat entries in the poses asset: the two-handed aim's, then the one-handed aim from the hip's (null until the stance has taken the item).</summary>
+        private readonly HeldItemPose[] _combatPoses = new HeldItemPose[2];
+        private readonly CombatGrips?[] _combatBaselines = new CombatGrips?[2];
 
         private readonly HeldItemPoseLibrary _library;
         private readonly ViewerHoldMode?[] _modeOverrides = new ViewerHoldMode?[2];
@@ -266,11 +273,32 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The combat grips (or the placement) changed since they were first edited (or last saved).</summary>
         public bool CombatDirty => CombatGripsDirty;
 
-        /// <summary>The combat grips (or the placement) changed since they were first edited (or last saved).</summary>
-        public bool CombatGripsDirty => _combatBaseline.HasValue && CombatPose != null && !CombatGrips.Of(CombatPose).Same(_combatBaseline.Value);
+        /// <summary>The combat grips (or the placement) of either aim, two-handed or from the hip, changed since they were first edited (or last saved).</summary>
+        public bool CombatGripsDirty => VariantDirty(0) || VariantDirty(1);
 
-        /// <summary>The item's entry in the held item poses asset the combat stances read live (set while the body holds it in one), or null.</summary>
-        public HeldItemPose CombatPose { get; set; }
+        private bool VariantDirty(int variant) =>
+            _combatBaselines[variant].HasValue && _combatPoses[variant] != null && !CombatGrips.Of(_combatPoses[variant]).Same(_combatBaselines[variant].Value);
+
+        /// <summary>
+        /// The combat hold shown is a gun aimed with one hand from the hip (<see cref="ViewerHoldModes.HipAim"/>): the combat
+        /// grips, the baseline and the undo steps are those of the item's entry for it, not of its two-handed aim.
+        /// </summary>
+        public bool OneHanded { get; set; }
+
+        private int Variant => OneHanded ? 1 : 0;
+
+        /// <summary>
+        /// The item's entry in the held item poses asset the combat stance reads live (set while the body holds it in one), or
+        /// null: the two-handed aim's, or the one-handed aim's while <see cref="OneHanded"/>.
+        /// </summary>
+        public HeldItemPose CombatPose
+        {
+            get => _combatPoses[Variant];
+            set => _combatPoses[Variant] = value;
+        }
+
+        /// <summary>The item's entry for the one-handed aim from the hip, whichever aim is shown; null until the stance has taken the item in it.</summary>
+        public HeldItemPose OneHandedPose => _combatPoses[1];
 
         /// <summary>The item is thrown from a grip of its own, not the one it is carried by.</summary>
         public bool HasThrow { get; private set; }
@@ -337,25 +365,40 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Takes the combat grips as they are now for the baseline Revert and the dirty mark compare with (the first edit of them, or a save).</summary>
         public void RememberCombat()
         {
-            _combatBaseline = CombatPose != null ? CombatGrips.Of(CombatPose) : null;
+            _combatBaselines[Variant] = CombatPose != null ? CombatGrips.Of(CombatPose) : null;
         }
 
-        /// <summary>Whether the combat grips have a baseline yet.</summary>
-        public bool HasCombatBaseline => _combatBaseline.HasValue;
+        /// <summary>Takes the combat grips of both aims as they are now: after a save.</summary>
+        public void RememberAllCombat()
+        {
+            for (int variant = 0; variant < _combatPoses.Length; variant++)
+            {
+                if (_combatPoses[variant] != null)
+                {
+                    _combatBaselines[variant] = CombatGrips.Of(_combatPoses[variant]);
+                }
+            }
+        }
 
-        /// <summary>The combat grips back to the baseline.</summary>
+        /// <summary>Whether the combat grips of the aim shown have a baseline yet.</summary>
+        public bool HasCombatBaseline => _combatBaselines[Variant].HasValue;
+
+        /// <summary>The combat grips of both aims back to the baseline.</summary>
         public void RevertCombat()
         {
-            if (CombatPose != null && _combatBaseline.HasValue)
+            for (int variant = 0; variant < _combatPoses.Length; variant++)
             {
-                _combatBaseline.Value.WriteTo(CombatPose);
+                if (_combatPoses[variant] != null && _combatBaselines[variant].HasValue)
+                {
+                    _combatBaselines[variant].Value.WriteTo(_combatPoses[variant]);
+                }
             }
         }
 
         /// <summary>Copies everything an edit can change.</summary>
         public ViewerHoldState Capture() =>
             new(Right, _ownLeft, LeftOwn, OwnStyle, _throw, HasThrow, CombatPose != null ? CombatGrips.Of(CombatPose) : null, _point, HasPoint,
-                _throwUnder, HasThrowUnder, CloneHandPoses(_handPoses));
+                _throwUnder, HasThrowUnder, CloneHandPoses(_handPoses), OneHanded);
 
         /// <summary>Puts a copy back (the combat grips only while the item's entry is there to put them in).</summary>
         public void Restore(ViewerHoldState state)
@@ -375,9 +418,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _handPoses[slot] = state.HandPoses[slot]?.Clone();
             }
 
-            if (state.Combat.HasValue && CombatPose != null)
+            // Into the entry of the aim it was copied from, whichever aim is shown now.
+            HeldItemPose combat = _combatPoses[state.CombatHip ? 1 : 0];
+            if (state.Combat.HasValue && combat != null)
             {
-                state.Combat.Value.WriteTo(CombatPose);
+                state.Combat.Value.WriteTo(combat);
             }
         }
 
@@ -403,7 +448,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     HasPoint = from.HasPoint;
                     return true;
                 case ViewerHoldContext.Combat:
-                    if (CombatPose == null || !from.Combat.HasValue)
+                    // The grips of one aim do not fit the other (a hip hold hangs from the hand; a two-handed one may be placed on the chest).
+                    if (CombatPose == null || !from.Combat.HasValue || from.CombatHip != OneHanded)
                     {
                         return false;
                     }

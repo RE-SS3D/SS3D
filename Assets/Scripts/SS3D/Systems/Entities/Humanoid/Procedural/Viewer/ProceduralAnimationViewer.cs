@@ -108,6 +108,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
+        /// <summary>
+        /// The gun is aimed with one hand: a pistol held out with the other hand off it, any other gun from the hip (the Item holds
+        /// mode's GUN HANDS: ONE). The other hand takes no part in the aim.
+        /// </summary>
+        public bool OneHandedAim { get; set; }
+
         public ViewerAimMode AimMode
         {
             get => _aimMode;
@@ -348,20 +354,30 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             HumanoidCombatMode mode = ViewerScene.ModeOf(_stance);
             _proceduralAnimator.PreviewPose = Panel.PreviewPose;
+            // As the game's body state builds it: a gun in one hand is a pistol held out with the other hand off it, or (any other
+            // gun) held from the hip; neither has the other hand on the gun.
+            bool pistol = _stance == ViewerStance.Pistol;
+            bool oneHanded = OneHandedAim && mode == HumanoidCombatMode.Ranged;
+            bool hip = oneHanded && !pistol;
+            bool offHandBusy = pistol && (Loadout.OffHandBusy || oneHanded);
+            HeldItemPose held = ItemPositioning.HeldPose;
+            bool secondary = held != null && held.HasSecondary && !hip && !offHandBusy;
             ProceduralCombatState state = new()
             {
                 Mode = mode,
                 ArmHold = Loadout.ArmHold,
-                PistolHold = _stance == ViewerStance.Pistol,
+                PistolHold = pistol,
                 WeaponInLeftHand = Loadout.WeaponInLeftHand,
-                OffHandBusy = _stance == ViewerStance.Pistol && Loadout.OffHandBusy,
+                OffHandBusy = offHandBusy,
+                OneHanded = hip,
                 HasAimPoint = Aim.HasAim,
                 AimPoint = Aim.LanePoint + ViewerScene.LaneOffset(ViewerScene.ProceduralLaneX),
                 Muzzle = mode == HumanoidCombatMode.Ranged ? Loadout.ProceduralMuzzle : null,
-                PrimaryGrip = ItemPositioning.HeldPose != null && ItemPositioning.HeldPose.Anchor != HeldItemAnchor.PrimaryHand ? ItemPositioning.PrimaryGrip : null,
-                SecondaryGrip = ItemPositioning.HeldPose != null && ItemPositioning.HeldPose.HasSecondary ? ItemPositioning.SecondaryGrip : null,
-                PrimaryFingers = ItemPositioning.HeldPose?.PrimaryFingers,
-                SecondaryFingers = ItemPositioning.HeldPose != null && ItemPositioning.HeldPose.HasSecondary ? ItemPositioning.HeldPose.SecondaryFingers : null,
+                OffHandMuzzle = oneHanded ? HoldSetup.TwinMuzzle : null,
+                PrimaryGrip = held != null && held.Anchor != HeldItemAnchor.PrimaryHand && !hip && !ItemPositioning.HangFromHand ? ItemPositioning.PrimaryGrip : null,
+                SecondaryGrip = secondary ? ItemPositioning.SecondaryGrip : null,
+                PrimaryFingers = held?.PrimaryFingers,
+                SecondaryFingers = secondary ? held.SecondaryFingers : null,
                 GripBaseLeft = ItemPositioning.FingerBaseFor(true),
                 GripBaseRight = ItemPositioning.FingerBaseFor(false),
             };

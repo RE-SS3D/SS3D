@@ -33,6 +33,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     {
         private const float CoverFadeSeconds = 0.2f;
 
+        /// <summary>A hand this close to its grip on a placed item holds it there (the item is at its place); further and the item stays in the hand.</summary>
+        private const float HandReachedMetres = 0.03f;
+
+        /// <summary>A hand this far from its grip on a placed item has the item hang from it.</summary>
+        private const float HandFarMetres = 0.2f;
+
         /// <summary>The Animator states the procedural body has no clip for, per layer: Base, Upper Body, Additive, Full Body Override.</summary>
         private static readonly int[][] UncoveredStates =
         {
@@ -56,6 +62,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private GameObject _gripItem;
         private bool _gripLeft;
         private HeldItemPose _gripPose;
+        /// <summary>The held gun's own hold for the one-handed aim from the hip, when the library has one (else its aim grip holds it there).</summary>
+        private HeldItemPose _hipPose;
         /// <summary>The held item's grip while it is thrown, when the library has one for it (the hold socket's pose in the item's frame).</summary>
         private HandGrip _throwGrip;
         private bool _hasThrowGrip;
@@ -157,7 +165,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private void OnDestroy()
         {
             UnsubscribeActions();
+            RestoreSwitchedItems();
             ReleaseGrip();
+            ReleaseOffHandGun();
             if (_holds != null)
             {
                 _holds.OnPosed -= PlaceHeldItem;
@@ -195,7 +205,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float waited = _waitedSeconds;
             _waitedSeconds = 0f;
             BodyAnimationSnapshot snapshot = _state != null ? _state.Snapshot : BodyAnimationSnapshot.Default;
+            RestoreSwitchedItems();
             TrackHeldItem();
+            TrackOffHandGun();
             ProceduralCombatState combat = BuildCombat(snapshot);
             FillActions(ref combat, snapshot);
             _procedural.Combat = combat;
@@ -274,11 +286,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private ProceduralCombatState BuildCombat(BodyAnimationSnapshot snapshot)
         {
+            // A gun aimed with one hand from the hip hangs from that hand by its own hold (else its aim grip's hand), and the other
+            // hand is not on it.
+            bool hip = snapshot.CombatMode == HumanoidCombatMode.Ranged && snapshot.OneHandedAim;
+            HeldItemPose hold = hip && _hipPose != null ? _hipPose : _gripPose;
+            // Two guns aimed at once hang from their hands (neither is reached by both, nor placed from the chest).
+            bool dual = DualWielding(snapshot);
             // A pistol's off hand that holds something else leaves the grip (a two-handed gun's other hand is reserved).
-            bool secondary = _gripPose != null && _gripPose.HasSecondary && _secondaryGrip != null
+            bool secondary = !hip && !dual && _gripPose != null && _gripPose.HasSecondary && _secondaryGrip != null
                 && !(snapshot.PistolHold && snapshot.OffHandBusy);
             // An item placed from the body is reached by both hands, and its muzzle aims the torso from where it will sit.
-            bool placed = _placedFrame != null && _primaryGrip != null;
+            bool placed = !hip && !dual && _placedFrame != null && _primaryGrip != null;
             Transform gunMuzzle = placed && _placedMuzzle != null ? _placedMuzzle : (_gameMuzzle != null ? _gameMuzzle : _muzzle);
             ProceduralCombatState state = new()
             {
@@ -287,10 +305,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 PistolHold = snapshot.PistolHold,
                 WeaponInLeftHand = snapshot.MirrorUpperBody,
                 OffHandBusy = snapshot.PistolHold && snapshot.OffHandBusy,
+                OneHanded = hip,
                 Muzzle = snapshot.CombatMode == HumanoidCombatMode.Ranged ? gunMuzzle : null,
+                OffHandMuzzle = dual ? _offMuzzle : null,
                 PrimaryGrip = placed ? _primaryGrip : null,
                 SecondaryGrip = secondary ? _secondaryGrip : null,
-                PrimaryFingers = _gripPose?.PrimaryFingers,
+                PrimaryFingers = hold?.PrimaryFingers,
                 SecondaryFingers = secondary ? _gripPose.SecondaryFingers : null,
                 GripBaseLeft = FingerBase(true),
                 GripBaseRight = FingerBase(false),
@@ -384,6 +404,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _hasThrowUnderGrip = _settings.HeldItemPoses != null && _settings.HeldItemPoses.TryGetThrowGripByName(itemObject.name, true, out _throwUnderGrip);
             AdoptHandPoses(itemObject.name);
             _hasPointGrip = _settings.HeldItemPoses != null && _settings.HeldItemPoses.TryGetPointGripByName(itemObject.name, out _pointGrip);
+            if (_settings.HeldItemPoses != null)
+            {
+                _settings.HeldItemPoses.TryGetOneHandedByName(itemObject.name, out _hipPose);
+            }
+
             if (_settings.HeldItemPoses != null && _settings.HeldItemPoses.TryGetByName(itemObject.name, out HeldItemPose pose))
             {
                 _gripPose = pose;
@@ -464,6 +489,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _muzzle = null;
             _gameMuzzle = null;
             _gripPose = null;
+            _hipPose = null;
             _hasThrowGrip = false;
             _hasThrowUnderGrip = false;
             _hasPointGrip = false;
@@ -481,42 +507,77 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Bridge.Auto();
             RestoreHeldItem();
-            PoseSituationHands();
-            if (_procedural == null || _procedural.Rig == null || _gripItem == null || (_gripPose == null && !_hasThrowGrip && !_hasThrowUnderGrip && !_hasPointGrip))
+            RestoreOffHandGun();
+            // The arm that holds the item turns first (the item's arm turns), the item hangs from it, then the other hand reaches
+            // its grip on the item where it is now and has its own turns on top: not in one go, or the other hand would reach
+            // for where the grip was before the arm turned.
+            bool posed = PoseSituationHands(HandsPosed.Holding);
+            bool hung = HangHeldItem();
+            HangOffHandGun();
+            if (hung && posed && _placedFrame == null && _procedural != null)
             {
-                return;
+                _procedural.ReachSecondaryGrip();
             }
 
-            float weight = _gripPose != null ? _procedural.CombatBlend * _procedural.CoverWeight : 0f;
+            posed |= PoseSituationHands(HandsPosed.Other);
+            // Last: a change of which gun is aimed, or a second one, eases in from the pose shown before it.
+            posed |= BlendGunSwitch();
+            if (posed && _procedural != null)
+            {
+                _procedural.RecordPose();
+            }
+        }
+
+        /// <summary>Hangs the held item by the grip the body is in (see <see cref="PlaceHeldItem"/>); false when it has none.</summary>
+        private bool HangHeldItem()
+        {
+            if (_procedural == null || _procedural.Rig == null || _gripItem == null || (_gripPose == null && _hipPose == null && !_hasThrowGrip && !_hasThrowUnderGrip && !_hasPointGrip))
+            {
+                return false;
+            }
+
+            // A gun aimed with one hand hangs from that hand, by its own hold for it or else its aim grip's hand, whatever its aim
+            // placement is.
+            bool hip = _procedural.Combat.HipHold;
+            HeldItemPose hold = hip && _hipPose != null ? _hipPose : _gripPose;
+            float weight = hold != null ? _procedural.CombatBlend * _procedural.CoverWeight : 0f;
             float throwWeight = _hasThrowGrip || _hasThrowUnderGrip ? _procedural.ThrowWeight : 0f;
             float pointWeight = _hasPointGrip ? PointingWeight() : 0f;
             Transform item = _gripItem.transform;
             if ((weight <= 0f && throwWeight <= 0f && pointWeight <= 0f) || item.parent == null)
             {
-                return;
+                return false;
             }
 
             // Where the inventory placed it, to put back.
             _heldParent = item.parent;
             item.GetLocalPositionAndRotation(out _heldLocalPosition, out _heldLocalRotation);
-            if (weight > 0f && _placedFrame != null)
+            if (weight > 0f && _placedFrame != null && !hip && !_procedural.Combat.DualWield)
             {
                 // Placed from the body: the item sits at its placement in the chest's (or the root's) frame and both hands reach it.
                 HeldItemPlacement.ItemInFrame(_gripPose, _procedural.Rig, _placedFrame, _gripLeft, out Vector3 placedPosition, out Quaternion placedRotation);
-                item.SetPositionAndRotation(Vector3.Lerp(item.position, _placedFrame.position + (_placedFrame.rotation * placedPosition), weight),
-                    Quaternion.Slerp(item.rotation, _placedFrame.rotation * placedRotation, weight));
+                Vector3 placed = _placedFrame.position + (_placedFrame.rotation * placedPosition);
+                Quaternion placedTurn = _placedFrame.rotation * placedRotation;
+                // The hand eases onto its grip (a hold that just changed has it far off): until it is there the item stays in the
+                // hand, or it would float at its place and the hand would chase it. On the grip the two are the same pose.
+                Transform gripHand = _gripLeft ? _procedural.Rig.ArmLeft.End : _procedural.Rig.ArmRight.End;
+                float reached = _primaryGrip != null
+                    ? 1f - ProceduralMath.SmoothStep(HandReachedMetres, HandFarMetres, Vector3.Distance(gripHand.position, _primaryGrip.position))
+                    : 1f;
+                if (reached < 1f)
+                {
+                    HandHangTarget(hold, gripHand, out Vector3 handPlace, out Quaternion handTurn);
+                    placed = Vector3.Lerp(handPlace, placed, reached);
+                    placedTurn = Quaternion.Slerp(handTurn, placedTurn, reached);
+                }
+
+                item.SetPositionAndRotation(Vector3.Lerp(item.position, placed, weight), Quaternion.Slerp(item.rotation, placedTurn, weight));
             }
             else if (weight > 0f)
             {
                 Transform hand = _gripLeft ? _procedural.Rig.ArmLeft.End : _procedural.Rig.ArmRight.End;
-                _gripPose.Primary.ItemInHand(out Vector3 position, out Quaternion rotation);
-                if (_gripLeft)
-                {
-                    _procedural.Rig.MirrorInBone(hand, ref position, ref rotation);
-                }
-
-                item.SetPositionAndRotation(Vector3.Lerp(item.position, hand.position + (hand.rotation * position), weight),
-                    Quaternion.Slerp(item.rotation, hand.rotation * rotation, weight));
+                HandHangTarget(hold, hand, out Vector3 handPlace, out Quaternion handTurn);
+                item.SetPositionAndRotation(Vector3.Lerp(item.position, handPlace, weight), Quaternion.Slerp(item.rotation, handTurn, weight));
             }
 
             if (throwWeight > 0f)
@@ -530,6 +591,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             _heldMoved = true;
+            return true;
+        }
+
+        /// <summary>Where <paramref name="hold"/>'s primary grip puts the item when it hangs from <paramref name="hand"/> (the left hand takes the mirrored grip).</summary>
+        private void HandHangTarget(HeldItemPose hold, Transform hand, out Vector3 position, out Quaternion rotation)
+        {
+            hold.Primary.ItemInHand(out Vector3 inHand, out Quaternion turnInHand);
+            if (_gripLeft)
+            {
+                _procedural.Rig.MirrorInBone(hand, ref inHand, ref turnInHand);
+            }
+
+            position = hand.position + (hand.rotation * inHand);
+            rotation = hand.rotation * turnInHand;
         }
 
         /// <summary>How far the arm of the hand that holds the item is into a point, 0 to 1.</summary>

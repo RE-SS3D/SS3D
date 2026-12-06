@@ -419,6 +419,97 @@ namespace EditorTests
             Assert.AreEqual(Vector3.forward, pose.Primary.Position);
         }
 
+        // The one-handed aim
+
+        [Test]
+        public void OneHandedAim_HasItsOwnEntryAndBaseline_SoTheTwoHandedAimKeepsItsGrips()
+        {
+            ViewerHoldEdit edit = CreateEdit();
+            HeldItemPose aim = new() { Primary = new HandGrip { Position = Vector3.up } };
+            HeldItemPose hip = new() { Primary = new HandGrip { Position = Vector3.right } };
+            edit.CombatPose = aim;
+            edit.RememberCombat();
+
+            edit.OneHanded = true;
+            Assert.IsNull(edit.CombatPose, "the hip entry is not there until the stance has taken the item in it");
+            Assert.IsFalse(edit.HasCombatBaseline);
+            edit.CombatPose = hip;
+            edit.RememberCombat();
+            Assert.IsFalse(edit.CombatDirty);
+
+            hip.Primary = new HandGrip { Position = Vector3.forward };
+            Assert.IsTrue(edit.CombatDirty);
+
+            edit.OneHanded = false;
+            Assert.AreSame(aim, edit.CombatPose);
+            Assert.AreSame(hip, edit.OneHandedPose);
+            Assert.IsTrue(edit.CombatDirty, "the hip hold's edit is still unsaved while the two-handed aim is shown");
+
+            edit.RevertCombat();
+            Assert.AreEqual(Vector3.right, hip.Primary.Position);
+            Assert.AreEqual(Vector3.up, aim.Primary.Position);
+            Assert.IsFalse(edit.CombatDirty);
+        }
+
+        [Test]
+        public void OneHandedAim_UndoPutsTheGripBackInTheEntryItCameFrom_WhicheverAimIsShown()
+        {
+            ViewerHoldEdit edit = CreateEdit();
+            HeldItemPose aim = new() { Primary = new HandGrip { Position = Vector3.up } };
+            HeldItemPose hip = new() { Primary = new HandGrip { Position = Vector3.right } };
+            edit.CombatPose = aim;
+            edit.RememberCombat();
+            edit.OneHanded = true;
+            edit.CombatPose = hip;
+            edit.RememberCombat();
+            ViewerHoldState before = edit.Capture();
+            Assert.IsTrue(before.CombatHip);
+
+            hip.Primary = new HandGrip { Position = Vector3.forward };
+            edit.OneHanded = false;
+            edit.Restore(before);
+
+            Assert.AreEqual(Vector3.right, hip.Primary.Position);
+            Assert.AreEqual(Vector3.up, aim.Primary.Position, "the two-handed aim was not touched");
+            Assert.IsFalse(edit.CombatDirty);
+        }
+
+        [Test]
+        public void HeldItemPoseLibrary_KeepsTheOneHandedEntryApartFromTheTwoHandedAim()
+        {
+            HeldItemPoseLibrary library = CreateLibrary();
+            GameObject item = CreateItem(Vector3.zero, "HipItem");
+            library.Add(new HeldItemPose { Item = item, Primary = new HandGrip { Position = Vector3.up } });
+            Assert.IsFalse(library.TryGetOneHanded(item, out _));
+
+            HeldItemPose hip = library.AddOneHanded(new HeldItemPose { Item = item, Primary = new HandGrip { Position = Vector3.right } });
+
+            Assert.IsTrue(library.TryGetOneHanded(item, out HeldItemPose found));
+            Assert.AreSame(hip, found);
+            Assert.IsTrue(library.TryGetOneHandedByName(item.name, out _));
+            Assert.IsTrue(library.TryGet(item, out HeldItemPose aim));
+            Assert.AreNotSame(hip, aim);
+            Assert.AreEqual(Vector3.up, aim.Primary.Position);
+            Assert.AreEqual(1, library.OneHandedPoses.Count);
+
+            Assert.IsTrue(library.RemoveOneHanded(item));
+            Assert.IsFalse(library.TryGetOneHanded(item, out _));
+            Assert.IsTrue(library.TryGet(item, out _), "the two-handed aim stays");
+        }
+
+        [Test]
+        public void HandPoses_AGunFromTheHipHasASlotPairOfItsOwn()
+        {
+            ViewerHoldEdit edit = CreateEdit();
+
+            Assert.AreEqual(((int)HeldItemSituation.AimOneHanded * 2) + 1, ViewerHoldEdit.HandPoseSlot(HeldItemSituation.AimOneHanded, true));
+            Assert.AreEqual(ViewerHoldEdit.Situations * 2, ViewerHoldEdit.HandPoseSlots);
+            edit.SetHandBone(HeldItemSituation.AimOneHanded, false, "c_index1_r", Quaternion.Euler(0f, 0f, 40f));
+
+            Assert.IsTrue(edit.HasHandPose(HeldItemSituation.AimOneHanded, false));
+            Assert.IsFalse(edit.HasHandPose(HeldItemSituation.Aim, false), "the two-handed aim's pose is its own");
+        }
+
         // The grip from below the waist
 
         [Test]

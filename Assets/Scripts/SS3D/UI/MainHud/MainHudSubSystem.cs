@@ -779,6 +779,11 @@ namespace SS3D.UI.MainHud
             _inventory = _localPlayer.GetComponentInChildren<HumanInventory>();
             _hands = _localPlayer.GetComponentInChildren<Hands>();
             DragRegistry.Changed += RefreshHandReservedState;
+            if (_hands != null)
+            {
+                _hands.TwoHandGripChanged += RefreshHandReservedState;
+            }
+
             _intentProvider = _localPlayer.GetComponent<IIntentProvider>()
                 ?? _localPlayer.GetComponentInChildren<IIntentProvider>();
 
@@ -876,6 +881,11 @@ namespace SS3D.UI.MainHud
             _stamina = null;
             _inventory = null;
             DragRegistry.Changed -= RefreshHandReservedState;
+            if (_hands != null)
+            {
+                _hands.TwoHandGripChanged -= RefreshHandReservedState;
+            }
+
             _hands = null;
             _intentProvider = null;
             _cachedIntent = null;
@@ -1086,7 +1096,8 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
-            if (!_hands.CanSelectHand(hand))
+            // With the other hand empty, a click on the gun puts that hand on it too; on the hand resting on a gun it lets go.
+            if (_hands.TryRequestGripFromHandClick(hand) || !_hands.CanSelectHand(hand))
             {
                 return;
             }
@@ -1497,32 +1508,13 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
-            bool leftReserved = false;
-            bool rightReserved = false;
-            if (_hands.PlayerHands != null)
-            {
-                foreach (Hand hand in _hands.PlayerHands)
-                {
-                    if (hand == null)
-                    {
-                        continue;
-                    }
-
-                    bool reserved = TwoHandedWeaponRules.IsHandReserved(hand, _hands) || DragHands.IsDraggingHand(hand);
-                    if (hand.Side == HandSide.Left)
-                    {
-                        leftReserved = reserved;
-                    }
-                    else if (hand.Side == HandSide.Right)
-                    {
-                        rightReserved = reserved;
-                    }
-                }
-            }
-
-            _view.SetHandReserved(HandsGearStrip.HandSlot.Left, leftReserved);
-            _view.SetHandReserved(HandsGearStrip.HandSlot.Right, rightReserved);
+            _view.SetHandReserved(HandsGearStrip.HandSlot.Left, IsHandReserved(TwoHandedWeaponRules.FindHand(_hands, HandSide.Left)));
+            _view.SetHandReserved(HandsGearStrip.HandSlot.Right, IsHandReserved(TwoHandedWeaponRules.FindHand(_hands, HandSide.Right)));
         }
+
+        /// <summary>The hand rests on a gun held with both hands, or holds a drag.</summary>
+        private bool IsHandReserved(Hand hand) =>
+            hand != null && (TwoHandedWeaponRules.IsHandReserved(hand, _hands) || DragHands.IsDraggingHand(hand));
 
         private Item HandItemAt(int position)
         {
