@@ -13,15 +13,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     public sealed partial class ProceduralGameBody
     {
         /// <summary>
-        /// The situations this body lays, as slots: aimed, thrown above, thrown below, pointed and aimed with one hand (the carry
-        /// hold's own bones, between them, are laid by <see cref="HumanoidHoldPoses"/>).
+        /// The situations this body lays, as slots: aimed, thrown above, thrown below, pointed, aimed with one hand and two guns
+        /// aimed at once (the carry hold's own bones, between them, are laid by <see cref="HumanoidHoldPoses"/>).
         /// </summary>
-        private const int Situations = (int)HeldItemSituation.AimOneHanded + 1;
+        private const int Situations = (int)HeldItemSituation.AimDualWield + 1;
 
         /// <summary>The held item's hand poses by situation: the hand that holds it, then the other hand's (null where it has none).</summary>
         private readonly HeldItemHandPose[] _handPoses = new HeldItemHandPose[Situations * 2];
         private readonly HandBones[] _handBones = { new(), new() };
         private bool _hasHandPoses;
+        /// <summary>The held item gives each hand its own pose while two guns are aimed (<see cref="HeldItemDualWield.Custom"/>), not the one-handed aim's mirrored.</summary>
+        private bool _dualCustom;
+        /// <summary>Where the hands sit while two guns are aimed, over the body's own dual wield settings (<see cref="HeldItemDualWield.Offset"/>).</summary>
+        private Vector3 _dualOffset;
 
         /// <summary>One hand's bones by right-side name, and each pose's bones looked up once.</summary>
         private sealed class HandBones
@@ -34,10 +38,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private void AdoptHandPoses(string itemName)
         {
             _hasHandPoses = false;
+            _dualCustom = false;
+            _dualOffset = Vector3.zero;
             HeldItemPoseLibrary library = _settings.HeldItemPoses;
             if (library == null)
             {
                 return;
+            }
+
+            if (library.TryGetDualWieldByName(itemName, out HeldItemDualWield dual))
+            {
+                _dualCustom = dual.Custom;
+                _dualOffset = dual.Offset;
             }
 
             for (int situation = 0; situation < Situations; situation++)
@@ -59,6 +71,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private void ReleaseHandPoses()
         {
             _hasHandPoses = false;
+            _dualCustom = false;
+            _dualOffset = Vector3.zero;
             System.Array.Clear(_handPoses, 0, _handPoses.Length);
         }
 
@@ -77,9 +91,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             float throwWeight = _procedural.ThrowWeight;
             float above = Mathf.Clamp01(_procedural.ThrowOverFraction);
-            // Aimed with one hand from the hip is its own situation, with its own fingers and arm turns.
-            bool posed = PoseSituation(_procedural.Combat.HipHold ? HeldItemSituation.AimOneHanded : HeldItemSituation.Aim,
-                _procedural.CombatBlend * _procedural.CoverWeight, hands: hands);
+            // Aimed with one hand (from the hip, or a pistol held out with the other hand busy) is its own situation, with its own
+            // fingers and arm turns; two guns at once is another when the item sets each hand's pose (else it is the one-handed's twice).
+            HeldItemSituation aim = !_procedural.Combat.GunInOneHand ? HeldItemSituation.Aim
+                : _dualCustom && _procedural.Combat.DualWield ? HeldItemSituation.AimDualWield : HeldItemSituation.AimOneHanded;
+            bool posed = PoseSituation(aim, _procedural.CombatBlend * _procedural.CoverWeight, hands: hands);
             posed |= PoseSituation(HeldItemSituation.ThrowOver, throwWeight * above, hands: hands);
             posed |= PoseSituation(HeldItemSituation.ThrowUnder, throwWeight * (1f - above), hands: hands);
             // A point poses the arm itself, so the item's arm turns for it come inside the gesture, after it (PointArmTurned).
@@ -103,12 +119,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return false;
             }
 
-            bool posed = hands != HandsPosed.Other && PoseHand(_handPoses[(int)situation * 2], _gripLeft, weight, which);
+            // A custom dual wield pose that is not set for a hand is the one-handed aim's.
+            HeldItemHandPose oneHanded = _handPoses[(int)HeldItemSituation.AimOneHanded * 2];
+            HeldItemHandPose holding = _handPoses[(int)situation * 2];
+            if (situation == HeldItemSituation.AimDualWield)
+            {
+                holding ??= oneHanded;
+            }
+
+            bool posed = hands != HandsPosed.Other && PoseHand(holding, _gripLeft, weight, which);
+
+            // A second gun in the other hand is held as the first, mirrored: the same fingers and arm turns, laid with the first's, so
+            // the second gun hangs from that arm after it has turned (see PlaceHeldItem); or by the pose the item sets for that hand.
+            bool oneHandAim = situation == HeldItemSituation.AimOneHanded || situation == HeldItemSituation.AimDualWield;
+            if (hands != HandsPosed.Other && oneHandAim && _procedural.Combat.DualWield)
+            {
+                HeldItemHandPose twin = situation == HeldItemSituation.AimDualWield ? _handPoses[((int)situation * 2) + 1] ?? oneHanded : holding;
+                posed |= PoseHand(twin, !_gripLeft, weight, which);
+            }
 
             // The other hand only has a pose of its own while it holds the item too, or guards beside it (a melee item that is not
             // held as a weapon is held in the unarmed guard, both fists up).
             // (From the hip the other hand is not part of it.)
-            if (hands != HandsPosed.Holding && situation != HeldItemSituation.AimOneHanded
+            if (hands != HandsPosed.Holding && !oneHandAim
                 && ((_gripPose != null && _gripPose.HasSecondary) || (situation == HeldItemSituation.Aim && _procedural.Combat.GuardsBothFists)))
             {
                 posed |= PoseHand(_handPoses[((int)situation * 2) + 1], !_gripLeft, weight, which);

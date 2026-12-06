@@ -50,20 +50,13 @@ namespace EditorTests
         }
 
         [TestCase(ViewerItemKind.Rifle, ViewerHoldWield.One, true)]
+        [TestCase(ViewerItemKind.Pistol, ViewerHoldWield.One, true)]
         [TestCase(ViewerItemKind.Rifle, ViewerHoldWield.Auto, false)]
         [TestCase(ViewerItemKind.Rifle, ViewerHoldWield.Two, false)]
-        [TestCase(ViewerItemKind.Pistol, ViewerHoldWield.One, false)]
-        [TestCase(ViewerItemKind.Melee, ViewerHoldWield.One, false)]
-        public void HipAim_AGunThatIsNotAPistolInOneHand(ViewerItemKind kind, ViewerHoldWield wield, bool expected)
-        {
-            Assert.AreEqual(expected, ViewerHoldModes.HipAim(kind, wield));
-        }
-
-        [TestCase(ViewerItemKind.Rifle, ViewerHoldWield.One, true)]
-        [TestCase(ViewerItemKind.Pistol, ViewerHoldWield.One, true)]
         [TestCase(ViewerItemKind.Pistol, ViewerHoldWield.Auto, false)]
+        [TestCase(ViewerItemKind.Pistol, ViewerHoldWield.Two, false)]
         [TestCase(ViewerItemKind.Melee, ViewerHoldWield.One, false)]
-        public void OneHandedAim_OnlyAGunTheTesterPutInOneHand(ViewerItemKind kind, ViewerHoldWield wield, bool expected)
+        public void OneHandedAim_AnyGunTheTesterPutInOneHand_PistolsAndTheRestAlike(ViewerItemKind kind, ViewerHoldWield wield, bool expected)
         {
             Assert.AreEqual(expected, ViewerHoldModes.OneHandedAim(kind, wield));
         }
@@ -95,9 +88,11 @@ namespace EditorTests
         }
 
         [Test]
-        public void StanceFor_TwoHandsPutAnyGunInTheRiflesStance_OneHandKeepsItsOwnKinds()
+        public void StanceFor_AGunKeepsItsOwnKindsStanceInOneHandAndInTwo_SoTwoIsAuto()
         {
-            Assert.AreEqual(ViewerStance.Rifle, ViewerHoldModes.StanceFor(ViewerItemKind.Pistol, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.Two));
+            // A pistol is never shouldered: two hands on it is the pistol held out, as Auto gives.
+            Assert.AreEqual(ViewerStance.Pistol, ViewerHoldModes.StanceFor(ViewerItemKind.Pistol, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.Two));
+            Assert.AreEqual(ViewerStance.Rifle, ViewerHoldModes.StanceFor(ViewerItemKind.Rifle, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.Two));
             // From the hip the rifle stays a rifle (the combat state says it is in one hand); a pistol stays a pistol.
             Assert.AreEqual(ViewerStance.Rifle, ViewerHoldModes.StanceFor(ViewerItemKind.Rifle, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.One));
             Assert.AreEqual(ViewerStance.Pistol, ViewerHoldModes.StanceFor(ViewerItemKind.Pistol, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.One));

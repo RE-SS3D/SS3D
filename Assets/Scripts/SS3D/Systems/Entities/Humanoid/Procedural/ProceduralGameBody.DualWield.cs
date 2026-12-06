@@ -68,7 +68,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 library.TryGetByName(item.name, out HeldItemPose aim);
                 library.TryGetOneHandedByName(item.name, out HeldItemPose oneHanded);
-                _offHold = gun.Profile.HoldStyle != WeaponHoldStyle.Pistol && oneHanded != null ? oneHanded : aim ?? oneHanded;
+                _offHold = oneHanded ?? aim;
             }
 
             Transform own = gun.Muzzle;
@@ -113,6 +113,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             item.SetPositionAndRotation(Vector3.Lerp(item.position, hand.position + (hand.rotation * position), weight),
                 Quaternion.Slerp(item.rotation, hand.rotation * rotation, weight));
             _offMoved = true;
+        }
+
+        /// <summary>
+        /// After both guns hang from their hands and the hand poses' arm turns are on the arms: each hand turns until its gun's muzzle
+        /// points at the aim, so a pose authored for a gun held on its own does not leave the two aimed up or down.
+        /// </summary>
+        private void ReaimDualGuns()
+        {
+            if (_procedural == null || _procedural.Rig == null || !_procedural.Combat.DualWield)
+            {
+                return;
+            }
+
+            float weight = _procedural.CombatBlend * _procedural.CoverWeight;
+            if (_heldMoved && _gripItem != null)
+            {
+                _procedural.ReaimGunHand(_gripLeft, _procedural.Combat.Muzzle, _gripItem.transform, weight);
+            }
+
+            if (_offMoved && _offItem != null)
+            {
+                _procedural.ReaimGunHand(_offLeft, _offMuzzle, _offItem.transform, weight);
+            }
         }
 
         /// <summary>The second gun back where the inventory placed it, if it is still there.</summary>

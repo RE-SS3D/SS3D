@@ -48,9 +48,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         internal HeldItemSituation? Situation => Context == ViewerHoldContext.Carry
             ? (_poseTarget == ViewerPoseTarget.Item ? HeldItemSituation.Carry : null)
+            : Context == ViewerHoldContext.Combat && DualCustomShown ? HeldItemSituation.AimDualWield
             : ViewerHoldModes.SituationOf(Context, OneHandedHold);
 
-        /// <summary>The gun is held from the hip, aimed with one hand: the combat hold shown is its one-handed variant.</summary>
+        /// <summary>The gun is aimed with one hand (from the hip, or a pistol held out): the combat hold shown is its one-handed variant, with a grip and a hand pose of its own.</summary>
         internal bool OneHandedHold => _edit != null && _edit.OneHanded;
 
         /// <summary>The hand pose edited is the preset: the hold style's, shared by every item held that way that sets none of its own.</summary>
@@ -59,8 +60,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The hand pose edited is this item's own carry arm, wrist and fingers over the preset (absolute, not a turn).</summary>
         internal bool EditsCarryItem => Situation == HeldItemSituation.Carry;
 
-        /// <summary>The hand pose edited is the other hand's of a two-handed combat hold, not the hand that holds the item.</summary>
-        internal bool EditsOtherHandPose => Situation == HeldItemSituation.Aim && _editLeft != WeaponLeft;
+        /// <summary>
+        /// The hand pose edited is the other hand's, not the hand that holds the item: of a two-handed combat hold, or the hand of
+        /// the second gun while each hand has a pose of its own for two guns.
+        /// </summary>
+        internal bool EditsOtherHandPose => (Situation is HeldItemSituation.Aim or HeldItemSituation.AimDualWield) && _editLeft != WeaponLeft;
 
         /// <summary>The held style has a pose in the guide to edit (the preset), or there is an item to set bones on (an item's own carry pose needs the preset to lay over too).</summary>
         internal bool PoseEditable => Situation != null ? _edit != null && (!EditsCarryItem || _handPose.PoseOf(_style) != null) : _handPose.PoseOf(_style) != null;
@@ -71,7 +75,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The hand pose being edited now: the held style's, or the item's fingers in the hold shown (null while it sets none).</summary>
         private HoldGuide.Pose EditedPose()
         {
-            return Situation is { } situation ? _edit?.HandPoseOf(situation, EditsOtherHandPose) : _handPose.PoseOf(_style);
+            return Situation is { } situation ? _edit?.EffectiveHandPoseOf(situation, EditsOtherHandPose) : _handPose.PoseOf(_style);
         }
 
         /// <summary>Turns one bone of the hand pose being edited (right side local rotation).</summary>
@@ -101,7 +105,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             HeldItemSituation.ThrowUnder => "throw from below",
             HeldItemSituation.Point => "point",
             HeldItemSituation.Carry => "carry",
-            HeldItemSituation.AimOneHanded => "aim from the hip",
+            HeldItemSituation.AimOneHanded => "aim with one hand",
+            HeldItemSituation.AimDualWield => "aim with two guns",
             _ => "aim",
         };
 
@@ -109,7 +114,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal string BaseText => Situation switch
         {
             HeldItemSituation.Aim => "THE STANCE'S OWN: THE FINGER BASE CAPTURED WITH THE ITEM",
-            HeldItemSituation.AimOneHanded => "THE TWO-HANDED AIM'S FINGERS, UNTIL THE HIP HOLD SETS ITS OWN",
+            HeldItemSituation.AimOneHanded => "THE STANCE'S OWN: THE FINGER BASE OF ITS ONE-HANDED GRIP, NEVER THE TWO-HANDED AIM'S",
+            HeldItemSituation.AimDualWield => "THE ONE-HANDED AIM'S POSE (MIRRORED FOR THE SECOND GUN) UNTIL YOU TURN A JOINT OF THIS HAND",
             HeldItemSituation.Point => "THE CARRY HOLD'S FINGERS, AS THEY ARE WHILE THE ARM POINTS",
             HeldItemSituation.ThrowOver => "THE BODY'S OWN FINGERS WHILE THE ARM THROWS",
             HeldItemSituation.ThrowUnder => "THE BODY'S OWN FINGERS WHILE THE ARM THROWS",
@@ -184,8 +190,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             bool twoHanded = OtherHandInHold;
-            // From the hip the hand has the one-handed aim's pose in place of the aim's, as the game's body lays it.
-            HeldItemSituation aim = OneHandedHold ? HeldItemSituation.AimOneHanded : HeldItemSituation.Aim;
+            // In one hand the hand has the one-handed aim's pose in place of the aim's, as the game's body lays it; with two guns each
+            // hand has the pose the item sets for it, when it sets them.
+            bool customDual = DualCustomShown;
+            HeldItemSituation aim = customDual ? HeldItemSituation.AimDualWield : OneHandedHold ? HeldItemSituation.AimOneHanded : HeldItemSituation.Aim;
             // The hand that holds the weapon first: its arm turns move the weapon that hangs from it, and the other hand reaches its
             // grip on the weapon where it is then, before the turns of its own (or it would reach for where the grip was).
             bool holdingPosed = false;
@@ -225,7 +233,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
                 else if (_twinRoot != null)
                 {
-                    PoseSituation(hand, aim, false, SituationWeight(aim, hand.Left));
+                    PoseSituation(hand, aim, customDual, SituationWeight(aim, hand.Left));
                 }
             }
         }
@@ -260,6 +268,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 case HeldItemSituation.Aim:
                 case HeldItemSituation.AimOneHanded:
+                case HeldItemSituation.AimDualWield:
                     return Mathf.Clamp01(body.CombatBlend);
                 case HeldItemSituation.ThrowOver:
                     return Mathf.Clamp01(body.ThrowWeight) * Mathf.Clamp01(body.ThrowOverFraction);
@@ -278,7 +287,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            HoldGuide.Pose pose = _edit.HandPoseOf(situation, other);
+            HoldGuide.Pose pose = _edit.EffectiveHandPoseOf(situation, other);
             if (pose == null || pose.Bones.Length == 0)
             {
                 return;

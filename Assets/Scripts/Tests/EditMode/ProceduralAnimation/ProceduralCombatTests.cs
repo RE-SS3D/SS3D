@@ -60,6 +60,22 @@ namespace EditorTests
             Assert.IsFalse(new ProceduralCombatState().HipHold);
         }
 
+        /// <summary>
+        /// A gun in one hand takes its own one-handed grip and hand pose, whether it is held from the hip or is a pistol held out with
+        /// the other hand busy; a pistol with the other hand free, and a gun in two hands, take the two-handed aim's.
+        /// </summary>
+        [Test]
+        public void CombatState_GunInOneHand_IsTheHipHoldAndThePistolWithABusyHandAlike()
+        {
+            Assert.IsTrue(new ProceduralCombatState { Mode = HumanoidCombatMode.Ranged, OneHanded = true }.GunInOneHand, "any gun from the hip");
+            Assert.IsTrue(new ProceduralCombatState { Mode = HumanoidCombatMode.Ranged, PistolHold = true, OffHandBusy = true }.GunInOneHand,
+                "a pistol held out with the other hand busy");
+            Assert.IsFalse(new ProceduralCombatState { Mode = HumanoidCombatMode.Ranged, PistolHold = true }.GunInOneHand, "the other hand cups it");
+            Assert.IsFalse(new ProceduralCombatState { Mode = HumanoidCombatMode.Ranged }.GunInOneHand, "a gun in two hands");
+            Assert.IsFalse(new ProceduralCombatState { Mode = HumanoidCombatMode.Melee, PistolHold = true, OffHandBusy = true, OneHanded = true }.GunInOneHand,
+                "only a ranged weapon is held in one hand");
+        }
+
         /// <summary>A second gun is aimed alongside the first only in a one-handed hold (a pistol held out, or any gun from the hip).</summary>
         [Test]
         public void CombatState_ASecondGunNeedsAOneHandedHold()

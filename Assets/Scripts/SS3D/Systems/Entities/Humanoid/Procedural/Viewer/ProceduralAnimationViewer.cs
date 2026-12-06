@@ -114,6 +114,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         public bool OneHandedAim { get; set; }
 
+        /// <summary>
+        /// The gun is held in one hand, as the game's body reads it (<see cref="ProceduralCombatState.GunInOneHand"/>): aimed with one
+        /// hand (<see cref="OneHandedAim"/>), or a pistol with its other hand busy (the Off hand busy toggle). Its one-handed grip is
+        /// the one it hangs by, not the two-handed aim's.
+        /// </summary>
+        public bool GunInOneHand => OneHandedAim || (_stance == ViewerStance.Pistol && Loadout.OffHandBusy);
+
         public ViewerAimMode AimMode
         {
             get => _aimMode;
@@ -244,6 +251,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Interactions.Tick();
             Guns.Tick();
             Loadout.Update();
+            // The hold the item hangs by is the one for the hands the gun is held in (as the game's body picks it).
+            ItemPositioning.OneHanded = GunInOneHand;
             ItemPositioning.Apply();
             Dummies.Update();
             Aim.Update(dt);
@@ -355,12 +364,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             HumanoidCombatMode mode = ViewerScene.ModeOf(_stance);
             _proceduralAnimator.PreviewPose = Panel.PreviewPose;
             // As the game's body state builds it: a gun in one hand is a pistol held out with the other hand off it, or (any other
-            // gun) held from the hip; neither has the other hand on the gun.
+            // gun) held from the hip; neither has the other hand on the gun, and both hang by the item's one-handed grip.
             bool pistol = _stance == ViewerStance.Pistol;
             bool oneHanded = OneHandedAim && mode == HumanoidCombatMode.Ranged;
             bool hip = oneHanded && !pistol;
             bool offHandBusy = pistol && (Loadout.OffHandBusy || oneHanded);
             HeldItemPose held = ItemPositioning.HeldPose;
+            bool twin = oneHanded && HoldSetup.TwinMuzzle != null;
             bool secondary = held != null && held.HasSecondary && !hip && !offHandBusy;
             ProceduralCombatState state = new()
             {
@@ -373,13 +383,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 HasAimPoint = Aim.HasAim,
                 AimPoint = Aim.LanePoint + ViewerScene.LaneOffset(ViewerScene.ProceduralLaneX),
                 Muzzle = mode == HumanoidCombatMode.Ranged ? Loadout.ProceduralMuzzle : null,
-                OffHandMuzzle = oneHanded ? HoldSetup.TwinMuzzle : null,
+                OffHandMuzzle = twin ? HoldSetup.TwinMuzzle : null,
+                DualOffset = twin ? HoldSetup.DualOffset : Vector3.zero,
                 PrimaryGrip = held != null && held.Anchor != HeldItemAnchor.PrimaryHand && !hip && !ItemPositioning.HangFromHand ? ItemPositioning.PrimaryGrip : null,
                 SecondaryGrip = secondary ? ItemPositioning.SecondaryGrip : null,
                 PrimaryFingers = held?.PrimaryFingers,
                 SecondaryFingers = secondary ? held.SecondaryFingers : null,
-                GripBaseLeft = ItemPositioning.FingerBaseFor(true),
-                GripBaseRight = ItemPositioning.FingerBaseFor(false),
+                // The second gun of a dual wield is held as the first, mirrored: its hand takes the first's finger base too.
+                GripBaseLeft = ItemPositioning.FingerBaseFor(true, twin && !Loadout.WeaponInLeftHand),
+                GripBaseRight = ItemPositioning.FingerBaseFor(false, twin && Loadout.WeaponInLeftHand),
             };
             Actions.Drive(ref state);
             HoldSetup.DriveThrowReady(ref state);

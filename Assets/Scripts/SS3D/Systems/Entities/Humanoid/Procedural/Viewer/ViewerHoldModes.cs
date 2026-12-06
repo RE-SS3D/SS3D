@@ -49,9 +49,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     {
         /// <summary>As the item's hold style says: a rifle in two hands, a pistol held out (its other hand on it when it is free).</summary>
         Auto,
-        /// <summary>One hand: a pistol held out with the other hand off it, any other gun from the hip (<see cref="ViewerHoldModes.HipAim"/>).</summary>
+        /// <summary>One hand: a pistol held out with the other hand off it, any other gun from the hip; its own grip and hand pose, not the two-handed aim's.</summary>
         One,
-        /// <summary>Two hands, in the rifle's stance.</summary>
+        /// <summary>
+        /// Two hands: the other hand on the gun, in the item's own two-handed stance, the one Auto gives (a pistol held out with both
+        /// hands, any other gun shouldered). A pistol is never shouldered in the game, so this is not the rifle's stance for it.
+        /// </summary>
         Two,
     }
 
@@ -75,13 +78,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>
         /// The situation a hold is the grip and the hand pose of in the held item poses asset; null for the carry hold, which is the
-        /// prefab's and the hold guide's. A gun aimed with one hand from the hip (<paramref name="hip"/>) is a situation of its own.
+        /// prefab's and the hold guide's. A gun aimed with one hand (<paramref name="oneHanded"/>) is a situation of its own.
         /// </summary>
-        public static HeldItemSituation? SituationOf(ViewerHoldContext context, bool hip = false) => context switch
+        public static HeldItemSituation? SituationOf(ViewerHoldContext context, bool oneHanded = false) => context switch
         {
             ViewerHoldContext.Throw => HeldItemSituation.ThrowOver,
             ViewerHoldContext.ThrowUnder => HeldItemSituation.ThrowUnder,
-            ViewerHoldContext.Combat => hip ? HeldItemSituation.AimOneHanded : HeldItemSituation.Aim,
+            ViewerHoldContext.Combat => oneHanded ? HeldItemSituation.AimOneHanded : HeldItemSituation.Aim,
             ViewerHoldContext.Point => HeldItemSituation.Point,
             _ => null,
         };
@@ -115,18 +118,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public static bool CanAim(ViewerItemKind kind) => kind != ViewerItemKind.Melee;
 
         /// <summary>
-        /// A gun that is not a pistol is aimed with one hand, from the hip (the tester's pick of one hand). A pistol aimed with
-        /// one hand keeps the pistol's own hold, with the other hand off it.
+        /// The tester picked one hand for a gun: nothing is on it but the hand that holds it. A pistol is held out with the other
+        /// hand off it and any other gun from the hip, and either has its own grip and hand pose for it, apart from the two-handed
+        /// aim's (the game's <see cref="ProceduralCombatState.GunInOneHand"/>).
         /// </summary>
-        public static bool HipAim(ViewerItemKind kind, ViewerHoldWield wield) => kind == ViewerItemKind.Rifle && wield == ViewerHoldWield.One;
-
-        /// <summary>The tester picked one hand for a gun: nothing is on it but the hand that holds it.</summary>
         public static bool OneHandedAim(ViewerItemKind kind, ViewerHoldWield wield) => CanAim(kind) && wield == ViewerHoldWield.One;
 
         /// <summary>
         /// The stance the body stands in. Help carries (Peaceful) unless the item is aimed; Harm is the stance of the item
-        /// (a gun's, by the hands it is wielded with, else Melee). A gun in one hand keeps its own kind's stance (the combat
-        /// state says it is aimed from the hip, <see cref="HipAim"/>); two hands put any gun in the rifle's.
+        /// (a gun's, else Melee), its own kind's whatever hands it is wielded with: a pistol's is held out (with the other hand on it,
+        /// or off it in one hand), any other gun's is aimed from the hip in one hand and shouldered in two.
         /// </summary>
         public static ViewerStance StanceFor(ViewerItemKind kind, ViewerHoldIntent intent, ViewerHoldMode mode, ViewerHoldWield wield)
         {
@@ -141,11 +142,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return ViewerStance.Melee;
             }
 
-            return wield switch
-            {
-                ViewerHoldWield.Two => ViewerStance.Rifle,
-                _ => kind == ViewerItemKind.Pistol ? ViewerStance.Pistol : ViewerStance.Rifle,
-            };
+            return kind == ViewerItemKind.Pistol ? ViewerStance.Pistol : ViewerStance.Rifle;
         }
 
         /// <summary>What the game does with a mode in an intent when it is not the whole story; null when the game does just this.</summary>

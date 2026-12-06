@@ -40,6 +40,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     return "NO ITEM";
                 }
 
+                if (DualWield && (!_edit.DualCustom || _tab == ViewerHoldTab.Grip))
+                {
+                    // A pasted grip or hand pose carries arm turns, which are those of one gun held out (see TwoGunsBlock); two guns with a
+                    // pose for each hand have arm turns of their own, laid with the arms spread.
+                    return "TWO GUNS ARE A PREVIEW OF THE ONE-HANDED HOLD: SHOW ONE HAND TO PASTE";
+                }
+
                 if (_clip.Tab != _tab)
                 {
                     return _clip.Tab == ViewerHoldTab.Pose ? "A HAND POSE WAS COPIED: OPEN THE HAND POSE TAB TO PASTE IT" : "A GRIP WAS COPIED: OPEN THE ITEM GRIP TAB TO PASTE IT";

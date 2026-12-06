@@ -138,7 +138,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool weaponLeft = state.WeaponInLeftHand;
             // A captured pistol stance holds the gun in its pose and aims it with the torso, as the rifle does; without
             // one the arms reach out to a grip on the aim line from the standing pose.
-            _pistolCaptured = pistol && _stanceTo != _standing;
+            _pistolCaptured = pistol && !IsStanding(_stanceTo);
             bool meleeWeapon = state.Mode == HumanoidCombatMode.Melee && state.ArmHold == ArmHoldPose.Weapon;
             // An armed stance holds both arms in its pose, as the Animator's upper-body layer does; fists keep some swing.
             float freeWeapon = state.Mode switch
@@ -314,7 +314,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             string poseName = state.Mode == HumanoidCombatMode.Melee ? frame.Body.MeleePose : _standingName;
-            return _library.TryGet(poseName, out HumanoidKeyPose pose) ? pose : _standing;
+            HumanoidKeyPose unarmed = _library.TryGet(poseName, out HumanoidKeyPose pose) ? pose : _standing;
+
+            // A gun in one hand (from the hip, or a pistol held out) stands in the unarmed stance, which is not its own mirror (the
+            // idle was captured with the hips, the torso and the arms a little off the centre line): a gun in the left hand takes it
+            // mirrored, as the armed stances above are, so a left-handed hold is the right-handed one mirrored and not the same body
+            // with the other arm out.
+            if (state.Mode == HumanoidCombatMode.Ranged && state.GunInOneHand && state.WeaponInLeftHand && unarmed != null)
+            {
+                return Mirrored(frame.Rig, unarmed);
+            }
+
+            return unarmed;
+        }
+
+        /// <summary>The pose is the standing stance, or the standing stance mirrored (what a gun in the left hand stands in).</summary>
+        private bool IsStanding(HumanoidKeyPose pose)
+        {
+            return pose == _standing || (pose != null && _mirrorSources.TryGetValue(pose, out HumanoidKeyPose source) && source == _standing);
         }
 
         private void AddToMix(ProceduralFrame frame, HumanoidKeyPose stance, float weight)

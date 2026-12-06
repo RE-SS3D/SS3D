@@ -374,6 +374,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public void ReachSecondaryGrip() => _aim.ReachSecondaryAgain(_frame);
 
+        /// <summary>
+        /// With two guns aimed at once, once their hands are posed: the hand turns until its gun's muzzle points at the aim again
+        /// (<see cref="AimLayer.ReaimGunHand"/>). <paramref name="item"/> is the gun when it does not follow the hand by itself.
+        /// </summary>
+        public void ReaimGunHand(bool left, Transform muzzle, Transform item, float weight) => _aim.ReaimGunHand(_frame, left, muzzle, item, weight);
+
         /// <summary>The free hand takes a pistol's magazine out and pulls its slide back in a reload (<see cref="PistolReloadHand"/>); false when it does not.</summary>
         public bool PoseReloadHand(Hands hands) => PistolReloadHand.Pose(_frame, hands);
 

@@ -93,11 +93,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>
         /// The rig has the part's bone, and the hold edited has it to turn: the preset has the grip point, the arm and the fingers,
         /// an item's own carry pose the arm and the fingers (its grip is the item's, on the other tab), every other hold's the
-        /// fingers and the arm (as turns on top of the body's).
+        /// fingers and the arm (as turns on top of the body's), except while two guns are shown as the one-handed hold mirrored
+        /// (<see cref="DualWield"/>): the arm turns are those of the arms as one gun held out places them, so they are edited with
+        /// one gun shown, or with two guns set to a pose for each hand (<see cref="ViewerHoldEdit.DualCustom"/>).
         /// </summary>
         internal bool PartAvailable(HandPart part) =>
             (part.IsGrip || (_hands[0].Bones != null && _hands[0].Bones.ContainsKey(part.Bone)))
-            && (PoseShared || (!part.IsGrip && (EditsCarryItem || part.IsFinger || part.IsArm)));
+            && (PoseShared || (!part.IsGrip && (EditsCarryItem || part.IsFinger || (part.IsArm && !(DualWield && !_edit.DualCustom)))));
 
         /// <summary>The part is an arm bone of a hold other than carrying: its rotation is a turn on top of what the body does (the stance's reach, the throw's keys, the gesture's line), not a pose (the carry hold's arm is a pose, the preset's or the item's).</summary>
         internal bool IsArmTurn(HandPart part) => part != null && part.IsArm && !PoseShared && !EditsCarryItem;

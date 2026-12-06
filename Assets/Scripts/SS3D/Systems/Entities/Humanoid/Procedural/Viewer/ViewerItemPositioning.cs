@@ -34,9 +34,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private HeldItemPose _heldPose;
         /// <summary>The item's entry for the two-handed aim (the one <see cref="_heldPose"/> is unless the one-handed aim is shown).</summary>
         private HeldItemPose _aimPose;
-        /// <summary>The item's entry for the one-handed aim from the hip: the library's, or one made from the aim grip's hand until it is first edited.</summary>
+        /// <summary>The item's entry for the one-handed aim (a pistol held out, any other gun from the hip): the library's, made from the aim grip's hand the first time the gun is shown in one hand.</summary>
         private HeldItemPose _hipPose;
-        private bool _hipInLibrary;
         private bool _oneHanded;
         private GameObject _heldPrefab;
         private Transform _heldItemRoot;
@@ -105,9 +104,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public HeldItemPose HeldPose => _heldPose;
 
         /// <summary>
-        /// The gun is shown aimed with one hand from the hip: its entry for that is the pose placed and edited (it always hangs
-        /// from the primary hand, whatever the two-handed aim's anchor is). A gun without one is held by its aim grip's hand until
-        /// the first edit (<see cref="Keep"/>) gives it an entry of its own.
+        /// The gun is shown held in one hand (from the hip, or a pistol held out): its entry for that is the pose placed and edited
+        /// (it always hangs from the primary hand, whatever the two-handed aim's anchor is). A gun without one gets an entry of its own
+        /// in the library the first time it is shown so, starting as the hand holds the aim grip, and apart from the two-handed aim's from
+        /// then on.
         /// </summary>
         internal bool OneHanded
         {
@@ -137,11 +137,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             if (_viewer.HeldItemPoses != null && _viewer.HeldItemPoses.TryGetOneHanded(_heldPrefab, out HeldItemPose own))
             {
-                _hipInLibrary = true;
                 return _hipPose = own;
             }
 
-            // Not set yet: it starts as the hand holds the aim grip, so the gun looks the same until it is moved.
+            // Not set yet: it starts as the hand holds the aim grip, so the gun looks the same until it is moved, and is the
+            // library's own entry from here on (so a later edit of the two-handed grip does not carry over to it).
             _hipPose = new HeldItemPose
             {
                 Item = _heldPrefab,
@@ -152,17 +152,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 PrimaryFingers = _aimPose.PrimaryFingers != null ? JsonUtility.FromJson<HandShape>(JsonUtility.ToJson(_aimPose.PrimaryFingers)) : new HandShape(),
                 PrimaryFingerBase = _aimPose.PrimaryFingerBase != null ? (Quaternion[])_aimPose.PrimaryFingerBase.Clone() : new Quaternion[0],
             };
-            return _hipPose;
-        }
-
-        /// <summary>An edit touched the entry: the one-handed hold made for the gun becomes the library's, so it is saved and the game reads it.</summary>
-        internal void Keep(HeldItemPose pose)
-        {
-            if (pose != null && pose == _hipPose && !_hipInLibrary && _viewer.HeldItemPoses != null)
+            if (_viewer.HeldItemPoses != null)
             {
-                _viewer.HeldItemPoses.AddOneHanded(pose);
-                _hipInLibrary = true;
+                _viewer.HeldItemPoses.AddOneHanded(_hipPose);
+                MarkHeldItemPosesDirty();
             }
+
+            return _hipPose;
         }
 
         /// <summary>The hand bone holding the item.</summary>
@@ -204,7 +200,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public bool CaptureFromTwin()
         {
             // Grips are kept right-handed (a left-handed hold mirrors them): capture with the item in the right hand.
-            // (The twin has no hold to copy for a gun aimed with one hand from the hip.)
+            // (The twin has no hold to copy for a gun aimed with one hand.)
             if (_heldPose == null || _heldPose != _aimPose || TwinItemRoot == null || _viewer.Twin.Body == null || _primaryHandLeft)
             {
                 return false;
@@ -324,7 +320,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _heldPose = null;
             _aimPose = null;
             _hipPose = null;
-            _hipInLibrary = false;
             _heldPrefab = null;
             _heldItemRoot = null;
             _primaryGrip = null;
@@ -366,7 +361,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _heldItemRoot = itemRoot;
             _aimPose = pose;
             _hipPose = null;
-            _hipInLibrary = false;
             _heldPrefab = prefab;
             _heldPose = _oneHanded ? OneHandedEntry() : pose;
             _primaryHand = hand;
@@ -445,16 +439,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             HeldItemPlacement.SetLocalPose(child, parent, offset, rotation);
         }
 
-        /// <summary>The finger base for a hand: the item's own (captured with it) or the library's.</summary>
-        internal Quaternion[] FingerBaseFor(bool left)
+        /// <summary>
+        /// The finger base for a hand: the item's own (captured with it) or the library's. <paramref name="asPrimary"/>: the hand holds
+        /// a second gun as the first, so it takes the base of the hand that holds the item (captured right-handed, mirrored onto the
+        /// left hand), not the other hand's.
+        /// </summary>
+        internal Quaternion[] FingerBaseFor(bool left, bool asPrimary = false)
         {
             if (_heldPose != null)
             {
-                Quaternion[] own = _heldPose.FingerBase(left == _primaryHandLeft);
+                Quaternion[] own = _heldPose.FingerBase(asPrimary || left == _primaryHandLeft);
                 if (own != null)
                 {
                     // Captured right-handed: held left-handed, each hand takes the other hand's joints, mirrored.
-                    return _primaryHandLeft ? MirroredFingers(own, left) : own;
+                    return (asPrimary ? left : _primaryHandLeft) ? MirroredFingers(own, left) : own;
                 }
             }
 

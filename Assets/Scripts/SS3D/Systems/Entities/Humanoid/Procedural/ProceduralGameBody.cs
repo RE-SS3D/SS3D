@@ -286,17 +286,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private ProceduralCombatState BuildCombat(BodyAnimationSnapshot snapshot)
         {
-            // A gun aimed with one hand from the hip hangs from that hand by its own hold (else its aim grip's hand), and the other
-            // hand is not on it.
-            bool hip = snapshot.CombatMode == HumanoidCombatMode.Ranged && snapshot.OneHandedAim;
-            HeldItemPose hold = hip && _hipPose != null ? _hipPose : _gripPose;
+            // A gun aimed with one hand from the hip (any gun that is not a pistol) is held from there; a pistol held out with the other
+            // hand busy is held out on the aim line, in the standing stance.
+            bool ranged = snapshot.CombatMode == HumanoidCombatMode.Ranged;
+            bool hip = ranged && snapshot.OneHandedAim;
+            // A gun in one hand, either way, hangs from that hand by its own one-handed hold (its aim grip's hand until it has one), and
+            // the other hand is not on it.
+            bool pistolBusy = snapshot.PistolHold && snapshot.OffHandBusy;
+            bool oneHand = hip || (ranged && pistolBusy);
+            HeldItemPose hold = oneHand && _hipPose != null ? _hipPose : _gripPose;
             // Two guns aimed at once hang from their hands (neither is reached by both, nor placed from the chest).
             bool dual = DualWielding(snapshot);
             // A pistol's off hand that holds something else leaves the grip (a two-handed gun's other hand is reserved).
-            bool secondary = !hip && !dual && _gripPose != null && _gripPose.HasSecondary && _secondaryGrip != null
-                && !(snapshot.PistolHold && snapshot.OffHandBusy);
+            bool secondary = !oneHand && !dual && _gripPose != null && _gripPose.HasSecondary && _secondaryGrip != null && !pistolBusy;
             // An item placed from the body is reached by both hands, and its muzzle aims the torso from where it will sit.
-            bool placed = !hip && !dual && _placedFrame != null && _primaryGrip != null;
+            bool placed = !oneHand && !dual && _placedFrame != null && _primaryGrip != null;
             Transform gunMuzzle = placed && _placedMuzzle != null ? _placedMuzzle : (_gameMuzzle != null ? _gameMuzzle : _muzzle);
             ProceduralCombatState state = new()
             {
@@ -308,12 +312,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 OneHanded = hip,
                 Muzzle = snapshot.CombatMode == HumanoidCombatMode.Ranged ? gunMuzzle : null,
                 OffHandMuzzle = dual ? _offMuzzle : null,
+                DualOffset = dual ? _dualOffset : Vector3.zero,
                 PrimaryGrip = placed ? _primaryGrip : null,
                 SecondaryGrip = secondary ? _secondaryGrip : null,
                 PrimaryFingers = hold?.PrimaryFingers,
                 SecondaryFingers = secondary ? _gripPose.SecondaryFingers : null,
-                GripBaseLeft = FingerBase(true),
-                GripBaseRight = FingerBase(false),
+                // The second gun of a dual wield is held as the first, mirrored: its hand takes the first's finger base too.
+                GripBaseLeft = FingerBase(true, hold, dual && !snapshot.MirrorUpperBody),
+                GripBaseRight = FingerBase(false, hold, dual && snapshot.MirrorUpperBody),
             };
             if (_ik != null && _ik.TryGetCombatAimPoint(out Vector3 aim))
             {
@@ -514,6 +520,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool posed = PoseSituationHands(HandsPosed.Holding);
             bool hung = HangHeldItem();
             HangOffHandGun();
+            ReaimDualGuns();
             if (hung && posed && _placedFrame == null && _procedural != null)
             {
                 _procedural.ReachSecondaryGrip();
@@ -537,10 +544,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return false;
             }
 
-            // A gun aimed with one hand hangs from that hand, by its own hold for it or else its aim grip's hand, whatever its aim
-            // placement is.
-            bool hip = _procedural.Combat.HipHold;
-            HeldItemPose hold = hip && _hipPose != null ? _hipPose : _gripPose;
+            // A gun held in one hand (from the hip, or a pistol held out with the other hand busy) hangs from that hand, by its own
+            // one-handed hold or else its aim grip's hand, whatever its aim placement is.
+            bool oneHand = _procedural.Combat.GunInOneHand;
+            HeldItemPose hold = oneHand && _hipPose != null ? _hipPose : _gripPose;
             float weight = hold != null ? _procedural.CombatBlend * _procedural.CoverWeight : 0f;
             float throwWeight = _hasThrowGrip || _hasThrowUnderGrip ? _procedural.ThrowWeight : 0f;
             float pointWeight = _hasPointGrip ? PointingWeight() : 0f;
@@ -553,7 +560,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // Where the inventory placed it, to put back.
             _heldParent = item.parent;
             item.GetLocalPositionAndRotation(out _heldLocalPosition, out _heldLocalRotation);
-            if (weight > 0f && _placedFrame != null && !hip && !_procedural.Combat.DualWield)
+            if (weight > 0f && _placedFrame != null && !oneHand && !_procedural.Combat.DualWield)
             {
                 // Placed from the body: the item sits at its placement in the chest's (or the root's) frame and both hands reach it.
                 HeldItemPlacement.ItemInFrame(_gripPose, _procedural.Rig, _placedFrame, _gripLeft, out Vector3 placedPosition, out Quaternion placedRotation);
@@ -756,15 +763,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             HeldItemPlacement.SetLocalPose(marker, _placedFrame, position, rotation);
         }
 
-        /// <summary>A hand's finger base for the grip: the item's own (captured with it, mirrored for a left-handed hold) or the library's.</summary>
-        private Quaternion[] FingerBase(bool left)
+        /// <summary>
+        /// A hand's finger base for the grip: the item's own (captured with it, mirrored for a left-handed hold) or the library's.
+        /// <paramref name="asPrimary"/>: the hand holds a second gun as the first, so it takes the base of the hand that holds the
+        /// item (captured right-handed, mirrored onto the left hand), not the other hand's.
+        /// </summary>
+        private Quaternion[] FingerBase(bool left, HeldItemPose hold, bool asPrimary = false)
         {
-            if (_gripPose != null)
+            if (hold != null)
             {
-                Quaternion[] own = _gripPose.FingerBase(left == _gripLeft);
+                Quaternion[] own = hold.FingerBase(asPrimary || left == _gripLeft);
                 if (own != null && own.Length > 0)
                 {
-                    return _gripLeft ? MirroredFingers(own, left) : own;
+                    return (asPrimary ? left : _gripLeft) ? MirroredFingers(own, left) : own;
                 }
             }
 

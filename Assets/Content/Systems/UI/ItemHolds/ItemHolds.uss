@@ -737,6 +737,14 @@
     flex-direction: row;
 }
 
+/* Two guns: the item's setting for a second gun in the other hand, above the tabs. */
+.ih-dual {
+    margin-top: 4px;
+    padding: 2px 5px 4px 5px;
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-editor-field);
+}
+
 /* Not overflow: hidden. A rounded clip over the field's text input draws the whole box solid white in this panel. */
 .ih-num {
     overflow: visible;

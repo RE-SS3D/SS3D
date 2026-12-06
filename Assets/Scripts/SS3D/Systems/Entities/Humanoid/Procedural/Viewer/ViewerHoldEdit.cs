@@ -69,8 +69,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     {
         public ViewerHoldState(ItemGrip right, ItemGrip ownLeft, bool leftOwn, HoldStyle style, ItemGrip throwGrip, bool hasThrow,
             CombatGrips? combat, ItemGrip pointGrip = default, bool hasPoint = false, ItemGrip throwUnderGrip = default, bool hasThrowUnder = false,
-            HoldGuide.Pose[] handPoses = null, bool combatHip = false)
+            HoldGuide.Pose[] handPoses = null, bool combatHip = false, bool dualCustom = false, Vector3 dualOffset = default)
         {
+            DualCustom = dualCustom;
+            DualOffset = dualOffset;
             CombatHip = combatHip;
             ThrowUnder = throwUnderGrip;
             HasThrowUnder = hasThrowUnder;
@@ -100,7 +102,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         public CombatGrips? Combat { get; }
 
-        /// <summary><see cref="Combat"/> is the grips of the gun aimed with one hand from the hip, not those of the two-handed aim.</summary>
+        /// <summary><see cref="Combat"/> is the grips of the gun aimed with one hand, not those of the two-handed aim.</summary>
         public bool CombatHip { get; }
 
         public ItemGrip Point { get; }
@@ -115,9 +117,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The item's hand poses (copies), one slot per situation and hand (<see cref="ViewerHoldEdit.HandPoseSlot"/>); null where it has none.</summary>
         public HoldGuide.Pose[] HandPoses { get; }
 
+        /// <summary>Each hand has a hand pose of its own while two guns are aimed (<see cref="HeldItemDualWield.Custom"/>).</summary>
+        public bool DualCustom { get; }
+
+        /// <summary>Where the hands sit while two guns are aimed, over the body's own settings (<see cref="HeldItemDualWield.Offset"/>).</summary>
+        public Vector3 DualOffset { get; }
+
         public bool Same(ViewerHoldState other)
         {
-            if (!(Right.Same(other.Right) && LeftOwn == other.LeftOwn && (!LeftOwn || OwnLeft.Same(other.OwnLeft)) && Style == other.Style
+            if (!(Right.Same(other.Right) && LeftOwn == other.LeftOwn && DualCustom == other.DualCustom && DualOffset == other.DualOffset && (!LeftOwn || OwnLeft.Same(other.OwnLeft)) && Style == other.Style
                 && HasThrow == other.HasThrow && (!HasThrow || Throw.Same(other.Throw))
                 && HasThrowUnder == other.HasThrowUnder && (!HasThrowUnder || ThrowUnder.Same(other.ThrowUnder))
                 && HasPoint == other.HasPoint && (!HasPoint || Point.Same(other.Point))
@@ -150,8 +158,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// </summary>
     public sealed class ViewerHoldEdit
     {
-        /// <summary>How many situations an item has a hand pose for (<see cref="HeldItemSituation"/>: aim, both throws, point, carry and aim from the hip).</summary>
-        public const int Situations = 6;
+        /// <summary>How many situations an item has a hand pose for (<see cref="HeldItemSituation"/>: aim, both throws, point, carry, aim with one hand and two guns at once).</summary>
+        public const int Situations = 7;
 
         /// <summary>How many hand poses an item has room for: each situation, for the hand that holds it and the other hand of a two-handed hold.</summary>
         public const int HandPoseSlots = Situations * 2;
@@ -172,7 +180,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private bool _savedHasThrowUnder;
         private readonly HoldGuide.Pose[] _handPoses = new HoldGuide.Pose[HandPoseSlots];
         private readonly HoldGuide.Pose[] _savedHandPoses = new HoldGuide.Pose[HandPoseSlots];
-        /// <summary>The item's combat entries in the poses asset: the two-handed aim's, then the one-handed aim from the hip's (null until the stance has taken the item).</summary>
+        /// <summary>The item's combat entries in the poses asset: the two-handed aim's, then the one-handed aim's (null until the stance has taken the item).</summary>
         private readonly HeldItemPose[] _combatPoses = new HeldItemPose[2];
         private readonly CombatGrips?[] _combatBaselines = new CombatGrips?[2];
 
@@ -253,7 +261,43 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>Something changed since the prefab and the poses asset were read.</summary>
-        public bool Dirty => GripsDirty || HandPosesDirty;
+        public bool Dirty => GripsDirty || HandPosesDirty || DualDirty;
+
+        // Two guns -------------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// While two guns are aimed, each hand has a hand pose of its own (<see cref="HeldItemSituation.AimDualWield"/>) instead of
+        /// the second gun being held as the first, mirrored. Saved in the poses asset (<see cref="HeldItemDualWield"/>).
+        /// </summary>
+        public bool DualCustom { get; set; }
+
+        /// <summary>Where the hands sit while two guns are aimed, over the body's own settings: x each hand's distance from the centre line, y below the aim line, z out along it, metres.</summary>
+        public Vector3 DualOffset { get; set; }
+
+        private bool _savedDualCustom;
+        private Vector3 _savedDualOffset;
+
+        /// <summary>The two-guns setting changed since the poses asset was read.</summary>
+        public bool DualDirty => DualCustom != _savedDualCustom || (DualOffset - _savedDualOffset).sqrMagnitude > 1e-8f;
+
+        /// <summary>The two-guns setting as the poses asset has it saved changes nothing: mirrored, with the body's own hand spread.</summary>
+        public bool DualIsDefault => !DualCustom && DualOffset.sqrMagnitude < 1e-8f;
+
+        /// <summary>
+        /// Both hands' custom poses start as the one-handed aim's (the second hand's is that one mirrored, as the hand takes it),
+        /// to tweak from there; each hand keeps what it has set already when <paramref name="overwrite"/> is false.
+        /// </summary>
+        public void SeedDualFromOneHanded(bool overwrite)
+        {
+            HoldGuide.Pose source = HandPoseOf(HeldItemSituation.AimOneHanded, false);
+            for (int other = 0; other < 2; other++)
+            {
+                if (overwrite || !HasHandPose(HeldItemSituation.AimDualWield, other == 1))
+                {
+                    SetHandPose(HeldItemSituation.AimDualWield, other == 1, source);
+                }
+            }
+        }
 
         /// <summary>A grip changed: a carry grip or the hold style, a throw grip, the point grip or the combat grips (not the hand poses, which the Hand pose tab has).</summary>
         public bool GripsDirty => PrefabDirty || ThrowDirty || ThrowUnderDirty || PointDirty || CombatGripsDirty;
@@ -273,15 +317,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The combat grips (or the placement) changed since they were first edited (or last saved).</summary>
         public bool CombatDirty => CombatGripsDirty;
 
-        /// <summary>The combat grips (or the placement) of either aim, two-handed or from the hip, changed since they were first edited (or last saved).</summary>
+        /// <summary>The combat grips (or the placement) of either aim, two-handed or one-handed, changed since they were first edited (or last saved).</summary>
         public bool CombatGripsDirty => VariantDirty(0) || VariantDirty(1);
 
         private bool VariantDirty(int variant) =>
             _combatBaselines[variant].HasValue && _combatPoses[variant] != null && !CombatGrips.Of(_combatPoses[variant]).Same(_combatBaselines[variant].Value);
 
         /// <summary>
-        /// The combat hold shown is a gun aimed with one hand from the hip (<see cref="ViewerHoldModes.HipAim"/>): the combat
-        /// grips, the baseline and the undo steps are those of the item's entry for it, not of its two-handed aim.
+        /// The combat hold shown is a gun aimed with one hand, from the hip or held out (<see cref="ViewerHoldModes.OneHandedAim"/>):
+        /// the combat grips, the baseline and the undo steps are those of the item's entry for it, not of its two-handed aim.
         /// </summary>
         public bool OneHanded { get; set; }
 
@@ -297,7 +341,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             set => _combatPoses[Variant] = value;
         }
 
-        /// <summary>The item's entry for the one-handed aim from the hip, whichever aim is shown; null until the stance has taken the item in it.</summary>
+        /// <summary>The item's entry for the one-handed aim, whichever aim is shown; null until the stance has taken the item in it.</summary>
         public HeldItemPose OneHandedPose => _combatPoses[1];
 
         /// <summary>The item is thrown from a grip of its own, not the one it is carried by.</summary>
@@ -398,7 +442,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Copies everything an edit can change.</summary>
         public ViewerHoldState Capture() =>
             new(Right, _ownLeft, LeftOwn, OwnStyle, _throw, HasThrow, CombatPose != null ? CombatGrips.Of(CombatPose) : null, _point, HasPoint,
-                _throwUnder, HasThrowUnder, CloneHandPoses(_handPoses), OneHanded);
+                _throwUnder, HasThrowUnder, CloneHandPoses(_handPoses), OneHanded, DualCustom, DualOffset);
 
         /// <summary>Puts a copy back (the combat grips only while the item's entry is there to put them in).</summary>
         public void Restore(ViewerHoldState state)
@@ -413,6 +457,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             HasPoint = state.HasPoint;
             _throwUnder = state.ThrowUnder;
             HasThrowUnder = state.HasThrowUnder;
+            DualCustom = state.DualCustom;
+            DualOffset = state.DualOffset;
             for (int slot = 0; slot < HandPoseSlots; slot++)
             {
                 _handPoses[slot] = state.HandPoses[slot]?.Clone();
@@ -507,6 +553,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         public HoldGuide.Pose HandPoseOf(HeldItemSituation situation, bool secondary) => _handPoses[HandPoseSlot(situation, secondary)];
 
+        /// <summary>
+        /// The fingers a situation lays for a hand: the pose it has set, else, for two guns at once, the one-handed aim's pose the
+        /// hand starts from (<see cref="SetHandBone"/> sets the first bone of a hand's own pose from it).
+        /// </summary>
+        public HoldGuide.Pose EffectiveHandPoseOf(HeldItemSituation situation, bool secondary)
+        {
+            HoldGuide.Pose own = HandPoseOf(situation, secondary);
+            return (own == null || own.Bones.Length == 0) && situation == HeldItemSituation.AimDualWield ? HandPoseOf(HeldItemSituation.AimOneHanded, false) : own;
+        }
+
         /// <summary>The same as the poses asset has it saved, or null when it has none.</summary>
         public HoldGuide.Pose SavedHandPoseOf(HeldItemSituation situation, bool secondary) => _savedHandPoses[HandPoseSlot(situation, secondary)];
 
@@ -541,6 +597,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public void SetHandBone(HeldItemSituation situation, bool secondary, string bone, Quaternion rightLocal)
         {
             int slot = HandPoseSlot(situation, secondary);
+            if (situation == HeldItemSituation.AimDualWield && !HasHandPose(situation, secondary))
+            {
+                // A hand with no pose of its own for two guns shows the one-handed aim's: turning a joint starts from it, not from nothing.
+                _handPoses[slot] = HandPoseOf(HeldItemSituation.AimOneHanded, false)?.Clone();
+            }
+
             _handPoses[slot] ??= new HoldGuide.Pose { Bones = new string[0], Rotations = new Quaternion[0] };
             _handPoses[slot].SetRotation(bone, rightLocal);
         }
@@ -713,6 +775,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _throwUnder = HasThrowUnder ? new ItemGrip(savedGrip.Position, savedGrip.RotationQuaternion) : ThrowGrip;
             _savedHasThrowUnder = HasThrowUnder;
             _savedThrowUnder = _throwUnder;
+
+            DualCustom = _savedDualCustom = false;
+            DualOffset = _savedDualOffset = Vector3.zero;
+            if (_library != null && _library.TryGetDualWield(Prefab, out HeldItemDualWield dual))
+            {
+                DualCustom = _savedDualCustom = dual.Custom;
+                DualOffset = _savedDualOffset = dual.Offset;
+            }
 
             for (int situation = 0; situation < Situations; situation++)
             {

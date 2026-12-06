@@ -116,9 +116,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 case ViewerHoldContext.Point:
                     return left == (PointSide == HandSide.Left) ? null : $"ONLY THE POINTING HAND ({(PointSide == HandSide.Left ? "LEFT" : "RIGHT")}) HAS A POINT HAND POSE: THE OTHER ONE CARRIES.";
                 default:
+                    if (left != WeaponLeft && DualWield)
+                    {
+                        // The second gun's hand is the first's, mirrored, unless the item gives it a pose of its own.
+                        return _edit.DualCustom ? null : TwinBlock;
+                    }
+
                     return left != WeaponLeft && !OtherHandInHold ? "THE OTHER HAND IS NOT PART OF THIS ITEM'S COMBAT HOLD: ONLY A TWO-HANDED HOLD, OR THE UNARMED GUARD, HAS A HAND POSE FOR IT." : null;
             }
         }
+
+        /// <summary>Why the second gun's hand cannot be edited: it is the first's, mirrored.</summary>
+        private const string TwinBlock = "THE SECOND GUN IS HELD AS THE FIRST, MIRRORED: EDIT THE HAND THAT HOLDS THE ITEM AND IT FOLLOWS, OR SET TWO GUNS TO CUSTOM FOR A POSE OF ITS OWN.";
+
+        /// <summary>
+        /// Why a grip cannot be edited while two guns are shown: the arms of a dual wield are spread apart, so the arm turns that
+        /// keep a gun where its grip puts it are those of that spread, and are not those of one gun held out on its own (the hold
+        /// the grip belongs to). The fingers are the same in both and can be edited.
+        /// </summary>
+        private const string TwoGunsBlock = "TWO GUNS: DRAG THE GIZMO TO MOVE THE HANDS APART. SHOW ONE HAND TO EDIT ITS GRIP. THE FINGERS ARE ON THE HAND POSE TAB.";
 
         private string CombatBlock(bool left)
         {
@@ -131,6 +147,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (WeaponLeft)
             {
                 return "HELD LEFT-HANDED IT IS THE RIGHT HAND'S HOLD, MIRRORED: SHOW THE RIGHT HAND TO EDIT IT.";
+            }
+
+            if (DualWield)
+            {
+                return TwoGunsBlock;
             }
 
             if (EditsWeapon)
@@ -169,7 +190,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>
         /// The weapon can be placed from the chest or the body: guns only (a melee weapon swings in the hand), and not from the
-        /// hip (a gun aimed with one hand hangs from that hand).
+        /// hip or held out (a gun aimed with one hand hangs from that hand).
         /// </summary>
         public bool CanPlace => IsGun && !OneHandedHold;
 
@@ -379,8 +400,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void TouchCombat(HeldItemPose pose)
         {
             pose.CapturedFromAnimation = true;
-            // A one-handed aim that falls back on the two-handed one's grip becomes an entry of its own on its first edit.
-            _viewer.ItemPositioning.Keep(pose);
             MarkLibraryDirty();
             WakeBody();
         }
@@ -557,6 +576,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         private bool TryBuildCombatFrame()
         {
+            // Two guns: the gizmo moves the hands apart, as the grips cannot be edited while both are shown.
+            if (EditsSpread)
+            {
+                return TryBuildSpreadFrame();
+            }
+
             // The hand pose tab edits the fingers: they have numbers and a slider, no gizmo.
             if (_tab == ViewerHoldTab.Pose || !CanEditHand(_editLeft))
             {
@@ -615,6 +640,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         private void ShiftCombat(Vector3 move, Quaternion turn)
         {
+            if (EditsSpread)
+            {
+                ShiftSpread(move);
+                return;
+            }
+
             HeldItemPose pose = _edit?.CombatPose;
             ViewerItemPositioning positioning = _viewer.ItemPositioning;
             if (pose == null || positioning.HeldItemRoot == null)
@@ -697,6 +728,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Transform primary = placed ? positioning.PrimaryGrip : positioning.PrimaryHand;
             DrawGripMark(camera, primary != null ? primary.position : positioning.HeldItemRoot.position,
                 WeaponLeft ? LeftColor : RightColor, target == ViewerCombatTarget.TriggerHand);
+            if (EditsSpread && _viewer.ProceduralAnimator != null && _viewer.ProceduralAnimator.Rig != null)
+            {
+                // The hand the spread gizmo mirrors onto: marked as the gun hand is.
+                ProceduralRig rig = _viewer.ProceduralAnimator.Rig;
+                DrawGripMark(camera, (WeaponLeft ? rig.ArmRight : rig.ArmLeft).End.position, WeaponLeft ? RightColor : LeftColor, false);
+            }
+
             bool hasSecondary = _edit.CombatPose != null && _edit.CombatPose.HasSecondary && positioning.SecondaryGrip != null;
             if (hasSecondary)
             {

@@ -318,7 +318,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
 #if UNITY_EDITOR
             bool prefab = edit.PrefabDirty;
-            bool library = edit.ThrowDirty || edit.ThrowUnderDirty || edit.PointDirty || edit.CombatDirty || edit.HandPosesDirty;
+            bool library = edit.ThrowDirty || edit.ThrowUnderDirty || edit.PointDirty || edit.CombatDirty || edit.HandPosesDirty || edit.DualDirty;
             if (!prefab && !library)
             {
                 Say($"{edit.Name} has nothing unsaved.", ViewerStatusKind.Info);
@@ -407,6 +407,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 else
                 {
                     library.RemovePointGrip(edit.Prefab);
+                }
+            }
+
+            if (edit.DualDirty)
+            {
+                if (edit.DualIsDefault)
+                {
+                    library.RemoveDualWield(edit.Prefab);
+                }
+                else
+                {
+                    library.SetDualWield(edit.Prefab, edit.DualCustom, edit.DualOffset);
                 }
             }
 
@@ -542,6 +554,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             SyncTwinGun();
             PoseCarryHolds();
             PoseSituationHands();
+            ReaimDualGuns();
         }
 
         /// <summary>The carry hold: each shown arm into the hold style's pose and the item hung from the socket by its grip.</summary>

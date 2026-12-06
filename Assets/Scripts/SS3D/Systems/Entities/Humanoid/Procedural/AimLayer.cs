@@ -145,6 +145,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (_primaryFingerBlend > 0.001f && state.PrimaryFingers != null)
             {
                 HandShaper.Shape(frame, weaponLeft, state.PrimaryFingers, _primaryFingerBlend);
+                if (state.DualWield)
+                {
+                    // The second gun is held as the first, mirrored: its hand closes round it with the same fingers (from the same
+                    // base, mirrored: the combat state's grip base for that hand), not the stance's loose curl.
+                    HandShaper.Shape(frame, !weaponLeft, state.PrimaryFingers, _primaryFingerBlend);
+                }
             }
 
             if (secondaryGrip > 0.001f && state.SecondaryFingers != null)
@@ -173,6 +179,37 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             bool weaponLeft = state.WeaponInLeftHand;
             GripWithOtherHand(frame, weaponLeft ? frame.Rig.ArmRight : frame.Rig.ArmLeft, weaponLeft ? 1f : -1f, state.SecondaryGrip, _secondaryReach);
+        }
+
+        /// <summary>
+        /// Two guns aimed at once, once the item hung from each hand and the arm turns of its hand pose were laid on the arms: the
+        /// hand turns about the wrist until the gun's muzzle points at the aim again (and the gun with it, <paramref name="item"/>
+        /// when it is not a child of the hand). The arm turns are authored on a hand held on its own, and the grips are spread
+        /// to each side here, so without this a gun's muzzle ends up pitched or yawed off the aim by whatever they add. Only
+        /// the aim is taken back: the roll and the fingers are as the pose has them.
+        /// </summary>
+        public void ReaimGunHand(ProceduralFrame frame, bool left, Transform muzzle, Transform item, float weight)
+        {
+            ProceduralCombatState state = frame.Combat;
+            weight *= _pistolBlend;
+            if (muzzle == null || weight <= 0.001f || !state.DualWield || !state.Mode.IsCombat())
+            {
+                return;
+            }
+
+            Transform hand = (left ? frame.Rig.ArmLeft : frame.Rig.ArmRight).End;
+            Vector3 aimPoint = AimPointOrAhead(frame);
+            Vector3 itemPosition = item != null ? hand.InverseTransformPoint(item.position) : Vector3.zero;
+            Quaternion itemRotation = item != null ? Quaternion.Inverse(hand.rotation) * item.rotation : Quaternion.identity;
+            for (int i = 0; i < 2; i++)
+            {
+                Quaternion turn = Quaternion.FromToRotation(muzzle.forward, frame.AimDirection(BarrelAnchor(muzzle, hand.position), aimPoint));
+                hand.rotation = Quaternion.Slerp(Quaternion.identity, turn, weight) * hand.rotation;
+                if (item != null)
+                {
+                    item.SetPositionAndRotation(hand.TransformPoint(itemPosition), hand.rotation * itemRotation);
+                }
+            }
         }
 
         /// <summary>
@@ -264,6 +301,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 aim = frame.AimDirection(eye, aimPoint);
             Vector3 toSide = Vector3.Cross(Vector3.up, aim).normalized * side;
             Vector3 grip;
+            // The held gun's own hand placement over the body's dual wield settings (x out to the side, y down, z out along the aim):
+            // a move from where the hand reaches the body's own grip, not added to the grip itself (the grips lie further than an arm
+            // reaches, where a move of the target hardly moves the hand).
+            Vector3 spread = dual ? state.DualOffset : Vector3.zero;
+            Vector3 spreadMove = (toSide * spread.x) - (Vector3.up * spread.y) + (aim * spread.z);
             if (hip)
             {
                 grip = eye + (aim * body.HipAimReach) - (Vector3.up * body.HipAimDrop) + (toSide * (dual ? body.DualHandSide : body.HipAimSide));
@@ -278,10 +320,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             Vector3 handStart = gunArm.End.position;
-            for (int i = 0; i < 2; i++)
+            bool spreading = spreadMove.sqrMagnitude > 1e-8f;
+            for (int i = 0; i < (spreading ? 3 : 2); i++)
             {
                 Vector3 displayOffset = display != null ? display.position - gunArm.End.position : Vector3.zero;
                 gunArm.Solve(Vector3.Lerp(handStart, grip - displayOffset, weight), frame.ElbowPole(side));
+                if (i == 0 && spreading)
+                {
+                    // Where the arm reaches the grip, moved by the spread: the passes after go there.
+                    grip = (display != null ? display.position : gunArm.End.position) + spreadMove;
+                }
+
                 if (muzzle != null && rolledAs != null)
                 {
                     // Reflected across the body's sagittal plane a rotation keeps its angle and flips the axis' y and z (in the body's frame).

@@ -1112,6 +1112,95 @@ namespace EditorTests
             Assert.IsTrue(edit.Capture().Same(before));
         }
 
+        // Two guns: mirrored, or a hand pose for each hand, and where the hands sit ----------------------------------------------------
+
+        [Test]
+        public void DualWield_IsMirroredWithTheBodysOwnSpreadUntilSet_AndUndoPutsItBack()
+        {
+            ViewerHoldEdit edit = CreateEdit();
+            Assert.IsFalse(edit.DualCustom);
+            Assert.IsTrue(edit.DualIsDefault);
+            Assert.IsFalse(edit.DualDirty);
+            ViewerHoldState before = edit.Capture();
+
+            edit.DualCustom = true;
+            edit.DualOffset = new Vector3(0.02f, -0.01f, 0.05f);
+
+            Assert.IsTrue(edit.DualDirty);
+            Assert.IsFalse(edit.DualIsDefault);
+            Assert.IsTrue(edit.Dirty, "an unsaved two-guns setting is an unsaved item");
+            Assert.IsFalse(before.Same(edit.Capture()));
+
+            edit.Restore(before);
+
+            Assert.IsFalse(edit.DualCustom);
+            Assert.AreEqual(Vector3.zero, edit.DualOffset);
+            Assert.IsFalse(edit.DualDirty);
+        }
+
+        [Test]
+        public void DualWield_ALibraryEntryIsReadBackBothByPrefabAndByTheSpawnedCopysName()
+        {
+            HeldItemPoseLibrary library = CreateLibrary();
+            GameObject item = CreateItem(Vector3.zero, "TwoGunItem");
+            Assert.IsFalse(library.TryGetDualWield(item, out _));
+
+            library.SetDualWield(item, true, new Vector3(0.01f, 0.02f, 0.03f));
+            library.SetDualWield(item, true, new Vector3(0.04f, 0.05f, 0.06f));
+
+            Assert.AreEqual(1, library.DualWield.Count, "setting it again changes the entry, it does not add one");
+            Assert.IsTrue(library.TryGetDualWieldByName("TwoGunItem (Clone)", out HeldItemDualWield found));
+            Assert.IsTrue(found.Custom);
+            Assert.AreEqual(new Vector3(0.04f, 0.05f, 0.06f), found.Offset);
+            ViewerHoldEdit edit = new(item, library);
+            Assert.IsTrue(edit.DualCustom, "the edit starts from what the asset has");
+            Assert.AreEqual(new Vector3(0.04f, 0.05f, 0.06f), edit.DualOffset);
+            Assert.IsFalse(edit.DualDirty);
+
+            Assert.IsTrue(library.RemoveDualWield(item));
+            Assert.IsFalse(library.TryGetDualWield(item, out _));
+            Assert.IsTrue(new HeldItemDualWield().IsDefault);
+        }
+
+        [Test]
+        public void DualWield_AHandWithNoPoseOfItsOwnShowsTheOneHandedAims_AndTheFirstJointTurnedStartsFromIt()
+        {
+            ViewerHoldEdit edit = CreateEdit();
+            edit.SetHandBone(HeldItemSituation.AimOneHanded, false, "c_index1_r", Quaternion.Euler(0f, 0f, 40f));
+            edit.SetHandBone(HeldItemSituation.AimOneHanded, false, "c_middle1_r", Quaternion.Euler(0f, 0f, 20f));
+
+            Assert.IsFalse(edit.HasHandPose(HeldItemSituation.AimDualWield, true));
+            Assert.AreSame(edit.HandPoseOf(HeldItemSituation.AimOneHanded, false), edit.EffectiveHandPoseOf(HeldItemSituation.AimDualWield, true));
+
+            edit.SetHandBone(HeldItemSituation.AimDualWield, true, "c_index1_r", Quaternion.Euler(0f, 0f, 70f));
+
+            HoldGuide.Pose second = edit.HandPoseOf(HeldItemSituation.AimDualWield, true);
+            Assert.AreEqual(2, second.Bones.Length, "the second hand started as the one-handed pose, not from nothing");
+            Assert.AreEqual(70f, Quaternion.Angle(Quaternion.identity, second.Rotations[second.IndexOf("c_index1_r")]), 0.01f);
+            Assert.AreEqual(20f, Quaternion.Angle(Quaternion.identity, second.Rotations[second.IndexOf("c_middle1_r")]), 0.01f);
+            Assert.IsFalse(edit.HasHandPose(HeldItemSituation.AimDualWield, false), "the other hand keeps the one-handed aim's");
+            Assert.AreEqual(40f, Quaternion.Angle(Quaternion.identity, edit.HandPoseOf(HeldItemSituation.AimOneHanded, false).Rotations[0]), 0.01f, "the one-handed pose was not changed");
+        }
+
+        [Test]
+        public void DualWield_SeedingStartsBothHandsAsTheOneHandedAim_AndKeepsWhatIsSetUnlessToldTo()
+        {
+            ViewerHoldEdit edit = CreateEdit();
+            edit.SetHandBone(HeldItemSituation.AimOneHanded, false, "c_index1_r", Quaternion.Euler(0f, 0f, 40f));
+            edit.SetHandBone(HeldItemSituation.AimDualWield, true, "c_thumb1_r", Quaternion.Euler(0f, 0f, 10f));
+            HoldGuide.Pose kept = edit.HandPoseOf(HeldItemSituation.AimDualWield, true);
+
+            edit.SeedDualFromOneHanded(false);
+
+            Assert.IsTrue(edit.HasHandPose(HeldItemSituation.AimDualWield, false));
+            Assert.AreSame(kept, edit.HandPoseOf(HeldItemSituation.AimDualWield, true), "a hand that has a pose keeps it");
+
+            edit.SeedDualFromOneHanded(true);
+
+            Assert.AreEqual(1, edit.HandPoseOf(HeldItemSituation.AimDualWield, true).Bones.Length);
+            Assert.AreEqual("c_index1_r", edit.HandPoseOf(HeldItemSituation.AimDualWield, true).Bones[0]);
+        }
+
         private static ViewerHoldSnapshot Snap(ViewerHoldEdit edit) => new(edit, edit.Capture(), HoldStyle.None, null);
 
         private HeldItemPoseLibrary CreateLibrary()

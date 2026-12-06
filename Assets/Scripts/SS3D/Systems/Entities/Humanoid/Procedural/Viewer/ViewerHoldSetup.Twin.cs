@@ -61,6 +61,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             HeldItemPlacement.SetLocalPose(_twinRoot, pivot, position, rotation);
         }
 
+        /// <summary>
+        /// After the arm turns of the hand poses are on both arms: each hand turns until its gun's muzzle points at the aim, as the
+        /// game's body does it (both guns hang from their hands here, so they follow).
+        /// </summary>
+        private void ReaimDualGuns()
+        {
+            ProceduralHumanoidAnimator body = _viewer.ProceduralAnimator;
+            if (body == null || !DualWield || _twinMuzzle == null)
+            {
+                return;
+            }
+
+            float weight = Mathf.Clamp01(body.CombatBlend);
+            body.ReaimGunHand(WeaponLeft, body.Combat.Muzzle, null, weight);
+            body.ReaimGunHand(!WeaponLeft, _twinMuzzle, null, weight);
+        }
+
         private void DisposeTwinGun()
         {
             _viewer.ItemPositioning.HangFromHand = false;

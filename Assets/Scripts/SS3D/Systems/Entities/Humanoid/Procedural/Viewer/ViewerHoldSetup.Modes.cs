@@ -85,8 +85,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 if (_edit != null && _edit.Wield != value)
                 {
+                    // Another wield is another stance and another hold being edited: a drag of the old one ends, the edited hand
+                    // goes back to the one that holds the weapon, and a paused body runs a moment to take the new stance (frozen it
+                    // would show the arms of the old one under the new hold).
+                    _gizmo.Cancel();
                     _edit.Wield = value;
                     ApplyPresentation();
+                    AlignEditHand();
+                    Settle();
                 }
             }
         }
@@ -284,13 +290,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _viewer.Stance = stance;
             _viewer.Throws.HeldInHands = _edit.Prefab;
 
-            // A gun in one hand has the other hand off it; a gun that is not a pistol is held from the hip, with its own grip (the
-            // one-handed variant of the combat hold) that the item is placed by and the numbers edit.
+            // A gun in one hand has the other hand off it; a pistol is held out and any other gun held from the hip, and either has its
+            // own grip (the one-handed variant of the combat hold, never the two-handed aim's) that the item is placed by and the
+            // numbers edit.
             bool combat = stance == ViewerStance.Rifle || stance == ViewerStance.Pistol;
-            bool hip = combat && ViewerHoldModes.HipAim(_edit.Kind, _edit.Wield);
-            _viewer.OneHandedAim = combat && ViewerHoldModes.OneHandedAim(_edit.Kind, _edit.Wield);
-            _edit.OneHanded = hip;
-            _viewer.ItemPositioning.OneHanded = hip;
+            bool oneHanded = combat && ViewerHoldModes.OneHandedAim(_edit.Kind, _edit.Wield);
+            _viewer.OneHandedAim = oneHanded;
+            _edit.OneHanded = oneHanded;
+            _viewer.ItemPositioning.OneHanded = oneHanded;
         }
 
         /// <summary>Every frame: a pause asked for freezes time once the stance has blended, the arm has come down and no throw is playing.</summary>

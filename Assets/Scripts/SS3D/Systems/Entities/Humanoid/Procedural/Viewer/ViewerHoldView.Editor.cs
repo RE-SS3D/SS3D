@@ -31,6 +31,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             VisualElement plate = El(root, "ih-plate", "ih-editor");
             BuildHeader(plate);
             BuildModeBanner(plate);
+            BuildDual(plate);
             VisualElement tabs = El(plate, "ih-tabs");
             Tab(tabs, "ITEM GRIP", ViewerHoldTab.Grip, () => _setup.Edit != null && _setup.Edit.GripsDirty, "ih-hue-grip");
             Tab(tabs, "HAND POSE", ViewerHoldTab.Pose, () => _setup.HandPose.AnyDirty || (_setup.Edit != null && _setup.Edit.HandPosesDirty), "ih-hue-pose");
@@ -259,11 +260,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     ViewerHoldContext.Throw => $"THROW ABOVE · {hand}",
                     ViewerHoldContext.ThrowUnder => $"THROW BELOW · {hand}",
                     ViewerHoldContext.Point => $"POINT GRIP · {hand}",
+                    ViewerHoldContext.Combat when _setup.EditsSpread => "TWO GUNS · HAND SPREAD",
                     ViewerHoldContext.Combat => _setup.CombatTarget switch
                     {
                         ViewerCombatTarget.Weapon => _setup.MovesWeaponHand ? "WEAPON + HAND · TRIGGER HAND" : $"WEAPON PLACE · ON THE {AnchorName(_setup.CombatAnchor)}",
                         ViewerCombatTarget.OtherHand => "COMBAT GRIP · OTHER HAND",
-                        _ => _setup.OneHandedHold ? "HIP GRIP · TRIGGER HAND" : "COMBAT GRIP · TRIGGER HAND",
+                        _ => _setup.OneHandedHold ? "ONE-HANDED GRIP · TRIGGER HAND" : _setup.IsGun ? "TWO-HANDED GRIP · TRIGGER HAND" : "COMBAT GRIP · TRIGGER HAND",
                     },
                     _ => _setup.MovesHand ? $"ITEM + HAND · {hand}" : $"GRIP · {hand}",
                 };
@@ -327,6 +329,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                         text = hasPoint ? "OWN POINT GRIP, LEFT MIRRORED" : "NO POINT GRIP: THE CARRY GRIP IS USED UNTIL YOU MOVE IT";
                         button = hasPoint ? "USE CARRY" : string.Empty;
                         break;
+                    case ViewerHoldContext.Combat when _setup.EditsSpread:
+                        text = "DRAG TO MOVE BOTH HANDS: OUT, DOWN OR AHEAD · THE NUMBERS ARE IN THE TWO GUNS SECTION";
+                        button = string.Empty;
+                        break;
                     case ViewerHoldContext.Combat:
                         text = _setup.CombatTarget switch
                         {
@@ -336,7 +342,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                             ViewerCombatTarget.OtherHand => _setup.Placed ? "WHERE THE OTHER HAND SNAPS ON THE WEAPON" : "THE OTHER HAND ON THE ITEM",
                             _ => _setup.Placed ? "WHERE THE TRIGGER HAND SNAPS ON THE WEAPON"
                                 : _setup.HandMovesOnWeapon ? "THE HAND ON THE GUN · THE GUN STAYS WHERE IT IS WHILE THE HAND MOVES"
-                                : _setup.OneHandedHold ? "THE HAND ON THE GUN WHEN IT IS AIMED FROM THE HIP (NO OTHER HAND)"
+                                : _setup.OneHandedHold ? "THE HAND ON THE GUN WHEN IT IS AIMED WITH ONE HAND (NO OTHER HAND) · ITS OWN, NOT THE TWO-HANDED AIM'S"
                                 : "THE HAND ON THE ITEM, AS THE COMBAT STANCE HOLDS IT",
                         };
                         button = string.Empty;
@@ -445,7 +451,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     anchor[i].EnableInClassList("is-off", !_setup.CanPlace);
                 }
 
-                string text = _setup.OneHandedHold ? "ONE HAND: THE GUN HANGS FROM THE TRIGGER HAND, HELD OUT FROM THE HIP"
+                string text = _setup.OneHandedHold ? (_setup.Edit.Kind == ViewerItemKind.Pistol
+                        ? "ONE HAND: THE PISTOL HANGS FROM THE TRIGGER HAND BY ITS OWN GRIP, HELD OUT"
+                        : "ONE HAND: THE GUN HANGS FROM THE TRIGGER HAND BY ITS OWN GRIP, FROM THE HIP")
                     : !_setup.CanPlace ? "ONLY GUNS CAN BE PLACED ON THE CHEST OR THE BODY"
                     : _setup.CombatAnchor switch
                     {
