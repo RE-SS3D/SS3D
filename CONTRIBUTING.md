@@ -84,7 +84,9 @@ The rules agents follow apply to you as well. The ones that cost the most when b
   ([game versioning](Documents/architecture/2026-10_game-versioning.md)).
 - **Green checks**: `develop` requires the **EditMode** and **Independent review** checks on the PR's latest
   commit, plus a human approval. A push after the review needs a new review; another maintainer can waive one with the
-  `review-waived` label, which records who did it.
+  `review-waived` label, which records who did it. The **Class size** check fails a PR whose merge leaves a type over
+  900 lines bigger than it is on `develop`; split the new code out, or a maintainer lets the growth through with the
+  `class-size-waived` label.
 - **Honest**: name the agent you used. Every line of the PR body is a fact the diff backs; what you didn't check
   goes under **Not checked**. You can explain any line of the diff.
 

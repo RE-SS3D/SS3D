@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace SS3D.Systems.Electricity.SystemsView
 {
-    // What PowerSystemsViewSource keeps between polls. These were nested types of the source; ClassSizeRatchetTests counts
+    // What PowerSystemsViewSource keeps between polls. These were nested types of the source; the class-size check counts
     // a nested type's lines toward the class that holds it (a file counts toward the first type it declares), so as
     // top-level types in their own file they keep the source under the 900-line cap once Phase 4's analysis input
     // building joined it.
