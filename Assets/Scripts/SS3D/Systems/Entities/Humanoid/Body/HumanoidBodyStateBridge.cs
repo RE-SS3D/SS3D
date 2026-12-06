@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -186,24 +187,28 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             Item item = TwoHandedWeaponRules.ResolvePresentationItem(_hands);
-            ArmHoldPose pose = ArmHoldPose.Default;
-            if (item != null)
+            _bodyStateMachine.SetArmHold(item != null ? ArmHoldFor(item.Traits) : ArmHoldPose.Default);
+        }
+
+        /// <summary>
+        /// How the arms hold an item with these traits: raised ready as a weapon when one of them is a weapon trait, else as a
+        /// plain item (a melee item without one gets the unarmed guard). Shared with the Item holds mode, so it holds an item
+        /// as the game does.
+        /// </summary>
+        public static ArmHoldPose ArmHoldFor(IEnumerable<Trait> traits)
+        {
+            if (traits != null)
             {
-                foreach (Trait trait in item.Traits)
+                foreach (Trait trait in traits)
                 {
                     if (trait != null && trait.Name.Contains("Weapon", System.StringComparison.OrdinalIgnoreCase))
                     {
-                        pose = ArmHoldPose.Weapon;
-                        break;
+                        return ArmHoldPose.Weapon;
                     }
-                }
-                if (pose == ArmHoldPose.Default)
-                {
-                    pose = ArmHoldPose.Item;
                 }
             }
 
-            _bodyStateMachine.SetArmHold(pose);
+            return ArmHoldPose.Item;
         }
 
         private void UpdateMirrorUpperBody()

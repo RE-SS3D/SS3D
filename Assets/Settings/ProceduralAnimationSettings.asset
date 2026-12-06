@@ -202,6 +202,7 @@ MonoBehaviour:
     PistolDrop: 0.12
     PistolPitchShare: 0.4
     SupportHandOffset: {x: 0.045, y: -0.035, z: 0.01}
+    PistolArmFreedom: 0.35
     SwingAimStepAsideRate: 6
     MaxStrikePull: 0.25
     StrikePullRecoverySeconds: 0.4

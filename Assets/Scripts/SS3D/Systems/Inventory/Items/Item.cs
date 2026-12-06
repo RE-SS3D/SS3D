@@ -176,6 +176,9 @@ namespace SS3D.Systems.Inventory.Items
 
         public ReadOnlyCollection<Trait> Traits => ((List<Trait>) _traits.Collection).AsReadOnly();
 
+        /// <summary>The traits the item starts with (what <see cref="Traits"/> holds once it spawns), readable on a prefab that never spawns.</summary>
+        public IReadOnlyList<Trait> StartingTraits => _startingTraits;
+
         /// <summary>
         /// Where the item is stored
         /// </summary>

@@ -93,6 +93,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How far an action, a readied throw or a held loop has the arms, 0 to 1.</summary>
         public float ArmsTaken => Mathf.Max(_actions.Ownership, _actions.Loop.Weight);
 
+        /// <summary>How far a throw, or the body readied for one, has the throwing arm, 0 to 1: the held item sits in its throw grip by this much.</summary>
+        public float ThrowWeight => _actions.Throw.Weight;
+
+        /// <summary>How far the throw (or its ready) is from above the head rather than from below the waist, 0 (below) to 1 (above).</summary>
+        public float ThrowOverFraction => _actions.Throw.OverFraction;
+
         public bool DebugDraw
         {
             get => _debugDraw;

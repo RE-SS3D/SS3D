@@ -15,12 +15,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The viewer's orbit camera (made by <see cref="CreateCamera"/>).</summary>
         internal ViewerOrbitCamera Orbit { get; private set; }
 
+        /// <summary>The viewer's camera (made by <see cref="CreateCamera"/>).</summary>
+        internal Camera Camera { get; private set; }
+
         /// <summary>What the camera follows: both bodies, the procedural one or the twin.</summary>
         internal int Focus { get; set; }
 
         internal void Update()
         {
-            if (_viewer.ItemPositioning.TryGetFocus(out Vector3 hands))
+            // The two item modes look at the hands; otherwise the camera follows the bodies.
+            if (_viewer.HoldSetup.TryGetFocus(out Vector3 hands) || _viewer.ItemPositioning.TryGetFocus(out hands))
             {
                 Orbit.Target = hands;
                 return;
@@ -61,7 +65,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             viewerCamera.backgroundColor = new Color(0.16f, 0.18f, 0.21f);
             viewerCamera.nearClipPlane = 0.05f;
             viewerCamera.fieldOfView = 45f;
+            Camera = viewerCamera;
             Orbit = cameraObject.AddComponent<ViewerOrbitCamera>();
+            // The wheel scrolls the panels' lists, not the zoom, while the pointer is over one.
+            Orbit.IsPointerBlocked = _viewer.Panel.IsOver;
         }
     }
 }

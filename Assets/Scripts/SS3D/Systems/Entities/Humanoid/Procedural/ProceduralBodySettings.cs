@@ -242,6 +242,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float PistolPitchShare = 0.4f;
         [Tooltip("The support hand cups the gun hand: this far toward its own side, below and ahead of it, metres.")]
         public Vector3 SupportHandOffset = new(0.045f, -0.035f, 0.01f);
+        [Tooltip("How much the gun arm keeps the body's own arm motion (the walking swing, the elbow, the arm's spread at the side) "
+            + "while a pistol that hangs from the gun hand (its combat hold's anchor is the primary hand) is aimed in its captured "
+            + "stance: 0 holds the arm rigid in the stance pose, 1 leaves it as free as an arm at the side (the gun hangs low). The "
+            + "torso still turns the gun onto the aim, so the muzzle stays on target while the arm sways. A pistol placed from the "
+            + "chest or the body has both hands on its grips, and a pistol reached out by IK (no captured stance) is placed by the "
+            + "solve: this does not touch either.")]
+        [Range(0f, 1f)]
+        public float PistolArmFreedom = 0.35f;
 
         [Header("Actions")]
         [Tooltip("During a swing the torso's turn toward the aim steps aside at this rate per second, and comes back after "

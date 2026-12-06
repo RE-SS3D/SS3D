@@ -124,7 +124,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             SetFloat(Animations.Humanoid.MovementSpeed, speed);
             SetFloat(Animations.Humanoid.Turn, _viewer.Driver.Turn);
             SetFloat(Animations.Humanoid.LocoRate, 1f);
-            SetInt(Animations.Humanoid.ArmHold, combat && _viewer.Loadout.Weapon != null ? (int)ArmHoldPose.Weapon : (int)ArmHoldPose.Default);
+            SetInt(Animations.Humanoid.ArmHold, combat ? (int)_viewer.Loadout.ArmHold : (int)ArmHoldPose.Default);
             SetBool(Animations.Humanoid.MirrorUpperBody, _viewer.Loadout.WeaponInLeftHand);
             // As AnimationOrchestrator.ApplyLocomotion and ApplyFullBodyOverride: Downed crawls on Full Body Override.
             bool downed = _viewer.CurrentPresentation == ProceduralPresentation.Downed;

@@ -162,6 +162,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float Clock => _clock;
 
         /// <summary>
+        /// How far the throw (or its ready) is from above the head rather than from below the waist, 0 (below) to 1 (above):
+        /// what picks the throw grip and hand pose between the two.
+        /// </summary>
+        public float OverFraction => Playing ? (_underhand ? 0f : 1f) : _ready.AboveFraction;
+
+        /// <summary>
         /// Starts the throw <paramref name="variant"/> (<see cref="ThrowAnimation"/>) with the left or right hand, toward
         /// <paramref name="targetYaw"/> when it has one.
         /// </summary>

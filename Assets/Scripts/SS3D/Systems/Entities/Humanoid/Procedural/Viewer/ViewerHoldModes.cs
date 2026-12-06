@@ -1,0 +1,177 @@
+using UnityEngine;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
+{
+    /// <summary>The intent the body is in: the game's Help carries things, Harm is combat's (its stance).</summary>
+    public enum ViewerHoldIntent
+    {
+        Help,
+        Harm,
+    }
+
+    /// <summary>
+    /// What the body is doing with the item on top of carrying it: the special cases the hold has to look right in. Each runs
+    /// in either intent; the game only offers some of them in one (see <see cref="ViewerHoldModes.GameNote"/>), the viewer
+    /// lets any be tried.
+    /// </summary>
+    public enum ViewerHoldMode
+    {
+        /// <summary>Just carrying it: the hold guide's arms in Help, the combat stance's guard in Harm.</summary>
+        Carry,
+        /// <summary>A gun raised and aimed at a point (the right button held in the game).</summary>
+        Aim,
+        /// <summary>The item readied and thrown at a point, from above the head (a far target: the game's overhand throw).</summary>
+        Throw,
+        /// <summary>The item readied and thrown from below the waist (a target within three and a half metres: the game's underhand toss).</summary>
+        ThrowUnder,
+        /// <summary>The selected hand's arm out toward a point (middle click in the game).</summary>
+        Point,
+    }
+
+    /// <summary>
+    /// Which hold the tabs edit: each is a situation the item is held in, with its own grip and its own hand pose, which are
+    /// the carry hold's until set. Carry is the item's attachment grips in the prefab and its hold style's hand pose; Throw is
+    /// the grip and fingers of the throwing hand while the item is readied and thrown from above the head, ThrowUnder from
+    /// below the waist; Combat is what a combat stance holds it with; Point is the pointing hand's while its arm is out (all
+    /// of these in the held item poses asset).
+    /// </summary>
+    public enum ViewerHoldContext
+    {
+        Carry,
+        Throw,
+        Combat,
+        Point,
+        ThrowUnder,
+    }
+
+    /// <summary>Whether a gun is held in two hands or one, by the item or by the tester.</summary>
+    public enum ViewerHoldWield
+    {
+        /// <summary>As the item's hold style says: a rifle in two hands, a pistol in one.</summary>
+        Auto,
+        One,
+        Two,
+    }
+
+    /// <summary>
+    /// The rules behind the Item holds mode's situations: which mode and stance each intent gives an item by default, and
+    /// what the game does with the others. Pure, so the defaults can be tested.
+    /// </summary>
+    public static class ViewerHoldModes
+    {
+        /// <summary>The mode an item is shown in by default in an intent: a gun in Harm is aimed, everything else is carried.</summary>
+        public static ViewerHoldMode DefaultMode(ViewerItemKind kind, ViewerHoldIntent intent)
+        {
+            return intent == ViewerHoldIntent.Harm && kind != ViewerItemKind.Melee ? ViewerHoldMode.Aim : ViewerHoldMode.Carry;
+        }
+
+        /// <summary>The mode is a throw, from above the head or from below the waist.</summary>
+        public static bool IsThrow(ViewerHoldMode mode) => mode == ViewerHoldMode.Throw || mode == ViewerHoldMode.ThrowUnder;
+
+        /// <summary>The hold is a throw's, from above the head or from below the waist.</summary>
+        public static bool IsThrow(ViewerHoldContext context) => context == ViewerHoldContext.Throw || context == ViewerHoldContext.ThrowUnder;
+
+        /// <summary>The situation a hold is the grip and the hand pose of in the held item poses asset; null for the carry hold, which is the prefab's and the hold guide's.</summary>
+        public static HeldItemSituation? SituationOf(ViewerHoldContext context) => context switch
+        {
+            ViewerHoldContext.Throw => HeldItemSituation.ThrowOver,
+            ViewerHoldContext.ThrowUnder => HeldItemSituation.ThrowUnder,
+            ViewerHoldContext.Combat => HeldItemSituation.Aim,
+            ViewerHoldContext.Point => HeldItemSituation.Point,
+            _ => null,
+        };
+
+        /// <summary>
+        /// The hold being edited: a throw in either intent is the throw grip (from above or from below, by the mode); a point
+        /// while carrying is the point grip; otherwise a combat stance (Harm, or a gun aimed) is the combat grip and carrying
+        /// is the carry grip.
+        /// </summary>
+        public static ViewerHoldContext ContextFor(ViewerHoldMode mode, bool carrying)
+        {
+            if (mode == ViewerHoldMode.Throw)
+            {
+                return ViewerHoldContext.Throw;
+            }
+
+            if (mode == ViewerHoldMode.ThrowUnder)
+            {
+                return ViewerHoldContext.ThrowUnder;
+            }
+
+            if (!carrying)
+            {
+                return ViewerHoldContext.Combat;
+            }
+
+            return mode == ViewerHoldMode.Point ? ViewerHoldContext.Point : ViewerHoldContext.Carry;
+        }
+
+        /// <summary>Only a gun can be aimed.</summary>
+        public static bool CanAim(ViewerItemKind kind) => kind != ViewerItemKind.Melee;
+
+        /// <summary>Whether a gun is held in two hands: as its hold style says unless the tester overrides it.</summary>
+        public static bool TwoHanded(ViewerItemKind kind, ViewerHoldWield wield)
+        {
+            return wield switch
+            {
+                ViewerHoldWield.One => false,
+                ViewerHoldWield.Two => true,
+                _ => kind == ViewerItemKind.Rifle,
+            };
+        }
+
+        /// <summary>
+        /// The stance the body stands in. Help carries (Peaceful) unless the item is aimed; Harm is the stance of the item
+        /// (a gun's, by the hands it is wielded with, else Melee).
+        /// </summary>
+        public static ViewerStance StanceFor(ViewerItemKind kind, ViewerHoldIntent intent, ViewerHoldMode mode, ViewerHoldWield wield)
+        {
+            bool combat = intent == ViewerHoldIntent.Harm || (mode == ViewerHoldMode.Aim && CanAim(kind));
+            if (!combat)
+            {
+                return ViewerStance.Peaceful;
+            }
+
+            if (!CanAim(kind))
+            {
+                return ViewerStance.Melee;
+            }
+
+            return TwoHanded(kind, wield) ? ViewerStance.Rifle : ViewerStance.Pistol;
+        }
+
+        /// <summary>What the game does with a mode in an intent when it is not the whole story; null when the game does just this.</summary>
+        public static string GameNote(ViewerHoldIntent intent, ViewerHoldMode mode)
+        {
+            switch (mode)
+            {
+                case ViewerHoldMode.Aim when intent == ViewerHoldIntent.Help:
+                    return "THE GAME AIMS IN HARM INTENT: HOLDING THE RIGHT BUTTON SWITCHES TO IT";
+                case ViewerHoldMode.Point when intent == ViewerHoldIntent.Harm:
+                    return "THE GAME POINTS IN HELP INTENT ONLY (HARM IS COMBAT'S): THIS IS A TRY-OUT";
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>The label for the one thing the mode's button does.</summary>
+        public static string ActionLabel(ViewerItemKind kind, ViewerHoldIntent intent, ViewerHoldMode mode)
+        {
+            switch (mode)
+            {
+                case ViewerHoldMode.Aim:
+                    return "FIRE";
+                case ViewerHoldMode.Throw:
+                case ViewerHoldMode.ThrowUnder:
+                    return "THROW";
+                case ViewerHoldMode.Carry when intent == ViewerHoldIntent.Harm && kind == ViewerItemKind.Melee:
+                    return "SWING";
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>Where a point goes without a cursor or a target: in front of the body, at chest height.</summary>
+        public static Vector3 FallbackPoint(Vector3 position, Quaternion rotation) => position + (rotation * new Vector3(0.6f, 1.2f, 3f));
+    }
+}
