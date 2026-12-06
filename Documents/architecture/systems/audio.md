@@ -87,6 +87,9 @@ sound *for a given listener*, which the server's "play clip X at position P" RPC
 - **Breathing contributors must max-merge:** stamina and health both drive heavy breathing. Use
   `SetStaminaBreathingIntensity` / `SetHealthBreathingIntensity` — a single setter lets the last
   writer silence the other domain's cue.
+- **Breathing loops fade back (`BreathingHabituation`):** after 12 s at one level a heavy or calm breathing loop fades
+  to 35 % over 12 s; a rise of 0.2 intensity renews it and silence resets it (2026-12-06 playtest: the 4 s heavy loop
+  played for minutes). Lungs alone are silent down to one lung's worth: they don't heal, and pressure leaves them at 75 %.
 - **"New alert" means None → any severity, not any change.** `AlertStackAudioMapper.HasNewAlert`
   deliberately does not fire on Warning → Critical escalation — the visual chip is already showing,
   so re-cueing it would contradict §6's "not a continuous loop, only draws attention when something's

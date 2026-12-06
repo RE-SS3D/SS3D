@@ -10,10 +10,10 @@ namespace SS3D.Systems.Stamina
     public static class StaminaPersonalAudioMapper
     {
         /// <summary>Breathing starts becoming audible once stamina drops below this ratio.</summary>
-        public const float AudibleThreshold = 0.35f;
+        public const float AudibleThreshold = 0.3f;
 
-        /// <summary>Loudest that exertion alone gets. Full volume is kept for health emergencies.</summary>
-        public const float MaxIntensity = 0.5f;
+        /// <summary>Loudest that exertion alone gets: a hint that you're running low, kept well under health emergencies.</summary>
+        public const float MaxIntensity = 0.3f;
 
         /// <param name="staminaRatio">Current stamina as a proportion of max (0..1) — matches
         /// <see cref="IStamina.Current"/> / <see cref="StaminaController.CurrentStamina"/>.</param>

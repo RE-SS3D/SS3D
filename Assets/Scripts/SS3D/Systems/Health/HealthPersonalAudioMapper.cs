@@ -21,8 +21,12 @@ namespace SS3D.Systems.Health
         /// <summary>Oxy debt at full breathing intensity.</summary>
         public const float BreathingOxyDebtFull = HealthConstants.CriticalOxyDebt;
 
-        /// <summary>Lung function at/below this starts labored breathing on its own.</summary>
-        public const float BreathingLungFunctionStart = 0.75f;
+        /// <summary>
+        /// Lung function below this starts labored breathing on its own: about one lung's worth, where self-examine says
+        /// "short of breath" (health.md §7). Pressure alone floors the lungs at 75 %, so a body pulled out of a breach and then
+        /// grazed in the chest used to labour until round end.
+        /// </summary>
+        public const float BreathingLungFunctionStart = HealthConstants.OneLungFunction;
 
         /// <summary>Heartbeat while pending pain will carry shock past Downed.</summary>
         public const float ShockBuildUpHeartbeat = 0.6f;
@@ -92,12 +96,9 @@ namespace SS3D.Systems.Health
                 fromCritical = 0.55f;
             }
 
-            // Damaged lungs labour even while compensating (health.md §3): silent above BreathingLungFunctionStart,
-            // ramping to half intensity at one lung and full at none, so a grazed lung isn't audible all round.
-            float lungs = snapshot.LungFunction01;
-            float fromLungs = lungs >= HealthConstants.OneLungFunction
-                ? Mathf.InverseLerp(BreathingLungFunctionStart, HealthConstants.OneLungFunction, lungs) * 0.5f
-                : 1f - lungs;
+            // Lungs too damaged to hold a resting body steady labour (health.md §3): silent down to
+            // BreathingLungFunctionStart, ramping to full at none. Lungs don't heal on their own, so anything milder would play all round.
+            float fromLungs = Mathf.InverseLerp(BreathingLungFunctionStart, 0f, snapshot.LungFunction01);
 
             return Mathf.Max(fromOxy, Mathf.Max(fromCritical, fromLungs));
         }
