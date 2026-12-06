@@ -61,7 +61,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 - **New body state:** a timeline event (discrete) or a field in the motion sample (continuous), stamped with its tick. Never a SyncVar.
 - **Moving a standing body from server code:** `BodyMover.ServerTeleport`, or a push into the step (`HumanoidLivingController.ServerShove`, `ServerAddCoastImpulse`). Never write the root.
 - **Wire changes** need `Protocol-Bump: yes` ([game versioning](../2026-10_game-versioning.md)).
-- **Line caps:** `HumanoidLivingController` and `BodyTimeline` sit near the 900-line class-size ratchet (partials summed; the ratchet counts `Split('\n')`, so `wc -l` + 1 per file). New helpers go in their own files (`BodyMoveServer.cs`, `BodyPushStep.cs`).
+- **Line caps:** `HumanoidLivingController` and `BodyTimeline` sit near the 900-line class-size cap (partials summed; the check counts `Split('\n')`, so `wc -l` + 1 per file). New helpers go in their own files (`BodyMoveServer.cs`, `BodyPushStep.cs`).
 
 ## Pitfalls
 

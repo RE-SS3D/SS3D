@@ -31,7 +31,7 @@ Arguments: a PR number on `RE-SS3D/SS3D` (required); `--out <dir>` (default `rev
 4. **Scope and size.**
    - Is this one **delivery**, or several riding together? Are there **stray** files? Both come from the deliveries list in step 2.
    - Needless complexity, a simpler approach that would do.
-   - Any guardrail pushed past or raised: `ClassSizeRatchetTests`, `SystemsFolderCycleTests`, the analyzer suppression counts.
+   - Any guardrail pushed past or raised: the `SystemsFolderCycleTests` cap, the analyzer suppression counts. Class-size growth is the **Class size** check's to block, settled by a split or a maintainer's `class-size-waived` label: note it if the growth hides a split worth making, never block on it again.
    - This dimension owns the final sort in step 5.
 
 **Ratings:**
@@ -77,7 +77,7 @@ Each kind names what makes it **confirmed**. Anything less is **suspected**: a s
    - a copy of a shape the codebase already has (§1.39): both copies quoted, and the existing one could do the new job as it is or with one added parameter. Code that only resembles another (a cache, a registry, a loop over cells) is a noted item;
    - code on the wrong side of an assembly edge §1.24 names, or a new `SS3D.Systems` folder cycle;
    - a partial file or new type whose only purpose is to stay under a size limit (§1.9);
-   - a raised guardrail: a `ClassSizeRatchetTests` entry, the `SystemsFolderCycleTests` cap or an analyzer suppression count.
+   - a raised guardrail: the `SystemsFolderCycleTests` cap or an analyzer suppression count.
 
 A blocker is settled by the fix, or by a maintainer's `review-waived` label (the only way to accept a guardrail raise or a deliberate bundle). An answer in the PR's comments settles a noted item, not a blocker.
 
