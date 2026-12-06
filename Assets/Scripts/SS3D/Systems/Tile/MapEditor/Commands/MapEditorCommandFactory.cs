@@ -49,6 +49,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     new BuildRoomCommand(dto.PreviousPosition, dto.Position, dto.AssetName, dto.SecondaryAssetName, dto.AutoSubfloor),
                 MapEditorCommandKind.ClearCells =>
                     new ClearCellsCommand(dto.Cells),
+                MapEditorCommandKind.SetWallPanels =>
+                    new SetWallPanelsCommand(dto.Position, dto.PanelSides, (WallPanelKind)dto.PanelKind),
                 _ => throw new ArgumentOutOfRangeException(nameof(dto), dto.Kind, "Not an edit a client can ask for."),
             };
         }
@@ -57,13 +59,19 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// Whether a client may ask for this kind of edit: the ones <see cref="FromDto"/> builds, bar a setup change, which
         /// only the server makes. An undefined number, a move of an item and a compound are none of them.
         /// </summary>
+        /// <summary>The edits that place something, which <see cref="TryCreatePlaceCommands"/> builds (a subfloor may go first).</summary>
+        public static bool IsPlaceKind(MapEditorCommandKind kind) => kind is MapEditorCommandKind.PlaceTile
+            or MapEditorCommandKind.PlaceItem or MapEditorCommandKind.SetFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
+            or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint or MapEditorCommandKind.SetWallPanels;
+
         public static bool IsClientKind(MapEditorCommandKind kind) => kind is
             MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem or MapEditorCommandKind.ClearTile
             or MapEditorCommandKind.ClearItem or MapEditorCommandKind.MoveTile or MapEditorCommandKind.SetFloorDecal
             or MapEditorCommandKind.ClearFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
             or MapEditorCommandKind.ClearSpawnPoint or MapEditorCommandKind.PlaceGasMarker
             or MapEditorCommandKind.ClearGasMarker or MapEditorCommandKind.SetFloorPaint
-            or MapEditorCommandKind.MoveCells or MapEditorCommandKind.BuildRoom or MapEditorCommandKind.ClearCells;
+            or MapEditorCommandKind.MoveCells or MapEditorCommandKind.BuildRoom or MapEditorCommandKind.ClearCells
+            or MapEditorCommandKind.SetWallPanels;
 
         public static bool TryCreatePlaceCommands(
             MapEditorCommandDto dto,
@@ -72,8 +80,34 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         {
             if (dto.Kind is not (MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem
                 or MapEditorCommandKind.SetFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
-                or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint))
+                or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint
+                or MapEditorCommandKind.SetWallPanels))
             {
+                into.Add(FromDto(dto, ctx));
+                return true;
+            }
+
+            if (dto.Kind == MapEditorCommandKind.SetWallPanels)
+            {
+                // Only real kinds, only a panellable wall, and only its faces that meet open floor.
+                if (!System.Enum.IsDefined(typeof(WallPanelKind), (WallPanelKind)dto.PanelKind))
+                    return false;
+
+                IWallPanelSides wall = SetWallPanelsCommand.WallAt(dto.Position);
+                if (wall == null)
+                    return false;
+
+                int open = 0;
+                for (int side = 0; side < 4; side++)
+                {
+                    if ((dto.PanelSides & (1 << side)) != 0 && wall.IsOpen(side))
+                        open |= 1 << side;
+                }
+
+                if (open == 0)
+                    return false;
+
+                dto.PanelSides = (byte)open;
                 into.Add(FromDto(dto, ctx));
                 return true;
             }
@@ -150,6 +184,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             MapEditorCommandContext ctx,
             List<IMapEditorCommand> into)
         {
+            if (GlassPanelRules.IsSet(dto.AssetName))
+                return TryCreatePlaceSetCommands(dto, ctx, into);
+
             GenericObjectSo asset = ctx.ResolveAsset(dto.AssetName);
             if (asset is not TileObjectSo tile || ctx.Map == null || ctx.Construction == null)
                 return false;
@@ -160,6 +197,17 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 ctx.Map, tile, dto.Position, dto.Direction, dto.ReplaceExisting, dto.AutoSubfloor, dto.Yaw);
             if (!plan.CanPlace)
                 return false;
+
+            // A wall painted over the grille clears it first; undo puts it back after the wall comes off.
+            if (plan.ClearsGrille)
+            {
+                Vector3 cell = TileHelper.GetClosestPosition(dto.Position);
+                PlacedTileObject grille = MapEditorPlacementRules.GrilleAt(ctx.Map, cell);
+                if (grille == null)
+                    return false;
+
+                into.Add(new ClearTileCommand(grille.NameString, cell, grille.Direction));
+            }
 
             if (plan.Subfloor.Count > 0)
             {
@@ -181,6 +229,38 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
             dto.ReplaceExisting = plan.Replace;
             into.Add(CreatePlaceTile(dto, ctx));
+            return true;
+        }
+
+        /// <summary>
+        /// The glass + grille set (<see cref="GlassPanelRules.Set"/>) is a library entry only: it places the glass, then
+        /// the grille under it, in the gesture's one compound. Every plan reads the map before any place runs, so the
+        /// grille's own plan would still see a wall the glass is about to replace. Where the glass is placed, the grille
+        /// goes in after it on an empty furniture slot instead; the glass's check already refused any furniture but a
+        /// grille, and a grille already there stays. Where the glass isn't placed (it is already there, or blocked), the
+        /// grille is planned on its own, so the set over a lone glass panel adds the grille.
+        /// </summary>
+        private static bool TryCreatePlaceSetCommands(
+            MapEditorCommandDto dto,
+            MapEditorCommandContext ctx,
+            List<IMapEditorCommand> into)
+        {
+            MapEditorCommandDto glass = dto;
+            glass.AssetName = GlassPanelRules.GlassPanel;
+            MapEditorCommandDto grille = dto;
+            grille.AssetName = GlassPanelRules.Grille;
+            grille.Yaw = 0f;
+
+            if (!TryCreatePlaceTileCommands(glass, ctx, into))
+                return TryCreatePlaceTileCommands(grille, ctx, into);
+
+            if (ctx.Map.TryGetTileLocation(TileLayer.FurnitureBase, TileHelper.GetClosestPosition(dto.Position), out ITileLocation furniture)
+                && furniture.IsFullyEmpty())
+            {
+                grille.ReplaceExisting = false;
+                into.Add(CreatePlaceTile(grille, ctx));
+            }
+
             return true;
         }
 
