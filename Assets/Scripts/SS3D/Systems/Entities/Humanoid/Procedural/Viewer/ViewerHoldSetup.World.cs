@@ -30,7 +30,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     return "THE ITEM IN THE WORLD";
                 }
 
-                return CombatTarget == ViewerCombatTarget.Weapon || !Placed && CombatTarget == ViewerCombatTarget.TriggerHand ? "THE WEAPON IN THE WORLD" : "THE GRIP MARKER IN THE WORLD";
+                return CombatTarget == ViewerCombatTarget.Weapon ? "THE WEAPON IN THE WORLD"
+                    : HandMovesOnWeapon ? "THE HAND IN THE WORLD"
+                    : !Placed && CombatTarget == ViewerCombatTarget.TriggerHand ? "THE WEAPON IN THE WORLD"
+                    : "THE GRIP MARKER IN THE WORLD";
             }
         }
 
@@ -98,7 +101,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 case ViewerCombatTarget.OtherHand:
                     return positioning.SecondaryGrip;
                 default:
-                    return Placed ? positioning.PrimaryGrip : positioning.HeldItemRoot;
+                    return Placed ? positioning.PrimaryGrip : HandMovesOnWeapon ? positioning.PrimaryHand : positioning.HeldItemRoot;
             }
         }
 

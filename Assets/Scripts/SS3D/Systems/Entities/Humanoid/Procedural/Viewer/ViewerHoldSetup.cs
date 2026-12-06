@@ -519,6 +519,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             SyncCombatPose();
             _view?.Tick();
             UpdateGizmo();
+            TickTracking();
             TickFocus();
             TickPoint();
             TickPause();

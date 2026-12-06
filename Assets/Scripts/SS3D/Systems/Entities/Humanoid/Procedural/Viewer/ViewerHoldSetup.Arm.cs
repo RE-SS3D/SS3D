@@ -129,22 +129,44 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// about its middle (world terms), the hand with it: the arm is solved to put the hand there, and what that takes beyond
         /// what the stance does with the arm becomes the arm turns (upper arm, forearm, wrist) of the item's aim hand pose, which
         /// the game lays on top of the stance, so the weapon follows the hand and the hand follows the pose. A turn, not a pose:
-        /// it scales with how far the body is into the aim.
+        /// it scales with how far the body is into the aim. This is where the hand is on the body; where it is on the weapon is
+        /// the trigger hand's grip (<see cref="ShiftCombat"/>).
         /// </summary>
         private void MoveWeaponWithHand(Vector3 move, Quaternion turn)
         {
             Transform item = _viewer.ItemPositioning.HeldItemRoot;
-            HandSlot hand = _hands[WeaponLeft ? 1 : 0];
-            if (item == null || hand.Bones == null || !CanMoveHand(hand, false))
+            if (item != null)
             {
-                return;
+                CarryHandInAim(ViewerItemPositioning.ItemCentre(item), move, turn);
+            }
+        }
+
+        /// <summary>The trigger hand's arm can be turned to carry the hand somewhere in the aim (it has the bones and the stance's arm to turn over).</summary>
+        private bool CanCarryHandInAim() => CanMoveHand(_hands[WeaponLeft ? 1 : 0], false);
+
+        /// <summary>
+        /// Turns the trigger arm so the hand bone moves as a rigid body does when it is turned by <paramref name="turn"/> about
+        /// <paramref name="pivot"/> and then moved by <paramref name="move"/> (world terms), as arm turns of the item's aim hand
+        /// pose. The weapon is not touched: it hangs from the hand, so it goes wherever the hand goes unless the caller changes the
+        /// grip by the same move. False when the arm did not take it (the body is not aiming, or the arm cannot be solved).
+        /// </summary>
+        private bool CarryHandInAim(Vector3 pivot, Vector3 move, Quaternion turn, bool quiet = false)
+        {
+            HandSlot hand = _hands[WeaponLeft ? 1 : 0];
+            if (hand.Bones == null || !CanMoveHand(hand, false))
+            {
+                return false;
             }
 
             float weight = SituationWeight(HeldItemSituation.Aim, hand.Left);
             if (weight < 0.05f)
             {
-                Say("The body is not aiming now: wait for the stance to settle, or turn the arm with the numbers.", ViewerStatusKind.Info);
-                return;
+                if (!quiet)
+                {
+                    Say("The body is not aiming now: wait for the stance to settle, or turn the arm with the numbers.", ViewerStatusKind.Info);
+                }
+
+                return false;
             }
 
             Transform upper = hand.Bones[ArmBoneNames[0]];
@@ -152,22 +174,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Transform wrist = hand.Bones[ArmBoneNames[2]];
             if (upper.parent == null)
             {
-                return;
+                return false;
             }
 
-            // The hand bone moves as the weapon does: turned about its middle, then moved.
-            Vector3 pivot = ViewerItemPositioning.ItemCentre(item);
             Vector3 position = pivot + (turn * (wrist.position - pivot)) + move;
             Quaternion rotation = turn * wrist.rotation;
             if (!ViewerArmIk.Solve(upper, fore, wrist, position, rotation, out Quaternion upperWorld, out Quaternion foreWorld, out Quaternion handWorld))
             {
-                return;
+                return false;
             }
 
             SetArmTurn(hand, ViewerHandPose.Parts[1], upper, Quaternion.Inverse(upper.parent.rotation) * upperWorld, weight);
             SetArmTurn(hand, ViewerHandPose.Parts[2], fore, Quaternion.Inverse(upperWorld) * foreWorld, weight);
             SetArmTurn(hand, ViewerHandPose.Parts[3], wrist, Quaternion.Inverse(foreWorld) * handWorld, weight);
             TouchSituation();
+            return true;
         }
 
         /// <summary>The Grip tab's SAVE: the item's grips and its own carry arm, which are one item's edit.</summary>

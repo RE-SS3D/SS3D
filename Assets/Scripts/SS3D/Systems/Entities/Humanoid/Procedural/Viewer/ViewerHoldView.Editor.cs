@@ -335,6 +335,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                                 : "WHERE THE WEAPON SITS · BOTH HANDS FOLLOW IT",
                             ViewerCombatTarget.OtherHand => _setup.Placed ? "WHERE THE OTHER HAND SNAPS ON THE WEAPON" : "THE OTHER HAND ON THE ITEM",
                             _ => _setup.Placed ? "WHERE THE TRIGGER HAND SNAPS ON THE WEAPON"
+                                : _setup.HandMovesOnWeapon ? "THE HAND ON THE GUN · THE GUN STAYS WHERE IT IS WHILE THE HAND MOVES"
                                 : _setup.OneHandedHold ? "THE HAND ON THE GUN WHEN IT IS AIMED FROM THE HIP (NO OTHER HAND)"
                                 : "THE HAND ON THE ITEM, AS THE COMBAT STANCE HOLDS IT",
                         };

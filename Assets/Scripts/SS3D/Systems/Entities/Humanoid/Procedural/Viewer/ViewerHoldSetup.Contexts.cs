@@ -183,6 +183,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         public bool MovesWeaponHand => _combatWeapon && Context == ViewerHoldContext.Combat && !Placed && _edit?.CombatPose != null;
 
+        /// <summary>
+        /// The trigger hand's grip is edited on a weapon that hangs from it, and the arm can carry the hand: the hand moves on the
+        /// weapon, which stays (the grip is where the hand is on the weapon, and the arm follows it: <c>FollowGrip</c>).
+        /// </summary>
+        internal bool HandMovesOnWeapon => Context == ViewerHoldContext.Combat && CombatTarget == ViewerCombatTarget.TriggerHand && !Placed
+            && _edit?.CombatPose != null && _viewer.ItemPositioning.HeldItemRoot != null && _viewer.ItemPositioning.PrimaryHand != null && CanCarryHandInAim();
+
         /// <summary>A combat grip being edited is the other hand's (the one that does not hold the item), not the hand that holds it.</summary>
         internal bool EditsSecondary => !EditsWeapon && !MovesWeaponHand && _editLeft != WeaponLeft;
 
@@ -308,6 +315,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (MovesHand || MovesWeaponHand)
             {
                 SetItemOnBody(grip);
+                return;
+            }
+
+            if (HandMovesOnWeapon)
+            {
+                // The numbers are where the hand is on the weapon: the weapon is pinned where it is and the arm follows the grip there.
+                Record("grip", () =>
+                {
+                    StartTracking();
+                    WriteGrip(grip);
+                    FollowGrip(false);
+                }, true);
                 return;
             }
 
@@ -534,7 +553,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>
         /// Where the gizmo sits in a combat hold: on the weapon (the middle of it) when its place is edited, on a hand's grip
-        /// marker on the weapon, or on the hand that holds a weapon that hangs from it.
+        /// marker on the weapon, or on the hand that holds a weapon that hangs from it (the hand moves on the weapon).
         /// </summary>
         private bool TryBuildCombatFrame()
         {
@@ -572,6 +591,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                         return false;
                     }
 
+                    // The arm follows the grip a frame behind the edit, so the arrows go with the drag until the arm has caught up.
                     SetFrame(hand.position, hand.rotation, _tool, _tool == ViewerGizmo.Tool.Move);
                     return true;
             }
@@ -590,8 +610,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>
         /// Moves what the combat gizmo edits by <paramref name="move"/> and <paramref name="turn"/> (world terms): the weapon
-        /// moves in its frame, both hands following it; a hand's grip moves on the weapon, which stays; a weapon that hangs from
-        /// the trigger hand moves in that hand, which stays.
+        /// moves in its frame, both hands following it; a hand's grip moves on the weapon, which stays, and so does the weapon
+        /// that hangs from the trigger hand (that hand moves on it, the arm turning to carry it there).
         /// </summary>
         private void ShiftCombat(Vector3 move, Quaternion turn)
         {
@@ -619,15 +639,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     pose.ItemPlacement = HeldItemPlacement.PoseIn(frame, centre + (turn * (item.position - centre)) + move, turn * item.rotation);
                     break;
                 case ViewerCombatTarget.OtherHand:
-                    pose.Secondary = ShiftedOnItem(pose.Secondary, item, move, turn);
+                    pose.Secondary = ShiftedOnItem(pose.Secondary, item.rotation, move, turn);
                     break;
                 default:
                     if (Placed)
                     {
-                        pose.Primary = ShiftedOnItem(pose.Primary, item, move, turn);
+                        pose.Primary = ShiftedOnItem(pose.Primary, item.rotation, move, turn);
+                    }
+                    else if (positioning.PrimaryHand != null && CanCarryHandInAim())
+                    {
+                        // The hand moves on the weapon, which stays: the grip takes the move (where the hand is on the weapon, in the
+                        // weapon's pinned frame) and the arm follows it every frame (where it is on the body, TickTracking).
+                        StartTracking();
+                        pose.Primary = ShiftedOnItem(pose.Primary, PinnedRotation(item), move, turn);
                     }
                     else if (positioning.PrimaryHand != null)
                     {
+                        // No arm to turn: the weapon moves in the hand, which stays.
                         Transform hand = positioning.PrimaryHand;
                         Quaternion toHand = Quaternion.Inverse(hand.rotation);
                         ItemGrip shifted = new ItemGrip(pose.Primary.Position, pose.Primary.RotationQuaternion)
@@ -642,10 +670,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>A grip on the item, turned and moved by what the gizmo gave in world terms (the grip's own point is the turn's centre).</summary>
-        private static HandGrip ShiftedOnItem(HandGrip grip, Transform item, Vector3 move, Quaternion turn)
+        private static HandGrip ShiftedOnItem(HandGrip grip, Quaternion itemRotation, Vector3 move, Quaternion turn)
         {
-            Quaternion toItem = Quaternion.Inverse(item.rotation);
-            return HandGrip.FromHandInItem(grip.Position + (toItem * move), toItem * turn * item.rotation * grip.RotationQuaternion);
+            Quaternion toItem = Quaternion.Inverse(itemRotation);
+            return HandGrip.FromHandInItem(grip.Position + (toItem * move), toItem * turn * itemRotation * grip.RotationQuaternion);
         }
 
         /// <summary>The item's outline and the two hands' grips on it, and the gizmo, for a combat stance.</summary>
@@ -783,6 +811,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             // The fingers an undo or a redo changed show once the body poses again.
             WakeBody();
+
+            // A trigger hand's grip put back: the arm settles on it (the aim layer turns the hand with the grip, which an edit's snapshot may have caught half way).
+            if (HandMovesOnWeapon)
+            {
+                StartTracking();
+            }
 
             // An undo or a redo changes the hold, not where the camera looks.
             KeepFocus();
