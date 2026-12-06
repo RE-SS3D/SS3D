@@ -295,6 +295,13 @@ Settled with the owner in a grilling session, 2026-11-17.
     unread group; a replay holds the PR to its base's `AGENTS.md`; a copied shape (§1.39) needs both copies quoted and
     the existing one able to do the new job; a gameplay blocker needs a catalog row or vision line that names the
     behaviour; and debt a map, effort, plan or TECH_DEBT already records stays a noted item.
+38. **Class-size growth is the check's to block, not the review's** (owner, 2026-12-06, RE-SS3D/SS3D#1643). The
+    stored ratchet entries ran on each PR's own tip, so stale branches turned develop red and every fix was one more
+    PR for the review to block and a maintainer to waive. The **Class size** check now measures growth against
+    develop itself ([contributor-scale debt](2026-12_contributor-scale-debt.md) Decision 3), and a maintainer's
+    `class-size-waived` label accepts it. Decision 35's "any guardrail raise" blocker no longer covers class size:
+    the review notes growth only when it hides a split worth making, so one growth needs one waiver, not two. The
+    folder-cycle cap and analyzer suppression counts still block.
 
 ## Phases
 
