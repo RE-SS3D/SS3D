@@ -286,6 +286,21 @@ namespace SS3D.Tests.EditMode
                 setup.Context.Map, (_, _) => false));
         }
 
+        // ------------------------------------------------------------------ decompression through what is left
+
+        [Test]
+        public void WindPassage_StartsAtKnockdownStrength_AndLastsUntilTheWindIsGone()
+        {
+            Vector3 knockdown = Vector3.left * SS3D.Systems.Atmospherics.AtmosWind.KnockdownSpeed;
+
+            Assert.IsTrue(SS3D.Systems.Atmospherics.WindPassage.Carries(knockdown, alreadyPassing: false));
+            Assert.IsFalse(SS3D.Systems.Atmospherics.WindPassage.Carries(knockdown * 0.9f, alreadyPassing: false),
+                "A draught doesn't carry a body through a grille");
+            Assert.IsTrue(SS3D.Systems.Atmospherics.WindPassage.Carries(knockdown * 0.1f, alreadyPassing: true),
+                "An easing gust doesn't drop a body inside the frame");
+            Assert.IsFalse(SS3D.Systems.Atmospherics.WindPassage.Carries(Vector3.zero, alreadyPassing: true));
+        }
+
         // ------------------------------------------------------------------ helpers
 
         private readonly struct Setup

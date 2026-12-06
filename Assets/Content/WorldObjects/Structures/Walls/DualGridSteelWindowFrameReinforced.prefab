@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 2782944839135347032}
   - component: {fileID: 5053507195606186037}
   - component: {fileID: 6895383009515693191}
+  - component: {fileID: 6087623553698550456}
   m_Layer: 0
   m_Name: DualGridSteelWindowFrameReinforced
   m_TagString: Untagged
@@ -283,3 +284,15 @@ MonoBehaviour:
   _kit: {fileID: 11400000, guid: a766fc37db8578e4c8d4ad68de18a8b2, type: 2}
   _pane: {fileID: 0}
   _panels: {fileID: 0}
+--- !u!114 &6087623553698550456
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3591147544166670882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71b8d1632be9be9489048c56d14fe40f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Atmospherics.WindPassable

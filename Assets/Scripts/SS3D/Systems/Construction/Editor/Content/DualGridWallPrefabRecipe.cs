@@ -438,6 +438,21 @@ namespace SS3D.Systems.Construction.Editor
                     changed |= Remove<WallPanels>(root);
                 }
 
+                // What a broken window leaves (an empty frame, the grille under a glass panel) blocks walking but lets
+                // decompression carry bodies and loose items through it.
+                if (kind.EmptyFrame || kind.Grille)
+                {
+                    if (!root.TryGetComponent(out SS3D.Systems.Atmospherics.WindPassable _))
+                    {
+                        root.AddComponent<SS3D.Systems.Atmospherics.WindPassable>();
+                        changed = true;
+                    }
+                }
+                else
+                {
+                    changed |= Remove<SS3D.Systems.Atmospherics.WindPassable>(root);
+                }
+
                 // The grille draws its whole-tile pieces with its own connector; every other kind is a dual-grid wall.
                 Component connector = kind.Grille
                     ? Swap<DualGridGrilleConnector, DualGridWallConnector>(root, ref changed)
