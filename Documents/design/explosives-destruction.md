@@ -44,6 +44,8 @@ Damage accumulates **per structural tile**, not room-wide. This is a deliberate 
 
 **Repair returns a damaged wall straight to Intact** — one ordinary repair with a welder, not a walk back through every stage. A Destroyed wall is rebuilt, not repaired. No explosion-specific repair tool. (Rebuilding is construction's job; `construction.md` is deferred.)
 
+**Windows on dual-grid maps break in two parts** (owner, 2026-12-05). The glass and the frame each have their own integrity. A shot or a melee hit damages the part it lands on: the pane, or the sill and posts. A blast damages both. Breaking the glass leaves the empty frame, which blocks movement but lets air through, so the room vents (§4). Breaking the frame clears the tile like any wall. In /tg/ a window and its grille are separate targets in the same way. Classic windows still break whole. Rebuilding is `construction.md` §7 and §9.
+
 **Floors.** Every tile has a floor, and blasts damage it. The station is a single plane (`vision.md` §3), so a hole in the floor opens to space, never to a deck below. A floor has two layers:
 
 | Layer | What it is | Air | When destroyed |

@@ -136,19 +136,18 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>Settings › Auto Subfloor: place commands ask the server to lay a subfloor where one is missing.</summary>
         public bool AutoSubfloor => _viewModel.AutoSubfloor;
 
-        /// <summary>Upper › Floor Paint is open: <see cref="MapEditorFloorPainter"/> takes the input, not the ghosts.</summary>
-        public bool IsFloorPaintCategory => _viewModel.IsFloorPaintCategory;
+        /// <summary>A tab that takes the input itself is open (Rooms, Floor Paint, Wall Panels): no ghosts, no tool.</summary>
+        public bool TakesOwnInput => IsRoomCategory || PaintTabs.IsOpen;
 
-        private MapEditorFloorPainter _floorPainterInstance;
-        private MapEditorFloorPainter FloorPainter => _floorPainterInstance ??= new MapEditorFloorPainter(this);
+        private MapEditorPaintTabs _paintTabsInstance;
+        private MapEditorPaintTabs PaintTabs => _paintTabsInstance ??= new MapEditorPaintTabs(this, _viewModel);
 
-        /// <summary>Dropper on Floor Paint: hold the picked square's colour and go back to painting.</summary>
-        public void PickFloorPaintColor(int paletteIndex)
+        /// <summary>Dropper on a paint tab: hold the picked swatch (<see cref="MapEditorPaintTabs"/>) and go back to painting.</summary>
+        public void PickPaint(string assetName, string noneToast)
         {
-            if (!FloorVisuals.FloorPaint.IsPaint(paletteIndex)
-                || !_catalog.TryGetEntry(MapEditorFloorPaintCatalog.Encode(paletteIndex), out MapEditorCatalogEntry entry))
+            if (assetName == null || !_catalog.TryGetEntry(assetName, out MapEditorCatalogEntry entry))
             {
-                ShowLocalToast("That square isn't painted");
+                ShowLocalToast(noneToast);
                 return;
             }
 
@@ -158,6 +157,9 @@ namespace SS3D.Systems.Tile.MapEditor
         public bool IsRoomCategory => _viewModel.IsRoomCategory;
         public MapEditorMode CurrentMode => _viewModel.CurrentMode;
         public MapEditorSubcategory CurrentSubcategory => _viewModel.CurrentSubcategory;
+
+        /// <summary>The library slot picked, which stays picked under the Delete tool; null when none.</summary>
+        public string SelectedAssetName => _viewModel.SelectedEntry?.AssetName;
 
         /// <summary>Client-local toast (placement blocked, delete miss, etc.).</summary>
         public void ShowLocalToast(string message)
@@ -533,7 +535,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 _lighting.Restore();
                 CancelAreaStroke();
                 _selectTool?.Clear();
-                FloorPainter.Cancel();
+                PaintTabs.Cancel();
                 _areaOverlay.SetVisible(false);
                 _systemsViewClient.Stop(_viewModel);
                 MapEditorLayerVisibility.Deactivate();
@@ -593,9 +595,8 @@ namespace SS3D.Systems.Tile.MapEditor
 
             _viewModel.SelectEntry(entry, asset);
 
-            if (MapEditorFloorPaintCatalog.TryDecode(entry.AssetName, out int paintIndex))
+            if (PaintTabs.TrySelect(entry.AssetName))
             {
-                _viewModel.FloorPaintColor = (byte)paintIndex;
                 _hologramManager.ClearSelection();
                 return;
             }
@@ -656,11 +657,11 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 UpdateMouseOverUI();
 
-                bool ownInput = IsRoomCategory || IsFloorPaintCategory;
+                bool ownInput = TakesOwnInput;
                 if (IsRoomCategory)
                     HandleAreaInput();
-                else if (IsFloorPaintCategory)
-                    FloorPainter.Update(_viewModel.FloorPaintColor);
+                else
+                    PaintTabs.Update();
 
                 if (!ownInput && _viewModel.CurrentTool == MapEditorTool.Select)
                     (_selectTool ??= new MapEditorSelectTool(this, _viewModel, HandleSelectClick)).Update();
@@ -674,7 +675,7 @@ namespace SS3D.Systems.Tile.MapEditor
             else
             {
                 CancelAreaStroke();
-                FloorPainter.Cancel();
+                PaintTabs.Cancel();
                 _selectTool?.Cancel();
                 SetMouseOverUI(false);
             }
@@ -844,8 +845,8 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 if (IsRoomCategory)
                     label = _viewModel.AreaRoomName ?? string.Empty;
-                else if (IsFloorPaintCategory)
-                    label = FloorPainter.IsErasing ? EraseLabel(MapEditorSubcategory.FloorPaint) : _viewModel.FloorPaintLabel;
+                else if (PaintTabs.Label(EraseLabel) is { } paintLabel)
+                    label = paintLabel;
                 else if (_hologramManager.IsErasing)
                     label = EraseLabel(_viewModel.CurrentSubcategory);
                 else if (_viewModel.SelectedEntry != null)
@@ -1002,8 +1003,8 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
 
-            FloorPainter.Cancel();
-            if (IsRoomCategory || IsFloorPaintCategory)
+            PaintTabs.Cancel();
+            if (TakesOwnInput)
             {
                 _hologramManager.ClearSelection();
                 return;
@@ -1364,9 +1365,9 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 OnToolSelected(_viewModel.CurrentTool);
             }
-            else if (IsRoomCategory || IsFloorPaintCategory)
+            else if (TakesOwnInput)
             {
-                // Those two tabs take the input themselves, so the tool can't run there.
+                // Those tabs take the input themselves, so the tool can't run there.
                 OnToolSelected(MapEditorTool.Edit);
             }
             else
@@ -1819,9 +1820,7 @@ namespace SS3D.Systems.Tile.MapEditor
             List<IMapEditorCommand> list = new(commands.Length);
             foreach (MapEditorCommandDto dto in commands)
             {
-                if (dto.Kind is MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem
-                    or MapEditorCommandKind.SetFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
-                    or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint)
+                if (MapEditorCommandFactory.IsPlaceKind(dto.Kind))
                 {
                     MapEditorCommandFactory.TryCreatePlaceCommands(dto, ctx, list);
                     continue;
@@ -1850,11 +1849,11 @@ namespace SS3D.Systems.Tile.MapEditor
             _commandService.ExecuteCompound(list, conn.ClientId);
             TargetSyncUndoState(conn, _commandService.UndoDepth, _commandService.RedoDepth, true);
 
-            // A room says what it built and what it couldn't, so a drawn room never looks like it did nothing.
+            // A room says what it built and what it couldn't, and a refused move why, so neither looks like it did nothing.
             foreach (IMapEditorCommand command in list)
             {
-                if (command is BuildRoomCommand room)
-                    TargetToast(conn, room.Summary);
+                if (command is IToastsResult { Toast: { } toast })
+                    TargetToast(conn, toast);
             }
         }
 

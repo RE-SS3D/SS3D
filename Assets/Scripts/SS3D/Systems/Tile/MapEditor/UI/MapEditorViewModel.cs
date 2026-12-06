@@ -25,6 +25,24 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         public ushort AreaRoomId { get; set; }
         public bool IsRoomCategory => CurrentSubcategory == MapEditorSubcategory.Rooms;
         public bool IsFloorPaintCategory => CurrentSubcategory == MapEditorSubcategory.FloorPaint;
+        public bool IsWallPanelCategory => CurrentSubcategory == MapEditorSubcategory.WallPanels;
+
+        private WallPanelKind _wallPanelKind = WallPanelKind.Metal;
+
+        /// <summary>The panelling Wall Panels fits (Construction's <c>WallPanels</c>).</summary>
+        public WallPanelKind WallPanelKind
+        {
+            get => _wallPanelKind;
+            set
+            {
+                _wallPanelKind = value;
+                WallPanelLabel = "Panel: " + MapEditorWallPanelCatalog.DisplayName(value);
+                UpdateHint();
+            }
+        }
+
+        /// <summary>"Panel: Wood", for the cursor badge.</summary>
+        public string WallPanelLabel { get; private set; } = "Panel: " + MapEditorWallPanelCatalog.DisplayName(WallPanelKind.Metal);
 
         private byte _floorPaintColor = 1;
 
@@ -567,9 +585,26 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 return;
             }
 
+            if (IsWallPanelCategory)
+            {
+                SelectedObjectHint = CurrentTool switch
+                {
+                    MapEditorTool.Edit =>
+                        $"{WallPanelLabel} — click a wall face, drag along a wall, Shift-drag over a room; hold Ctrl to strip",
+                    MapEditorTool.Delete => "Strip panels — click a wall face, drag along a wall, Shift-drag over a room",
+                    _ => "Click a panelled face to fit its kind",
+                };
+                return;
+            }
+
             if (CurrentTool == MapEditorTool.Delete)
             {
                 string label = MapEditorSubTabs.LabelOf(CurrentSubcategory);
+                string piece = MapEditorDeleteTargeting.PickedPiece(
+                    MapEditorDeleteTargeting.ScopeOf(CurrentSubcategory), SelectedEntry?.AssetName);
+                if (piece != null)
+                    label = $"{label}, {piece} only";
+
                 SelectedObjectHint = MapEditorDeleteTargeting.ScopeOf(CurrentSubcategory) == MapEditorDeleteScope.WallMountFace
                     ? $"Delete {label} — R picks the face"
                     : $"Delete {label} — drag a line — Shift-drag a rectangle";

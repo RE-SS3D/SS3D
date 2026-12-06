@@ -50,6 +50,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 07e8dac934d3a934b9f71f8a371b200f
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWallReinforced.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 081d9ee3e54295d49a4970a88f4943a9
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Medical/Cryotube.prefab
     m_ReadOnly: 0
@@ -250,6 +255,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 24b778f3fac2bb346b61bd0fa8058195
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridGrille.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 24f10fc508009b222a4dd482d4f5fb28
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosMixerR.prefab
     m_ReadOnly: 0
@@ -272,6 +282,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 26603097dba0a9e92b72e280fdfef336
     m_Address: Assets/Content/WorldObjects/Structures/Doors/SecurityAirlockGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 267e053defcc6c6458a3b3bdb88235aa
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridGlassPanelWindow.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -325,8 +340,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2d7321c62433ad740a51515ed25c0a89
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWindowReinforced.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2dba6d04d674f53eca17cdf7eaaba294
     m_Address: LaserRifle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2e9ff944342c3694287104c9480b98a2
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridGlassPanelGrille.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -625,6 +650,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5b99eeeea58e3b445ac7471580f4840c
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWindowFrameReinforced.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5bc6a623e86c4d0479c4f8652a770712
     m_Address: StampAccepted
     m_ReadOnly: 0
@@ -737,6 +767,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6caa99f8281726e40a793826d5c047db
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/Surfaces/Tables/TableSteel.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6cdd87b8b855f9e4caceea7498ab99e1
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWindow.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1410,6 +1445,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: db5d6b00f0009514e9fc40fd8c498d1a
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWindowFrame.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: dcc88642be56594528a53c74eb601601
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosFilterR2.prefab
     m_ReadOnly: 0
@@ -1552,6 +1592,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f2493b5478dd8e946ba98861f533362e
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelWindowReinforced.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f3526936ba85792448b61fb16d3c1986
+    m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWall.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
