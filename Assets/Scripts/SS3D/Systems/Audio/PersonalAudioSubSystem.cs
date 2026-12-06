@@ -23,7 +23,10 @@ namespace SS3D.Systems.Audio
     {
         private const float IntensityLerpPerSecond = 4f;
         private const float AlertCueVolumeScale = 0.8f;
-        private const float CalmBreathingVolume = 0.35f;
+        private const float CalmBreathingVolume = 0.25f;
+
+        /// <summary>Heavy breathing at full intensity. The loop sat on top of every other sound in the 2026-12-06 playtest.</summary>
+        private const float HeavyBreathingVolume = 0.6f;
 
         /// <summary>Minimum gap between alert cues — a burst of chips appearing together (or in
         /// quick succession) still reads as one restrained "ding," not a machine-gun (audio.md §6).</summary>
@@ -42,6 +45,8 @@ namespace SS3D.Systems.Audio
         private float _calmBreathingTarget;
         private float _nextAlertCueTime;
         private GameObject _localPlayerObject;
+        private BreathingHabituation _heavyBreathingHabituation;
+        private BreathingHabituation _calmBreathingHabituation;
 
         protected override void OnAwake()
         {
@@ -255,9 +260,12 @@ namespace SS3D.Systems.Audio
             float step = IntensityLerpPerSecond * Time.deltaTime;
 
             _heartbeatSource.volume = Mathf.MoveTowards(_heartbeatSource.volume, _heartbeatTarget, step);
-            _breathingSource.volume = Mathf.MoveTowards(_breathingSource.volume, _breathingTarget, step);
+            float heavyTarget = HeavyBreathingVolume * _breathingTarget
+                * _heavyBreathingHabituation.Step(_breathingTarget, Time.deltaTime);
+            _breathingSource.volume = Mathf.MoveTowards(_breathingSource.volume, heavyTarget, step);
 
-            float calmTarget = _onInternals ? 0f : CalmBreathingVolume * Mathf.Max(_calmBreathingTarget - _breathingTarget, 0f);
+            float calmIntensity = _onInternals ? 0f : Mathf.Max(_calmBreathingTarget - _breathingTarget, 0f);
+            float calmTarget = CalmBreathingVolume * calmIntensity * _calmBreathingHabituation.Step(calmIntensity, Time.deltaTime);
             _calmBreathingSource.volume = Mathf.MoveTowards(_calmBreathingSource.volume, calmTarget, step);
 
             StopIfSilent(_heartbeatSource, _heartbeatTarget);

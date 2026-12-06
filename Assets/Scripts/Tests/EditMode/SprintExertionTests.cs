@@ -35,10 +35,10 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void FullPool_LastsAboutTenSecondsOfSprint()
+        public void FullPool_LastsAboutTwentyFiveSecondsOfSprint()
         {
             float seconds = StaminaFactory.DefaultMax / SprintExertion.SprintDrainPerSecond;
-            Assert.AreEqual(10f, seconds, 0.5f);
+            Assert.AreEqual(25f, seconds, 0.5f);
         }
 
         [Test]

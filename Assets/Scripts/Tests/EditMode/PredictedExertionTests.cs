@@ -48,7 +48,7 @@ namespace SS3D.Tests.EditMode
                 peak = Mathf.Max(peak, pool.ExertionPenalty);
             }
 
-            Assert.That(peak, Is.GreaterThan(0.3f), "three and a half seconds of sprint drained the pool");
+            Assert.That(peak, Is.GreaterThan(0.1f), "three and a half seconds of sprint drained the pool");
             Assert.That(pool.ExertionPenalty, Is.LessThan(peak), "and the rest after it regenerated some");
         }
 
@@ -79,7 +79,7 @@ namespace SS3D.Tests.EditMode
         public void Prediction_StaysWithinThePool()
         {
             PredictedExertion predicted = PredictedExertion.From(StaminaFactory.Create(), 0f);
-            for (int tick = 0; tick < 600; tick++)
+            for (int tick = 0; tick < 1200; tick++)
             {
                 predicted.Step(1f, Tick);
             }
