@@ -140,7 +140,7 @@ namespace SS3D.Tests
         {
             for (int i = 0; i < rounds; i++)
             {
-                CombatInteractionNetwork.ServerApplyLivingHit(RangedWeaponProfile.M4, health, CenterMass[(i + offset) % CenterMass.Length]);
+                RangedShotResolver.ServerApplyLivingHit(RangedWeaponProfile.M4, health, CenterMass[(i + offset) % CenterMass.Length]);
             }
         }
 

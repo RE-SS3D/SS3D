@@ -244,7 +244,7 @@ namespace SS3D.Systems.Combat
 
             if (weapon.RoundsRemaining <= 0)
             {
-                PlayGunEmptySound(weapon);
+                RangedShotResolver.PlayGunEmptySound(weapon, transform.position);
                 if (weapon.ServerTryBeginReload())
                 {
                     ServerNotifyRangedReloadStarted(weapon);
@@ -308,7 +308,7 @@ namespace SS3D.Systems.Combat
             gun.ServerCompleteReloadIfDue();
             if (gun.RoundsRemaining <= 0)
             {
-                PlayGunEmptySound(gun);
+                RangedShotResolver.PlayGunEmptySound(gun, transform.position);
                 gun.ServerTryBeginReload();
                 yield break;
             }
@@ -337,10 +337,10 @@ namespace SS3D.Systems.Combat
         private const float DualWieldSpreadDegrees = 3f;
 
         /// <summary>
-        /// Server: what a round that left <paramref name="weapon"/> does (the round is spent and the stamina paid by the caller): the
-        /// sound, the hitscan within the spread (plus <paramref name="extraSpreadDegrees"/>, the cost of a second gun), the damage or
-        /// the structural hit, and the notices. <paramref name="offHand"/>: the second gun of a dual wield, which does not use up the
-        /// aim point the first took.
+        /// Server: what a round that left <paramref name="weapon"/> does (the round is spent and the stamina paid by the caller):
+        /// <see cref="RangedShotResolver"/> does the shot (the sound, the hitscan within the spread plus
+        /// <paramref name="extraSpreadDegrees"/>, the cost of a second gun, the damage or the structural hit); this sends the notices.
+        /// <paramref name="offHand"/>: the second gun of a dual wield, which does not use up the aim point the first took.
         /// </summary>
         [Server]
         private void ServerResolveRangedShot(RangedWeaponItemExtension weapon, Ray aimRay, HealthSnapshot shooterHealth,
@@ -352,103 +352,13 @@ namespace SS3D.Systems.Combat
                 ServerFireNapalm(weapon, aimRay, firePosition);
                 return;
             }
-            PlayGunfireSound(firePosition, weapon.Profile);
 
-            float maxRange = Mathf.Max(1f, weapon.Profile.MaxRangeMeters);
-            float aimDistance = maxRange;
-            if (Physics.Raycast(aimRay, out RaycastHit aimHit, maxRange, StationBounds.WithoutCeiling(~0), QueryTriggerInteraction.Ignore))
+            var shooter = new RangedShooter(GetComponentInChildren<HumanHealthController>(), shooterHealth, GetHorizontalMoveSpeed(),
+                stamina != null ? stamina.ExertionPenalty : 0f, GetInstanceID());
+            RangedShotOutcome shot = RangedShotResolver.ServerResolve(weapon, aimRay, firePosition, shooter, extraSpreadDegrees);
+            if (shot.LeavesBulletHole)
             {
-                aimDistance = aimHit.distance;
-            }
-
-            float horizontalSpeed = GetHorizontalMoveSpeed();
-            float exertionPenalty = stamina != null ? stamina.ExertionPenalty : 0f;
-            float spread = (weapon.CurrentSpreadDegrees(horizontalSpeed, aimDistance, exertionPenalty)
-                * DownedFireRules.SpreadMultiplier(shooterHealth)) + extraSpreadDegrees;
-            var rng = new System.Random(unchecked(Environment.TickCount ^ GetInstanceID() ^ weapon.RoundsRemaining));
-
-            HumanHealthController selfHealth = GetComponentInChildren<HumanHealthController>();
-            bool resolved = RangedHitscanResolver.TryResolveShot(
-                aimRay,
-                weapon.Profile,
-                spread,
-                rng,
-                selfHealth,
-                out HumanHealthController health,
-                out BodyZone zone,
-                out TileCoord structuralCoord,
-                out bool hitLiving,
-                out bool hitStructural,
-                out Vector3 impactPoint,
-                out Vector3 impactNormal,
-                out bool hasImpact,
-                out Vector3 shotDirection);
-
-            // The aim ray starts at the camera; tests along the shot start level with the muzzle so nothing
-            // behind the shooter is hit. Wall mounts sit inside their wall's full-tile collider, so a wall hit
-            // still reaches a mounted bulb or machine.
-            float stop = hasImpact ? Vector3.Distance(aimRay.origin, impactPoint) : maxRange;
-            if (hitStructural)
-            {
-                stop += LightFixtureBulb.WallInset;
-            }
-
-            float start = Mathf.Clamp(Vector3.Dot(firePosition - aimRay.origin, shotDirection), 0f, stop);
-            Ray shot = new(aimRay.origin + shotDirection * start, shotDirection);
-            float structuralForce = weapon.Profile.ResolveStructuralForce();
-
-            bool landed = false;
-            if (resolved && hitLiving && health != null)
-            {
-                health.ServerNoteHitFrom(firePosition);
-                HealthVocalAudio.NoteHitSoundPlayed(health); // The shot's own hit sound, below, replaces the flesh hit.
-                ServerApplyLivingHit(weapon.Profile, health, zone,
-                    hasImpact ? ZoneTargetResolver.LateralSide(health, impactPoint) : HitSide.Center);
-                PlaySurfaceHitSound(impactPoint, weapon.Profile.VisualStyle, true);
-                landed = true;
-            }
-            else if (structuralForce > 0f
-                && BreakableDeviceResolver.TryFind(shot, stop - start, out BreakableDevice device, out RaycastHit deviceHit))
-            {
-                // A machine on the wall (an APC) takes the round instead of the wall behind it.
-                device.ServerApplyDamage(structuralForce, StructuralDamageSource.Ranged, deviceHit.point, deviceHit.normal,
-                    weapon.Profile.StructuralKind);
-                impactPoint = deviceHit.point;
-                impactNormal = deviceHit.normal;
-                hasImpact = true;
-                landed = true;
-                stop = start + deviceHit.distance;
-            }
-            else if (resolved && hitStructural)
-            {
-                if (structuralForce > 0f
-                    && SubSystems.TryGet(out StructuralDamageSubSystem structural)
-                    && structural.TryApplyStructuralDamage(structuralCoord, structuralForce, StructuralDamageSource.Ranged,
-                        impactPoint, impactNormal, weapon.Profile.StructuralKind, impactDirection: shotDirection))
-                {
-                    landed = true;
-                }
-            }
-
-            // The round goes through a bulb's glass, so it still lands where it was resolved to.
-            if ((weapon.Profile.BruteDamage > 0f || weapon.Profile.BurnDamage > 0f)
-                && LightFixtureBulb.TryFindStruck(shot, stop - start, out LightFixtureBulb bulb))
-            {
-                bulb.ServerBreak();
-            }
-
-            if (hasImpact && !hitLiving)
-            {
-                // A landed structural hit already plays its material's sound from the impact message.
-                if (!landed)
-                {
-                    PlaySurfaceHitSound(impactPoint, weapon.Profile.VisualStyle);
-                }
-
-                if (weapon.Profile.VisualStyle == RangedVisualStyle.Ballistic)
-                {
-                    ObserversNotifyBulletHole(impactPoint, impactNormal);
-                }
+                ObserversNotifyBulletHole(shot.ImpactPoint, shot.ImpactNormal);
             }
 
             if (!offHand)
@@ -456,42 +366,8 @@ namespace SS3D.Systems.Combat
                 ClearMeleeAimPoint();
             }
 
-            ServerNotifyRangedFireState(weapon, landed, hasImpact, impactPoint, shotDirection,
-                hasImpact ? impactPoint : aimRay.origin + shotDirection * maxRange, impactNormal, offHand);
-        }
-
-        /// <summary>
-        /// Server only: what a shot that lands on a living body does to it (damage, stamina, knockdown).
-        /// A stun on a zone shielded by <see cref="ArmorProfile.BlocksStun"/> armor only drains part of the stamina.
-        /// </summary>
-        public static void ServerApplyLivingHit(
-            RangedWeaponProfile profile,
-            HumanHealthController health,
-            BodyZone zone,
-            HitSide side = HitSide.Center)
-        {
-            bool stunBlocked = profile.KnockdownSeconds > 0f && health.ServerZoneBlocksStun(zone);
-            if (profile.BruteDamage > 0f || profile.BurnDamage > 0f)
-            {
-                health.ApplyDamage(zone, profile.ToDamagePacket(side));
-            }
-            if (profile.StaminaDamage > 0f)
-            {
-                StaminaController targetStamina = health.GetComponentInParent<StaminaController>();
-                if (targetStamina != null)
-                {
-                    float drain = profile.StaminaDamage * (stunBlocked ? RangedWeaponProfile.StunBlockedStaminaFactor : 1f);
-                    targetStamina.ServerDepleteStamina(Mathf.Min(drain, targetStamina.ServerCurrentStaminaAbsolute));
-                }
-            }
-            if (profile.KnockdownSeconds > 0f && !stunBlocked)
-            {
-                Ragdoll targetRagdoll = health.GetComponentInParent<Ragdoll>();
-                if (targetRagdoll != null)
-                {
-                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom);
-                }
-            }
+            ServerNotifyRangedFireState(weapon, shot.Landed, shot.HasImpact, shot.ImpactPoint, shot.ShotDirection, shot.Endpoint,
+                shot.ImpactNormal, offHand);
         }
 
         /// <summary>Server: a client's combat one-shot plays for others only while its action is under way here.</summary>
@@ -530,46 +406,6 @@ namespace SS3D.Systems.Combat
             }
 
             ServerNotifyRangedReloadStarted(weapon);
-        }
-
-        [Server]
-        private void PlayGunfireSound(Vector3 position, RangedWeaponProfile profile)
-        {
-            string[] clips = profile.VisualStyle == RangedVisualStyle.Ballistic
-                ? CombatAudioTrackIds.SoundsFor(profile.SoundSet).Fire
-                : CombatAudioTrackIds.FireFor(profile.VisualStyle);
-            string clipId = clips[UnityEngine.Random.Range(0, clips.Length)];
-            if (profile.VisualStyle == RangedVisualStyle.Flame) return; // The jet owns one refreshed, occluded voice.
-            float pitch = UnityEngine.Random.Range(0.95f, 1.05f);
-            SubSystems.GetOrNull<AudioSubSystem>()?.PlayAudioSource(
-                AudioType.Sfx, clipId, position, null, false, 1f, pitch, 14f, 90f);
-        }
-
-        [Server]
-        private void PlayGunEmptySound(RangedWeaponItemExtension weapon)
-        {
-            Vector3 position = transform.position;
-            if (weapon != null)
-            {
-                weapon.GetMuzzleWorldPose(out position, out _);
-            }
-
-            SubSystems.GetOrNull<AudioSubSystem>()?.PlayAudioSource(
-                AudioType.Sfx, weapon != null && weapon.Profile.VisualStyle != RangedVisualStyle.Ballistic
-                    ? CombatAudioTrackIds.EnergyReady : CombatAudioTrackIds.GunEmpty, position, null, false, 1f, 1f, 8f, 40f);
-        }
-
-        [Server]
-        private static void PlaySurfaceHitSound(Vector3 impactPoint, RangedVisualStyle style, bool living = false)
-        {
-            if (style == RangedVisualStyle.Flame) return;
-            string[] clips = style == RangedVisualStyle.Ballistic
-                ? living ? CombatAudioTrackIds.BulletFleshHit : CombatAudioTrackIds.SurfaceHit
-                : living ? CombatAudioTrackIds.EnergyFleshHit : CombatAudioTrackIds.EnergyHit;
-            string clipId = clips[UnityEngine.Random.Range(0, clips.Length)];
-            float pitch = UnityEngine.Random.Range(0.92f, 1.08f);
-            SubSystems.GetOrNull<AudioSubSystem>()?.PlayAudioSource(
-                AudioType.Sfx, clipId, impactPoint, null, false, 0.95f, pitch, 6f, 50f);
         }
 
         [Server]
