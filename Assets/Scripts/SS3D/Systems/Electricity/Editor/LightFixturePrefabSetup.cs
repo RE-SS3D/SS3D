@@ -167,7 +167,7 @@ namespace SS3D.Systems.Electricity.Editor
                 // line of sight, or the rounds that break its glass: a trigger on Ignore Raycast, which plain
                 // raycasts (LineOfSight) would otherwise still hit.
                 if (root.TryGetComponent(out BoxCollider stray)) UnityEngine.Object.DestroyImmediate(stray);
-                Transform volume = root.transform.Find(ReachVolumeName);
+                Transform volume = FindDeep(root.transform, ReachVolumeName);
                 if (volume == null)
                 {
                     volume = new GameObject(ReachVolumeName).transform;

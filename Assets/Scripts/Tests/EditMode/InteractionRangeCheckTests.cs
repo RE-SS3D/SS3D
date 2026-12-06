@@ -2,8 +2,10 @@ using NUnit.Framework;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Tile;
 using SS3D.Tests;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 
 namespace EditorTests
@@ -156,6 +158,31 @@ namespace EditorTests
 
             Assert.IsTrue(InteractionExtensions.RangeCheck(new InteractionEvent(source, facingTarget, new Vector3(1f, 0f, 0f), Vector3.left)));
             Assert.IsFalse(InteractionExtensions.RangeCheck(new InteractionEvent(source, awayTarget, new Vector3(1f, 0f, 0f), Vector3.left)));
+        }
+
+        // A mount stands in from its tile's centre on a thinner wall and out on a panelled one (WallMountStandoff), while
+        // the wall's solid still fills the tile. Standing in once put every mount on a dual-grid wall out of reach.
+        [TestCase(-0.0575f)]
+        [TestCase(0f)]
+        [TestCase(0.095f)]
+        public void RangeCheck_WallMountOffItsTileCentre_IsReachableFromItsFace(float standoff)
+        {
+            StubInteractionSource source = CreateSourceAtOrigin();
+            // A full-tile solid spanning x 0.5..1.5, and a mount on it facing the source.
+            GameObject wall = CreateWall(new Vector3(1f, 0f, 0f), blocksReach: true);
+            wall.GetComponent<BoxCollider>().size = new Vector3(1f, 2f, 1f);
+            CreateGameObject(out GameObject mount, out TargetComponent target);
+            mount.transform.SetPositionAndRotation(new Vector3(1f - standoff, 0f, 0f), Quaternion.Euler(0f, -90f, 0f));
+            TileObjectSo so = ScriptableObject.CreateInstance<TileObjectSo>();
+            so.layer = TileLayer.WallMountLow;
+            typeof(PlacedTileObject).GetField("_tileObjectSo", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(mount.AddComponent<PlacedTileObject>(), so);
+            Physics.SyncTransforms();
+
+            bool reached = InteractionExtensions.RangeCheck(new InteractionEvent(source, target, new Vector3(0.75f, 0f, 0f), Vector3.left));
+
+            Object.DestroyImmediate(so);
+            Assert.IsTrue(reached);
         }
 
         private StubInteractionSource CreateSourceAtOrigin()

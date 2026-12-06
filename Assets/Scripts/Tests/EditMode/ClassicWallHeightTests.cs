@@ -49,7 +49,7 @@ namespace SS3D.Tests
 
         [TestCase(Lights + "LightTubeFixture.prefab")]
         [TestCase(Lights + "LightBulbFixture.prefab")]
-        public void LowerMovesVisualsNotColliders(string path)
+        public void TheSettingMovesVisualsNotColliders(string path)
         {
             GameObject fixture = Spawn(path);
             try
@@ -60,10 +60,11 @@ namespace SS3D.Tests
                 float meshY = mesh.transform.position.y;
 
                 ClassicWallHeight.SetEnabled(true);
-                Assert.That(reach.bounds.center, Is.EqualTo(reachCentre), "colliders stay where gameplay has them");
-                Assert.That(mesh.transform.position.y, Is.EqualTo(meshY - ClassicWallHeight.Drop).Within(0.0001f), "the fixture is drawn lower");
-                Assert.That(ClassicWallHeight.VisualOffsetOf(mesh).y, Is.EqualTo(-ClassicWallHeight.Drop).Within(0.0001f),
-                    "gameplay can undo the visual drop");
+                Physics.SyncTransforms();
+                float moved = mesh.transform.position.y - meshY;
+                Assert.That(Vector3.Distance(reach.bounds.center, reachCentre), Is.LessThan(0.001f), "colliders stay where gameplay has them");
+                Assert.That(moved, Is.LessThan(0f), "the fixture is drawn lower");
+                Assert.That(ClassicWallHeight.VisualOffsetOf(mesh).y, Is.EqualTo(moved).Within(0.0001f), "gameplay can undo the visual drop");
 
                 ClassicWallHeight.SetEnabled(false);
                 Assert.That(mesh.transform.position.y, Is.EqualTo(meshY).Within(0.0001f));

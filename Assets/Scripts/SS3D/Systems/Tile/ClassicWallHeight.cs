@@ -11,15 +11,17 @@ namespace SS3D.Systems.Tile
     /// walls exactly. Purely what this player sees: the player setting pushes <see cref="SetEnabled"/>, a dedicated
     /// server never turns it on, and nothing is synced.
     /// <para>
-    /// Visual only, on every machine (a host included): colliders, and so everything that hits, blocks, reaches or
-    /// is thrown over a wall, keep RE:SS3D's full height whatever any player picks. On a wall, window, girder or door
-    /// wall cap (<see cref="ClassicWallMode.Squash"/>) each mesh is swapped for a squashed copy (made once per mesh
-    /// and shared), and swapped again after the wall changes shape. On a light fixture
-    /// (<see cref="ClassicWallMode.Lower"/>) the children, at any depth, that carry no collider (the fixture's mesh and
-    /// its light) come down by the height the walls lose; <see cref="VisualOffsetOf"/> lets gameplay that reads a renderer
-    /// (a bulb's glass) undo that. Mounts at eye level fit under a classic wall as they are and don't carry this.
-    /// A fixture on a wall that is classic height already (the dual-grid walls) comes down whatever the player picks
-    /// (<see cref="SetOnShortWall"/>).
+    /// The player's setting is visual only, on every machine (a host included): colliders, and so everything that hits,
+    /// blocks, reaches or is thrown over a wall, keep RE:SS3D's full height whatever any player picks. On a wall, window,
+    /// girder or door wall cap (<see cref="ClassicWallMode.Squash"/>) each mesh is swapped for a squashed copy (made once
+    /// per mesh and shared), and swapped again after the wall changes shape. On a light fixture
+    /// (<see cref="ClassicWallMode.Lower"/>) the fixture's root child moves to the local position set on the prefab, and
+    /// the colliders under it are held where they were; <see cref="VisualOffsetOf"/> lets gameplay that reads a renderer
+    /// (a bulb's glass) undo the move. Mounts at eye level fit under a classic wall as they are and don't carry this.
+    /// </para>
+    /// <para>
+    /// A fixture on a wall that is classic height already (the dual-grid walls) takes that position whatever the player
+    /// picks (<see cref="SetOnShortWall"/>), colliders and all: every machine has it there.
     /// </para>
     /// </summary>
     public sealed class ClassicWallHeight : MonoBehaviour, IAdjacencyViewListener
@@ -30,9 +32,6 @@ namespace SS3D.Systems.Tile
         /// <summary>RE:SS3D's wall height, from SteelWalls.fbx.</summary>
         public const float TallWallHeight = 2.585f;
 
-        /// <summary>How far the top of a wall comes down in classic mode.</summary>
-        public const float Drop = TallWallHeight * (1f - Squash);
-
         private static readonly HashSet<ClassicWallHeight> Active = new();
         private static readonly Dictionary<Mesh, Mesh> SquashedBySource = new();
         private static readonly Dictionary<Mesh, Mesh> SourceBySquashed = new();
@@ -40,9 +39,19 @@ namespace SS3D.Systems.Tile
         [SerializeField]
         private ClassicWallMode _mode = ClassicWallMode.Squash;
 
+        [Tooltip("Lower mode: the child that moves.")]
+        [SerializeField]
+        private Transform _root;
+
+        [Tooltip("Lower mode: the root's local position on a classic-height wall.")]
+        [SerializeField]
+        private Vector3 _shortWallLocalPosition;
+
         private bool _applied;
         private bool _onShortWall;
-        private readonly List<Transform> _lowered = new();
+        private bool _remembered;
+        private Vector3 _rootHome;
+        private readonly List<(Transform Holder, Vector3 Home)> _colliders = new();
 
         /// <summary>Whether this player sees classic walls.</summary>
         public static bool Enabled { get; private set; }
@@ -53,8 +62,22 @@ namespace SS3D.Systems.Tile
         public ClassicWallMode Mode => _mode;
 
 #if UNITY_EDITOR
-        /// <summary>Editor recipes.</summary>
-        public void EditorSet(ClassicWallMode mode) => _mode = mode;
+        /// <summary>Editor recipes and tests.</summary>
+        public void EditorSet(ClassicWallMode mode, Transform root = null, Vector3 shortWallLocalPosition = default)
+        {
+            _mode = mode;
+            _root = root;
+            _shortWallLocalPosition = shortWallLocalPosition;
+        }
+
+        // Editing the position in the inspector during Play moves a lowered fixture at once.
+        private void OnValidate()
+        {
+            if (UnityEngine.Application.isPlaying && _mode == ClassicWallMode.Lower && _applied)
+            {
+                PlaceRoot(true);
+            }
+        }
 #endif
 
         /// <summary>Turns classic walls on or off for everything already in the world and anything spawned later.</summary>
@@ -75,18 +98,25 @@ namespace SS3D.Systems.Tile
         }
 
         /// <summary>
-        /// How far this player's view moves <paramref name="component"/>'s visuals from where gameplay has them: down
-        /// by <see cref="Drop"/> on a lowered fixture, else zero. Subtract it from a renderer's position or bounds.
+        /// How far this player's view moves <paramref name="component"/>'s visuals from where gameplay has them: the
+        /// root's move on a fixture lowered by the player's setting alone, else zero (on a classic-height wall gameplay
+        /// moved with it). Subtract it from a renderer's position or bounds.
         /// </summary>
         public static Vector3 VisualOffsetOf(Component component)
         {
             ClassicWallHeight height = component != null ? component.GetComponentInParent<ClassicWallHeight>() : null;
-            return height != null && height._mode == ClassicWallMode.Lower && height._applied ? new Vector3(0f, -Drop, 0f) : Vector3.zero;
+            if (height == null || height._mode != ClassicWallMode.Lower || !height._applied || height._onShortWall
+                || height._root == null || !component.transform.IsChildOf(height._root))
+            {
+                return Vector3.zero;
+            }
+
+            return height._root.parent.TransformVector(height._root.localPosition - height._rootHome);
         }
 
         /// <summary>
-        /// A fixture (<see cref="ClassicWallMode.Lower"/>) whose wall is classic height already: it comes down as on a
-        /// classic wall whether or not this player picked them. Set by the mount's placement (<c>WallMountStandoff</c>).
+        /// A fixture (<see cref="ClassicWallMode.Lower"/>) whose wall is classic height already: it comes down, reach
+        /// volume included, whether or not this player picked classic walls. Set by the mount's placement (<c>WallMountStandoff</c>).
         /// </summary>
         public void SetOnShortWall(bool onShortWall)
         {
@@ -121,57 +151,43 @@ namespace SS3D.Systems.Tile
 
         private void Apply(bool on)
         {
+            _applied = on;
             if (_mode == ClassicWallMode.Squash)
             {
                 // Always re-run: a mesh may have been swapped since (shape changes, damage overlays).
-                _applied = on;
                 SquashMeshes(on);
                 return;
             }
 
-            if (on == _applied)
+            PlaceRoot(on);
+        }
+
+        private void PlaceRoot(bool lowered)
+        {
+            if (_root == null)
             {
                 return;
             }
 
-            _applied = on;
-            if (on)
+            if (!_remembered)
             {
-                _lowered.Clear();
-                LowerVisualsUnder(transform);
+                // The prefab's own positions, read before anything has moved.
+                _remembered = true;
+                _rootHome = _root.localPosition;
+                foreach (Collider c in _root.GetComponentsInChildren<Collider>(true))
+                {
+                    _colliders.Add((c.transform, c.transform.localPosition));
+                }
             }
-            else
-            {
-                foreach (Transform child in _lowered)
-                {
-                    if (child != null)
-                    {
-                        child.localPosition += new Vector3(0f, Drop, 0f);
-                    }
-                }
 
-                _lowered.Clear();
-            }
-        }
+            _root.localPosition = lowered ? _shortWallLocalPosition : _rootHome;
 
-        /// <summary>
-        /// Lowers each child that has no collider anywhere under it. A child that has one is looked through, so a fixture
-        /// wrapped in a root object (its mesh and light beside its reach volume) still comes down; a child that is a
-        /// collider itself stays.
-        /// </summary>
-        private void LowerVisualsUnder(Transform parent)
-        {
-            foreach (Transform child in parent)
+            // On a tall wall the move is only what this player sees, so the colliders stay where gameplay has them.
+            Vector3 hold = _onShortWall ? Vector3.zero : _root.parent.TransformVector(_rootHome - _root.localPosition);
+            foreach ((Transform holder, Vector3 home) in _colliders)
             {
-                if (child.GetComponentInChildren<Collider>(true) == null)
-                {
-                    _lowered.Add(child);
-                    child.localPosition += new Vector3(0f, -Drop, 0f);
-                }
-                else if (child.GetComponent<Collider>() == null)
-                {
-                    LowerVisualsUnder(child);
-                }
+                holder.localPosition = home;
+                holder.position += hold;
             }
         }
 
@@ -257,7 +273,7 @@ namespace SS3D.Systems.Tile
         /// <summary>A wall-height piece: its meshes are squashed to classic height.</summary>
         Squash,
 
-        /// <summary>Mounted near the top of a wall: its visible children come down with the wall top.</summary>
+        /// <summary>Mounted near the top of a wall: its root child comes down with the wall top.</summary>
         Lower,
     }
 }
