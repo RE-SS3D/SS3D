@@ -193,13 +193,13 @@ namespace SS3D.Systems.Combat.Interactions
                 landed = device.ServerApplyDamage(_profile.ResolveStructuralForce(), StructuralDamageSource.Melee,
                     deviceHit.point, deviceHit.normal, _profile.StructuralKind);
             }
-            else if (TryResolveStructuralConnect(hand, out TileCoord structuralCoord, out RaycastHit? contact))
+            else if (TryResolveStructuralConnect(hand, out TileCoord structuralCoord, out RaycastHit? contact, out Vector3 aim))
             {
                 float force = _profile.ResolveStructuralForce();
                 if (force > 0f
                     && SubSystems.TryGet(out StructuralDamageSubSystem structural)
                     && structural.TryApplyStructuralDamage(structuralCoord, force, StructuralDamageSource.Melee,
-                        contact?.point ?? default, contact?.normal ?? default, _profile.StructuralKind))
+                        contact?.point ?? default, contact?.normal ?? default, _profile.StructuralKind, impactDirection: aim))
                 {
                     landed = true;
                 }
@@ -317,10 +317,12 @@ namespace SS3D.Systems.Combat.Interactions
         /// <summary>Camera aim rays start well behind an orbiting camera's subject; reach is checked separately.</summary>
         private const float MeleeAimRayLength = 8f;
 
-        private static bool TryResolveStructuralConnect(Hand hand, out TileCoord coord, out RaycastHit? contact)
+        /// <param name="aim">The way the aim ray ran into the wall, so the swing lands on the piece under the cursor; zero when found by facing.</param>
+        private static bool TryResolveStructuralConnect(Hand hand, out TileCoord coord, out RaycastHit? contact, out Vector3 aim)
         {
             coord = default;
             contact = null;
+            aim = Vector3.zero;
 
             // Reach from entity root — swinging hand bone often sits past RangeLimit at connect.
             Entity entity = hand.GetComponentInParent<Entity>();
@@ -336,6 +338,7 @@ namespace SS3D.Systems.Combat.Interactions
                     out coord,
                     out contact))
             {
+                aim = aimRay.direction;
                 return true;
             }
 

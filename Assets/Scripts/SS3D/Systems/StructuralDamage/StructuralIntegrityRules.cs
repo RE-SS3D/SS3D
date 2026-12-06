@@ -17,6 +17,13 @@ namespace SS3D.Systems.StructuralDamage
         public const float DefaultWindowMaxIntegrity = 32f;
         /// <summary>SS14 <c>ReinforcedWindow</c>, 120.</summary>
         public const float DefaultReinforcedWindowMaxIntegrity = 48f;
+        /// <summary>
+        /// A dual-grid window's frame, glazed or empty (<see cref="WindowFrameRules"/>): steel, as strong as the wall it
+        /// stands in for. Provisional (owner, 2026-12-05).
+        /// </summary>
+        public const float DefaultWindowFrameMaxIntegrity = DefaultWallMaxIntegrity;
+        /// <summary>A reinforced dual-grid window's frame: the reinforced wall's 160.</summary>
+        public const float DefaultReinforcedWindowFrameMaxIntegrity = 160f;
         /// <summary>SS14 <c>Table</c> and <c>TableWood</c> (<c>DamageFurnitureNormal</c>), 40.</summary>
         public const float DefaultTableMaxIntegrity = 16f;
         /// <summary>SS14 <c>TableGlass</c> (<c>DamageFurnitureWeak</c>), 5: a punch breaks it.</summary>
@@ -125,11 +132,22 @@ namespace SS3D.Systems.StructuralDamage
             if (tileObjectSo.genericType == TileObjectGenericType.Door)
                 return DefaultDoorMaxIntegrity;
 
+            // An empty frame keeps "Window" in its name for sight and mounts, but it is the steel the glass sat in.
+            if (WindowFrameRules.IsEmptyFrame(tileObjectSo.NameString))
+                return ResolveFrameMaxIntegrity(tileObjectSo.reinforced);
+
             if (TileOccupancyEvaluator.IsWindowName(tileObjectSo.NameString))
                 return tileObjectSo.reinforced ? DefaultReinforcedWindowMaxIntegrity : DefaultWindowMaxIntegrity;
 
             return DefaultWallMaxIntegrity;
         }
+
+        /// <summary>A dual-grid window frame's full integrity, glazed (<see cref="WindowFrameIntegrity"/>) or empty.</summary>
+        public static float ResolveFrameMaxIntegrity(bool reinforced) =>
+            reinforced ? DefaultReinforcedWindowFrameMaxIntegrity : DefaultWindowFrameMaxIntegrity;
+
+        /// <summary>A dual-grid window frame resists like the wall it stands in for.</summary>
+        public static StructuralResistance ResolveFrameResistance(bool reinforced) => reinforced ? PlasteelStatic : SteelStatic;
 
         /// <summary>
         /// SS14 damage converts to SS3D structural force at this rate: a steel wall holds 100 here and 250 in SS14
@@ -166,6 +184,9 @@ namespace SS3D.Systems.StructuralDamage
 
             if (so.layer == TileLayer.Turf)
             {
+                if (WindowFrameRules.IsEmptyFrame(so.NameString))
+                    return ResolveFrameResistance(so.reinforced);
+
                 if (TileOccupancyEvaluator.IsWindowName(so.NameString))
                     return so.reinforced ? GlassReinforced : Glass;
 

@@ -1,5 +1,6 @@
 using System;
 using SS3D.Core;
+using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -11,8 +12,11 @@ namespace SS3D.Systems.Construction
     /// </summary>
     public static class ConstructionObjectRules
     {
+        /// <summary>Damaged or Cracked; for a glazed dual-grid window, its glass or its frame (<see cref="WindowFrameIntegrity"/>).</summary>
         public static bool IsDamaged(PlacedTileObject placed) =>
-            placed.IntegrityStage is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked;
+            placed.IntegrityStage is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked
+            || (placed.TryGetComponent(out WindowFrameIntegrity frame)
+                && frame.Stage is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked);
 
         /// <summary>Whether <paramref name="placed"/> is the kind of object <paramref name="rule"/> acts on.</summary>
         /// <remarks>Cell steps (<see cref="ConstructionRule.ActsOnCell"/>) read the current map from <see cref="TileSubSystem"/>.</remarks>
