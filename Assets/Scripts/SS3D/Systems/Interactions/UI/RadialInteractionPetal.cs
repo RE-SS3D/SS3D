@@ -6,8 +6,8 @@ namespace SS3D.Systems.Interactions.UI
 {
     /// <summary>
     /// One verb on the radial wheel: its icon over its name, centred on the verb's spot on the band. It draws only; the wheel
-    /// works out which verb a point is on (<see cref="RadialWheelRules.Classify"/>) and takes the click, so a verb is its whole
-    /// slice of the ring and not the little box its icon sits in.
+    /// works out which verb a point means (<see cref="RadialWheelRules.VerbAt"/>, by angle) and takes the click, so a verb is
+    /// its whole slice of the screen round the wheel and not the little box its icon sits in.
     /// </summary>
     [UxmlElement]
     public partial class RadialInteractionPetal : VisualElement

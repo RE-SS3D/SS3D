@@ -13,11 +13,12 @@ namespace SS3D.Systems.Interactions.UI
 {
     /// <summary>
     /// UI Toolkit view for the radial interaction menu: the UI bible's <c>#radial</c> wheel. A black ring carries the verbs
-    /// evenly round it, each an icon over its name; a white wedge turns to the verb under the pointer, and the whole band is
-    /// that verb's button; the hole in the middle shows the held item, and a click there, or off the wheel, closes it.
+    /// evenly round it, each an icon over its name; a white wedge turns to the verb the pointer points at, which is a matter
+    /// of the angle it sits at from the wheel's centre, not of where it is (so it can be far off the ring); a left click picks
+    /// that verb, and the hole in the middle, which shows the held item and points at none, closes the wheel.
     /// <para>
     /// The wheel is a click menu: it stays up once opened until a verb is picked or something dismisses it, so the view takes
-    /// the pointer itself (<see cref="RadialWheelRules.Classify"/> says what a point is) and reports
+    /// the pointer itself (<see cref="RadialWheelRules.VerbAt"/> says which verb a point means) and reports
     /// <see cref="InteractionSelected"/> or <see cref="CloseRequested"/>. Opening and closing it on the right button is the
     /// subsystem's.
     /// </para>
@@ -49,6 +50,7 @@ namespace SS3D.Systems.Interactions.UI
         private RadialWedgeElement _wedge;
         private Tweener _turn;
         private int _count;
+        private Vector2 _centre;
         private int _pointed = -1;
         private float _wedgeAngle;
 
@@ -82,8 +84,8 @@ namespace SS3D.Systems.Interactions.UI
                 _overlayRoot.styleSheets.Add(_menuStyleSheet);
             }
 
-            // The overlay is the whole screen while the wheel is up, so a click anywhere lands here: on a verb, the hub or off
-            // the wheel. Nothing inside takes the pointer itself.
+            // The overlay is the whole screen while the wheel is up, so the pointer is read here wherever it is: on the ring,
+            // in the hub or far off it. Nothing inside takes the pointer itself.
             _overlayRoot.RegisterCallback<PointerMoveEvent>(OnPointerMove);
             _overlayRoot.RegisterCallback<ClickEvent>(OnClick);
 
@@ -226,7 +228,7 @@ namespace SS3D.Systems.Interactions.UI
         {
             if (IsShown && _menuRoot != null)
             {
-                PointAt(_menuRoot.WorldToLocal(evt.position) - WheelCentre);
+                PointAt(OffsetFromCentre(evt.position));
             }
         }
 
@@ -239,8 +241,10 @@ namespace SS3D.Systems.Interactions.UI
             }
 
             evt.StopPropagation();
-            Vector2 offset = _menuRoot.WorldToLocal(evt.position) - WheelCentre;
-            if (RadialWheelRules.Classify(offset, _count, out int verb) == RadialWheelRegion.Verb)
+
+            // Whatever is lit is what the click picks, wherever on screen it lands; in the hub nothing is, so it closes.
+            int verb = RadialWheelRules.VerbAt(OffsetFromCentre(evt.position), _count);
+            if (verb >= 0)
             {
                 IInteraction interaction = _petalPool[verb].Interaction;
                 if (interaction != null)
@@ -253,17 +257,21 @@ namespace SS3D.Systems.Interactions.UI
             CloseRequested?.Invoke();
         }
 
-        private static Vector2 WheelCentre => new(MenuDiameter * 0.5f, MenuDiameter * 0.5f);
+        /// <summary>
+        /// How far, and which way, <paramref name="panelPosition"/> is from the wheel's centre. Measured in the overlay's own
+        /// space, not through the wheel's transform: that is scaled up from nothing while the wheel opens, which would stretch
+        /// the hub and everything else with it.
+        /// </summary>
+        private Vector2 OffsetFromCentre(Vector2 panelPosition) => _overlayRoot.WorldToLocal(panelPosition) - _centre;
 
-        /// <summary>Lights the verb under <paramref name="offset"/> (from the wheel's centre), or none off the band.</summary>
+        /// <summary>Lights the verb that <paramref name="offset"/> (from the wheel's centre) points at, or none in the hub.</summary>
         private void PointAt(Vector2 offset)
         {
-            bool onVerb = RadialWheelRules.Classify(offset, _count, out int verb) == RadialWheelRegion.Verb;
-            Point(onVerb ? verb : -1);
+            Point(RadialWheelRules.VerbAt(offset, _count));
         }
 
         /// <summary>
-        /// Turns the wedge to <paramref name="verb"/>, or puts it out when the pointer is on no verb, so what is lit is what a
+        /// Turns the wedge to <paramref name="verb"/>, or puts it out when the pointer is in the hub, so what is lit is what a
         /// click does. It fades in already pointing at its verb, and turns the short way between two.
         /// </summary>
         private void Point(int verb)
@@ -308,6 +316,7 @@ namespace SS3D.Systems.Interactions.UI
         }
 
         /// <returns>The pointer's offset from the wheel's centre once the wheel is placed (not zero where it was pushed in).</returns>
+        /// <remarks>Leaves <see cref="_centre"/> at the wheel's centre in the overlay's space, which the picking measures from.</remarks>
         private Vector2 PositionAt(Vector2 screenPosition)
         {
             if (_overlayRoot.panel == null)
@@ -328,6 +337,7 @@ namespace SS3D.Systems.Interactions.UI
             _menuRoot.style.left = centre.x - half;
             _menuRoot.style.top = centre.y - half;
             _menuRoot.style.bottom = StyleKeyword.Auto;
+            _centre = centre;
             return pointer - centre;
         }
 
