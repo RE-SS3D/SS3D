@@ -21,8 +21,9 @@ namespace SS3D.Systems.Interactions
     /// Controls the UI Toolkit radial interaction menu. Attaches into the shared
     /// <see cref="UiShellSubSystem"/> overlay layer instead of owning a private UIDocument.
     /// <para>
-    /// A click menu: a right click opens it and it stays up, so a left click on a verb picks it (the view takes the pointer),
-    /// a left click on the hub or off the wheel closes it, and the right button pressed again cancels it
+    /// A click menu: a right click opens it and it stays up, so a left click picks the verb the pointer's angle from the wheel's
+    /// centre points at, wherever the pointer is (the view takes the pointer), a left click in the hub closes it, and the right
+    /// button pressed again cancels it
     /// (<see cref="TryCancel"/>, from <see cref="InteractionController"/>'s right-press handler). The exception is a right
     /// press held past <see cref="RadialWheelRules.ClickSeconds"/>: that is the head look, which closes the menu again on release.
     /// While it is up the left button is suppressed, so a pick or a dismissal never also clicks the world.

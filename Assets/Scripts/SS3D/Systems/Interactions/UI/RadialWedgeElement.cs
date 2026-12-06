@@ -5,7 +5,7 @@ namespace SS3D.Systems.Interactions.UI
 {
     /// <summary>
     /// The radial wheel's wedge: a band from just under the hub's edge to the rim, pointing straight up and
-    /// <see cref="RadialWheelRules.Spread"/> degrees wide. The view turns it to the verb under the pointer with the element's
+    /// <see cref="RadialWheelRules.Spread"/> degrees wide. The view turns it to the verb the pointer points at with the element's
     /// <c>rotate</c> style (the USS gives it the transition), so it paints once. Its colour comes from <c>--wedge-color</c>
     /// (the bible's wedge white); the shape is the bible's, filled with Painter2D where the web draws an SVG path.
     /// </summary>

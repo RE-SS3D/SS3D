@@ -5,8 +5,8 @@
  * "Radial interaction menu"), drawn without sprites. The disc is a ring (a thick round border) whose hole is the hub, the
  * wedge is a band painted in code (RadialWedgeElement, Painter2D) and turned to the hovered verb, and each verb is an icon
  * over its name, centred on its spot at the middle of the band (RadialWheelRules.PetalOffset sets left and top; the
- * margins below centre the box on that point). RadialInteractionMenuView does the picking: the whole band is a verb's
- * button, so nothing here takes the pointer.
+ * margins below centre the box on that point). RadialInteractionMenuView does the picking, by the angle the pointer sits at
+ * from the wheel's centre (so it can be anywhere on screen), so nothing here takes the pointer.
  */
 .radial-interaction-menu {
     position: absolute;
@@ -27,7 +27,7 @@
     border-radius: 145px; /* half of --ui-radial-size */
 }
 
-/* Painted by RadialWedgeElement, which reads its colour from here. Out until the pointer is on a verb, so what is lit is
+/* Painted by RadialWedgeElement, which reads its colour from here. Out while the pointer is in the hub, so what is lit is
    what a click does; the view turns it with the rotate style. White at 20 %, not the bible's 41 % (--ui-radial-wedge,
    which the map editor's dial still uses): UI Toolkit blends in linear space, so the same alpha reads far whiter than on
    the web, and the picked verb's white icon and name need the contrast. */

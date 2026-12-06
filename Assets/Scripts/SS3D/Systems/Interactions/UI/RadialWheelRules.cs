@@ -2,23 +2,12 @@ using UnityEngine;
 
 namespace SS3D.Systems.Interactions.UI
 {
-    /// <summary>What a point on the radial wheel is.</summary>
-    public enum RadialWheelRegion
-    {
-        /// <summary>Off the wheel: a click there dismisses it.</summary>
-        Outside = 0,
-
-        /// <summary>The ring's hole, where the held item shows: a click there dismisses it.</summary>
-        Hub,
-
-        /// <summary>The band, whose verb is the one in <c>RadialWheelRules.Classify</c>'s <c>verb</c>.</summary>
-        Verb,
-    }
-
     /// <summary>
     /// The radial menu's wheel, from the UI bible's <c>#radial</c> specimen: a black ring with the verbs spread evenly round it,
-    /// icon over name, and a white wedge turned to the verb under the pointer. The whole band is each verb's button, so what a
-    /// point means is the angle it sits at. Pure, so the layout and the clicks are testable without a panel; the view only draws.
+    /// icon over name, and a white wedge turned to the verb the pointer points at. Which verb that is comes from the angle the
+    /// pointer sits at from the wheel's centre and nothing else (owner request 2026-12-05), so the pointer can be anywhere on
+    /// screen, as far from the ring as it likes; only the hub, the ring's hole, points at none. Pure, so the layout and the
+    /// picking are testable without a panel; the view only draws.
     /// </summary>
     public static class RadialWheelRules
     {
@@ -58,30 +47,25 @@ namespace SS3D.Systems.Interactions.UI
         }
 
         /// <summary>
-        /// What the point <paramref name="offset"/> from the wheel's centre (panel space: x right, y down) is. On the band the
-        /// verb is the nearest of the <paramref name="count"/>, each owning an equal slice of the whole circle; otherwise -1.
+        /// The verb the point <paramref name="offset"/> from the wheel's centre (panel space: x right, y down) points at: the
+        /// nearest of the <paramref name="count"/> by angle, each owning an equal slice of the whole circle. How far out the
+        /// point is does not matter, past the hub; the hub (and a wheel with no verbs) points at none.
         /// </summary>
-        public static RadialWheelRegion Classify(Vector2 offset, int count, out int verb)
+        /// <returns>The verb's index, or -1 for none.</returns>
+        public static int VerbAt(Vector2 offset, int count)
         {
-            verb = -1;
             float radius = offset.magnitude;
 
-            // Written so that NaN and infinity (a point read through a wheel that is still scaled to nothing) land outside too.
-            if (!(radius <= Size * 0.5f))
+            // Written so that NaN and infinity (a point read through a wheel that is still scaled to nothing) point at none too.
+            if (count <= 0 || !(radius >= HubRadius) || float.IsInfinity(radius))
             {
-                return RadialWheelRegion.Outside;
-            }
-
-            if (radius < HubRadius || count <= 0)
-            {
-                return RadialWheelRegion.Hub;
+                return -1;
             }
 
             // Clockwise from straight up, as the verbs are laid out.
             float angle = (Mathf.Atan2(offset.x, -offset.y) * Mathf.Rad2Deg + 360f) % 360f;
             float slice = 360f / count;
-            verb = Mathf.FloorToInt((angle / slice) + 0.5f) % count;
-            return RadialWheelRegion.Verb;
+            return Mathf.FloorToInt((angle / slice) + 0.5f) % count;
         }
 
         /// <summary>

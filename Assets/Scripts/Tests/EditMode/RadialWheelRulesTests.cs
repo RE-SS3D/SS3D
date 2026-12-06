@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace EditorTests
 {
-    /// <summary>The radial wheel's layout and what a click on it means (the bible's #radial specimen, ported).</summary>
+    /// <summary>The radial wheel's layout and which verb a pointer means, by angle alone (the bible's #radial specimen, ported).</summary>
     public class RadialWheelRulesTests
     {
         private const float Band = (RadialWheelRules.HubRadius + (RadialWheelRules.Size * 0.5f)) * 0.5f;
@@ -61,29 +61,32 @@ namespace EditorTests
         }
 
         [Test]
-        public void TheHubIsTheHubAndNotAVerb()
+        public void TheHubPointsAtNoVerb()
         {
-            Assert.AreEqual(RadialWheelRegion.Hub, RadialWheelRules.Classify(Vector2.zero, 3, out int verb));
-            Assert.AreEqual(-1, verb);
-            Assert.AreEqual(RadialWheelRegion.Hub, RadialWheelRules.Classify(new Vector2(0f, -(RadialWheelRules.HubRadius - 1f)), 3, out _));
+            Assert.AreEqual(-1, RadialWheelRules.VerbAt(Vector2.zero, 3));
+            Assert.AreEqual(-1, RadialWheelRules.VerbAt(new Vector2(0f, -(RadialWheelRules.HubRadius - 1f)), 3));
+            Assert.AreEqual(0, RadialWheelRules.VerbAt(new Vector2(0f, -(RadialWheelRules.HubRadius + 1f)), 3), "Just past the hub is a verb");
+        }
+
+        [TestCase(70f)]
+        [TestCase(145f)]
+        [TestCase(300f)]
+        [TestCase(2000f)]
+        [TestCase(100000f)]
+        public void TheDirectionPicksTheVerbHoweverFarOutThePointerIs(float distance)
+        {
+            // Three verbs sit at 0, 120 and 240 degrees: straight up, down to the right and down to the left.
+            Assert.AreEqual(0, RadialWheelRules.VerbAt(new Vector2(0f, -distance), 3));
+            Assert.AreEqual(1, RadialWheelRules.VerbAt(new Vector2(distance * 0.866f, distance * 0.5f), 3));
+            Assert.AreEqual(2, RadialWheelRules.VerbAt(new Vector2(-distance * 0.866f, distance * 0.5f), 3));
         }
 
         [Test]
-        public void PastTheRimIsOutsideTheWheelAndNotAVerb()
+        public void ThePointerReadThroughAWheelScaledToNothingPointsAtNoVerbNotAnIndexOutOfRange()
         {
-            Assert.AreEqual(RadialWheelRegion.Outside, RadialWheelRules.Classify(new Vector2(0f, -(RadialWheelRules.Size * 0.5f) - 1f), 3, out int verb));
-            Assert.AreEqual(-1, verb);
-
-            // The wheel's box has corners the disc does not: a click there is off the wheel.
-            Assert.AreEqual(RadialWheelRegion.Outside, RadialWheelRules.Classify(new Vector2(130f, 130f), 3, out _));
-        }
-
-        [Test]
-        public void ThePointerReadThroughAWheelScaledToNothingIsOutsideNotAnIndexOutOfRange()
-        {
-            Assert.AreEqual(RadialWheelRegion.Outside, RadialWheelRules.Classify(new Vector2(float.NaN, float.NaN), 3, out int verb));
-            Assert.AreEqual(-1, verb);
-            Assert.AreEqual(RadialWheelRegion.Outside, RadialWheelRules.Classify(new Vector2(float.PositiveInfinity, 0f), 3, out _));
+            Assert.AreEqual(-1, RadialWheelRules.VerbAt(new Vector2(float.NaN, float.NaN), 3));
+            Assert.AreEqual(-1, RadialWheelRules.VerbAt(new Vector2(float.PositiveInfinity, 0f), 3));
+            Assert.AreEqual(-1, RadialWheelRules.VerbAt(new Vector2(float.NegativeInfinity, float.PositiveInfinity), 3));
         }
 
         [TestCase(0f, 0)]
@@ -95,10 +98,9 @@ namespace EditorTests
         [TestCase(290f, 2)]
         [TestCase(310f, 0)]
         [TestCase(350f, 0)]
-        public void AVerbOwnsItsWholeSliceOfTheBand(float degrees, int expected)
+        public void AVerbOwnsItsWholeSliceOfTheCircle(float degrees, int expected)
         {
-            Assert.AreEqual(RadialWheelRegion.Verb, RadialWheelRules.Classify(OnBand(degrees), 3, out int verb));
-            Assert.AreEqual(expected, verb);
+            Assert.AreEqual(expected, RadialWheelRules.VerbAt(OnBand(degrees), 3));
         }
 
         [Test]
@@ -109,8 +111,8 @@ namespace EditorTests
                 for (int index = 0; index < count; index++)
                 {
                     Vector2 spot = RadialWheelRules.PetalOffset(index, count);
-                    Assert.AreEqual(RadialWheelRegion.Verb, RadialWheelRules.Classify(spot, count, out int verb));
-                    Assert.AreEqual(index, verb, $"verb {index} of {count}");
+                    Assert.AreEqual(index, RadialWheelRules.VerbAt(spot, count), $"verb {index} of {count}");
+                    Assert.AreEqual(index, RadialWheelRules.VerbAt(spot * 20f, count), $"verb {index} of {count}, far out");
                 }
             }
         }
@@ -118,8 +120,7 @@ namespace EditorTests
         [Test]
         public void AWheelWithNoVerbsHasNothingToPick()
         {
-            Assert.AreEqual(RadialWheelRegion.Hub, RadialWheelRules.Classify(OnBand(0f), 0, out int verb));
-            Assert.AreEqual(-1, verb);
+            Assert.AreEqual(-1, RadialWheelRules.VerbAt(OnBand(0f), 0));
         }
 
         [TestCase(350f, 10f, 370f)]
