@@ -148,6 +148,18 @@ namespace SS3D.Systems.Tile.MapEditor
             AppendSpawnPoints(mapped);
             AppendGasMarkers();
             AppendFloorPaint();
+            AppendWallPanels();
+        }
+
+        private void AppendWallPanels()
+        {
+            foreach (WallPanelKind kind in MapEditorWallPanelCatalog.Kinds)
+            {
+                MapEditorCatalogEntry entry = Virtual(MapEditorWallPanelCatalog.Encode(kind), MapEditorSubcategory.WallPanels,
+                    "panel", "panelling", "wall", MapEditorWallPanelCatalog.DisplayName(kind));
+                _entries.Add(entry);
+                _byAssetName[entry.AssetName] = entry;
+            }
         }
 
         private void AppendFloorPaint()
@@ -242,13 +254,15 @@ namespace SS3D.Systems.Tile.MapEditor
             bool experimentalWalls = tiles != null && tiles.HasMapTag(ExperimentalWallRules.MapTag);
             IEnumerable<MapEditorCatalogEntry> query = _entries.Where(e => e.Mode == mode && e.Subcategory == subcategory
                 && !(HideSandboxDenied && MapEditorSandboxRules.IsDeniedAsset(e.AssetName))
-                && ExperimentalWallRules.AllowedOn(e.AssetName, experimentalWalls));
+                && ExperimentalWallRules.AllowedOn(e.AssetName, experimentalWalls)
+                && (!MapEditorWallPanelCatalog.TryDecode(e.AssetName, out WallPanelKind panel)
+                    || MapEditorWallPanelCatalog.AllowedOn(panel, experimentalWalls)));
 
             if (string.IsNullOrWhiteSpace(search))
             {
-                // Marker rails other than Spawn Points list in kind order.
-                return MapEditorSubTabs.TryGet(subcategory, out MapEditorSubTab row) && row.IsMarker
-                    && subcategory != MapEditorSubcategory.SpawnPoints
+                // Marker rails other than Spawn Points, and the panels, list in kind order.
+                return MapEditorSubTabs.TryGet(subcategory, out MapEditorSubTab row)
+                    && ((row.IsMarker && subcategory != MapEditorSubcategory.SpawnPoints) || subcategory == MapEditorSubcategory.WallPanels)
                     ? query
                     : query.OrderBy(e => e.AssetName);
             }
@@ -403,6 +417,9 @@ namespace SS3D.Systems.Tile.MapEditor
             if (MapEditorFloorPaintCatalog.TryDecode(assetName, out int paintIndex))
                 return FloorPaint.NameOf(paintIndex);
 
+            if (MapEditorWallPanelCatalog.TryDecode(assetName, out WallPanelKind panel))
+                return MapEditorWallPanelCatalog.DisplayName(panel);
+
             if (RenamedLabels.TryGetValue(assetName, out string renamed))
                 return renamed;
 
@@ -447,7 +464,8 @@ namespace SS3D.Systems.Tile.MapEditor
             MapEditorFloorDecalCatalog.TryDecode(assetName, out _)
             || MapEditorSpawnCatalog.IsSpawnKey(assetName)
             || MapEditorGasMarkerCatalog.TryDecode(assetName, out _)
-            || MapEditorFloorPaintCatalog.TryDecode(assetName, out _);
+            || MapEditorFloorPaintCatalog.TryDecode(assetName, out _)
+            || MapEditorWallPanelCatalog.TryDecode(assetName, out _);
 
         /// <summary>
         /// The words that find <paramref name="assetName"/> in search: a marker's job, antagonist or kind,
@@ -464,6 +482,9 @@ namespace SS3D.Systems.Tile.MapEditor
 
             if (MapEditorFloorPaintCatalog.TryDecode(assetName, out int paintIndex))
                 return FloorPaint.NameOf(paintIndex);
+
+            if (MapEditorWallPanelCatalog.TryDecode(assetName, out WallPanelKind panel))
+                return MapEditorWallPanelCatalog.DisplayName(panel);
 
             if (MapEditorFloorDecalCatalog.TryDecode(assetName, out ushort decalId)
                 && FloorDecalCatalog.Get()?.TryGet(decalId, out FloorDecalDefinition decal) == true)
