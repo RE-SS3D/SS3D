@@ -113,6 +113,7 @@ GameObject:
   - component: {fileID: 6395574337569881765}
   - component: {fileID: 8408477202170521004}
   - component: {fileID: 1055857971664429384}
+  - component: {fileID: 3819999061585239581}
   m_Layer: 10
   m_Name: C20R
   m_TagString: Untagged
@@ -507,6 +508,25 @@ MonoBehaviour:
   _casingScale: 0.55
   _ejectVelocity: {x: 1.6, y: 1.2, z: -0.3}
   _variation: 0.25
+--- !u!114 &3819999061585239581
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4945023127613724458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c16f8f9f99ede054182e0661aa59ffd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Combat.Interactions.ShotTracer
+  _headColor: {r: 1, g: 0.9, b: 0.55, a: 1}
+  _tailColor: {r: 1, g: 0.65, b: 0.2, a: 0.5}
+  _width: 0.01
+  _tailWidth: 0.128
+  _softness: 0
+  _length: 2.2
+  _speed: 80
 --- !u!1 &6405002653906431716
 GameObject:
   m_ObjectHideFlags: 0

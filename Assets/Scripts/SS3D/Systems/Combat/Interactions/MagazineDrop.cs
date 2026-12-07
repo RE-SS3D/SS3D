@@ -33,7 +33,11 @@ namespace SS3D.Systems.Combat.Interactions
             if (weapon.TryGetComponent(out FirearmParts parts))
             {
                 parts.PlayReload(weapon.Profile.ReloadSeconds);
-                return;
+                // A rifle's parts only move its slide: its magazine still goes with the left hand, below.
+                if (!weapon.MagazineGoesToHand)
+                {
+                    return;
+                }
             }
 
             if (!weapon.TryGetComponent(out MagazineDrop drop))

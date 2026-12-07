@@ -490,7 +490,7 @@ namespace SS3D.Systems.Combat
                 return;
             }
             bool held = TryGetFiringWeapon(offHand, out RangedWeaponItemExtension weapon);
-            BallisticShotVfx.Play(held ? weapon : null, fallbackPosition, fallbackForward);
+            BallisticShotVfx.Play(held ? weapon : null, fallbackPosition, fallbackForward, endpoint);
         }
 
         [ObserversRpc(RunLocally = true)]
