@@ -4,25 +4,25 @@ overview: A reusable ability bar on the HUD (one row of key-bound slots, hidden 
 todos:
   - id: bible-cards
     content: "blind — UI bible: PENDING card + GAMEPLAY_SURFACES entries `ability-bar` and `ghost-jump` (fresh, status drawn) in gameplay/new.js + new.css over tokens.css: bar with 1 slot (available, active), on a ghost frame and above the living hands strip; picker panel (groups, rows, search, empty line, 'Jumped to X' / 'X is no longer there' lines); ss13.js comparison entry from /tg/ action buttons + orbit menu"
-    status: pending
+    status: completed
   - id: ability-core
     content: "blind — Systems/Abilities/: AbilityDefinition ScriptableObject (id, name, description, icon), IAbilitySource, AbilitySubSystem (client: gathers sources on the local controlled entity, raises AbilitiesChanged, follows local entity changes and round end); slot model (fixed grant order, slots 1–9, hidden when empty, active flag); no UI reference"
-    status: pending
+    status: completed
   - id: jump-rules
     content: "blind — Systems/Entities/Observing/GhostJumpRules (static): CanUse(caller owns ghost && ObserveRules.StationLoaded), BuildRoster(alive incl. Downed/crit, _corpses skipping null/despawned, ghosts; dedupe by ObjectId, live state wins; antag group only while !RespawnEnabled), IsValidTarget, landing = root + GhostHoverHeight; GhostJumpLimiter: 4 requests/s per NetworkConnection over roster + jump, cleared on disconnect; GhostJumpCommand calls the same rules"
-    status: pending
+    status: completed
   - id: jump-network
     content: "blind — GhostJumpAbility : NetworkBehaviour + IAbilitySource: owner-only ServerRpc RequestRoster → TargetRpc roster (GhostRosterEntry struct: ObjectId, name, job, group, department) to the caller only; owner-only ServerRpc Jump(int objectId) → re-check rules, limiter, ServerTeleport; result line via TargetRpc; client GhostRosterClient.ReceivedCount for tests. Commit trailer Protocol-Bump: yes"
-    status: pending
+    status: completed
   - id: ability-input
     content: "blind — Controls.inputactions: new Abilities map, Ability 1–9 bound to digits 1–9; routed through InputSubSystem/InputArbiter, listed in keybind settings, off under InputTextEntryScope and while MapEditorSubSystem.IsActive"
-    status: pending
+    status: completed
   - id: editmode-tests
     content: "blind — EditMode: GhostJumpRulesTests (CanUse incl. warmup + living caller, groups/order, antag gate on RespawnEnabled, destroyed corpse skipped and refused, self refused, dedupe) , GhostJumpLimiterTests (5th in a second dropped, allowed after 1 s, disconnect clears), AbilitySlotModelTests (order, hidden when empty, key labels, active)"
-    status: pending
+    status: completed
   - id: docs-blind
     content: "blind — new system map abilities.md (sources, IAbilitySource seam for server-granted role abilities = not built, the respawn-gated antag rule (observer.md §3)); entities map + ui-shell map rows; architecture INDEX row"
-    status: pending
+    status: completed
   - id: prefab-recipe
     content: "rig — tier-B recipe (static Wire on the entities Run All aggregator): GhostJumpAbility + its AbilityDefinition (lorc/teleport.svg) on Ghost.prefab; no YAML edits"
     status: pending
@@ -125,6 +125,11 @@ Answered by the owner on 2026-12-07:
 | 35 | Hide signals: `InterfaceOpened`/`Closed`, `EditorOpened`/`Closed`, `InputArbiter.ContextsChanged` + `IsPushed(Menu)` | SS3D | — |
 | 36 | Icons: `lorc/teleport.svg` for the slot; the bible's heart, skull and ghost glyphs for status | SS3D | icon-index.json |
 | 37 | Rate limit: one bucket per connection over roster + jump, 4/s, cleared on disconnect | SS3D + taste | AGENTS.md bounds rule |
+
+## Built notes
+
+- Blind lane done 2026-12-07. One change from the todos: sources register themselves with `AbilitySubSystem` while their client owns them, instead of the subsystem gathering them from the local entity, so `Systems/Abilities` doesn't depend on `Systems/Entities` (G4). The bar still follows death, respawn and round end. Player corpses are found through `CorpseOwner` (added at death) because `EntitySubSystem` is over the class-size cap. See [abilities](../architecture/systems/abilities.md).
+- The bible card's open questions (slot size, the respawn prompt under an open picker, an operative's job while respawn is on, body and ghost as two rows) are on `#pending/ability-bar`.
 
 ## Phases
 
