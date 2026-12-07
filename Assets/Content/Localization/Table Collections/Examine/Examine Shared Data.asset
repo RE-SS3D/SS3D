@@ -2979,6 +2979,14 @@ MonoBehaviour:
     m_Key: action.slipped_on
     m_Metadata:
       m_Items: []
+  - m_Id: 307773910542426112
+    m_Key: action.crushed_by
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307773910563397632
+    m_Key: action.crush_felt
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

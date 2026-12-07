@@ -11,8 +11,6 @@ using SS3D.Systems.Audio;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Engineering;
 using SS3D.Systems.Entities;
-using SS3D.Systems.Entities.Dragging;
-using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Selection;
@@ -35,12 +33,10 @@ namespace SS3D.Systems.Furniture
     public class AirLockOpener : NetworkBehaviour, IDynamicTileOccupant, IInteractionTarget, IWiredDoor, IExamineContentProvider
     {
         /// <summary>
-        /// Default seconds before the door starts closing once the volume is empty (see <see cref="_autoCloseDelay"/>).
+        /// Default seconds before the door starts closing once the volume is empty (see <see cref="_autoCloseDelay"/>). The
+        /// timer wire pulsed fast cuts it to <see cref="AirlockCloseRules.FastCloseSeconds"/>.
         /// </summary>
-        private const float DoorWaitCloseTime = 2.0f;
-
-        /// <summary>Seconds an opened door waits before shutting with the timer wire pulsed fast (/tg/ 1.5 s against 8).</summary>
-        private const float FastCloseWaitTime = 0.4f;
+        private const float DoorWaitCloseTime = 4.0f;
 
         /// <summary>
         /// Sample slightly above the feet so the point sits near the door volume centerline.
@@ -52,12 +48,6 @@ namespace SS3D.Systems.Furniture
         /// outside the OBB, so a strict contains check never authorizes.
         /// </summary>
         private const float ProximityPadding = 0.85f;
-
-        /// <summary>
-        /// Reach past the door volume when testing for a body in the doorway. The volume already spans
-        /// the panels' depth, so this only covers the body's own width at the volume's edge.
-        /// </summary>
-        private const float DoorwayBodyMargin = 0.1f;
 
         /// <summary>Seconds between doorway checks while a close waits for a body to clear it.</summary>
         private const float BlockedCloseRetryInterval = 0.25f;
@@ -143,6 +133,9 @@ namespace SS3D.Systems.Furniture
         private readonly List<HumanInventory> _deniedPruneScratch = new();
 
         private AirlockDoorLight _doorLight;
+
+        /// <summary>What lies in the doorway, checked before every close (safeties and the crush).</summary>
+        private readonly AirlockDoorway _doorway = new();
 
         private AirLockAccessGate _accessGate;
 
@@ -485,7 +478,10 @@ namespace SS3D.Systems.Furniture
             return true;
         }
 
-        /// <summary>Wiring changed: a door that just lost power closes the way it does when its APC channel drops.</summary>
+        /// <summary>
+        /// Wiring changed: the bolts clunk, and an open door with power (again) and its timer whole starts its close. A door
+        /// that loses power stays where it is (/tg/: an unpowered airlock doesn't move).
+        /// </summary>
         [Server]
         public void ServerOnWiringChanged()
         {
@@ -501,7 +497,7 @@ namespace SS3D.Systems.Furniture
                 }
             }
 
-            if (!IsPowered && _isOpen.Value)
+            if (IsPowered && _isOpen.Value)
             {
                 ScheduleCloseAfterDelay();
             }
@@ -524,12 +520,8 @@ namespace SS3D.Systems.Furniture
 
             if (!IsPowered)
             {
-                if (_authorizedOccupants.Count > 0)
-                {
-                    _authorizedOccupants.Clear();
-                    ScheduleCloseAfterDelay();
-                }
-
+                // No power: the door stays where it is (/tg/); the close starts once power returns.
+                _authorizedOccupants.Clear();
                 _deniedOccupants.Clear();
                 _closeHeldOccupants.Clear();
                 return;
@@ -643,7 +635,11 @@ namespace SS3D.Systems.Furniture
         {
             yield return new WaitForSeconds(time);
             _closeTimer = null;
-            SetOpen(false);
+            // The timer wire may have been cut while it counted down.
+            if (Wiring == null || Wiring.AutoCloseEnabled)
+            {
+                SetOpen(false);
+            }
         }
 
         private IEnumerator RunDenyBlink()
@@ -670,10 +666,14 @@ namespace SS3D.Systems.Furniture
             _denyBlinkTimer = StartCoroutine(RunDenyBlink());
         }
 
+        /// <summary>
+        /// Moves the door. With no power its motors can't move it either way (/tg/), unless a crowbar forces it
+        /// (<paramref name="ignorePower"/>).
+        /// </summary>
         [Server]
         private void SetOpen(bool open, bool ignorePower = false)
         {
-            if (open && !IsPowered && !ignorePower)
+            if (!IsPowered && !ignorePower)
             {
                 return;
             }
@@ -687,12 +687,11 @@ namespace SS3D.Systems.Furniture
             {
                 CancelBlockedClose();
             }
-            else if (_isOpen.Value && IsDoorwayBlocked())
+            else if (_isOpen.Value && !TryCloseThroughDoorway())
             {
-                // The panels' colliders slide across the doorway. Closing them on a body made the
-                // character controller push it out sideways, into the wall beside the door, where it
-                // could walk out anywhere. Wait until the doorway is clear instead.
-                _blockedCloseTimer ??= StartCoroutine(RunBlockedClose());
+                // With safeties on, a body or furniture in the doorway holds the door (/tg/ safe): the panels' colliders
+                // used to push a body sideways into the wall beside the door. Wait until the doorway is clear instead.
+                _blockedCloseTimer ??= StartCoroutine(RunBlockedClose(ignorePower));
                 return;
             }
 
@@ -700,19 +699,40 @@ namespace SS3D.Systems.Furniture
             UpdateAnimator();
         }
 
-        private IEnumerator RunBlockedClose()
+        /// <summary>
+        /// Whether a close may go ahead now. With safeties off (the safety wire cut or pulsed) it always may, and crushes
+        /// whoever is in the doorway first (/tg/ <c>crush</c>), so they lie collapsed as the panels meet.
+        /// </summary>
+        private bool TryCloseThroughDoorway()
+        {
+            bool safetiesOn = Wiring == null || Wiring.SafetiesOn;
+            DoorwayClose decision = _doorway.Scan(_proximityVolume, safetiesOn);
+            if (decision == DoorwayClose.Wait)
+            {
+                return false;
+            }
+
+            if (decision == DoorwayClose.Crush)
+            {
+                _doorway.ServerCrush(NetworkObject, transform.position, _closeHeldOccupants);
+            }
+
+            return true;
+        }
+
+        private IEnumerator RunBlockedClose(bool ignorePower)
         {
             WaitForSeconds wait = new(BlockedCloseRetryInterval);
             do
             {
                 yield return wait;
             }
-            while (IsDoorwayBlocked());
+            while ((IsPowered || ignorePower) && !IsBolted && !TryCloseThroughDoorway());
 
             _blockedCloseTimer = null;
-            if (IsBolted)
+            if (IsBolted || (!IsPowered && !ignorePower))
             {
-                // The bolts dropped while it waited: it stays open.
+                // The bolts dropped, or the power went, while it waited: it stays open.
                 yield break;
             }
 
@@ -729,60 +749,6 @@ namespace SS3D.Systems.Furniture
 
             StopCoroutine(_blockedCloseTimer);
             _blockedCloseTimer = null;
-        }
-
-        /// <summary>
-        /// True while any player body, authorized or not, stands where the closed panels would be, or anything dragged
-        /// (furniture, a corpse) lies there: the dragger mustn't have the door shut on what they pull (M15 Decision 15).
-        /// </summary>
-        private bool IsDoorwayBlocked()
-        {
-            if (_proximityVolume == null || !SubSystems.TryGet(out EntitySubSystem entities))
-            {
-                return false;
-            }
-
-            IReadOnlyList<Entity> players = entities.SpawnedPlayers;
-            for (int i = 0; i < players.Count; i++)
-            {
-                Entity entity = players[i];
-                // Ghosts (dead players and observers) have no physical footprint (observer.md §3).
-                if (entity != null && !entity.TryGetComponent(out HumanoidGhostController _)
-                    && IsInDoorway(entity.transform.position + Vector3.up * OccupantSampleHeight))
-                {
-                    return true;
-                }
-            }
-
-            foreach (object dragged in DragRegistry.Targets)
-            {
-                if (dragged is IDragTarget target && IsInDoorway(target.FootprintPosition + Vector3.up * OccupantSampleHeight))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private bool IsInDoorway(Vector3 worldPoint)
-        {
-            if (_proximityVolume is BoxCollider box)
-            {
-                Vector3 local = box.transform.InverseTransformPoint(worldPoint) - box.center;
-                return IsInsideBox(local, box.size * 0.5f, DoorwayBodyMargin);
-            }
-
-            Vector3 closest = _proximityVolume.ClosestPoint(worldPoint);
-            return (closest - worldPoint).sqrMagnitude <= DoorwayBodyMargin * DoorwayBodyMargin;
-        }
-
-        /// <summary>Whether a point in a box's local space lies within its half extents plus a margin.</summary>
-        private static bool IsInsideBox(Vector3 localPoint, Vector3 halfExtents, float margin)
-        {
-            return Mathf.Abs(localPoint.x) <= halfExtents.x + margin
-                && Mathf.Abs(localPoint.y) <= halfExtents.y + margin
-                && Mathf.Abs(localPoint.z) <= halfExtents.z + margin;
         }
 
         private void OnWeldedChanged(bool previous, bool next, bool asServer)
@@ -847,9 +813,10 @@ namespace SS3D.Systems.Furniture
                 tiles?.NotifyTileStateChanged(transform.position);
         }
 
+        /// <summary>Power back on an open door starts its close; losing power leaves it where it is (/tg/).</summary>
         private void HandlePowerStatusUpdated(object sender, PowerStatus newStatus)
         {
-            if (!IsServerInitialized || newStatus == PowerStatus.Powered)
+            if (!IsServerInitialized || newStatus != PowerStatus.Powered || !_isOpen.Value)
             {
                 return;
             }
@@ -877,7 +844,7 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            float delay = Wiring != null && Wiring.FastClose ? Mathf.Min(_autoCloseDelay, FastCloseWaitTime) : _autoCloseDelay;
+            float delay = AirlockCloseRules.CloseDelay(_autoCloseDelay, Wiring != null && Wiring.FastClose);
             _closeTimer = StartCoroutine(RunCloseEventually(delay));
         }
 

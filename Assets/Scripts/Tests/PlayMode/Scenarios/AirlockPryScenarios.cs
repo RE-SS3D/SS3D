@@ -55,8 +55,8 @@ namespace SS3D.Tests
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => door.IsOpen, "the crowbar pries the dead door open", 3f);
 
-            // Longer than the 2 s auto-close: with no power nothing moves the door again.
-            yield return Hold(3f);
+            // Longer than the 4 s auto-close: with no power nothing moves the door again.
+            yield return Hold(5f);
             Assert.IsTrue(door.IsOpen, "A pried door stays open with no power");
 
             refusal = Run(door, Pry);

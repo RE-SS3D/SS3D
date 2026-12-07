@@ -18,7 +18,7 @@ namespace SS3D.Systems.Engineering
         /// <summary>The open wire was pulsed: opens an airlock; returns the panel line.</summary>
         string PulseOpen();
 
-        /// <summary>The safety wire was pulsed: an open airlock shuts; returns the panel line.</summary>
+        /// <summary>The safety wire was pulsed, or the timer wire mended: an open airlock shuts; returns the panel line.</summary>
         string PulseShut();
 
         /// <summary>A vending machine's feed wire started (true) or stopped (false) flinging its stock.</summary>
@@ -318,8 +318,9 @@ namespace SS3D.Systems.Engineering
                     SafetiesOn = true;
                     return string.Empty;
                 case WireJob.Timer:
+                    // /tg/: mending the timer turns the auto-close back on, and an open door shuts.
                     AutoCloseEnabled = true;
-                    return string.Empty;
+                    return _host.PulseShut();
                 case WireJob.Ai:
                     AiLinked = true;
                     return string.Empty;

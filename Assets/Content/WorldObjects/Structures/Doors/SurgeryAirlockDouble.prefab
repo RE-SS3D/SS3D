@@ -1021,7 +1021,7 @@ MonoBehaviour:
   - {fileID: 7481008187803879424}
   _doorLightMaterialIndex: 1
   _opensOnApproach: 1
-  _autoCloseDelay: 2
+  _autoCloseDelay: 4
   _openSoundId: 
   _closeSoundId: 
   _weldMarks:
