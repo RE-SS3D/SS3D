@@ -2,7 +2,7 @@
 
 A page for listening to SS3D's sound effects next to /tg/station's, one row per action, and for picking the SFX each action should use. The picks in `sfx-choices.json` are the source of truth for sound work: read it before swapping a clip or adding a sound hook.
 
-Open `index.html` in Edge or Chrome straight from disk; it needs no server. It plays SS3D clips from `Assets/Art/Sound/` in your checkout, and /tg/ clips from [`External/tgstation/sound/`](../../External/tgstation/README.md).
+Open `index.html` in Edge or Chrome straight from disk; it needs no server. It plays SS3D clips from `Assets/Art/Sound/` in your checkout, and /tg/ clips from [`tgstation/sound/`](tgstation/README.md) beside it.
 
 ## Rows
 
@@ -14,7 +14,7 @@ Each row is an action or event SS3D has today. It shows:
   - **Swap:** SS3D plays a different clip.
   - **Add:** SS3D is silent where /tg/ plays a sound.
   - **Wire it:** the clip is registered but never played.
-  - **Not in our set:** /tg/'s clip is newer than the set in `External/tgstation/`.
+  - **Not in pack:** /tg/'s clip is newer than the set in `tgstation/`.
   - **Keep SS3D:** /tg/ has no equivalent.
 - The /tg/ code the row comes from.
 
@@ -50,7 +50,7 @@ Edit the rows in `build_sound_bible.py`, then run:
 python3 Tools/sound-bible/build_sound_bible.py [--pack PATH] [--ffmpeg PATH]
 ```
 
-- **Clips:** a /tg/ clip a row names that isn't in `External/tgstation/sound/` yet is copied in from `--pack`, a /tg/ `sound/` folder (or env `SS3D_TG_SOUND_PACK`).
+- **Clips:** a /tg/ clip a row names that isn't in `tgstation/sound/` yet is copied in from `--pack`, a /tg/ `sound/` folder (or env `SS3D_TG_SOUND_PACK`).
 - **Waveforms:** ffmpeg (on `PATH`, `--ffmpeg`, or env `FFMPEG`) draws them; without it the page has none.
 - **Choices:** the build rewrites `sfx-choices.json` in the form the page saves and bakes it into `index.html`. It drops, with a warning, any pick for a row or clip that no longer exists.
 

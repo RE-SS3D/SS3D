@@ -8,7 +8,7 @@
   },
   "roots": {
     "ss3d": "Assets/Art/Sound/",
-    "tg": "External/tgstation/sound/"
+    "tg": "Tools/sound-bible/tgstation/sound/"
   },
   "events": {
     "doors-switches/external-airlock-opens-closes": {
@@ -21,14 +21,14 @@
           "key": "tg/machines/airlock.ogg",
           "side": "tg",
           "path": "machines/airlock.ogg",
-          "source": "External/tgstation/sound/machines/airlock.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/airlock.ogg",
           "current": false
         },
         {
           "key": "tg/machines/airlockclose.ogg",
           "side": "tg",
           "path": "machines/airlockclose.ogg",
-          "source": "External/tgstation/sound/machines/airlockclose.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/airlockclose.ogg",
           "current": false
         }
       ],
@@ -45,14 +45,14 @@
           "key": "tg/weapons/magin.ogg",
           "side": "tg",
           "path": "weapons/magin.ogg",
-          "source": "External/tgstation/sound/weapons/magin.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/magin.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/magout.ogg",
           "side": "tg",
           "path": "weapons/magout.ogg",
-          "source": "External/tgstation/sound/weapons/magout.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/magout.ogg",
           "current": false
         }
       ],
@@ -69,14 +69,14 @@
           "key": "tg/weapons/magin.ogg",
           "side": "tg",
           "path": "weapons/magin.ogg",
-          "source": "External/tgstation/sound/weapons/magin.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/magin.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/magout.ogg",
           "side": "tg",
           "path": "weapons/magout.ogg",
-          "source": "External/tgstation/sound/weapons/magout.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/magout.ogg",
           "current": false
         }
       ],
@@ -165,14 +165,14 @@
           "key": "tg/machines/buzz-sigh.ogg",
           "side": "tg",
           "path": "machines/buzz-sigh.ogg",
-          "source": "External/tgstation/sound/machines/buzz-sigh.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/buzz-sigh.ogg",
           "current": false
         },
         {
           "key": "tg/machines/deniedbeep.ogg",
           "side": "tg",
           "path": "machines/deniedbeep.ogg",
-          "source": "External/tgstation/sound/machines/deniedbeep.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/deniedbeep.ogg",
           "current": false
         }
       ],
@@ -189,35 +189,35 @@
           "key": "tg/machines/generator/generator_mid1.ogg",
           "side": "tg",
           "path": "machines/generator/generator_mid1.ogg",
-          "source": "External/tgstation/sound/machines/generator/generator_mid1.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/generator/generator_mid1.ogg",
           "current": false
         },
         {
           "key": "tg/machines/generator/generator_mid3.ogg",
           "side": "tg",
           "path": "machines/generator/generator_mid3.ogg",
-          "source": "External/tgstation/sound/machines/generator/generator_mid3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/generator/generator_mid3.ogg",
           "current": false
         },
         {
           "key": "tg/machines/generator/generator_end.ogg",
           "side": "tg",
           "path": "machines/generator/generator_end.ogg",
-          "source": "External/tgstation/sound/machines/generator/generator_end.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/generator/generator_end.ogg",
           "current": false
         },
         {
           "key": "tg/machines/generator/generator_mid2.ogg",
           "side": "tg",
           "path": "machines/generator/generator_mid2.ogg",
-          "source": "External/tgstation/sound/machines/generator/generator_mid2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/generator/generator_mid2.ogg",
           "current": false
         },
         {
           "key": "tg/machines/generator/generator_start.ogg",
           "side": "tg",
           "path": "machines/generator/generator_start.ogg",
-          "source": "External/tgstation/sound/machines/generator/generator_start.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/generator/generator_start.ogg",
           "current": false
         }
       ],
@@ -313,7 +313,7 @@
           "key": "tg/weapons/empty.ogg",
           "side": "tg",
           "path": "weapons/empty.ogg",
-          "source": "External/tgstation/sound/weapons/empty.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/empty.ogg",
           "current": false
         }
       ],
@@ -330,7 +330,7 @@
           "key": "tg/items/wirecutter.ogg",
           "side": "tg",
           "path": "items/wirecutter.ogg",
-          "source": "External/tgstation/sound/items/wirecutter.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/items/wirecutter.ogg",
           "current": false
         }
       ],
@@ -347,35 +347,35 @@
           "key": "tg/machines/defib_charge.ogg",
           "side": "tg",
           "path": "machines/defib_charge.ogg",
-          "source": "External/tgstation/sound/machines/defib_charge.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/defib_charge.ogg",
           "current": false
         },
         {
           "key": "tg/machines/defib_success.ogg",
           "side": "tg",
           "path": "machines/defib_success.ogg",
-          "source": "External/tgstation/sound/machines/defib_success.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/defib_success.ogg",
           "current": false
         },
         {
           "key": "tg/machines/defib_ready.ogg",
           "side": "tg",
           "path": "machines/defib_ready.ogg",
-          "source": "External/tgstation/sound/machines/defib_ready.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/defib_ready.ogg",
           "current": false
         },
         {
           "key": "tg/machines/defib_failed.ogg",
           "side": "tg",
           "path": "machines/defib_failed.ogg",
-          "source": "External/tgstation/sound/machines/defib_failed.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/defib_failed.ogg",
           "current": false
         },
         {
           "key": "tg/machines/defib_zap.ogg",
           "side": "tg",
           "path": "machines/defib_zap.ogg",
-          "source": "External/tgstation/sound/machines/defib_zap.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/defib_zap.ogg",
           "current": false
         }
       ],
@@ -392,28 +392,28 @@
           "key": "tg/weapons/punch4.ogg",
           "side": "tg",
           "path": "weapons/punch4.ogg",
-          "source": "External/tgstation/sound/weapons/punch4.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/punch4.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/punch1.ogg",
           "side": "tg",
           "path": "weapons/punch1.ogg",
-          "source": "External/tgstation/sound/weapons/punch1.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/punch1.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/punch2.ogg",
           "side": "tg",
           "path": "weapons/punch2.ogg",
-          "source": "External/tgstation/sound/weapons/punch2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/punch2.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/punch3.ogg",
           "side": "tg",
           "path": "weapons/punch3.ogg",
-          "source": "External/tgstation/sound/weapons/punch3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/punch3.ogg",
           "current": false
         }
       ],
@@ -430,21 +430,21 @@
           "key": "tg/weapons/genhit1.ogg",
           "side": "tg",
           "path": "weapons/genhit1.ogg",
-          "source": "External/tgstation/sound/weapons/genhit1.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/genhit1.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/genhit2.ogg",
           "side": "tg",
           "path": "weapons/genhit2.ogg",
-          "source": "External/tgstation/sound/weapons/genhit2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/genhit2.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/genhit3.ogg",
           "side": "tg",
           "path": "weapons/genhit3.ogg",
-          "source": "External/tgstation/sound/weapons/genhit3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/genhit3.ogg",
           "current": false
         }
       ],
@@ -461,7 +461,7 @@
           "key": "tg/weapons/bladeslice.ogg",
           "side": "tg",
           "path": "weapons/bladeslice.ogg",
-          "source": "External/tgstation/sound/weapons/bladeslice.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/bladeslice.ogg",
           "current": false
         }
       ],
@@ -478,7 +478,7 @@
           "key": "tg/weapons/egloves.ogg",
           "side": "tg",
           "path": "weapons/egloves.ogg",
-          "source": "External/tgstation/sound/weapons/egloves.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/egloves.ogg",
           "current": false
         }
       ],
@@ -495,7 +495,7 @@
           "key": "tg/weapons/punchmiss.ogg",
           "side": "tg",
           "path": "weapons/punchmiss.ogg",
-          "source": "External/tgstation/sound/weapons/punchmiss.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/punchmiss.ogg",
           "current": false
         }
       ],
@@ -512,28 +512,28 @@
           "key": "tg/effects/bodyfall3.ogg",
           "side": "tg",
           "path": "effects/bodyfall3.ogg",
-          "source": "External/tgstation/sound/effects/bodyfall3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/bodyfall3.ogg",
           "current": false
         },
         {
           "key": "tg/effects/bodyfall2.ogg",
           "side": "tg",
           "path": "effects/bodyfall2.ogg",
-          "source": "External/tgstation/sound/effects/bodyfall2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/bodyfall2.ogg",
           "current": false
         },
         {
           "key": "tg/effects/bodyfall4.ogg",
           "side": "tg",
           "path": "effects/bodyfall4.ogg",
-          "source": "External/tgstation/sound/effects/bodyfall4.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/bodyfall4.ogg",
           "current": false
         },
         {
           "key": "tg/effects/bodyfall1.ogg",
           "side": "tg",
           "path": "effects/bodyfall1.ogg",
-          "source": "External/tgstation/sound/effects/bodyfall1.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/bodyfall1.ogg",
           "current": false
         }
       ],
@@ -550,7 +550,7 @@
           "key": "tg/weapons/thudswoosh.ogg",
           "side": "tg",
           "path": "weapons/thudswoosh.ogg",
-          "source": "External/tgstation/sound/weapons/thudswoosh.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/thudswoosh.ogg",
           "current": false
         }
       ],
@@ -567,70 +567,70 @@
           "key": "tg/voice/human/malescream_1.ogg",
           "side": "tg",
           "path": "voice/human/malescream_1.ogg",
-          "source": "External/tgstation/sound/voice/human/malescream_1.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/voice/human/malescream_1.ogg",
           "current": false
         },
         {
           "key": "tg/voice/human/malescream_3.ogg",
           "side": "tg",
           "path": "voice/human/malescream_3.ogg",
-          "source": "External/tgstation/sound/voice/human/malescream_3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/voice/human/malescream_3.ogg",
           "current": false
         },
         {
           "key": "tg/voice/human/malescream_5.ogg",
           "side": "tg",
           "path": "voice/human/malescream_5.ogg",
-          "source": "External/tgstation/sound/voice/human/malescream_5.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/voice/human/malescream_5.ogg",
           "current": false
         },
         {
           "key": "tg/voice/human/femalescream_2.ogg",
           "side": "tg",
           "path": "voice/human/femalescream_2.ogg",
-          "source": "External/tgstation/sound/voice/human/femalescream_2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/voice/human/femalescream_2.ogg",
           "current": false
         },
         {
           "key": "tg/voice/human/femalescream_4.ogg",
           "side": "tg",
           "path": "voice/human/femalescream_4.ogg",
-          "source": "External/tgstation/sound/voice/human/femalescream_4.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/voice/human/femalescream_4.ogg",
           "current": false
         },
         {
           "key": "tg/voice/human/femalescream_5.ogg",
           "side": "tg",
           "path": "voice/human/femalescream_5.ogg",
-          "source": "External/tgstation/sound/voice/human/femalescream_5.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/voice/human/femalescream_5.ogg",
           "current": false
         },
         {
           "key": "tg/voice/human/femalescream_3.ogg",
           "side": "tg",
           "path": "voice/human/femalescream_3.ogg",
-          "source": "External/tgstation/sound/voice/human/femalescream_3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/voice/human/femalescream_3.ogg",
           "current": false
         },
         {
           "key": "tg/voice/human/femalescream_1.ogg",
           "side": "tg",
           "path": "voice/human/femalescream_1.ogg",
-          "source": "External/tgstation/sound/voice/human/femalescream_1.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/voice/human/femalescream_1.ogg",
           "current": false
         },
         {
           "key": "tg/voice/human/malescream_4.ogg",
           "side": "tg",
           "path": "voice/human/malescream_4.ogg",
-          "source": "External/tgstation/sound/voice/human/malescream_4.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/voice/human/malescream_4.ogg",
           "current": false
         },
         {
           "key": "tg/voice/human/malescream_2.ogg",
           "side": "tg",
           "path": "voice/human/malescream_2.ogg",
-          "source": "External/tgstation/sound/voice/human/malescream_2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/voice/human/malescream_2.ogg",
           "current": false
         }
       ],
@@ -719,14 +719,14 @@
           "key": "tg/health/slowbeat.ogg",
           "side": "tg",
           "path": "health/slowbeat.ogg",
-          "source": "External/tgstation/sound/health/slowbeat.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/health/slowbeat.ogg",
           "current": false
         },
         {
           "key": "tg/health/fastbeat.ogg",
           "side": "tg",
           "path": "health/fastbeat.ogg",
-          "source": "External/tgstation/sound/health/fastbeat.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/health/fastbeat.ogg",
           "current": false
         }
       ],
@@ -801,21 +801,21 @@
           "key": "tg/weapons/gunshot2.ogg",
           "side": "tg",
           "path": "weapons/gunshot2.ogg",
-          "source": "External/tgstation/sound/weapons/gunshot2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gunshot2.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gunshot3.ogg",
           "side": "tg",
           "path": "weapons/gunshot3.ogg",
-          "source": "External/tgstation/sound/weapons/gunshot3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gunshot3.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gunshot4.ogg",
           "side": "tg",
           "path": "weapons/gunshot4.ogg",
-          "source": "External/tgstation/sound/weapons/gunshot4.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gunshot4.ogg",
           "current": false
         }
       ],
@@ -849,7 +849,7 @@
           "key": "tg/weapons/gunshot.ogg",
           "side": "tg",
           "path": "weapons/gunshot.ogg",
-          "source": "External/tgstation/sound/weapons/gunshot.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gunshot.ogg",
           "current": false
         }
       ],
@@ -866,35 +866,35 @@
           "key": "tg/weapons/gun_magazine_remove_full.ogg",
           "side": "tg",
           "path": "weapons/gun_magazine_remove_full.ogg",
-          "source": "External/tgstation/sound/weapons/gun_magazine_remove_full.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_magazine_remove_full.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gun_magazine_remove_empty_3.ogg",
           "side": "tg",
           "path": "weapons/gun_magazine_remove_empty_3.ogg",
-          "source": "External/tgstation/sound/weapons/gun_magazine_remove_empty_3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_magazine_remove_empty_3.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gun_magazine_remove_empty_1.ogg",
           "side": "tg",
           "path": "weapons/gun_magazine_remove_empty_1.ogg",
-          "source": "External/tgstation/sound/weapons/gun_magazine_remove_empty_1.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_magazine_remove_empty_1.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gun_magazine_remove_empty_2.ogg",
           "side": "tg",
           "path": "weapons/gun_magazine_remove_empty_2.ogg",
-          "source": "External/tgstation/sound/weapons/gun_magazine_remove_empty_2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_magazine_remove_empty_2.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gun_magazine_remove_empty_4.ogg",
           "side": "tg",
           "path": "weapons/gun_magazine_remove_empty_4.ogg",
-          "source": "External/tgstation/sound/weapons/gun_magazine_remove_empty_4.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_magazine_remove_empty_4.ogg",
           "current": false
         }
       ],
@@ -911,35 +911,35 @@
           "key": "tg/weapons/gun_magazine_insert_full_2.ogg",
           "side": "tg",
           "path": "weapons/gun_magazine_insert_full_2.ogg",
-          "source": "External/tgstation/sound/weapons/gun_magazine_insert_full_2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_magazine_insert_full_2.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gun_magazine_insert_full_4.ogg",
           "side": "tg",
           "path": "weapons/gun_magazine_insert_full_4.ogg",
-          "source": "External/tgstation/sound/weapons/gun_magazine_insert_full_4.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_magazine_insert_full_4.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gun_magazine_insert_full_1.ogg",
           "side": "tg",
           "path": "weapons/gun_magazine_insert_full_1.ogg",
-          "source": "External/tgstation/sound/weapons/gun_magazine_insert_full_1.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_magazine_insert_full_1.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gun_magazine_insert_full_3.ogg",
           "side": "tg",
           "path": "weapons/gun_magazine_insert_full_3.ogg",
-          "source": "External/tgstation/sound/weapons/gun_magazine_insert_full_3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_magazine_insert_full_3.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gun_magazine_insert_full_5.ogg",
           "side": "tg",
           "path": "weapons/gun_magazine_insert_full_5.ogg",
-          "source": "External/tgstation/sound/weapons/gun_magazine_insert_full_5.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_magazine_insert_full_5.ogg",
           "current": false
         }
       ],
@@ -956,42 +956,42 @@
           "key": "tg/weapons/gun_chamber_round.ogg",
           "side": "tg",
           "path": "weapons/gun_chamber_round.ogg",
-          "source": "External/tgstation/sound/weapons/gun_chamber_round.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_chamber_round.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gun_slide_lock_2.ogg",
           "side": "tg",
           "path": "weapons/gun_slide_lock_2.ogg",
-          "source": "External/tgstation/sound/weapons/gun_slide_lock_2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_slide_lock_2.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gun_slide_lock_4.ogg",
           "side": "tg",
           "path": "weapons/gun_slide_lock_4.ogg",
-          "source": "External/tgstation/sound/weapons/gun_slide_lock_4.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_slide_lock_4.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gun_slide_lock_1.ogg",
           "side": "tg",
           "path": "weapons/gun_slide_lock_1.ogg",
-          "source": "External/tgstation/sound/weapons/gun_slide_lock_1.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_slide_lock_1.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gun_slide_lock_3.ogg",
           "side": "tg",
           "path": "weapons/gun_slide_lock_3.ogg",
-          "source": "External/tgstation/sound/weapons/gun_slide_lock_3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_slide_lock_3.ogg",
           "current": false
         },
         {
           "key": "tg/weapons/gun_slide_lock_5.ogg",
           "side": "tg",
           "path": "weapons/gun_slide_lock_5.ogg",
-          "source": "External/tgstation/sound/weapons/gun_slide_lock_5.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/gun_slide_lock_5.ogg",
           "current": false
         }
       ],
@@ -1008,7 +1008,7 @@
           "key": "tg/weapons/pierce.ogg",
           "side": "tg",
           "path": "weapons/pierce.ogg",
-          "source": "External/tgstation/sound/weapons/pierce.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/pierce.ogg",
           "current": false
         }
       ],
@@ -1042,7 +1042,7 @@
           "key": "tg/weapons/laser.ogg",
           "side": "tg",
           "path": "weapons/laser.ogg",
-          "source": "External/tgstation/sound/weapons/laser.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/laser.ogg",
           "current": false
         }
       ],
@@ -1059,7 +1059,7 @@
           "key": "tg/weapons/ionrifle.ogg",
           "side": "tg",
           "path": "weapons/ionrifle.ogg",
-          "source": "External/tgstation/sound/weapons/ionrifle.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/ionrifle.ogg",
           "current": false
         }
       ],
@@ -1124,7 +1124,7 @@
           "key": "tg/weapons/empty.ogg",
           "side": "tg",
           "path": "weapons/empty.ogg",
-          "source": "External/tgstation/sound/weapons/empty.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/weapons/empty.ogg",
           "current": false
         }
       ],
@@ -1141,14 +1141,14 @@
           "key": "tg/items/welderactivate.ogg",
           "side": "tg",
           "path": "items/welderactivate.ogg",
-          "source": "External/tgstation/sound/items/welderactivate.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/items/welderactivate.ogg",
           "current": false
         },
         {
           "key": "tg/items/welderdeactivate.ogg",
           "side": "tg",
           "path": "items/welderdeactivate.ogg",
-          "source": "External/tgstation/sound/items/welderdeactivate.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/items/welderdeactivate.ogg",
           "current": false
         }
       ],
@@ -1165,21 +1165,21 @@
           "key": "tg/effects/explosion3.ogg",
           "side": "tg",
           "path": "effects/explosion3.ogg",
-          "source": "External/tgstation/sound/effects/explosion3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/explosion3.ogg",
           "current": false
         },
         {
           "key": "tg/effects/explosion2.ogg",
           "side": "tg",
           "path": "effects/explosion2.ogg",
-          "source": "External/tgstation/sound/effects/explosion2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/explosion2.ogg",
           "current": false
         },
         {
           "key": "tg/effects/explosion1.ogg",
           "side": "tg",
           "path": "effects/explosion1.ogg",
-          "source": "External/tgstation/sound/effects/explosion1.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/explosion1.ogg",
           "current": false
         },
         {
@@ -1269,7 +1269,7 @@
           "key": "tg/effects/explosionfar.ogg",
           "side": "tg",
           "path": "effects/explosionfar.ogg",
-          "source": "External/tgstation/sound/effects/explosionfar.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/explosionfar.ogg",
           "current": false
         }
       ],
@@ -1286,7 +1286,7 @@
           "key": "tg/effects/explosion_distant.ogg",
           "side": "tg",
           "path": "effects/explosion_distant.ogg",
-          "source": "External/tgstation/sound/effects/explosion_distant.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/explosion_distant.ogg",
           "current": false
         }
       ],
@@ -1303,14 +1303,14 @@
           "key": "tg/effects/glassknock.ogg",
           "side": "tg",
           "path": "effects/glassknock.ogg",
-          "source": "External/tgstation/sound/effects/glassknock.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/glassknock.ogg",
           "current": false
         },
         {
           "key": "tg/effects/glasshit.ogg",
           "side": "tg",
           "path": "effects/glasshit.ogg",
-          "source": "External/tgstation/sound/effects/glasshit.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/glasshit.ogg",
           "current": false
         },
         {
@@ -1372,21 +1372,21 @@
           "key": "tg/effects/glassbr3.ogg",
           "side": "tg",
           "path": "effects/glassbr3.ogg",
-          "source": "External/tgstation/sound/effects/glassbr3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/glassbr3.ogg",
           "current": false
         },
         {
           "key": "tg/effects/glassbr1.ogg",
           "side": "tg",
           "path": "effects/glassbr1.ogg",
-          "source": "External/tgstation/sound/effects/glassbr1.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/glassbr1.ogg",
           "current": false
         },
         {
           "key": "tg/effects/glassbr2.ogg",
           "side": "tg",
           "path": "effects/glassbr2.ogg",
-          "source": "External/tgstation/sound/effects/glassbr2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/glassbr2.ogg",
           "current": false
         },
         {
@@ -1441,7 +1441,7 @@
           "key": "tg/effects/meteorimpact.ogg",
           "side": "tg",
           "path": "effects/meteorimpact.ogg",
-          "source": "External/tgstation/sound/effects/meteorimpact.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/meteorimpact.ogg",
           "current": false
         }
       ],
@@ -1520,7 +1520,7 @@
           "key": "tg/machines/terminal_insert_disc.ogg",
           "side": "tg",
           "path": "machines/terminal_insert_disc.ogg",
-          "source": "External/tgstation/sound/machines/terminal_insert_disc.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/terminal_insert_disc.ogg",
           "current": false
         }
       ],
@@ -1537,7 +1537,7 @@
           "key": "tg/items/timer.ogg",
           "side": "tg",
           "path": "items/timer.ogg",
-          "source": "External/tgstation/sound/items/timer.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/items/timer.ogg",
           "current": false
         }
       ],
@@ -1554,7 +1554,7 @@
           "key": "tg/effects/explosion_distant.ogg",
           "side": "tg",
           "path": "effects/explosion_distant.ogg",
-          "source": "External/tgstation/sound/effects/explosion_distant.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/explosion_distant.ogg",
           "current": false
         }
       ],
@@ -1619,14 +1619,14 @@
           "key": "tg/items/welder.ogg",
           "side": "tg",
           "path": "items/welder.ogg",
-          "source": "External/tgstation/sound/items/welder.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/items/welder.ogg",
           "current": false
         },
         {
           "key": "tg/items/welder2.ogg",
           "side": "tg",
           "path": "items/welder2.ogg",
-          "source": "External/tgstation/sound/items/welder2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/items/welder2.ogg",
           "current": false
         }
       ],
@@ -1643,7 +1643,7 @@
           "key": "tg/items/crowbar.ogg",
           "side": "tg",
           "path": "items/crowbar.ogg",
-          "source": "External/tgstation/sound/items/crowbar.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/items/crowbar.ogg",
           "current": false
         }
       ],
@@ -1660,7 +1660,7 @@
           "key": "tg/items/deconstruct.ogg",
           "side": "tg",
           "path": "items/deconstruct.ogg",
-          "source": "External/tgstation/sound/items/deconstruct.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/items/deconstruct.ogg",
           "current": false
         }
       ],
@@ -1677,7 +1677,7 @@
           "key": "tg/items/crowbar.ogg",
           "side": "tg",
           "path": "items/crowbar.ogg",
-          "source": "External/tgstation/sound/items/crowbar.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/items/crowbar.ogg",
           "current": false
         }
       ],
@@ -1694,35 +1694,35 @@
           "key": "tg/effects/rustle1.ogg",
           "side": "tg",
           "path": "effects/rustle1.ogg",
-          "source": "External/tgstation/sound/effects/rustle1.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/rustle1.ogg",
           "current": false
         },
         {
           "key": "tg/effects/rustle2.ogg",
           "side": "tg",
           "path": "effects/rustle2.ogg",
-          "source": "External/tgstation/sound/effects/rustle2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/rustle2.ogg",
           "current": false
         },
         {
           "key": "tg/effects/rustle5.ogg",
           "side": "tg",
           "path": "effects/rustle5.ogg",
-          "source": "External/tgstation/sound/effects/rustle5.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/rustle5.ogg",
           "current": false
         },
         {
           "key": "tg/effects/rustle4.ogg",
           "side": "tg",
           "path": "effects/rustle4.ogg",
-          "source": "External/tgstation/sound/effects/rustle4.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/rustle4.ogg",
           "current": false
         },
         {
           "key": "tg/effects/rustle3.ogg",
           "side": "tg",
           "path": "effects/rustle3.ogg",
-          "source": "External/tgstation/sound/effects/rustle3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/rustle3.ogg",
           "current": false
         }
       ],
@@ -1991,7 +1991,7 @@
           "key": "tg/machines/click.ogg",
           "side": "tg",
           "path": "machines/click.ogg",
-          "source": "External/tgstation/sound/machines/click.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/click.ogg",
           "current": false
         }
       ],
@@ -2008,7 +2008,7 @@
           "key": "tg/machines/locktoggle.ogg",
           "side": "tg",
           "path": "machines/locktoggle.ogg",
-          "source": "External/tgstation/sound/machines/locktoggle.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/locktoggle.ogg",
           "current": false
         }
       ],
@@ -2025,7 +2025,7 @@
           "key": "tg/machines/disposalflush.ogg",
           "side": "tg",
           "path": "machines/disposalflush.ogg",
-          "source": "External/tgstation/sound/machines/disposalflush.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/disposalflush.ogg",
           "current": false
         }
       ],
@@ -2042,14 +2042,14 @@
           "key": "tg/machines/terminal_on.ogg",
           "side": "tg",
           "path": "machines/terminal_on.ogg",
-          "source": "External/tgstation/sound/machines/terminal_on.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/terminal_on.ogg",
           "current": false
         },
         {
           "key": "tg/machines/terminal_off.ogg",
           "side": "tg",
           "path": "machines/terminal_off.ogg",
-          "source": "External/tgstation/sound/machines/terminal_off.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/terminal_off.ogg",
           "current": false
         }
       ],
@@ -2066,56 +2066,56 @@
           "key": "tg/machines/terminal_button02.ogg",
           "side": "tg",
           "path": "machines/terminal_button02.ogg",
-          "source": "External/tgstation/sound/machines/terminal_button02.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/terminal_button02.ogg",
           "current": false
         },
         {
           "key": "tg/machines/terminal_button01.ogg",
           "side": "tg",
           "path": "machines/terminal_button01.ogg",
-          "source": "External/tgstation/sound/machines/terminal_button01.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/terminal_button01.ogg",
           "current": false
         },
         {
           "key": "tg/machines/terminal_button03.ogg",
           "side": "tg",
           "path": "machines/terminal_button03.ogg",
-          "source": "External/tgstation/sound/machines/terminal_button03.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/terminal_button03.ogg",
           "current": false
         },
         {
           "key": "tg/machines/terminal_button05.ogg",
           "side": "tg",
           "path": "machines/terminal_button05.ogg",
-          "source": "External/tgstation/sound/machines/terminal_button05.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/terminal_button05.ogg",
           "current": false
         },
         {
           "key": "tg/machines/terminal_button07.ogg",
           "side": "tg",
           "path": "machines/terminal_button07.ogg",
-          "source": "External/tgstation/sound/machines/terminal_button07.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/terminal_button07.ogg",
           "current": false
         },
         {
           "key": "tg/machines/terminal_button04.ogg",
           "side": "tg",
           "path": "machines/terminal_button04.ogg",
-          "source": "External/tgstation/sound/machines/terminal_button04.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/terminal_button04.ogg",
           "current": false
         },
         {
           "key": "tg/machines/terminal_button06.ogg",
           "side": "tg",
           "path": "machines/terminal_button06.ogg",
-          "source": "External/tgstation/sound/machines/terminal_button06.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/terminal_button06.ogg",
           "current": false
         },
         {
           "key": "tg/machines/terminal_button08.ogg",
           "side": "tg",
           "path": "machines/terminal_button08.ogg",
-          "source": "External/tgstation/sound/machines/terminal_button08.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/terminal_button08.ogg",
           "current": false
         }
       ],
@@ -2132,7 +2132,7 @@
           "key": "tg/machines/deniedbeep.ogg",
           "side": "tg",
           "path": "machines/deniedbeep.ogg",
-          "source": "External/tgstation/sound/machines/deniedbeep.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/deniedbeep.ogg",
           "current": false
         }
       ],
@@ -2149,28 +2149,28 @@
           "key": "tg/machines/synth_yes.ogg",
           "side": "tg",
           "path": "machines/synth_yes.ogg",
-          "source": "External/tgstation/sound/machines/synth_yes.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/synth_yes.ogg",
           "current": false
         },
         {
           "key": "tg/machines/click.ogg",
           "side": "tg",
           "path": "machines/click.ogg",
-          "source": "External/tgstation/sound/machines/click.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/click.ogg",
           "current": false
         },
         {
           "key": "tg/machines/buzz-sigh.ogg",
           "side": "tg",
           "path": "machines/buzz-sigh.ogg",
-          "source": "External/tgstation/sound/machines/buzz-sigh.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/buzz-sigh.ogg",
           "current": false
         },
         {
           "key": "tg/machines/ping.ogg",
           "side": "tg",
           "path": "machines/ping.ogg",
-          "source": "External/tgstation/sound/machines/ping.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/ping.ogg",
           "current": false
         }
       ],
@@ -2187,7 +2187,7 @@
           "key": "tg/machines/click.ogg",
           "side": "tg",
           "path": "machines/click.ogg",
-          "source": "External/tgstation/sound/machines/click.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/machines/click.ogg",
           "current": false
         }
       ],
@@ -2204,7 +2204,7 @@
           "key": "tg/misc/announce.ogg",
           "side": "tg",
           "path": "misc/announce.ogg",
-          "source": "External/tgstation/sound/misc/announce.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/misc/announce.ogg",
           "current": false
         }
       ],
@@ -2238,28 +2238,28 @@
           "key": "tg/ambience/ambisin1.ogg",
           "side": "tg",
           "path": "ambience/ambisin1.ogg",
-          "source": "External/tgstation/sound/ambience/ambisin1.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/ambience/ambisin1.ogg",
           "current": false
         },
         {
           "key": "tg/ambience/ambisin4.ogg",
           "side": "tg",
           "path": "ambience/ambisin4.ogg",
-          "source": "External/tgstation/sound/ambience/ambisin4.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/ambience/ambisin4.ogg",
           "current": false
         },
         {
           "key": "tg/ambience/ambisin2.ogg",
           "side": "tg",
           "path": "ambience/ambisin2.ogg",
-          "source": "External/tgstation/sound/ambience/ambisin2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/ambience/ambisin2.ogg",
           "current": false
         },
         {
           "key": "tg/ambience/ambisin3.ogg",
           "side": "tg",
           "path": "ambience/ambisin3.ogg",
-          "source": "External/tgstation/sound/ambience/ambisin3.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/ambience/ambisin3.ogg",
           "current": false
         },
         {
@@ -2311,28 +2311,28 @@
           "key": "tg/ambience/ambiruin6.ogg",
           "side": "tg",
           "path": "ambience/ambiruin6.ogg",
-          "source": "External/tgstation/sound/ambience/ambiruin6.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/ambience/ambiruin6.ogg",
           "current": false
         },
         {
           "key": "tg/ambience/ambiodd.ogg",
           "side": "tg",
           "path": "ambience/ambiodd.ogg",
-          "source": "External/tgstation/sound/ambience/ambiodd.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/ambience/ambiodd.ogg",
           "current": false
         },
         {
           "key": "tg/ambience/ambiruin7.ogg",
           "side": "tg",
           "path": "ambience/ambiruin7.ogg",
-          "source": "External/tgstation/sound/ambience/ambiruin7.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/ambience/ambiruin7.ogg",
           "current": false
         },
         {
           "key": "tg/ambience/ambimystery.ogg",
           "side": "tg",
           "path": "ambience/ambimystery.ogg",
-          "source": "External/tgstation/sound/ambience/ambimystery.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/ambience/ambimystery.ogg",
           "current": false
         },
         {
@@ -2363,14 +2363,14 @@
           "key": "tg/ambience/ambispace2.ogg",
           "side": "tg",
           "path": "ambience/ambispace2.ogg",
-          "source": "External/tgstation/sound/ambience/ambispace2.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/ambience/ambispace2.ogg",
           "current": false
         },
         {
           "key": "tg/ambience/ambispace.ogg",
           "side": "tg",
           "path": "ambience/ambispace.ogg",
-          "source": "External/tgstation/sound/ambience/ambispace.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/ambience/ambispace.ogg",
           "current": false
         }
       ],
@@ -2387,7 +2387,7 @@
           "key": "tg/effects/space_wind.ogg",
           "side": "tg",
           "path": "effects/space_wind.ogg",
-          "source": "External/tgstation/sound/effects/space_wind.ogg",
+          "source": "Tools/sound-bible/tgstation/sound/effects/space_wind.ogg",
           "current": false
         },
         {

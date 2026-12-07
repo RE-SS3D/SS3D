@@ -3,7 +3,7 @@
 
     python3 Tools/sound-bible/build_sound_bible.py [--pack PATH] [--ffmpeg PATH]
 
-Reads SS3D clips from Assets/Art/Sound/ and /tg/ clips from External/tgstation/sound/. A /tg/ clip a row
+Reads SS3D clips from Assets/Art/Sound/ and /tg/ clips from tgstation/sound/ beside this script. A /tg/ clip a row
 names that isn't there yet is copied in from --pack (a /tg/station `sound/` folder; env SS3D_TG_SOUND_PACK).
 ffmpeg (PATH, --ffmpeg or env FFMPEG) draws the waveforms; without it the page has none.
 Rewrites sfx-choices.json in the canonical form the page saves, and bakes it into the page.
@@ -13,7 +13,7 @@ import argparse, array, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-ROOTS = {"ss3d": "Assets/Art/Sound/", "tg": "External/tgstation/sound/"}
+ROOTS = {"ss3d": "Assets/Art/Sound/", "tg": "Tools/sound-bible/tgstation/sound/"}
 
 def rng(fmt, a, b):
     return [fmt.format(i) for i in range(a, b + 1)]
@@ -270,7 +270,7 @@ def main():
         for row in sec["rows"]:
             del row["cat"]
     data = {"sections": sections, "meta": meta, "saved": saved, "roots": ROOTS,
-            "web": {side: "../../" + root for side, root in ROOTS.items()}}
+            "web": {side: os.path.relpath(os.path.join(REPO, root), HERE).replace("\\", "/") + "/" for side, root in ROOTS.items()}}
     tpl = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
     with open(os.path.join(HERE, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(tpl.replace("/*__DATA__*/null", json.dumps(data, separators=(",", ":"), ensure_ascii=False)))
@@ -278,7 +278,7 @@ def main():
     print(f"{len(meta)} clips, {len(rows_by_id)} rows, {len((saved or {}).get('events', {}))} saved choices"
           + ("" if ffmpeg else " (no ffmpeg: no waveforms)"))
     if imported:
-        print(f"copied {len(imported)} /tg/ clips into External/tgstation/sound/")
+        print(f"copied {len(imported)} /tg/ clips into Tools/sound-bible/tgstation/sound/")
     if missing:
         print("missing (shown greyed out):\n  " + "\n  ".join(missing))
 
