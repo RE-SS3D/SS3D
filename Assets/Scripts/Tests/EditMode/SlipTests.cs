@@ -26,10 +26,17 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void Slips_WalkingOrRunning_Slips_ButShufflingDoesNot()
         {
-            Assert.IsTrue(Slippery.Slips(new Vector3(1.2f, 0f, 0f), 0.6f), "a walk slips, as in /tg/");
-            Assert.IsTrue(Slippery.Slips(new Vector3(0f, 0f, 4f), 0.6f), "a run slips");
-            Assert.IsFalse(Slippery.Slips(new Vector3(0.3f, 0f, 0.2f), 0.6f), "a shuffle or a nudge does not");
-            Assert.IsFalse(Slippery.Slips(new Vector3(0f, -5f, 0f), 0.6f), "falling onto it is not moving onto it");
+            Assert.IsTrue(Slippery.Slips(new Vector3(1.2f, 0f, 0f), 0.6f, false), "a walk slips, as in /tg/");
+            Assert.IsTrue(Slippery.Slips(new Vector3(0f, 0f, 4f), 0.6f, false), "a run slips");
+            Assert.IsFalse(Slippery.Slips(new Vector3(0.3f, 0f, 0.2f), 0.6f, false), "a shuffle or a nudge does not");
+            Assert.IsFalse(Slippery.Slips(new Vector3(0f, -5f, 0f), 0.6f, false), "falling onto it is not moving onto it");
+        }
+
+        [Test]
+        public void Slips_ASkiddingPeel_SlipsNobody_EvenAtARun()
+        {
+            Assert.IsFalse(Slippery.Slips(new Vector3(0f, 0f, 4f), 0.6f, true),
+                "a peel skidding from a slip runs under people who never walked onto it");
         }
 
         [Test]

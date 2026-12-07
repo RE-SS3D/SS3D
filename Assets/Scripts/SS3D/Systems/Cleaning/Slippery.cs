@@ -14,7 +14,9 @@ namespace SS3D.Systems.Cleaning
     /// A slippery item on the floor, the banana peel first (cleaning.md §3). The server watches the standing bodies: one
     /// that moves onto the item squishes it, and if it was moving at a walk or faster it slips (<see cref="SlipLaunch.ServerSlip"/>).
     /// As in /tg/'s <c>/datum/component/slippery</c>, a slip happens on stepping on, not on standing there, so a body must
-    /// step off before it can slip on the same item again, and walking is no protection. Held or stored, it does nothing.
+    /// step off before it can slip on the same item again, and walking is no protection. Held or stored, it does nothing,
+    /// and while it skids away from a slip it slips nobody: the skid would otherwise run it under people who never walked
+    /// onto it.
     /// </summary>
     [RequireComponent(typeof(Item))]
     public sealed class Slippery : NetworkBehaviour
@@ -147,9 +149,17 @@ namespace SS3D.Systems.Cleaning
             return flat.sqrMagnitude <= reach * reach;
         }
 
-        /// <summary>Whether a body stepping on at <paramref name="velocity"/> slips, given it can (<see cref="SlipLaunch.CanSlip"/>).</summary>
-        public static bool Slips(Vector3 velocity, float minSpeed)
+        /// <summary>
+        /// Whether a body stepping on at <paramref name="velocity"/> slips, given it can (<see cref="SlipLaunch.CanSlip"/>).
+        /// A <paramref name="skidding"/> item came to the body, not the other way round, so it only squishes.
+        /// </summary>
+        public static bool Slips(Vector3 velocity, float minSpeed, bool skidding)
         {
+            if (skidding)
+            {
+                return false;
+            }
+
             velocity.y = 0f;
             return velocity.sqrMagnitude >= minSpeed * minSpeed;
         }
@@ -163,7 +173,7 @@ namespace SS3D.Systems.Cleaning
             }
 
             Vector3 velocity = body.StepVelocity;
-            bool slipped = Slips(velocity, _minSlipSpeed) && SlipLaunch.ServerSlip(ragdoll, velocity);
+            bool slipped = Slips(velocity, _minSlipSpeed, _slideTime >= 0f) && SlipLaunch.ServerSlip(ragdoll, velocity);
             RpcSquish(slipped);
             AudioSubSystem audio = SubSystems.GetOrNull<AudioSubSystem>();
             if (audio != null)

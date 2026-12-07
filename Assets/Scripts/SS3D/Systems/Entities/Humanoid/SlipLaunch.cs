@@ -9,7 +9,9 @@ namespace SS3D.Systems.Entities.Humanoid
     /// server runs the ragdoll's physics and floors the body at once, so it throws the bones right after the knockdown;
     /// clients see the pose it makes through the body's timeline. No two slips look alike: each one picks a
     /// <see cref="SlipStyle"/>, and the arms flail at random. Kept off <see cref="Ragdoll"/>, which is over the class size
-    /// cap.
+    /// cap. The launch lands on top of <see cref="KnockdownPush"/>, which <see cref="Ragdoll.ServerKnockdown"/> has already
+    /// applied: the body's movement carried on, the same on every bone (about 3 m/s at a run). That carries the body
+    /// further but doesn't change the turn, which comes from the legs and head going opposite ways and the spin on the hips.
     /// </summary>
     public static class SlipLaunch
     {

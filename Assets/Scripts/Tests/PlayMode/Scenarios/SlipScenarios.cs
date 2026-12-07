@@ -13,19 +13,23 @@ using UnityEngine.TestTools;
 namespace SS3D.Tests
 {
     // Guards: the banana peel slip (cleaning.md §3): a body moving onto a peel on the floor goes down feet first and gets
-    // back up, and the same peel in a hand slips nobody · Not cheaper because: the slip reads the server's step velocity,
-    // which only real movement input on a live host produces, and the launch acts on the ragdoll's physics bones
+    // back up, and a stored peel lying on the floor in the path slips nobody · Not cheaper because: the slip reads the
+    // server's step velocity, which only real movement input on a live host produces, and the launch acts on the ragdoll's
+    // physics bones
     [Category(TestCategories.Scenarios)]
     public class SlipScenarios : ScenarioFixture
     {
         /// <summary>BananaPeel.prefab.</summary>
         private const string BananaPeel = "5f42939a572362841b8336638c4e3484";
 
+        /// <summary>Backpack.prefab.</summary>
+        private const string Backpack = "ddaa28fac1956b2428aff1dac1d89707";
+
         /// <summary>The room's open floor, as in ThrowScenarios.</summary>
         private static readonly Vector3 Stand = new(-2f, 0f, -1f);
 
         [UnityTest]
-        public IEnumerator MovingOntoABananaPeel_SlipsTheBody_AndAHeldPeelDoesNot()
+        public IEnumerator MovingOntoABananaPeel_SlipsTheBody_AndAStoredPeelDoesNot()
         {
             EmptyHands(Body);
             Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
@@ -40,6 +44,7 @@ namespace SS3D.Tests
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>("SlipScenarioKeyboard");
             Item peel = null;
+            Item bag = null;
             try
             {
                 // Which way W walks from here (camera relative), so the peel can go in the path.
@@ -55,19 +60,36 @@ namespace SS3D.Tests
                 path.Normalize();
                 yield return Hold(0.5f);
 
-                // A held peel: walking with it in hand slips nobody.
+                // A stored peel at floor height in the path slips nobody. A held peel can't test this: it hangs at the
+                // hand, too high to stand on anyway. A container that leaves items where they lay does put one on the
+                // floor; the peel goes in a bag, then out of the bag's transform onto the floor ahead, still stored.
                 Teleport(Body, new Vector3(Stand.x, Body.transform.position.y, Stand.z));
                 Vector3 start = Body.transform.position;
+                bag = SubSystems.Get<ItemSubSystem>().SpawnItem(Backpack, start, Quaternion.identity);
+                Hand hand = Body.GetComponent<Hands>().SelectedHand;
+                Assert.IsTrue(hand.Container.AddItem(bag), "The bag goes in the active hand");
                 peel = SubSystems.Get<ItemSubSystem>().SpawnItem(BananaPeel, start, Quaternion.identity);
                 Assert.IsNotNull(peel.GetComponent<Slippery>(), "The peel is slippery");
-                Hand hand = Body.GetComponent<Hands>().SelectedHand;
-                Assert.IsTrue(hand.Container.AddItem(peel), "The peel goes in the active hand");
-                yield return Press(keyboard, Key.W, 0.6f);
-                Assert.IsFalse(ragdoll.IsKnockedDown, "A peel in the hand slips nobody");
+                Assert.IsTrue(bag.GetComponentInChildren<AttachedContainer>().AddItem(peel), "The peel goes in the bag");
+                yield return Hold(0.3f);
+                peel.transform.SetParent(null, true);
+                peel.transform.position = start + (path * 0.7f) + (Vector3.up * 0.05f);
+                Vector3 stored = peel.transform.position;
+                Assert.IsNotNull(peel.Container, "The peel is still stored");
+                bool crossed = false;
+                yield return Press(keyboard, Key.W, 1.2f, () =>
+                {
+                    crossed |= Slippery.IsOver(Body.transform.position, stored, 0.2f);
+                });
+                Assert.IsTrue(crossed, "The body walked over the stored peel");
+                Assert.IsFalse(ragdoll.IsKnockedDown, "A peel in a container slips nobody, even lying on the floor");
                 yield return Hold(0.5f);
+                peel.Delete();
+                peel = null;
 
                 // A peel on the floor ahead.
                 EmptyHands(Body);
+                bag = null;
                 Teleport(Body, start);
                 peel = SubSystems.Get<ItemSubSystem>().SpawnItem(BananaPeel, start + (path * 1.2f) + (Vector3.up * 0.15f),
                     Quaternion.identity);
@@ -108,6 +130,7 @@ namespace SS3D.Tests
                 InputSystem.settings.backgroundBehavior = background;
                 InputSystem.settings.editorInputBehaviorInPlayMode = editor;
                 if (peel != null) peel.Delete();
+                if (bag != null) bag.Delete();
             }
         }
 
