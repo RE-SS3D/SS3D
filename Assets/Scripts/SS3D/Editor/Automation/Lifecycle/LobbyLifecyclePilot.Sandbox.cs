@@ -156,7 +156,15 @@ namespace SS3D.Editor.Automation
 
             Require(entry.networkObjects == FirstReset.networkObjects,
                 $"Spawned network objects match the first reset ({FirstReset.networkObjects} → {entry.networkObjects})");
+            Require(entry.gameObjects <= FirstReset.gameObjects,
+                $"No more game objects than after the first reset ({FirstReset.gameObjects} → {entry.gameObjects}; grew: {GrownLeftovers(FirstReset, entry)})");
         }
+
+        /// <summary>Leftover groups of <paramref name="later"/> holding more game objects than in <paramref name="earlier"/>.</summary>
+        private static string GrownLeftovers(ResetHealthEntry earlier, ResetHealthEntry later) =>
+            RoundObservability.Describe(later.leftovers.Where(group => group.gameObjects > earlier.leftovers
+                .Where(before => before.scene == group.scene && before.root == group.root)
+                .Sum(before => before.gameObjects)));
 
         private static string SidebarSub() => Shell()?.Q<Label>("lobby-round-caption")?.text;
 

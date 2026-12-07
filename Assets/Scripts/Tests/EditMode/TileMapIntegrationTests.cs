@@ -148,5 +148,20 @@ namespace EditorTests
             Assert.IsFalse(found);
             Assert.AreEqual(default(TileCoord), free);
         }
+
+        [Test]
+        public void Clear_DestroysChunkGameObjects()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(instantiated);
+            TileMapTestUtilities.PlacePlenum(context, Origin);
+            TileMapTestUtilities.PlacePlenum(context, new Vector3(40, 0, 40));
+            Assert.AreEqual(2, context.Map.GetComponentsInChildren<TileChunk>(true).Length);
+
+            context.Map.Clear();
+
+            // Round resets clear the map every round; a chunk object left behind piles up per reset.
+            Assert.AreEqual(0, context.Map.ChunkCount);
+            Assert.AreEqual(0, context.Map.transform.childCount);
+        }
     }
 }

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using FishNet.Managing.Server;
 using SS3D.Data.Management;
 using SS3D.Data.Persistence;
@@ -27,6 +29,22 @@ namespace SS3D.Systems.Rounds
         public int tileObjects;
         /// <summary>Items still in the scene after unload; anything above 0 is a leak.</summary>
         public int items;
+        /// <summary>The largest groups of game objects left after unload, by scene and root name; see <see cref="LeftoverGroup"/>.</summary>
+        public LeftoverGroup[] leftovers;
+    }
+
+    /// <summary>
+    /// Game objects left after an unload that share a scene and a root name (<c>(Clone)</c> stripped):
+    /// how many such roots there are and how many game objects they hold between them. A group that grows
+    /// from reset to reset is what the round didn't clean up.
+    /// </summary>
+    [Serializable]
+    public sealed class LeftoverGroup
+    {
+        public string scene;
+        public string root;
+        public int roots;
+        public int gameObjects;
     }
 
     /// <summary>
@@ -40,23 +58,72 @@ namespace SS3D.Systems.Rounds
         [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Leak check after a station unload: counts what by definition isn't in any registry (TECH_DEBT 1.12).")]
         public static void AppendResetHealth(object logSource, int roundId, ServerManager serverManager)
         {
+            GameObject[] gameObjects = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             ResetHealthEntry entry = new()
             {
                 timestamp = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
                 roundId = roundId,
                 players = serverManager != null ? serverManager.Clients.Count : 0,
                 networkObjects = serverManager != null ? serverManager.Objects.Spawned.Count : 0,
-                gameObjects = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length,
+                gameObjects = gameObjects.Length,
                 managedHeapBytes = GC.GetTotalMemory(false),
                 totalAllocatedBytes = Profiler.GetTotalAllocatedMemoryLong(),
                 tileObjects = Object.FindObjectsByType<PlacedTileObject>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length,
                 items = Object.FindObjectsByType<Item>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length,
+                leftovers = GroupByRoot(gameObjects, MaxLeftoverGroups),
             };
             if (!LocalStorage.AppendJsonlLine(PersistencePaths.ResetHealth, JsonUtility.ToJson(entry)))
                 Log.Warning(logSource, "Could not write reset-health", Logs.ServerOnly);
             Log.Information(logSource,
                 "Round {roundId} reset health: {networkObjects} network objects, {gameObjects} game objects, {tileObjects} tile objects, {items} items, {heap} B heap",
                 Logs.ServerOnly, entry.roundId, entry.networkObjects, entry.gameObjects, entry.tileObjects, entry.items, entry.managedHeapBytes);
+            Log.Information(logSource, "Round {roundId} reset leftovers: {leftovers}", Logs.ServerOnly, entry.roundId, Describe(entry.leftovers));
+        }
+
+        /// <summary>Groups kept in the reset-health line and log; the long tail of one-off roots isn't news.</summary>
+        public const int MaxLeftoverGroups = 25;
+
+        /// <summary>
+        /// Groups <paramref name="gameObjects"/> by scene and root name, largest first (by game objects held),
+        /// at most <paramref name="max"/> groups.
+        /// </summary>
+        public static LeftoverGroup[] GroupByRoot(IEnumerable<GameObject> gameObjects, int max)
+        {
+            Dictionary<GameObject, int> perRoot = new();
+            foreach (GameObject gameObject in gameObjects)
+            {
+                if (gameObject == null)
+                    continue;
+                GameObject root = gameObject.transform.root.gameObject;
+                perRoot[root] = perRoot.TryGetValue(root, out int count) ? count + 1 : 1;
+            }
+
+            return perRoot
+                .GroupBy(pair => (scene: pair.Key.scene.name ?? string.Empty, root: RootName(pair.Key)))
+                .Select(group => new LeftoverGroup
+                {
+                    scene = group.Key.scene,
+                    root = group.Key.root,
+                    roots = group.Count(),
+                    gameObjects = group.Sum(pair => pair.Value),
+                })
+                .OrderByDescending(group => group.gameObjects)
+                .ThenBy(group => group.root, StringComparer.Ordinal)
+                .Take(max)
+                .ToArray();
+        }
+
+        /// <summary>One log-friendly line: <c>scene/root ×roots (game objects)</c> per group.</summary>
+        public static string Describe(IEnumerable<LeftoverGroup> groups) =>
+            string.Join(", ", groups.Select(group => $"{group.scene}/{group.root} ×{group.roots} ({group.gameObjects})"));
+
+        private static string RootName(GameObject root)
+        {
+            string name = root.name;
+            const string clone = "(Clone)";
+            while (name.EndsWith(clone, StringComparison.Ordinal))
+                name = name.Substring(0, name.Length - clone.Length).TrimEnd();
+            return name;
         }
     }
 }
