@@ -1,8 +1,6 @@
-using SS3D.Rendering.URP;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace SS3D.Systems.Furniture
 {
@@ -14,8 +12,7 @@ namespace SS3D.Systems.Furniture
     /// lose the hidden part too). This gives each door its own copies of those materials and puts its box in them. The
     /// box is in this object's space, <see cref="Center"/> and <see cref="Size"/>: editable on the prefab, shown as a
     /// gizmo, live in Play, and it follows the door when the door moves. What rides a leaf at runtime is clipped too
-    /// once it is <see cref="Attach(Renderer)"/>ed (a damage overlay) or <see cref="Attach(DecalProjector)"/>ed (a
-    /// bullet hole).
+    /// once it is <see cref="Attach(Renderer)"/>ed (a damage overlay).
     /// </summary>
     public sealed class DoorwayClip : MonoBehaviour
     {
@@ -49,9 +46,6 @@ namespace SS3D.Systems.Furniture
         /// <summary>Renderers added at runtime that ride a leaf, clipped through their property blocks.</summary>
         private readonly List<Renderer> _riders = new();
 
-        /// <summary>Decals added at runtime that ride a leaf, switched off once wholly outside the box.</summary>
-        private readonly List<DecalProjector> _marks = new();
-
         private MaterialPropertyBlock _block;
 
         public Vector3 Center => _center;
@@ -75,20 +69,6 @@ namespace SS3D.Systems.Furniture
             _riders.Add(rider);
             Rows(out Vector4 row0, out Vector4 row1, out Vector4 row2);
             SetRows(rider, row0, row1, row2);
-        }
-
-        /// <summary>
-        /// Keeps <paramref name="mark"/>, a decal parented to a leaf (a bullet hole), to the doorway. Give it
-        /// <see cref="DecalRenderingLayers.DoorwayLeaf"/> alone, which every leaf renderer here carries: it then paints
-        /// only the leaves, and their pixels outside the box are discarded before decals read them. It is also switched
-        /// off once wholly outside the box, where a skinned door's frame, the same renderer as its leaves, would take it.
-        /// </summary>
-        public void Attach(DecalProjector mark)
-        {
-            if (mark != null && !_marks.Contains(mark))
-            {
-                _marks.Add(mark);
-            }
         }
 
         /// <summary>Stops clipping <paramref name="rider"/>, for something taken off the door: its box goes back to keep-all.</summary>
@@ -143,14 +123,6 @@ namespace SS3D.Systems.Furniture
             }
 
             UseOwnMaterials();
-            for (int i = 0; i < _renderers.Length; i++)
-            {
-                if (_renderers[i] != null)
-                {
-                    _renderers[i].renderingLayerMask |= DecalRenderingLayers.DoorwayLeaf;
-                }
-            }
-
             Refresh();
             transform.hasChanged = false;
         }
@@ -162,11 +134,6 @@ namespace SS3D.Systems.Furniture
             {
                 transform.hasChanged = false;
                 Refresh();
-            }
-
-            if (_marks.Count > 0)
-            {
-                ShowMarks();
             }
         }
 
@@ -187,7 +154,6 @@ namespace SS3D.Systems.Furniture
 
             _copies.Clear();
             _riders.Clear();
-            _marks.Clear();
         }
 
         private void OnDrawGizmosSelected()
@@ -198,33 +164,6 @@ namespace SS3D.Systems.Furniture
         }
 
         private static float Side(float side) => Mathf.Max(Mathf.Abs(side), MinSide);
-
-        // Whether a mark at point, reaching reach metres around it, still touches the box's slab along this row.
-        private static bool Reaches(Vector4 row, Vector4 point, float reach) =>
-            Mathf.Abs(Vector4.Dot(row, point)) <= 0.5f + reach * new Vector3(row.x, row.y, row.z).magnitude;
-
-        private void ShowMarks()
-        {
-            Rows(out Vector4 row0, out Vector4 row1, out Vector4 row2);
-            for (int i = _marks.Count - 1; i >= 0; i--)
-            {
-                DecalProjector mark = _marks[i];
-                if (mark == null)
-                {
-                    _marks.RemoveAt(i);
-                    continue;
-                }
-
-                Vector3 at = mark.transform.position;
-                Vector4 point = new(at.x, at.y, at.z, 1f);
-                float reach = 0.5f * Mathf.Max(mark.size.x, mark.size.y);
-                bool shown = Reaches(row0, point, reach) && Reaches(row1, point, reach) && Reaches(row2, point, reach);
-                if (mark.enabled != shown)
-                {
-                    mark.enabled = shown;
-                }
-            }
-        }
 
         private void Rows(out Vector4 row0, out Vector4 row1, out Vector4 row2)
         {

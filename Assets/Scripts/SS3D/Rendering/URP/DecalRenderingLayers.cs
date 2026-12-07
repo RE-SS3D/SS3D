@@ -17,12 +17,6 @@ namespace SS3D.Rendering.URP
         /// <summary>Mask for body wound DecalProjectors (characters stay on Default).</summary>
         public const uint CharacterProjectorMask = DefaultLayer;
 
-        /// <summary>
-        /// On an airlock's leaf renderers (<c>DoorwayClip</c>). A bullet hole on a leaf rides it with this bit alone,
-        /// so it paints only the leaves, and ends at the doorway where their discarded pixels do.
-        /// </summary>
-        public const uint DoorwayLeaf = 1u << 3;
-
         public static uint WithWorldDecals(uint existing) => existing | ReceiveWorldDecals;
     }
 }

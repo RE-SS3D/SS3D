@@ -1,6 +1,5 @@
 using Coimbra;
 using SS3D.Rendering.URP;
-using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using System.Collections.Generic;
 using UnityEngine;
@@ -10,8 +9,7 @@ using UnityEngine.Rendering.Universal;
 namespace SS3D.Systems.Combat
 {
     /// <summary>
-    /// Spawns capped URP bullet-hole decals on non-living ranged impacts (walls/floors/props). A hole on an airlock leaf
-    /// rides the leaf and ends at the doorway with it (<see cref="DoorwayClip.Attach(DecalProjector)"/>).
+    /// Spawns capped URP bullet-hole decals on non-living ranged impacts (walls/floors/props).
     /// </summary>
     public static class BulletHoleDecalSpawner
     {
@@ -23,13 +21,10 @@ namespace SS3D.Systems.Combat
         // projector volume still overlaps the mesh if the hit lands slightly off the visual.
         private const float WallVolumeDepth = 0.45f;
         private const float SurfaceOutwardOffset = 0.02f;
-        // How far either side of the impact to look for the airlock leaf it landed on.
-        private const float LeafProbeDistance = 0.05f;
 
         private static GameObject FloorDecalPrefab;
         private static Material DecalMaterialTemplate;
-        // Each hole with its own material, freed even when the hole went first with the door it rode.
-        private static readonly List<(GameObject Decal, Material Material)> ActiveDecals = new();
+        private static readonly List<GameObject> ActiveDecals = new();
 
         /// <summary>False without a graphics device (dedicated server): its build strips shaders.</summary>
         public static bool IsSupported
@@ -77,23 +72,12 @@ namespace SS3D.Systems.Combat
                 point + normal * SurfaceOutwardOffset,
                 BloodDecalSpawner.RotationOntoSurface(normal, Random.Range(0f, 360f)));
 
-            DoorwayClip door = LeafDoorAt(point, normal, out Transform leaf);
-            if (door != null)
-            {
-                instance.transform.SetParent(leaf, true);
-            }
-
-            Material material = null;
-            bool hasProjector = instance.TryGetComponent(out DecalProjector projector);
-            if (hasProjector)
+            if (instance.TryGetComponent(out DecalProjector projector))
             {
                 // Mask first, then a property that calls OnValidate — renderingLayerMask's
                 // setter does not refresh DecalEntityManager by itself.
-                projector.renderingLayerMask = door != null
-                    ? DecalRenderingLayers.DoorwayLeaf
-                    : DecalRenderingLayers.WorldFloorProjectorMask;
-                material = CreateRandomDecalMaterial();
-                projector.material = material;
+                projector.renderingLayerMask = DecalRenderingLayers.WorldFloorProjectorMask;
+                projector.material = CreateRandomDecalMaterial();
                 float size = Random.Range(MinSize, MaxSize);
                 projector.size = new Vector3(size, size, depth);
                 projector.pivot = new Vector3(0f, 0f, depth * 0.5f);
@@ -104,37 +88,8 @@ namespace SS3D.Systems.Combat
                 projector.drawDistance = 50f;
             }
 
-            if (door != null && hasProjector)
-            {
-                door.Attach(projector);
-            }
-
-            ActiveDecals.Add((instance, material));
+            ActiveDecals.Add(instance);
             TrimOldDecals();
-        }
-
-        /// <summary>
-        /// The airlock whose leaf the impact landed on, with the leaf's collider to ride; null off a leaf. With the
-        /// shot's own cover layers (<see cref="RangedHitscanResolver"/>) an airlock's only solid colliders are its leaves,
-        /// or the bones they hang on: the rest are triggers or stand on other layers.
-        /// </summary>
-        private static DoorwayClip LeafDoorAt(Vector3 point, Vector3 normal, out Transform leaf)
-        {
-            leaf = null;
-            if (!Physics.Raycast(point + normal * LeafProbeDistance, -normal, out RaycastHit hit, 2f * LeafProbeDistance,
-                    LayerMask.GetMask("Default", "Walls"), QueryTriggerInteraction.Ignore))
-            {
-                return null;
-            }
-
-            DoorwayClip door = hit.collider.GetComponentInParent<DoorwayClip>();
-            if (door == null || hit.collider.transform == door.transform)
-            {
-                return null;
-            }
-
-            leaf = hit.collider.transform;
-            return door;
         }
 
         private static GameObject CreateDecalInstance()
@@ -195,9 +150,9 @@ namespace SS3D.Systems.Combat
         /// <summary>Releases this client's surface marks at the round boundary.</summary>
         public static void Clear()
         {
-            foreach ((GameObject decal, Material material) in ActiveDecals)
+            foreach (GameObject decal in ActiveDecals)
             {
-                DestroyDecal(decal, material);
+                DestroyDecal(decal);
             }
 
             ActiveDecals.Clear();
@@ -207,23 +162,27 @@ namespace SS3D.Systems.Combat
         {
             while (ActiveDecals.Count > MaxActiveDecals)
             {
-                (GameObject decal, Material material) = ActiveDecals[0];
+                GameObject oldest = ActiveDecals[0];
                 ActiveDecals.RemoveAt(0);
-                DestroyDecal(decal, material);
+                DestroyDecal(oldest);
             }
         }
 
-        private static void DestroyDecal(GameObject decal, Material material)
+        private static void DestroyDecal(GameObject decal)
         {
-            if (material != null && material != DecalMaterialTemplate)
+            if (decal == null)
             {
-                Object.Destroy(material);
+                return;
             }
 
-            if (decal != null)
+            if (decal.TryGetComponent(out DecalProjector projector)
+                && projector.material != null
+                && projector.material != DecalMaterialTemplate)
             {
-                decal.Dispose(true);
+                Object.Destroy(projector.material);
             }
+
+            decal.Dispose(true);
         }
     }
 }
