@@ -85,6 +85,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 15667672264f48fa8cfea04fb3a4d665
+    m_Address: TgCrowbar
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 181e790bcb17466f8d2f552d36834144
     m_Address: FootstepCatwalk3
     m_ReadOnly: 0
@@ -197,6 +202,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 32a57b7ab3df46d099e589787c982548
     m_Address: MagazineInsertFull3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 32b7c24d52fa498abf7f8aa5ec1276dd
+    m_Address: Welder2
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -820,6 +830,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d51c22cac1214820a6ccfe7c58a858c6
+    m_Address: TgWelder
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d592855338f1467d897447bbfee4dc11
     m_Address: Assets/Art/Sound/Entities/Humanoid/Combat/WeakHit1.ogg
     m_ReadOnly: 0
@@ -857,6 +872,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: da7a7d7edebc4f8a8f8c0c494dc35139
     m_Address: BodyFall4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dbac4c0cef5f4c5cbc352f6b6d5aba15
+    m_Address: Deconstruct
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

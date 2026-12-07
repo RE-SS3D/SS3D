@@ -57,6 +57,7 @@ namespace SS3D.Systems.Construction
             }
 
             Spend(rule, item);
+            ConstructionToolAudio.ServerPlayPlaced(rule, grid);
             GiveReturns(rule, hand, grid);
             return true;
         }
@@ -124,6 +125,7 @@ namespace SS3D.Systems.Construction
             }
 
             Spend(rule, item);
+            ConstructionToolAudio.ServerPlayPlaced(rule, world);
             if (!(cracked && rule.NoReturnWhenCracked))
             {
                 GiveReturns(rule, hand, world, returnName);
