@@ -173,13 +173,13 @@ namespace SS3D.Systems.Inventory.Items
 
     /// <summary>
     /// On an item's components: told when it is thrown, and which clip throws it. The server calls
-    /// <see cref="ServerOnThrown"/> right after the launch (the minibomb arms here).
+    /// <see cref="ServerOnThrown"/> right after the launch (the minibomb arms here), with the thrower's ckey (null if none).
     /// </summary>
     public interface IThrowReleaseHandler
     {
         /// <summary>True to throw with the grenade lob instead of the overhand throw.</summary>
         bool UsesGrenadeThrow { get; }
 
-        void ServerOnThrown();
+        void ServerOnThrown(string throwerCkey);
     }
 }

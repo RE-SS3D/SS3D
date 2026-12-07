@@ -187,7 +187,7 @@ namespace SS3D.Tests
             Assert.IsTrue(Body.GetComponent<Animator>().enabled, "Recovery enables the Animator");
         }
 
-        // Guards: server wind reaches the physics owner, collapses a standing body and accelerates its bones.
+        // Guards: sustained server wind reaches the physics owner, collapses a standing body and accelerates its bones.
         // Not cheaper because: FishNet TargetRpc delivery and non-kinematic ragdoll ownership are runtime contracts.
         [UnityTest]
         public IEnumerator ViolentGust_KnocksDownAndPullsOwner_ThenRecovers()
@@ -195,14 +195,62 @@ namespace SS3D.Tests
             Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
             Vector3 start = ragdoll.WindSamplePosition;
             ragdoll.ServerApplyWind(Vector3.right * 30f);
-            yield return WaitFor(() => ragdoll.Presentation == BodyPresentationState.Collapsed,
-                "a violent gust knocks the owner down");
+            yield return null;
+            Assert.That(ragdoll.Presentation, Is.EqualTo(BodyPresentationState.Locomotion), "one gust staggers, it doesn't floor");
+            float nextGust = AtmosConstants.TickInterval;
+            for (float elapsed = 0f; elapsed < 2f && ragdoll.Presentation != BodyPresentationState.Collapsed; elapsed += Time.deltaTime)
+            {
+                if (elapsed >= nextGust)
+                {
+                    ragdoll.ServerApplyWind(Vector3.right * 30f);
+                    nextGust += AtmosConstants.TickInterval;
+                }
+
+                yield return null;
+            }
+
+            Assert.That(ragdoll.Presentation, Is.EqualTo(BodyPresentationState.Collapsed), "a sustained violent gust knocks the owner down");
             yield return Hold(0.25f);
             Assert.That(ragdoll.WindSamplePosition.x, Is.GreaterThan(start.x + 0.1f),
                 "the owning ragdoll moves with the gust");
             Assert.IsTrue(BonesKinematic(false), "Only the owner runs living ragdoll physics");
             yield return WaitFor(() => ragdoll.Presentation == BodyPresentationState.Locomotion,
                 "the conscious body recovers after the wind stops", 8f);
+        }
+
+        // Guards: a wind knockdown ends in the mid-room tug of a draining room; only wind at AtmosWind.HoldDownSpeed holds a
+        // body down (Ragdoll.ServerApplyWind → ZeroGravityRules.WindHoldsDown) · Not cheaper because: needs the server's
+        // knockdown timer and recovery on a live body
+        [UnityTest]
+        public IEnumerator WindKnockdown_GetsUpInTheMidRoomTug()
+        {
+            Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
+            float nextGust = 0f;
+            for (float elapsed = 0f; elapsed < 2f && ragdoll.Presentation != BodyPresentationState.Collapsed; elapsed += Time.deltaTime)
+            {
+                if (elapsed >= nextGust)
+                {
+                    ragdoll.ServerApplyWind(Vector3.right * 30f);
+                    nextGust += AtmosConstants.TickInterval;
+                }
+
+                yield return null;
+            }
+
+            Assert.That(ragdoll.Presentation, Is.EqualTo(BodyPresentationState.Collapsed), "the gale floors the body");
+            nextGust = 0f;
+            for (float elapsed = 0f; elapsed < 8f && ragdoll.Presentation != BodyPresentationState.Locomotion; elapsed += Time.deltaTime)
+            {
+                if (elapsed >= nextGust)
+                {
+                    ragdoll.ServerApplyWind(Vector3.right * 1f);
+                    nextGust += AtmosConstants.TickInterval;
+                }
+
+                yield return null;
+            }
+
+            Assert.That(ragdoll.Presentation, Is.EqualTo(BodyPresentationState.Locomotion), "a 1 m/s tug lets the body get up");
         }
 
         // Guards: recovery hands walking back to HumanoidLivingController · Not cheaper because: the bug is the two movement paths' live enable state, and only real key input shows it
@@ -384,7 +432,7 @@ namespace SS3D.Tests
             {
                 Ragdoll ragdoll = dummy.GetComponent<Ragdoll>();
                 float nextUpdate = 0f;
-                for (float elapsed = 0f; elapsed < 2f; elapsed += Time.deltaTime)
+                for (float elapsed = 0f; elapsed < 3f; elapsed += Time.deltaTime)
                 {
                     if (elapsed >= nextUpdate)
                     {

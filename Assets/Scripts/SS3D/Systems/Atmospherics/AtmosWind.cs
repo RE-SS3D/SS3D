@@ -22,6 +22,28 @@ namespace SS3D.Systems.Atmospherics
         public const float KnockdownSpeed = 5f;
 
         /// <summary>
+        /// Wind must stay at <see cref="KnockdownSpeed"/> this long to floor a body, so a door's first
+        /// gust staggers rather than floors (playtest 2026-12-06: no counterplay to a breach). Four 5 Hz samples.
+        /// </summary>
+        public const float KnockdownExposureSeconds = 0.6f;
+
+        /// <summary>After a knockdown, a body that is back on its feet can't be floored again for this long.</summary>
+        public const float GetUpGraceSeconds = 3f;
+
+        /// <summary>
+        /// A body already down stays down only in wind this strong. Below it, it gets up on its timer and can
+        /// walk or crawl clear; the mid-room tug of a breach (about 1 m/s) used to hold it down until the room emptied.
+        /// </summary>
+        public const float HoldDownSpeed = 3f;
+
+        /// <summary>
+        /// Share of the tug that moves a standing body: feet grip the deck. It rises to the full wind between
+        /// <see cref="HoldDownSpeed"/> and <see cref="KnockdownSpeed"/> (<see cref="UprightPush"/>), so walking into
+        /// the mid-room tug makes headway, a run gets clear two tiles out, and beside a hole is irresistible (design §2).
+        /// </summary>
+        public const float UprightShare = 0.5f;
+
+        /// <summary>
         /// Felt wind per metre per second of air. A room's drain time fixes how much air leaves, so
         /// true air speed is too low to feel past the hole: 0.3 m/s mid-room in a 10x10 breach. This
         /// is the one place that gap is bridged, and it scales distance from a breach, not drain time.
@@ -32,6 +54,14 @@ namespace SS3D.Systems.Atmospherics
         public const float MinSpeed = 0.3f;
 
         public const float MaxAcceleration = 35f;
+
+        /// <summary>
+        /// <see cref="DragRate"/> and <see cref="MaxAcceleration"/> for a body lying or floating: a person
+        /// is heavy and catches less air than a loose item, so it creeps instead of sliding at the wind's speed.
+        /// </summary>
+        public const float BodyDragRate = 2f;
+
+        public const float BodyMaxAcceleration = 12f;
         public const float MaxSpeed = 7f;
 
         /// <summary>
@@ -49,11 +79,15 @@ namespace SS3D.Systems.Atmospherics
         /// <summary>How quickly a body's felt wind follows the 5 Hz field, per second.</summary>
         public const float ResponseRate = 8f;
 
-        /// <summary>How hard wind drags a ragdoll bone toward wind speed, per second.</summary>
+        /// <summary>How hard wind drags a loose item toward wind speed, per second.</summary>
         public const float DragRate = 6f;
 
         /// <summary>A body stops feeling the last update after this long, covering a dropped tick.</summary>
         public const float HoldSeconds = AtmosConstants.TickInterval * 2.5f;
+
+        /// <summary>The velocity felt wind adds to a standing body: <see cref="UprightShare"/> of a tug, all of a gale.</summary>
+        public static Vector3 UprightPush(Vector3 wind) =>
+            wind * Mathf.Lerp(UprightShare, 1f, Mathf.InverseLerp(HoldDownSpeed, KnockdownSpeed, wind.magnitude));
 
         public static Vector3 Sample(AtmosSimulation simulation, TileCoord coord) =>
             simulation.TryGetCellIndex(coord, out int index) ? SampleCell(simulation, index) : Vector3.zero;
@@ -105,14 +139,12 @@ namespace SS3D.Systems.Atmospherics
         /// Planar drag on a loose body. Wind only ever pushes: a body already outrunning the air keeps
         /// its speed, so someone blown out of a breach coasts into vacuum instead of being braked.
         /// </summary>
-        public static Vector3 DragAcceleration(Vector3 wind, Vector3 bodyVelocity)
-        {
-            float speed = wind.magnitude;
-            if (speed <= 0f) return Vector3.zero;
-            Vector3 direction = wind / speed;
-            float shortfall = speed - Vector3.Dot(bodyVelocity, direction);
-            return direction * Mathf.Min(Mathf.Max(0f, shortfall) * DragRate, MaxAcceleration);
-        }
+        public static Vector3 DragAcceleration(Vector3 wind, Vector3 bodyVelocity) =>
+            Drag(wind, bodyVelocity, DragRate, MaxAcceleration);
+
+        /// <summary><see cref="DragAcceleration"/> on a person: ragdoll bones and a floating body's coast.</summary>
+        public static Vector3 BodyDragAcceleration(Vector3 wind, Vector3 bodyVelocity) =>
+            Drag(wind, bodyVelocity, BodyDragRate, BodyMaxAcceleration);
 
         /// <summary>
         /// <see cref="DragAcceleration"/> for a loose object: the same push moves a 1 kg item at full
@@ -142,6 +174,15 @@ namespace SS3D.Systems.Atmospherics
             float density = Mathf.Max(moles, MinDensityMoles);
             float push = Mathf.Sqrt(Mathf.Min(moles / StationCellMoles, 1f));
             return Vector3.ClampMagnitude(new Vector3(east, 0f, north) * (0.5f * AirSpeedGain * push / density), MaxSpeed);
+        }
+
+        private static Vector3 Drag(Vector3 wind, Vector3 bodyVelocity, float rate, float maxAcceleration)
+        {
+            float speed = wind.magnitude;
+            if (speed <= 0f) return Vector3.zero;
+            Vector3 direction = wind / speed;
+            float shortfall = speed - Vector3.Dot(bodyVelocity, direction);
+            return direction * Mathf.Min(Mathf.Max(0f, shortfall) * rate, maxAcceleration);
         }
 
         private static int OpenNeighbour(AtmosSimulation simulation, int index, int direction)

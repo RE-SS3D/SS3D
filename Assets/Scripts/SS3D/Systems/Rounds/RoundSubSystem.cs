@@ -231,6 +231,7 @@ namespace SS3D.Systems.Rounds
                 "Welcome to the station crew, enjoy your stay.",
                 CommsAudioTrackIds.StationWelcome);
             if (SubSystems.TryGet(out CommsSubSystem comms)) comms.PostOocSystem(OocChannel.Ooc, "The round has started.");
+            AnnounceRestartIfLastRound();
 
             while (IsOngoing)
             {
@@ -266,6 +267,8 @@ namespace SS3D.Systems.Rounds
                 _roundId.Value, RoundSeconds, outcome.Trigger, outcome.Winner);
             if (SubSystems.TryGet(out CommsSubSystem comms))
                 comms.PostOocSystem(OocChannel.Ooc, $"The round has ended. {RoundOutcomeText.Title(outcome.Winner)}: {outcome.Reason}");
+            if (outcome.ServerRestarts)
+                AnnounceRestartIfLastRound();
 
             AppendRoundHistory(outcome);
             PublishOutcome(outcome);

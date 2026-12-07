@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities.Humanoid;
 using UnityEngine;
 
@@ -83,13 +84,13 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void TakePush_MovesByWindAndShove_AndTheShoveDiesAway()
+        public void TakePush_MovesByItsShareOfTheWindAndShove_AndTheShoveDiesAway()
         {
             BodyMoveState state = new() { Wind = new Vector3(3f, 0f, 0f), Shove = new Vector3(0f, 0f, 2f) };
 
             Vector3 push = BodyPushStep.TakePush(ref state, true, Tick);
 
-            Assert.That(push.x, Is.EqualTo(3f * Tick).Within(1e-6f));
+            Assert.That(push.x, Is.EqualTo(AtmosWind.UprightPush(state.Wind).x * Tick).Within(1e-6f), "feet grip the deck");
             Assert.That(push.z, Is.EqualTo(2f * Tick).Within(1e-6f));
             Assert.That(state.Shove.z, Is.LessThan(2f), "the shove dies away");
             for (int i = 0; i < 30; i++)
@@ -99,6 +100,18 @@ namespace SS3D.Tests.EditMode
 
             Assert.That(state.Shove, Is.EqualTo(Vector3.zero), "within a second");
             Assert.That(state.Wind, Is.EqualTo(new Vector3(3f, 0f, 0f)), "the wind is the air's, not used up");
+        }
+
+        [Test]
+        public void UprightWind_ATugCanBeWalked_ButARunCantBeatTheHoleEdge()
+        {
+            Assert.That(AtmosWind.UprightPush(Vector3.left).magnitude, Is.LessThan(WalkSpeed), "walking beats the mid-room tug");
+            Assert.That(AtmosWind.UprightPush(Vector3.left * 3.7f).magnitude, Is.LessThan(RunSpeed), "a run gets clear two tiles out");
+
+            BodyMoveState state = new() { Wind = Vector3.left * AtmosWind.MaxSpeed };
+            Vector3 push = BodyPushStep.TakePush(ref state, true, Tick);
+            float runAway = RunSpeed * Tick;
+            Assert.That(runAway + push.x, Is.LessThan(0f), "beside a hole a run makes no headway (design §2)");
         }
 
         [Test]
