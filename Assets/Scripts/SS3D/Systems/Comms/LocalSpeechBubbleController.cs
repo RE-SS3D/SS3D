@@ -79,6 +79,8 @@ namespace SS3D.Systems.Comms
             _radioWord = ResolveRadioWord;
 
             AddHandle(LocalPlayerObjectChanged.AddListener(HandlePlayerObjectChanged));
+            Cysharp.Threading.Tasks.PlayerLoopHelper.AddAction(
+                Cysharp.Threading.Tasks.PlayerLoopTiming.PostLateUpdate, new BubbleLayout(this));
         }
 
         protected override void OnEnabled()
@@ -539,9 +541,9 @@ namespace SS3D.Systems.Comms
                 _composeMode = PeekComposeModeFromModifiers();
             }
 
+            // The chips are laid out later in the frame, by BubbleLayout.
             if (_localViewer == null || (_activeSpeeches.Count == 0 && !_isComposing))
             {
-                RenderFrame();
                 return;
             }
 
@@ -552,8 +554,41 @@ namespace SS3D.Systems.Comms
                 RecomputeVisibleSet();
                 _nextRerankTime = Time.time + _config.RerankIntervalSeconds;
             }
+        }
 
-            RenderFrame();
+        /// <summary>
+        /// Lays the chips out at the start of PostLateUpdate each frame: after the owner's root is drawn (PreLateUpdate)
+        /// and the camera and body move (LateUpdate), before UI Toolkit repaints. Laid out in Update, a chip read a head
+        /// still at the tick's stepped pose and last frame's camera, so it shook along the walk.
+        /// </summary>
+        private sealed class BubbleLayout : Cysharp.Threading.Tasks.IPlayerLoopItem
+        {
+            private readonly LocalSpeechBubbleController _controller;
+
+            public BubbleLayout(LocalSpeechBubbleController controller) => _controller = controller;
+
+            public bool MoveNext()
+            {
+                if (_controller == null)
+                {
+                    return false;
+                }
+
+                try
+                {
+                    if (_controller.isActiveAndEnabled)
+                    {
+                        _controller.RenderFrame();
+                    }
+                }
+                catch (Exception exception)
+                {
+                    // UniTask drops an item that throws: log it and keep laying out.
+                    Debug.LogException(exception, _controller);
+                }
+
+                return true;
+            }
         }
 
         /// <summary>
