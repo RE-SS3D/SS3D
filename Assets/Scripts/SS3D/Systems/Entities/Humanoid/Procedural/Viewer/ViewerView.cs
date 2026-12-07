@@ -24,7 +24,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void Update()
         {
             // The two item modes look at the hands; otherwise the camera follows the bodies.
-            if (_viewer.HoldSetup.TryGetFocus(out Vector3 hands) || _viewer.ItemPositioning.TryGetFocus(out hands))
+            if (_viewer.HoldSetup.Framing.TryGetFocus(out Vector3 hands) || _viewer.ItemPositioning.TryGetFocus(out hands))
             {
                 Orbit.Target = hands;
                 return;

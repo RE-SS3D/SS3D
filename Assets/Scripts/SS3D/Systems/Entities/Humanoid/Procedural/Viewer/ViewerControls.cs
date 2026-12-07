@@ -183,13 +183,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             if (ctrl && keyboard.cKey.wasPressedThisFrame)
             {
-                holds.Copy();
+                holds.Clipboard.Copy();
                 return;
             }
 
             if (ctrl && keyboard.vKey.wasPressedThisFrame)
             {
-                holds.Paste();
+                holds.Clipboard.Paste();
                 return;
             }
 
@@ -211,24 +211,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             bool control = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
             if (control && keyboard.sKey.wasPressedThisFrame)
             {
-                holds.SaveCurrent();
+                holds.Saving.SaveCurrent();
             }
 
             if (!control)
             {
                 if (keyboard.wKey.wasPressedThisFrame)
                 {
-                    holds.GizmoTool = ViewerGizmo.Tool.Move;
+                    holds.Gizmos.Tool = ViewerGizmo.Tool.Move;
                 }
 
                 if (keyboard.eKey.wasPressedThisFrame)
                 {
-                    holds.GizmoTool = ViewerGizmo.Tool.Rotate;
+                    holds.Gizmos.Tool = ViewerGizmo.Tool.Rotate;
                 }
 
                 if (keyboard.xKey.wasPressedThisFrame)
                 {
-                    holds.GizmoLocal = !holds.GizmoLocal;
+                    holds.Gizmos.Local = !holds.Gizmos.Local;
                 }
 
                 if (keyboard.digit1Key.wasPressedThisFrame)
@@ -248,18 +248,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
                 if (keyboard.fKey.wasPressedThisFrame)
                 {
-                    holds.Frame();
+                    holds.Framing.Frame();
                 }
             }
 
             if (keyboard.spaceKey.wasPressedThisFrame)
             {
-                holds.Paused = !holds.Paused;
+                holds.Stage.Paused = !holds.Stage.Paused;
             }
 
             if (keyboard.enterKey.wasPressedThisFrame)
             {
-                holds.DoAction();
+                holds.Stage.DoAction();
             }
 
             if (keyboard.gKey.wasPressedThisFrame && _viewer.ProceduralAnimator != null)

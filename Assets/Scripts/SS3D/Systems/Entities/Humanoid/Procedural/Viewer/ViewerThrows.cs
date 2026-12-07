@@ -194,7 +194,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (proceduralHold != null)
             {
                 // An item with a throw grip of its own leaves the hand from it, as the Item holds mode shows it.
-                _proceduralThrown = ViewerHeldItem.Attach(item, proceduralHold, _throwLeftHand, _viewer.HoldSetup.ThrowGripFor(item, _throwLeftHand), out _, out _);
+                _proceduralThrown = ViewerHeldItem.Attach(item, proceduralHold, _throwLeftHand, _viewer.HoldSetup.Posing.ThrowGripFor(item, _throwLeftHand), out _, out _);
             }
 
             Transform twinHold = ViewerScene.FindDeep(_viewer.Twin.Body.transform, _throwLeftHand ? HumanoidBoneNames.HoldLeft : HumanoidBoneNames.HoldRight);

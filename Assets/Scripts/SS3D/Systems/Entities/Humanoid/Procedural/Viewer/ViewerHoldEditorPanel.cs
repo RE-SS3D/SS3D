@@ -4,12 +4,21 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Tile.MapEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
+using static SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerHoldWidgets;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
-    /// <summary>The right-hand panel: the chosen item, its grip and hold on one tab and the hand pose of the same hold on the other.</summary>
-    internal sealed partial class ViewerHoldView
+    /// <summary>
+    /// The right-hand panel of the Item holds mode: the chosen item, its grip and hold on one tab and the hand pose of the same
+    /// hold on the other (<see cref="ViewerHoldPosePanel"/>), the two-guns setting, copy and paste, compare, revert and save.
+    /// </summary>
+    internal sealed class ViewerHoldEditorPanel
     {
+        private readonly ViewerHoldSetup _setup;
+        private readonly ViewerHoldWidgets _ui;
+        private readonly List<Action> _refreshers;
+        private readonly ViewerHoldPosePanel _pose;
+
         private static readonly HoldStyle[] Styles =
         {
             HoldStyle.Auto, HoldStyle.None, HoldStyle.Briefcase, HoldStyle.Soda, HoldStyle.Platter, HoldStyle.Underarm,
@@ -26,7 +35,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private VisualElement _gripBody;
         private VisualElement _poseBody;
 
-        private void BuildEditor(VisualElement root)
+        internal ViewerHoldEditorPanel(ViewerHoldSetup setup, ViewerHoldWidgets ui)
+        {
+            _setup = setup;
+            _ui = ui;
+            _refreshers = ui.Refreshers;
+            _pose = new ViewerHoldPosePanel(setup, ui);
+        }
+
+        /// <summary>Builds the editor plate on <paramref name="root"/>.</summary>
+        internal void Build(VisualElement root)
         {
             VisualElement plate = El(root, "ih-plate", "ih-editor");
             BuildHeader(plate);
@@ -43,24 +61,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _gripBody = El(scroll.contentContainer, "ih-body");
             _poseBody = El(scroll.contentContainer, "ih-body");
             BuildGrip(_gripBody);
-            BuildPose(_poseBody);
+            _pose.Build(_poseBody);
             _refreshers.Add(() =>
             {
                 SetShown(_gripBody, _setup.Tab == ViewerHoldTab.Grip);
                 SetShown(_poseBody, _setup.Tab == ViewerHoldTab.Pose);
-                scroll.EnableInClassList("is-locked", !_setup.Editing);
+                scroll.EnableInClassList("is-locked", !_setup.Target.Editing);
             });
 
             BuildActions(plate);
-        }
-
-        private static void SetShown(VisualElement element, bool shown)
-        {
-            DisplayStyle wanted = shown ? DisplayStyle.Flex : DisplayStyle.None;
-            if (element.style.display != wanted)
-            {
-                element.style.display = wanted;
-            }
         }
 
         private void BuildHeader(VisualElement plate)
@@ -121,7 +130,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Label banner = Txt(plate, string.Empty, "ih-note", "ih-note--warn", "ih-banner");
             _refreshers.Add(() =>
             {
-                string text = _setup.EditBlock;
+                string text = _setup.Target.EditBlock;
                 SetShown(banner, text != null);
                 if (text != null && banner.text != text)
                 {
@@ -134,23 +143,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void BuildClipboard(VisualElement plate)
         {
             VisualElement clip = El(plate, "ih-clip");
-            Label copy = Btn(clip, "COPY", () => _setup.Copy(), "ih-btn--small", "ih-hue-copy");
-            Label paste = Btn(clip, "PASTE", () => _setup.Paste(), "ih-btn--small", "ih-hue-paste");
+            Label copy = Btn(clip, "COPY", () => _setup.Clipboard.Copy(), "ih-btn--small", "ih-hue-copy");
+            Label paste = Btn(clip, "PASTE", () => _setup.Clipboard.Paste(), "ih-btn--small", "ih-hue-paste");
             Label text = Txt(clip, string.Empty, "ih-clip__text");
             _refreshers.Add(() =>
             {
-                copy.EnableInClassList("is-off", !_setup.CanCopy);
-                paste.EnableInClassList("is-off", !_setup.CanPaste);
-                string label = _setup.ClipLabel;
-                string wanted = label == null ? "CTRL+C COPY  ·  CTRL+V PASTE" : _setup.PasteBlock ?? label;
+                copy.EnableInClassList("is-off", !_setup.Clipboard.CanCopy);
+                paste.EnableInClassList("is-off", !_setup.Clipboard.CanPaste);
+                string label = _setup.Clipboard.ClipLabel;
+                string wanted = label == null ? "CTRL+C COPY  ·  CTRL+V PASTE" : _setup.Clipboard.PasteBlock ?? label;
                 if (text.text != wanted)
                 {
                     text.text = wanted;
                 }
 
                 // A clipboard that cannot be pasted here says why, in the warning colour; a pasteable one names what it holds.
-                text.EnableInClassList("is-warn", label != null && _setup.PasteBlock != null);
-                text.EnableInClassList("is-held", label != null && _setup.PasteBlock == null);
+                text.EnableInClassList("is-warn", label != null && _setup.Clipboard.PasteBlock != null);
+                text.EnableInClassList("is-held", label != null && _setup.Clipboard.PasteBlock == null);
             });
         }
 
@@ -177,7 +186,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Label whichText = Txt(which, string.Empty, "ih-which__text");
             _refreshers.Add(() =>
             {
-                (string name, string text, string tint) = ContextText(_setup.Context);
+                (string name, string text, string tint) = ContextText(_setup.Target.Context);
                 if (whichName.text != name)
                 {
                     whichName.text = name;
@@ -190,7 +199,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             });
 
             VisualElement carryOnly = El(body, "ih-carry-only");
-            _refreshers.Add(() => SetShown(carryOnly, _setup.Context == ViewerHoldContext.Carry));
+            _refreshers.Add(() => SetShown(carryOnly, _setup.Target.Context == ViewerHoldContext.Carry));
             Txt(carryOnly, "HOLD", "ih-cap");
             VisualElement styles = El(carryOnly, "ih-chips", "ih-chips--holds");
             for (int i = 0; i < Styles.Length; i++)
@@ -223,12 +232,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             VisualElement moveHead = El(carryOnly, "ih-row-head");
             Txt(moveHead, "EDIT", "ih-cap");
             Spacer(moveHead);
-            Segmented(moveHead, CarryTargets, () => (int)_setup.CarryTarget, index => _setup.CarryTarget = (ViewerCarryTarget)index, null, "ih-seg--small");
+            _ui.Segmented(moveHead, CarryTargets, () => (int)_setup.CarryTarget, index => _setup.CarryTarget = (ViewerCarryTarget)index, null, "ih-seg--small");
             Label moveNote = Txt(carryOnly, string.Empty, "ih-note");
             _refreshers.Add(() =>
             {
                 string text;
-                if (_setup.MovesHand)
+                if (_setup.Target.MovesHand)
                 {
                     text = $"MOVES THE ITEM AND ITS HAND TOGETHER: THE ARM FOLLOWS · THIS ITEM'S OWN ARM, OVER THE {HoldName(_setup.Style)} PRESET";
                 }
@@ -248,26 +257,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             VisualElement gripHead = El(body, "ih-row-head");
             Label gripTitle = Txt(gripHead, "GRIP", "ih-cap");
             Spacer(gripHead);
-            VisualElement handSwitch = Segmented(gripHead, new[] { "RIGHT", "LEFT" }, () => _setup.EditLeft ? 1 : 0, index => _setup.EditLeft = index == 1,
+            VisualElement handSwitch = _ui.Segmented(gripHead, new[] { "RIGHT", "LEFT" }, () => _setup.EditLeft ? 1 : 0, index => _setup.EditLeft = index == 1,
                 new[] { "ih-seg__item--right", "ih-seg__item--left" }, "ih-seg--small");
             // A combat hold picks what it edits (the weapon or a hand) in its own row, in terms of the weapon, not of left and right.
-            _refreshers.Add(() => SetShown(handSwitch, _setup.Context != ViewerHoldContext.Combat));
+            _refreshers.Add(() => SetShown(handSwitch, _setup.Target.Context != ViewerHoldContext.Combat));
             _refreshers.Add(() =>
             {
                 string hand = _setup.EditLeft ? "LEFT HAND" : "RIGHT HAND";
-                string text = _setup.Context switch
+                string text = _setup.Target.Context switch
                 {
                     ViewerHoldContext.Throw => $"THROW ABOVE · {hand}",
                     ViewerHoldContext.ThrowUnder => $"THROW BELOW · {hand}",
                     ViewerHoldContext.Point => $"POINT GRIP · {hand}",
-                    ViewerHoldContext.Combat when _setup.EditsSpread => "TWO GUNS · HAND SPREAD",
-                    ViewerHoldContext.Combat => _setup.CombatTarget switch
+                    ViewerHoldContext.Combat when _setup.Target.EditsSpread => "TWO GUNS · HAND SPREAD",
+                    ViewerHoldContext.Combat => _setup.Target.CombatTarget switch
                     {
-                        ViewerCombatTarget.Weapon => _setup.MovesWeaponHand ? "WEAPON + HAND · TRIGGER HAND" : $"WEAPON PLACE · ON THE {AnchorName(_setup.CombatAnchor)}",
+                        ViewerCombatTarget.Weapon => _setup.Target.MovesWeaponHand ? "WEAPON + HAND · TRIGGER HAND" : $"WEAPON PLACE · ON THE {AnchorName(_setup.Target.CombatAnchor)}",
                         ViewerCombatTarget.OtherHand => "COMBAT GRIP · OTHER HAND",
-                        _ => _setup.OneHandedHold ? "ONE-HANDED GRIP · TRIGGER HAND" : _setup.IsGun ? "TWO-HANDED GRIP · TRIGGER HAND" : "COMBAT GRIP · TRIGGER HAND",
+                        _ => _setup.Target.OneHandedHold ? "ONE-HANDED GRIP · TRIGGER HAND" : _setup.Target.IsGun ? "TWO-HANDED GRIP · TRIGGER HAND" : "COMBAT GRIP · TRIGGER HAND",
                     },
-                    _ => _setup.MovesHand ? $"ITEM + HAND · {hand}" : $"GRIP · {hand}",
+                    _ => _setup.Target.MovesHand ? $"ITEM + HAND · {hand}" : $"GRIP · {hand}",
                 };
                 if (gripTitle.text != text)
                 {
@@ -277,40 +286,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             VisualElement shared = El(body, "ih-share");
             Label sharedText = Txt(shared, string.Empty, "ih-note", "ih-share__text");
-            Label sharedButton = Btn(shared, string.Empty, () =>
-            {
-                ViewerHoldEdit edit = _setup.Edit;
-                if (edit == null)
-                {
-                    return;
-                }
-
-                switch (_setup.Context)
-                {
-                    case ViewerHoldContext.Throw:
-                        _setup.ClearThrowGrip();
-                        break;
-                    case ViewerHoldContext.ThrowUnder:
-                        _setup.ClearThrowUnderGrip();
-                        break;
-                    case ViewerHoldContext.Point:
-                        _setup.ClearPointGrip();
-                        break;
-                    case ViewerHoldContext.Carry when edit.LeftOwn:
-                        _setup.JoinLeft();
-                        break;
-                    case ViewerHoldContext.Carry:
-                        _setup.SplitLeft();
-                        break;
-                }
-            }, "ih-btn--small");
+            Label sharedButton = Btn(shared, string.Empty, () => _setup.Grips.ToggleShare(), "ih-btn--small");
             _refreshers.Add(() =>
             {
                 ViewerHoldEdit edit = _setup.Edit;
                 bool own = edit != null && edit.LeftOwn;
                 string text;
                 string button;
-                switch (_setup.Context)
+                switch (_setup.Target.Context)
                 {
                     case ViewerHoldContext.Throw:
                         bool has = edit != null && edit.HasThrow;
@@ -329,25 +312,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                         text = hasPoint ? "OWN POINT GRIP, LEFT MIRRORED" : "NO POINT GRIP: THE CARRY GRIP IS USED UNTIL YOU MOVE IT";
                         button = hasPoint ? "USE CARRY" : string.Empty;
                         break;
-                    case ViewerHoldContext.Combat when _setup.EditsSpread:
+                    case ViewerHoldContext.Combat when _setup.Target.EditsSpread:
                         text = "DRAG TO MOVE BOTH HANDS: OUT, DOWN OR AHEAD · THE NUMBERS ARE IN THE TWO GUNS SECTION";
                         button = string.Empty;
                         break;
                     case ViewerHoldContext.Combat:
-                        text = _setup.CombatTarget switch
+                        text = _setup.Target.CombatTarget switch
                         {
-                            ViewerCombatTarget.Weapon => _setup.MovesWeaponHand
+                            ViewerCombatTarget.Weapon => _setup.Target.MovesWeaponHand
                                 ? "THE WEAPON MOVES WITH ITS HAND · THE ARM TURNS ARE THIS ITEM'S AIM HAND POSE"
                                 : "WHERE THE WEAPON SITS · BOTH HANDS FOLLOW IT",
-                            ViewerCombatTarget.OtherHand => _setup.Placed ? "WHERE THE OTHER HAND SNAPS ON THE WEAPON" : "THE OTHER HAND ON THE ITEM",
-                            _ => _setup.Placed ? "WHERE THE TRIGGER HAND SNAPS ON THE WEAPON"
-                                : _setup.HandMovesOnWeapon ? "THE HAND ON THE GUN · THE GUN STAYS WHERE IT IS WHILE THE HAND MOVES"
-                                : _setup.OneHandedHold ? "THE HAND ON THE GUN WHEN IT IS AIMED WITH ONE HAND (NO OTHER HAND) · ITS OWN, NOT THE TWO-HANDED AIM'S"
+                            ViewerCombatTarget.OtherHand => _setup.Target.Placed ? "WHERE THE OTHER HAND SNAPS ON THE WEAPON" : "THE OTHER HAND ON THE ITEM",
+                            _ => _setup.Target.Placed ? "WHERE THE TRIGGER HAND SNAPS ON THE WEAPON"
+                                : _setup.Target.HandMovesOnWeapon ? "THE HAND ON THE GUN · THE GUN STAYS WHERE IT IS WHILE THE HAND MOVES"
+                                : _setup.Target.OneHandedHold ? "THE HAND ON THE GUN WHEN IT IS AIMED WITH ONE HAND (NO OTHER HAND) · ITS OWN, NOT THE TWO-HANDED AIM'S"
                                 : "THE HAND ON THE ITEM, AS THE COMBAT STANCE HOLDS IT",
                         };
                         button = string.Empty;
                         break;
-                    case ViewerHoldContext.Carry when _setup.MovesHand:
+                    case ViewerHoldContext.Carry when _setup.Target.MovesHand:
                         text = "THE LEFT ARM TAKES THE RIGHT ARM'S POSE, MIRRORED";
                         button = string.Empty;
                         break;
@@ -374,12 +357,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Label positionCap = Txt(body, "POSITION  MM", "ih-cap", "ih-cap--field", "ih-hued");
             _refreshers.Add(() =>
             {
-                bool world = _setup.NumbersWorld;
-                string text = world ? $"POSITION  MM  ·  WORLD  ·  {_setup.WorldWhat}"
-                    : _setup.MovesHand ? "POSITION  MM  ·  LOCAL  ·  ITEM ON THE BODY"
-                    : _setup.MovesWeaponHand ? "POSITION  MM  ·  LOCAL  ·  WEAPON ON THE BODY"
-                    : _setup.Context != ViewerHoldContext.Combat ? "POSITION  MM  ·  LOCAL  ·  ON THE ITEM"
-                    : _setup.EditsWeapon ? $"POSITION  MM  ·  LOCAL  ·  IN THE {AnchorName(_setup.CombatAnchor)} FRAME"
+                bool world = _setup.Grips.NumbersWorld;
+                string text = world ? $"POSITION  MM  ·  WORLD  ·  {_setup.Grips.WorldWhat}"
+                    : _setup.Target.MovesHand ? "POSITION  MM  ·  LOCAL  ·  ITEM ON THE BODY"
+                    : _setup.Target.MovesWeaponHand ? "POSITION  MM  ·  LOCAL  ·  WEAPON ON THE BODY"
+                    : _setup.Target.Context != ViewerHoldContext.Combat ? "POSITION  MM  ·  LOCAL  ·  ON THE ITEM"
+                    : _setup.Target.EditsWeapon ? $"POSITION  MM  ·  LOCAL  ·  IN THE {AnchorName(_setup.Target.CombatAnchor)} FRAME"
                     : "POSITION  MM  ·  LOCAL  ·  HAND BONE ON THE ITEM";
                 if (positionCap.text != text)
                 {
@@ -389,13 +372,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 SetNumberHue(positionCap, world);
             });
             VisualElement position = El(body, "ih-fields");
-            Number(position, "X", "ih-num--x", () => GripPosition().x * 1000f, v => EditGrip(position: AxisSet(0, v / 1000f)), "0.0");
-            Number(position, "Y", "ih-num--y", () => GripPosition().y * 1000f, v => EditGrip(position: AxisSet(1, v / 1000f)), "0.0");
-            Number(position, "Z", "ih-num--z", () => GripPosition().z * 1000f, v => EditGrip(position: AxisSet(2, v / 1000f)), "0.0");
+            _ui.Number(position, "X", "ih-num--x", () => GripPosition().x * 1000f, v => EditGrip(position: AxisSet(0, v / 1000f)), "0.0");
+            _ui.Number(position, "Y", "ih-num--y", () => GripPosition().y * 1000f, v => EditGrip(position: AxisSet(1, v / 1000f)), "0.0");
+            _ui.Number(position, "Z", "ih-num--z", () => GripPosition().z * 1000f, v => EditGrip(position: AxisSet(2, v / 1000f)), "0.0");
             Label rotationCap = Txt(body, "ROTATION  DEG", "ih-cap", "ih-cap--field", "ih-hued");
             _refreshers.Add(() =>
             {
-                bool world = _setup.NumbersWorld;
+                bool world = _setup.Grips.NumbersWorld;
                 string text = world ? "ROTATION  DEG  ·  WORLD" : "ROTATION  DEG  ·  LOCAL";
                 if (rotationCap.text != text)
                 {
@@ -405,9 +388,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 SetNumberHue(rotationCap, world);
             });
             VisualElement rotation = El(body, "ih-fields");
-            Number(rotation, "X", "ih-num--x", () => GripEuler().x, v => EditGrip(euler: EulerSet(0, v)), "0.0");
-            Number(rotation, "Y", "ih-num--y", () => GripEuler().y, v => EditGrip(euler: EulerSet(1, v)), "0.0");
-            Number(rotation, "Z", "ih-num--z", () => GripEuler().z, v => EditGrip(euler: EulerSet(2, v)), "0.0");
+            _ui.Number(rotation, "X", "ih-num--x", () => GripEuler().x, v => EditGrip(euler: EulerSet(0, v)), "0.0");
+            _ui.Number(rotation, "Y", "ih-num--y", () => GripEuler().y, v => EditGrip(euler: EulerSet(1, v)), "0.0");
+            _ui.Number(rotation, "Z", "ih-num--z", () => GripEuler().z, v => EditGrip(euler: EulerSet(2, v)), "0.0");
         }
 
         private static void SetNumberHue(VisualElement caption, bool world)
@@ -428,7 +411,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private static readonly string[] CombatTargets = { "WEAPON", "TRIGGER HAND", "OTHER HAND" };
 
         private static readonly string[] CarryTargets = { "ITEM + HAND", "GRIP ON ITEM" };
-        private static readonly string[] PoseTargets = { "THIS ITEM", "PRESET" };
 
         /// <summary>
         /// A combat hold's two questions: what the weapon hangs from (the trigger hand, or placed on the chest or the body, with
@@ -437,25 +419,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void BuildCombatHold(VisualElement body)
         {
             VisualElement combatOnly = El(body, "ih-combat-only");
-            _refreshers.Add(() => SetShown(combatOnly, _setup.Context == ViewerHoldContext.Combat));
+            _refreshers.Add(() => SetShown(combatOnly, _setup.Target.Context == ViewerHoldContext.Combat));
 
             VisualElement anchorHead = El(combatOnly, "ih-row-head");
             Txt(anchorHead, "WEAPON IS", "ih-cap");
             Spacer(anchorHead);
-            VisualElement anchor = Segmented(anchorHead, AnchorChoices, () => (int)_setup.CombatAnchor, index => _setup.SetCombatAnchor((HeldItemAnchor)index), null, "ih-seg--small");
+            VisualElement anchor = _ui.Segmented(anchorHead, AnchorChoices, () => (int)_setup.Target.CombatAnchor, index => _setup.Grips.SetCombatAnchor((HeldItemAnchor)index), null, "ih-seg--small");
             Label anchorNote = Txt(combatOnly, string.Empty, "ih-note");
             _refreshers.Add(() =>
             {
                 for (int i = 1; i < anchor.childCount; i++)
                 {
-                    anchor[i].EnableInClassList("is-off", !_setup.CanPlace);
+                    anchor[i].EnableInClassList("is-off", !_setup.Target.CanPlace);
                 }
 
-                string text = _setup.OneHandedHold ? (_setup.Edit.Kind == ViewerItemKind.Pistol
+                string text = _setup.Target.OneHandedHold ? (_setup.Edit.Kind == ViewerItemKind.Pistol
                         ? "ONE HAND: THE PISTOL HANGS FROM THE TRIGGER HAND BY ITS OWN GRIP, HELD OUT"
                         : "ONE HAND: THE GUN HANGS FROM THE TRIGGER HAND BY ITS OWN GRIP, FROM THE HIP")
-                    : !_setup.CanPlace ? "ONLY GUNS CAN BE PLACED ON THE CHEST OR THE BODY"
-                    : _setup.CombatAnchor switch
+                    : !_setup.Target.CanPlace ? "ONLY GUNS CAN BE PLACED ON THE CHEST OR THE BODY"
+                    : _setup.Target.CombatAnchor switch
                     {
                         HeldItemAnchor.Chest => "PLACED ON THE CHEST · TURNS WITH THE AIM · BOTH HANDS REACH IT",
                         HeldItemAnchor.Body => "PLACED ON THE BODY · TURNS ONLY WITH IT · BOTH HANDS REACH IT",
@@ -470,7 +452,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             VisualElement targetHead = El(combatOnly, "ih-row-head");
             Txt(targetHead, "EDIT", "ih-cap");
             Spacer(targetHead);
-            Segmented(targetHead, CombatTargets, () => (int)_setup.CombatTarget, index => _setup.SetCombatTarget((ViewerCombatTarget)index),
+            _ui.Segmented(targetHead, CombatTargets, () => (int)_setup.Target.CombatTarget, index => _setup.Grips.SetCombatTarget((ViewerCombatTarget)index),
                 new[] { null, "ih-seg__item--right", "ih-seg__item--left" }, "ih-seg--small");
         }
 
@@ -493,13 +475,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return Vector3.zero;
             }
 
-            if (_setup.NumbersWorld)
+            if (_setup.Grips.NumbersWorld)
             {
-                return _setup.TryGetEditedWorld(out Vector3 world, out _) ? world : Vector3.zero;
+                return _setup.Grips.TryGetEditedWorld(out Vector3 world, out _) ? world : Vector3.zero;
             }
 
-            return _setup.EditedGrip().Position;
+            return _setup.Grips.EditedGrip().Position;
         }
+
+        /// <summary>The angles the grip's rotation boxes show: the typed ones while they still make the rotation (none flip past 90°).</summary>
+        private readonly ViewerEulerReadout _gripAngles = new();
 
         private Vector3 GripEuler()
         {
@@ -508,19 +493,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return Vector3.zero;
             }
 
-            Quaternion rotation = _setup.EditedGrip().Rotation;
-            if (_setup.NumbersWorld)
+            Quaternion rotation = _setup.Grips.EditedGrip().Rotation;
+            if (_setup.Grips.NumbersWorld)
             {
-                rotation = _setup.TryGetEditedWorld(out _, out Quaternion world) ? world : Quaternion.identity;
+                rotation = _setup.Grips.TryGetEditedWorld(out _, out Quaternion world) ? world : Quaternion.identity;
             }
 
-            return WrappedEuler(rotation);
-        }
-
-        private static Vector3 WrappedEuler(Quaternion rotation)
-        {
-            Vector3 euler = rotation.eulerAngles;
-            return new Vector3(Mathf.DeltaAngle(0f, euler.x), Mathf.DeltaAngle(0f, euler.y), Mathf.DeltaAngle(0f, euler.z));
+            return _gripAngles.Read(rotation);
         }
 
         private Func<Vector3, Vector3> AxisSet(int axis, float value) => position =>
@@ -543,277 +522,76 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            if (_setup.NumbersWorld)
+            if (_setup.Grips.NumbersWorld)
             {
-                if (_setup.TryGetEditedWorld(out Vector3 worldPosition, out Quaternion worldRotation))
+                if (_setup.Grips.TryGetEditedWorld(out Vector3 worldPosition, out Quaternion worldRotation))
                 {
-                    _setup.SetEditedWorld(position != null ? position(worldPosition) : worldPosition,
-                        euler != null ? Quaternion.Euler(euler(WrappedEuler(worldRotation))) : worldRotation);
+                    _setup.Grips.SetEditedWorld(position != null ? position(worldPosition) : worldPosition,
+                        euler != null ? NewAngles(euler, worldRotation) : worldRotation);
                 }
 
                 return;
             }
 
-            ItemGrip grip = _setup.EditedGrip();
+            ItemGrip grip = _setup.Grips.EditedGrip();
             Vector3 newPosition = position != null ? position(grip.Position) : grip.Position;
-            Quaternion newRotation = euler != null ? Quaternion.Euler(euler(GripEuler())) : grip.Rotation;
-            _setup.SetEditedGrip(new ItemGrip(newPosition, newRotation));
+            Quaternion newRotation = euler != null ? NewAngles(euler, grip.Rotation) : grip.Rotation;
+            _setup.Grips.SetEditedGrip(new ItemGrip(newPosition, newRotation));
         }
 
-        // The hand pose of the hold shown ---------------------------------------------------------------------------------------
-
-        private readonly float[] _bendLast = new float[ViewerHandPose.Fingers.Length];
-
-        /// <summary>The title of the hand pose tab: the preset (the hold style's pose), the item's own carry pose, else the item's fingers in the hold shown.</summary>
-        private string PoseTitle()
+        /// <summary>The rotation one changed angle gives, from the angles the boxes show (kept for the next box, so they go on from it).</summary>
+        private Quaternion NewAngles(Func<Vector3, Vector3> euler, Quaternion current)
         {
-            if (_setup.PoseShared)
-            {
-                return HoldName(_setup.Style) + " PRESET";
-            }
-
-            if (_setup.EditsCarryItem)
-            {
-                return "CARRY · ARM + FINGERS";
-            }
-
-            string hold = _setup.Situation switch
-            {
-                HeldItemSituation.ThrowOver => "THROW ABOVE",
-                HeldItemSituation.ThrowUnder => "THROW BELOW",
-                HeldItemSituation.Point => "POINT",
-                _ => _setup.EditsOtherHandPose ? "AIM · OTHER HAND" : "AIM · HOLDING HAND",
-            };
-            // The arm row and the fingers under the title say what is edited; the title only says which hold and hand.
-            return hold;
+            Vector3 angles = euler(_gripAngles.Read(current));
+            _gripAngles.Remember(angles);
+            return Quaternion.Euler(angles);
         }
 
-        private void BuildPose(VisualElement body)
+        // The two guns ---------------------------------------------------------------------------------------------------------
+
+        private static readonly string[] DualKinds = { "MIRRORED", "CUSTOM" };
+
+        private void BuildDual(VisualElement plate)
         {
-            VisualElement title = El(body, "ih-row-head");
-            Label style = Txt(title, string.Empty, "ih-pose-title");
-            Spacer(title);
-            Label shared = Txt(title, string.Empty, "ih-tag", "ih-tag--info");
-            Label none = Txt(body, "THIS HOLD HAS NO ARM POSE IN THE GUIDE: THE ARM IS LEFT TO THE ANIMATION. PICK ANOTHER HOLD ON THE ITEM GRIP TAB.", "ih-note", "ih-note--warn");
-
-            // The carry hold's pose is this item's own bones over the hold style's preset: either can be edited.
-            VisualElement targetRow = El(body, "ih-row-head");
-            Txt(targetRow, "EDIT", "ih-cap");
-            Spacer(targetRow);
-            Segmented(targetRow, PoseTargets, () => (int)_setup.PoseTarget, index => _setup.PoseTarget = (ViewerPoseTarget)index, null, "ih-seg--small");
-            _refreshers.Add(() => SetShown(targetRow, _setup.Context == ViewerHoldContext.Carry));
-
-            // Every hold but carrying has fingers of this item's own, over what the carry hold and the stance leave: set none, and they are left.
-            VisualElement own = El(body, "ih-own");
-            Label ownText = Txt(own, string.Empty, "ih-note");
-            VisualElement ownButtons = El(own, "ih-own__buttons");
-            Label fromCarry = Btn(ownButtons, "FROM CARRY", () => _setup.StartFromCarry(), "ih-btn--small");
-            Label useBase = Btn(ownButtons, "USE BASE", () => _setup.UseBase(), "ih-btn--small");
-            _refreshers.Add(() =>
-            {
-                bool carry = _setup.PoseShared;
-                bool carryItem = _setup.EditsCarryItem;
-                string text = PoseTitle();
-                if (style.text != text)
-                {
-                    style.text = text;
-                }
-
-                int items = _setup.ItemsUsing(_setup.Style);
-                string sharedText = carry ? (items == 1 ? "1 ITEM" : $"{items} ITEMS") : "THIS ITEM";
-                string fromText = carryItem ? "COPY PRESET" : "FROM CARRY";
-                string useText = carryItem ? "USE PRESET" : "USE BASE";
-                if (fromCarry.text != fromText)
-                {
-                    fromCarry.text = fromText;
-                }
-
-                if (useBase.text != useText)
-                {
-                    useBase.text = useText;
-                }
-                if (shared.text != sharedText)
-                {
-                    shared.text = sharedText;
-                }
-
-                none.EnableInClassList("is-hidden", _setup.Context != ViewerHoldContext.Carry || _setup.PoseEditable);
-                SetShown(own, !carry);
-                string ownWanted = carryItem
-                    ? _setup.HasOwnPose
-                        ? "ARM, WRIST AND FINGERS OF ITS OWN: ONLY THE BONES YOU TURN ARE SET, THE REST FOLLOW THE PRESET"
-                        : "NO POSE OF ITS OWN: " + _setup.BaseText + ". TURN A JOINT, MOVE THE ITEM WITH ITS HAND, OR COPY THE PRESET"
-                    : _setup.HasOwnPose
-                        ? "ARM TURNS AND FINGERS OF ITS OWN: ONLY THE BONES YOU TURN ARE SET, THE REST STAY AS THE BODY LEAVES THEM"
-                        : "NOTHING SET: " + _setup.BaseText + ". TURN A JOINT, OR START FROM THE CARRY FINGERS";
-                if (ownText.text != ownWanted)
-                {
-                    ownText.text = ownWanted;
-                }
-
-                useBase.EnableInClassList("is-off", !_setup.HasOwnPose);
-                fromCarry.EnableInClassList("is-off", !_setup.PoseEditable || _setup.HandPose.PoseOf(_setup.Style) == null);
-            });
-
-            VisualElement picker = El(body, "ih-parts");
-            _refreshers.Add(() => picker.EnableInClassList("is-off", !_setup.PoseEditable));
-            Txt(picker, "PART  (OR CLICK A DOT IN THE VIEW)", "ih-cap");
-            VisualElement gripRow = El(picker, "ih-part-row");
-            Txt(gripRow, "HAND", "ih-part-name", "grp-grip");
-            Part(gripRow, ViewerHandPose.Parts[0], "GRIP POINT");
-            // Every hold has the arm to edit: the carry hold's is a pose (the preset's, or the item's over it); every other hold's is a turn
-            // of the item's own on top of what the body does (the stance, the throw, the gesture), so the row says TURN there.
-            VisualElement armRow = El(picker, "ih-part-row");
-            Txt(armRow, "ARM", "ih-part-name", "grp-arm");
-            Part(armRow, ViewerHandPose.Parts[1], "UPPER");
-            Part(armRow, ViewerHandPose.Parts[2], "FORE");
-            Part(armRow, ViewerHandPose.Parts[3], "WRIST");
-
-            // The grip point belongs to the preset: the other holds' grips are the item's, on the Item grip tab.
-            _refreshers.Add(() => SetShown(gripRow, _setup.PoseShared));
-            for (int f = 0; f < ViewerHandPose.Fingers.Length; f++)
-            {
-                BuildFingerRow(picker, f);
-            }
-
-            BuildPartFields(body);
-        }
-
-        private void Part(VisualElement row, HandPart part, string label, string extra = null)
-        {
-            Label chip = Btn(row, label, () => _setup.SelectPart(part), "ih-part", "grp-" + part.Group.ToLowerInvariant(), extra);
-            _refreshers.Add(() =>
-            {
-                chip.EnableInClassList("is-on", _setup.SelectedPart == part);
-                chip.EnableInClassList("is-off", !_setup.PartAvailable(part));
-            });
-        }
-
-        private void BuildFingerRow(VisualElement picker, int finger)
-        {
-            VisualElement row = El(picker, "ih-part-row");
-            string group = ViewerHandPose.FingerLabels[finger];
-            Txt(row, group.ToUpperInvariant(), "ih-part-name", "grp-" + group.ToLowerInvariant());
-            foreach (HandPart part in ViewerHandPose.Parts)
-            {
-                if (part.Group == group)
-                {
-                    Part(row, part, part.Joint.ToString());
-                }
-            }
-
-            // A spring: drag it to bend the whole finger, and it comes back to the middle.
-            Slider bend = new(-40f, 40f) { showInputField = false };
-            bend.AddToClassList("ih-bend");
-            bend.AddToClassList("grp-" + group.ToLowerInvariant());
-            bend.RegisterValueChangedCallback(change =>
-            {
-                float step = change.newValue - _bendLast[finger];
-                _bendLast[finger] = change.newValue;
-                _setup.CurlFinger(finger, step);
-            });
-            bend.RegisterCallback<PointerCaptureOutEvent>(_ =>
-            {
-                _bendLast[finger] = 0f;
-                bend.SetValueWithoutNotify(0f);
-            });
-            row.Add(bend);
-
-            // A rig without this finger's bones has nothing to bend.
-            _refreshers.Add(() =>
-            {
-                bool any = false;
-                foreach (HandPart part in ViewerHandPose.Parts)
-                {
-                    any |= part.Group == group && _setup.PartAvailable(part);
-                }
-
-                row.EnableInClassList("is-hidden", !any);
-            });
-        }
-
-        private void BuildPartFields(VisualElement body)
-        {
-            VisualElement head = El(body, "ih-row-head");
-            Label title = Txt(head, string.Empty, "ih-part-title");
+            VisualElement dual = El(plate, "ih-dual");
+            VisualElement head = El(dual, "ih-row-head");
+            Txt(head, "TWO GUNS", "ih-cap");
             Spacer(head);
-            Btn(head, "RESET PART", () => _setup.RevertPart(_setup.SelectedPart), "ih-btn--small");
-
-            Label rotationCap = Txt(body, "ROTATION  DEG  (LEFT ARM MIRRORS)", "ih-cap", "ih-cap--field");
-            const string rotationText = "ROTATION  DEG  (LEFT ARM MIRRORS)";
-            const string turnText = "TURN ON TOP OF BODY  DEG  (LEFT MIRRORS)";
-            VisualElement rotation = El(body, "ih-fields");
-            Number(rotation, "X", "ih-num--x", () => PartEuler().x, v => EditPart(0, v), "0.0");
-            Number(rotation, "Y", "ih-num--y", () => PartEuler().y, v => EditPart(1, v), "0.0");
-            Number(rotation, "Z", "ih-num--z", () => PartEuler().z, v => EditPart(2, v), "0.0");
-            Label gripCap = Txt(body, "GRIP POINT  MM  (UNDER THE HAND BONE)", "ih-cap", "ih-cap--field");
-            VisualElement grip = El(body, "ih-fields");
-            Number(grip, "X", "ih-num--x", () => GripPoint().x * 1000f, v => EditGripPoint(0, v / 1000f), "0.0");
-            Number(grip, "Y", "ih-num--y", () => GripPoint().y * 1000f, v => EditGripPoint(1, v / 1000f), "0.0");
-            Number(grip, "Z", "ih-num--z", () => GripPoint().z * 1000f, v => EditGripPoint(2, v / 1000f), "0.0");
-            string titleGroup = null;
+            _ui.Segmented(head, DualKinds, () => _setup.Grips.DualCustom ? 1 : 0, index => _setup.Grips.SetDualCustom(index == 1), null, "ih-seg--small");
+            Label note = Txt(dual, string.Empty, "ih-note");
+            Txt(dual, "HAND SPREAD  MM  ·  SIDE  DROP  REACH", "ih-cap", "ih-cap--field");
+            VisualElement fields = El(dual, "ih-fields");
+            _ui.Number(fields, "S", "ih-num--x", () => _setup.Grips.DualOffset.x * 1000f, v => SetDualOffset(0, v), "0");
+            _ui.Number(fields, "D", "ih-num--y", () => _setup.Grips.DualOffset.y * 1000f, v => SetDualOffset(1, v), "0");
+            _ui.Number(fields, "R", "ih-num--z", () => _setup.Grips.DualOffset.z * 1000f, v => SetDualOffset(2, v), "0");
+            VisualElement buttons = El(dual, "ih-own__buttons");
+            Label seed = Btn(buttons, "FROM ONE-HANDED", () => _setup.Grips.StartDualFromOneHanded(), "ih-btn--small");
             _refreshers.Add(() =>
             {
-                HandPart part = _setup.SelectedPart;
-                bool isGrip = part.IsGrip;
-                string text = part.IsFinger ? $"{part.Group.ToUpperInvariant()} JOINT {part.Joint}" : part.Label.ToUpperInvariant();
-                if (title.text != text)
+                SetShown(dual, _setup.Target.CanSetDual);
+                bool custom = _setup.Grips.DualCustom;
+                string text = custom
+                    ? "EACH HAND HAS ITS OWN POSE (HAND POSE TAB, BOTH HANDS SHOWN); A HAND WITH NONE KEEPS THE ONE-HANDED AIM'S"
+                    : "THE SECOND GUN IS HELD AS THE FIRST, MIRRORED. CUSTOM GIVES EACH HAND ITS OWN POSE";
+                if (_setup.Hands != ViewerHands.Both)
                 {
-                    title.text = text;
+                    text += "  ·  SHOW BOTH HANDS TO SEE TWO GUNS";
                 }
 
-                string group = "grp-" + part.Group.ToLowerInvariant();
-                if (group != titleGroup)
+                if (note.text != text)
                 {
-                    if (titleGroup != null)
-                    {
-                        title.RemoveFromClassList(titleGroup);
-                    }
-
-                    title.AddToClassList(group);
-                    titleGroup = group;
+                    note.text = text;
                 }
 
-                string capText = _setup.IsArmTurn(part) ? turnText : rotationText;
-                if (rotationCap.text != capText)
-                {
-                    rotationCap.text = capText;
-                }
-
-                SetShown(rotationCap, !isGrip);
-                SetShown(rotation, !isGrip);
-                SetShown(gripCap, isGrip);
-                SetShown(grip, isGrip);
-                rotation.SetEnabled(_setup.PoseEditable);
-                grip.SetEnabled(_setup.PoseEditable);
+                SetShown(buttons, custom);
             });
         }
 
-        private Vector3 PartEuler()
+        private void SetDualOffset(int axis, float millimetres)
         {
-            if (!_setup.TryGetPartRotation(_setup.SelectedPart, out Quaternion rotation))
-            {
-                return Vector3.zero;
-            }
-
-            Vector3 euler = rotation.eulerAngles;
-            return new Vector3(Mathf.DeltaAngle(0f, euler.x), Mathf.DeltaAngle(0f, euler.y), Mathf.DeltaAngle(0f, euler.z));
-        }
-
-        private void EditPart(int axis, float value)
-        {
-            Vector3 euler = PartEuler();
-            euler[axis] = value;
-            _setup.SetPartRotation(_setup.SelectedPart, Quaternion.Euler(euler));
-        }
-
-        private Vector3 GripPoint() => _setup.TryGetGripPoint(out Vector3 point) ? point : Vector3.zero;
-
-        private void EditGripPoint(int axis, float value)
-        {
-            Vector3 point = GripPoint();
-            point[axis] = value;
-            _setup.SetGripPoint(point);
+            Vector3 offset = _setup.Grips.DualOffset;
+            offset[axis] = millimetres / 1000f;
+            _setup.Grips.SetDualOffset(offset);
         }
 
         // Revert, save and what the last save said ---------------------------------------------------------------------------------
@@ -822,18 +600,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             VisualElement compare = El(plate, "ih-compare");
             Txt(compare, "COMPARE", "ih-cap", "ih-compare__cap");
-            VisualElement seg = Segmented(compare, new[] { "PENDING", "SAVED", "SPLIT" }, () => (int)_setup.Compare,
-                index => _setup.Compare = (ViewerHoldCompare)index, new[] { "ih-hue-pending", "ih-hue-saved", "ih-hue-split" }, "ih-compare__seg");
+            VisualElement seg = _ui.Segmented(compare, new[] { "PENDING", "SAVED", "SPLIT" }, () => (int)_setup.Stage.Compare,
+                index => _setup.Stage.Compare = (ViewerHoldCompare)index, new[] { "ih-hue-pending", "ih-hue-saved", "ih-hue-split" }, "ih-compare__seg");
             Label compareNote = Txt(plate, string.Empty, "ih-note", "ih-compare__note");
             _refreshers.Add(() =>
             {
                 bool nothing = _setup.DirtyCount() == 0;
-                bool carry = _setup.Context == ViewerHoldContext.Carry;
+                bool carry = _setup.Target.Context == ViewerHoldContext.Carry;
                 seg.EnableInClassList("is-locked", !carry);
                 string text = !carry ? "COMPARE IS FOR THE CARRY HOLD"
-                    : _setup.Compare == ViewerHoldCompare.Pending ? string.Empty
+                    : _setup.Stage.Compare == ViewerHoldCompare.Pending ? string.Empty
                     : nothing ? "NOTHING PENDING: THE SAVED HOLD LOOKS THE SAME"
-                    : _setup.Compare == ViewerHoldCompare.Saved ? "THE SAVED GRIPS, HOLD AND HAND POSE ON BOTH HANDS"
+                    : _setup.Stage.Compare == ViewerHoldCompare.Saved ? "THE SAVED GRIPS, HOLD AND HAND POSE ON BOTH HANDS"
                     : "RIGHT HAND PENDING  ·  LEFT HAND SAVED";
                 if (compareNote.text != text)
                 {
@@ -844,43 +622,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             });
 
             VisualElement actions = El(plate, "ih-actions");
-            Label revert = Btn(actions, "REVERT", () =>
-            {
-                if (_setup.Tab == ViewerHoldTab.Grip)
-                {
-                    _setup.Revert();
-                }
-                else
-                {
-                    _setup.RevertPose();
-                }
-            }, "ih-btn--wide", "ih-hue-revert");
-            Label save = Btn(actions, "SAVE", () =>
-            {
-                if (_setup.Tab == ViewerHoldTab.Grip)
-                {
-                    _setup.SaveGripTab();
-                }
-                else if (!_setup.PoseShared)
-                {
-                    if (_setup.Edit != null)
-                    {
-                        _setup.Save(_setup.Edit);
-                    }
-                }
-                else
-                {
-                    _setup.SavePose();
-                }
-            }, "ih-btn--wide", "ih-btn--primary");
+            Label revert = Btn(actions, "REVERT", () => _setup.RevertCurrent(), "ih-btn--wide", "ih-hue-revert");
+            // SAVE ITEM saves the item; SAVE POSE only the pose shown (the preset, or the item's own in this hold), as Ctrl+S does.
+            Label save = Btn(actions, "SAVE", () => _setup.Saving.SaveCurrent(), "ih-btn--wide", "ih-btn--primary");
             Label all = Btn(actions, "SAVE ALL", () => _setup.SaveAll(), "ih-btn--wide");
             Label status = Txt(plate, string.Empty, "ih-status");
             _refreshers.Add(() =>
             {
                 bool grip = _setup.Tab == ViewerHoldTab.Grip;
-                bool dirty = grip ? _setup.GripTabDirty
-                    : _setup.PoseShared ? _setup.HandPose.IsDirty(_setup.Style)
-                    : _setup.Situation is { } situation && _setup.Edit != null && _setup.Edit.HandPoseDirty(situation, _setup.EditsOtherHandPose);
+                bool dirty = _setup.Saving.CurrentDirty;
                 revert.text = grip ? "REVERT ITEM" : "REVERT POSE";
                 save.text = grip ? "SAVE ITEM" : "SAVE POSE";
                 revert.EnableInClassList("is-off", !dirty);

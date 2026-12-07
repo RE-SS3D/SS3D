@@ -12,21 +12,35 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// fingers and wrist turn of the other holds paste among themselves, and never into the preset (a hold style's pose, whose
     /// fingers they would change for every item). Each paste is an undo step.
     /// </summary>
-    public sealed partial class ViewerHoldSetup
+    internal sealed class ViewerHoldClipboard
     {
+        private readonly ViewerHoldSetup _setup;
+
         private ViewerHoldClip _clip;
 
+        internal ViewerHoldClipboard(ViewerHoldSetup setup)
+        {
+            _setup = setup;
+        }
+
         /// <summary>What is on the clipboard ("CROWBAR · CARRY GRIP"), or null when nothing was copied.</summary>
-        public string ClipLabel => _clip?.Label;
+        internal string ClipLabel => _clip?.Label;
 
         /// <summary>The open tab has something to copy.</summary>
-        public bool CanCopy => _active && _edit != null && (_tab == ViewerHoldTab.Grip || (PoseShared ? PoseEditable : HasOwnPose));
+        internal bool CanCopy
+        {
+            get
+            {
+                ViewerHoldTarget target = _setup.Target;
+                return target.HasItem && (target.Tab == ViewerHoldTab.Grip || (target.PoseShared ? target.PoseEditable : _setup.Poses.HasOwnPose));
+            }
+        }
 
         /// <summary>The clipboard can be pasted on what the open tab edits now.</summary>
-        public bool CanPaste => _clip != null && PasteBlock == null;
+        internal bool CanPaste => _clip != null && PasteBlock == null;
 
         /// <summary>Why the clipboard cannot be pasted here (the panel says so), or null when it can.</summary>
-        public string PasteBlock
+        internal string PasteBlock
         {
             get
             {
@@ -35,60 +49,67 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     return "NOTHING COPIED YET";
                 }
 
-                if (!_active || _edit == null)
+                ViewerHoldTarget target = _setup.Target;
+                ViewerHoldEdit edit = _setup.Edit;
+                if (!target.HasItem)
                 {
                     return "NO ITEM";
                 }
 
-                if (DualWield && (!_edit.DualCustom || _tab == ViewerHoldTab.Grip))
+                if (target.DualWield && (!edit.DualCustom || target.Tab == ViewerHoldTab.Grip))
                 {
                     // A pasted grip or hand pose carries arm turns, which are those of one gun held out (see TwoGunsBlock); two guns with a
                     // pose for each hand have arm turns of their own, laid with the arms spread.
                     return "TWO GUNS ARE A PREVIEW OF THE ONE-HANDED HOLD: SHOW ONE HAND TO PASTE";
                 }
 
-                if (_clip.Tab != _tab)
+                if (_clip.Tab != target.Tab)
                 {
                     return _clip.Tab == ViewerHoldTab.Pose ? "A HAND POSE WAS COPIED: OPEN THE HAND POSE TAB TO PASTE IT" : "A GRIP WAS COPIED: OPEN THE ITEM GRIP TAB TO PASTE IT";
                 }
 
-                if (_tab == ViewerHoldTab.Pose)
+                if (target.Tab == ViewerHoldTab.Pose)
                 {
-                    if (PoseShared)
-                    {
-                        if (_clip.Fingers)
-                        {
-                            return "AN ITEM'S POSE WAS COPIED: THE PRESET IS THE HOLD STYLE'S, SHARED BY EVERY ITEM. PASTE IT ON THE ITEM'S OWN POSE";
-                        }
-
-                        return PoseEditable ? null : "THIS HOLD HAS NO ARM POSE TO PASTE ON";
-                    }
-
-                    if (EditsCarryItem)
-                    {
-                        if (_clip.Fingers && _clip.Situation != HeldItemSituation.Carry)
-                        {
-                            return "FINGERS FROM ANOTHER HOLD WERE COPIED: ITS WRIST IS A TURN, THE CARRY ARM IS NOT. COPY A CARRY POSE OR A PRESET";
-                        }
-
-                        return PoseEditable ? null : "THIS HOLD HAS NO ARM POSE TO LAY THE ITEM'S OVER";
-                    }
-
-                    if (_clip.Fingers && _clip.Situation == HeldItemSituation.Carry)
-                    {
-                        return "A CARRY POSE WAS COPIED: ITS ARM IS NOT A TURN. PASTE IT ON THE CARRY HOLD";
-                    }
-
-                    return null;
+                    return PoseBlock(target);
                 }
 
-                if (_clip.Context != Context)
+                if (_clip.Context != target.Context)
                 {
                     return $"A {ViewerHoldClip.ContextName(_clip.Context)} WAS COPIED: SWITCH TO IT TO PASTE";
                 }
 
-                return Context == ViewerHoldContext.Combat && _edit.CombatPose == null ? "WAITING FOR THE COMBAT STANCE TO TAKE THE ITEM" : null;
+                return target.Context == ViewerHoldContext.Combat && edit.CombatPose == null ? "WAITING FOR THE COMBAT STANCE TO TAKE THE ITEM" : null;
             }
+        }
+
+        private string PoseBlock(ViewerHoldTarget target)
+        {
+            if (target.PoseShared)
+            {
+                if (_clip.Fingers)
+                {
+                    return "AN ITEM'S POSE WAS COPIED: THE PRESET IS THE HOLD STYLE'S, SHARED BY EVERY ITEM. PASTE IT ON THE ITEM'S OWN POSE";
+                }
+
+                return target.PoseEditable ? null : "THIS HOLD HAS NO ARM POSE TO PASTE ON";
+            }
+
+            if (target.EditsCarryItem)
+            {
+                if (_clip.Fingers && _clip.Situation != HeldItemSituation.Carry)
+                {
+                    return "FINGERS FROM ANOTHER HOLD WERE COPIED: ITS WRIST IS A TURN, THE CARRY ARM IS NOT. COPY A CARRY POSE OR A PRESET";
+                }
+
+                return target.PoseEditable ? null : "THIS HOLD HAS NO ARM POSE TO LAY THE ITEM'S OVER";
+            }
+
+            if (_clip.Fingers && _clip.Situation == HeldItemSituation.Carry)
+            {
+                return "A CARRY POSE WAS COPIED: ITS ARM IS NOT A TURN. PASTE IT ON THE CARRY HOLD";
+            }
+
+            return null;
         }
 
         private static bool IsFingerBone(string bone)
@@ -119,49 +140,54 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>Ctrl+C: copies what the open tab edits.</summary>
-        public void Copy()
+        internal void Copy()
         {
+            ViewerHoldTarget target = _setup.Target;
             if (!CanCopy)
             {
-                Say(_active && _edit != null ? "This hold has no hand pose to copy." : "No item to copy.", ViewerStatusKind.Info);
+                _setup.Say(target.HasItem ? "This hold has no hand pose to copy." : "No item to copy.", ViewerStatusKind.Info);
                 return;
             }
 
-            if (_tab == ViewerHoldTab.Pose && Situation is { } situation)
+            ViewerHoldEdit edit = _setup.Edit;
+            if (target.Tab == ViewerHoldTab.Pose && target.Situation is { } situation)
             {
-                _clip = ViewerHoldClip.OfFingers(EditedPose().Clone(), situation, _edit.Name);
+                _clip = ViewerHoldClip.OfFingers(_setup.Poses.EditedPose().Clone(), situation, edit.Name);
             }
-            else if (_tab == ViewerHoldTab.Pose)
+            else if (target.Tab == ViewerHoldTab.Pose)
             {
-                string style = HoldAnimation.StateName(_style) ?? _style.ToString();
-                _clip = ViewerHoldClip.OfPose(_handPose.Snapshot(_style), style);
+                HoldStyle held = _setup.Style;
+                string style = HoldAnimation.StateName(held) ?? held.ToString();
+                _clip = ViewerHoldClip.OfPose(_setup.HandPose.Snapshot(held), style);
             }
             else
             {
-                _clip = ViewerHoldClip.OfGrip(_edit.Capture(), Context, _edit.Name);
+                _clip = ViewerHoldClip.OfGrip(edit.Capture(), target.Context, edit.Name);
             }
 
-            Say($"Copied {_clip.Label}.", ViewerStatusKind.Info);
+            _setup.Say($"Copied {_clip.Label}.", ViewerStatusKind.Info);
         }
 
         /// <summary>Ctrl+V: puts the clipboard on the item (or hold style) in the view, as an undo step.</summary>
-        public void Paste()
+        internal void Paste()
         {
             string block = PasteBlock;
             if (block != null)
             {
-                Say($"Not pasted: {block.ToLowerInvariant()}.", ViewerStatusKind.Info);
+                _setup.Say($"Not pasted: {block.ToLowerInvariant()}.", ViewerStatusKind.Info);
                 return;
             }
 
+            ViewerHoldTarget target = _setup.Target;
+            ViewerHoldEdit edit = _setup.Edit;
             ViewerHoldClip clip = _clip;
-            if (clip.Tab == ViewerHoldTab.Pose && Situation is { } situation)
+            if (clip.Tab == ViewerHoldTab.Pose && target.Situation is { } situation)
             {
                 // A preset gives its finger bones to another hold (its arm is the style's) and its arm, wrist and fingers to an item's carry
                 // pose; another hold's pose gives the fingers and the wrist turn, and a carry pose its own bones.
-                bool secondary = EditsOtherHandPose;
+                bool secondary = target.EditsOtherHandPose;
                 bool carry = situation == HeldItemSituation.Carry;
-                Record("paste fingers", () =>
+                _setup.Record("paste fingers", () =>
                 {
                     HoldGuide.Pose fingers = new() { Bones = new string[0], Rotations = new Quaternion[0] };
                     for (int i = 0; i < clip.Pose.Bones.Length; i++)
@@ -172,31 +198,32 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                         }
                     }
 
-                    _edit.SetHandPose(situation, secondary, fingers);
-                    TouchSituation();
+                    edit.SetHandPose(situation, secondary, fingers);
+                    _setup.WakeBody();
                 });
             }
             else if (clip.Tab == ViewerHoldTab.Pose)
             {
-                Record("paste pose", () => _handPose.Restore(_style, clip.Pose));
+                HoldStyle style = _setup.Style;
+                _setup.Record("paste pose", () => _setup.HandPose.Restore(style, clip.Pose));
             }
             else
             {
-                Record("paste grip", () =>
+                _setup.Record("paste grip", () =>
                 {
-                    if (_edit.Paste(clip.Context, clip.State))
+                    if (edit.Paste(clip.Context, clip.State))
                     {
                         if (clip.Context == ViewerHoldContext.Combat)
                         {
-                            TouchCombat(_edit.CombatPose);
+                            _setup.TouchCombat(edit.CombatPose);
                         }
 
-                        RefreshStyle();
+                        _setup.RefreshStyle();
                     }
                 });
             }
 
-            Say($"Pasted {clip.Label}.", ViewerStatusKind.Ok);
+            _setup.Say($"Pasted {clip.Label}.", ViewerStatusKind.Ok);
         }
     }
 }

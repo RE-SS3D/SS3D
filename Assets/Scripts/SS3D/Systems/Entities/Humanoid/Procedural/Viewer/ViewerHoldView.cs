@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UIElements;
+using static SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerHoldWidgets;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
@@ -15,11 +16,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// per category): the item browser on the left, the editor on the right, the tools along the top. It holds no state of
     /// its own beyond what is typed or scrolled; <see cref="ViewerHoldSetup"/> does, and every frame this follows it.
     /// </summary>
-    internal sealed partial class ViewerHoldView
+    internal sealed class ViewerHoldView
     {
         private const string StylePath = "Assets/Content/Systems/UI/ItemHolds/ItemHolds.uss";
-        /// <summary>The classes that give a tool or a choice its colour start with this (<c>ih-hue-move</c>); the stylesheet defines them.</summary>
-        private const string HuePrefix = "ih-hue-";
         private const string PanelSettingsPath = "Assets/Content/Systems/UI/Interactions/RadialInteractionMenu/HudOverlayPanelSettings.asset";
 
         private static readonly (string Label, ViewerHands Hands)[] HandChoices =
@@ -29,7 +28,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private readonly ViewerHoldSetup _setup;
         private readonly ProceduralAnimationViewer _viewer;
-        private readonly List<Action> _refreshers = new();
+        private readonly ViewerHoldWidgets _ui = new();
+        private readonly List<Action> _refreshers;
+        private readonly ViewerHoldEditorPanel _editor;
         private readonly List<Action> _dynamic = new();
         private readonly List<RowView> _rows = new();
 
@@ -49,12 +50,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             _setup = setup;
             _viewer = viewer;
+            _refreshers = _ui.Refreshers;
+            _editor = new ViewerHoldEditorPanel(setup, _ui);
         }
 
         /// <summary>The panel is showing (H hides it).</summary>
         internal bool Visible => _visible;
 
-        /// <summary>A text field has the keyboard, so the viewer's keys wait.</summary>
+        /// <summary>A text field has the keyboard (or a number box let go of it with Enter or Escape this frame or the last), so the viewer's keys wait.</summary>
         internal bool IsTyping
         {
             get
@@ -62,6 +65,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 if (!_visible || _root == null || _root.panel == null)
                 {
                     return false;
+                }
+
+                if (Time.frameCount - _ui.LeftTextFrame <= 1)
+                {
+                    return true;
                 }
 
                 return _root.panel.focusController?.focusedElement is VisualElement focused && IsTextInput(focused);
@@ -178,14 +186,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 RebuildList();
             }
 
+            // One part of the panel that throws must not stop the rest following the state (nor the gizmo after the panel).
             foreach (Action refresh in _refreshers)
             {
-                refresh();
+                Refresh(refresh);
             }
 
             foreach (Action refresh in _dynamic)
             {
-                refresh();
+                Refresh(refresh);
             }
 
             if (_scrollPending)
@@ -199,6 +208,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 // A click in the view takes the keyboard back from the search.
                 _root.panel.focusController.focusedElement?.Blur();
+            }
+        }
+
+        private void Refresh(Action refresh)
+        {
+            try
+            {
+                refresh();
+            }
+            catch (Exception exception)
+            {
+                _setup.ReportFailure(exception, "The panel");
             }
         }
 
@@ -232,7 +253,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             BuildBar(_root);
             BuildScene(_root);
             BuildBrowser(_root);
-            BuildEditor(_root);
+            _editor.Build(_root);
             BuildHint(_root);
             InputInterface.RegisterDocument(_document);
         }
@@ -273,117 +294,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             events.AddComponent<InputSystemUIInputModule>();
         }
 
-        // Building blocks ----------------------------------------------------------------------------------------------
-
-        private static VisualElement El(VisualElement parent, params string[] classes)
-        {
-            VisualElement element = new();
-            AddClasses(element, classes);
-            parent?.Add(element);
-            return element;
-        }
-
-        private static Label Txt(VisualElement parent, string text, params string[] classes)
-        {
-            Label label = new(text) { pickingMode = PickingMode.Ignore };
-            AddClasses(label, classes);
-            parent?.Add(label);
-            return label;
-        }
-
-        /// <summary>A button: a label with a click, so the runtime theme's button look never shows.</summary>
-        private static Label Btn(VisualElement parent, string text, Action click, params string[] classes)
-        {
-            Label button = new(text);
-            button.AddToClassList("ih-btn");
-            AddClasses(button, classes);
-            button.AddManipulator(new Clickable(() => click?.Invoke()));
-            parent?.Add(button);
-            return button;
-        }
-
-        private static void AddClasses(VisualElement element, string[] classes)
-        {
-            foreach (string name in classes)
-            {
-                if (!string.IsNullOrEmpty(name))
-                {
-                    element.AddToClassList(name);
-                    if (name.StartsWith(HuePrefix, StringComparison.Ordinal))
-                    {
-                        // A class that names a hue also marks the element as one that shows it.
-                        element.AddToClassList("ih-hued");
-                    }
-                }
-            }
-        }
-
-        private static VisualElement Spacer(VisualElement parent)
-        {
-            VisualElement spacer = El(parent, "ih-spacer");
-            spacer.pickingMode = PickingMode.Ignore;
-            return spacer;
-        }
-
-        /// <summary>A row of choices, one on; <paramref name="tint"/> names a class for each (the hands' colours).</summary>
-        private VisualElement Segmented(VisualElement parent, string[] labels, Func<int> get, Action<int> set, string[] tint = null, string extra = null)
-        {
-            VisualElement row = El(parent, "ih-seg", extra);
-            List<Label> items = new();
-            for (int i = 0; i < labels.Length; i++)
-            {
-                int index = i;
-                Label item = Btn(row, labels[i], () => set(index), "ih-seg__item", tint != null ? tint[i] : null);
-                items.Add(item);
-            }
-
-            _refreshers.Add(() =>
-            {
-                int value = get();
-                for (int i = 0; i < items.Count; i++)
-                {
-                    items[i].EnableInClassList("is-on", i == value);
-                }
-            });
-            return row;
-        }
-
-        /// <summary>A number box whose letter, coloured by <paramref name="axis"/>, scrubs the value when dragged.</summary>
-        private FloatField Number(VisualElement parent, string letter, string axis, Func<float> get, Action<float> set, string format)
-        {
-            FloatField field = new(letter) { formatString = format };
-            field.AddToClassList("ih-num");
-            field.AddToClassList(axis);
-            field.RegisterValueChangedCallback(change => set(change.newValue));
-            field.RegisterCallback<KeyDownEvent>(key =>
-            {
-                if (key.keyCode == KeyCode.Return || key.keyCode == KeyCode.KeypadEnter || key.keyCode == KeyCode.Escape)
-                {
-                    field.Blur();
-                }
-            });
-            parent.Add(field);
-            _refreshers.Add(() =>
-            {
-                if (!HasFocus(field))
-                {
-                    float value = get();
-                    if (!Mathf.Approximately(field.value, value))
-                    {
-                        field.SetValueWithoutNotify(value);
-                    }
-                }
-            });
-            return field;
-        }
-
-        private static bool HasFocus(VisualElement element)
-        {
-            return element.panel?.focusController?.focusedElement is VisualElement focused && (focused == element || element.Contains(focused));
-        }
-
-        private static string CategoryClass(MapEditorSubcategory category) => "cat-" + category.ToString().ToLowerInvariant();
-
         /// <summary>A short name for a category's chip; the group heading in the list has the map editor's full label.</summary>
         private static string ShortLabel(MapEditorSubcategory category) => category switch
         {
@@ -397,8 +307,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _ => "MISC",
         };
 
-        private static string HoldName(HoldStyle style) => (HoldAnimation.StateName(style) ?? style.ToString()).ToUpperInvariant();
-
         // The top bar and the hint ---------------------------------------------------------------------------------------
 
         private void BuildBar(VisualElement root)
@@ -407,32 +315,32 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Group(bar, "HANDS", column =>
             {
                 string[] labels = { HandChoices[0].Label, HandChoices[1].Label, HandChoices[2].Label };
-                return Segmented(column, labels, () => Array.FindIndex(HandChoices, choice => choice.Hands == _setup.Hands),
+                return _ui.Segmented(column, labels, () => Array.FindIndex(HandChoices, choice => choice.Hands == _setup.Hands),
                     index => _setup.Hands = HandChoices[index].Hands, new[] { "ih-seg__item--right", null, "ih-seg__item--left" });
             });
             Group(bar, "EDIT", column =>
             {
-                VisualElement seg = Segmented(column, new[] { "R", "L" }, () => _setup.EditsWeapon ? -1 : _setup.EditLeft ? 1 : 0, index => _setup.EditLeft = index == 1,
+                VisualElement seg = _ui.Segmented(column, new[] { "R", "L" }, () => _setup.Target.EditsWeapon ? -1 : _setup.EditLeft ? 1 : 0, index => _setup.EditLeft = index == 1,
                     new[] { "ih-seg__item--right", "ih-seg__item--left" });
-                _refreshers.Add(() => seg.EnableInClassList("is-locked", _setup.Hands != ViewerHands.Both && _setup.Context == ViewerHoldContext.Carry));
+                _refreshers.Add(() => seg.EnableInClassList("is-locked", _setup.Target.HandLocked));
                 return seg;
             });
             Group(bar, "TOOL", column =>
             {
-                VisualElement seg = Segmented(column, new[] { "MOVE", "TURN" }, () => _setup.GizmoTool == ViewerGizmo.Tool.Move ? 0 : 1,
-                    index => _setup.GizmoTool = index == 0 ? ViewerGizmo.Tool.Move : ViewerGizmo.Tool.Rotate, new[] { "ih-hue-move", "ih-hue-turn" });
+                VisualElement seg = _ui.Segmented(column, new[] { "MOVE", "TURN" }, () => _setup.Gizmos.Tool == ViewerGizmo.Tool.Move ? 0 : 1,
+                    index => _setup.Gizmos.Tool = index == 0 ? ViewerGizmo.Tool.Move : ViewerGizmo.Tool.Rotate, new[] { "ih-hue-move", "ih-hue-turn" });
                 _refreshers.Add(() => seg.EnableInClassList("is-locked", _setup.Tab == ViewerHoldTab.Pose));
                 return seg;
             });
 
             // The axes of the gizmo, and of the grip numbers in the panel: the item's own, or the world's.
-            Group(bar, "AXES", column => Segmented(column, new[] { "LOCAL", "WORLD" }, () => _setup.GizmoLocal ? 0 : 1, index => _setup.GizmoLocal = index == 0,
+            Group(bar, "AXES", column => _ui.Segmented(column, new[] { "LOCAL", "WORLD" }, () => _setup.Gizmos.Local ? 0 : 1, index => _setup.Gizmos.Local = index == 0,
                 new[] { "ih-hue-local", "ih-hue-world" }));
 
             // What the camera looks at: the point being edited, the item, or the whole character.
-            Group(bar, "FOCUS", column => Segmented(column, new[] { "POINT", "ITEM", "CHAR" }, () => (int)_setup.Focus, index => _setup.Focus = (ViewerHoldFocus)index,
+            Group(bar, "FOCUS", column => _ui.Segmented(column, new[] { "POINT", "ITEM", "CHAR" }, () => (int)_setup.Framing.Focus, index => _setup.Framing.Focus = (ViewerHoldFocus)index,
                 new[] { "ih-hue-point", "ih-hue-item", "ih-hue-char" }));
-            Btn(bar, "FRAME", () => _setup.Frame(), "ih-btn--bar", "ih-hue-frame");
+            Btn(bar, "FRAME", () => _setup.Framing.Frame(), "ih-btn--bar", "ih-hue-frame");
             Label undo = Btn(bar, "UNDO", () => _setup.Undo(), "ih-btn--bar", "ih-hue-undo");
             Label redo = Btn(bar, "REDO", () => _setup.Redo(), "ih-btn--bar", "ih-hue-redo");
             _refreshers.Add(() =>
@@ -440,14 +348,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 undo.EnableInClassList("is-off", !_setup.CanUndo);
                 redo.EnableInClassList("is-off", !_setup.CanRedo);
             });
-            Label pause = Btn(bar, "PAUSE", () => _setup.Paused = !_setup.Paused, "ih-btn--bar", "ih-btn--toggle", "ih-hue-pause");
-            _refreshers.Add(() => pause.EnableInClassList("is-on", _setup.Paused));
+            Label pause = Btn(bar, "PAUSE", () => _setup.Stage.Paused = !_setup.Stage.Paused, "ih-btn--bar", "ih-btn--toggle", "ih-hue-pause");
+            _refreshers.Add(() => pause.EnableInClassList("is-on", _setup.Stage.Paused));
 
             // What the mode does (fire, throw, swing): only there when it has something to do.
-            Label action = Btn(bar, string.Empty, () => _setup.DoAction(), "ih-btn--bar", "ih-btn--primary");
+            Label action = Btn(bar, string.Empty, () => _setup.Stage.DoAction(), "ih-btn--bar", "ih-btn--primary");
             _refreshers.Add(() =>
             {
-                string label = _setup.ActionLabel;
+                string label = _setup.Stage.ActionLabel;
                 SetShown(action, label != null);
                 if (label != null && action.text != label)
                 {
@@ -478,28 +386,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             VisualElement plate = El(root, "ih-plate", "ih-scene");
             VisualElement row = El(plate, "ih-scene__row");
-            Group(row, "INTENT", column => Segmented(column, new[] { "HELP", "HARM" }, () => (int)_setup.Intent,
-                index => _setup.Intent = (ViewerHoldIntent)index, new[] { "ih-seg__item--help", "ih-seg__item--harm" }));
+            Group(row, "INTENT", column => _ui.Segmented(column, new[] { "HELP", "HARM" }, () => (int)_setup.Stage.Intent,
+                index => _setup.Stage.Intent = (ViewerHoldIntent)index, new[] { "ih-seg__item--help", "ih-seg__item--harm" }));
 
             Group(row, "MODE", column =>
             {
-                VisualElement seg = Segmented(column, ModeNames, () => (int)_setup.Mode, index => _setup.SetMode((ViewerHoldMode)index),
+                VisualElement seg = _ui.Segmented(column, ModeNames, () => (int)_setup.Stage.Mode, index => _setup.Stage.SetMode((ViewerHoldMode)index),
                     new[] { "ih-hue-carry", "ih-hue-aim", "ih-hue-throw", "ih-hue-throwunder", "ih-hue-point" });
                 _refreshers.Add(() =>
                 {
                     for (int i = 0; i < seg.childCount; i++)
                     {
                         VisualElement item = seg[i];
-                        item.EnableInClassList("is-default", i == (int)_setup.DefaultMode);
-                        item.EnableInClassList("is-off", i == (int)ViewerHoldMode.Aim && !_setup.IsGun);
+                        item.EnableInClassList("is-default", i == (int)_setup.Stage.DefaultMode);
+                        item.EnableInClassList("is-off", i == (int)ViewerHoldMode.Aim && !_setup.Target.IsGun);
                     }
                 });
                 return seg;
             });
 
-            VisualElement wield = Group(row, "GUN HANDS", column => Segmented(column, new[] { "AUTO", "ONE", "TWO" }, () => (int)_setup.Wield,
-                index => _setup.Wield = (ViewerHoldWield)index));
-            _refreshers.Add(() => SetShown(wield, _setup.IsGun));
+            VisualElement wield = Group(row, "GUN HANDS", column => _ui.Segmented(column, new[] { "AUTO", "ONE", "TWO" }, () => (int)_setup.Stage.Wield,
+                index => _setup.Stage.Wield = (ViewerHoldWield)index));
+            _refreshers.Add(() => SetShown(wield, _setup.Target.IsGun));
 
             Group(row, "AIM AT", column =>
             {
@@ -509,20 +417,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     labels[i] = AimChoices[i].Label;
                 }
 
-                return Segmented(column, labels, () => Array.FindIndex(AimChoices, choice => choice.Mode == _setup.AimAt),
-                    index => _setup.AimAt = AimChoices[index].Mode, new[] { "ih-hue-aimoff", "ih-hue-mouse", "ih-hue-sweep", "ih-hue-fixed" });
+                return _ui.Segmented(column, labels, () => Array.FindIndex(AimChoices, choice => choice.Mode == _setup.Stage.AimAt),
+                    index => _setup.Stage.AimAt = AimChoices[index].Mode, new[] { "ih-hue-aimoff", "ih-hue-mouse", "ih-hue-sweep", "ih-hue-fixed" });
             });
 
             Label note = Txt(plate, string.Empty, "ih-scene__note");
             _refreshers.Add(() =>
             {
-                string text = _setup.GameNote ?? "UNDERLINED IS THE DEFAULT FOR THIS ITEM  ·  PICK ANOTHER TO TRY IT  ·  ENTER DOES THE ACTION";
+                string text = _setup.Stage.GameNote ?? "UNDERLINED IS THE DEFAULT FOR THIS ITEM  ·  PICK ANOTHER TO TRY IT  ·  ENTER DOES THE ACTION";
                 if (note.text != text)
                 {
                     note.text = text;
                 }
 
-                note.EnableInClassList("is-warn", _setup.GameNote != null);
+                note.EnableInClassList("is-warn", _setup.Stage.GameNote != null);
             });
         }
 
@@ -532,17 +440,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Label text = Txt(hint, string.Empty, "ih-hint__text");
             _refreshers.Add(() =>
             {
-                string line = !_setup.Editing
+                string line = !_setup.Target.Editing
                     ? "NOTHING TO DRAG IN THIS STATE: THE NOTE ON THE RIGHT SAYS WHY  ·  CTRL+Z UNDOES  ·  PAUSE FREEZES TIME  ·  H HIDES THE PANELS"
                     : _setup.Tab == ViewerHoldTab.Grip
-                    ? _setup.MovesWeaponHand
+                    ? _setup.Target.MovesWeaponHand
                         ? "DRAG AN ARROW OR RING TO MOVE OR TURN THE WEAPON: ITS HAND FOLLOWS, THE ARM TURNS LAND IN THE AIM HAND POSE  ·  W MOVE  E TURN  X AXES  ·  CTRL+Z UNDO"
-                    : _setup.Context == ViewerHoldContext.Combat && _setup.EditsWeapon
+                    : _setup.Target.Context == ViewerHoldContext.Combat && _setup.Target.EditsWeapon
                         ? "DRAG AN ARROW OR RING TO MOVE OR TURN THE WEAPON: BOTH HANDS FOLLOW THEIR GRIPS  ·  W MOVE  E TURN  X AXES  ·  CTRL+Z UNDO  CTRL+Y REDO"
-                        : _setup.Context == ViewerHoldContext.Combat && (_setup.EditsSecondary || _setup.Placed)
+                        : _setup.Target.Context == ViewerHoldContext.Combat && (_setup.Target.EditsSecondary || _setup.Target.Placed)
                             ? "DRAG AN ARROW OR RING TO MOVE OR TURN WHERE THIS HAND SNAPS ON THE WEAPON  ·  CTRL+Z UNDO  CTRL+Y REDO"
                             : "DRAG AN ARROW OR RING TO MOVE OR TURN THE ITEM IN THE HAND  ·  W MOVE  E TURN  X AXES  1 2 3 HANDS  ·  CTRL+Z UNDO  CTRL+Y REDO"
-                    : _setup.SelectedPart.IsGrip
+                    : _setup.Poses.SelectedPart.IsGrip
                         ? "DRAG AN ARROW TO MOVE THE GRIP POINT   ·   CLICK A DOT TO PICK ANOTHER PART"
                         : "DRAG A RING TO TURN THE PART   ·   CLICK A DOT TO PICK ANOTHER PART";
                 if (text.text != line)
@@ -561,7 +469,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Txt(head, "ITEMS", "ih-title");
             Label count = Txt(head, string.Empty, "ih-count");
             Spacer(head);
-            Segmented(head, new[] { "TESTS", "HOLDS" }, () => 1, index =>
+            _ui.Segmented(head, new[] { "TESTS", "HOLDS" }, () => 1, index =>
             {
                 if (index == 0)
                 {

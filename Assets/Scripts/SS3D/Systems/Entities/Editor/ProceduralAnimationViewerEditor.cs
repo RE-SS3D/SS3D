@@ -6,8 +6,9 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Editor
 {
     /// <summary>
-    /// The procedural animation viewer's Inspector and Scene view tools for Item positioning, edited straight on the
-    /// <see cref="HeldItemPoseLibrary"/> asset the procedural body reads each frame (live in Play Mode, with Undo):
+    /// The procedural animation viewer's Inspector and Scene view tools for Item positioning, edited on the viewer's working copy
+    /// of the <see cref="HeldItemPoseLibrary"/> asset, which the procedural body reads each frame (live in Play Mode, with Undo;
+    /// Save asset writes the item's grips into the asset, <see cref="ViewerPoseStore"/>):
     /// capture an item's hold from the Animator twin, then adjust the item's placement, both hands' grips and every
     /// finger and finger joint. In the Scene view one handle moves or rotates the chosen target.
     /// </summary>
@@ -174,7 +175,7 @@ namespace SS3D.Systems.Entities.Editor
                 positioning.SaveHeldItemPoses();
             }
 
-            EditorGUILayout.LabelField("Edits apply live; Undo works; Save asset writes HeldItemPoses.asset to disk.", EditorStyles.wordWrappedMiniLabel);
+            EditorGUILayout.LabelField("Edits apply live to the viewer's copy; Undo works; Save asset writes this item's grips into HeldItemPoses.asset.", EditorStyles.wordWrappedMiniLabel);
         }
 
         private static void DrawPose(SerializedProperty pose, string label)
@@ -233,7 +234,9 @@ namespace SS3D.Systems.Entities.Editor
             ProceduralAnimationViewer viewer = SceneViewer;
             if (viewer.HoldSetup != null && viewer.HoldSetup.Active)
             {
-                ViewerHoldEditorTools.DrawScene(sceneView, viewer);
+                // The Item holds mode is edited in its panel (the Game view), which has its own gizmo: no Scene view handle,
+                // and Unity's own tool comes back if Item positioning hid it.
+                Tools.hidden = false;
                 return;
             }
 

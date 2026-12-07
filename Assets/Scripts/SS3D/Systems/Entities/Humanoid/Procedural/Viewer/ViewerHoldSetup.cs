@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Coimbra;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -6,58 +7,33 @@ using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
-    /// <summary>The viewer's two modes: the animation tests, and setting up how each item is held.</summary>
-    public enum ViewerMode
-    {
-        /// <summary>Movement, stances, actions, floor states and the combat grips.</summary>
-        Animation,
-        /// <summary>Item holds: the body stands in its base pose holding one item at a time, in both hands.</summary>
-        ItemHolds,
-    }
-
-    /// <summary>Which hands the Item holds mode shows holding the item.</summary>
-    public enum ViewerHands
-    {
-        Both,
-        Right,
-        Left,
-    }
-
-    /// <summary>What the Item holds panel edits: the item's own grip and hold, or the hand pose its hold style gives every item.</summary>
-    public enum ViewerHoldTab
-    {
-        /// <summary>This item: where each hand grips it, and which hold carries it.</summary>
-        Grip,
-        /// <summary>The hold style's hand pose (arm, wrist, fingers, grip point): shared by every item held that way.</summary>
-        Pose,
-    }
-
-    /// <summary>What a status line says, for its colour.</summary>
-    public enum ViewerStatusKind
-    {
-        Info,
-        Ok,
-        Error,
-    }
-
     /// <summary>
     /// The viewer's Item holds mode: the procedural body stands in its base pose with the chosen item in its hands, held
     /// the way the game holds it out of combat (Eiko's hold guide poses the arms and the hand's grip socket for the item's
     /// hold style, and the item hangs from the socket by its <c>AttachmentPoint</c>, <c>HumanoidHoldPoses</c> and
     /// <c>ContainerItemDisplay</c> in the game). Any item prefab in the game can be picked; its grips and hold style are
-    /// edited live (the panel, the gizmo in the view, the Inspector) and saved into the prefab, and so is the hand pose the
-    /// hold style gives (<see cref="ViewerHandPose"/>), saved into the hold guide.
+    /// edited live (the panel and the gizmo in the view) and saved into the prefab, and so is the hand pose the hold style
+    /// gives (<see cref="ViewerHandPose"/>), saved into the hold guide.
+    /// <para>
+    /// This holds the item being set up, its hands and the undo history, and runs the frame. What is edited is decided in one
+    /// place (<see cref="Target"/>), and every edit is a <see cref="Record"/> step. The rest is in parts of its own: the stance
+    /// and the viewer's settings (<see cref="ViewerHoldStage"/>), the arms posed into the hold
+    /// (<see cref="ViewerHoldPosing"/>), the grips (<see cref="ViewerHoldGrips"/>), the arm that follows them
+    /// (<see cref="ViewerHoldArm"/>), the hand pose (<see cref="ViewerHoldPoseEditor"/>), the gizmo in the view
+    /// (<see cref="ViewerHoldGizmos"/>), saving (<see cref="ViewerHoldSaving"/>), the camera (<see cref="ViewerHoldFraming"/>)
+    /// and copy and paste (<see cref="ViewerHoldClipboard"/>).
+    /// </para>
     /// </summary>
-    public sealed partial class ViewerHoldSetup
+    public sealed class ViewerHoldSetup
     {
-        private static readonly Color RightColor = new(1f, 0.74f, 0.25f);
-        private static readonly Color LeftColor = new(0.34f, 0.7f, 1f);
-
         private readonly ProceduralAnimationViewer _viewer;
         private readonly ViewerHoldCatalog _catalog = new();
         private readonly Dictionary<GameObject, ViewerHoldEdit> _edits = new();
         private readonly ViewerHandPose _handPose = new();
-        private readonly HandSlot[] _hands = { new(false), new(true) };
+        private readonly ViewerHoldHand[] _hands = { new(false), new(true) };
+        private readonly HashSet<string> _reportedFailures = new();
+        private readonly ViewerHoldHistory _history = new();
+        private readonly ViewerHoldTarget _target = new();
 
         private ViewerHoldView _view;
         private ViewerHoldEdit _edit;
@@ -65,14 +41,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private ViewerHands _handsShown = ViewerHands.Both;
         private bool _active;
         private bool _prepared;
-        private bool _editLeft;
-        private bool _showTwinBefore;
-        private bool _debugDrawBefore;
-        private float _distanceBefore = 6.5f;
+        private bool _targetStale = true;
+        private int _targetFrame = -1;
 
         internal ViewerHoldSetup(ProceduralAnimationViewer viewer)
         {
             _viewer = viewer;
+            Gizmos = new ViewerHoldGizmos(this);
+            Stage = new ViewerHoldStage(this);
+            Posing = new ViewerHoldPosing(this);
+            Grips = new ViewerHoldGrips(this);
+            Arm = new ViewerHoldArm(this);
+            Poses = new ViewerHoldPoseEditor(this);
+            Saving = new ViewerHoldSaving(this);
+            Framing = new ViewerHoldFraming(this);
+            Clipboard = new ViewerHoldClipboard(this);
         }
 
         /// <summary>What the last save, scan or refusal said, for the panel.</summary>
@@ -83,38 +66,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>The item being set up, or null.</summary>
         public ViewerHoldEdit Edit => _edit;
-
-        /// <summary>The hand whose grip is being edited is the left.</summary>
-        public bool EditLeft
-        {
-            get => _editLeft;
-            set
-            {
-                _combatWeapon = false;
-                _editLeft = Context != ViewerHoldContext.Carry ? value : value && _handsShown != ViewerHands.Right || _handsShown == ViewerHands.Left;
-            }
-        }
-
-        /// <summary>Which hands hold the item on screen. One hand alone leaves the other arm free, so a single grip can be read.</summary>
-        public ViewerHands Hands
-        {
-            get => _handsShown;
-            set
-            {
-                if (_handsShown == value)
-                {
-                    return;
-                }
-
-                _handsShown = value;
-                _editLeft = value == ViewerHands.Left || (value == ViewerHands.Both && _editLeft);
-                _gizmo.Cancel();
-                ApplyPresentation();
-                AlignEditHand();
-                Settle();
-                Frame();
-            }
-        }
 
         /// <summary>The hold the arms are posed in: the item's own, else the table's, else by size.</summary>
         public HoldStyle Style => _style;
@@ -136,11 +87,192 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        /// <summary>The hand's hold socket on the procedural body (where the item's grip lands), or null.</summary>
-        public Transform SocketOf(bool left) => _hands[left ? 1 : 0].Socket;
+        /// <summary>The hand whose grip is being edited is the left.</summary>
+        public bool EditLeft
+        {
+            get => Target.EditLeft;
+            set
+            {
+                Target.PickHand(value);
+                PicksChanged();
+            }
+        }
 
-        /// <summary>The item copy held in a hand, or null.</summary>
-        public Transform ItemOf(bool left) => _hands[left ? 1 : 0].ItemRoot;
+        /// <summary>Which hands hold the item on screen. One hand alone leaves the other arm free, so a single grip can be read.</summary>
+        public ViewerHands Hands
+        {
+            get => _handsShown;
+            set
+            {
+                if (_handsShown == value)
+                {
+                    return;
+                }
+
+                _handsShown = value;
+                PicksChanged();
+                Target.HandsShown(value);
+                Stage.Apply();
+                AlignEditHand();
+                Stage.Settle();
+                Framing.Frame();
+            }
+        }
+
+        internal ProceduralAnimationViewer Viewer => _viewer;
+
+        internal ViewerHoldStage Stage { get; }
+
+        internal ViewerHoldPosing Posing { get; }
+
+        internal ViewerHoldGrips Grips { get; }
+
+        internal ViewerHoldArm Arm { get; }
+
+        internal ViewerHoldPoseEditor Poses { get; }
+
+        internal ViewerHoldGizmos Gizmos { get; }
+
+        internal ViewerHoldSaving Saving { get; }
+
+        internal ViewerHoldFraming Framing { get; }
+
+        internal ViewerHoldClipboard Clipboard { get; }
+
+        internal ViewerHoldCatalog Catalog => _catalog;
+
+        internal ViewerHandPose HandPose => _handPose;
+
+        /// <summary>Every item edited since the mode started.</summary>
+        internal IEnumerable<ViewerHoldEdit> Edits => _edits.Values;
+
+        // What is edited ------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// What is edited now (<see cref="ViewerHoldTarget"/>): resolved from the scene once a frame and after every change of a
+        /// pick or a fact, and kept as it is while the gizmo is dragged.
+        /// </summary>
+        internal ViewerHoldTarget Target
+        {
+            get
+            {
+                if ((_targetStale || _targetFrame != Time.frameCount) && !Gizmos.Dragging)
+                {
+                    _targetStale = false;
+                    _targetFrame = Time.frameCount;
+                    _target.Resolve(ReadFacts());
+                }
+
+                return _target;
+            }
+        }
+
+        /// <summary>What the panel edits: this item's grip in the hold shown, or that hold's hand pose.</summary>
+        internal ViewerHoldTab Tab
+        {
+            get => _target.Tab;
+            set
+            {
+                if (_target.Tab != value)
+                {
+                    _target.Tab = value;
+                    PicksChanged();
+                }
+            }
+        }
+
+        /// <summary>What the carry hold's gizmo and numbers move.</summary>
+        internal ViewerCarryTarget CarryTarget
+        {
+            get => _target.CarryTarget;
+            set
+            {
+                if (_target.CarryTarget != value)
+                {
+                    _target.CarryTarget = value;
+                    PicksChanged();
+                }
+            }
+        }
+
+        /// <summary>Whether the carry hold's Hand pose tab edits this item's own bones or the hold style's preset.</summary>
+        internal ViewerPoseTarget PoseTarget
+        {
+            get => _target.PoseTarget;
+            set
+            {
+                if (_target.PoseTarget != value)
+                {
+                    _target.PoseTarget = value;
+                    PicksChanged();
+                }
+            }
+        }
+
+        /// <summary>A fact what is edited depends on changed (a mode, the stance, the style, an edit): it is resolved again on its next use.</summary>
+        internal void TargetChanged() => _targetStale = true;
+
+        /// <summary>A pick changed: a drag of the old one ends, the world numbers are read again, and what is edited is resolved again.</summary>
+        internal void PicksChanged()
+        {
+            Gizmos.Cancel();
+            Grips.ForgetWorld();
+            _targetStale = true;
+        }
+
+        /// <summary>The hand the gizmo edits follows the hold (see <see cref="ViewerHoldTarget.AlignToHold"/>).</summary>
+        internal void AlignEditHand() => Target.AlignToHold();
+
+        internal bool ShowsHand(bool left) => Target.ShowsHand(left);
+
+        internal ViewerHoldHand HandOf(bool left) => _hands[left ? 1 : 0];
+
+        internal IReadOnlyList<ViewerHoldHand> HandSlots => _hands;
+
+        /// <summary>The hand the gizmo and the hand pose editing work on.</summary>
+        internal ViewerHoldHand EditedHand => HandOf(Target.EditLeft);
+
+        /// <summary>The hand's hold socket on the procedural body (where the item's grip lands), or null.</summary>
+        internal Transform SocketOf(bool left) => HandOf(left).Socket;
+
+        /// <summary>The item a hand holds on screen: the hand's copy while carrying, else the one the combat stance holds (in the weapon hand).</summary>
+        internal Transform ItemRootOf(ViewerHoldHand hand)
+        {
+            return Stage.Carrying ? hand.ItemRoot : hand.Left == Target.WeaponLeft ? _viewer.ItemPositioning.HeldItemRoot : null;
+        }
+
+        private ViewerHoldFacts ReadFacts()
+        {
+            ViewerLoadout loadout = _viewer.Loadout;
+            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            HeldItemPose combat = _edit?.CombatPose;
+            bool hasEdit = _edit != null;
+            return new ViewerHoldFacts
+            {
+                Active = _active,
+                HasEdit = hasEdit,
+                Mode = Stage.Mode,
+                Carrying = Stage.Carrying,
+                WeaponLeft = loadout.WeaponInLeftHand,
+                Hands = _handsShown,
+                Compare = Stage.Compare,
+                HasCombatPose = combat != null,
+                CombatAnchor = combat != null ? combat.Anchor : HeldItemAnchor.PrimaryHand,
+                CombatHasSecondary = combat != null && combat.HasSecondary,
+                OneHandedAim = _viewer.OneHandedAim,
+                OneHandedHold = hasEdit && _edit.OneHanded,
+                OffHandGuards = _viewer.Stance == ViewerStance.Melee && loadout.Weapon != null && loadout.ArmHold != ArmHoldPose.Weapon,
+                IsGun = hasEdit && ViewerHoldModes.CanAim(_edit.Kind),
+                DualCustom = hasEdit && _edit.DualCustom,
+                HeldOnScreen = positioning.HeldItemRoot != null && positioning.PrimaryHand != null,
+                CanCarryHandInAim = Arm.CanCarryHandInAim(loadout.WeaponInLeftHand),
+                CanMoveRight = Arm.CanMoveHand(_hands[0]),
+                CanMoveLeft = Arm.CanMoveHand(_hands[1]),
+                HasPreset = _handPose.PoseOf(_style) != null,
+            };
+        }
+
+        // The panel ---------------------------------------------------------------------------------------------------------
 
         /// <summary>Whether a text field of the panel has the keyboard: the viewer's keys wait while the search is typed in.</summary>
         internal bool IsTyping => _view != null && _view.IsTyping;
@@ -151,36 +283,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Takes the keyboard back from the panel's text boxes (after which a key goes to the viewer).</summary>
         internal void Unfocus() => _view?.Unfocus();
 
-        internal ViewerHoldCatalog Catalog => _catalog;
-
-        internal ViewerHandPose HandPose => _handPose;
-
-        /// <summary>
-        /// The hand shows holding the item: the HANDS switch's, except that a two-handed weapon in a combat hold has both
-        /// hands whatever the switch shows (the other hand is part of the hold: its grip, its hand pose and its gizmos are
-        /// edited like the first's, and the switch only says which side holds the weapon).
-        /// </summary>
-        internal bool ShowsHand(bool left)
-        {
-            if (_handsShown == ViewerHands.Both || (_handsShown == ViewerHands.Left) == left)
-            {
-                return true;
-            }
-
-            return OtherHandInHold;
-        }
-
-        /// <summary>Whether the item panel is on screen (H hides it; the gizmo stays).</summary>
-        internal bool PanelVisible => _view != null && _view.Visible;
-
         /// <summary>H: shows or hides the panel.</summary>
-        internal void TogglePanel()
-        {
-            _view?.Toggle();
-        }
+        internal void TogglePanel() => _view?.Toggle();
 
         /// <summary>The panel's own pointer test: the pointer is over a panel of the Item holds mode.</summary>
         internal bool IsOverPanel(Vector2 screen) => _view != null && _view.IsOver(screen);
+
+        // The item ----------------------------------------------------------------------------------------------------------
 
         /// <summary>Picks the next (or, with -1, the previous) item among those that match the search, wrapping at the ends.</summary>
         internal void Step(int direction)
@@ -211,15 +320,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _edit = edit;
-            _gizmo.Cancel();
+            PicksChanged();
             RefreshStyle();
             BuildCopies();
-            ModeChanged();
+            Stage.ModeChanged();
             _view?.ScrollToSelection();
         }
 
         /// <summary>Sets the item's own hold style (Auto lets the table and size pick) and poses the arms in it.</summary>
-        public void SetStyle(HoldStyle style)
+        internal void SetStyle(HoldStyle style)
         {
             if (_edit == null)
             {
@@ -245,254 +354,33 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 _edit.Reload();
                 _edit.RevertCombat();
-                if (_edit.CombatPose != null)
-                {
-                    MarkLibraryDirty();
-                }
-
                 WakeBody();
                 RefreshStyle();
             });
             Say($"Reverted {_edit.Name} to what is saved.", ViewerStatusKind.Info);
         }
 
-        /// <summary>
-        /// Moves the item in the edited hand's grip: turned by <paramref name="turn"/> about the grip point, then moved by
-        /// <paramref name="move"/>, both in world terms (what a gizmo gives). The hand stays where it is.
-        /// </summary>
-        public void ShiftWorld(Vector3 move, Quaternion turn)
+        /// <summary>The panel's REVERT: the item on the Grip tab, the hand pose shown on the Hand pose tab.</summary>
+        internal void RevertCurrent()
         {
-            if (Context == ViewerHoldContext.Combat)
+            if (Tab == ViewerHoldTab.Grip)
             {
-                ShiftCombat(move, turn);
-                return;
+                Revert();
             }
-
-            if (MovesHand)
+            else
             {
-                MoveItemAndHand(move, turn);
-                return;
+                Poses.RevertPose();
             }
-
-            Transform socket = SocketOf(_editLeft);
-            if (socket == null)
-            {
-                return;
-            }
-
-            Quaternion toSocket = Quaternion.Inverse(socket.rotation);
-            ShiftLocal(toSocket * move, toSocket * turn * socket.rotation);
         }
 
-        /// <summary>As <see cref="ShiftWorld"/>, in the hand socket's own axes.</summary>
-        internal void ShiftLocal(Vector3 move, Quaternion turn)
-        {
-            if (_edit == null)
-            {
-                return;
-            }
-
-            if (Context == ViewerHoldContext.Throw)
-            {
-                _edit.SetThrowGrip(_editLeft, _edit.ThrowGripOf(_editLeft).Shifted(_edit.Scale, move, turn));
-                return;
-            }
-
-            if (Context == ViewerHoldContext.ThrowUnder)
-            {
-                _edit.SetThrowUnderGrip(_editLeft, _edit.ThrowUnderGripOf(_editLeft).Shifted(_edit.Scale, move, turn));
-                return;
-            }
-
-            if (Context == ViewerHoldContext.Point)
-            {
-                _edit.SetPointGrip(_editLeft, _edit.PointGripOf(_editLeft).Shifted(_edit.Scale, move, turn));
-                return;
-            }
-
-            _edit.SetGrip(_editLeft, _edit.GripOf(_editLeft).Shifted(_edit.Scale, move, turn));
-        }
-
-        /// <summary>Writes one item's grips and hold style into its prefab.</summary>
-        public bool Save(ViewerHoldEdit edit)
-        {
-#if UNITY_EDITOR
-            bool prefab = edit.PrefabDirty;
-            bool library = edit.ThrowDirty || edit.ThrowUnderDirty || edit.PointDirty || edit.CombatDirty || edit.HandPosesDirty || edit.DualDirty;
-            if (!prefab && !library)
-            {
-                Say($"{edit.Name} has nothing unsaved.", ViewerStatusKind.Info);
-                return true;
-            }
-
-            if (library && !SaveLibrary(edit, out string libraryError))
-            {
-                Say($"Not saved: {libraryError}", ViewerStatusKind.Error);
-                return false;
-            }
-
-            if (prefab)
-            {
-                ViewerHoldCatalog.Entry entry = _catalog.Find(edit.Prefab);
-                string path = entry != null ? entry.Path : UnityEditor.AssetDatabase.GetAssetPath(edit.Prefab);
-                if (!ViewerHoldPrefabs.Save(path, edit, out string error))
-                {
-                    Say($"Not saved: {error}", ViewerStatusKind.Error);
-                    return false;
-                }
-            }
-
-            edit.Reload();
-            edit.RememberAllCombat();
-            if (edit == _edit)
-            {
-                RefreshStyle();
-            }
-
-            Say(prefab
-                ? $"Saved {edit.Name}. FishNet may also have rewritten its PrefabId: commit that too."
-                : $"Saved {edit.Name}'s grips into the held item poses asset.", ViewerStatusKind.Ok);
-            return true;
-#else
-            Say("Saving needs the Editor.", ViewerStatusKind.Error);
-            return false;
-#endif
-        }
-
-#if UNITY_EDITOR
-        /// <summary>Writes the item's throw and point grips and its hand poses into the held item poses asset (its combat grips are the asset's own, already changed) and saves it.</summary>
-        private bool SaveLibrary(ViewerHoldEdit edit, out string error)
-        {
-            error = null;
-            HeldItemPoseLibrary library = _viewer.HeldItemPoses;
-            if (library == null)
-            {
-                error = "the viewer has no held item poses asset";
-                return false;
-            }
-
-            if (edit.ThrowDirty)
-            {
-                if (edit.HasThrow)
-                {
-                    ItemGrip grip = edit.ThrowGrip;
-                    library.SetThrowGrip(edit.Prefab, new HandGrip { Position = grip.Position, Rotation = grip.Rotation.eulerAngles });
-                }
-                else
-                {
-                    library.RemoveThrowGrip(edit.Prefab);
-                }
-            }
-
-            if (edit.ThrowUnderDirty)
-            {
-                if (edit.HasThrowUnder)
-                {
-                    ItemGrip grip = edit.ThrowUnderGrip;
-                    library.SetThrowUnderGrip(edit.Prefab, new HandGrip { Position = grip.Position, Rotation = grip.Rotation.eulerAngles });
-                }
-                else
-                {
-                    library.RemoveThrowUnderGrip(edit.Prefab);
-                }
-            }
-
-            if (edit.PointDirty)
-            {
-                if (edit.HasPoint)
-                {
-                    ItemGrip grip = edit.PointGrip;
-                    library.SetPointGrip(edit.Prefab, new HandGrip { Position = grip.Position, Rotation = grip.Rotation.eulerAngles });
-                }
-                else
-                {
-                    library.RemovePointGrip(edit.Prefab);
-                }
-            }
-
-            if (edit.DualDirty)
-            {
-                if (edit.DualIsDefault)
-                {
-                    library.RemoveDualWield(edit.Prefab);
-                }
-                else
-                {
-                    library.SetDualWield(edit.Prefab, edit.DualCustom, edit.DualOffset);
-                }
-            }
-
-            for (int situation = 0; situation < ViewerHoldEdit.Situations; situation++)
-            {
-                for (int other = 0; other < 2; other++)
-                {
-                    HeldItemSituation held = (HeldItemSituation)situation;
-                    if (!edit.HandPoseDirty(held, other == 1))
-                    {
-                        continue;
-                    }
-
-                    HoldGuide.Pose pose = edit.HandPoseOf(held, other == 1);
-                    if (pose != null && pose.Bones.Length > 0)
-                    {
-                        library.SetHandPose(edit.Prefab, held, other == 1, pose);
-                    }
-                    else
-                    {
-                        library.RemoveHandPose(edit.Prefab, held, other == 1);
-                    }
-                }
-            }
-
-            _viewer.ItemPositioning.SaveHeldItemPoses();
-            return true;
-        }
-#endif
+        /// <summary>Writes one item's grips and hold style into its prefab, and its holds into the held item poses asset.</summary>
+        public bool Save(ViewerHoldEdit edit) => Saving.Save(edit);
 
         /// <summary>Saves every item with unsaved edits, and the hand pose when it has some.</summary>
-        public void SaveAll()
-        {
-            int saved = 0;
-            foreach (ViewerHoldEdit edit in _edits.Values)
-            {
-                if (edit.Dirty)
-                {
-                    if (!Save(edit))
-                    {
-                        return;
-                    }
-
-                    saved++;
-                }
-            }
-
-            if (_handPose.AnyDirty)
-            {
-                if (!SavePose())
-                {
-                    return;
-                }
-
-                saved++;
-            }
-
-            Say($"Saved {saved} {(saved == 1 ? "change" : "changes")}.", ViewerStatusKind.Ok);
-        }
+        public void SaveAll() => Saving.SaveAll();
 
         /// <summary>How many items have edits that are not saved yet, and the hand pose when it has some.</summary>
-        public int DirtyCount()
-        {
-            int count = _handPose.AnyDirty ? 1 : 0;
-            foreach (ViewerHoldEdit edit in _edits.Values)
-            {
-                if (edit.Dirty)
-                {
-                    count++;
-                }
-            }
-
-            return count;
-        }
+        public int DirtyCount() => Saving.DirtyCount();
 
         /// <summary>The item has edits that are not saved.</summary>
         internal bool IsDirty(GameObject prefab) => _edits.TryGetValue(prefab, out ViewerHoldEdit edit) && edit.Dirty;
@@ -513,129 +401,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return count;
         }
 
-        internal void Say(string text, ViewerStatusKind kind)
-        {
-            Status = text;
-            StatusKind = kind;
-        }
-
-        /// <summary>Every frame, before the camera moves: the panel follows the state, and the gizmo is picked and dragged.</summary>
-        internal void Tick()
-        {
-            if (!_active)
-            {
-                return;
-            }
-
-            _worldCached = false;
-            SyncCombatPose();
-            _view?.Tick();
-            UpdateGizmo();
-            TickTracking();
-            TickFocus();
-            TickPoint();
-            TickPause();
-        }
-
-        /// <summary>
-        /// After the procedural body has posed itself (at the order the game's <c>HumanoidHoldPoses</c> runs, before a gesture
-        /// like the point goes on top): each shown arm into the hold, its socket to the hold's grip point, and the item hung from
-        /// the socket by its grip. The hold gives way as the arms are taken (a throw), and a combat stance poses the arms itself,
-        /// so out of Peaceful nothing here applies. A hand not shown is left to the animation, empty. The Compare view takes the
-        /// saved hold, the saved grips and the saved hold style for the hands it shows as saved.
-        /// </summary>
-        internal void PoseHolds()
-        {
-            if (!_active || _edit == null)
-            {
-                return;
-            }
-
-            SyncTwinGun();
-            PoseCarryHolds();
-            PoseSituationHands();
-            ReaimDualGuns();
-        }
-
-        /// <summary>The carry hold: each shown arm into the hold style's pose and the item hung from the socket by its grip.</summary>
-        private void PoseCarryHolds()
-        {
-            bool carrying = Carrying;
-            float free = carrying && _viewer.ProceduralAnimator != null ? 1f - Mathf.Clamp01(_viewer.ProceduralAnimator.ArmsTaken) : 0f;
-            foreach (HandSlot hand in _hands)
-            {
-                if (hand.Socket == null)
-                {
-                    continue;
-                }
-
-                bool shown = ShowsHand(hand.Left);
-                bool thrown = _viewer.Throws.InProgress && _viewer.Throws.ThrowingLeft == hand.Left;
-                bool copyOn = shown && carrying && !thrown;
-                if (hand.Pivot != null && hand.Pivot.activeSelf != copyOn)
-                {
-                    hand.Pivot.SetActive(copyOn);
-                }
-
-                if (!shown || !carrying)
-                {
-                    hand.Socket.SetLocalPositionAndRotation(hand.RestPosition, hand.RestRotation);
-                    continue;
-                }
-
-                ViewerHoldCompare compare = ActiveCompare;
-                bool saved = compare == ViewerHoldCompare.Saved || (compare == ViewerHoldCompare.Split && hand.Left);
-                HoldStyle style = saved ? _edit.SavedResolvedStyle : _style;
-                HoldGuide.Pose pose = saved ? _handPose.SavedPoseOf(style) : _handPose.PoseOf(style);
-                if (pose != null && free > 0f)
-                {
-                    if (!hand.Resolved.TryGetValue(pose, out Transform[] bones) || bones.Length != pose.Bones.Length)
-                    {
-                        bones = HoldGuide.Resolve(pose, hand.Bones);
-                        hand.Resolved[pose] = bones;
-                    }
-
-                    HoldGuide.Apply(pose, bones, hand.Left, free);
-
-                    // What this item sets over the preset (its own arm, wrist and fingers), as the game's hold lays them.
-                    HoldGuide.Pose own = saved ? _edit.SavedHandPoseOf(HeldItemSituation.Carry, false) : _edit.HandPoseOf(HeldItemSituation.Carry, false);
-                    if (own != null && own.Bones.Length > 0)
-                    {
-                        if (!hand.Resolved.TryGetValue(own, out Transform[] ownBones) || ownBones.Length != own.Bones.Length)
-                        {
-                            ownBones = HoldGuide.Resolve(own, hand.Bones);
-                            hand.Resolved[own] = ownBones;
-                        }
-
-                        HoldGuide.Apply(own, ownBones, hand.Left, free);
-                    }
-                }
-
-                HoldGuide.SocketPose(pose, hand.Left, free, hand.RestPosition, hand.RestRotation, out Vector3 position, out Quaternion rotation);
-                hand.Socket.SetLocalPositionAndRotation(position, rotation);
-                if (hand.Pivot != null)
-                {
-                    ItemGrip grip = saved ? _edit.SavedGripOf(hand.Left) : _edit.GripOf(hand.Left);
-                    float throwing = !saved && (_edit.HasThrow || _edit.HasThrowUnder) && hand.Left == WeaponLeft ? Mathf.Clamp01(_viewer.ProceduralAnimator.ThrowWeight) : 0f;
-                    if (throwing > 0f)
-                    {
-                        // The throwing hand takes the throw grip (from above, from below, or between) by the throw's weight, as the game does.
-                        grip = Blend(grip, ThrowGripMix(hand.Left), throwing);
-                    }
-
-                    float pointing = !saved && _edit.HasPoint && _point != null && hand.Left == (_point.Side == HandSide.Left) ? Mathf.Clamp01(_point.Weight) : 0f;
-                    if (pointing > 0f)
-                    {
-                        // The pointing hand takes the point grip by how far its arm is out, as the game does.
-                        grip = Blend(grip, _edit.PointGripOf(hand.Left), pointing);
-                    }
-
-                    ViewerHeldItem.PlaceByGrip(hand.Pivot.transform, hand.ItemRoot, grip.Position, grip.Rotation);
-                }
-            }
-        }
-
-        private void RefreshStyle()
+        internal void RefreshStyle()
         {
             _style = _edit != null ? _edit.ResolvedStyle : HoldStyle.None;
             ViewerHoldCatalog.Entry entry = _edit != null ? _catalog.Find(_edit.Prefab) : null;
@@ -643,7 +409,228 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 entry.Style = _style;
             }
+
+            TargetChanged();
         }
+
+        /// <summary>
+        /// A paused body does not pose, so an edit would not reach the hands (the arm reaches for the weapon in the body's pose, the
+        /// fingers keep their last pose): lets one frame through for them to follow it.
+        /// </summary>
+        internal void WakeBody() => _viewer.Clock.StepFrame();
+
+        /// <summary>Marks the combat grips as the user's own (the twin's capture no longer overwrites them), and lets the body pose them.</summary>
+        internal void TouchCombat(HeldItemPose pose)
+        {
+            pose.CapturedFromAnimation = true;
+            WakeBody();
+        }
+
+        // Status ------------------------------------------------------------------------------------------------------------
+
+        internal void Say(string text, ViewerStatusKind kind)
+        {
+            Status = text;
+            StatusKind = kind;
+        }
+
+        /// <summary>
+        /// Something in the hold editor threw: the drag and the arm's follow stop (a half-applied edit must not go on), the
+        /// panel's status says so, and the console gets the exception once (it would otherwise repeat every frame). The other
+        /// parts of the frame still run.
+        /// </summary>
+        internal void ReportFailure(Exception exception, string where)
+        {
+            Gizmos.Cancel();
+            Arm.StopTracking();
+            Say($"{where} failed: {exception.Message} (the console has the details).", ViewerStatusKind.Error);
+            if (_reportedFailures.Add($"{where}|{exception.GetType().Name}|{exception.Message}"))
+            {
+                UnityEngine.Debug.LogException(exception, _viewer);
+            }
+        }
+
+        private void Guard(Action step, string where)
+        {
+            try
+            {
+                step();
+            }
+            catch (Exception exception)
+            {
+                ReportFailure(exception, where);
+            }
+        }
+
+        // The frame ---------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Every frame, before the camera moves: the viewer is set as the hold needs it, the combat hold is read, the panel follows
+        /// the state, the gizmo is picked and dragged, the arm follows, and the camera, the point and the pause follow.
+        /// </summary>
+        internal void Tick()
+        {
+            if (!_active)
+            {
+                return;
+            }
+
+            Grips.ForgetWorld();
+            Guard(Stage.Apply, "Setting the stance");
+            Guard(SyncCombatPose, "Reading the combat hold");
+
+            // The panel guards each of its parts itself.
+            _view?.Tick();
+            Guard(Gizmos.Update, "The gizmo");
+            Guard(Arm.Tick, "The arm's follow");
+            Guard(Framing.Tick, "The camera");
+            Guard(Stage.Tick, "The point or the pause");
+        }
+
+        /// <summary>
+        /// After the procedural body has posed itself (at the order the game's <c>HumanoidHoldPoses</c> runs, before a gesture
+        /// like the point goes on top): the arms in the hold (<see cref="ViewerHoldPosing"/>).
+        /// </summary>
+        internal void PoseHolds()
+        {
+            if (_active && _edit != null)
+            {
+                Guard(Posing.Pose, "Posing the hold");
+            }
+        }
+
+        /// <summary>The item's outline and the hand axes at each shown hand, the gizmo, and the joints of the hand pose.</summary>
+        internal void DrawGizmos()
+        {
+            if (_active && _edit != null)
+            {
+                Guard(Gizmos.Draw, "Drawing the gizmo");
+            }
+        }
+
+        /// <summary>Keeps the item's combat entry (the poses copy's, which the stance reads live) with its edit, and its first look as the baseline.</summary>
+        private void SyncCombatPose()
+        {
+            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            if (_edit == null || positioning.HeldPose == null || positioning.HeldItemPrefab != _edit.Prefab)
+            {
+                return;
+            }
+
+            if (_edit.CombatPose != positioning.HeldPose)
+            {
+                _edit.CombatPose = positioning.HeldPose;
+                TargetChanged();
+            }
+
+            if (!_edit.HasCombatBaseline)
+            {
+                _edit.RememberCombat();
+            }
+        }
+
+        // Undo and redo -----------------------------------------------------------------------------------------------------
+
+        /// <summary>There is an edit to undo.</summary>
+        public bool CanUndo => _history.CanUndo;
+
+        /// <summary>There is an undone edit to redo.</summary>
+        public bool CanRedo => _history.CanRedo;
+
+        /// <summary>Ctrl+Z: puts back the state before the last edit (switching to its item when it was on another).</summary>
+        public void Undo()
+        {
+            if (_history.TryUndo(out ViewerHoldSnapshot restore, out string label))
+            {
+                Restore(restore);
+                Say($"Undid {label}.", ViewerStatusKind.Info);
+            }
+            else
+            {
+                Say("Nothing to undo.", ViewerStatusKind.Info);
+            }
+        }
+
+        /// <summary>Ctrl+Y or Ctrl+Shift+Z: does the last undone edit again.</summary>
+        public void Redo()
+        {
+            if (_history.TryRedo(out ViewerHoldSnapshot restore, out string label))
+            {
+                Restore(restore);
+                Say($"Redid {label}.", ViewerStatusKind.Info);
+            }
+            else
+            {
+                Say("Nothing to redo.", ViewerStatusKind.Info);
+            }
+        }
+
+        /// <summary>Copies what an edit can change: the item's grips and style and the held style's hand pose.</summary>
+        internal ViewerHoldSnapshot Capture()
+        {
+            return _edit == null ? null : new ViewerHoldSnapshot(_edit, _edit.Capture(), _style, _handPose.Snapshot(_style));
+        }
+
+        /// <summary>
+        /// The one way an edit is made: does <paramref name="change"/> and keeps it as an undo step; <paramref name="join"/> lets a
+        /// run of the same kind be one step. A gizmo drag is one step from the button going down to it coming up
+        /// (<see cref="PushDrag"/>).
+        /// </summary>
+        internal void Record(string label, Action change, bool join = false)
+        {
+            if (_edit == null)
+            {
+                change();
+                return;
+            }
+
+            ViewerHoldSnapshot before = Capture();
+            change();
+            _history.Push(label, before, Capture(), Time.unscaledTime, join);
+            TargetChanged();
+        }
+
+        /// <summary>A drag ended: it is one undo step, from <paramref name="before"/> (when the button went down) to now.</summary>
+        internal void PushDrag(ViewerHoldSnapshot before)
+        {
+            if (before != null && _edit != null)
+            {
+                _history.Push("drag", before, Capture(), Time.unscaledTime, false);
+                TargetChanged();
+            }
+        }
+
+        private void Restore(ViewerHoldSnapshot snapshot)
+        {
+            if (_edit != snapshot.Edit)
+            {
+                Select(snapshot.Edit.Prefab);
+            }
+
+            snapshot.Edit.Restore(snapshot.State);
+            _handPose.Restore(snapshot.PoseStyle, snapshot.Pose);
+            if (snapshot.Edit.CombatPose != null)
+            {
+                TouchCombat(snapshot.Edit.CombatPose);
+            }
+
+            RefreshStyle();
+            PicksChanged();
+
+            // The fingers an undo or a redo changed show once the body poses again.
+            WakeBody();
+
+            // A trigger hand's grip put back: the arm settles on it (the aim layer turns the hand with the grip, which an edit's snapshot may have caught half way).
+            if (Target.HandMovesOnWeapon)
+            {
+                Arm.StartTracking();
+            }
+
+            // An undo or a redo changes the hold, not where the camera looks.
+            Framing.KeepFocus();
+        }
+
+        // Entering and leaving ----------------------------------------------------------------------------------------------
 
         private bool Prepare()
         {
@@ -672,19 +659,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             guidePath = UnityEditor.AssetDatabase.GetAssetPath(guide);
 #endif
             _handPose.Load(guide.text, guidePath);
-            Setup(_hands[0], rig.HoldRight, rig.ArmRight.Upper);
-            Setup(_hands[1], rig.HoldLeft, rig.ArmLeft.Upper);
+            _hands[0].Setup(rig.HoldRight, rig.ArmRight.Upper);
+            _hands[1].Setup(rig.HoldLeft, rig.ArmLeft.Upper);
             AttachBodyParts();
             _prepared = true;
             return true;
         }
 
-        private static void Setup(HandSlot hand, Transform socket, Transform upperArm)
+        /// <summary>Puts the hold poser (which runs the arms at the game's order) and the point gesture on the procedural body.</summary>
+        private void AttachBodyParts()
         {
-            hand.Socket = socket;
-            hand.RestPosition = socket.localPosition;
-            hand.RestRotation = socket.localRotation;
-            hand.Bones = HoldGuide.ArmBones(upperArm, hand.Left);
+            GameObject body = _viewer.Procedural;
+            if (body == null)
+            {
+                return;
+            }
+
+            if (!body.TryGetComponent(out ViewerHoldPoser poser))
+            {
+                poser = body.AddComponent<ViewerHoldPoser>();
+            }
+
+            poser.Bind(this);
+            Stage.AttachPoint(body, Posing.PointArmTurned);
         }
 
         private void Enter()
@@ -695,25 +692,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _active = true;
-            RememberBeforeEnter();
-            _viewer.ItemPositioning.Active = false;
-            _viewer.Stance = ViewerStance.Peaceful;
-            _viewer.Program = ViewerProgram.Manual;
-            _viewer.Restart();
-            _showTwinBefore = _viewer.ShowTwin;
-            _viewer.ShowTwin = false;
-            if (_viewer.ProceduralAnimator != null)
-            {
-                // The foot rings and body lines are clutter around a hold; the grip axes are drawn through the same lines.
-                _debugDrawBefore = _viewer.ProceduralAnimator.DebugDraw;
-                _viewer.ProceduralAnimator.DebugDraw = false;
-            }
-
-            if (_viewer.View.Orbit != null)
-            {
-                _distanceBefore = _viewer.View.Orbit.Distance;
-            }
-
+            TargetChanged();
+            Stage.Enter();
             if (_catalog.Total == 0)
             {
                 _catalog.Reload(_viewer.HeldItems);
@@ -730,34 +710,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 BuildCopies();
             }
 
-            ModeChanged();
-            Frame();
+            Stage.ModeChanged();
+            Framing.Frame();
         }
 
         private void Leave()
         {
             _active = false;
-            _gizmo.Cancel();
+            TargetChanged();
+            Gizmos.Cancel();
             _view?.Hide();
             DisposeCopies();
-            LeaveModes();
-            foreach (HandSlot hand in _hands)
+            Stage.Leave();
+            foreach (ViewerHoldHand hand in _hands)
             {
-                if (hand.Socket != null)
-                {
-                    hand.Socket.SetLocalPositionAndRotation(hand.RestPosition, hand.RestRotation);
-                }
-            }
-
-            _viewer.ShowTwin = _showTwinBefore;
-            if (_viewer.ProceduralAnimator != null)
-            {
-                _viewer.ProceduralAnimator.DebugDraw = _debugDrawBefore;
-            }
-
-            if (_viewer.View.Orbit != null)
-            {
-                _viewer.View.Orbit.Distance = _distanceBefore;
+                hand.Rest();
             }
         }
 
@@ -769,20 +736,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            foreach (HandSlot hand in _hands)
+            foreach (ViewerHoldHand hand in _hands)
             {
                 if (hand.Socket != null)
                 {
-                    hand.Pivot = ViewerHeldItem.Attach(_edit.Prefab, hand.Socket, hand.Left, out _, out hand.ItemRoot);
-                    hand.Pivot.SetActive(Carrying && ShowsHand(hand.Left));
+                    hand.Pivot = ViewerHeldItem.Attach(_edit.Prefab, hand.Socket, hand.Left, out _, out Transform itemRoot);
+                    hand.ItemRoot = itemRoot;
+                    hand.Pivot.SetActive(Stage.Carrying && ShowsHand(hand.Left));
                 }
             }
         }
 
         private void DisposeCopies()
         {
-            DisposeTwinGun();
-            foreach (HandSlot hand in _hands)
+            Posing.DisposeTwinGun();
+            foreach (ViewerHoldHand hand in _hands)
             {
                 if (hand.Pivot != null)
                 {
@@ -791,25 +759,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
                 hand.Pivot = null;
                 hand.ItemRoot = null;
-            }
-        }
-
-        /// <summary>One hand: its hold socket, the arm's bones the hold guide turns, and the item copy hung from the socket.</summary>
-        private sealed class HandSlot
-        {
-            internal readonly bool Left;
-            internal readonly Dictionary<HoldGuide.Pose, Transform[]> Resolved = new();
-            internal Transform Socket;
-            internal Vector3 RestPosition;
-            internal Quaternion RestRotation;
-            internal Dictionary<string, Transform> Bones;
-            internal GameObject Pivot;
-            internal Transform ItemRoot;
-            internal readonly HoldGuide.ArmTurns Turns = new();
-
-            internal HandSlot(bool left)
-            {
-                Left = left;
             }
         }
     }

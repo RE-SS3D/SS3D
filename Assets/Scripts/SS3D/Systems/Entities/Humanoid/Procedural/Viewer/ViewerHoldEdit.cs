@@ -651,6 +651,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _handPoses[slot] = _savedHandPoses[slot]?.Clone();
         }
 
+        /// <summary>The situation's hand pose was saved as it is now (the item's other edits stay unsaved).</summary>
+        public void MarkHandPoseSaved(HeldItemSituation situation, bool secondary)
+        {
+            int slot = HandPoseSlot(situation, secondary);
+            _savedHandPoses[slot] = _handPoses[slot]?.Clone();
+        }
+
         /// <summary>Takes the situation's fingers from <paramref name="pose"/> (its bones, copied; its arm and grip point are not kept): null clears them.</summary>
         public void SetHandPose(HeldItemSituation situation, bool secondary, HoldGuide.Pose pose)
         {

@@ -247,16 +247,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             MarkHeldItemPosesDirty();
         }
 
-        /// <summary>Writes the held item poses asset to disk (Editor only; edits are live either way).</summary>
+        /// <summary>
+        /// Writes the held item's grips from the viewer's working copy into the held item poses asset (Editor only; edits are live in
+        /// the copy either way). Other items' edits stay unsaved.
+        /// </summary>
         public void SaveHeldItemPoses()
         {
-#if UNITY_EDITOR
-            if (_viewer.HeldItemPoses != null)
+            if (_heldPrefab != null && _viewer.PoseStore != null && !_viewer.PoseStore.SaveItem(_heldPrefab, out string error))
             {
-                UnityEditor.EditorUtility.SetDirty(_viewer.HeldItemPoses);
-                UnityEditor.AssetDatabase.SaveAssetIfDirty(_viewer.HeldItemPoses);
+                UnityEngine.Debug.LogWarning($"[ViewerItemPositioning] Not saved: {error}.");
             }
-#endif
+        }
+
+        /// <summary>Writes the whole working copy of the held item poses into the asset: every item's grip and the grip bases (a capture of all of them).</summary>
+        public void SaveAllHeldItemPoses()
+        {
+            if (_viewer.PoseStore != null && !_viewer.PoseStore.SaveAll(out string error))
+            {
+                UnityEngine.Debug.LogWarning($"[ViewerItemPositioning] Not saved: {error}.");
+            }
         }
 
         /// <summary>In Item positioning the camera looks at the procedural body's hands.</summary>
@@ -413,7 +422,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _secondaryGrip.gameObject.SetActive(_heldPose.HasSecondary);
             PlaceGripMarker(_secondaryGrip, _heldPose.Secondary, mirror ? OtherHand : null);
             // A readied or thrown item sits in its throw grip, whatever stance holds it (the Item holds mode's throw).
-            _viewer.HoldSetup.ApplyThrowGrip(_heldItemRoot, _primaryHandLeft, _heldPrefab);
+            _viewer.HoldSetup.Posing.ApplyThrowGrip(_heldItemRoot, _primaryHandLeft, _heldPrefab);
         }
 
         /// <summary>The procedural body's hand bone that does not hold the item.</summary>
