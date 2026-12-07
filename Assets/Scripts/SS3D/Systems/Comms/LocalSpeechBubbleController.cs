@@ -220,6 +220,7 @@ namespace SS3D.Systems.Comms
                 _layerHost.RegisterCallback<NavigationMoveEvent>(HandleDraftNavigationMove, TrickleDown.TrickleDown);
             }
 
+            RenderFrame(); // Show the draft now: FocusDraft's deferred focus runs before BubbleLayout and skips a hidden draft.
             _view.FocusDraft();
         }
 
