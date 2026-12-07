@@ -1,238 +1,304 @@
 using System.Linq;
+using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Logging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
-using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Audio
 {
     /// <summary>
-    /// Client-local footwear footsteps (audio.md §3 presentation). The Socks/Shoes/Boots clips are
-    /// ~2s walking loops — this plays them on a local <see cref="AudioSource"/> while the body is
-    /// moving. Does <b>not</b> go through <see cref="AudioSubSystem"/>: host prediction clears
-    /// server locomotion every tick with <c>Move(default)</c>, so a server-pooled loop never stayed
-    /// audible. Owner uses predicted locomotion velocity; remotes use transform delta.
-    /// Added from <c>OnStartNetwork</c> — do not edit Human.prefab.
+    /// Client-local footfalls (audio.md §3): one sound each time a foot lands, chosen by the floor under it and what the feet
+    /// wear (<see cref="FootstepSounds"/>), played where it landed and occluded like any positional sound. The procedural
+    /// body's gait says when a foot lands (<see cref="ProceduralHumanoidAnimator.FootLanded"/>) on every peer, so this sends
+    /// nothing. A body with no procedural animator steps on a timer from its speed. On <c>Human.prefab</c> through
+    /// <c>FootstepContentSetup.WireHuman</c>; does nothing on a dedicated server.
     /// </summary>
     public sealed class FootstepAudio : MonoBehaviour
     {
-        private const float OwnerSpeedThreshold = 0.05f;
-        private const float RemoteSpeedThreshold = 0.35f;
-        private const float Volume = 0.45f;
-        private const float SpatialBlend = 1f;
+        /// <summary>A /tg/ step at full volume (plating, wood); quieter floors scale it down.</summary>
+        private const float BaseVolume = 0.5f;
         private const float MinDistance = 1f;
         private const float MaxDistance = 12f;
+        /// <summary>Past this far from the listener (beyond any step's reach) a step is not resolved at all.</summary>
+        private const float CullDistance = MaxDistance + 3f;
 
-        private HumanoidController _controller;
-        private HumanoidBodyStateMachine _bodyStateMachine;
-        private HumanInventory _inventory;
+        // No gait: a step every so often while the body moves faster than this (m/s, from its motion).
+        private const float FallbackMoveThreshold = 0.35f;
+        private const float FallbackWalkSpeed = 1.5f;
+        private const float FallbackRunSpeed = 4f;
+        private const float FallbackWalkCadence = 1.7f;
+        private const float FallbackRunCadence = 2.8f;
+
         private Ragdoll _ragdoll;
+        private HumanoidBodyStateMachine _bodyState;
+        private HumanInventory _inventory;
         private EvaGearController _evaGear;
-        private AudioSource _source;
-        private AudioSourceOcclusion _occlusion;
+        private ProceduralGameBody _gameBody;
+        private ProceduralHumanoidAnimator _procedural;
+        private Voice _left;
+        private Voice _right;
+        private string _lastClip;
+        private bool _loggedMissingClip;
 
-        private float _ownerSpeed;
         private Vector3 _lastPosition;
         private bool _hasLastPosition;
-        private string _loadedTrackId = string.Empty;
-        private bool _loggedMissingClip;
+        private float _fallbackStepIn;
+        private float _fallbackSide = 1f;
+
+        /// <summary>One foot's source, so a step never cuts off the other foot's.</summary>
+        private sealed class Voice
+        {
+            public AudioSource Source;
+            public AudioSourceOcclusion Occlusion;
+        }
 
         private void Awake()
         {
-            _controller = GetComponent<HumanoidController>();
-            _bodyStateMachine = GetComponent<HumanoidBodyStateMachine>();
-            _inventory = GetComponent<HumanInventory>();
+#if UNITY_SERVER
+            enabled = false;
+            return;
+#else
             _ragdoll = GetComponent<Ragdoll>();
+            _bodyState = GetComponent<HumanoidBodyStateMachine>();
+            _inventory = GetComponent<HumanInventory>();
             _evaGear = GetComponent<EvaGearController>();
-
-            _source = gameObject.AddComponent<AudioSource>();
-            _source.playOnAwake = false;
-            _source.loop = true;
-            _source.spatialBlend = SpatialBlend;
-            _source.minDistance = MinDistance;
-            _source.maxDistance = MaxDistance;
-            _source.rolloffMode = AudioRolloffMode.Logarithmic;
-            _source.dopplerLevel = 0f;
-            _source.volume = Volume;
-            _source.outputAudioMixerGroup = MainAudioMixer.FindGroup(MainAudioMixer.SfxGroup);
-            _occlusion = gameObject.AddComponent<AudioSourceOcclusion>();
+            _gameBody = GetComponent<ProceduralGameBody>();
+            _left = CreateVoice("FootstepLeft");
+            _right = CreateVoice("FootstepRight");
+#endif
         }
 
-        private void OnEnable()
+        private Voice CreateVoice(string voiceName)
         {
-            if (_controller != null)
-            {
-                _controller.OnLocomotionVelocityChanged += HandleLocomotionVelocityChanged;
-            }
+            GameObject host = new(voiceName);
+            host.transform.SetParent(transform, false);
+            AudioSource source = host.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.loop = false;
+            source.spatialBlend = 1f;
+            source.minDistance = MinDistance;
+            source.maxDistance = MaxDistance;
+            source.rolloffMode = AudioRolloffMode.Logarithmic;
+            source.dopplerLevel = 0f;
+            source.outputAudioMixerGroup = MainAudioMixer.FindGroup(MainAudioMixer.SfxGroup);
+            return new Voice { Source = source, Occlusion = host.AddComponent<AudioSourceOcclusion>() };
         }
 
         private void OnDisable()
         {
-            if (_controller != null)
-            {
-                _controller.OnLocomotionVelocityChanged -= HandleLocomotionVelocityChanged;
-            }
-
-            StopFootsteps();
-        }
-
-        private void HandleLocomotionVelocityChanged(float velX, float velZ, float turn)
-        {
-            _ownerSpeed = Mathf.Sqrt((velX * velX) + (velZ * velZ));
+            Unsubscribe();
         }
 
         private void Update()
         {
-            // A crawling body makes no footsteps either.
-            if (_ragdoll != null && (_ragdoll.IsKnockedDown || _ragdoll.IsDowned))
+            FollowGait();
+            if (_procedural == null)
             {
-                StopFootsteps();
-                return;
-            }
-
-            if (_bodyStateMachine != null && _bodyStateMachine.Snapshot.IsFloating)
-            {
-                StopFootsteps();
-                return;
-            }
-
-            bool moving = IsMoving();
-            if (!moving)
-            {
-                StopFootsteps();
-                return;
-            }
-
-            string trackId = ResolveTrackId();
-            if (!EnsureClip(trackId))
-            {
-                return;
-            }
-
-            // Steps slow with the gait and land heavier while the boots hold (armor.md §6).
-            _source.pitch = _evaGear != null ? _evaGear.MovementSpeedFactor : 1f;
-            if (!_source.isPlaying)
-            {
-                _occlusion.PrepareForPlayback(Volume);
-                _source.time = 0f;
-                _source.Play();
+                StepWithoutGait();
             }
         }
 
-        private bool IsMoving()
+        /// <summary>Listens to the procedural body's footfalls while it runs; it can come, go or be turned off at any time.</summary>
+        private void FollowGait()
         {
-            // Owner: predicted locomotion axes are published every move tick.
-            if (_controller != null && _controller.IsOwner)
+            if (_gameBody == null)
             {
-                return _ownerSpeed >= OwnerSpeedThreshold;
+                _gameBody = GetComponent<ProceduralGameBody>();
             }
 
-            // Remotes: no predicted velocity — approximate from world motion.
-            Vector3 position = transform.position;
-            if (!_hasLastPosition)
+            ProceduralHumanoidAnimator current = _gameBody != null && _gameBody.isActiveAndEnabled ? _gameBody.Procedural : null;
+            if (current != null && !current.isActiveAndEnabled)
             {
-                _lastPosition = position;
-                _hasLastPosition = true;
+                current = null;
+            }
+
+            if (current == _procedural)
+            {
+                return;
+            }
+
+            Unsubscribe();
+            _procedural = current;
+            if (_procedural != null)
+            {
+                _procedural.FootLanded += HandleFootLanded;
+            }
+        }
+
+        private void Unsubscribe()
+        {
+            if (_procedural != null)
+            {
+                _procedural.FootLanded -= HandleFootLanded;
+                _procedural = null;
+            }
+        }
+
+        /// <summary>
+        /// A stride or a stumble sounds; a step on the spot (turning, settling the feet) does not, as turning in SS13 is
+        /// silent and only moving makes a footstep.
+        /// </summary>
+        private void HandleFootLanded(FootState foot)
+        {
+            if ((foot.IsGaitStep || foot.LandedStumble) && CanStep())
+            {
+                PlayStep(foot.PlantPoint, foot.Side);
+            }
+        }
+
+        private bool CanStep()
+        {
+            bool down = _ragdoll != null && (_ragdoll.IsKnockedDown || _ragdoll.IsDowned);
+            return _bodyState == null ? !down : IsOnItsFeet(down, _bodyState.Snapshot);
+        }
+
+        /// <summary>Whether the body walks on its own feet: not on the floor, seated, crawling, dragged or floating.</summary>
+        public static bool IsOnItsFeet(bool down, BodyAnimationSnapshot body)
+        {
+            return !down && !body.IsFloating && !body.IsSeated && !body.IsCrawling && !body.IsBeingDragged;
+        }
+
+        private void PlayStep(Vector3 point, float side)
+        {
+            if (AudioSourceOcclusion.TryGetListenerPosition(out Vector3 listener) && Vector3.Distance(listener, point) > CullDistance)
+            {
+                return;
+            }
+
+            FootstepSound sound = FootstepSounds.For(SurfaceUnder(point), Footwear());
+            if (!TryPickClip(sound.Clips, out AudioClip clip))
+            {
+                return;
+            }
+
+            Voice voice = side < 0f ? _left : _right;
+            voice.Source.transform.position = point;
+            voice.Source.clip = clip;
+            voice.Source.maxDistance = MaxDistance + sound.ExtraRange;
+            voice.Occlusion.PrepareSettled(BaseVolume * sound.Volume);
+            voice.Source.Play();
+        }
+
+        /// <summary>A random clip from the set, never the one just played.</summary>
+        private bool TryPickClip(string[] clips, out AudioClip clip)
+        {
+            clip = null;
+            if (clips == null || clips.Length == 0)
+            {
                 return false;
             }
 
-            float dt = Time.deltaTime;
-            float speed = dt > 0f ? (position - _lastPosition).magnitude / dt : 0f;
-            _lastPosition = position;
-            return speed >= RemoteSpeedThreshold;
-        }
-
-        private bool EnsureClip(string trackId)
-        {
-            if (_loadedTrackId == trackId && _source.clip != null)
+            int pick = Random.Range(0, clips.Length);
+            if (clips.Length > 1 && clips[pick] == _lastClip)
             {
-                return true;
+                pick = (pick + 1 + Random.Range(0, clips.Length - 1)) % clips.Length;
             }
 
-            if (!Assets.TryGet(AssetDatabases.Sounds, trackId, out AudioClip clip) || clip == null)
+            string id = clips[pick];
+            if (!Assets.TryGet(AssetDatabases.Sounds, id, out clip) || clip == null)
             {
                 if (!_loggedMissingClip)
                 {
                     _loggedMissingClip = true;
-                    Log.Warning(this,
-                        "Footstep clip '{id}' missing from Sounds database — open the Footsteps mp3s in Unity so they import, then confirm Sounds.asset refs are not Missing.",
-                        Logs.Generic, trackId);
+                    Log.Warning(this, "Footstep clip '{id}' missing from the Sounds database: run SS3D → Entities → Run All Human Prefab Recipes.",
+                        Logs.Generic, id);
                 }
 
                 return false;
             }
 
-            _source.clip = clip;
-            _loadedTrackId = trackId;
-            if (_source.isPlaying)
-            {
-                _source.Stop();
-                _source.Play();
-            }
-
+            _lastClip = id;
             return true;
         }
 
-        private void StopFootsteps()
+        /// <summary>The floor under <paramref name="point"/>: the turf, else the plenum (bare plating), else a plain floor.</summary>
+        private static FootstepSurface SurfaceUnder(Vector3 point)
         {
-            if (_source != null && _source.isPlaying)
+            TileSubSystem tiles = SubSystems.GetOrNull<TileSubSystem>();
+            if (tiles == null || tiles.CurrentMap == null || tiles.QueryService == null)
             {
-                _source.Stop();
+                return FootstepSurface.Floor;
             }
+
+            ITileQueryService query = tiles.QueryService;
+            TileCoord coord = query.WorldToTile(point, tiles.CurrentMap.MapId);
+            if (TrySurface(query, coord, TileLayer.Turf, out FootstepSurface surface)
+                || TrySurface(query, coord, TileLayer.Plenum, out surface))
+            {
+                return surface;
+            }
+
+            return FootstepSurface.Floor;
         }
 
-        private string ResolveTrackId()
+        private static bool TrySurface(ITileQueryService query, TileCoord coord, TileLayer layer, out FootstepSurface surface)
         {
-            Item footwear = TryGetFootwearItem();
-            if (footwear == null)
-            {
-                return FootstepAudioTrackIds.Socks;
-            }
-
-            string name = footwear.Name;
-            if (name.IndexOf("boot", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return FootstepAudioTrackIds.Boots;
-            }
-
-            return FootstepAudioTrackIds.Shoes;
-        }
-
-        private Item TryGetFootwearItem()
-        {
-            if (_inventory == null)
-            {
-                return null;
-            }
-
-            if (TryFirstItem(ContainerType.ShoeLeft, out Item left))
-            {
-                return left;
-            }
-
-            if (TryFirstItem(ContainerType.ShoeRight, out Item right))
-            {
-                return right;
-            }
-
-            return null;
-        }
-
-        private bool TryFirstItem(ContainerType type, out Item item)
-        {
-            item = null;
-            if (!_inventory.TryGetTypeContainer(type, 0, out AttachedContainer container) || container == null)
+            surface = FootstepSurface.Floor;
+            if (!query.TryGetOccupant(coord, layer, Direction.North, out ITileOccupant occupant)
+                || occupant is not PlacedTileObject placed || placed.tileObjectSO == null)
             {
                 return false;
             }
 
-            item = container.Items.FirstOrDefault();
-            return item != null;
+            surface = placed.tileObjectSO.footstepSurface;
+            return true;
+        }
+
+        /// <summary>/tg/'s rule: feet covered by shoes or a sealed suit step shod; magboots that hold step heavy.</summary>
+        private FootwearKind Footwear()
+        {
+            if (_evaGear != null && _evaGear.MagbootsAnchored)
+            {
+                return FootwearKind.Magboots;
+            }
+
+            bool covered = Wears(ContainerType.ShoeLeft) || Wears(ContainerType.ShoeRight)
+                || (_evaGear != null && _evaGear.WearsSealedSuit);
+            return covered ? FootwearKind.Shod : FootwearKind.Barefoot;
+        }
+
+        private bool Wears(ContainerType type)
+        {
+            return _inventory != null
+                && _inventory.TryGetTypeContainer(type, 0, out AttachedContainer container)
+                && container != null
+                && container.Items.Any();
+        }
+
+        /// <summary>A body with no procedural gait: a step at a walking or running cadence while it moves.</summary>
+        private void StepWithoutGait()
+        {
+            Vector3 position = transform.position;
+            float dt = Time.deltaTime;
+            float speed = _hasLastPosition && dt > 0f ? (position - _lastPosition).magnitude / dt : 0f;
+            _lastPosition = position;
+            _hasLastPosition = true;
+            if (speed < FallbackMoveThreshold)
+            {
+                _fallbackStepIn = 0f;
+                return;
+            }
+
+            _fallbackStepIn -= dt;
+            if (_fallbackStepIn > 0f)
+            {
+                return;
+            }
+
+            float cadence = Mathf.Lerp(FallbackWalkCadence, FallbackRunCadence, Mathf.InverseLerp(FallbackWalkSpeed, FallbackRunSpeed, speed));
+            _fallbackStepIn = 1f / cadence;
+            _fallbackSide = -_fallbackSide;
+            if (CanStep())
+            {
+                PlayStep(position, _fallbackSide);
+            }
         }
     }
 }

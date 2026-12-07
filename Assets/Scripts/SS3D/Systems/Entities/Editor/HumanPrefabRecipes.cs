@@ -42,6 +42,8 @@ namespace SS3D.Systems.Entities.Editor
             bool bodyMotionAdded = HumanBodyMotionPrefabSetup.Wire();
             (int channelsRemoved, bool poseSyncAdded) = BodyTimelinePrefabSetup.Wire();
             bool predictionSet = BodyPredictionPrefabSetup.Wire();
+            int footstepClips = FootstepContentSetup.RegisterSounds();
+            bool footstepsAdded = FootstepContentSetup.WireHuman();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             EditorUtility.DisplayDialog(
@@ -57,6 +59,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"Reach IK and turn lean: {(bodyMotionAdded ? "added" : "already present")}.\n" +
                 $"Body timeline: removed {channelsRemoved} network transform/animator component(s), BodyTimeline {(poseSyncAdded ? "added" : "already present")}.\n" +
                 $"Predicted walking: {(predictionSet ? "turned on" : "already on")}.\n" +
+                $"FootstepAudio: {(footstepsAdded ? "added" : "already present")}; {footstepClips} footstep clip(s) registered.\n" +
                 "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
         }
@@ -77,6 +80,8 @@ namespace SS3D.Systems.Entities.Editor
             bool bodyMotionAdded = HumanBodyMotionPrefabSetup.Wire();
             (int channelsRemoved, bool poseSyncAdded) = BodyTimelinePrefabSetup.Wire();
             bool predictionSet = BodyPredictionPrefabSetup.Wire();
+            int footstepClips = FootstepContentSetup.RegisterSounds();
+            bool footstepsAdded = FootstepContentSetup.WireHuman();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             UnityEngine.Debug.Log(
@@ -91,6 +96,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"reach IK and turn lean {(bodyMotionAdded ? "added" : "already present")}; " +
                 $"body timeline: removed {channelsRemoved} network transform/animator component(s), BodyTimeline {(poseSyncAdded ? "added" : "already present")}; " +
                 $"predicted walking {(predictionSet ? "turned on" : "already on")}; " +
+                $"FootstepAudio {(footstepsAdded ? "added" : "already present")}, {footstepClips} footstep clip(s) registered; " +
                 "resynced Human.prefab against its body-part prefabs.");
 
             if (UnityEngine.Application.isBatchMode)

@@ -14,7 +14,7 @@ How sound clips are found, registered and named in code, plus which registered c
 - `Assets/Content/Data/Databases/Sounds.asset` — the sound database; clips resolve via `Assets.Get<AudioClip>(AssetDatabases.Sounds, id)`, the single clip-lookup path
 - Per-domain id classes name registered clips instead of inlining GUIDs:
   - `Systems/Audio/AudioTrackIds.cs` — personal audio (`Heartbeat`, `HeavyBreathing`, `Breathing`, `AlertCue`, and `AdminMessageCue`, the SS14 `adminhelp.ogg` "bwoink" for an admin's message to you), plus `MagbootClunk` and `InternalsOn` (SS14 `Effects/internals.ogg`) for the EVA switches
-  - `Systems/Audio/FootstepAudioTrackIds.cs` — Socks / Shoes / Boots under `Assets/Art/Sound/Entities/Humanoid/Footsteps/`
+  - `Systems/Audio/FootstepAudioTrackIds.cs` — footfall sets (`Floor`, `Plating`, `Wood`, `Carpet`, `Catwalk`, `Grass`, `Asteroid`, `HardBarefoot`, `WoodBarefoot`, `CarpetBarefoot`, `Heavy`), /tg/'s `sound/effects/footstep/` as `Footstep*.ogg` under `Assets/Art/Sound/Entities/Humanoid/Footsteps/`, registered by `Entities/Editor/FootstepContentSetup.RegisterSounds` on the Human recipe aggregator; picked by `FootstepSounds`
   - `Systems/Audio/AmbientLoopTrackIds.cs` — machine loops, with each `AmbientLoopKind`'s level and reach; the air alarm is SS14 `Machines/alarm.ogg` (`World/Ambience/Alarms/AirAlarm.ogg`, SS14 default licence), replacing SS3D-Art `Alarm 1` on 2026-11-14
   - `Systems/Area/LightSwitchAudioTrackIds.cs` — wall switch click (`LightSwitchController.Toggle`)
   - `Systems/Audio/VendorAudioTrackIds.cs` — vending dispense (`VendingMachineController.PlayVendSound`)
@@ -37,7 +37,7 @@ How sound clips are found, registered and named in code, plus which registered c
 - **Check the [Sound Bible](../../../Tools/sound-bible/README.md) first** for which clip an action should play: its `sfx-choices.json` holds the owner's pick per action, and its page plays SS3D's clips next to /tg/'s (`Tools/sound-bible/tgstation/sound/`).
 - **Find a clip first** in [art-asset-index.md](../../art-asset-index.md) → `art-available-for-import.json`. SS3D-Art has hundreds of unimported sounds, and some imported ones aren't registered yet.
 - **Register a clip:** create an `ObjectAssetReference` under `Assets/Content/Data/ObjectAssetReferences/` with `Id = <clip asset GUID>` and `Database = AssetDatabases.Sounds`'s `DatabaseID`. Then add a matching `_key`/`_value` entry to `Sounds.asset`'s `Assets._list` (`_value` is `{fileID: 8300000, guid: <clip guid>, type: 3}`). Name it in the owning domain's `*AudioTrackIds` class. For a third-party import, add a row to ATTRIBUTIONS.
-- **Registered but not wired (content decides):** `SpaceAmbience1` and `3`. `GrilleHit`, `Rod1` and `TrayHit1-2` aren't in any `NoisyCollision` set.
+- **Registered but not wired (content decides):** `SpaceAmbience1` and `3`. The SS3D-Art `Socks`/`Shoes`/`Boots` walking loops in `Footsteps/` that per-step footfalls replaced. `GrilleHit`, `Rod1` and `TrayHit1-2` aren't in any `NoisyCollision` set.
 - **Ad-hoc `AudioSource` users outside the pool:** `StructuralIntegrityPresenter` (hiss) and `FootstepAudio`, both routed to the SFX group and occluded through `AudioSourceOcclusion`.
 
 ## Depends on / Used by

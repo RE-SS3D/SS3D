@@ -65,18 +65,22 @@ namespace SS3D.Systems.Health
         /// <summary>World speed and clip playback scale while the boots hold.</summary>
         public float MovementSpeedFactor => MagbootsAnchored ? HealthConstants.MagbootSpeedFactor : 1f;
 
+        /// <summary>A sealed suit is worn: it covers the feet, so they step as shod ones (footstep audio). Reads the worn items.</summary>
+        public bool WearsSealedSuit => _inventory != null && Wears<SealedGearItemExtension>(ContainerType.ExoSuit);
+
         protected override void OnAwake()
         {
             base.OnAwake();
             _ragdoll = GetComponent<Ragdoll>();
             _bodyState = GetComponent<HumanoidBodyStateMachine>();
             _health = GetComponent<HumanHealthController>();
+            // Every peer: WearsSealedSuit reads the worn items on clients too.
+            _inventory = GetComponent<HumanInventory>();
         }
 
         public override void OnStartServer()
         {
             base.OnStartServer();
-            _inventory = GetComponent<HumanInventory>();
             _inventory.OnContainerContentChanged += HandleContainerContentChanged;
             ServerRefresh();
         }
