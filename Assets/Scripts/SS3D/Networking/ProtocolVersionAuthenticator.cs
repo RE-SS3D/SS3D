@@ -1,10 +1,12 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using FishNet.Authenticating;
 using FishNet.Broadcast;
 using FishNet.Connection;
 using FishNet.Managing;
 using FishNet.Transporting;
+using SS3D.Core.Settings;
 using SS3D.Logging;
 using UnityEngine;
 
@@ -15,6 +17,15 @@ namespace SS3D.Networking
     {
         public int Protocol;
         public string Version;
+    }
+
+    /// <summary>
+    /// Client → server, just before <see cref="ProtocolHelloBroadcast"/>: the player's name, so the server can say who it
+    /// rejected. Separate from the hello because the hello crosses versions; a server that doesn't know it skips it.
+    /// </summary>
+    public struct ProtocolIdentityBroadcast : IBroadcast
+    {
+        public string Ckey;
     }
 
     /// <summary>
@@ -39,6 +50,9 @@ namespace SS3D.Networking
 
         private static string LocalVersion => UnityEngine.Application.version;
 
+        /// <summary>Server: names from <see cref="ProtocolIdentityBroadcast"/>, held until that connection's hello.</summary>
+        private readonly Dictionary<NetworkConnection, string> _claimedCkeys = new();
+
         public static void EnsureOn(NetworkManager networkManager)
         {
             if (networkManager == null || networkManager.ServerManager.GetAuthenticator() != null)
@@ -58,6 +72,8 @@ namespace SS3D.Networking
         {
             base.InitializeOnce(networkManager);
             NetworkManager.ClientManager.OnClientConnectionState += HandleClientConnectionState;
+            NetworkManager.ServerManager.OnRemoteConnectionState += HandleRemoteConnectionState;
+            NetworkManager.ServerManager.RegisterBroadcast<ProtocolIdentityBroadcast>(HandleIdentity, false);
             NetworkManager.ServerManager.RegisterBroadcast<ProtocolHelloBroadcast>(HandleHello, false);
             NetworkManager.ClientManager.RegisterBroadcast<ProtocolResultBroadcast>(HandleResult);
             NetworkManager.ClientManager.RegisterBroadcast<DisconnectBroadcast>(HandleDisconnect);
@@ -72,6 +88,8 @@ namespace SS3D.Networking
             }
 
             NetworkManager.ClientManager.OnClientConnectionState -= HandleClientConnectionState;
+            NetworkManager.ServerManager.OnRemoteConnectionState -= HandleRemoteConnectionState;
+            NetworkManager.ServerManager.UnregisterBroadcast<ProtocolIdentityBroadcast>(HandleIdentity);
             NetworkManager.ServerManager.UnregisterBroadcast<ProtocolHelloBroadcast>(HandleHello);
             NetworkManager.ClientManager.UnregisterBroadcast<ProtocolResultBroadcast>(HandleResult);
             NetworkManager.ClientManager.UnregisterBroadcast<DisconnectBroadcast>(HandleDisconnect);
@@ -86,6 +104,7 @@ namespace SS3D.Networking
             }
 
             ConnectionNotices.Clear();
+            NetworkManager.ClientManager.Broadcast(new ProtocolIdentityBroadcast { Ckey = LocalPlayer.Ckey });
             NetworkManager.ClientManager.Broadcast(new ProtocolHelloBroadcast
             {
                 Protocol = ProtocolVersion.Current,
@@ -93,8 +112,26 @@ namespace SS3D.Networking
             });
         }
 
+        private void HandleRemoteConnectionState(NetworkConnection conn, RemoteConnectionStateArgs args)
+        {
+            if (args.ConnectionState == RemoteConnectionState.Stopped)
+            {
+                _claimedCkeys.Remove(conn);
+            }
+        }
+
+        private void HandleIdentity(NetworkConnection conn, ProtocolIdentityBroadcast identity, Channel channel)
+        {
+            if (!conn.IsAuthenticated)
+            {
+                _claimedCkeys[conn] = identity.Ckey;
+            }
+        }
+
         private void HandleHello(NetworkConnection conn, ProtocolHelloBroadcast hello, Channel channel)
         {
+            // Clients from before the identity broadcast send no name.
+            string ckey = _claimedCkeys.Remove(conn, out string claimed) && !string.IsNullOrEmpty(claimed) ? claimed : "?";
             if (conn.IsAuthenticated)
             {
                 ConnectionNotices.Disconnect(conn, DisconnectCode.Kicked, "duplicate protocol hello");
@@ -104,8 +141,8 @@ namespace SS3D.Networking
             bool accepted = hello.Protocol == ProtocolVersion.Current;
             if (!accepted)
             {
-                Log.Warning(this, "Rejected client {clientId}: {reason}", Logs.Important, conn.ClientId,
-                    ProtocolVersion.Describe(LocalVersion, ProtocolVersion.Current, hello.Version, hello.Protocol));
+                Log.Warning(this, "Rejected client {clientId} {ckey} from {connectionAddress}: {reason}", Logs.Important,
+                    conn.ClientId, ckey, conn.GetAddress(), ProtocolVersion.Describe(LocalVersion, ProtocolVersion.Current, hello.Version, hello.Protocol));
             }
 
             // Send before the result: a rejected connection is disconnected (non-immediately) by ServerManager.

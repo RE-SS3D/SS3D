@@ -10,6 +10,7 @@ using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Gamemodes;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -180,7 +181,7 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         [Server]
-        public bool ServerArm()
+        public bool ServerArm(string ckey)
         {
             if (!State.CanArm)
             {
@@ -188,6 +189,8 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             Apply(State.ArmedAt(Now));
+            GamemodeEventLog.Write(this, "Syndicate bomb armed by {ckey} at {location}, detonation in {seconds} s",
+                ckey ?? "?", GamemodeEventLog.Where(transform.position), State.TimerSeconds);
             PlayAtBomb(NukeAudioTrackIds.ArmBeep, 12f);
             return true;
         }
@@ -234,7 +237,7 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         [Server]
-        public bool ServerCutWires()
+        public bool ServerCutWires(string ckey)
         {
             if (!State.CanCutWires(Now))
             {
@@ -242,6 +245,7 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             Apply(State.Defused());
+            GamemodeEventLog.Write(this, "Syndicate bomb defused by {ckey} at {location}", ckey ?? "?", GamemodeEventLog.Where(transform.position));
             PlayAtBomb(NukeAudioTrackIds.WireCut, 8f);
             PlayAtBomb(NukeAudioTrackIds.Disarmed, 20f);
             return true;
@@ -257,6 +261,7 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             Apply(State.Detonated());
+            GamemodeEventLog.Write(this, "Syndicate bomb detonated at {location}", GamemodeEventLog.Where(transform.position));
             if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null && tiles.QueryService != null
                 && SubSystems.TryGet(out StructuralDamageSubSystem damage))
             {
@@ -347,7 +352,7 @@ namespace SS3D.Systems.StructuralDamage
             public override Sprite GetIcon(InteractionEvent e) => BombIcon;
             public override bool CanInteract(InteractionEvent e) => _bomb != null && e.Source is Hand
                 && _bomb.State.CanArm && InteractionExtensions.RangeCheck(e);
-            protected override void StartDelayed(InteractionEvent e, InteractionReference reference) => _bomb.ServerArm();
+            protected override void StartDelayed(InteractionEvent e, InteractionReference reference) => _bomb.ServerArm(GamemodeEventLog.CkeyOf(e));
             public override void Cancel(InteractionEvent e, InteractionReference reference) { }
             public bool TryGetNarration(InteractionEvent e, out InteractionNarration narration)
             {
@@ -424,7 +429,7 @@ namespace SS3D.Systems.StructuralDamage
             public override Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Power;
             public override bool CanInteract(InteractionEvent e) => _bomb != null && IsTool(e, Items.Wirecutters)
                 && _bomb.State.CanCutWires(_bomb.Now) && InteractionExtensions.RangeCheck(e);
-            protected override void StartDelayed(InteractionEvent e, InteractionReference reference) => _bomb.ServerCutWires();
+            protected override void StartDelayed(InteractionEvent e, InteractionReference reference) => _bomb.ServerCutWires(GamemodeEventLog.CkeyOf(e));
             public override void Cancel(InteractionEvent e, InteractionReference reference) { }
             public bool TryGetNarration(InteractionEvent e, out InteractionNarration narration)
             {
