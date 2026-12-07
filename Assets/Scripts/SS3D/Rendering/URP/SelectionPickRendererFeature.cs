@@ -129,8 +129,23 @@ namespace SS3D.Rendering.URP
 
                 EnsureImportedTarget();
                 TextureHandle pickTarget = renderGraph.ImportTexture(_importedTarget);
-                bool useSceneDepth = cameraData.cameraTargetDescriptor.msaaSamples <= 1
+                bool hasSceneDepth = cameraData.cameraTargetDescriptor.msaaSamples <= 1
                     && resourceData.activeDepthTexture.IsValid();
+
+                // Below 100% render scale the scene renders smaller than the camera's pixel rect. Report the real
+                // size so SelectionCamera resizes the pick target to match; until it has, skip the depth test,
+                // because Render Graph throws on attachments of different sizes and aborts the whole frame.
+                Vector2Int renderSize = new(cameraData.cameraTargetDescriptor.width, cameraData.cameraTargetDescriptor.height);
+                if (hasSceneDepth)
+                {
+                    RenderTargetInfo depthInfo = renderGraph.GetRenderTargetInfo(resourceData.activeDepthTexture);
+                    renderSize = new Vector2Int(depthInfo.width, depthInfo.height);
+                }
+
+                SelectionPickContext.RenderSize = renderSize;
+                bool useSceneDepth = hasSceneDepth
+                    && _request.Target.width == renderSize.x
+                    && _request.Target.height == renderSize.y;
 
                 SelectionPickContext.CollectPickDraws(_draws);
 
