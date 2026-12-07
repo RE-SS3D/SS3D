@@ -85,6 +85,13 @@ namespace SS3D.Rendering.URP
         static Ray PickRay;
         static float PickBoundsExpand = DefaultPickBoundsExpand;
 
+        /// <summary>
+        /// Pixel size of the source camera's depth buffer, as the pick pass last saw it; zero before the first
+        /// pick frame. Below 100% render scale this is smaller than the camera's pixel rect, and the pick target
+        /// must match it to depth-test against the scene.
+        /// </summary>
+        public static Vector2Int RenderSize { get; set; }
+
         public static void SetRequest(Request request)
         {
             CurrentRequest = request;
