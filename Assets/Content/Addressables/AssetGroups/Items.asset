@@ -350,6 +350,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2cedcc646417be640bbafeb1833472b0
+    m_Address: M16A1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2d476f22ee8d77e83b0e825c2ffdb56a
     m_Address: Assets/Content/WorldObjects/Structures/Doors/EngineeringAirlockDouble.prefab
     m_ReadOnly: 0

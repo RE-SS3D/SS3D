@@ -54,8 +54,8 @@ MeshRenderer:
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
   m_RayTracingAccelStructBuildFlagsOverride: 0
@@ -130,7 +130,7 @@ Transform:
   m_GameObject: {fileID: 4945023127613724458}
   serializedVersion: 2
   m_LocalRotation: {x: 0.5, y: 0.5, z: -0.5, w: -0.5}
-  m_LocalPosition: {x: 4.46231, y: 0, z: -5.81089}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -302,22 +302,25 @@ MonoBehaviour:
   _spectatorInterpolation: 2
   _enableTeleport: 0
   _teleportThreshold: 1
-  <PrefabId>k__BackingField: 0
+  <PrefabId>k__BackingField: 105
   <SpawnableCollectionId>k__BackingField: 0
-  <AssetPathHash>k__BackingField: 5369497451547725992
+  <AssetPathHash>k__BackingField: 2410761582264195724
   SceneId: 0
   SerializedTransformProperties:
     Position: {x: 4.46231, y: 0, z: -5.81089}
-    Rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-    Scale: {x: 0, y: 0, z: 0}
-    IsValid: 0
+    Rotation: {x: 0.5, y: 0.5, z: -0.5, w: -0.5}
+    Scale: {x: 1, y: 1, z: 1}
+    IsValid: 1
   <IsNested>k__BackingField: 0
   WasActiveDuringEdit: 0
   WasActiveDuringEdit_Set1: 1
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 6701823988818803309}
+  - {fileID: 3769753042901807984}
+  - {fileID: 2416319426589230579}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -328,7 +331,7 @@ MonoBehaviour:
   _initializeOrder: 0
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
-  _initializedTimestamp: 0
+  _initializedTimestamp: -8584050000271745310
 --- !u!114 &8526524843428953758
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -356,8 +359,8 @@ MonoBehaviour:
   _componentIndexCache: 1
   _addedNetworkObject: {fileID: 3705697856645950051}
   _networkObjectCache: {fileID: 3705697856645950051}
-  _asset: {fileID: 11400000, guid: ca4d73170d4d43419bc8e4f6f73b92b6, type: 2}
-  _name: M4
+  _asset: {fileID: 11400000, guid: fea1b1127bf3c274f97d8e616b851990, type: 2}
+  _name: M16A1
   _weight: 3.5
   _sizeClass: 2
   _tooHeavyToLift: 0
@@ -392,8 +395,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.12030666, y: 0.9544234, z: 0.3115627}
-  m_Center: {x: -0.00000012293458, y: -0.08629977, z: -0.016062317}
+  m_Size: {x: 0.08711548, y: 0.30636042, z: 1.2866696}
+  m_Center: {x: -0.00000010244548, y: 0.006696768, z: 0.18959017}
 --- !u!114 &9182736450123456901
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -744,7 +747,7 @@ GameObject:
   - component: {fileID: 2090146189158224427}
   - component: {fileID: 1419816809875304139}
   m_Layer: 0
-  m_Name: M4Magazine
+  m_Name: M16A1Magazine
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
