@@ -112,37 +112,27 @@ namespace SS3D.Systems.Area
         public bool TryGetAmbienceProfileId(ushort areaId, out string profileId) =>
             _ambienceProfileIds.TryGetValue(areaId, out profileId);
 
-        public void ReplaceAmbienceProfileIds(IReadOnlyList<(ushort areaId, string profileId)> profiles)
-        {
-            _ambienceProfileIds.Clear();
-
-            if (profiles != null)
-            {
-                foreach ((ushort areaId, string profileId) in profiles)
-                    SetAmbienceProfileId(areaId, profileId);
-            }
-
-            OnDirty?.Invoke();
-        }
-
         /// <summary>
         /// Server-populated (host) or ObserversRpc-synced (client) effective light profile id per area
-        /// (<c>AreaRecord.EffectiveLightProfileId</c>). Its own broadcast channel, like ambience.
+        /// (<c>AreaRecord.EffectiveLightProfileId</c>), synced with ambience in one snapshot.
         /// </summary>
         public bool TryGetLightProfileId(ushort areaId, out string profileId) =>
             _lightProfileIds.TryGetValue(areaId, out profileId);
 
-        public void ReplaceLightProfileIds(IReadOnlyList<(ushort areaId, string profileId)> profiles)
+        /// <summary>
+        /// Replaces both per-room profile maps from one synced snapshot (parallel arrays: area id, ambience id,
+        /// light profile id; empty means none), then marks the cache dirty once.
+        /// </summary>
+        public void ReplaceProfileIds(ushort[] ids, string[] ambience, string[] lighting)
         {
+            _ambienceProfileIds.Clear();
             _lightProfileIds.Clear();
-
-            if (profiles != null)
+            int count = ids == null ? 0 : Math.Min(ids.Length, Math.Min(ambience?.Length ?? 0, lighting?.Length ?? 0));
+            for (int i = 0; i < count; i++)
             {
-                foreach ((ushort areaId, string profileId) in profiles)
-                {
-                    if (areaId != AreaId.None && !string.IsNullOrEmpty(profileId))
-                        _lightProfileIds[areaId] = profileId;
-                }
+                SetAmbienceProfileId(ids[i], ambience[i]);
+                if (ids[i] != AreaId.None && !string.IsNullOrEmpty(lighting[i]))
+                    _lightProfileIds[ids[i]] = lighting[i];
             }
 
             OnDirty?.Invoke();

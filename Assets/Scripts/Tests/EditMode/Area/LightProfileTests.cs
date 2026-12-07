@@ -118,7 +118,7 @@ namespace EditorTests
         public void CacheHoldsTheSyncedSnapshot()
         {
             AreaFloorVisualCache cache = new();
-            cache.ReplaceLightProfileIds(new[] { ((ushort)3, LightProfiles.Sodium), ((ushort)4, "") });
+            cache.ReplaceProfileIds(new ushort[] { 3, 4 }, new[] { "", "" }, new[] { LightProfiles.Sodium, "" });
 
             Assert.IsTrue(cache.TryGetLightProfileId(3, out string id));
             Assert.AreEqual(LightProfiles.Sodium, id);

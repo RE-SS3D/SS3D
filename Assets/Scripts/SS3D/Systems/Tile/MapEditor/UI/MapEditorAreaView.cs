@@ -12,8 +12,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
     public sealed partial class MapEditorView
     {
         private Vector3 _areaPosition;
-        private const string DepartmentAmbience = "Department default";
-        private const string DepartmentLighting = "Department default";
+        private const string DepartmentDefault = "Department default";
 
         private string _areaName, _areaDepartment, _areaAmbience, _areaLighting;
         private ulong _areaAccess;
@@ -148,24 +147,12 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             name.AddToClassList("map-editor-area-field");
             WireTextEntryField(name);
             container.Add(name);
-            List<string> departments = new() { "" };
-            departments.AddRange(AreaDepartments.All);
-            container.Add(new Label("Department"));
-            DropdownField department = new(departments, Math.Max(0, departments.IndexOf(_areaDepartment ?? ""))) { name = "area-department" };
-            department.AddToClassList("map-editor-area-field");
-            container.Add(department);
-            List<string> ambiences = new() { DepartmentAmbience };
-            ambiences.AddRange(AmbienceProfileCatalog.Instance.ProfileIds);
-            container.Add(new Label("Ambience"));
-            DropdownField ambience = new(ambiences, Math.Max(0, ambiences.IndexOf(_areaAmbience ?? ""))) { name = "area-ambience" };
-            ambience.AddToClassList("map-editor-area-field");
-            container.Add(ambience);
-            List<string> lightings = new() { DepartmentLighting };
-            lightings.AddRange(LightProfiles.Ids);
-            container.Add(new Label("Lighting"));
-            DropdownField lighting = new(lightings, Math.Max(0, lightings.IndexOf(_areaLighting ?? ""))) { name = "area-lighting" };
-            lighting.AddToClassList("map-editor-area-field");
-            container.Add(lighting);
+            DropdownField department = MapEditorChrome.AddAreaFormDropdown(container, "Department", "area-department",
+                "", AreaDepartments.All, _areaDepartment);
+            DropdownField ambience = MapEditorChrome.AddAreaFormDropdown(container, "Ambience", "area-ambience",
+                DepartmentDefault, AmbienceProfileCatalog.Instance.ProfileIds, _areaAmbience);
+            DropdownField lighting = MapEditorChrome.AddAreaFormDropdown(container, "Lighting", "area-lighting",
+                DepartmentDefault, LightProfiles.Ids, _areaLighting);
             SwitchRow useDefault = AddSwitchRow(container, "Use department access", _areaAccess == 0, null);
             useDefault.name = "area-default-access";
             Label hint = new("All selected access levels are required. Department access applies when no override is selected.");

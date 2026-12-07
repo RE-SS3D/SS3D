@@ -273,7 +273,7 @@ namespace SS3D.Systems.Electricity
                 return;
             }
 
-            areaSubSystem.AreaLightProfilesChanged += HandleRoomLightChanged;
+            areaSubSystem.AreaProfilesChanged += HandleRoomLightChanged;
             areaSubSystem.OnAreaVisualsDirty += HandleRoomLightChanged;
             _lightProfilesSubscribed = true;
             HandleRoomLightChanged();
@@ -286,7 +286,7 @@ namespace SS3D.Systems.Electricity
                 return;
             }
 
-            areaSubSystem.AreaLightProfilesChanged -= HandleRoomLightChanged;
+            areaSubSystem.AreaProfilesChanged -= HandleRoomLightChanged;
             areaSubSystem.OnAreaVisualsDirty -= HandleRoomLightChanged;
             _lightProfilesSubscribed = false;
         }
