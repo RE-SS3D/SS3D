@@ -35,6 +35,21 @@ namespace EditorTests
         }
 
         [Test]
+        public void BuildRoster_ADeadPlayerIsOneRow_TheirBody()
+        {
+            GhostJumpCandidate body = Corpse(4, "Bob Dead");
+            GhostJumpCandidate bobsGhost = new(9, GhostJumpCandidateKind.Ghost, "Bob Dead", body.Account, "Doctor",
+                Department.Medical, false, false, true);
+
+            GhostRosterEntry entry = Build(true, bobsGhost, body).Single();
+            Assert.AreEqual(4, entry.ObjectId, "the body, not the ghost");
+            Assert.AreEqual(GhostRosterGroup.Dead, entry.Group);
+
+            GhostJumpCandidate gone = Corpse(4, "Bob Dead", exists: false);
+            Assert.AreEqual(9, Build(true, bobsGhost, gone).Single().ObjectId, "with the body gone, the ghost shows");
+        }
+
+        [Test]
         public void BuildRoster_GroupsAliveDeadGhosts_AlphabeticalWithin()
         {
             List<GhostRosterEntry> roster = Build(true,

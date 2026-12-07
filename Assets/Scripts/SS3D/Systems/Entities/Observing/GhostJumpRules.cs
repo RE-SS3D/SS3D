@@ -110,7 +110,9 @@ namespace SS3D.Systems.Entities.Observing
         /// The picker's rows: everyone who still exists but the caller, one row per object (a living entry beats a
         /// ghost one, a ghost one a corpse one), grouped Antagonists (living, only while respawn is off), Alive, Dead,
         /// Ghosts, alphabetical within each group. While respawn is on, an antagonist reads as ordinary crew with no
-        /// job, so a ghost can't carry who they are back into the round (owner, 2026-12-07).
+        /// job, so a ghost can't carry who they are back into the round (owner, 2026-12-07). A dead player is one row:
+        /// their body under Dead, not their ghost as well; a ghost shows only while it has no body on the list (an
+        /// observer, or a body that is gone), so many deaths don't double the list (owner, 2026-12-07).
         /// </summary>
         public static List<GhostRosterEntry> BuildRoster(IEnumerable<GhostJumpCandidate> candidates, int callerObjectId,
             bool respawnEnabled)
@@ -125,9 +127,21 @@ namespace SS3D.Systems.Entities.Observing
                     byObject[candidate.ObjectId] = candidate;
             }
 
+            HashSet<string> accountsWithABody = new(StringComparer.Ordinal);
+            foreach (GhostJumpCandidate candidate in byObject.Values)
+            {
+                if (candidate.Kind == GhostJumpCandidateKind.Corpse && !string.IsNullOrEmpty(candidate.Account))
+                    accountsWithABody.Add(candidate.Account);
+            }
+
             List<GhostRosterEntry> roster = new(byObject.Count);
             foreach (GhostJumpCandidate candidate in byObject.Values)
+            {
+                if (candidate.Kind == GhostJumpCandidateKind.Ghost && accountsWithABody.Contains(candidate.Account))
+                    continue;
+
                 roster.Add(ToEntry(candidate, respawnEnabled));
+            }
 
             roster.Sort((a, b) =>
             {

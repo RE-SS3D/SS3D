@@ -98,7 +98,7 @@ Answered by the owner on 2026-12-07:
 | 8 | Fixed slot order, no drag | taste | /tg/ `action_group.dm` (deferred) |
 | 9 | Per-slot keys Ability 1–9, rebindable, off under text entry and the map editor | SS14 | `Resources/keybinds.yml` `Hotbar0`–`9` |
 | 10 | Picker: a non-modal list on the Hud layer; the ghost keeps flying; closes on pick, Escape or the key | tg | `orbit.dm` (non-modal tgui window) |
-| 11 | Groups: Alive (incl. Downed and critical), Dead (player corpses), Ghosts; no npcs or points of interest | tg + taste | `orbit.dm` `ui_static_data` |
+| 11 | Groups: Alive (incl. Downed and critical), Dead (player corpses), Ghosts; no npcs or points of interest. A dead player is one row, their body; their ghost only once the body is gone (owner 2026-12-07, after the hand test: /tg/ lists both and the list doubled) | tg + taste + owner | `orbit.dm` `ui_static_data` |
 | 12 | Antagonist group and Operative tag only while `RespawnEnabled` is false | SS3D + tg | owner 2026-12-07; `orbit.dm` `get_antag_data`; `NukeOpsProfile.cs:95` |
 | 13 | Rows show character name, job, status tag and department colour; an observer shows by account; groups alphabetical, with search | tg | `Orbit/OrbitSearchBar.tsx`; observer.md §4 naming |
 | 14 | Only players are listed; the station spawn stays on `ghostjump` | taste | — |
