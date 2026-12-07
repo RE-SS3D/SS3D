@@ -7,7 +7,8 @@ namespace SS3D.Systems.Combat
 {
     /// <summary>
     /// A bullet hole that is still hot: it glows in the shape of the hole, cools from a pale orange to a dull red and is gone,
-    /// leaving the black decal it lies over. It is a child of that decal, so it goes when the decal is trimmed or cleared.
+    /// leaving the cold hole it lies over. On a flat hole it is a box over the decal; on a dented one it is a second material on
+    /// the dent's mesh (<see cref="BulletHoleDent"/>). It is under the hole's decal, so it goes when that is trimmed or cleared.
     /// </summary>
     public sealed class BulletHoleGlow : MonoBehaviour
     {
@@ -23,6 +24,8 @@ namespace SS3D.Systems.Combat
         private MaterialPropertyBlock _block;
         private float _coolSeconds;
         private float _elapsed;
+        /// <summary>The renderer's materials once cold, or null for a glow that is its own object and goes.</summary>
+        private Material[] _whenCold;
 
         /// <summary>
         /// Lays a glow over <paramref name="decal"/>, a hole <paramref name="size"/> metres across whose box runs
@@ -39,9 +42,15 @@ namespace SS3D.Systems.Combat
                 }
 
                 SharedMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            }
+
+            if (Box == null)
+            {
                 Box = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             }
 
+            // A box that paints the surface inside it, found from the depth texture: a wall's visible face sits behind its
+            // collider, so a flat card at the hit would float or be buried.
             GameObject host = new("HotGlow");
             host.transform.SetParent(decal, false);
             host.transform.localPosition = new Vector3(0f, 0f, depth * 0.5f);
@@ -52,16 +61,27 @@ namespace SS3D.Systems.Combat
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
 
-            BulletHoleGlow glow = host.AddComponent<BulletHoleGlow>();
-            glow._renderer = renderer;
-            glow._coolSeconds = look.CoolSeconds;
-            glow._block = new MaterialPropertyBlock();
+            MaterialPropertyBlock block = new();
             if (mask != null)
             {
-                glow._block.SetTexture(MainTexId, mask);
+                block.SetTexture(MainTexId, mask);
             }
 
-            glow._block.SetColor(ColorId, look.HotColor);
+            block.SetColor(ColorId, look.HotColor);
+            Drive(renderer, block, look.CoolSeconds, null);
+        }
+
+        /// <summary>
+        /// Cools the heat in <paramref name="block"/> of <paramref name="renderer"/> over <paramref name="coolSeconds"/>, then
+        /// leaves it with <paramref name="whenCold"/>, or removes its object when that is null.
+        /// </summary>
+        internal static void Drive(MeshRenderer renderer, MaterialPropertyBlock block, float coolSeconds, Material[] whenCold)
+        {
+            BulletHoleGlow glow = renderer.gameObject.AddComponent<BulletHoleGlow>();
+            glow._renderer = renderer;
+            glow._block = block;
+            glow._coolSeconds = coolSeconds;
+            glow._whenCold = whenCold;
             glow.Apply(1f);
         }
 
@@ -71,7 +91,16 @@ namespace SS3D.Systems.Combat
             float left = 1f - (_elapsed / _coolSeconds);
             if (left <= 0f)
             {
-                gameObject.Dispose(true);
+                if (_whenCold == null)
+                {
+                    gameObject.Dispose(true);
+                }
+                else
+                {
+                    _renderer.sharedMaterials = _whenCold;
+                    enabled = false;
+                }
+
                 return;
             }
 

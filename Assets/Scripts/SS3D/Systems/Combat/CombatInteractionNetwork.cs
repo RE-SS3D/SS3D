@@ -498,9 +498,17 @@ namespace SS3D.Systems.Combat
         {
             if (EnergyWeaponVfx.PreviewStyle is null or RangedVisualStyle.Ballistic)
             {
-                ShotEffects effects = TryGetFiringWeapon(offHand, out RangedWeaponItemExtension weapon)
-                    ? weapon.GetComponent<ShotEffects>() : null;
-                BulletHoleDecalSpawner.Spawn(impactPoint, impactNormal, effects);
+                ShotEffects effects = null;
+                Vector3 shot = Vector3.zero;
+                if (TryGetFiringWeapon(offHand, out RangedWeaponItemExtension weapon))
+                {
+                    effects = weapon.GetComponent<ShotEffects>();
+                    // The way the tracer is drawn here: from this client's muzzle.
+                    weapon.GetMuzzleWorldPose(out Vector3 muzzle, out _);
+                    shot = impactPoint - muzzle;
+                }
+
+                BulletHoleDecalSpawner.Spawn(impactPoint, impactNormal, effects, shot);
             }
         }
 
