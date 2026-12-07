@@ -44,7 +44,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | lobby | [lobby](../design/lobby.md) | [lobby-character-window](../archive/architecture/2026-11_lobby-character-window.md) — shipped; [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
 | main-menu | [main-menu](../design/main-menu.md) | none yet | none yet (dev Launcher scene: [networking-session](systems/networking-session.md)) |
 | main-hud | [main-hud](../design/main-hud.md) | [machine-interface phase 1](../archive/architecture/2026-07_machine-interface-phase1-foundation.md), [2](../archive/architecture/2026-07_machine-interface-phase2-apc-networking.md), [3](../archive/architecture/2026-07_machine-interface-phase3-smes-generalization.md), [diegetic-screen-ui-framework](../archive/architecture/2026-07_diegetic-screen-ui-framework.md), [mi-path-catalog](../archive/architecture/2026-07_mi-path-catalog.md), [screen-space-effects](../archive/architecture/2026-07_screen-space-effects.md) — shipped; [ui-shell-consolidation](2026-07_ui-shell-consolidation.md) — shipped | [inventory](systems/inventory.md), [machine-interface](systems/machine-interface.md), [screen-effects](systems/screen-effects.md), [ui-shell](systems/ui-shell.md) |
-| networking | [networking](../design/networking.md) | [headless-dedicated-server](../archive/architecture/2026-07_headless-dedicated-server.md), [session-world-lifecycle](../archive/architecture/2026-07_session-world-lifecycle.md), [multiplayer-test-harness](../archive/architecture/2026-07_multiplayer-test-harness.md), [ci-develop-release-pipeline](2026-07_ci-develop-release-pipeline.md), [game-versioning](2026-10_game-versioning.md), [test-harness-rework](../archive/architecture/2026-11_test-harness-rework.md) — shipped; [multiplayer-testing-self-hosted-ci](2026-07_multiplayer-testing-self-hosted-ci.md) — in-progress; [body-network-state](2026-12_body-network-state.md) — in-progress | [networking-session](systems/networking-session.md) — partial |
+| networking | [networking](../design/networking.md) | [headless-dedicated-server](../archive/architecture/2026-07_headless-dedicated-server.md), [session-world-lifecycle](../archive/architecture/2026-07_session-world-lifecycle.md), [multiplayer-test-harness](../archive/architecture/2026-07_multiplayer-test-harness.md), [ci-develop-release-pipeline](2026-07_ci-develop-release-pipeline.md), [game-versioning](2026-10_game-versioning.md), [test-harness-rework](../archive/architecture/2026-11_test-harness-rework.md) — shipped; [multiplayer-testing-self-hosted-ci](2026-07_multiplayer-testing-self-hosted-ci.md) — in-progress; [body-network-state](../archive/architecture/2026-12_body-network-state.md) — shipped | [networking-session](systems/networking-session.md) — partial |
 | objectives | [objectives](../design/objectives.md) | none yet | none yet |
 | observer | [observer](../design/observer.md) | none yet | [entities](systems/entities.md) — partial (first pass: lobby Observe → ghost, no respawn) |
 | onboarding-tutorial | none yet | none yet | none yet |
@@ -85,7 +85,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [disposal](systems/disposal.md) | partial | Item disposal network |
 | [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand, the grip on a dragged body; furniture has no drag pose |
 | [electricity](systems/electricity.md) | partial | kWh grid, APCs, SMES, solar |
-| [entities](systems/entities.md) | partial | Humanoids, minds, spawning, body animation; [Entity prefab recipes](systems/entities-prefab-recipes.md) |
+| [entities](systems/entities.md) | partial | Humanoids, minds, spawning, body animation; [Entity prefab recipes](systems/entities-prefab-recipes.md); child map [body network](systems/body-network.md) (timeline, predicted walking, server ragdolls) |
 | [action-messages](systems/action-messages.md) | partial | Narrated action lines: server recipient split, chips on the speech controller, examine cue |
 | [examine](systems/examine.md) | partial | Hover/detailed examine, Search paperdoll |
 | [furniture](systems/furniture.md) | partial | Airlocks, lockers, vendors, jukebox; material-specific table, locker, machine and airlock damage |
@@ -150,12 +150,12 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-11_construction-mvp1](2026-11_construction-mvp1.md) | in-progress |
 | [2026-11_examine-and-action-feedback](2026-11_examine-and-action-feedback.md) | in-progress (phases 1–4 built, 5–6 partly) |
 | [2026-11_testing-philosophy](2026-11_testing-philosophy.md) | shipped (standing policy) |
-| [2026-12_body-network-state](2026-12_body-network-state.md) | in-progress |
 | [2026-11_object-setup-persistence](2026-11_object-setup-persistence.md) | in-progress (both slices built; owner hand test pending) |
-| [2026-11_tech-debt-paydown](2026-11_tech-debt-paydown.md) | in-progress (Phases 0–3 shipped; Phase 6 under way: P6.1–P6.4 done) |
+| [2026-11_tech-debt-paydown](2026-11_tech-debt-paydown.md) | in-progress (Phases 0–3 and 6 shipped; Phase 4, P7.8, P8.1, P8.5 moved to contributor-scale debt; 5 and 7 deferred) |
+| [2026-12_contributor-scale-debt](2026-12_contributor-scale-debt.md) | in-progress (A1 done: the review blocks bundled deliveries; A2 done: class size measured against develop) |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
-| [2026-11_independent-review](2026-11_independent-review.md) | in-progress (go 2026-11-18; Phase 3 CI next) |
+| [2026-11_independent-review](2026-11_independent-review.md) | in-progress (go 2026-11-18; takes a stand and blocks bundled deliveries since 2026-12-04; design docs follow the gameplay (decision 36); Phase 3 CI next) |
 | [agent_validation_loop.plan](../plans/agent_validation_loop.plan.md) | shipped (reference) |
 | [eva-gear.plan](../plans/eva-gear.plan.md) | in-progress |
 | [ooc-column.plan](../plans/ooc-column.plan.md) | planned |

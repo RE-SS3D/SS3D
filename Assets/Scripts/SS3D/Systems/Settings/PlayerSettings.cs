@@ -130,8 +130,15 @@ namespace SS3D.Systems.Settings
         public float UiScale = 1f;
         /// <summary>Small frame-rate readout in the screen corner; off by default.</summary>
         public bool ShowFps;
+        /// <summary>Round-trip time to the server under the FPS readout; off by default. Shows "Host" when this client is the server.</summary>
+        public bool ShowPing;
         /// <summary>The console's info/warning/error counter on the screen edge, for players without a debugger; off by default.</summary>
         public bool ShowLogIndicator;
+        /// <summary>
+        /// Lets the game send a report to the server by itself after an exception, a lost connection or a crash
+        /// (<c>ClientAutoReports</c>); on by default.
+        /// </summary>
+        public bool SendErrorReports = true;
         /// <summary>
         /// Keeps the out-of-character column showing its recent lines instead of fading them (comms.md §7); off by
         /// default, so the column is empty when nothing new is said.

@@ -2,7 +2,7 @@
 > Touches systems: docs governance (`.claude/skills/`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`), CI (`.github/workflows/`, Phase 3 only)
 > Status: in-progress
 
-**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29), which a develop-only push keeps (decision 32).
+**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29), which a develop-only push keeps (decision 32). Since 2026-12-04 the review takes a stand instead of asking the owner, and blocks unrelated work, stray files and new tech debt of a named kind (decisions 34–35); the regression re-run for them is open.
 
 # Independent review (Nov 2026)
 
@@ -228,6 +228,80 @@ Settled with the owner in a grilling session, 2026-11-17.
       of a PR is full, later ones scoped (decision 28).
     - **One Telegram message per PR**, edited as it moves (opened, review queued, verdict); a new message only
       when something needs the owner: a red verdict, a failed post, the daily cap.
+34. **Bundled deliveries block** (owner, 2026-12-04, after RE-SS3D/SS3D#1569 and #1615). Both reviews rated
+    scope 🟡 and went on: #1615 carried about ten features (select/move, room tool, wall panels, free
+    rotation, dual-grid walls and maps, auto-pause, a colour pass) in 11,654 lines, and #1569 put a UI bible,
+    a floor shader, Quickplay and repo-root research notes beside ~12k lines of procedural animation in
+    ~50,700 lines. The risk route read about 2,000–2,900 lines of each, so most of the code got no read from
+    anyone but the human approver, and splitting was only a suggestion under **Not reviewed**. The owner
+    doesn't want many mini PRs, so the rule targets unrelated work, not size:
+    - Step 2 groups the **whole** diff into deliveries, each with its files, counted lines and spec. Several
+      steps of one plan or effort are one delivery; refactors, tests and doc syncs the main change needs
+      belong to it.
+    - A delivery is **extra** when another spec (or none) covers it and the main delivery doesn't need it.
+      One confirmed blocker lists every extra delivery and the split. It is settled by splitting or by a
+      maintainer's `review-waived`. *Refined by decision 35:* no line threshold.
+    - Raising a guardrail (a class-size entry, the folder-cycle cap, a suppression count) is not a smaller
+      thing: the [tech-debt register](TECH_DEBT.md) found five class-size raises in three weeks, each absorbing
+      growth nobody had questioned. *Changed by decision 35:* a raise is a blocker, not a question.
+
+    The same two reviews under-applied the existing bar: #1569's `CmdSetThrowReady` stores any value the owner
+    sends and poses the server's hit zones, and #1615's `ClearCells` / `MoveCells` skip the sandbox deny list.
+    Both are authority breaks the bar already names, and both went out as questions or smaller things. The
+    two PRs join the regression set with these three blockers as the expected result. The re-run is open.
+35. **The review takes a stand, and is strictest on architecture, scope and debt** (owner, 2026-12-04). Its
+    "Worth a decision (owner)" questions had no channel to be answered in and mostly went unanswered, so the
+    code's behaviour became the decision by default. The owner sees the review as the main keeper of the repo's
+    standards next to CI, so it judges instead of asking:
+    - **Every decision gets a verdict.** **Decisions for you** becomes **Decisions in this PR**: each choice
+      the PR makes is either accepted ("fits", the reason, where to record it) or a finding ("doesn't fit",
+      a blocker when the bar covers it). There are no open questions for the owner.
+    - **Design docs are a guide.** They are often incomplete, so a deviation is judged on whether it fits an
+      SS13-based game (vision §2–§3, the expected-content catalog with /tg/station as the default spec). One
+      that fits needs recording in the map, not reverting; one that doesn't fit is a gameplay finding. This
+      narrows decision 31's "a silent deviation is a hard-rule breach".
+    - **Scope is about unrelated work, not size.** A coherent refactor, feature or fix stays one delivery at
+      any size. An extra delivery blocks when it is a feature or behaviour change of its own, or an artifact
+      outside the spec, whatever its size; decision 34's ~300-line threshold goes. A fix of up to about 100
+      lines to a bug in a system the PR already touches is a note.
+    - **Stray files block:** repo-root notes and reports, research or scratch files, reserialized assets no
+      delivery changes, generated churn.
+    - **New tech debt of a named kind blocks** when the finding quotes the rule and the diff line: a second
+      writer of owned state (TECH_DEBT §1.40), a new central list every feature must edit (§1.33), a copy of
+      an existing shape (§1.39), code on the wrong side of an assembly edge or a new folder cycle (§1.24), a
+      partial file or type that only dodges a size limit (§1.9), and any guardrail raise. A maintainer's
+      `review-waived` is the only way to accept a raise. Taste calls with no named rule stay notes, which
+      keeps re-runs converging (decision 28).
+    - **The skill was rewritten around it.** One **The bar** section holds every blocker kind with what
+      confirms it, plus the noted and dropped buckets, and every pass-1 brief carries it whole. **Verdicts**
+      sits beside the dimensions, which are renamed for what they now judge: Gameplay fit, Architecture,
+      Correctness, Scope and size. The briefing gains a **Deliveries** section.
+36. **Design docs follow the gameplay; SS13 fit is the test** (owner, 2026-12-04). Design docs were owner-only,
+    but they are thin, and contributors' updates to them are often right. `AGENTS.md` now lets any PR that
+    decides or changes gameplay update the domain's design doc in the same delivery, citing its /tg/ or
+    catalog precedent; only `vision.md` and the catalog's **Gate** column stay the owner's. The review's
+    Gameplay fit dimension is where that freedom is checked: each design change gets a verdict on whether it
+    fits an SS13-based game, and a fitting deviation is recorded in the design doc rather than in the map
+    (refining decision 35). A design edit that only makes the doc match the code, with no SS13 case, is a
+    "doesn't fit". A rule the doc or catalog records as the owner's decision (a ⚑ row, or a line naming the owner
+    and a date) is the exception: it changes only with the owner's yes, as the catalog's **Decisions for the owner**
+    and autonomous-dev-loop decisions 1–2 already said (review of this PR, 2026-12-05).
+37. **Calibrated on the regression replay** (owner, 2026-12-05). The first replay with `--as-of`/`--head` (decisions
+    34–36 against the pilot set) found about 4 of 7 original findings. The misses were coverage: #1543's risk route
+    skipped the renderer files behind its hover bug, and #1529's agent route ran inline. False positives came from
+    today's rules applied to an old base and from loose matches. So: the agent and risk routes always spawn their
+    readers, and without them no dimension rates `Sound`; the risk route reads lifecycle and shared-state code
+    (callbacks, renderer features, statics, subscriptions) before design docs and the rest, and names the riskiest
+    unread group; a replay holds the PR to its base's `AGENTS.md`; a copied shape (§1.39) needs both copies quoted and
+    the existing one able to do the new job; a gameplay blocker needs a catalog row or vision line that names the
+    behaviour; and debt a map, effort, plan or TECH_DEBT already records stays a noted item.
+38. **Class-size growth is the check's to block, not the review's** (owner, 2026-12-06, RE-SS3D/SS3D#1643). The
+    stored ratchet entries ran on each PR's own tip, so stale branches turned develop red and every fix was one more
+    PR for the review to block and a maintainer to waive. The **Class size** check now measures growth against
+    develop itself ([contributor-scale debt](2026-12_contributor-scale-debt.md) Decision 3), and a maintainer's
+    `class-size-waived` label accepts it. Decision 35's "any guardrail raise" blocker no longer covers class size:
+    the review notes growth only when it hides a split worth making, so one growth needs one waiver, not two. The
+    folder-cycle cap and analyzer suppression counts still block.
 
 ## Phases
 
@@ -304,6 +378,21 @@ valid blocker is still found, and any new false-positive blockers.
   #1575/#1576-style PRs show whether confirmed defects now land as blockers. First scoped re-run, RE-SS3D/SS3D#1580
   round 2 (24 counted lines): inline route, 2 minutes, about 110k new input, 39k output and 2M cache reads,
   against 720k, 135k and 19M for #1576's full re-run. It carried round 1's points as answered or still open.
+- **2026-12-04, bundled deliveries, verdicts and stricter architecture** (decisions 34–35): not re-run yet. RE-SS3D/SS3D#1569 and #1615 join the
+  set. Expected: #1615 blocks on its bundled deliveries (at least the dual-grid walls and maps apart from the
+  editor tools) and on the sandbox deny-list bypass; #1569 on its bundled deliveries (UI bible, floor shader,
+  Quickplay, research notes) and on `CmdSetThrowReady`. The rest of the set should keep its blockers and gain
+  no scope blocker: none of the five pilot PRs bundles unrelated work.
+- **2026-12-04/05, decisions 34–37, replayed** (`--as-of` develop and `--head` at each PR's original review). Round 1
+  (decisions 34–36) on all seven: #1534 found its blocker; #1569 found bundling (6 deliveries, 6 stray files) and the
+  `CmdSetThrowReady` authority hole; #1615 found bundling, the sandbox deny-list bypass and the guardrail breaches.
+  It missed #1529's Run All blocker, #1530's T3 stall and #1543's hover break, and raised two false positives on
+  #1532 (a look the owner had accepted; a hand-edited protocol number the base's rules still allowed). Round 2
+  (decision 37) on those four: #1529 finds the Run All blocker, #1530 asks for a T3 profile, #1543 asks for a hover
+  and examine hand-check beside its ratchet, emergency-light and package findings, and #1532 has no blocker. Every
+  expected blocker is now found, three as requests to hand-check. Variance: round 1 also found a real hidden
+  Entities↔Furniture folder cycle in #1530 (`Draggable` has no namespace) that round 2 missed. #1569 and #1615 carry
+  6 and 9 confirmed blockers; most match what the owner and the PR audit found.
 
 ## Risks
 

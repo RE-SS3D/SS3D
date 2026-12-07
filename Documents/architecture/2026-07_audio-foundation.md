@@ -179,8 +179,8 @@ SFX at once.
 - Any stealth/footstep mechanic — footsteps are ordinary §3 SFX; no stealth system exists to consume them.
 - **Voice chat — explicitly out** (`comms.md` §10 territory, `audio.md` §10). Not extended here.
 
-## Companion design edits (owner-only — do not make in this effort)
+## Companion design edits
 
 `audio.md` §9 lists design-doc cross-citations the **owner** should add (`area.md` §5, `main-hud.md` §5,
-`stamina.md` §4, `death-cloning-respawn.md` §7, `virology.md` §5 each citing `audio.md`). Agents never edit
-`Documents/design/`; noted here so the dependency is tracked, not actioned.
+`stamina.md` §4, `death-cloning-respawn.md` §7, `virology.md` §5 each citing `audio.md`). Not made yet; a PR that
+touches one of those docs adds its citation.

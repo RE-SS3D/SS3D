@@ -5,7 +5,7 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// Where the body is and what its producer means it to do at one tick, sent every tick while it changes
-    /// (Documents/architecture/2026-12_body-network-state.md Phase 2, S3 and S4): the root, the aim, the body-local gait
+    /// (Documents/architecture/systems/body-network.md Phase 2, S3 and S4): the root, the aim, the body-local gait
     /// velocity and the movement input (<c>MovementIntentCode</c>).
     /// </summary>
     public struct BodyMotionSample
@@ -52,6 +52,33 @@ namespace SS3D.Systems.Entities.Humanoid
                 Intent = t >= 1f ? to.Intent : from.Intent,
             };
         }
+    }
+
+    /// <summary>
+    /// What an owner sends of its motion (Phase 4, P4.7): a <see cref="BodyMotionSample"/> without the root, which the
+    /// server's step owns.
+    /// </summary>
+    public struct BodyOwnerMotion
+    {
+        public uint Tick;
+        public float AimYaw;
+        public float AimPitch;
+        public float VelX;
+        public float VelZ;
+        public ushort Intent;
+
+        public static BodyOwnerMotion Of(in BodyMotionSample sample) => new()
+        {
+            Tick = sample.Tick, AimYaw = sample.AimYaw, AimPitch = sample.AimPitch, VelX = sample.VelX, VelZ = sample.VelZ,
+            Intent = sample.Intent,
+        };
+
+        /// <summary>As a sample; its root is left for the server's step to fill in.</summary>
+        public readonly BodyMotionSample ToSample() => new()
+        {
+            Tick = Tick, RootRotation = Quaternion.identity, AimYaw = AimYaw, AimPitch = AimPitch, VelX = VelX, VelZ = VelZ,
+            Intent = Intent,
+        };
     }
 
     /// <summary>
@@ -150,12 +177,15 @@ namespace SS3D.Systems.Entities.Humanoid
     /// Server: how far behind its own the owner's ticks run, so an owner's stream can join the server's timeline. The offset
     /// is the smallest of the last <see cref="Window"/> packets' (the quickest one's), so a slow packet doesn't move the
     /// others, and the owner's tick drifting (FishNet adjusts it) moves the offset with it. The owner sends its own ticks, so a
-    /// mapped tick is held to between 0 and <see cref="PoseRelayGuard.MaxLeadTicks"/> past the server's: a far-future one
+    /// mapped tick is held to between 0 and <see cref="OwnerTickOffset.MaxLeadTicks"/> past the server's: a far-future one
     /// would hold every watcher's events or clock behind it. Pure C#.
     /// </summary>
     public sealed class OwnerTickOffset
     {
         public const int Window = 16;
+
+        /// <summary>How far a mapped tick may run ahead of the server's: one second at 30 ticks a second.</summary>
+        public const uint MaxLeadTicks = 30;
 
         private readonly long[] _offsets = new long[Window];
         private int _count;
@@ -176,7 +206,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// <paramref name="ownerTick"/> on the server's ticks at the offset learned so far, without learning from it; false
         /// before any, with <paramref name="mapped"/> the owner's tick as sent. Held to <paramref name="serverTick"/> plus
-        /// <see cref="PoseRelayGuard.MaxLeadTicks"/> either way.
+        /// <see cref="OwnerTickOffset.MaxLeadTicks"/> either way.
         /// </summary>
         public bool TryMap(uint ownerTick, uint serverTick, out uint mapped)
         {
@@ -197,14 +227,14 @@ namespace SS3D.Systems.Entities.Humanoid
             return learned;
         }
 
-        /// <summary><paramref name="tick"/> held to between 0 and <see cref="PoseRelayGuard.MaxLeadTicks"/> past <paramref name="serverTick"/>.</summary>
+        /// <summary><paramref name="tick"/> held to between 0 and <see cref="OwnerTickOffset.MaxLeadTicks"/> past <paramref name="serverTick"/>.</summary>
         public static uint Bound(long tick, uint serverTick) =>
-            (uint)System.Math.Clamp(tick, 0L, (long)serverTick + PoseRelayGuard.MaxLeadTicks);
+            (uint)System.Math.Clamp(tick, 0L, (long)serverTick + OwnerTickOffset.MaxLeadTicks);
     }
 
     /// <summary>
-    /// FishNet serializer for <see cref="BodyMotionSample"/>: floats, with the root's rotation packed to 4 bytes (FishNet's
-    /// smallest-three). Under 40 bytes.
+    /// FishNet serializers for <see cref="BodyMotionSample"/> (floats, with the root's rotation packed to 4 bytes, FishNet's
+    /// smallest-three; under 40 bytes) and <see cref="BodyOwnerMotion"/> (22 bytes).
     /// </summary>
     public static class BodyMotionSampleSerializer
     {
@@ -219,6 +249,26 @@ namespace SS3D.Systems.Entities.Humanoid
             writer.WriteSingle(sample.VelZ);
             writer.WriteUInt16(sample.Intent);
         }
+
+        public static void WriteBodyOwnerMotion(this Writer writer, BodyOwnerMotion motion)
+        {
+            writer.WriteUInt32(motion.Tick);
+            writer.WriteSingle(motion.AimYaw);
+            writer.WriteSingle(motion.AimPitch);
+            writer.WriteSingle(motion.VelX);
+            writer.WriteSingle(motion.VelZ);
+            writer.WriteUInt16(motion.Intent);
+        }
+
+        public static BodyOwnerMotion ReadBodyOwnerMotion(this Reader reader) => new()
+        {
+            Tick = reader.ReadUInt32(),
+            AimYaw = reader.ReadSingle(),
+            AimPitch = reader.ReadSingle(),
+            VelX = reader.ReadSingle(),
+            VelZ = reader.ReadSingle(),
+            Intent = reader.ReadUInt16(),
+        };
 
         public static BodyMotionSample ReadBodyMotionSample(this Reader reader) => new()
         {

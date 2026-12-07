@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// One tick of a ragdoll's pose, as its physics authority had it (Documents/architecture/2026-12_body-network-state.md
+    /// One tick of a ragdoll's pose, as its physics authority had it (Documents/architecture/systems/body-network.md
     /// Phase 1). The root and the bones come from the same instant, so a peer that shows them together can't show the
     /// bones from a different tick than the root.
     /// <para>

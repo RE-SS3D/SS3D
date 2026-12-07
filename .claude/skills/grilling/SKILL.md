@@ -9,8 +9,8 @@ Interview the user relentlessly until you reach a shared understanding. Map this
 
 Every SS3D grill sits at one of two altitudes, and the altitude decides what counts as settled and where the result lands. Name it to the user in your first round; a session can move between them, so re-label when it does.
 
-- **Gameplay**: WHAT the player experiences and WHY (a new system, a role, a mechanic, a round flow). The user decides as owner of `Documents/design/`. Implementation HOW stays out of the tree: when a HOW question surfaces, park it in a **Parked for implementation** list rather than asking it.
-- **Implementation**: HOW and IN WHAT ORDER to build something. Design doc sections are **premises**, already settled. When a decision would contradict one, put that to the user as its own question: revise the design (owner's call, made in a gameplay grill) or deviate (recorded as "deviates from `<doc>` §N because ...").
+- **Gameplay**: WHAT the player experiences and WHY (a new system, a role, a mechanic, a round flow). The user decides, and each answer is tested against SS13: the [vision](../../../Documents/design/vision.md) pillars and /tg/station's version of the system. Implementation HOW stays out of the tree: when a HOW question surfaces, park it in a **Parked for implementation** list rather than asking it.
+- **Implementation**: HOW and IN WHAT ORDER to build something. Design doc sections are **premises**, already settled. When a decision would contradict one, put that to the user as its own question: revise the design section (when SS13 backs the decision) or follow it.
 
 ## Ground the tree before round 1
 
@@ -51,5 +51,5 @@ The session is done when the frontier is empty: every branch of the design tree 
 
 After confirmation, offer the write-up that fits the altitude, following `Documents/SKILL.md` for headers, section order, and linking:
 
-- **Gameplay**: a new or revised `Documents/design/<domain>.md`. Design docs are owner-only, so write it only when the user says yes to this offer. Keep it WHAT/WHY: cite other design docs only, no HOW, no build status, no prototyping prompts. Hand the **Parked for implementation** list back separately, for a later implementation grill.
+- **Gameplay**: a new or revised `Documents/design/<domain>.md`. Write it when the user says yes to this offer, citing the /tg/ precedent behind each rule. Keep it WHAT/WHY: cite other design docs only, no HOW, no build status, no prototyping prompts. Hand the **Parked for implementation** list back separately, for a later implementation grill.
 - **Implementation**: an architecture effort `Documents/architecture/YYYY-MM_<slug>.md` (`Implements:` cites the design sections), or a `Documents/plans/<slug>.plan.md` with todos for a smaller piece; then the milestone slice it advances.

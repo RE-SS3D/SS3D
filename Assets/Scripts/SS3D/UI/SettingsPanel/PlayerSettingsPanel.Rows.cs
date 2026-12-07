@@ -103,9 +103,16 @@ namespace SS3D.UI.SettingsPanel
                 Mathf.RoundToInt(DisplayDefaults.UiScale * 100f), v => _settings.SetUiScale(v / 100f), "Applies as you drag.");
             Segmented(ui, "showFps", "Show FPS counter", OffOn, () => Display.ShowFps ? 1 : 0, DisplayDefaults.ShowFps ? 1 : 0,
                 i => _settings.SetShowFps(i == 1));
+            Segmented(ui, "showPing", "Show ping", OffOn, () => Display.ShowPing ? 1 : 0, DisplayDefaults.ShowPing ? 1 : 0,
+                i => _settings.SetShowPing(i == 1),
+                () => new RowState("Round-trip time to the server, in the top-left corner."));
             Segmented(ui, "showLogIndicator", "Show log indicator", OffOn, () => Display.ShowLogIndicator ? 1 : 0,
                 DisplayDefaults.ShowLogIndicator ? 1 : 0, i => _settings.SetShowLogIndicator(i == 1),
                 () => new RowState("On-screen error and warning count, for bug reports."));
+            Segmented(ui, "sendErrorReports", "Send error reports", OffOn, () => Display.SendErrorReports ? 1 : 0,
+                DisplayDefaults.SendErrorReports ? 1 : 0, i => _settings.SetSendErrorReports(i == 1),
+                () => new RowState("After an error, a lost connection or a crash, your game tells the server you play on: " +
+                    "your recent warnings and errors, game version, OS and graphics card."));
             Segmented(ui, "oocColumnAlwaysVisible", "Always show OOC chat", OffOn, () => Display.OocColumnAlwaysVisible ? 1 : 0,
                 DisplayDefaults.OocColumnAlwaysVisible ? 1 : 0, i => _settings.SetOocColumnAlwaysVisible(i == 1),
                 () => new RowState("Keep recent out-of-character lines on the right edge instead of letting them fade."));

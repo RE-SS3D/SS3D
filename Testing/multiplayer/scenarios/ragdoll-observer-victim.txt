@@ -1,4 +1,4 @@
-# Client side of mppm:ragdoll-observer: joins the running round and offers its body for the server to collapse, roll and drag; once it is back up, reconnects and takes the body back for the server to collapse again.
+# Client side of mppm:ragdoll-observer: joins the running round and offers its body for the server to collapse, roll and drag, timing its own fall, checking its hips against the pose data until it gets up and its root once it is up (the server simulates every ragdoll, so the owner sees it from snapshots too); once it is back up, reconnects, takes the body back, and checks it shows the server's next collapse from snapshots.
 wait_timeout 60
 wait_connected
 wait_round Ongoing
@@ -6,12 +6,14 @@ wait_seconds 1
 ready
 embark
 assert_embarked
-offer_ragdoll
-wait_own_recovered
+watch_own_ragdoll
+assert_ragdoll_hips
+assert_getup_root
 disconnect
 wait_seconds 2
 reconnect
 wait_connected
 assert_embarked
-wait_seconds 12
+watch_own_ragdoll_again
+wait_seconds 8
 disconnect

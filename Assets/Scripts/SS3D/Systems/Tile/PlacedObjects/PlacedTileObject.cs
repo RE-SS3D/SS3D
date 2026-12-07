@@ -42,11 +42,15 @@ namespace SS3D.Systems.Tile
         /// <c>ServerManager.Spawn</c>, so the setup overrides the prefab defaults it applied.
         /// </summary>
         /// <param name="reportSkipped">Receives what the setup couldn't restore (the map's load report).</param>
+        /// <param name="yaw">Degrees to turn the object off <paramref name="dir"/>; the spawn carries the rotation to remote clients.</param>
         public static PlacedTileObject Create(Vector3 worldPosition, Vector2Int origin, Direction dir, TileObjectSo tileObjectSo, int mapId,
-            IReadOnlyList<SavedSetupEntry> setup, Action<string> reportSkipped)
+            IReadOnlyList<SavedSetupEntry> setup, Action<string> reportSkipped, float yaw = 0f)
         {
             GameObject tileObjectPrefab = Assets.Get<GameObject>(tileObjectSo.PrefabAsset);
             GameObject placedGameObject = Instantiate(tileObjectPrefab);
+
+            // A saved or sent turn is read back as data: never a NaN, never more than the editor allows.
+            yaw = MapEditorPlacementRules.ClampYaw(yaw);
 
 #if UNITY_SERVER
             ServerVisualsUtility.DisableRenderingComponents(placedGameObject);
@@ -54,7 +58,7 @@ namespace SS3D.Systems.Tile
 
             StampWorldDecalReceivers(placedGameObject);
             Vector3 placedPosition = tileObjectSo.GetPlacedWorldPosition(worldPosition);
-            placedGameObject.transform.SetPositionAndRotation(placedPosition, Quaternion.Euler(0, TileHelper.GetRotationAngle(dir), 0));
+            placedGameObject.transform.SetPositionAndRotation(placedPosition, Quaternion.Euler(0, TileHelper.GetRotationAngle(dir) + yaw, 0));
 
             PlacedTileObject placedObject = placedGameObject.GetComponent<PlacedTileObject>();
             if (placedObject == null)
@@ -71,7 +75,7 @@ namespace SS3D.Systems.Tile
                 placedObject = placedGameObject.AddComponent<PlacedTileObject>();
             }
 
-            placedObject.Setup(tileObjectSo, origin, worldPosition, dir, mapId);
+            placedObject.Setup(tileObjectSo, origin, worldPosition, dir, mapId, yaw);
 
             if (InstanceFinder.ServerManager != null)
             {
@@ -103,6 +107,7 @@ namespace SS3D.Systems.Tile
         private Vector2Int _origin;
         private Direction _dir;
         private int _mapId;
+        private float _yawOffset;
 
         private readonly SyncVar<ushort> _syncAssetId = new(TileAssetCatalog.InvalidAssetId);
 
@@ -119,6 +124,8 @@ namespace SS3D.Systems.Tile
         private readonly SyncVar<TileLayer> _syncLayer = new();
 
         private readonly SyncVar<int> _syncMapId = new();
+
+        private readonly SyncVar<float> _syncYawOffset = new();
 
         /// <summary>Remaining structural HP. Negative means uninitialized (treated as max on first damage).</summary>
         private readonly SyncVar<float> _syncIntegrityRemaining = new(-1f);
@@ -165,11 +172,22 @@ namespace SS3D.Systems.Tile
                 return point;
             }
 
+            // From the tile's centre, not the mount's: a mount stands in or out from it on thinner or panelled walls
+            // (WallMountStandoff), while the wall's solid still fills the tile.
+            Vector3 position = transform.position;
+            Vector3 centre = new(Mathf.Round(position.x), position.y, Mathf.Round(position.z));
             Vector3 facing = transform.forward;
-            return point + (facing * (Vector3.Dot(transform.position - point, facing) + WallFaceOffset));
+            return point + (facing * (Vector3.Dot(centre - point, facing) + WallFaceOffset));
         }
 
         public Direction Direction => _dir;
+
+        /// <summary>
+        /// Degrees this object is turned off its <see cref="Direction"/>: a chair or machine set at an angle to the grid by
+        /// the map editor's click-and-hold. 0 for everything else. Logic keeps using <see cref="Direction"/> (the nearest
+        /// side); the turn is the rotation placed at spawn, which is how remote clients draw it.
+        /// </summary>
+        public float YawOffset => _yawOffset;
 
         public int MapId => _mapId;
 
@@ -191,6 +209,7 @@ namespace SS3D.Systems.Tile
             _syncDirection.OnChange += SyncDirectionValue;
             _syncLayer.OnChange += SyncLayerValue;
             _syncMapId.OnChange += SyncMapIdValue;
+            _syncYawOffset.OnChange += SyncYawValue;
             _syncIntegrityStage.OnChange += SyncIntegrityStage;
         }
 
@@ -262,12 +281,13 @@ namespace SS3D.Systems.Tile
         /// <summary>
         /// Set up a new PlacedTileObject. SyncVars are published in <see cref="OnStartServer"/> after spawn.
         /// </summary>
-        private void Setup(TileObjectSo tileObjectSo, Vector2Int origin, Vector3 worldPosition, Direction dir, int mapId)
+        private void Setup(TileObjectSo tileObjectSo, Vector2Int origin, Vector3 worldPosition, Direction dir, int mapId, float yaw)
         {
             _tileObjectSo = tileObjectSo;
             _origin = origin;
             _dir = dir;
             _mapId = mapId;
+            _yawOffset = yaw;
             _connector = GetComponent<IAdjacencyConnector>();
             _worldOrigin = new Vector2Int((int)Math.Round(worldPosition.x), (int)Math.Round(worldPosition.z));
             _asset = tileObjectSo.PrefabAsset;
@@ -498,6 +518,7 @@ namespace SS3D.Systems.Tile
             _syncDirection.Value = _dir;
             _syncLayer.Value = _tileObjectSo.layer;
             _syncMapId.Value = _mapId;
+            _syncYawOffset.Value = _yawOffset;
         }
 
         private void SyncAssetId(ushort _, ushort __, bool asServer) => ApplySyncedIdentityIfClient(asServer);
@@ -515,6 +536,8 @@ namespace SS3D.Systems.Tile
         private void SyncLayerValue(TileLayer _, TileLayer __, bool asServer) => ApplySyncedIdentityIfClient(asServer);
 
         private void SyncMapIdValue(int _, int __, bool asServer) => ApplySyncedIdentityIfClient(asServer);
+
+        private void SyncYawValue(float _, float __, bool asServer) => ApplySyncedIdentityIfClient(asServer);
 
         private void ApplySyncedIdentityIfClient(bool asServer)
         {
@@ -542,6 +565,7 @@ namespace SS3D.Systems.Tile
             _worldOrigin = new Vector2Int(_syncWorldOriginX.Value, _syncWorldOriginY.Value);
             _dir = _syncDirection.Value;
             _mapId = _syncMapId.Value;
+            _yawOffset = _syncYawOffset.Value;
             _asset = tileObjectSo.PrefabAsset;
             _connector ??= GetComponent<IAdjacencyConnector>();
 
@@ -673,6 +697,7 @@ namespace SS3D.Systems.Tile
                 origin = _origin,
                 dir = _dir,
                 setup = ObjectSetup.Capture(gameObject),
+                yaw = _yawOffset,
             };
         }
 

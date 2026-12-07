@@ -87,6 +87,24 @@ namespace FishNet.Object.Synchronizing
 }
 namespace FishNet.Component.Transforming { public class NetworkTransform : FishNet.Object.NetworkBehaviour { } }
 namespace FishNet.Component.Animating { public class NetworkAnimator : FishNet.Object.NetworkBehaviour { } }
+namespace Coimbra.Services.Events
+{
+    public struct EventContext { }
+    public delegate void EventContextHandler<T>(ref EventContext context, in T e);
+}
+namespace Coimbra.Services.PlayerLoopEvents
+{
+    public interface IPlayerLoopEvent { }
+    public struct PreLateUpdateEvent : IPlayerLoopEvent
+    {
+        public static void AddListener(Coimbra.Services.Events.EventContextHandler<PreLateUpdateEvent> handler) { }
+    }
+    public struct FirstFixedUpdateEvent : IPlayerLoopEvent { }
+    public struct LateUpdateEvent : IPlayerLoopEvent
+    {
+        public static void AddListener(Coimbra.Services.Events.EventContextHandler<LateUpdateEvent> handler) { }
+    }
+}
 namespace SS3D.Core
 {
     public interface ISubSystem { }

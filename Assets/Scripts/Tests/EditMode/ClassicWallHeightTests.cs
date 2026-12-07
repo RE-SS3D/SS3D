@@ -49,7 +49,7 @@ namespace SS3D.Tests
 
         [TestCase(Lights + "LightTubeFixture.prefab")]
         [TestCase(Lights + "LightBulbFixture.prefab")]
-        public void LowerMovesVisualsNotColliders(string path)
+        public void TheSettingMovesVisualsNotColliders(string path)
         {
             GameObject fixture = Spawn(path);
             try
@@ -57,16 +57,21 @@ namespace SS3D.Tests
                 Collider reach = fixture.GetComponentInChildren<Collider>(true);
                 Vector3 reachCentre = reach.bounds.center;
                 Renderer mesh = fixture.GetComponentInChildren<MeshRenderer>(true);
-                float meshY = mesh.transform.position.y;
+                Vector3 meshHome = mesh.transform.position;
+
+                // Where the root goes is the prefab's to say, so the expected move is read from it.
+                SerializedObject height = new(fixture.GetComponent<ClassicWallHeight>());
+                Transform root = (Transform)height.FindProperty("_root").objectReferenceValue;
+                Vector3 move = root.parent.TransformVector(height.FindProperty("_shortWallLocalPosition").vector3Value - root.localPosition);
 
                 ClassicWallHeight.SetEnabled(true);
-                Assert.That(reach.bounds.center, Is.EqualTo(reachCentre), "colliders stay where gameplay has them");
-                Assert.That(mesh.transform.position.y, Is.EqualTo(meshY - ClassicWallHeight.Drop).Within(0.0001f), "the fixture is drawn lower");
-                Assert.That(ClassicWallHeight.VisualOffsetOf(mesh).y, Is.EqualTo(-ClassicWallHeight.Drop).Within(0.0001f),
-                    "gameplay can undo the visual drop");
+                Physics.SyncTransforms();
+                Assert.That(Vector3.Distance(reach.bounds.center, reachCentre), Is.LessThan(0.001f), "colliders stay where gameplay has them");
+                Assert.That(Vector3.Distance(mesh.transform.position, meshHome + move), Is.LessThan(0.001f), "drawn where the prefab says");
+                Assert.That(Vector3.Distance(ClassicWallHeight.VisualOffsetOf(mesh), move), Is.LessThan(0.001f), "gameplay can undo the move");
 
                 ClassicWallHeight.SetEnabled(false);
-                Assert.That(mesh.transform.position.y, Is.EqualTo(meshY).Within(0.0001f));
+                Assert.That(Vector3.Distance(mesh.transform.position, meshHome), Is.LessThan(0.001f));
             }
             finally
             {

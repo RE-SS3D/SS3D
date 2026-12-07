@@ -10,7 +10,7 @@ namespace SS3D.Systems.Entities.Editor
 {
     /// <summary>
     /// Tier-B recipe (registered on <see cref="HumanPrefabRecipes"/>): the body's state goes on its one timeline
-    /// (Documents/architecture/2026-12_body-network-state.md): the ragdoll pose as one snapshot a tick (Phase 1), the root in
+    /// (Documents/architecture/systems/body-network.md): the ragdoll pose as one snapshot a tick (Phase 1), the root in
     /// the motion stream (Phase 2, S4), every Animator parameter written on each peer from the timeline (S5). Removes every
     /// <see cref="NetworkTransform"/> from <c>Human.prefab</c>, the root's and each <see cref="RagdollPart"/> bone's, and its
     /// <see cref="NetworkAnimator"/>, and puts <see cref="BodyTimeline"/> on the root.

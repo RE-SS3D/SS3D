@@ -73,7 +73,9 @@ namespace SS3D.Systems.Inventory.Interactions
                 return false;
             }
 
-            return !containerViewer.HasContainer(AttachedContainer) && entity.GetComponent<Hands>().SelectedHand.CanInteract(AttachedContainer.gameObject);
+            // No "already viewing" check: the viewed list lives only on the server, so the client always offers View
+            // and the server refused a re-click on an open panel. ShowContainerUI is idempotent and re-sends the open.
+            return entity.GetComponent<Hands>().SelectedHand.CanInteract(AttachedContainer.gameObject);
         }
 
         private static bool AllowsStorageAccess(AttachedContainer container)

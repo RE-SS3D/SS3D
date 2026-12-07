@@ -84,7 +84,7 @@ If the run **PASSED**: stop — report PASS + run id. No fix loop.
    (often [networking-session.md](../../../Documents/architecture/systems/networking-session.md),
    [rounds-lobby.md](../../../Documents/architecture/systems/rounds-lobby.md),
    [permissions.md](../../../Documents/architecture/systems/permissions.md)).
-3. Minimal code fix. Never edit `Documents/design/*`. Update system-map Pitfalls if you hit a
+3. Minimal code fix that restores the designed behaviour. Update system-map Pitfalls if you hit a
    silent headless failure.
 4. **Rebuild** (Step 1) — player builds do not pick up C# changes otherwise.
 5. Re-run smoke (Step 2) + triage (Step 3).
@@ -104,5 +104,5 @@ evidence (signals / ScriptFailed), and what to try next. Do not thrash builds.
 
 - `cat` full `unity.log` or `artifacts/build-client-server.log`.
 - Commit Unity mat/font/URP/Addressables dirt or `artifacts/`.
-- Edit `Documents/design/*` unless the owner asks.
+- Change gameplay or `Documents/design/*`: this skill restores behaviour, it doesn't redesign.
 - Claim PASS without a green `run_smoketest.sh` exit after the latest rebuild.

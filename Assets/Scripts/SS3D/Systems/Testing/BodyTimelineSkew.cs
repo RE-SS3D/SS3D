@@ -6,7 +6,7 @@ namespace SS3D.Systems.Testing
 {
     /// <summary>
     /// How far each of a walking body's channels runs ahead of or behind its root, as one peer showed them
-    /// (<c>mppm:body-timeline</c>, Documents/architecture/2026-12_body-network-state.md Phase 2). The walker ties every
+    /// (<c>mppm:body-timeline</c>, Documents/architecture/systems/body-network.md Phase 2). The walker ties every
     /// channel to how far its root has walked: aim yaw is <see cref="AimDegreesPerMetre"/> times the distance, the one-shot
     /// fires at <see cref="ShotDistance"/>, the gait goes from walk to run at <see cref="GaitDistance"/>, and the server
     /// collapses the body at <see cref="CollapseDistance"/> of its own copy. A peer that shows every channel at the root's

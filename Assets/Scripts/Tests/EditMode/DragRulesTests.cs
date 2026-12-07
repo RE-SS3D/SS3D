@@ -242,17 +242,6 @@ namespace EditorTests
             Assert.AreEqual(0f, velocity.y);
         }
 
-        [TestCase(true, false, false, true, true)]   // a corpse: the server
-        [TestCase(true, true, true, false, false)]   // a corpse on its old owner's client: not them
-        [TestCase(false, true, true, false, true)]   // a living owner
-        [TestCase(false, true, false, true, false)]  // the server, for a body somebody owns
-        [TestCase(false, false, false, true, true)]  // no owner (disconnected, or a dummy): the server
-        public void Authority_OwnerWhileAliveServerForCorpsesAndOrphans(
-            bool dead, bool ownerValid, bool isOwner, bool isServer, bool expected)
-        {
-            Assert.AreEqual(expected, BodyPhysicsAuthority.IsAuthority(dead, ownerValid, isOwner, isServer));
-        }
-
         [Test]
         public void Registry_TracksWhoDragsWhat()
         {

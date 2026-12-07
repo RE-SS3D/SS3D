@@ -47,16 +47,16 @@ Cable exists as map-authored tile objects on `TileLayer.Wire` (`ElectricCableCon
 
 ## Design gates
 
-Some phases go beyond the current design docs. Agents don't edit `Documents/design`, so each gated phase waits for the owner to amend the doc or say no:
+Some phases go beyond the current design docs. Each gated phase updates its design doc in its own PR, citing /tg/ (AGENTS.md), and the owner can say no in review:
 
 - **Wrench (PR 5):** `construction.md` §2 and §14 say "no wrench, screwdriver or rod step in this pass". `electricity.md` §2 already has a portable generator you "wheel into place and wire up", which implies anchoring, but no doc says the wrench does it.
 - **Welder repair beyond structures (PR 6):** `construction.md` §14 rules out machine repair. Welding vents and lockers shut isn't designed anywhere.
 - **Machine deconstruction, multitool linking:** `construction.md` §14 (machine fabrication) and `hacking-interface.md` (deferred) rule them out.
 
-PRs 2–4 are covered by the design. PR 1 goes past it in two places, both the owner's calls:
+PRs 2–4 are covered by the design. PR 1 went past it in two places, both the owner's calls, now written into the design docs:
 
-- **Wires you can trace:** `hacking-interface.md` §7 says "no wires to trace" (2026-12-01; recorded in `systems/machine-interface.md`).
-- **A full shock:** `electricity.md` §7 asks for "a brief stagger/knockback". The shock keeps /tg/'s 8 s knockdown, 20 s of shaking, 4 s stutter and heart restart (2026-12-04; recorded in `systems/electricity.md`).
+- **Wires you can trace:** `hacking-interface.md` (the note at the top; 2026-12-01).
+- **A full shock:** `electricity.md` §7, /tg/'s 8 s knockdown, 20 s of shaking, 4 s stutter and heart restart (2026-12-04).
 
 ## Decisions
 

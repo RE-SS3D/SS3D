@@ -26,6 +26,9 @@ Builds/Game/*
 # Mono crash dumps written by the editor
 mono_crash.*
 
+# Map editor round-end autosaves of unsaved edits (MapEditorStopFlow.AutosaveSuffix); save over the real template instead
+/[Bb]uilds/Game/[Dd]ata/[Ss]tation[Tt]emplates/*-autosave.json
+
 # Runtime server persistence (generated on boot / save; not source data)
 /[Bb]uilds/Game/[Dd]ata/[Ss]erver[Mm]eta/
 # Map editor sharing output (Save & Export, imported zips)

@@ -38,6 +38,9 @@ namespace SS3D.Systems.Tile
 
         public int MapId { get; private set; }
 
+        /// <summary>The map's tags (station template <c>map-info</c>); <see cref="Clear"/> drops them.</summary>
+        public MapTags Tags { get; } = new();
+
         public AdjacencyEngine AdjacencyEngine => _adjacencyEngine;
 
         public int ChunkCount => _chunks.Count;
@@ -220,7 +223,7 @@ namespace SS3D.Systems.Tile
             var record = new RemovedTileRecord(
                 placed.tileObjectSO,
                 new Vector3(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y),
-                placed.Direction);
+                placed.Direction, null, placed.YawOffset);
 
             // A multi-cell object is cleared once per cell; keep one record. The setup is read before the
             // clear destroys the object, so undo puts it back configured.
@@ -291,19 +294,8 @@ namespace SS3D.Systems.Tile
             return chunk;
         }
 
-        public TileChunk GetChunk(Vector3 worldPosition)
-        {
-            Vector2Int key = GetKey(worldPosition);
-
-            if (_chunks.TryGetValue(key, out TileChunk _))
-            {
-                return _chunks[key];
-            }
-            else
-            {
-                return null;
-            }
-        }
+        public TileChunk GetChunk(Vector3 worldPosition) =>
+            _chunks.TryGetValue(GetKey(worldPosition), out TileChunk chunk) ? chunk : null;
 
         public IEnumerable<TileChunk> GetAllChunks() => _chunks.Values;
 
@@ -525,10 +517,6 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public Func<Vector3, bool> IsBodyInCell { get; set; } = IsSpawnedPlayerInCell;
 
-        private static bool IsSolidTurf(TileObjectSo tileObjectSo) =>
-            tileObjectSo.layer == TileLayer.Turf
-            && tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door;
-
         private static bool IsSpawnedPlayerInCell(Vector3 gridPosition)
         {
             if (!SubSystems.TryGet(out SS3D.Systems.Entities.EntitySubSystem entities))
@@ -569,7 +557,7 @@ namespace SS3D.Systems.Tile
                     replaceExisting,
                     this);
 
-                if (IsSolidTurf(tileObjectSo) && IsBodyInCell(gridPosition) && !failures.Contains(BuildFailReason.BodyInTheWay))
+                if (BuildChecker.IsSolidTurf(tileObjectSo) && IsBodyInCell(gridPosition) && !failures.Contains(BuildFailReason.BodyInTheWay))
                     failures.Add(BuildFailReason.BodyInTheWay);
 
                 foreach (BuildFailReason failure in cellFailures)
@@ -593,7 +581,14 @@ namespace SS3D.Systems.Tile
         /// <param name="reportSkipped">Receives what the setup couldn't restore.</param>
         public bool PlaceTileObject(TileObjectSo tileObjectSo, Vector3 placePosition, Direction dir,
             bool skipBuildCheck, bool replaceExisting, bool skipAdjacency, IReadOnlyList<SavedSetupEntry> setup,
-            Action<string> reportSkipped, out GameObject placedObjectGo)
+            Action<string> reportSkipped, out GameObject placedObjectGo) =>
+            PlaceTileObject(tileObjectSo, placePosition, dir, skipBuildCheck, replaceExisting, skipAdjacency, setup,
+                reportSkipped, 0f, out placedObjectGo);
+
+        /// <param name="yaw">Degrees the object is turned off <paramref name="dir"/> (a free-rotated chair or machine).</param>
+        public bool PlaceTileObject(TileObjectSo tileObjectSo, Vector3 placePosition, Direction dir,
+            bool skipBuildCheck, bool replaceExisting, bool skipAdjacency, IReadOnlyList<SavedSetupEntry> setup,
+            Action<string> reportSkipped, float yaw, out GameObject placedObjectGo)
         {
             bool canBuild = skipBuildCheck || CanBuild(tileObjectSo, placePosition, dir, replaceExisting);
             placedObjectGo = null;
@@ -603,7 +598,7 @@ namespace SS3D.Systems.Tile
                 TileChunk chunk = GetOrCreateChunk(placePosition);
                 Vector2Int origin = chunk.GetXY(placePosition);
                 PlacedTileObject placedObject = PlacedTileObject.Create(placePosition, origin, dir, tileObjectSo, MapId,
-                    setup, reportSkipped);
+                    setup, reportSkipped, yaw);
                 placedObject.transform.SetParent(chunk.transform);
 
                 foreach (Vector2Int gridOffset in tileObjectSo.GetGridOffsetList(dir))
@@ -646,7 +641,7 @@ namespace SS3D.Systems.Tile
                 {
                     TileUnderfloorVisibility.RefreshUnderfloorForTurf(this, placedObject);
                     if (!skipAdjacency)
-                        AirlockFloorSides.RefreshDoorsBeside(this, placedObject);
+                        TurfNeighbours.RefreshBeside(this, placedObject);
                 }
             }
 
@@ -706,7 +701,7 @@ namespace SS3D.Systems.Tile
                 for (int i = 0; i < underfloorRefreshCells.Count; i++)
                 {
                     TileUnderfloorVisibility.RefreshUnderfloorAt(this, underfloorRefreshCells[i]);
-                    AirlockFloorSides.RefreshDoorsBeside(this, underfloorRefreshCells[i]);
+                    TurfNeighbours.RefreshAt(this, underfloorRefreshCells[i], layer == TileLayer.Turf);
                 }
             }
 
@@ -921,6 +916,7 @@ namespace SS3D.Systems.Tile
             // points cannot survive a load that has no spawn-points contributor payload.
             if (SubSystems.TryGet(out TileSubSystem tileSubSystem) && tileSubSystem.CurrentMap == this)
                 tileSubSystem.ClearMarkers();
+            Tags.Clear(); // A template's map-info chunk restores them after its tiles.
         }
 
         /// <summary>
@@ -1073,7 +1069,8 @@ namespace SS3D.Systems.Tile
                     // Skipping build check here to allow loading tile objects in a non-valid order. A migrated
                     // asset is a different object, so the old one's setup doesn't apply to it.
                     PlaceTileObject(toBePlaced, placePosition, savedObject.dir, true, false, true,
-                        toBePlaced == so ? savedObject.setup : null, CountSkipped, out GameObject placedObject);
+                        toBePlaced == so ? savedObject.setup : null, CountSkipped, toBePlaced == so ? savedObject.yaw : 0f,
+                        out GameObject placedObject);
                     placedTiles++;
                     sinceYield++;
 

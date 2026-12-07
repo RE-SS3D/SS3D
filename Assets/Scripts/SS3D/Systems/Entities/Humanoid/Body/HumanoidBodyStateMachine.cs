@@ -326,18 +326,14 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         };
 
         /// <summary>Server: an owner's motion, made safe to use (finite, in range, no faster than this body runs); false drops it.</summary>
-        internal bool ServerAcceptMotion(ref BodyMotionSample sample)
+        internal bool ServerAcceptMotion(in BodyOwnerMotion motion, out BodyMotionSample sample)
         {
-            Quaternion rotation = sample.RootRotation;
+            sample = motion.ToSample();
             if (!RpcInput.IsFinite(sample.AimYaw) || !RpcInput.IsFinite(sample.AimPitch)
-                || !RpcInput.IsFinite(sample.VelX) || !RpcInput.IsFinite(sample.VelZ)
-                || !RpcInput.IsFinite(sample.RootPosition) || !RpcInput.IsFinite(rotation.w)
-                || !RpcInput.IsFinite(new Vector3(rotation.x, rotation.y, rotation.z)) || Quaternion.Dot(rotation, rotation) < 0.5f)
+                || !RpcInput.IsFinite(sample.VelX) || !RpcInput.IsFinite(sample.VelZ))
             {
                 return false;
             }
-
-            sample.RootRotation = Quaternion.Normalize(rotation);
 
             sample.AimPitch = Mathf.Clamp(sample.AimPitch, -60f, 60f);
             sample.VelX = Mathf.Clamp(sample.VelX, -1f, 1f);
@@ -647,8 +643,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return;
             }
 
-            Vector3 exitPosition = FindSeatExitPosition();
-            transform.position = exitPosition;
+            BodyMover.ServerTeleport(gameObject, FindSeatExitPosition(), transform.rotation);
             _snapshot.IsSeated = false;
             _seatAnchor = null;
             SetBodyState(BodyState.Locomotion);
@@ -721,11 +716,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             return angle <= _seatFacingAngle;
         }
 
-        private void SnapToSeat(Transform anchor)
-        {
-            transform.position = anchor.position;
-            transform.rotation = Quaternion.LookRotation(anchor.forward, Vector3.up);
-        }
+        /// <summary>Server: through <see cref="BodyMover"/>, so the owner's step and the reconcile carry it (body network state P4.6).</summary>
+        private void SnapToSeat(Transform anchor) =>
+            BodyMover.ServerTeleport(gameObject, anchor.position, Quaternion.LookRotation(anchor.forward, Vector3.up));
 
         private Vector3 FindSeatExitPosition()
         {

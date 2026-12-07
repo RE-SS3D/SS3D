@@ -66,7 +66,15 @@ namespace SS3D.Systems.Atmospherics
             _mesh.SetVertices(_vertices);
             _mesh.SetColors(_colours);
             _mesh.SetTriangles(BuildTriangles(), 0);
+            BuildStreakObject();
+        }
 
+        /// <summary>
+        /// The streak renderer's own object. It is created in the active scene, not with this view on the network hub,
+        /// so a scene unload (a disconnect, a map reload) can destroy it while the view lives on; Update rebuilds it.
+        /// </summary>
+        private void BuildStreakObject()
+        {
             _meshObject = new GameObject("Atmos wind streaks");
             _meshObject.AddComponent<MeshFilter>().sharedMesh = _mesh;
             _renderer = _meshObject.AddComponent<MeshRenderer>();
@@ -78,6 +86,9 @@ namespace SS3D.Systems.Atmospherics
 
         private void Update()
         {
+            if (_meshObject == null)
+                BuildStreakObject();
+
             if (AtmosRenderContext.IsRenderingSuppressed)
             {
                 // Expire every streak so none resume mid-flight when the editor closes.

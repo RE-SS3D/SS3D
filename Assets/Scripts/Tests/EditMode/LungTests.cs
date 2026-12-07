@@ -194,13 +194,12 @@ namespace EditorTests
         }
 
         [TestCase(1f, 0f)]
-        [TestCase(0.8f, 0f)]
         [TestCase(0.75f, 0f)]
-        [TestCase(0.625f, 0.25f)]
-        [TestCase(0.5f, 0.5f)]
-        [TestCase(0.25f, 0.75f)]
+        [TestCase(0.6f, 0f)]
+        [TestCase(0.5f, 0f)]
+        [TestCase(0.25f, 0.5f)]
         [TestCase(0f, 1f)]
-        public void BreathingCueStartsBelowThreeQuartersLungFunction(float lungs, float expected)
+        public void BreathingCueStartsBelowOneLungsWorth(float lungs, float expected)
         {
             HealthSnapshot snapshot = HealthSnapshot.Default;
             snapshot.LungFunction01 = lungs;
@@ -211,7 +210,7 @@ namespace EditorTests
         public void DamagedLungsLabourTheBreathingCue()
         {
             HealthSnapshot snapshot = HealthSnapshot.Default;
-            snapshot.LungFunction01 = 0.5f;
+            snapshot.LungFunction01 = 0.25f;
             Assert.AreEqual(0.5f, HealthPersonalAudioMapper.ComputeBreathingIntensity(snapshot), 1e-4f);
 
             snapshot.Pools.OxyDebt = HealthConstants.CriticalOxyDebt;

@@ -171,6 +171,13 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
+            // The map editor's tools pick and highlight by their own rules; a gameplay hover outline there reads as their target.
+            if (_inputSystem != null && _inputSystem.IsContextPushed(InputContext.MapEditor))
+            {
+                _outlineDriver.Clear();
+                return;
+            }
+
             _outlineDriver.Refresh(_selectionSystem, _camera, CurrentIntent, GetActiveInteractionSource());
         }
 
@@ -1187,20 +1194,7 @@ namespace SS3D.Systems.Interactions
                 reason = InteractionPipeline.ExplainNotViable(source, discovered, interactionEvent, CurrentIntent, id);
             }
 
-            Vector3 serverEye = EyePosition();
-            float eyeDelta = RpcInput.IsFinite(clientEye) ? Vector3.Distance(serverEye, clientEye) : -1f;
-            if (id.GenericName == "Drop")
-            {
-                Log.Warning(this,
-                    "Server refused {genericName} on {target}: {reason}. LOS miss {losMiss:F3} m (allowed {losTolerance} m), server/client eye delta {eyeDelta:F3} m",
-                    Logs.Generic, id.GenericName, targetGameObject, reason,
-                    DropInteraction.LineOfSightMiss(serverEye, point), DropInteraction.LineOfSightTolerance, eyeDelta);
-                return;
-            }
-
-            Log.Warning(this,
-                "Server refused {genericName} at target index {targetIndex} on {target}: {reason}. Server/client eye delta {eyeDelta:F3} m",
-                Logs.Generic, id.GenericName, id.TargetComponentIndex, targetGameObject, reason, eyeDelta);
+            InteractionRefusalLog.Write(this, Owner, targetGameObject, point, id, reason, EyePosition(), clientEye);
         }
 
         private static bool TryResolveDispatchedInteraction(

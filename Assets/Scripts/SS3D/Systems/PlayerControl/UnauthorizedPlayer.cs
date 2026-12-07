@@ -20,6 +20,13 @@ namespace SS3D.Systems.PlayerControl
         [Client(RequireOwnership = true)]
         private void Setup()
         {
+            // DISABLE_QOL_ATTRIBUTES turns the attribute above into a label, and every client sees each
+            // newcomer's UnauthorizedPlayer spawn: without this check they all log in again.
+            if (!IsOwner)
+            {
+                return;
+            }
+
             string ckey = LocalPlayer.Ckey;
 
             bool testingServerOnlyInEditor = IsServerInitialized && !IsHostInitialized && UnityEngine.Application.isEditor;

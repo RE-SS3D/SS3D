@@ -273,6 +273,7 @@ GameObject:
   - component: {fileID: 8800000000000000901}
   - component: {fileID: 6066574939489207751}
   - component: {fileID: 6059506836752434242}
+  - component: {fileID: 8800000000000000902}
   m_Layer: 0
   m_Name: Ghost
   m_TagString: Untagged
@@ -570,6 +571,38 @@ MonoBehaviour:
   _staggerDuration: 0.3
   _seatProximityDistance: 0.5
   _seatFacingAngle: 45
+--- !u!114 &8800000000000000902
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2798955099631966591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c684ace3b32d4c62a6bcedaec347558d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.GhostSway
+  _frequency: 1.6
+  _damping: 0.3
+  _maxLag: 0.6
+  _yawFrequency: 1.8
+  _yawDamping: 0.35
+  _armDrag: 0.45
+  _forearmDrag: 0.3
+  _forearmWhip: 0.05
+  _armIdleSway: 0.045
+  _armIdleRate: 0.3
+  _maxArmBend: 55
+  _sleeveDrag: 0.35
+  _sleeveFlutter: 0.025
+  _sleeveFlutterRate: 0.9
+  _maxSleeveBend: 50
+  _tailDrag: 0.3
+  _tailWave: 0.035
+  _tailWaveRate: 0.45
+  _maxTailBend: 35
+  _shaderLagScale: 1
 --- !u!1 &2858841725742773226
 GameObject:
   m_ObjectHideFlags: 0
@@ -909,7 +942,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 74425a37eae99c946a92da0339e05c48, type: 2}
+  - {fileID: 2100000, guid: 0040c9b53df0f5a42ac0f2dce7c28e6c, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1024,7 +1057,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 74425a37eae99c946a92da0339e05c48, type: 2}
+  - {fileID: 2100000, guid: 0040c9b53df0f5a42ac0f2dce7c28e6c, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

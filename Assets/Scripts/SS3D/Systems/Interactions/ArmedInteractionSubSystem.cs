@@ -2,6 +2,7 @@ using System;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
+using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions.UI;
@@ -158,9 +159,11 @@ namespace SS3D.Systems.Interactions
         private static string BuildChipLabel(string label, InteractionEvent originEvent)
         {
             string targetName = "target";
-            if (originEvent?.Target is IGameObjectProvider provider)
+            // The armed overlay keeps its event while the target can despawn.
+            GameObject target = originEvent?.Target.GetGameObject();
+            if (target != null)
             {
-                targetName = provider.GameObject.name;
+                targetName = target.name;
             }
 
             return $"{label} - {targetName}";

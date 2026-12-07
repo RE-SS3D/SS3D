@@ -90,5 +90,5 @@ or `latest`). Do not dump `unity.log`.
 - Treat `total_size` from triage as "apparent" tree size — hardlinked player binaries are shared
   with `Builds/` and sibling runs; do not delete `Builds/` while old hardlinked `.runs/` exist
   if you still need those runs.
-- Edit `Documents/design/*`.
+- Change gameplay or `Documents/design/*`: this skill restores behaviour, it doesn't redesign.
 - Commit Unity mat/font/URP/Addressables dirt from opening the Editor.

@@ -1,4 +1,3 @@
-using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Systems.Health;
 using UnityEngine;
@@ -7,16 +6,13 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// A blast is one velocity change, not a wind: the atmos field would overwrite it within a tick
-    /// and caps it at <see cref="SS3D.Systems.Atmospherics.AtmosWind.MaxSpeed"/>. It shares wind's
-    /// routing because it has the same problem: only the physics authority can move a body.
+    /// and caps it at <see cref="SS3D.Systems.Atmospherics.AtmosWind.MaxSpeed"/>. The server moves every body it hits: a
+    /// standing owned body in its movement step, any other with its own bones or controller.
     /// </summary>
     public partial class Ragdoll
     {
         /// <summary>The top of combat.md §5's knockdown range.</summary>
         private const float BlastKnockdownSeconds = 3f;
-
-        /// <summary>How quickly a shove on an upright body dies away, per second.</summary>
-        private const float ShoveDecayRate = 5f;
 
         /// <summary>Upward speed per unit of planar speed: a body sliding on its limbs stops within a metre.</summary>
         private const float LaunchLift = 0.25f;
@@ -38,13 +34,14 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            if (_deathRagdoll || !Owner.IsValid)
+            if (_deathRagdoll || !Owner.IsValid || _presentation != BodyPresentationState.Locomotion)
             {
                 FeelBlast(velocity);
             }
-            else
+            else if (TryGetComponent(out HumanoidLivingController living))
             {
-                RpcBlast(Owner, velocity, _presentation);
+                // Standing or floating, the server's step takes the shove (P4.4); the owner sees it with the reconcile.
+                living.ServerShove(velocity);
             }
         }
 
@@ -61,15 +58,6 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _knockdownTimer = Mathf.Max(_knockdownTimer, BlastKnockdownSeconds);
             }
-        }
-
-        [TargetRpc]
-        private void RpcBlast(NetworkConnection connection, Vector3 velocity, BodyPresentationState presentation)
-        {
-            if (this == null) return;
-            // The SyncVar may land after this RPC, and force on still-kinematic bones is lost.
-            if (presentation != BodyPresentationState.Locomotion) ApplyPresentation(presentation, false);
-            FeelBlast(velocity);
         }
 
         private void FeelBlast(Vector3 velocity)
@@ -98,14 +86,14 @@ namespace SS3D.Systems.Entities.Humanoid
         private void TickBlastShove(float seconds)
         {
             if (_blastShove == Vector3.zero) return;
-            if (_currentState != RagdollState.Walking || !IsRagdollPhysicsAuthority() || _characterController == null)
+            if (!MovesUprightHere())
             {
                 _blastShove = Vector3.zero;
                 return;
             }
 
             MoveUpright(_blastShove * seconds);
-            _blastShove *= Mathf.Exp(-ShoveDecayRate * seconds);
+            _blastShove *= Mathf.Exp(-BodyPushStep.ShoveDecayRate * seconds);
             if (_blastShove.sqrMagnitude < 0.01f) _blastShove = Vector3.zero;
         }
     }

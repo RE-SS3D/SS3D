@@ -1,5 +1,6 @@
 using System;
 using SS3D.Core;
+using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -11,8 +12,11 @@ namespace SS3D.Systems.Construction
     /// </summary>
     public static class ConstructionObjectRules
     {
+        /// <summary>Damaged or Cracked; for a glazed dual-grid window, its glass or its frame (<see cref="WindowFrameIntegrity"/>).</summary>
         public static bool IsDamaged(PlacedTileObject placed) =>
-            placed.IntegrityStage is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked;
+            placed.IntegrityStage is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked
+            || (placed.TryGetComponent(out WindowFrameIntegrity frame)
+                && frame.Stage is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked);
 
         /// <summary>Whether <paramref name="placed"/> is the kind of object <paramref name="rule"/> acts on.</summary>
         /// <remarks>Cell steps (<see cref="ConstructionRule.ActsOnCell"/>) read the current map from <see cref="TileSubSystem"/>.</remarks>
@@ -54,8 +58,9 @@ namespace SS3D.Systems.Construction
                     && ConstructionFloorTiles.IsPryable(placed.NameString),
                 ConstructionTargetKind.DamagedPlenum => placed.GenericType == TileObjectGenericType.Plenum && IsDamaged(placed),
                 ConstructionTargetKind.DamagedStructure => placed.GenericType == TileObjectGenericType.Wall && IsDamaged(placed),
-                // Deconstruction runs from Intact only, and only once the wall's panelling is pried off.
-                ConstructionTargetKind.NamedTile => placed.NameString == rule.TargetName
+                // Deconstruction runs from Intact only, and only once the wall's panelling is pried off. A dual-grid
+                // wall or window answers to its classic name (ExperimentalWallRules.ClassicFor).
+                ConstructionTargetKind.NamedTile => ExperimentalWallRules.ClassicFor(placed.NameString) == rule.TargetName
                     && (!rule.RequiresIntact || (!IsDamaged(placed) && !WallPanels.IsPanelled(placed)))
                     && (!rule.RefusesReinforced || !placed.tileObjectSO.reinforced),
                 _ => false,
@@ -79,7 +84,8 @@ namespace SS3D.Systems.Construction
                 return "No map";
             }
 
-            TileObjectSo result = string.IsNullOrEmpty(rule.ResultName) ? null : tiles.GetAsset(rule.ResultName) as TileObjectSo;
+            string resultName = ConstructionApply.ResultNameFor(rule, null, tiles);
+            TileObjectSo result = string.IsNullOrEmpty(resultName) ? null : tiles.GetAsset(resultName) as TileObjectSo;
             return ConstructionCellRules.Validate(tiles.CurrentMap, rule, ConstructionApply.GridWorld(placed), result,
                 checkStation: false, tiles.HasWreckage);
         }

@@ -8,8 +8,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
 {
     /// <summary>
     /// Which way the map editor's cursor ghost faces: a wall mount goes on the wall face under the cursor, a door lines up
-    /// with the wall it goes in. The ghost turns only when that answer changes, so R's manual choice stands until the
-    /// cursor reaches another face or cell.
+    /// with the wall it goes in, a booth beside a lone booth faces its way so the two join. The ghost turns only when that
+    /// answer changes, so R's manual choice stands until the cursor reaches another face or cell.
     /// </summary>
     internal sealed class ConstructionAutoFacing
     {
@@ -19,9 +19,15 @@ namespace SS3D.Systems.Tile.TileMapCreator
         private Vector2Int _appliedCell;
         private Direction _applied;
         private bool _hasApplied;
+        private Vector2Int _boothCell;
+        private bool _hasBoothCell;
 
         /// <summary>Forget the last facing applied, so the next ghost turns to its own (a new object was picked).</summary>
-        public void Reset() => _hasApplied = false;
+        public void Reset()
+        {
+            _hasApplied = false;
+            _hasBoothCell = false;
+        }
 
         /// <summary>
         /// The wall cell a wall mount goes on, remembering the face for <see cref="Apply"/>: the side of the wall the
@@ -86,7 +92,12 @@ namespace SS3D.Systems.Tile.TileMapCreator
                     return false;
                 wanted = _mountFace;
             }
-            else if (!isDoor || !MapEditorPlacementRules.TryInferDoorDirection(map, position, out wanted))
+            else if (isDoor)
+            {
+                if (!MapEditorPlacementRules.TryInferDoorDirection(map, position, out wanted))
+                    return false;
+            }
+            else if (!TryJoinLoneBooth(map, position, tile, out wanted))
             {
                 return false;
             }
@@ -100,6 +111,44 @@ namespace SS3D.Systems.Tile.TileMapCreator
             _applied = wanted;
             Direction before = hologram.Direction;
             return hologram.TrySetDirection(wanted, acceptOpposite: isDoor) && hologram.Direction != before;
+        }
+
+        /// <summary>
+        /// A booth beside exactly one booth takes its facing when they stand side by side, so they join (booths join side
+        /// by side, facing the same way). Not beside two or more, where the corners are the mapper's call, nor when the
+        /// booth beside faces this cell or away from it. Worked out once per cell the cursor enters.
+        /// </summary>
+        private bool TryJoinLoneBooth(TileMap map, Vector3 position, TileObjectSo tile, out Direction facing)
+        {
+            facing = default;
+            Vector2Int cell = new(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
+            if (map == null || (_hasBoothCell && _boothCell == cell) || !MapEditorPlacementRules.JoinsByFacing(tile))
+                return false;
+
+            _boothCell = cell;
+            _hasBoothCell = true;
+            PlacedTileObject[] around = map.GetNeighbourPlacedObjects(tile.layer, new Vector3(cell.x, 0f, cell.y));
+            PlacedTileObject lone = null;
+            Direction loneSide = Direction.North;
+            for (Direction side = Direction.North; side <= Direction.NorthWest; side += 2)
+            {
+                PlacedTileObject placed = around[(int)side];
+                if (placed == null || !MapEditorPlacementRules.JoinsByFacing(placed.tileObjectSO))
+                    continue;
+
+                if (lone != null)
+                    return false;
+
+                lone = placed;
+                loneSide = side;
+            }
+
+            if (lone == null || !TileHelper.IsCardinal(lone.Direction)
+                || lone.Direction == loneSide || lone.Direction == TileHelper.GetOpposite(loneSide))
+                return false;
+
+            facing = lone.Direction;
+            return true;
         }
 
         private Vector3 FaceOf(Vector3 cell, Direction face)

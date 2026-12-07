@@ -18,6 +18,7 @@
   <ItemGroup>
     <Compile Include="AuthorityCheckAnalyzer.cs" />
     <Compile Include="BodyChannelAnalyzer.cs" />
+    <Compile Include="CoimbraPlayerLoopEventAnalyzer.cs" />
     <Compile Include="Descriptors.cs" />
     <Compile Include="FindObjectAnalyzer.cs" />
     <Compile Include="FishNet3Analyzer.cs" />

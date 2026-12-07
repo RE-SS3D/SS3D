@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -22,7 +21,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private const float WindKnockdownHoldSeconds = 1f;
         private bool _windKnockdown;
         private Vector3 _windTarget;
-        private Vector3 _windFelt;
+        internal Vector3 WindFelt { get; private set; }
         private float _windExpires;
 
         public override void OnStopNetwork()
@@ -32,6 +31,12 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         public Vector3 WindSamplePosition => _hips != null && IsKnockedDown ? _hips.position : transform.position;
+
+        /// <summary>Server: the air's speed the body feels now, until the gust's hold runs out. An owned body's step eases toward it.</summary>
+        public Vector3 ServerWindTarget => Time.time < _windExpires ? _windTarget : Vector3.zero;
+
+        /// <summary>Wind and shoves move the body's root: it stands, with its controller (P4.4).</summary>
+        public bool TakesUprightPushes => _currentState == RagdollState.Walking && !IsKnockedDown;
 
         [Server]
         public void ServerApplyWind(Vector3 wind)
@@ -50,22 +55,7 @@ namespace SS3D.Systems.Entities.Humanoid
             else if (_isKnockdownTimed)
                 _knockdownTimer = Mathf.Max(_knockdownTimer, WindKnockdownHoldSeconds);
 
-            if (_deathRagdoll || !Owner.IsValid)
-            {
-                if (IsKnockedDown) ApplyPresentation(_presentation, false);
-                FeelWind(wind);
-            }
-            else
-                RpcWind(Owner, wind, _presentation);
-        }
-
-        [TargetRpc]
-        private void RpcWind(NetworkConnection connection, Vector3 wind, BodyPresentationState presentation)
-        {
-            // Round teardown opens the hull, so a reliable gust can land the frame its body despawns.
-            if (this == null) return;
-            // RPC ordering must not leave the first gust on a still-kinematic body.
-            if (presentation != BodyPresentationState.Locomotion) ApplyPresentation(presentation, false);
+            // The server's step pushes an owned body standing or floating (P4.4); lying, the server's bones feel it (Phase 5).
             FeelWind(wind);
         }
 
@@ -81,34 +71,20 @@ namespace SS3D.Systems.Entities.Humanoid
         private void TickWind(float seconds)
         {
             Vector3 target = Time.time < _windExpires ? _windTarget : Vector3.zero;
-            if (target == Vector3.zero && _windFelt == Vector3.zero) return;
-            _windFelt = AtmosWind.Follow(_windFelt, target, seconds);
-            if (target == Vector3.zero && _windFelt.sqrMagnitude < 0.0001f) _windFelt = Vector3.zero;
+            if (target == Vector3.zero && WindFelt == Vector3.zero) return;
+            WindFelt = AtmosWind.Follow(WindFelt, target, seconds);
+            if (target == Vector3.zero && WindFelt.sqrMagnitude < 0.0001f) WindFelt = Vector3.zero;
 
-            // Living bodies move owner-side.
-            if (_currentState != RagdollState.Walking || !IsRagdollPhysicsAuthority() || _characterController == null)
-                return;
-
-            // A floating owner takes wind into its coast, so it keeps drifting when the gust has passed (M15 Decision 3).
-            if (IsOwner && _humanoidLivingController != null && TryGetComponent(out HumanoidBodyStateMachine body)
-                && body.Snapshot.IsFloating)
-            {
-                _humanoidLivingController.AddCoastImpulse(
-                    ZeroGravityRules.FloatingWindImpulse(_windFelt, _humanoidLivingController.CoastVelocity, seconds));
-                return;
-            }
-
-            MoveUpright(_windFelt * seconds);
+            // An owned body's movement step takes the wind (P4.4); here only the server's for a body nobody owns.
+            if (!MovesUprightHere()) return;
+            MoveUpright(WindFelt * seconds);
         }
+
+        private bool MovesUprightHere() =>
+            _currentState == RagdollState.Walking && !Owner.IsValid && IsRagdollPhysicsAuthority() && _characterController != null;
 
         private void MoveUpright(Vector3 motion)
         {
-            if (IsOwner)
-            {
-                if (_characterController.enabled) _characterController.Move(motion);
-                return;
-            }
-
             // Nobody owns this body, so the server moves it. The controller stays on only for the move,
             // so that it never adds a capsule to server raycasts or blocks a teleport.
             _characterController.enabled = true;
@@ -119,14 +95,14 @@ namespace SS3D.Systems.Entities.Humanoid
         private void FixedUpdate()
         {
             TickShockSpasm();
-            if (_windFelt == Vector3.zero || _currentState != RagdollState.Ragdoll || !IsRagdollPhysicsAuthority())
+            if (WindFelt == Vector3.zero || _currentState != RagdollState.Ragdoll || !IsRagdollPhysicsAuthority())
                 return;
 
             foreach (Transform part in _ragdollParts)
             {
                 Rigidbody body = part.GetComponent<Rigidbody>();
                 if (!body.isKinematic)
-                    body.AddForce(AtmosWind.DragAcceleration(_windFelt, body.linearVelocity), ForceMode.Acceleration);
+                    body.AddForce(AtmosWind.DragAcceleration(WindFelt, body.linearVelocity), ForceMode.Acceleration);
             }
         }
     }

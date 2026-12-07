@@ -195,6 +195,12 @@ namespace FishNet.Object
         /// <returns>True if there are no pending dirty sync types.</returns>
         internal bool WriteDirtySyncTypes(SyncTypeWriteFlag flags)
         {
+            // SS3D patch: a NetworkBehaviour destroyed on a still-spawned object (death disposes Hands and
+            // StaminaController) stays in the dirty list and its object's behaviours; writing it threw
+            // MissingReferenceException every tick and on despawn. A destroyed behaviour has nothing to send.
+            if (this == null)
+                return true;
+
             // /* IsSpawned Can occur when a synctype is queued after
             //  * the object is marked for destruction. This should not
             //  * happen under most conditions since synctypes will be
@@ -395,6 +401,10 @@ namespace FishNet.Object
         /// </summary>
         internal void WriteSyncTypesForConnection(NetworkConnection conn, ReadPermission readPermissions)
         {
+            // SS3D patch: see WriteDirtySyncTypes; a late joiner is sent a corpse whose Hands are destroyed.
+            if (this == null)
+                return;
+
             // There are no syncTypes.
             if (_syncTypes.Count == 0)
                 return;

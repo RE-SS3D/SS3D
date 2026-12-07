@@ -4,7 +4,7 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// A body's discrete changes received ahead of the render tick, each stamped with the tick it belongs to
-    /// (Documents/architecture/2026-12_body-network-state.md Decision 3). They come reliably and in order, so they are
+    /// (Documents/architecture/systems/body-network.md Decision 3). They come reliably and in order, so they are
     /// taken in arrival order once the render tick reaches them. Pure C#, so EditMode tests drive it
     /// (<c>BodyEventQueueTests</c>).
     /// </summary>

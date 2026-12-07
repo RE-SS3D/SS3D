@@ -310,8 +310,8 @@ namespace SS3D.Editor.Automation
                         "The character stage sits between the sidebar and the panel");
                     Require(shell.Q("lobby-quit").worldBound.yMax <= panelRect.height + 1f,
                         "The sidebar footer fits on screen");
-                    Require(shell.Q("tab-jobs") == null && shell.Q("tab-players") == null,
-                        "No job list or player list in the lobby (lobby.md §8)");
+                    Require(shell.Q("tab-jobs") == null && shell.Q("tab-players") != null,
+                        "No job list in the lobby (lobby.md §8); the Players tab lists accounts only (UI bible, 2026-12-04)");
                     Capture("00-server-info");
                     break;
                 case 1: Press(shell, "tab-chat"); break;
@@ -326,7 +326,7 @@ namespace SS3D.Editor.Automation
                     Require(shell.Query(className: "settings-panel__tab").ToList().Count == 3, "Settings has Display, Audio and Controls tabs");
                     // A UiSelect (SS3D.UI.Shell, not referenced here): a DropdownField's popup breaks under the scaled root.
                     Require(shell.Q("settings-resolution") is INotifyValueChanged<string>, "Display has a resolution dropdown");
-                    foreach (string row in new[] { "windowMode", "vsync", "frameCap", "quality", "renderScale", "upscaler", "antiAliasing", "showFps" })
+                    foreach (string row in new[] { "windowMode", "vsync", "frameCap", "quality", "renderScale", "upscaler", "antiAliasing", "showFps", "showPing", "sendErrorReports" })
                         Require(shell.Q<Button>($"settings-{row}-0") != null, $"Display has a {row} row");
                     Require(shell.Q("settings-row-brightness") == null, "Brightness is gone (darkness keeps its gameplay meaning)");
                     Require(!shell.Q<Button>("settings-frameCap-0").enabledSelf, "Frame cap is locked while VSync is on");

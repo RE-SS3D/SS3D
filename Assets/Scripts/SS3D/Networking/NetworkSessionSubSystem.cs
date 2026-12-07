@@ -354,6 +354,7 @@ namespace SS3D.Networking
 
                 if (networkManager.ClientManager.Started)
                 {
+                    ConnectionNotices.MarkLeavingByChoice();
                     networkManager.ClientManager.StopConnection();
                 }
 

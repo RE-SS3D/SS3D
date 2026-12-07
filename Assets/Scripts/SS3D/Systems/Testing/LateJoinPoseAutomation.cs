@@ -12,7 +12,7 @@ using UnityEngine;
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// Automation steps for mppm:late-join-poses (Documents/architecture/2026-12_body-network-state.md Phase 2, S5): a body
+    /// Automation steps for mppm:late-join-poses (Documents/architecture/systems/body-network.md Phase 2, S5): a body
     /// held in a pose comes back in that pose for a client that joins after it, with no <c>NetworkAnimator</c> to seed its
     /// Animator. The host poses its own body while the client is away (kneeling, Downed lying); the client rejoins and waits for
     /// the host's body to show the pose. The spawn copy of the body's timeline events is all it gets. Seated is left out: no

@@ -17,6 +17,9 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
         public ConstructionHologram this[int index] => _active[index];
 
+        /// <summary>The ghosts on show.</summary>
+        public IReadOnlyList<ConstructionHologram> Active => _active;
+
         /// <summary>Grow or shrink to <paramref name="count"/> ghosts, reusing pooled ones before creating any.</summary>
         public void Resize(int count, Func<ConstructionHologram> create)
         {

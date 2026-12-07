@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Logging/
 > Entry points: Log, Logs, LogManager, LogSettings
 > Status: shipped
-> Verified: e2f86cf20 — 2026-11-05
+> Verified: 7dda711ee — 2026-12-05
 
 # Logging
 
@@ -17,13 +17,37 @@ Serilog-based structured logging with a mandatory sender and a `Logs` category, 
 - `Assets/Scripts/SS3D/Logging/LogSettings/LogSettings.cs` — namespace filters, `UseCompactJsonFormatter`
 - `Assets/Scripts/SS3D/Logging/ClientIdEnricher.cs` — multiplayer client ID enrichment
 - `Assets/Scripts/SS3D/Logging/SS3DUnityTextFormatter.cs` + `LogColors.cs` — colored Unity console output
+- `Assets/Scripts/SS3D/Logging/RuntimeLogHandler.cs` — player builds only: timestamps the player log, writes a repeated exception or error line once a minute and counts the rest, mirrors exceptions into the structured log
+
+## Playtest telemetry
+
+Lines a playtest's server log can be read back from (added after the 2026-12-04/05 playtests):
+
+| Line | Where | What |
+|------|-------|------|
+| `ServerPerf fps=… frames=… p95Ms=… maxMs=… hitches=… ticks=… tickDeficit=… multiTickFrames=… maxTicksInFrame=… gc0=… heapMb=… clients=…` | `Systems/Rounds/ServerPerf.cs`, once a minute | Server frame times. A server slower than its 30 Hz tick runs the missing ticks back to back (`multiTickFrames`: clients get updates in bursts) and drops them past three a frame (`tickDeficit`) |
+| `Server hitch {frameMs} ms` | same, player builds, at most one per 5 s | A frame of 100 ms or more, with a timestamp to match lag reports |
+| `ClientHealth {ckey} fps=… p95Ms=… maxMs=… hitches=… rttMs=… exceptions=… gc=… heapMb=… worstPhase=… worstPhaseMs=… worstGc=…` | `Systems/PlayerControl/PlayerSubSystem.ClientHealth.cs`, once a minute per remote client | Each player's frame rate, round trip, exceptions, garbage collections and managed heap, and the player-loop phase the minute's slowest frame spent longest in (`ClientFrameProbe`), with the collections in that frame |
+| `Client hitch {frameMs} ms: {three slowest phases}, gc {n}` | same, in the client's own `Player.log`, player builds, at most one per 5 s | A client frame of 100 ms or more and where it went |
+| `Unhandled {exceptionType} in {site}` | `RuntimeLogHandler` | Every exception (first of its kind per minute), with the throwing method |
+| `Chat R{roundId} {chatLine}` | `CommsSubSystem.AppendServerLogLine` | Every chat line, also in `Comms.txt` with UTC time, round id and ckey; local speech included |
+| `Death of {character} ({ckey}) at {position}, {openPanels} storage panels open` | `Human.LogDeath` | Every player death |
+| `Client report ({reason}) from {ckey} on {version}: {summary}` | `BugReportIntake`, full report in `ServerMeta/client-reports.jsonl` | Player builds send these without F8 (`ClientAutoReports`): the first of each exception per session, a connection lost without leaving, a crash (session marker left behind, with the end of `Player-prev.log`). They wait on disk until the next accepted login; at most 10 per player per hour |
+| `Server refused … for {ckey}` | `InteractionController.LogRevalidationFailure` | Adds the player, eye distance and the target's container |
+
+The host's watcher turns a `ServerPerf` minute that dropped 5% of its ticks or bunched ticks in 20% of its frames into a lag alert.
 
 ## Extension points
 
 - Call `Log.Information(this, "Template {Value}", Logs.Generic, value)`: sender first, a message template with named holes, an optional `Logs` category, then the values. Use this instead of `Debug.Log`.
+- Levels: `LogSettings.DefaultLogLevel` is Debug. Verbose is for lines that repeat per object (container setup, inventory dumps): they are dropped everywhere unless a namespace override turns them on.
 - New category: add a value to `Logs`. `LogType.cs` is a legacy duplicate of the first five values and has no users.
 
 ## Pitfalls
+
+- **`LogType` is ambiguous inside `SS3D.Logging`:** the legacy `SS3D.Logging.LogType` enum shadows `UnityEngine.LogType`, so implementing `ILogHandler` there needs `UnityEngine.LogType` spelled out: a file-level `using` alias loses to the namespace's own type, and the error reads as a missing interface member.
+
+- **`worstPhase` goes blank or stale after a player-loop rewrite:** `ClientFrameProbe` adds marker systems to the player loop on a remote client's start and strips them on stop. Code that later calls `PlayerLoop.SetPlayerLoop` with a copy taken before the probe installed drops the markers, and the window stops getting frames. Take the current loop, change it, set it back.
 
 - **Harness waits forever on `LogServer.json`:** the multiplayer harness tails compact-JSON logs. Player builds and any `-testscript=` run always write JSON (`LogManager`). In Editor Play Mode the format follows `LogSettings.UseCompactJsonFormatter`, whose C# default is `true` because Unity re-serializes the asset on open and a `false` default silently reverted it.
 

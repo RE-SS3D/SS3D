@@ -339,7 +339,7 @@ namespace SS3D.Systems.Combat
                 if (structuralForce > 0f
                     && SubSystems.TryGet(out StructuralDamageSubSystem structural)
                     && structural.TryApplyStructuralDamage(structuralCoord, structuralForce, StructuralDamageSource.Ranged,
-                        impactPoint, impactNormal, weapon.Profile.StructuralKind))
+                        impactPoint, impactNormal, weapon.Profile.StructuralKind, impactDirection: shotDirection))
                 {
                     landed = true;
                 }
@@ -623,14 +623,8 @@ namespace SS3D.Systems.Combat
         [ServerOrClient]
         private float GetHorizontalMoveSpeed()
         {
-            if (TryGetComponent(out CharacterController character) && character != null)
-            {
-                Vector3 v = character.velocity;
-                v.y = 0f;
-                return v.magnitude;
-            }
-
-            return 0f;
+            // The step's, on the server too: an owner's controller is off there between its steps (Phase 4, P4.2).
+            return TryGetComponent(out HumanoidLivingController living) ? living.StepVelocity.magnitude : 0f;
         }
 
         [Client]

@@ -53,6 +53,7 @@ Built on `feature/ooc-column` (2026-12-01):
 - **The look was built straight in USS**, not ported from the UI bible's card. The card (`#gameplay/ooc-column`) now draws everything above in the bible's tokens, fonts and icons, and the column's USS was ported from it (2026-12-01); the bible's motion waits for UiMotion.
 - **Replays are marked by the server** (`OocChatMessage.Replay`), not told by timestamp: comparing the server's stamp with the client's clock hid every live line from a player whose clock ran 30 s or more ahead (review, 2026-12-01).
 - **The lobby/Escape Chat tab routes slash words** as compose does (`ComposeTargets.RouteChatTab`): an admin's `/pm` typed there used to go out to everyone as OOC (review, 2026-12-01).
+- **Talk OOC is bound to F5** (owner, 2026-12-04) rather than left unbound: it opens compose already on OOC. Show OOC Chat stays unbound until the input scheme picks a key.
 - **Visual capture** is a PlayMode scenario, `OocColumnScenarios`, which saves `artifacts/ui/ooc-column.png`, rather than a `validate.sh --steps visual` pilot: that step never spawns a body.
 
 ## Tests

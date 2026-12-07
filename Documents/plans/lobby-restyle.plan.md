@@ -55,6 +55,7 @@ The shell panel (`HudOverlayPanelSettings`) is constant pixel size: 1 px is 1 sc
   - chat channels: OOC white, LOOC info, Admin warn, on tags, the chosen channel and the field's edge;
   - admin: warn, on the badge, the switch and admin lines.
   Ready, once ready, is the ok plate. The character card is a lighter plate than the round and the rows, with a faint edge, so it stands out (second review).
+- **Compact chat (owner, 2026-12-04: "too big, it barely fits a few messages"):** a deviation from the drafts above: the Chat tab drops its channel column and help line, OOC lines go untagged, and Send is an icon button. The UI bible's lobby tab still draws the old chat until its pending-changes card is ported (#1647).
 - **No rust.** Ready up, Join and Start Round are the white plate, as Join on the main menu (open question 1).
 - **Layout B, chosen over A (2026-11-21):** the owner asked for a narrow sidebar, a narrow server panel and the character model large in the middle, about 40 to 50 % of the width. The bible opens on it (**layout** still shows A); its section in the tab lists the parts. After review the name plate is compact and the switch bar small and near the screen's bottom. In game the stage shows the preview booth's live render texture, as the card does today, so the port reuses `LobbyCharacterPreview`.
 - **Out of scope:** the uGUI intro path, lobby behaviour, and the round-end overlay unless the owner takes Last Round into this pass. The character window was out of scope at first; the owner took it in on 2026-11-21 (question 3).

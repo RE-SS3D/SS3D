@@ -19,7 +19,7 @@ namespace SS3D.Systems.PlayerControl
     /// <summary>
     /// Controls the player flux, when users want to authenticate, rejoin the game, leave the game
     /// </summary>
-    public sealed class PlayerSubSystem : NetworkSubSystem
+    public sealed partial class PlayerSubSystem : NetworkSubSystem
     {
         [Header("Settings")]
         [SerializeField]
@@ -51,9 +51,28 @@ namespace SS3D.Systems.PlayerControl
             base.OnStartServer();
 
             ServerManager.RegisterBroadcast<UserAuthorizationMessage>(ProcessAuthorizePlayer);
+            ServerManager.RegisterBroadcast<ClientHealthReport>(ProcessClientHealthReport);
 
             SceneManager.OnClientLoadedStartScenes += HandleClientLoadedStartScenes;
             ServerManager.OnRemoteConnectionState += HandleRemoteConnectionState;
+        }
+
+        public override void OnStopServer()
+        {
+            // The NetworkManager outlives this subsystem. Left registered, a stopped session's handlers keep
+            // running in the next one: the stale login handler takes the login and the live one ignores it.
+            if (ServerManager != null)
+            {
+                ServerManager.UnregisterBroadcast<UserAuthorizationMessage>(ProcessAuthorizePlayer);
+                ServerManager.OnRemoteConnectionState -= HandleRemoteConnectionState;
+            }
+
+            if (SceneManager != null)
+            {
+                SceneManager.OnClientLoadedStartScenes -= HandleClientLoadedStartScenes;
+            }
+
+            base.OnStopServer();
         }
 
         private void AddEventListeners()
@@ -191,6 +210,14 @@ namespace SS3D.Systems.PlayerControl
         [Server]
         private void ProcessAuthorizePlayer(NetworkConnection conn, UserAuthorizationMessage userAuthorizationMessage, Channel channel)
         {
+            // Only a connection still holding its UnauthorizedPlayer is logging in. Anything else is a repeat
+            // from a client that is already in: answering it would hand that client its body again.
+            if (!HasPendingLogin(conn))
+            {
+                Log.Warning(this, "Ignored a repeated login from client {clientId}", Logs.ServerOnly, conn.ClientId);
+                return;
+            }
+
             if (SubSystems.TryGet(out SS3D.Systems.Rounds.ServerSettingsService settings)
                 && _onlinePlayers.Count >= settings.PlayerCap
                 && !_onlinePlayers.ContainsKey(userAuthorizationMessage.Ckey))
@@ -269,6 +296,20 @@ namespace SS3D.Systems.PlayerControl
 
             DespawnUnauthorizedPlayer(conn);
             ConnectionNotices.AcceptLogin(conn);
+        }
+
+        [Server]
+        private static bool HasPendingLogin(NetworkConnection conn)
+        {
+            foreach (NetworkObject networkObject in conn.Objects)
+            {
+                if (networkObject != null && networkObject.IsSpawned && networkObject.GetComponent<UnauthorizedPlayer>() != null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         [Server]

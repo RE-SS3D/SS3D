@@ -30,7 +30,7 @@ namespace SS3D.Systems.Furniture
         [SerializeField]
         private NetworkAnimator _networkAnimator;
 
-        public GameObject GameObject => gameObject;
+        public GameObject GameObject => this != null ? gameObject : null;
 
         public AirLockAccessGate AccessGate => _accessGate;
 

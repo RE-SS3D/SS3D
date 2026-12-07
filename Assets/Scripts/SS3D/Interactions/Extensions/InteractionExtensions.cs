@@ -68,6 +68,13 @@ namespace SS3D.Interactions.Extensions
             }
 
             RangeLimit range = interactionEvent.Source.GetRange();
+
+            // On the server, a moving client's body is drawn behind where it was when it asked: try again from there.
+            return RangeLimit.InReach(sourcePosition, provider as IInteractionReachLead, from => IsReachableFrom(from, range, interactionEvent));
+        }
+
+        private static bool IsReachableFrom(Vector3 sourcePosition, RangeLimit range, InteractionEvent interactionEvent)
+        {
             if (interactionEvent.HasPoint && range.IsInRange(sourcePosition, interactionEvent.Point))
             {
                 return IsReachUnobstructed(sourcePosition, interactionEvent.Point, interactionEvent.Target);

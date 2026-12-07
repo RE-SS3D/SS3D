@@ -30,12 +30,13 @@ namespace SS3D.Tests
 
         private const string WrenchAsset = "772da386eb7b01745913050fee544c32";
 
-        // Guards: a wind/blast knockdown that runs out over open space gets up into Floating instead of ragdolling forever (R2; Ragdoll.MayRecoverFromKnockdown, ZeroGravityRules.WindKnockdownRecovery) · Not cheaper because: needs the server's knockdown timer, the owner's ragdoll and the living controller's float entry on one live body
+        // Guards: a wind/blast knockdown that runs out over open space gets up into Floating instead of ragdolling forever, and keeps drifting the way the ragdoll did (R2; Ragdoll.MayRecoverFromKnockdown, ZeroGravityRules.WindKnockdownRecovery; the server hands its hips' drift to the step's coast, body network state P5.3) · Not cheaper because: needs the server's knockdown timer, the server's ragdoll and the living controller's float entry on one live body
         [UnityTest]
         public IEnumerator KnockdownOverOpenSpace_GetsUpFloating()
         {
             Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
             HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            HumanoidLivingController controller = Body.GetComponent<HumanoidLivingController>();
             yield return FloatAt(OpenSpace);
 
             ragdoll.ServerApplyBlast(Vector3.right * 0.5f, knockdown: true);
@@ -45,9 +46,11 @@ namespace SS3D.Tests
             yield return WaitFor(() => !ragdoll.IsGettingUp && state.Snapshot.IsFloating, "it floats upright", 6f);
             Assert.AreEqual(HumanoidSupportState.Unsupported, HumanoidSpaceSupport.GetSupportAt(Body.transform.position),
                 "It is still over open space");
+            // The get-up hands the drift to the server's next step.
+            yield return WaitFor(() => controller.CoastVelocity.x > 0.1f, "it keeps the ragdoll's drift, along the blast", 1f);
         }
 
-        // Guards: while Floating, wind adds to the coast and never knocks down (R3; Ragdoll.ServerApplyWind, Ragdoll.TickWind → AddCoastImpulse) · Not cheaper because: wind reaches the owner as a TargetRpc and moves it through the living controller's coast
+        // Guards: while Floating, wind adds to the coast and never knocks down (R3; Ragdoll.ServerApplyWind → ServerWindTarget, the movement step's BodyPushStep.Float) · Not cheaper because: the wind reaches the body's coast through the server's predicted movement step
         [UnityTest]
         public IEnumerator FloatingBody_WindPushesItAlong_NeverFloorsIt()
         {
@@ -107,10 +110,12 @@ namespace SS3D.Tests
 
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                 Assert.IsFalse(state.Snapshot.IsFloating, "Pushing off reaches the deck and the body stops floating");
+                // Let the walk ease to rest: a body put out over space mid-walk coasts on with it (BodyPushStep.SetFloating).
+                yield return Hold(0.5f);
 
                 // Back over open space, coasting: no keys within reach brakes it to a stop.
                 yield return FloatAt(island - forward * 1.3f);
-                controller.AddCoastImpulse(-forward * 1f);
+                controller.ServerAddCoastImpulse(-forward * 1f);
                 yield return Hold(0.1f);
                 Assert.That(controller.CoastVelocity.magnitude, Is.GreaterThan(0.2f), "The body coasts away from the island");
                 yield return WaitFor(() => controller.CoastVelocity.sqrMagnitude < 0.0001f, "letting go of the keys in reach brakes it", 2f);
@@ -125,7 +130,7 @@ namespace SS3D.Tests
             }
         }
 
-        // Guards: throwing while floating pushes the thrower the other way at the release frame (R6, Decision 20; CombatInteractionNetwork.ServerPushFloatingThrower → TargetThrowRecoil) · Not cheaper because: the push rides the live throw's release timing and a TargetRpc to the owner
+        // Guards: throwing while floating pushes the thrower the other way at the release frame (R6, Decision 20; CombatInteractionNetwork.ServerPushFloatingThrower → ServerAddCoastImpulse) · Not cheaper because: the push rides the live throw's release timing and the server's movement step
         [UnityTest]
         public IEnumerator FloatingThrower_IsPushedTheOtherWay()
         {

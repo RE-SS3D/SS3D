@@ -1,0 +1,101 @@
+> Code paths: Assets/Scripts/SS3D/Systems/Entities/Humanoid/ (Body*, Ragdoll*, HumanoidLivingController.Prediction.cs, ReachLead.cs)
+> Entry points: BodyTimeline, HumanoidLivingController (prediction), BodyMover, Ragdoll.IsRagdollPhysicsAuthority, BodyNetworkCounters
+> Status: shipped
+> Verified: 7dda711ee — 2026-12-05
+
+# Body network
+
+Child map of [entities](entities.md): how a humanoid body's state crosses the network. Built by the
+[body network state](../../archive/architecture/2026-12_body-network-state.md) effort (archived; Phase and slice
+numbers in code comments, such as "Phase 4, P4.2", refer to it). Design: `Documents/design/networking.md` §2, §10;
+`Documents/design/combat.md` §3–§5.
+
+## Overview
+
+The server produces every body's state. The owner predicts only its own walking; every other peer, the owner's view
+of its own ragdoll included, shows the body at one render tick a fixed delay behind the newest data.
+
+- **Walking (server-authoritative, predicted).** The owner sends inputs (`BodyMoveReplicate`); the server and the owner
+  both step them once per tick through `BodyMoveStep`; the server's `BodyMoveReconcile` corrects the owner. Floating,
+  coast, wind, blast shoves, throw recoil, the Downed fall's root motion and a body dragged on its controller are all
+  in the server's step. `BodyRootSmoother` draws the owner's root eased between steps.
+- **Ragdolls (server-simulated).** `Ragdoll.IsRagdollPhysicsAuthority()` is the server for every body, living or dead.
+  Every client's bones stay kinematic and show `RagdollPoseSnapshot`s at the render tick. The get-up's root and
+  zero-G coast reach the owner in the next reconcile.
+- **The timeline.** `BodyTimeline` is the one component that replicates a body's state: tick-stamped events (presentation,
+  one-shots with hit direction, drag, packed animation state, injury weights) and continuous streams (motion, pose).
+
+**Contracts** (numbered as in the archived effort; code cites them by number):
+
+1. **One timeline per body.** No `SyncVar`, `NetworkTransform` or `NetworkAnimator` on a body component outside
+   `BodyTimeline`: [SS3D0006](analyzer-gate.md#ss3d0006) and `BodyChannelPrefabTests` enforce it.
+2. **Everything replicated carries its tick.** Observers apply each value and event at the tick stamped on it, at one
+   render clock (`BodyRenderClock`); arrival order and hand-tuned delays don't matter.
+3. **Continuous state goes unreliably every tick while it changes; discrete changes go reliably, tick-stamped.**
+5. **Presentation stays local.** Gait, IK, `ProceduralHumanoidAnimator` and `RagdollPoseBlend` run on each peer from the
+   timeline and are never replicated. `RagdollSmoothing` is the exception: it runs on the server only, for every ragdoll
+   it simulates (`BodyDraggable.FixedUpdate`), and the pose stream sends the bones it draws.
+8. **Predict walking, not ragdolls.**
+13. **Consistency for everyone beats immediacy for the owner.** The owner sees its own collapse, shoves (22) and Downed
+   fall (23) about a round trip late.
+14. **No budgets from guesses.** Budgets come from the `BodyNet` counters in playtests (16: one line a minute).
+20. **The owner predicts only its own body.** FishNet state forwarding is off.
+21. **Bodies don't block each other in the step.** Soft contact (`BodySoftContact`) separates overlapping bodies.
+24. **Reach leads a moving client** (`ReachLead`, `IInteractionReachLead`), capped at 0.5 m.
+25. **A body whose input stops comes to rest after 0.25 s** (`ServerMoveInputs.RepeatSeconds`).
+27. **The owner holds its own presentation event to its render tick.** 28: the get-up's drift comes with the reconcile.
+29. **Nothing overtakes a held event on the owner.** Its other events apply on arrival unless one is held; then they wait behind it.
+
+## Start here
+
+- `Humanoid/BodyTimeline.cs` (+ `.Events`, `.Motion`, `.Pose`) — the streams and the render clock; `BodySpawnCopy` gives a late joiner the state with its spawn.
+- `Humanoid/HumanoidLivingController.Prediction.cs`, `BodyMoveStep.cs`, `BodyMoveNet.cs` (wire types), `BodyMoveServer.cs` (server intake) — predicted walking.
+- `Humanoid/BodyPushStep.cs` — float, coast, wind and shove inside the step.
+- `Humanoid/BodyMover.cs` — `ServerTeleport`, the one way the server moves a standing body.
+- `Humanoid/BodyMotion.cs` — the motion sample and `OwnerTickOffset` (maps an owner's ticks to the server's, bounded by `MaxLeadTicks`).
+- `Humanoid/RagdollPoseSnapshot.cs`, `RagdollPoseBuffer.cs`, `RagdollPoseRig.cs`, `RagdollSmoothing.cs` — the pose stream.
+- `Humanoid/BodyNetworkCounters.cs` — the server's `BodyNet` line.
+
+## Extension points
+
+- **New body state:** a timeline event (discrete) or a field in the motion sample (continuous), stamped with its tick. Never a SyncVar.
+- **Moving a standing body from server code:** `BodyMover.ServerTeleport`, or a push into the step (`HumanoidLivingController.ServerShove`, `ServerAddCoastImpulse`). Never write the root.
+- **Wire changes** need `Protocol-Bump: yes` ([game versioning](../2026-10_game-versioning.md)).
+- **Line caps:** `HumanoidLivingController` and `BodyTimeline` sit near the 900-line class-size cap (partials summed; the check counts `Split('\n')`, so `wc -l` + 1 per file). New helpers go in their own files (`BodyMoveServer.cs`, `BodyPushStep.cs`).
+
+## Pitfalls
+
+- **The owner's root between ticks is the drawn pose:** read it on the tick (`TimeManager.OnTick`), or with `WaitForEndOfFrame` for what was drawn. In `Update` a ticked frame shows the stepped pose.
+- **The host draws remote bodies behind their step:** server code reading `transform.position` in `Update` sees the drawn root. Use `HumanoidLivingController.ServerRoot` for the stepped one. The ragdoll drag's `FixedUpdate` pull is the exception: it reads the dragger's drawn root, to match the drawn hand it holds by (`BodyDraggable.Tether`).
+- **FishNet 4 reconciles after `OnPreTick`, before `OnTick`:** without `BodyRootSmoother.Restart` on a new `BodyMoveReconcile.Teleports` count, the owner eases a tick across a teleport.
+- **Don't stamp the server's step from the replicate's tick via the packet offset:** the owner's `Tick` and `LocalTick` offsets drift 7–8 ticks apart and the root goes off its aim. The step keeps `MotionTick`, held to at most 30 ticks behind (`ServerStepMotion.MaxLagTicks`). Don't reject stamps that go back: they drop real samples after a gap.
+- **A death destroys the living controller without `OnStopNetwork`:** its tick handlers stay on the `TimeManager`, throw, and stall every later handler. FishNet still calls `OnOwnershipClient`/`OnStopNetwork` on the destroyed component, which must check `this == null`.
+- **FishNet 4 drops RPCs sent from `OnSpawnServer`** (they arrive before the spawn): the timeline's spawn state goes in `WritePayload`/`ReadPayload` (`BodySpawnCopy`).
+- **The pose stream decides whether it receives after the frame's events apply** (`PoseUpdate`): deciding before showed a collapse's pose a frame late, frozen on the last animated frame.
+- **Direct transform writes on a server ragdoll:** `RagdollSmoothing` stops drawing when a bone is neither where it drew it nor at its rigidbody pose, so physics takes a scenario's or rescue's write. Comparing with the drawn pose alone tripped on physics' own write after each step.
+- **Lying ragdolls never sleep:** `Ragdoll.AlignToHips` writes the root and the hips each frame, which moves every bone and keeps each ragdoll's island awake. 16 lying bodies cost the editor host 18.5 ms/s more physics time than 16 standing ones (16.2 → 34.6 ms/s; about 6 ms/s of it is `RagdollSmoothing`'s writes), and body update time went 1.9 → 12.6 ms/s. See [TECH_DEBT §2](../TECH_DEBT.md#2-hot-path-gc--performance-debt-tracked-partially-paid-down).
+
+## Tests
+
+- `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; known single-sample flake under load), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:running-fall` (a running owner's fall-back when the server holds it down, at 75 ms each way; 2 m guard), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`, `mppm:downed`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
+- EditMode: `BodyChannelPrefabTests`, `BodyEventQueueTests`, `BodyMotionBufferTests`, `BodyMoveNetTests`, `BodyPushStepTests`, `BodyRenderClockTests`, `BodyStepDeterminismTests`, `BodySpawnCopyTests`, `RagdollPoseSyncTests`, `PredictedExertionTests`.
+
+## Open checks
+
+The effort was archived with two of its Phase 5 "Done when" checks open (owner, 2026-12-05):
+
+- A ragdoll on a dedicated server. Host and MPPM runs always start a client, so they can't catch server-only gaps: the
+  walking step read health and EVA gear as null there until `fd4bc7d3b`.
+- A playtest's `BodyNet` counters with the server's physics time while ragdolls are on it (Contract 14).
+- How far a running owner falls back when knocked down: `mppm:running-fall` measured 1.2–1.7 m at 75 ms each way and
+  ~3.8 m/s (2026-12-05), about 0.3–0.4 s of lead over the server's copy. The owner decides whether that needs work.
+
+## Depends on / Used by
+
+- Depends on: [networking-session](networking-session.md) (FishNet 4, tick, protocol), [analyzer-gate](analyzer-gate.md) (SS3D0006).
+- Used by: [entities](entities.md), [dragging](dragging.md), [atmospherics](atmospherics.md) (wind), [combat](combat.md) (knockdown, reach), [stamina](stamina.md) (`PredictedExertion`).
+
+## Related docs
+
+- [body network state effort](../../archive/architecture/2026-12_body-network-state.md) — the audits, slices and every decision's reasoning.
+- [TECH_DEBT §1.40](../TECH_DEBT.md#140-state-with-no-single-owner) — the root writers left.

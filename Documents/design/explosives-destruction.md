@@ -12,7 +12,7 @@ Three decisions fall out of that:
 
 - **Propagation follows connectivity, not raw distance.** A blast travels tile-to-tile through open space, blocked by intact walls and closed doors, falling off per hop — not a radius that ignores geometry.
 - **Structural failure is diegetic warning before catastrophe**, not a silent HP counter that's fine until it's gone. A wall under attack looks progressively wronger before it opens, the same tiered-visibility convention wound severity already established for bodies (`health.md` §5).
-- **One damage model, many sources.** A blast doesn't care whether it started as a thrown grenade, a chemistry bad-mix, an electrical overload, or a shuttle impact — all of them terminate in the same event this doc defines. Weapons feed the same structural damage too: a heavy melee weapon or a gunshot adds structural force to the wall it hits, just much less than a charge. A breach that results is not a special case either — it's the same atmosphere-connects event chemistry's gas hazard and a shuttle's hull breach already are.
+- **One damage model, many sources.** A blast doesn't care whether it started as a thrown grenade, a chemistry bad-mix, an electrical overload, or a shuttle impact — all of them terminate in the same event this doc defines. Weapons feed the same structural damage too, after the material's resistance: gunshots and energy bolts wear down a wall far more slowly than a charge, and hand weapons break windows, tables and furniture but don't dent a steel wall or an airlock. As in /tg/, getting through a wall without explosives is an engineer's job with tools, not a fight with a crowbar. A breach that results is not a special case either — it's the same atmosphere-connects event chemistry's gas hazard and a shuttle's hull breach already are.
 
 ## 2. Blast resolution — propagation
 
@@ -43,6 +43,8 @@ Damage accumulates **per structural tile**, not room-wide. This is a deliberate 
 | Destroyed | The tile's wall object is removed from the world; becomes an open tile plus spawned debris/rubble | Full breach: atmosphere connects fully (§4 below) |
 
 **Repair returns a damaged wall straight to Intact** — one ordinary repair with a welder, not a walk back through every stage. A Destroyed wall is rebuilt, not repaired. No explosion-specific repair tool. (Rebuilding is construction's job; `construction.md` is deferred.)
+
+**Windows on dual-grid maps break in two parts** (owner, 2026-12-05). The glass and the frame each have their own integrity. A shot or a melee hit damages the part it lands on: the pane, or the sill and posts. A blast damages both. Breaking the glass leaves the empty frame, which blocks movement but lets air through, so the room vents (§4). Breaking the frame clears the tile like any wall. In /tg/ a window and its grille are separate targets in the same way. Classic windows still break whole. Rebuilding is `construction.md` §7 and §9.
 
 **Floors.** Every tile has a floor, and blasts damage it. The station is a single plane (`vision.md` §3), so a hole in the floor opens to space, never to a deck below. A floor has two layers:
 

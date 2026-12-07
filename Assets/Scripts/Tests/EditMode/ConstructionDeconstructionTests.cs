@@ -113,6 +113,75 @@ namespace EditorTests
             Assert.True(ConstructionObjectRules.Matches(Rule(ConstructionStep.RepairStructure), vault), "Reinforced walls can be repaired");
         }
 
+        // Guards: a dual-grid map's wall and window come apart like the classic ones they stand in for
+        [TestCase("DualGridSteelWall", ConstructionStep.CutSeams)]
+        [TestCase("DualGridSteelWindow", ConstructionStep.LiftPane)]
+        public void DualGridWall_TakesTheClassicDeconstructionStep(string name, ConstructionStep step)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            PlacedTileObject wall = Wall(context, name, new Vector3(2, 0, 2));
+
+            Assert.True(ConstructionObjectRules.Matches(Rule(step), wall));
+        }
+
+        // Guards: the reinforced dual-grid walls stay refused, and the glass panel takes no classic step
+        [TestCase("DualGridSteelWallReinforced", true)]
+        [TestCase("DualGridSteelWindowReinforced", true)]
+        [TestCase(GlassPanelRules.GlassPanel, false)]
+        public void DualGridPiecesOffTheLadder_TakeNoDeconstructionStep(string name, bool reinforced)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            PlacedTileObject wall = Wall(context, name, new Vector3(2, 0, 2), reinforced);
+
+            foreach (ConstructionStep step in Deconstruction)
+            {
+                Assert.False(ConstructionObjectRules.Matches(Rule(step), wall), step.ToString());
+            }
+        }
+
+        [Test]
+        public void ReinforcedEmptyFrame_IsCutAwayByWelder_NotGlazed()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            PlacedTileObject frame = Wall(context, WindowFrameRules.FrameReinforced, new Vector3(2, 0, 2), reinforced: true);
+            ConstructionRule cut = Rule(ConstructionStep.DismantleFrameReinforced);
+
+            Assert.True(ConstructionObjectRules.Matches(cut, frame), "The breach a shot-out reinforced window leaves can be cleared");
+            Assert.AreEqual((ConstructionInput.Welder, ConstructionOutcome.Remove), (cut.Input, cut.Outcome));
+            Assert.Greater(cut.Seconds, Rule(ConstructionStep.DismantleFrame).Seconds, "Slower than the plain frame");
+            Assert.False(ConstructionObjectRules.Matches(Rule(ConstructionStep.GlazeFrame), frame), "No step builds a reinforced window");
+            Assert.False(ConstructionObjectRules.Matches(Rule(ConstructionStep.DismantleFrame), frame));
+
+            frame.ServerSetIntegrity(30f, StructuralIntegrityStage.Cracked);
+            Assert.False(ConstructionObjectRules.Matches(cut, frame), "Repair first (§9)");
+            Assert.True(ConstructionObjectRules.Matches(Rule(ConstructionStep.RepairStructure), frame));
+        }
+
+        [Test]
+        public void ReinforcedFrameStep_TakesOnlyTheReinforcedFrame()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            ConstructionRule cut = Rule(ConstructionStep.DismantleFrameReinforced);
+
+            Assert.False(ConstructionObjectRules.Matches(cut, Wall(context, "DualGridSteelWindowReinforced", new Vector3(2, 0, 2), true)));
+            Assert.False(ConstructionObjectRules.Matches(cut, Wall(context, "DualGridSteelWallReinforced", new Vector3(4, 0, 2), true)));
+        }
+
+        // Guards: each dual-grid window prefab leaves its own frame, and the frame lets air through (the breach)
+        [TestCase("DualGridSteelWindow", WindowFrameRules.Frame, false)]
+        [TestCase("DualGridSteelWindowReinforced", WindowFrameRules.FrameReinforced, true)]
+        public void DualGridWindowPrefab_IsWiredToItsNonAirtightFrame(string window, string frame, bool reinforced)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Content/WorldObjects/Structures/Walls/{window}.prefab");
+            Assert.NotNull(prefab, window);
+            WindowFrameIntegrity integrity = prefab.GetComponent<WindowFrameIntegrity>();
+            Assert.NotNull(integrity, $"{window} has no WindowFrameIntegrity");
+            Assert.NotNull(integrity.EmptyFrame, $"{window} leaves no frame");
+            Assert.AreEqual(frame, integrity.EmptyFrame.NameString);
+            Assert.AreEqual(reinforced, integrity.EmptyFrame.reinforced);
+            Assert.False(integrity.EmptyFrame.airtight, $"{frame} must let air through");
+        }
+
         [Test]
         public void NoRule_BuildsAReinforcedStructure()
         {
