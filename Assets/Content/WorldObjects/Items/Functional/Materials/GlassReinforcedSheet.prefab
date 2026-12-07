@@ -242,6 +242,7 @@ GameObject:
   - component: {fileID: 1034747657592807112}
   - component: {fileID: 1093385838975254555}
   - component: {fileID: 505853054543460761}
+  - component: {fileID: 90170738124239738}
   m_Layer: 10
   m_Name: GlassReinforcedSheet
   m_TagString: Untagged
@@ -427,8 +428,8 @@ MonoBehaviour:
   AttachmentPointAlt: {fileID: 8309000899177645629}
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
-  _overrideIconRotation: 0
-  _iconRotation: {x: 0, y: 0, z: 0}
+  _overrideIconRotation: 1
+  _iconRotation: {x: 40, y: 45, z: 0}
 --- !u!114 &1034747657592807112
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -467,6 +468,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.NoisyCollision
   _material: 5
+--- !u!114 &90170738124239738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 1.3348398
+  _offset: {x: -0.011759169, y: 0.0031818934}
+  _fieldOfView: 0
 --- !u!1 &7393894785072713980
 GameObject:
   m_ObjectHideFlags: 0

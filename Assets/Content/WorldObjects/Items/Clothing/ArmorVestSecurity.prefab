@@ -109,6 +109,7 @@ GameObject:
   - component: {fileID: 4829173640582917364}
   - component: {fileID: 1734009384863755595}
   - component: {fileID: 8444533668619234324}
+  - component: {fileID: 3696180909003001383}
   m_Layer: 10
   m_Name: ArmorVestSecurity
   m_TagString: Untagged
@@ -295,8 +296,8 @@ MonoBehaviour:
   AttachmentPointAlt: {fileID: 5745488501271130019}
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
-  _overrideIconRotation: 0
-  _iconRotation: {x: 0, y: 0, z: 0}
+  _overrideIconRotation: 1
+  _iconRotation: {x: 299.88, y: 195.16, z: 167.45}
 --- !u!114 &7201402233169256053
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -399,6 +400,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.35421795, y: 0.63491935, z: 0.29603797}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &3696180909003001383
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 624365323667193292}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 1.5
+  _offset: {x: 0, y: 0}
 --- !u!1 &992711389920808250
 GameObject:
   m_ObjectHideFlags: 0

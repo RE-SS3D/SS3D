@@ -51,6 +51,7 @@ GameObject:
   - component: {fileID: 2296607117492175576}
   - component: {fileID: -662551539427050504}
   - component: {fileID: 7841077584236051518}
+  - component: {fileID: 3115696610392705178}
   m_Layer: 10
   m_Name: Headset
   m_TagString: Untagged
@@ -294,7 +295,7 @@ MonoBehaviour:
   _restRotation: {x: 0, y: 0, z: 90}
   _restsUpright: 0
   _overrideIconRotation: 1
-  _iconRotation: {x: 0, y: 0, z: 0}
+  _iconRotation: {x: 356.16, y: 329.51, z: 14.51}
 --- !u!64 &-6344899436166818615
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -377,3 +378,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.NoisyCollision
   _material: 4
+--- !u!114 &3115696610392705178
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8712940276313799639}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 1.6817929
+  _offset: {x: -0.037311852, y: -0.0021327436}
+  _fieldOfView: 0
