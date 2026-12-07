@@ -106,6 +106,7 @@ namespace EditorTests
             Assert.AreEqual("acct5", entry.Name);
             Assert.AreEqual(string.Empty, entry.Job);
             Assert.AreEqual(Department.None, entry.Department);
+            Assert.IsTrue(entry.Observer);
         }
 
         [Test]
@@ -129,6 +130,16 @@ namespace EditorTests
             Vector3 root = new(3f, 0f, 4f);
             Assert.AreEqual(root + Vector3.up * GhostJumpRules.GhostHoverHeight, GhostJumpRules.Landing(root, false));
             Assert.AreEqual(root, GhostJumpRules.Landing(root, true));
+        }
+
+        [Test]
+        public void Matches_NameOrJob_AnyCase()
+        {
+            GhostRosterEntry ada = new() { Name = "Ada Price", Job = "Medical Doctor" };
+            Assert.IsTrue(GhostJumpRules.Matches(ada, "ada"));
+            Assert.IsTrue(GhostJumpRules.Matches(ada, " DOC "));
+            Assert.IsTrue(GhostJumpRules.Matches(ada, ""));
+            Assert.IsFalse(GhostJumpRules.Matches(ada, "engineer"));
         }
 
         [Test]

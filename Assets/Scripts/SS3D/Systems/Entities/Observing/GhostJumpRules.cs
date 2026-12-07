@@ -78,6 +78,8 @@ namespace SS3D.Systems.Entities.Observing
         public Department Department;
         /// <summary>Marked as an antagonist; never true while respawn is on.</summary>
         public bool Antagonist;
+        /// <summary>Entered through Observe: <see cref="Name"/> is the account and there is no job.</summary>
+        public bool Observer;
     }
 
     /// <summary>
@@ -165,6 +167,17 @@ namespace SS3D.Systems.Entities.Observing
             };
         }
 
+        /// <summary>The picker's search: <paramref name="query"/> in the name or the job, any case; an empty query matches all.</summary>
+        public static bool Matches(GhostRosterEntry entry, string query)
+        {
+            if (string.IsNullOrWhiteSpace(query))
+                return true;
+
+            string q = query.Trim();
+            return (entry.Name ?? string.Empty).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
+                || (entry.Job ?? string.Empty).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         private static GhostRosterEntry ToEntry(GhostJumpCandidate candidate, bool respawnEnabled)
         {
             bool marked = candidate.Antagonist && !respawnEnabled;
@@ -177,6 +190,7 @@ namespace SS3D.Systems.Entities.Observing
                 Job = candidate.Observer || hideRole ? string.Empty : candidate.Job,
                 Department = candidate.Observer || hideRole ? Department.None : candidate.Department,
                 Antagonist = marked,
+                Observer = candidate.Observer,
                 Group = candidate.Kind switch
                 {
                     GhostJumpCandidateKind.Living => marked ? GhostRosterGroup.Antagonists : GhostRosterGroup.Alive,

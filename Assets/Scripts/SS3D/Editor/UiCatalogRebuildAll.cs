@@ -96,6 +96,11 @@ namespace SS3D.Editor
                 return false;
             }
 
+            if (!AbilityBarAssetCatalogBuilder.TryRebuildCatalog(out error))
+            {
+                return false;
+            }
+
             error = null;
             return true;
         }
