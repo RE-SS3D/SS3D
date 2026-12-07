@@ -117,6 +117,19 @@ thud when the wreckage lands.
 debris, never a full break sound for every wall it took out. Far away, it's a distant rumble rather
 than a quieter copy of the same boom.
 
+**Footsteps land with the feet.** Each step makes one sound as the foot comes down, picked by the
+floor under it and what the feet wear, following /tg/station's footstep tables. Shoes, or a sealed
+suit over the feet, sound like the floor: tile, plating, wood, carpet, a catwalk, grass or dirt.
+Bare feet have their own softer set. Magboots holding to the deck take the heavy step (`armor.md` §6).
+As in /tg/, carpet and tile are quieter and carry less far than plating, wood or a catwalk. A body that
+isn't on its feet makes no steps: on the floor, crawling, seated, dragged or floating. Turning or
+settling on the spot steps more quietly than a stride.
+
+Walking is SS3D's default movement and running is a sprint that costs stamina (`stamina.md`). That
+makes our walk the equivalent of /tg/'s default "run" intent, which is audible. So walking makes
+steps, and nothing is silent the way /tg/'s walk intent is. A quiet way to move would be a stealth
+mechanic (§10).
+
 **Thrown and dropped items sound like their material too,** with restraint: a breach blowing a room's
 loose items around should rattle, not become a wall of clatter.
 

@@ -51,6 +51,9 @@ namespace SS3D.Systems.Tile
         [Tooltip("Sound and debris material when this differs from what genericType and specificType imply, e.g. a window typed as a steel wall.")]
         public StructuralMaterialOverride impactMaterial;
 
+        [Tooltip("What a floor sounds like underfoot (Turf and Plenum layers). Set by SS3D → Audio → Run Content Prefab Recipes from FootstepContentSetup's table.")]
+        public FootstepSurface footstepSurface;
+
         /// <summary>
         /// World position for a tile grid anchor, including any placement height offset.
         /// </summary>

@@ -59,6 +59,7 @@ Humanoid/silicon entity spawning, minds, and join/round ordering with [rounds-lo
 
 ## Extension points
 
+- **Something that lands with a foot** (a sound, dust, a print): subscribe to `ProceduralHumanoidAnimator.FootLanded`. It is raised once per step on every peer, as `GaitGenerator` ends a swing (`FootState.Landed`, `LandedStumble`, `IsGaitStep` for a stride vs a step on the spot), and never for feet placed afresh. The body can be added or swapped at any time, so follow `ProceduralGameBody.Procedural` (`FootstepAudio` does). Tests: `GaitLandingTests`.
 - **New replicated body state:** goes on the body's timeline, not a SyncVar ([SS3D0006](analyzer-gate.md#ss3d0006) fails the compile): an
   event kind for a discrete change, a `BodyMotionSample` field for continuous state; the steps are in that rule's section.
 - **Hand-keyed animation (Eiko's character controller port, 2026-11):** wherever SS3D has a hand-keyed clip, it plays instead of Mixamo.
