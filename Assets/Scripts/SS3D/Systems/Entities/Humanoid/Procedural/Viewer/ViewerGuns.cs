@@ -31,6 +31,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         // How long the shot report watches each muzzle after a lone shot.
         private const float ShotReportSeconds = 0.4f;
 
+        // How far the viewer's tracer runs: there is nothing to hit.
+        private const float TracerMetres = 12f;
+
         private static readonly int ReloadRifleState = Animator.StringToHash(ActionPlayer.ReloadActionName);
 
         private readonly ProceduralAnimationViewer _viewer;
@@ -79,6 +82,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             _nextShotTime = Time.time + FireCooldown();
             EjectCasing();
+            ShowTracer();
             bool lone = !_shotProcedural.Watching && !_shotTwin.Watching;
             _shotSequence++;
             if (lone)
@@ -175,6 +179,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 Transform gun = _viewer.Loadout.ProceduralItemRoot;
                 casings.Eject(gun, ViewerHeldItem.FindInCopy(weapon, casings.Port, gun));
+            }
+        }
+
+        /// <summary>The procedural body's gun draws its tracer down the barrel, so a gun's tracer can be tuned here.</summary>
+        private void ShowTracer()
+        {
+            GameObject weapon = _viewer.Loadout.Weapon;
+            Transform muzzle = _viewer.Loadout.ProceduralMuzzle;
+            if (weapon != null && muzzle != null && weapon.TryGetComponent(out ShotTracer tracer))
+            {
+                tracer.Show(muzzle.position, muzzle.position + (muzzle.forward * TracerMetres));
             }
         }
 

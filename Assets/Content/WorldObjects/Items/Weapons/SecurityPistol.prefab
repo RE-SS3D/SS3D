@@ -143,6 +143,7 @@ GameObject:
   - component: {fileID: 3273167692269253380}
   - component: {fileID: 7376242522374931903}
   - component: {fileID: 4881975467478782012}
+  - component: {fileID: 6488005111285135837}
   m_Layer: 10
   m_Name: SecurityPistol
   m_TagString: Untagged
@@ -498,6 +499,25 @@ MonoBehaviour:
   _casingScale: 0.5
   _ejectVelocity: {x: 1.1, y: 1.7, z: -0.4}
   _variation: 0.25
+--- !u!114 &6488005111285135837
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4945023127613724458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c16f8f9f99ede054182e0661aa59ffd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Combat.Interactions.ShotTracer
+  _headColor: {r: 1, g: 0.9, b: 0.55, a: 1}
+  _tailColor: {r: 1, g: 0.65, b: 0.2, a: 0.5}
+  _width: 0.035
+  _tailWidth: 1
+  _softness: 0.3
+  _length: 0.84
+  _speed: 70
 --- !u!1 &5534025184662960338
 GameObject:
   m_ObjectHideFlags: 0

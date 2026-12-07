@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 4173397973592644625}
   - component: {fileID: 2416319426589230579}
   - component: {fileID: 6505883114844783359}
+  - component: {fileID: 4322231581590815528}
   m_Layer: 10
   m_Name: M4
   m_TagString: Untagged
@@ -387,6 +388,25 @@ MonoBehaviour:
   _casingScale: 0.7
   _ejectVelocity: {x: 1.7, y: 1.2, z: -0.3}
   _variation: 0.25
+--- !u!114 &4322231581590815528
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4945023127613724458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c16f8f9f99ede054182e0661aa59ffd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Combat.Interactions.ShotTracer
+  _headColor: {r: 1, g: 0.9, b: 0.55, a: 1}
+  _tailColor: {r: 1, g: 0.65, b: 0.2, a: 0.5}
+  _width: 0.03
+  _tailWidth: 1
+  _softness: 0.3
+  _length: 2.8
+  _speed: 90
 --- !u!1 &6508855772059703352
 GameObject:
   m_ObjectHideFlags: 0

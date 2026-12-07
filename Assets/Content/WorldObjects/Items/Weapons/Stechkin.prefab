@@ -383,6 +383,7 @@ GameObject:
   - component: {fileID: 786756145053526327}
   - component: {fileID: 1006165027581021279}
   - component: {fileID: 7943106481594230624}
+  - component: {fileID: 7828371165223463441}
   m_Layer: 10
   m_Name: Stechkin
   m_TagString: Untagged
@@ -738,6 +739,25 @@ MonoBehaviour:
   _casingScale: 0.5
   _ejectVelocity: {x: 1.1, y: 1.7, z: -0.4}
   _variation: 0.25
+--- !u!114 &7828371165223463441
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4945023127613724458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c16f8f9f99ede054182e0661aa59ffd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Combat.Interactions.ShotTracer
+  _headColor: {r: 1, g: 0.9, b: 0.55, a: 1}
+  _tailColor: {r: 1, g: 0.65, b: 0.2, a: 0.5}
+  _width: 0.015
+  _tailWidth: 0.333
+  _softness: 0.3
+  _length: 0.5
+  _speed: 70
 --- !u!1 &6508855772059703352
 GameObject:
   m_ObjectHideFlags: 0
