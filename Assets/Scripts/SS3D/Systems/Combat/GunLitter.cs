@@ -8,7 +8,8 @@ namespace SS3D.Systems.Combat
 {
     /// <summary>
     /// What a gun leaves on the floor, a spent casing or magazine: it falls, bounces off floors and walls, lies on its flattest
-    /// side where it stops and shrinks away at the end of its life. Presentation only, one on each client. It has no collider or
+    /// side where it stops, falls again if what it lies on goes (a table broken from under it) and shrinks away at the end of its
+    /// life. Presentation only, one on each client. It has no collider or
     /// rigidbody on purpose: shots, the cursor aim and the stand-up checks raycast against every layer, so a solid piece would stop
     /// them. It sweeps its own path against the station (the Default layer, without the bodies on it) instead.
     /// </summary>
@@ -31,6 +32,15 @@ namespace SS3D.Systems.Combat
 
         /// <summary>How long a piece takes to roll from its last tumble to lying flat.</summary>
         private const float SettleSeconds = 0.08f;
+
+        /// <summary>How often a piece at rest looks for what holds it.</summary>
+        private const float SupportCheckSeconds = 0.2f;
+
+        /// <summary>A surface this far under the piece's underside still holds it (a slope, a rounding).</summary>
+        private const float SupportSlack = 0.03f;
+
+        /// <summary>The push sideways, at most, as a piece drops from what went: they do not all fall straight.</summary>
+        private const float DropScatterSpeed = 0.2f;
 
         private static readonly Queue<GunLitter> Pieces = new();
         private static readonly RaycastHit[] Hits = new RaycastHit[8];
@@ -154,63 +164,78 @@ namespace SS3D.Systems.Combat
 
         private IEnumerator FlyAndLie(Vector3 velocity)
         {
-            float born = Time.time;
+            float shrinkAt = Time.time + _lifetimeSeconds - _shrinkSeconds;
             Vector3 position = transform.TransformPoint(_middle);
             float lowest = position.y - LostMetres;
             int surfaces = LayerMask.GetMask("Default");
-            Vector3 floorNormal = Vector3.up;
             // The axis it tumbles about, times degrees per second.
             Vector3 spin = Random.onUnitSphere * Random.Range(_spin.x, _spin.y);
-            while (Time.time - born < MaxFlightSeconds)
+            // Uneven, so pieces that landed together do not all look on the same frame.
+            WaitForSeconds nextLook = new(SupportCheckSeconds * Random.Range(0.8f, 1.2f));
+            Quaternion flat;
+            do
             {
-                yield return null;
-                float seconds = Mathf.Min(Time.deltaTime, MaxStepSeconds);
-                velocity += Physics.gravity * seconds;
-                Vector3 step = velocity * seconds;
-                float length = step.magnitude;
-                if (length > 0f && TryHitStation(position, step / length, length + _halfThickness, surfaces, out RaycastHit hit))
+                float dropped = Time.time;
+                Vector3 floorNormal = Vector3.up;
+                while (Time.time - dropped < MaxFlightSeconds)
                 {
-                    position = hit.point + (hit.normal * _halfThickness);
-                    Vector3 into = Vector3.Project(velocity, hit.normal);
-                    velocity = ((velocity - into) * (1f - _friction)) - (into * _bounce);
-                    spin = Random.onUnitSphere * (spin.magnitude * 0.6f);
-                    if (hit.normal.y > 0.7f && velocity.magnitude < RestSpeed)
+                    yield return null;
+                    float seconds = Mathf.Min(Time.deltaTime, MaxStepSeconds);
+                    velocity += Physics.gravity * seconds;
+                    Vector3 step = velocity * seconds;
+                    float length = step.magnitude;
+                    if (length > 0f && TryHitStation(position, step / length, length + _halfThickness, surfaces, out RaycastHit hit))
                     {
-                        floorNormal = hit.normal;
-                        break;
+                        position = hit.point + (hit.normal * _halfThickness);
+                        Vector3 into = Vector3.Project(velocity, hit.normal);
+                        velocity = ((velocity - into) * (1f - _friction)) - (into * _bounce);
+                        spin = Random.onUnitSphere * (spin.magnitude * 0.6f);
+                        if (hit.normal.y > 0.7f && velocity.magnitude < RestSpeed)
+                        {
+                            floorNormal = hit.normal;
+                            break;
+                        }
+                    }
+                    else
+                    {
+                        position += step;
+                    }
+
+                    Place(position, Quaternion.AngleAxis(spin.magnitude * seconds, spin.normalized) * transform.rotation);
+                    if (position.y < lowest)
+                    {
+                        gameObject.Dispose(true);
+                        yield break;
                     }
                 }
-                else
+
+                Vector3 flatSide = transform.TransformDirection(_flatAxis);
+                if (Vector3.Dot(flatSide, floorNormal) < 0f)
                 {
-                    position += step;
+                    flatSide = -flatSide;
                 }
 
-                Place(position, Quaternion.AngleAxis(spin.magnitude * seconds, spin.normalized) * transform.rotation);
-                if (position.y < lowest)
+                Quaternion tumbled = transform.rotation;
+                flat = Quaternion.FromToRotation(flatSide, floorNormal) * tumbled;
+                for (float t = 0f; t < SettleSeconds; t += Time.deltaTime)
                 {
-                    gameObject.Dispose(true);
-                    yield break;
+                    Place(position, Quaternion.Slerp(tumbled, flat, t / SettleSeconds));
+                    yield return null;
                 }
+
+                Place(position, flat);
+
+                // At rest it costs its draw and a ray now and then, until it goes or what holds it does.
+                while (Time.time < shrinkAt && TryHitStation(position, Vector3.down, _halfThickness + SupportSlack, surfaces, out _))
+                {
+                    yield return nextLook;
+                }
+
+                velocity = new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)) * DropScatterSpeed;
+                spin = Random.onUnitSphere * (_spin.x * 0.5f);
             }
+            while (Time.time < shrinkAt);
 
-            Vector3 flatSide = transform.TransformDirection(_flatAxis);
-            if (Vector3.Dot(flatSide, floorNormal) < 0f)
-            {
-                flatSide = -flatSide;
-            }
-
-            Quaternion tumbled = transform.rotation;
-            Quaternion flat = Quaternion.FromToRotation(flatSide, floorNormal) * tumbled;
-            for (float t = 0f; t < SettleSeconds; t += Time.deltaTime)
-            {
-                Place(position, Quaternion.Slerp(tumbled, flat, t / SettleSeconds));
-                yield return null;
-            }
-
-            Place(position, flat);
-
-            // At rest it costs nothing but its draw until it goes.
-            yield return new WaitForSeconds(Mathf.Max(0f, born + _lifetimeSeconds - _shrinkSeconds - Time.time));
             Vector3 size = transform.localScale;
             for (float t = 0f; t < _shrinkSeconds; t += Time.deltaTime)
             {
