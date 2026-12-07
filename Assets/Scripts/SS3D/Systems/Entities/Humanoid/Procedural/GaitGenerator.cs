@@ -138,6 +138,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             foot.IsSwinging = false;
+            foot.Landed = false;
             foot.Pivoted = 0f;
             foot.WantsStep = false;
             foot.PlantPoint = point;
@@ -173,6 +174,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public void Tick(in GaitInput raw, GroundProbe probe)
         {
             float dt = Mathf.Max(0f, raw.DeltaTime);
+            Left.Landed = false;
+            Right.Landed = false;
             GaitInput input = raw;
             FollowSnapTurn(raw, dt);
             if (raw.HasIntent)
@@ -759,6 +762,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             if (t >= 1f)
             {
+                foot.Landed = true;
+                foot.LandedStumble = foot.IsStumble;
                 foot.IsSwinging = false;
                 foot.IsStumble = false;
                 foot.PlantPoint = foot.TargetPoint;
@@ -862,6 +867,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             foot.IsSwinging = false;
+            foot.Landed = false;
             foot.Pivoted = 0f;
             foot.WantsStep = false;
             foot.PlantPoint = point;
