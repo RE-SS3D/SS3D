@@ -67,6 +67,8 @@ namespace SS3D.Systems.Rounds
         public string AntagonistLabel = "";
         public RoundOutcomePlayer[] Players = Array.Empty<RoundOutcomePlayer>();
         public RoundOutcomeObjective[] Objectives = Array.Empty<RoundOutcomeObjective>();
+        /// <summary>The server exits after this round (<c>-exit-after-rounds</c>); the summary says so.</summary>
+        public bool ServerRestarts;
     }
 
     /// <summary>What a trigger asks for; <see cref="RoundSubSystem.RequestRoundEnd"/> turns it into a <see cref="RoundOutcome"/>.</summary>

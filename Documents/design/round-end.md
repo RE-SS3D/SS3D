@@ -151,6 +151,13 @@ From the ended state, control returns to the pre-round flow **automatically**:
   when it ends spawns (`lobby.md` §7). No admin action is needed at any step; an admin can still
   hold the countdown.
 
+A server that restarts on a schedule (a fresh process every few rounds) says so during the last
+round, so nobody is surprised by the disconnect: "The server restarts after this round." goes to OOC
+chat at round start, with each round-end warning and at round end, and the summary screen carries a
+**SERVER RESTARTS AFTER THIS ROUND** badge. /tg/ does the same with its "rebooting world" notice;
+SS3D says it earlier because the restart drops every client to the main menu (playtest feedback,
+2026-12-07).
+
 The transition is a seam between two states both already designed elsewhere; this doc only defines
 that the seam exists and in what order it runs.
 

@@ -1,6 +1,8 @@
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Rounds;
+using SS3D.UI.Lobby;
+using UnityEngine.UIElements;
 
 namespace SS3D.Tests.EditMode
 {
@@ -120,6 +122,22 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(RoundSummaryModel.FateKind.NotPlayed, model.Fate);
             Assert.AreEqual("In the lobby this round", model.FateWho);
             Assert.IsFalse(model.Crew.Any(r => r.IsViewer));
+        }
+
+        [TestCase(true, 2)]
+        [TestCase(false, 0)]
+        public void Overlay_ShowsRestartNotice_OnlyOnTheLastRound(bool restarts, int expected)
+        {
+            RoundOutcome outcome = Outcome(RoundEndRequest.Timer, Player("ada", "Ada", "Engineer", alive: true));
+            outcome.ServerRestarts = restarts;
+            RoundEndOverlay overlay = new(null);
+            VisualElement layer = new();
+            overlay.Attach(layer);
+
+            overlay.Show(new RoundSummaryModel(outcome, "ada"), 30, held: false);
+
+            // Once on the panel's footer, once on the collapsed banner.
+            Assert.AreEqual(expected, layer.Query<Label>("round-end-restart").ToList().Count);
         }
 
         [Test]
