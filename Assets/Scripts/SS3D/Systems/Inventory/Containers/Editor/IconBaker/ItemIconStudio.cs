@@ -156,8 +156,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         }
 
         /// <summary>
-        /// A clone set up as <see cref="Item.GenerateIcon"/> sets its own: no outline shells, clothing in one form,
-        /// renderers on, at the icon rotation, on the studio layer and position.
+        /// A clone set up by the game's own <see cref="Item.PrepareIconClone"/> (as <see cref="Item.GenerateIcon"/> sets
+        /// its own), then placed at the icon rotation, on the studio layer and position.
         /// </summary>
         private static Item PrepareClone(Item prefab, bool wornForm)
         {
@@ -172,27 +172,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(instance.gameObject, active);
             }
 
-            RemoveOutlines(instance.transform);
-            ClothingItemPresentation presentation = instance.GetComponent<ClothingItemPresentation>();
-            if (presentation != null)
-            {
-                presentation.PrepareIconPreview(wornForm);
-            }
-
-            if (wornForm && presentation != null)
-            {
-                presentation.ApplyWornShapedForm();
-                foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
-                {
-                    renderer.enabled = true;
-                    renderer.forceRenderingOff = false;
-                }
-            }
-            else
-            {
-                instance.SetVisibility(true);
-            }
-
+            instance.PrepareIconClone(wornForm);
             instance.transform.SetPositionAndRotation(StudioPosition, prefab.IconRotation);
             foreach (Transform child in instance.GetComponentsInChildren<Transform>(true))
             {
@@ -200,21 +180,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             }
 
             return instance;
-        }
-
-        private static void RemoveOutlines(Transform root)
-        {
-            for (int i = root.childCount - 1; i >= 0; i--)
-            {
-                Transform child = root.GetChild(i);
-                if (child.name == SS3D.Systems.Interactions.InteractionOutlineView.OutlineObjectName)
-                {
-                    Object.DestroyImmediate(child.gameObject);
-                    continue;
-                }
-
-                RemoveOutlines(child);
-            }
         }
 
         /// <summary>

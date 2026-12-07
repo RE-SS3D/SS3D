@@ -11,7 +11,7 @@ namespace SS3D.Tests.EditMode
     /// <summary>
     /// The icon framing the game applies (<see cref="IconFraming"/>), the baker's per-item camera
     /// (<see cref="ItemIconCamera"/>) and the studio's look effects (<see cref="ItemIconEffects"/>);
-    /// Documents/architecture/systems/inventory.md. One test renders, and is ignored without a GPU.
+    /// Documents/architecture/systems/inventory.md. The tests that render are ignored without a GPU.
     /// </summary>
     public class ItemIconStudioTests
     {
@@ -354,6 +354,12 @@ namespace SS3D.Tests.EditMode
         [TestCase("Boombox", 1.5f, -0.125f, 0.0625f, 20f)]
         public void StudioGameLook_MatchesTheGameIcon(string prefabName, float zoom, float x, float y, float lens)
         {
+            if (Application.isBatchMode)
+            {
+                // Item.GenerateIcon draws nothing in batch mode (CI), even with a GPU, so there is no game icon to match.
+                Assert.Ignore("The game's icon needs an interactive editor.");
+            }
+
             Item prefab = LoadItem(prefabName);
             Item instance = Object.Instantiate(prefab);
             instance.gameObject.hideFlags = HideFlags.DontSave;
@@ -366,6 +372,8 @@ namespace SS3D.Tests.EditMode
                 ItemIconCamera.SetFraming(instance, new IconFrame(zoom, new Vector2(x, y), lens));
                 game = ItemPoseRenderer.RenderIcon(instance);
                 studio = ItemIconStudio.Render(instance, 128, false, ItemIconLook.GameLook, 1);
+                Assert.IsNotNull(game, "the game draws an icon");
+                Assert.IsNotNull(studio, "the studio draws an icon");
                 Assert.Greater(Overlap(game, studio), 0.97f, "the studio frames the item as the game's icon does");
             }
             finally
@@ -396,6 +404,67 @@ namespace SS3D.Tests.EditMode
             {
                 Object.DestroyImmediate(render);
             }
+        }
+
+        // ── IconPreviewGenerator ─────────────────────────────────────────────
+
+        [Test]
+        public void Generate_FramedThroughALens_RestoresTheGeneratorAndLeavesNoLens()
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                Assert.Ignore("Renders an icon: needs a graphics device.");
+            }
+
+            Camera previousCamera = RuntimePreviewGenerator.PreviewRenderCamera;
+            bool previousOrthographic = RuntimePreviewGenerator.OrthographicMode;
+            Color previousBackground = RuntimePreviewGenerator.BackgroundColor;
+            bool previousNonReadable = RuntimePreviewGenerator.MarkTextureNonReadable;
+            GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.hideFlags = HideFlags.DontSave;
+            Texture2D icon = null;
+            try
+            {
+                // Settings no icon render uses, so a leak of the icon's own can't pass for a restore.
+                RuntimePreviewGenerator.PreviewRenderCamera = null;
+                RuntimePreviewGenerator.OrthographicMode = false;
+                RuntimePreviewGenerator.BackgroundColor = Color.magenta;
+                RuntimePreviewGenerator.MarkTextureNonReadable = true;
+                Material material = cube.GetComponent<Renderer>().sharedMaterial;
+                cube.AddComponent<IconFraming>().Set(new IconFrame(2f, new Vector2(0.125f, -0.125f), 35f));
+                int lensesBefore = CountLenses();
+
+                icon = IconPreviewGenerator.Generate(cube.transform, 64, 64);
+
+                Assert.IsNotNull(icon, "the framed cube renders");
+                Assert.AreEqual(new Vector2Int(64, 64), new Vector2Int(icon.width, icon.height), "cropped back to the icon's size");
+                Assert.IsNull(RuntimePreviewGenerator.PreviewRenderCamera, "the lens camera is handed back");
+                Assert.IsFalse(RuntimePreviewGenerator.OrthographicMode, "orthographic mode is restored");
+                Assert.AreEqual(Color.magenta, RuntimePreviewGenerator.BackgroundColor, "the background is restored");
+                Assert.IsTrue(RuntimePreviewGenerator.MarkTextureNonReadable, "readability is restored");
+                Assert.AreEqual(lensesBefore, CountLenses(), "the temporary lens is destroyed");
+                Assert.AreSame(material, cube.GetComponent<Renderer>().sharedMaterial, "the cube's own material is put back");
+            }
+            finally
+            {
+                RuntimePreviewGenerator.PreviewRenderCamera = previousCamera;
+                RuntimePreviewGenerator.OrthographicMode = previousOrthographic;
+                RuntimePreviewGenerator.BackgroundColor = previousBackground;
+                RuntimePreviewGenerator.MarkTextureNonReadable = previousNonReadable;
+                Object.DestroyImmediate(cube);
+                Object.DestroyImmediate(icon);
+            }
+        }
+
+        private static int CountLenses()
+        {
+            int count = 0;
+            foreach (Camera camera in Resources.FindObjectsOfTypeAll<Camera>())
+            {
+                count += camera.name == "IconPreviewGenerator Lens" ? 1 : 0;
+            }
+
+            return count;
         }
 
         private static Item LoadItem(string prefabName)
