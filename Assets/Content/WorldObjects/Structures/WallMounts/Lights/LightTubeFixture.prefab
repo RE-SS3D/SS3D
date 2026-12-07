@@ -200,22 +200,27 @@ MonoBehaviour:
   _spectatorInterpolation: 2
   _enableTeleport: 0
   _teleportThreshold: 1
-  <PrefabId>k__BackingField: 125
+  <PrefabId>k__BackingField: 190
   <SpawnableCollectionId>k__BackingField: 0
   <AssetPathHash>k__BackingField: 9627824102923911500
   SceneId: 0
   SerializedTransformProperties:
     Position: {x: 0, y: 0, z: 0}
     Rotation: {x: 0, y: 0, z: 0, w: 1}
-    Scale: {x: 0, y: 0, z: 0}
-    IsValid: 0
+    Scale: {x: 1, y: 1, z: 1}
+    IsValid: 1
   <IsNested>k__BackingField: 0
   WasActiveDuringEdit: 0
   WasActiveDuringEdit_Set1: 1
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 5299084947188572917}
+  - {fileID: 8301714305325130111}
+  - {fileID: -7419120924986984554}
+  - {fileID: 8870659103680461616}
+  - {fileID: 8389503200029662141}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -226,7 +231,7 @@ MonoBehaviour:
   _initializeOrder: 0
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
-  _initializedTimestamp: 0
+  _initializedTimestamp: -8584050105775404806
 --- !u!114 &5299084947188572917
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -380,6 +385,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.ClassicWallHeight
   _mode: 1
+  _root: {fileID: 8117657913236711715}
+  _shortWallLocalPosition: {x: 0, y: 1.933, z: 0.309}
 --- !u!114 &8837527617142136836
 MonoBehaviour:
   m_ObjectHideFlags: 0
