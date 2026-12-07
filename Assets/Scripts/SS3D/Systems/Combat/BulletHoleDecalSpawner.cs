@@ -1,5 +1,6 @@
 using Coimbra;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using System.Collections.Generic;
@@ -10,8 +11,9 @@ using UnityEngine.Rendering.Universal;
 namespace SS3D.Systems.Combat
 {
     /// <summary>
-    /// Spawns capped URP bullet-hole decals on non-living ranged impacts (walls/floors/props). A hole on an airlock leaf
-    /// rides the leaf and ends at the doorway with it (<see cref="DoorwayClip.Attach(DecalProjector)"/>).
+    /// Spawns capped URP bullet-hole decals on non-living ranged impacts (walls/floors/props), glowing while they cool
+    /// for a gun whose <see cref="ShotEffects"/> asks for it. A hole on an airlock leaf rides the leaf and ends at the
+    /// doorway with it (<see cref="DoorwayClip.Attach(DecalProjector)"/>).
     /// </summary>
     public static class BulletHoleDecalSpawner
     {
@@ -46,7 +48,8 @@ namespace SS3D.Systems.Combat
             }
         }
 
-        public static void Spawn(Vector3 point, Vector3 normal)
+        /// <summary><paramref name="effects"/> is the gun's, or null: then the hole is cold.</summary>
+        public static void Spawn(Vector3 point, Vector3 normal, ShotEffects effects = null)
         {
             if (!IsSupported)
             {
@@ -102,6 +105,11 @@ namespace SS3D.Systems.Combat
                 projector.fadeFactor = 1f;
                 projector.uvScale = new Vector2(Random.Range(0.95f, 1.05f), Random.Range(0.95f, 1.05f));
                 projector.drawDistance = 50f;
+                if (effects != null && effects.HotHoles && projector.material != null)
+                {
+                    Texture mask = projector.material.HasProperty("Base_Map") ? projector.material.GetTexture("Base_Map") : null;
+                    BulletHoleGlow.Attach(instance.transform, mask, size, depth, effects);
+                }
             }
 
             if (door != null && hasProjector)

@@ -83,6 +83,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _nextShotTime = Time.time + FireCooldown();
             EjectCasing();
             ShowTracer();
+            ShowFlash();
             bool lone = !_shotProcedural.Watching && !_shotTwin.Watching;
             _shotSequence++;
             if (lone)
@@ -190,6 +191,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (weapon != null && muzzle != null && weapon.TryGetComponent(out ShotTracer tracer))
             {
                 tracer.Show(muzzle.position, muzzle.position + (muzzle.forward * TracerMetres));
+            }
+        }
+
+        private void ShowFlash()
+        {
+            GameObject weapon = _viewer.Loadout.Weapon;
+            if (weapon != null)
+            {
+                MuzzleFlashVfx.Play(_viewer.Loadout.ProceduralMuzzle, weapon.GetComponent<ShotEffects>());
             }
         }
 
