@@ -232,9 +232,10 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
+  - {fileID: 2100000, guid: 98d6fad7252970042a58bda8a89811b3, type: 2}
+  - {fileID: 2100000, guid: 97cac32aaa1669b46b8c110e7902b9f4, type: 2}
+  - {fileID: 2100000, guid: c3b981a03df9296478649a461dcc7f04, type: 2}
   - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
-  - {fileID: 2100000, guid: 6430227ac2f6b734f89160acf9727ee9, type: 2}
-  - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -261,7 +262,7 @@ SkinnedMeshRenderer:
   m_Quality: 0
   m_UpdateWhenOffscreen: 0
   m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: -210121519632405687, guid: 8a80d1035278070458684fe1499f5959, type: 3}
+  m_Mesh: {fileID: -1901278644788409419, guid: f3c925178a4631141be4bb0f2b56dab3, type: 2}
   m_Bones:
   - {fileID: 4556792938575900408}
   - {fileID: 2969949779498489715}
@@ -276,8 +277,8 @@ SkinnedMeshRenderer:
   - 0
   m_RootBone: {fileID: 4556792938575900408}
   m_AABB:
-    m_Center: {x: -0.000000059604645, y: 0.98318815, z: 0.0009289533}
-    m_Extent: {x: 0.66286, y: 0.99999976, z: 0.18742336}
+    m_Center: {x: -0.029, y: 0.983, z: 0.001}
+    m_Extent: {x: 1.423, y: 1.05, z: 0.2375}
   m_DirtyAABB: 0
 --- !u!1 &5085850448090916373
 GameObject:
@@ -510,6 +511,7 @@ GameObject:
   - component: {fileID: 5667631228056880714}
   - component: {fileID: 8623700785010756343}
   - component: {fileID: 451573788047820515}
+  - component: {fileID: 8381174748830631359}
   m_Layer: 0
   m_Name: SecureMaintenanceAirlock
   m_TagString: Untagged
@@ -918,6 +920,22 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   _title: Airlock
   _deviceKind: Airlock
+--- !u!114 &8381174748830631359
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7133738675197207439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d45147097bfc2842aecc95fa78034fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.DoorwayClip
+  _center: {x: 0, y: 0.96524155, z: -0.00000011920929}
+  _size: {x: 1.036971, y: 1.9404831, z: 1}
+  _renderers:
+  - {fileID: 881845205482805567}
 --- !u!1 &7447900521854862966
 GameObject:
   m_ObjectHideFlags: 0

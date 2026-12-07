@@ -58,7 +58,9 @@ namespace SS3D.Systems.StructuralDamage
             if (IsSteelWall(placed))
                 return;
 
+            // Read first: the block also holds the doorway box of an overlay on an airlock leaf (CreateOverlay).
             var block = new MaterialPropertyBlock();
+            overlay.GetPropertyBlock(block);
             block.SetFloat("_SurfaceMode", StructuralIntegrityRules.IsSupportedTable(placed.tileObjectSO) ? 1f
                 : StructuralIntegrityRules.IsMetalFurniture(placed.tileObjectSO)
                     && !placed.TryGetComponent(out SS3D.Systems.Furniture.Locker _) ? 3f : 2f);
@@ -79,6 +81,7 @@ namespace SS3D.Systems.StructuralDamage
         public static void ConfigurePane(MeshRenderer overlay, Mesh mesh, PlacedTileObject placed)
         {
             var block = new MaterialPropertyBlock();
+            overlay.GetPropertyBlock(block);
             block.SetFloat("_SurfaceMode", 2f);
             block.SetFloat("_Glass", 1f);
             block.SetFloat("_Wood", 0f);
@@ -100,6 +103,12 @@ namespace SS3D.Systems.StructuralDamage
             MeshRenderer renderer = overlay.AddComponent<MeshRenderer>();
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+
+            // An airlock leaf's marks slide into the wall with it: they end at the doorway like the leaf.
+            SS3D.Systems.Furniture.DoorwayClip doorway = surface.GetComponentInParent<SS3D.Systems.Furniture.DoorwayClip>();
+            if (doorway != null && doorway.Clips(surface))
+                doorway.Attach(renderer);
+
             return renderer;
         }
 

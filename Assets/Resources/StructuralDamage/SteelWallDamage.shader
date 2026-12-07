@@ -10,6 +10,10 @@ Shader "SS3D/Steel Wall Damage"
         _Variation("Variation", Float) = 0
         _Wood("Wood", Float) = 0
         _Glass("Glass", Float) = 0
+        // A door leaf's marks end at the doorway like the leaf (DoorwayClip.Attach). All zero keeps everything.
+        [HideInInspector] _DoorwayClipRow0("Doorway Box Row 0", Vector) = (0,0,0,0)
+        [HideInInspector] _DoorwayClipRow1("Doorway Box Row 1", Vector) = (0,0,0,0)
+        [HideInInspector] _DoorwayClipRow2("Doorway Box Row 2", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -34,6 +38,9 @@ Shader "SS3D/Steel Wall Damage"
             float _Variation;
             float _Wood;
             float _Glass;
+            float4 _DoorwayClipRow0;
+            float4 _DoorwayClipRow1;
+            float4 _DoorwayClipRow2;
             CBUFFER_END
 
             struct Attributes
@@ -50,6 +57,7 @@ Shader "SS3D/Steel Wall Damage"
                 float3 local : TEXCOORD0;
                 float3 normal : TEXCOORD1;
                 float2 uv : TEXCOORD2;
+                float3 positionWS : TEXCOORD3;
                 float4 color : COLOR;
             };
 
@@ -58,6 +66,7 @@ Shader "SS3D/Steel Wall Damage"
                 Varyings output;
                 output.position = TransformObjectToHClip(input.position.xyz);
                 output.local = input.position.xyz;
+                output.positionWS = TransformObjectToWorld(input.position.xyz);
                 output.normal = input.normal;
                 output.color = input.color;
                 output.uv = input.uv;
@@ -74,6 +83,13 @@ Shader "SS3D/Steel Wall Damage"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                // Doorway Clip with no keyword, as these materials are made at runtime: the rows of the door's world to
+                // box matrix (DoorwayClip), all zero on everything else. Same test as Station_DoorwayClip (StationFlat.hlsl).
+                float4 doorwayPoint = float4(input.positionWS, 1.0);
+                float3 inBox = abs(float3(dot(_DoorwayClipRow0, doorwayPoint), dot(_DoorwayClipRow1, doorwayPoint),
+                    dot(_DoorwayClipRow2, doorwayPoint)));
+                clip(0.5 - max(inBox.x, max(inBox.y, inBox.z)));
+
                 if (_Particle > 0.5)
                 {
                     float2 uv = abs(input.uv * 2 - 1);

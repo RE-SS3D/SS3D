@@ -5,12 +5,14 @@ using UnityEngine.Rendering;
 namespace SS3D.Systems.Furniture
 {
     /// <summary>
-    /// Draws a sliding door's leaves only inside its doorway, so the part that slides into the wall is never seen,
-    /// whatever stands beside the door (a thin wall, a window, nothing). The leaves use the <c>*Doorway</c> materials,
-    /// whose shaders discard every pixel outside a box (<see cref="Keyword"/> in <c>SS3D/Station</c> and
-    /// <c>SS3D/Station Glass</c>, in every pass, so shadows and depth lose the hidden part too). This gives each door
-    /// its own copies of those materials and puts its box in them. The box is in this object's space,
-    /// <see cref="Center"/> and <see cref="Size"/>: editable on the prefab, shown as a gizmo, and live in Play.
+    /// Draws an airlock's leaves only inside its doorway, so the part that slides into the wall (or sinks into the
+    /// floor) is never seen, whatever stands beside the door (a thin wall, a window, nothing). The leaves use the
+    /// <c>*Doorway</c> materials, whose shaders discard every pixel outside a box (<see cref="Keyword"/> in
+    /// <c>SS3D/Station</c>, <c>SS3D/Station Glass</c> and <c>SS3D/Station Unlit</c>, in every pass, so shadows and depth
+    /// lose the hidden part too). This gives each door its own copies of those materials and puts its box in them. The
+    /// box is in this object's space, <see cref="Center"/> and <see cref="Size"/>: editable on the prefab, shown as a
+    /// gizmo, live in Play, and it follows the door when the door moves. What rides a leaf at runtime (a damage
+    /// overlay) is clipped too once it is <see cref="Attach"/>ed.
     /// </summary>
     public sealed class DoorwayClip : MonoBehaviour
     {
@@ -30,16 +32,21 @@ namespace SS3D.Systems.Furniture
         [SerializeField]
         private Vector3 _center = new(0f, 1f, 0f);
 
-        [Tooltip("Size of the doorway box, in this object's space. Along the slide its sides are the doorway's edges; the other sides only need to hold the whole leaf.")]
+        [Tooltip("Size of the doorway box, in this object's space. Along the way the leaves leave the doorway its sides are the doorway's edges; the other sides only need to hold the whole leaf.")]
         [SerializeField]
         private Vector3 _size = new(1f, 3f, 1f);
 
-        [Tooltip("The renderers that slide out of the doorway: the leaves and the panels on them.")]
+        [Tooltip("The renderers that leave the doorway: the leaves and the panels on them. Only their *Doorway slots are clipped.")]
         [SerializeField]
         private Renderer[] _renderers = System.Array.Empty<Renderer>();
 
         /// <summary>This door's copies of the doorway materials, which hold its box.</summary>
         private readonly List<Material> _copies = new();
+
+        /// <summary>Renderers added at runtime that ride a leaf, clipped through their property blocks.</summary>
+        private readonly List<Renderer> _riders = new();
+
+        private MaterialPropertyBlock _block;
 
         public Vector3 Center => _center;
 
@@ -47,24 +54,60 @@ namespace SS3D.Systems.Furniture
 
         public IReadOnlyList<Renderer> Renderers => _renderers;
 
-        /// <summary>Puts the box where the door stands now. Runs on its own at spawn; call it after moving a door.</summary>
-        public void Refresh()
+        /// <summary>
+        /// Clips <paramref name="rider"/>, something that rides a leaf (a damage overlay), at the doorway too. Its shader
+        /// must declare <c>_DoorwayClipRow0..2</c> and clip on them with no keyword (all zero keeps everything, see
+        /// <c>SteelWallDamage.shader</c>): the box goes in through its property block, so set that block by reading it first.
+        /// </summary>
+        public void Attach(Renderer rider)
         {
-            if (_copies.Count == 0)
+            if (rider == null || _riders.Contains(rider))
             {
                 return;
             }
 
-            Vector3 size = new(Side(_size.x), Side(_size.y), Side(_size.z));
-            Matrix4x4 worldToBox = (transform.localToWorldMatrix * Matrix4x4.TRS(_center, Quaternion.identity, size)).inverse;
-            Vector4 row0 = worldToBox.GetRow(0);
-            Vector4 row1 = worldToBox.GetRow(1);
-            Vector4 row2 = worldToBox.GetRow(2);
+            _riders.Add(rider);
+            Rows(out Vector4 row0, out Vector4 row1, out Vector4 row2);
+            SetRows(rider, row0, row1, row2);
+        }
+
+        /// <summary>Stops clipping <paramref name="rider"/>, for something taken off the door: its box goes back to keep-all.</summary>
+        public void Detach(Renderer rider)
+        {
+            if (_riders.Remove(rider) && rider != null)
+            {
+                SetRows(rider, Vector4.zero, Vector4.zero, Vector4.zero);
+            }
+        }
+
+        /// <summary>Whether <paramref name="renderer"/> is one of the leaves this clips.</summary>
+        public bool Clips(Renderer renderer) => System.Array.IndexOf(_renderers, renderer) >= 0;
+
+        /// <summary>Puts the box where the door stands now. Runs on its own at spawn and when the door moves.</summary>
+        public void Refresh()
+        {
+            if (_copies.Count == 0 && _riders.Count == 0)
+            {
+                return;
+            }
+
+            Rows(out Vector4 row0, out Vector4 row1, out Vector4 row2);
             for (int i = 0; i < _copies.Count; i++)
             {
                 _copies[i].SetVector(Row0Id, row0);
                 _copies[i].SetVector(Row1Id, row1);
                 _copies[i].SetVector(Row2Id, row2);
+            }
+
+            for (int i = _riders.Count - 1; i >= 0; i--)
+            {
+                if (_riders[i] == null)
+                {
+                    _riders.RemoveAt(i);
+                    continue;
+                }
+
+                SetRows(_riders[i], row0, row1, row2);
             }
         }
 
@@ -75,14 +118,26 @@ namespace SS3D.Systems.Furniture
             // A dedicated server draws nothing.
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
             {
+                enabled = false;
                 return;
             }
 
             UseOwnMaterials();
             Refresh();
+            transform.hasChanged = false;
         }
 
-        private void OnTransformParentChanged() => Refresh();
+        // The leaves' animation moves only children, so the root's flag means the door itself moved (or its parent did).
+        private void LateUpdate()
+        {
+            if (!transform.hasChanged)
+            {
+                return;
+            }
+
+            transform.hasChanged = false;
+            Refresh();
+        }
 
         private void OnValidate()
         {
@@ -100,6 +155,7 @@ namespace SS3D.Systems.Furniture
             }
 
             _copies.Clear();
+            _riders.Clear();
         }
 
         private void OnDrawGizmosSelected()
@@ -110,6 +166,25 @@ namespace SS3D.Systems.Furniture
         }
 
         private static float Side(float side) => Mathf.Max(Mathf.Abs(side), MinSide);
+
+        private void Rows(out Vector4 row0, out Vector4 row1, out Vector4 row2)
+        {
+            Vector3 size = new(Side(_size.x), Side(_size.y), Side(_size.z));
+            Matrix4x4 worldToBox = (transform.localToWorldMatrix * Matrix4x4.TRS(_center, Quaternion.identity, size)).inverse;
+            row0 = worldToBox.GetRow(0);
+            row1 = worldToBox.GetRow(1);
+            row2 = worldToBox.GetRow(2);
+        }
+
+        private void SetRows(Renderer rider, Vector4 row0, Vector4 row1, Vector4 row2)
+        {
+            _block ??= new MaterialPropertyBlock();
+            rider.GetPropertyBlock(_block);
+            _block.SetVector(Row0Id, row0);
+            _block.SetVector(Row1Id, row1);
+            _block.SetVector(Row2Id, row2);
+            rider.SetPropertyBlock(_block);
+        }
 
         // One copy of each doorway material per door, shared by all its leaves: the box belongs to the door.
         // Copies rather than property blocks: the door light, the power visual and the damage tint already set

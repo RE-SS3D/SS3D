@@ -80,6 +80,8 @@ namespace SS3D.Systems.StructuralDamage.Editor
             RegisterTile();
             // The rebuilt prefabs lose their sight boxes; glass skins must stay without (systems/fov.md Sight blockers).
             SS3D.Systems.Tile.Editor.VisionOccluderRecipe.SetupAll();
+            // BuildPrefab puts the model back on Palette (and a fresh copy of the Civilian door brings its sliding clip).
+            SS3D.Systems.Furniture.Editor.AirlockDoorwayClipRecipe.SetupAll();
             DB.SaveAssets();
         }
 
