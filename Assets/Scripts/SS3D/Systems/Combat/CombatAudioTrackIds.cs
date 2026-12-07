@@ -1,9 +1,10 @@
 namespace SS3D.Systems.Combat
 {
     /// <summary>
-    /// <c>AssetDatabases.Sounds</c> clip ids for combat SFX. M4 gunshot/foley + surface impacts
-    /// are SS14 CC-BY-SA-3.0 imports under <c>Assets/Art/Sound/Items/Weapons/Firearms/SS14/</c>
-    /// Energy reports and impacts live under <c>Items/Weapons/Energy/SS14/</c>.
+    /// <c>AssetDatabases.Sounds</c> clip ids for combat SFX. Surface impacts and the C-20r's report are SS14
+    /// CC-BY-SA-3.0 imports under <c>Assets/Art/Sound/Items/Weapons/Firearms/SS14/</c>; /tg/station's gunshots, reload
+    /// and pierce sounds (the owner's Sound Bible picks) sit in its <c>TG/</c> folder. Energy reports and impacts live
+    /// under <c>Items/Weapons/Energy/SS14/</c> and <c>TG/</c>.
     /// See <c>Assets/Art/Sound/ATTRIBUTIONS.md</c> for per-clip sources and licenses.
     /// </summary>
     public static class CombatAudioTrackIds
@@ -18,63 +19,75 @@ namespace SS3D.Systems.Combat
 
         public const string FlameJet = "a84cef50ecde439ab9da0a34ce80cb92";
 
-        public static readonly string[] LaserFire = { "7d8f7f4005a7408dac34329b02c5c252" };
-        public static readonly string[] IonFire = { "f1ba387ba8d9495fbb8df0b2bfd99a0c" };
+        /// <summary>/tg/ <c>laser.ogg</c>.</summary>
+        public static readonly string[] LaserFire = { "1551e13f4fbf45009660b759a5a825e8" };
+        /// <summary>/tg/ <c>ionrifle.ogg</c>.</summary>
+        public static readonly string[] IonFire = { "b3fa120200584dabaf5298cc2ecef90e" };
         public static readonly string[] TaserFire = { "46d1ebcf19d64594a03b8053351b1a3a" };
         public static readonly string[] EnergyHit = { "a6351208c22943d8a9e52e4a37bf9ced", "e48acffcbdc544129677ae54abbfd947" };
         public static readonly string[] EnergyFleshHit = { "32bf9af821e047a49907cd5d1b76d077", "bfcb361d68ba498eade01a32f2ff5037" };
-        public const string EnergyReady = "e3295dd9bef344db9b30b15847417c41";
+        /// <summary>/tg/ <c>empty.ogg</c>: an energy gun out of charge, and its cell going in.</summary>
+        public const string EnergyReady = "f81c57554fbf4295a474b3b2afe5c27b";
 
-        /// <summary>SS14 rifle/rifle2 gunshot variety for M4 fire reports.</summary>
+        /// <summary>/tg/ <c>welderactivate.ogg</c> / <c>welderdeactivate.ogg</c>: the flamethrower's igniter on and off.</summary>
+        public const string FlameIgnite = "c51cfba0ad434625b95b88e059000ac4";
+        public const string FlameExtinguish = "ef829fbcc200440c9f1ab92489991148";
+
+        /// <summary>/tg/'s older <c>gunshot2-4.ogg</c> for the M4's report (its current rifle shot isn't in our clip set).</summary>
         public static readonly string[] GunFire =
         {
-            "6394d11747aa4751a0f1521e5e2b1f5a", // Rifle.ogg
-            "3cd42449f5454a3da5a29079d176b26f", // Rifle2.ogg
+            "711a49dd83ed48abb54ad93b39383beb", // TG/Gunshot2.ogg
+            "20dfd8951d434ceeafedf9f0f4048a6f", // TG/Gunshot3.ogg
+            "6f7b9614018048078f0fd01be06ad2ad", // TG/Gunshot4.ogg
         };
 
         /// <summary>
         /// Ballistic gunshot and reload clips for <paramref name="set"/>: the M4's rifle set, the C-20r's SMG set,
-        /// the Stechkin's pistol set and the security pistol's (SS14's Mk 58). The dry-fire click is shared.
+        /// and /tg/'s <c>gunshot.ogg</c> for both pistols. Every gun reloads with /tg/'s one set of magazine and slide
+        /// sounds. The dry-fire click is shared.
         /// </summary>
         public static FirearmSounds SoundsFor(FirearmSoundSet set) => set switch
         {
             FirearmSoundSet.Smg => Smg,
-            FirearmSoundSet.Pistol => Pistol,
-            FirearmSoundSet.ServicePistol => ServicePistol,
+            FirearmSoundSet.Pistol or FirearmSoundSet.ServicePistol => Pistol,
             _ => Rifle,
         };
 
-        private static readonly FirearmSounds Rifle = new(GunFire, ReloadMagazineOut, ReloadMagazineIn, ReloadCock);
+        /// <summary>/tg/ <c>gun_magazine_remove_full.ogg</c>: a magazine with rounds left pulled free.</summary>
+        public static readonly string[] MagazineOutFull = { "2af5a48beefe46b3a4cbe77da7d49c96" };
 
-        private static readonly FirearmSounds Smg = new(
-            new[] { "3a9db0b2c069b71a6906d15d98b6ddb7" }, // C20RFire.ogg
-            "97f1d41c8070753df888b339f43594ee", // SmgMagOut.ogg
-            "ed955a070588a46449916e0716ecc7b9", // SmgMagIn.ogg
-            "6872ad7ec96ede95e8374051180a5764"); // SmgCock.ogg
+        /// <summary>/tg/ <c>gun_magazine_remove_empty_1-4.ogg</c>: an empty magazine pulled free.</summary>
+        public static readonly string[] MagazineOutEmpty =
+        {
+            "664884bbc599438f832572c6e6539293", "af754b55c9ff4f228b08e0d31ea78440", "fc0680ae30e543dda14d6264b44a772d",
+            "d5a58c1b5b6448098517513cdf79458b",
+        };
 
-        private const string PistolMagazineOut = "dc8424675bcfc69d49b9f70bc131ab38"; // PistolMagOut.ogg
-        private const string PistolMagazineIn = "d09e08afb836d944a865ccb0f20177b8"; // PistolMagIn.ogg
-        private const string PistolCock = "1cdb5e0ad1be17115aebbf08a33b52c0"; // PistolCock.ogg
+        /// <summary>/tg/ <c>gun_magazine_insert_full_1-5.ogg</c>: a magazine seated.</summary>
+        public static readonly string[] MagazineIn =
+        {
+            "8f89c0add1e1470ab77d6b5c252d3c2d", "935fffe17d7d4af0bf27521d2b0b3b93", "32a57b7ab3df46d099e589787c982548",
+            "dd09b1ec68844b828841dc7c326c7cfd", "a41fb2486f3547e0a81880fea11e9309",
+        };
 
-        private static readonly FirearmSounds Pistol = new(
-            new[] { "acc03a180e6341f11bba14240ec7cd36" }, // PistolFire.ogg
-            PistolMagazineOut, PistolMagazineIn, PistolCock);
+        /// <summary>/tg/ <c>gun_chamber_round.ogg</c> and <c>gun_slide_lock_1-5.ogg</c>: the bolt or slide released.</summary>
+        public static readonly string[] Cock =
+        {
+            "2990ef3217e74b709b77b9cc7dc079d9", "af7166e8d5894ed59b8ca4a26e2df9b2", "ae999de86f1d4c608491138a859fc5db",
+            "b9a81c16ef45437bb347fe6b947d69ca", "50c0cf806d6e475796247bf86bc543b6", "2b3315164e8c48758fe4908c69dfca6d",
+        };
 
-        private static readonly FirearmSounds ServicePistol = new(
-            new[] { "0936e6e07af58d37a9c9bfd4f073aedd" }, // Mk58Fire.ogg
-            PistolMagazineOut, PistolMagazineIn, PistolCock);
+        private static readonly FirearmSounds Rifle = new(GunFire);
+
+        private static readonly FirearmSounds Smg = new(new[] { "3a9db0b2c069b71a6906d15d98b6ddb7" }); // C20RFire.ogg
+
+        private static readonly FirearmSounds Pistol = new(new[] { "37abdfb80932497d816d807666e68320" }); // TG/Gunshot.ogg
 
         /// <summary>Dry-fire click when the mag is empty.</summary>
         public const string GunEmpty = "c09143590f9c417ab03c13e03f8fb274"; // Empty.ogg
 
-        /// <summary>Magazine pulled free — reload start.</summary>
-        public const string ReloadMagazineOut = "447209b4cce44b028574559d414842d5"; // LtRifleMagOut.ogg
-
-        /// <summary>Magazine seated — reload complete.</summary>
-        public const string ReloadMagazineIn = "e6450c81b14845dfa95f71fb51165b29"; // LtRifleMagIn.ogg
-
-        /// <summary>Optional bolt/charge cue after mag-in.</summary>
-        public const string ReloadCock = "4921f2ffd8dd4d15839e867289aca44b"; // LtRifleCock.ogg
+        /// <summary>/tg/ <c>pierce.ogg</c>, a projectile's default <c>hitsound</c>: a bullet hitting a body.</summary>
+        public static readonly string[] BulletFleshHit = { "ef71dd3508fc4bb08994dac77bd48140" };
 
         /// <summary>
         /// Non-living surface impact variety (bullet_hit + ric1–ric5). Living hits stay on
@@ -90,7 +103,10 @@ namespace SS3D.Systems.Combat
             "14dce3262c114eaf8dba37349a9734f7", // Ric5.ogg
         };
 
-        /// <summary>Flesh impact variety (SS14 punch / genhit / weak_hit) — health damage path.</summary>
+        /// <summary>
+        /// Flesh impact variety (SS14 punch / genhit / weak_hit) — health damage path, for a hit that brings no sound
+        /// of its own (melee and gunfire bring theirs; see <c>HealthVocalAudio.NoteHitSoundPlayed</c>).
+        /// </summary>
         public static readonly string[] FleshHit =
         {
             "6fab86354b054a54b8b4828f689970e4",
@@ -100,20 +116,30 @@ namespace SS3D.Systems.Combat
         };
     }
 
-    /// <summary>One ballistic gun's sound clip ids (<c>AssetDatabases.Sounds</c>).</summary>
+    /// <summary>
+    /// One ballistic gun's sound clip ids (<c>AssetDatabases.Sounds</c>): its own report, and the reload clips every gun
+    /// shares, each a random pick from its /tg/ set.
+    /// </summary>
     public readonly struct FirearmSounds
     {
         public readonly string[] Fire;
-        public readonly string MagazineOut;
-        public readonly string MagazineIn;
-        public readonly string Cock;
 
-        public FirearmSounds(string[] fire, string magazineOut, string magazineIn, string cock)
+        public FirearmSounds(string[] fire)
         {
             Fire = fire;
-            MagazineOut = magazineOut;
-            MagazineIn = magazineIn;
-            Cock = cock;
         }
+
+        /// <summary>A magazine with rounds left pulled free.</summary>
+        public string MagazineOut => Pick(CombatAudioTrackIds.MagazineOutFull);
+
+        public string MagazineIn => Pick(CombatAudioTrackIds.MagazineIn);
+
+        public string Cock => Pick(CombatAudioTrackIds.Cock);
+
+        /// <summary>The magazine pulled free: /tg/'s full or empty eject, by the rounds left in it.</summary>
+        public string MagazineOutFor(int roundsLeft) =>
+            roundsLeft > 0 ? MagazineOut : Pick(CombatAudioTrackIds.MagazineOutEmpty);
+
+        private static string Pick(string[] clips) => clips[UnityEngine.Random.Range(0, clips.Length)];
     }
 }
