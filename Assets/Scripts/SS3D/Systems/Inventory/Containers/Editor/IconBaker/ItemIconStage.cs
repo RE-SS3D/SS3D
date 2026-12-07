@@ -447,7 +447,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         private void OnPointerDown(PointerDownEvent evt)
         {
-            if (evt.button != 0 || _host.FocusedPath == null)
+            // The worn form ignores the camera (ItemIconCameraPanel says so), so dragging it would move the folded icon unseen.
+            if (evt.button != 0 || _host.FocusedPath == null || WornPreview)
             {
                 return;
             }
@@ -490,7 +491,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private void OnWheel(WheelEvent evt)
         {
             Item item = _host.Subject;
-            if (item == null || Mathf.Approximately(evt.delta.y, 0f))
+            if (item == null || WornPreview || Mathf.Approximately(evt.delta.y, 0f))
             {
                 return;
             }

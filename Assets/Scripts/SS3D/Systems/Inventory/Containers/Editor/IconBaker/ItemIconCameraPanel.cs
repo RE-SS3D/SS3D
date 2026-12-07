@@ -48,6 +48,14 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 : "Saved in the prefab: the game's HUD icon follows it.";
             heading.Add(saved);
             detail.Add(heading);
+            if (_host.WornPreview)
+            {
+                // The game renders the worn form at the rest pose with the plain fit, so the camera can't show here.
+                detail.Add(ItemIconBakerUi.Label("The worn icon keeps the rest pose and the plain fit. Switch to FOLDED to edit the camera.",
+                    "icon-baker__note"));
+                return;
+            }
+
             string reason = ItemPoseEdit.WhyNotEditable(item, ItemPose.Icon);
 
             detail.Add(ItemIconBakerUi.Row("View", ItemIconBakerUi.Segments(ViewLabels, -1, pick =>

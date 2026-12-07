@@ -86,7 +86,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             try
             {
                 Camera camera = cameraObject.AddComponent<Camera>();
-                IconFrame framing = frame ?? ItemIconCamera.Framing(prefab);
+                // Read off the prepared clone, so the worn form drops the framing as the game's does.
+                IconFrame framing = frame ?? ItemIconCamera.Framing(instance);
                 if (!Frame(camera, instance.transform, framing, out float iconWidth, out float referenceDepth))
                 {
                     return null;
@@ -157,7 +158,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         /// <summary>
         /// A clone set up by the game's own <see cref="Item.PrepareIconClone"/> (as <see cref="Item.GenerateIcon"/> sets
-        /// its own), then placed at the icon rotation, on the studio layer and position.
+        /// its own), then placed at the icon rotation (the rest pose for the worn form, as in the game), on the studio
+        /// layer and position.
         /// </summary>
         private static Item PrepareClone(Item prefab, bool wornForm)
         {
@@ -173,7 +175,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             }
 
             instance.PrepareIconClone(wornForm);
-            instance.transform.SetPositionAndRotation(StudioPosition, prefab.IconRotation);
+            instance.transform.SetPositionAndRotation(StudioPosition, wornForm ? prefab.WorldRestRotation : prefab.IconRotation);
             foreach (Transform child in instance.GetComponentsInChildren<Transform>(true))
             {
                 child.gameObject.layer = StudioLayer;

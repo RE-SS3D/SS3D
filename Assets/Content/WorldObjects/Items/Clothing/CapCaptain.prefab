@@ -292,7 +292,7 @@ MonoBehaviour:
   AttachmentPointAlt: {fileID: 3609673481068723144}
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
-  _overrideIconRotation: 1
+  _overrideIconRotation: 0
   _iconRotation: {x: 0, y: 0, z: 0}
 --- !u!64 &4049302817993054162
 MeshCollider:
