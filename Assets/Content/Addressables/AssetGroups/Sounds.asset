@@ -296,7 +296,7 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bbc50505d2224753aabe5f1dc915dcb1
-    m_Address: Assets/Art/Sound/World/Fluids/Splat.ogg
+    m_Address: Splat
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -332,6 +332,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d592855338f1467d897447bbfee4dc11
     m_Address: Assets/Art/Sound/Entities/Humanoid/Combat/WeakHit1.ogg
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d5cbca659db1e9e42a0885af437e0513
+    m_Address: Slip
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

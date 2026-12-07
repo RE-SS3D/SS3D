@@ -2943,6 +2943,42 @@ MonoBehaviour:
     m_Key: examine.health.pale.other
     m_Metadata:
       m_Items: []
+  - m_Id: 307520688189591552
+    m_Key: items.food.banana.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520688227340288
+    m_Key: items.food.banana.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520690907500544
+    m_Key: items.food.banana_peel.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520690907500545
+    m_Key: items.food.banana_peel.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520719332298752
+    m_Key: action.pry_airlock_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520719332298753
+    m_Key: action.pry_airlock_shut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520719332298754
+    m_Key: action.shocked_by
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520719332298755
+    m_Key: action.shock_felt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520719332298756
+    m_Key: action.slipped_on
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
