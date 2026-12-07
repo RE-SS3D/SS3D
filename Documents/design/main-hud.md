@@ -37,6 +37,7 @@ Visual language matches the diagnostic interface and radial menu work already do
 | Right edge, middle | Out-of-character column — OOC, LOOC, dead chat, admin (`comms.md` §7) | Empty when idle; lines appear and fade |
 | Bottom-left | Comms feed, in-character only — see `comms.md` | Collapsed strip, expands on activity |
 | Bottom-center | Hands + gear strip (§8) | Yes |
+| Drawn in the UI bible | Ability bar (§8a) | Only while something grants you an ability |
 | Bottom-right | Intent module — help/harm toggle + modifier hints (§7) | Yes |
 
 Nothing else is persistent. **A machine's screen replaces the HUD while it's open.** Using an APC, an air alarm or a vending machine puts its diegetic screen at the center and hides this layout until you step away — there's nothing else you should be doing with your hands at that moment, and two layers of UI would just compete.
@@ -114,6 +115,14 @@ Previously left out of scope on the interaction-menu pass; covered here.
 - A slim gear strip beside the hands: belt, ID, a pocket, back — icon-only, click to open that slot's contents. The ID slot holds either a bare ID or a PDA with the ID inside it; there's no separate PDA slot (`id-access.md` §3). The full storage panel is `inventory-storage.md` §6.
 - Drag-and-drop between hands, gear strip, open storage panels and the world is one consistent drag language.
 
+## 8a. Ability bar
+
+An ability is a verb the thing you control grants you: a ghost's jump to a player now; later an item's switch, an antagonist's power or a borg module. **Every ability goes on one bar**, never a one-off button of its own, drawn in the UI bible's look (owner, 2026-12-07: "any kind of ability requires some kind of re-usable ability bar"). /tg/station does the same with its action buttons (`code/datums/actions/action.dm`) and the ghost's button row (`code/_onclick/hud/ghost.dm`).
+
+- **One bar for the living and the ghost alike.** Where it sits is drawn in the UI bible.
+- **Hidden when empty** (§1 rule 3). A slot shows the ability's icon and its key.
+- **Keys are per slot**, *Ability 1–9*, rebindable, as SS14's hotbar does (`Resources/keybinds.yml` `Hotbar1`–`Hotbar9`). They do nothing while you type.
+
 ## 9. Alerts
 
 Top-right icon stack. Restyled only — same underlying set as SS13 (pressure, temperature, fire, radiation, hunger/thirst, pulling, restrained), plus the acute health alerts **Bleeding** and **Cardiac arrest** (`health.md` §7) and **Knocked down** (`combat.md` §5). Icons are hidden, not grayed out, when inactive, so the stack is empty on a healthy, unencumbered character and only fills in with what's actually true.
@@ -149,7 +158,6 @@ Comms grew into its own system — local speech bubbles, distance/occlusion, cro
 ## 13. Out of scope for this pass
 
 - The storage panel itself — `inventory-storage.md` §6
-- Any ability/action-bar row (no evidence this exists in SS3D currently — not assumed here)
 - The ghost's screen — `observer.md` §3
 - A per-limb self-readout (sentences only in this pass)
 - Settings/options menus

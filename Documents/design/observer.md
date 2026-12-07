@@ -38,7 +38,8 @@ No body means no diegetic surface to hang feedback on — the same problem the A
 - **Fully invisible and undetectable to the living**, and to every living-side instrument: no footstep audio, no motion-tracker ping, no camera-feed visibility, nothing. This is the direct consequence of §1's fairness principle, not an oversight to patch later.
 - **Follow-lock.** Camera can snap to track a specific living player or point of interest, releasing on manual input — spectating a specific unfolding scene shouldn't require constant manual flying.
 - **No physical footprint.** Cannot open doors, trigger sensors, be struck, or otherwise causally touch the living simulation, full stop — with exactly one exception, the Possession event in §5.
-- **Permanent chrome:** a slim dead-chat panel (§4) and a nearby-ghosts indicator, once those exist. That's the entire fixed UI. Everything else is the free camera itself.
+- **Jump to a player.** The ghost picks a player from a list and moves there at once, landing on them; the camera is not locked afterwards (that's follow-lock). The list has the living (the Downed and critical among them), player corpses and other ghosts, by character name and job; someone who only observed shows by account. It's an ability on the ability bar (`main-hud.md` §8a). Precedent: /tg/ `jumptomob` and the orbit menu's groups (`code/modules/mob/dead/observer/observer.dm`, `orbit.dm`). Owner, 2026-12-07.
+- **Permanent chrome:** a slim dead-chat panel (§4), a nearby-ghosts indicator, once those exist, and the ability bar while the ghost has an ability. That's the entire fixed UI. Everything else is the free camera itself.
 
 ## 4. Dead chat
 
