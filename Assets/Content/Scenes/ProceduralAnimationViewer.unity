@@ -165,6 +165,7 @@ MonoBehaviour:
   - {fileID: 1888703706215615217, guid: 97dce40f8d2611022992adb6518078e8, type: 3}
   - {fileID: 1888703706215615217, guid: 7becfab153276864f9fc7636a839d837, type: 3}
   - {fileID: 3794527162878356835, guid: 411b513efc8f06a40aecfc47d0c5fc5a, type: 3}
+  - {fileID: 4945023127613724458, guid: 2cedcc646417be640bbafeb1833472b0, type: 3}
   _program: 1
   _stance: 0
   _aimMode: 1
