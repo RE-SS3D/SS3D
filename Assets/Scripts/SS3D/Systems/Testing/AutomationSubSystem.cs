@@ -561,9 +561,9 @@ namespace SS3D.Systems.Testing
                     yield return BloodlossAutomation.Run(bloodStep, instruction.Args, _waitTimeoutSeconds);
                     break;
 
-                // M14 pinpointer remote proof (mppm:pinpointer).
-                case var pinpointerStep when PinpointerAutomation.Handles(pinpointerStep):
-                    yield return PinpointerAutomation.Run(pinpointerStep, _waitTimeoutSeconds);
+                // M14 pinpointer and ghost jump remote proofs (mppm:pinpointer, mppm:ghost-jump).
+                case var step when PinpointerAutomation.Handles(step) || GhostJumpAutomation.Handles(step):
+                    yield return PinpointerAutomation.Handles(step) ? PinpointerAutomation.Run(step, _waitTimeoutSeconds) : GhostJumpAutomation.Run(step, _waitTimeoutSeconds);
                     break;
 
                 // Server: narrates the examine cue from the host's body onto the first remote body (target-only line).

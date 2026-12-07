@@ -90,6 +90,10 @@ namespace SS3D.Systems.Inputs
             Plain("Hotkeys", hotkeys.ToggleMagboots, "Toggle Magboots");
             Plain("Hotkeys", hotkeys.ThrowMode, "Throw Mode");
 
+            IReadOnlyList<InputAction> abilities = AbilityActions;
+            for (int i = 0; i < abilities.Count; i++)
+                Plain("Abilities", abilities[i], $"Ability {i + 1}");
+
             Controls.InteractionsActions interactions = Inputs.Interactions;
             Plain("Interactions", interactions.RunPrimary, "Interact", readOnly: true, fixedText: "Left click");
             Plain("Interactions", interactions.ViewInteractions, "Interaction Menu", readOnly: true, fixedText: "Right click");

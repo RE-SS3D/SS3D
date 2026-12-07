@@ -4,6 +4,7 @@ using SS3D.Logging;
 using SS3D.Permissions;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -11,13 +12,10 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 {
     /// <summary>
     /// Lets a ghost get back to the station, or to another player, without flying there (#151).
-    /// Thin stand-in for an observer jump-to menu.
+    /// Shares <see cref="GhostJumpRules"/> with the ability bar's jump (<see cref="GhostJumpAbility"/>).
     /// </summary>
     public class GhostJumpCommand : Command
     {
-        /// <summary>Ghosts hover about this far above the deck (bug reports show y ≈ 1.06 on a floor at 0).</summary>
-        private const float GhostHoverHeight = 1.05f;
-
         private static readonly IReadOnlyList<CommandParameter> Params = new[] { P.Target().Optional() };
 
         public override string Name => "ghostjump";
@@ -31,20 +29,24 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         public override CommandResult Perform(CommandContext context, CommandArgs args)
         {
             Entity self = context.CallerEntity;
-            if (self == null || !self.TryGetComponent(out HumanoidGhostController ghost))
+            HumanoidGhostController ghost = null;
+            bool isGhost = self != null && self.TryGetComponent(out ghost);
+            string refusal = GhostJumpRules.Refusal(isGhost, GhostJumpRoster.StationLoaded());
+            if (refusal != null)
             {
-                return CommandResult.Error("Only ghosts can jump.");
+                return CommandResult.Error(refusal);
             }
 
-            Vector3 floorPosition;
+            Vector3 position;
             string destination;
             if (!args.Has("target"))
             {
-                if (!TryGetStationPosition(out floorPosition))
+                if (!TryGetStationPosition(out Vector3 floorPosition))
                 {
                     return CommandResult.Error("this map has no spawn point to jump to.");
                 }
 
+                position = GhostJumpRules.Landing(floorPosition, false);
                 destination = "the station";
             }
             else
@@ -56,13 +58,11 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                 }
 
                 // A ghost target already hovers; a body stands on the deck.
-                floorPosition = target.TryGetComponent(out HumanoidGhostController _)
-                    ? target.Entity.transform.position - Vector3.up * GhostHoverHeight
-                    : target.Entity.transform.position;
+                position = GhostJumpRules.Landing(target.Entity.transform.position,
+                    target.TryGetComponent(out HumanoidGhostController _));
                 destination = target.DisplayName;
             }
 
-            Vector3 position = floorPosition + Vector3.up * GhostHoverHeight;
             ghost.ServerTeleport(position);
             Log.Information(this, "Ghost {ckey} jumped to {destination}", Logs.ServerOnly, context.Ckey, destination);
 

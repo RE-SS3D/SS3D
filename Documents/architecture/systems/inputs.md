@@ -34,6 +34,7 @@ bindings. Arbitration model: [2026-07_input-arbitration.md](../../archive/archit
   not in the Controls tab, so Tab is reserved) / `TalkOoc` (*OOC Chat*: opens compose on OOC; F5 as in the original game, 2026-12-04) /
   `ShowOocChat` (*Show OOC Chat*: held, recalls the OOC column) actions. *Show OOC Chat* is still an unbound
   row in the Controls tab until the input scheme picks a key ([ooc-column plan](../../plans/ooc-column.plan.md)).
+- `InputSubSystem.AbilityActions` — the `Abilities` map's *Ability 1–9* (digits 1–9), live in `Gameplay` only; `AbilitySubSystem` uses the slot of the same number ([abilities](abilities.md)).
 - `Assets/Content/Systems/Input/Controls.inputactions` — asset bindings (keep in sync with generated
   `Controls.cs` when regenerating).
 - `Assets/Scripts/SS3D/Systems/Inputs/InputArbiter.cs` — pure resolution engine (unit tested).

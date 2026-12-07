@@ -1,0 +1,16 @@
+# Guards: a remote client that dies gets the ghost jump list, jumps to the host's living body and stays there for 2 s on its own screen and on the server (no snap-back from its own position updates), and the living host's client never receives a list (observer.md §3; plan ghost-jump-ability-bar risk 1) · Not cheaper because: the list goes by TargetRpc to the ghost's owner and the ghost's position is driven by its owner, which needs a client that is not also the server
+# Main editor (host) side. Player2 runs scenarios/ghost-jump-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 3
+ghostjump_kill_client
+assert_client_ghost_near_host
+assert_no_roster
+wait_seconds 4

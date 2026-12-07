@@ -273,6 +273,7 @@ GameObject:
   - component: {fileID: 8800000000000000901}
   - component: {fileID: 6066574939489207751}
   - component: {fileID: 6059506836752434242}
+  - component: {fileID: 9082077887739025041}
   - component: {fileID: 8800000000000000902}
   m_Layer: 0
   m_Name: Ghost
@@ -571,6 +572,22 @@ MonoBehaviour:
   _staggerDuration: 0.3
   _seatProximityDistance: 0.5
   _seatFacingAngle: 45
+--- !u!114 &9082077887739025041
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2798955099631966591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddc656c77a69bb05c94b9dfa075f8bda, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Observing.GhostJumpAbility
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3227132888119106738}
+  _networkObjectCache: {fileID: 0}
+  _definition: {fileID: 11400000, guid: 607f0a382b2677a3eb1df762d169c282, type: 2}
 --- !u!114 &8800000000000000902
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b0419212e534a288a5b028a97180654, type: 3}
+  m_Name: GhostJump
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Abilities.AbilityDefinition
+  _id: ghost-jump
+  _displayName: Jump to a player
+  _description: Pick a player from a list and move to them at once.
+  _icon: {fileID: 7388822144124034973, guid: 9427dfa831fef53628507f6fc1fab47a, type: 3}

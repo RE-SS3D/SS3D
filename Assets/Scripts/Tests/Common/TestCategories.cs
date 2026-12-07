@@ -51,5 +51,8 @@ namespace SS3D.Tests
 
         /// <summary>Dragging bodies and furniture in the test room: the rope, the hand, walls and airlocks (M15).</summary>
         public const string Drag = "Drag";
+
+        /// <summary>A ghost's jump to a player from the ability bar: the roster, the jump, refusals, the bar and its keys.</summary>
+        public const string GhostJump = "GhostJump";
     }
 }

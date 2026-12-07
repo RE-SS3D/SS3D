@@ -1,0 +1,11 @@
+# Client side of mppm:ghost-jump: joins the running round, is killed by the server, asks for the ghost jump list three times, jumps to the host's body and checks it holds there for 2 s (logs the jump distance and the worst frame).
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+ghostjump_to_host
+wait_seconds 2
+disconnect

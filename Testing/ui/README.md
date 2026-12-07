@@ -58,6 +58,7 @@ Testing/ui/validate.sh --steps mppm:blast   # blast on a remote owner: shoved up
 Testing/ui/validate.sh --steps mppm:action-line   # a target-only action line (examine cue) reaches a remote owner and is formatted there
 Testing/ui/validate.sh --steps mppm:open-storage   # a remote client opens its worn backpack through the server (HUD open button path)
 Testing/ui/validate.sh --steps mppm:pinpointer   # a remote client holding the disk pinpointer gets its bearing and band, then the stop when it leaves the hand
+Testing/ui/validate.sh --steps mppm:ghost-jump   # a remote client dies, asks for the ghost jump list three times, jumps to the host's body and holds there 2 s on its own screen and the server; the living host never gets a list
 Testing/ui/validate.sh --steps mppm:bloodloss   # the host drains a remote player's blood to 0.5: it can't sprint and is capped at 0.85, then sprints again at 1
 Testing/ui/validate.sh --steps mppm:oneshots     # a remote client's Animator plays a run of server one-shots (flinch, stagger, flinch) each as sent, in order
 Testing/ui/validate.sh --steps mppm:ragdoll-observer   # one client's body collapses; the server, a second client and the owner check its hips fall smoothly, not in jumps, and still see its next fall after the owner reconnects

@@ -1,0 +1,445 @@
+/*
+ * The ability bar and the ghost jump picker (main-hud.md §8a, observer.md §3), ported from the UI bible's
+ * `ability-bar` and `ghost-jump` cards (gameplay/new.css, approved 2026-12-07) over ui-tokens.uss. The bar sits
+ * bottom-centre: a ghost's where the hands strip would be, the living's 8 px above the strip. USS has no gap, so
+ * spacing is margins on modifier classes.
+ */
+
+.ability-dock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 20px;
+    flex-direction: column;
+    align-items: center;
+}
+
+.ability-dock--living {
+    bottom: 124px;
+}
+
+.ability-dock Label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 11px;
+    color: var(--ui-text);
+    white-space: nowrap;
+}
+
+.ability-dock__above {
+    margin-bottom: 10px;
+}
+
+/* ---- Bar ---- */
+.ability-bar {
+    flex-direction: row;
+}
+
+.ability-slot {
+    width: var(--ui-slot);
+    height: var(--ui-slot);
+    flex-shrink: 0;
+    position: relative;
+    overflow: visible;
+}
+
+.ability-slot--next {
+    margin-left: 5px;
+}
+
+.ability-slot__well {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-line-frame);
+    border-radius: var(--ui-slot-radius);
+    background-color: var(--ui-hud-well);
+    transition-property: background-color, border-color;
+    transition-duration: 0.09s;
+}
+
+.ability-slot:hover .ability-slot__well {
+    background-color: rgba(44, 43, 41, 0.94);
+    border-color: var(--ui-line-frame-hover);
+}
+
+.ability-slot--on .ability-slot__well,
+.ability-slot--on:hover .ability-slot__well {
+    border-color: var(--ui-line-active);
+}
+
+.ability-slot__icon {
+    width: 34px;
+    height: 34px;
+    -unity-background-image-tint-color: var(--ui-cat-access);
+}
+
+.ability-slot__key {
+    position: absolute;
+    left: 6px;
+    top: 4px;
+}
+
+.ability-dock .ability-slot__key {
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+}
+
+.ability-dock .ability-slot--on .ability-slot__key {
+    color: var(--ui-text);
+}
+
+/* The hover name, centred over the slot. */
+.ability-slot__tip {
+    display: none;
+    position: absolute;
+    left: -68px;
+    width: 200px;
+    bottom: 70px;
+    flex-direction: row;
+    justify-content: center;
+}
+
+.ability-slot:hover .ability-slot__tip {
+    display: flex;
+}
+
+.ability-slot__tipchip {
+    padding: 3px 8px;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-float);
+}
+
+.ability-dock .ability-slot__tipchip Label {
+    font-size: 10px;
+}
+
+/* ---- Ghost jump picker ---- */
+.ghost-jump {
+    width: 340px;
+    padding: 8px 10px 9px 10px;
+    border-width: var(--ui-hairline);
+    border-top-width: 3px;
+    border-color: var(--ui-panel-edge);
+    border-top-color: var(--ui-cat-access);
+    border-radius: 10px;
+    background-color: var(--ui-hud-panel);
+}
+
+.ghost-jump__head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 7px;
+}
+
+.ghost-jump__icon {
+    width: 22px;
+    height: 22px;
+    margin-right: 8px;
+    -unity-background-image-tint-color: var(--ui-cat-access);
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/teleport.svg");
+}
+
+.ghost-jump__titles {
+    flex-grow: 1;
+}
+
+.ability-dock .ghost-jump__title {
+    font-size: 13px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+}
+
+.ability-dock .ghost-jump__sub,
+.ability-dock .ghost-jump__hint Label {
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+.ghost-jump__close {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    margin: 0;
+    border-width: 0;
+    border-radius: var(--ui-cell-radius);
+    background-color: rgba(0, 0, 0, 0);
+    align-items: center;
+    justify-content: center;
+}
+
+.ghost-jump__close:hover {
+    background-color: var(--ui-editor-button-hover);
+}
+
+.ghost-jump__close-icon {
+    width: 13px;
+    height: 13px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/X.png");
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+/* Square: a rounded text input renders white on Linux (ui-shell Pitfalls). */
+.ghost-jump__search {
+    flex-direction: row;
+    align-items: center;
+    min-height: 28px;
+    margin-bottom: 7px;
+    padding: 0 8px;
+    border-width: var(--ui-hairline);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    background-color: var(--ui-menu-field);
+}
+
+.ghost-jump__search--focus {
+    border-color: var(--ui-line-frame-hover);
+}
+
+.ghost-jump__search-icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Search.png");
+    -unity-background-image-tint-color: var(--ui-text-faint);
+}
+
+.ghost-jump__field {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+}
+
+.ghost-jump__field > .unity-text-field__input,
+.ghost-jump__field .unity-base-text-field__input {
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--ui-text);
+    font-size: 11px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+}
+
+.ghost-jump__placeholder {
+    position: absolute;
+    left: 28px;
+}
+
+.ability-dock .ghost-jump__placeholder {
+    color: var(--ui-text-faint);
+}
+
+.ghost-jump__list {
+    max-height: 430px;
+    margin-bottom: 7px;
+}
+
+.ghost-jump__group {
+    margin-bottom: 8px;
+}
+
+.ghost-jump__grouphead {
+    flex-direction: row;
+    align-items: center;
+    padding: 0 2px;
+    margin-bottom: 3px;
+}
+
+.ghost-jump__groupicon {
+    width: 11px;
+    height: 11px;
+    margin-right: 5px;
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.ghost-jump__grouptitle {
+    flex-grow: 1;
+}
+
+.ability-dock .ghost-jump__grouptitle,
+.ability-dock .ghost-jump__count {
+    font-size: 9px;
+    color: var(--ui-text-dim);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+}
+
+.ability-dock .ghost-jump__count {
+    color: var(--ui-text-faint);
+}
+
+.ghost-jump__group--danger .ghost-jump__groupicon {
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+.ability-dock .ghost-jump__group--danger .ghost-jump__grouptitle {
+    color: var(--ui-danger);
+}
+
+/* A row: department edge, name and job, status tag. */
+.ghost-jump__row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 3px;
+    padding: 3px 6px 3px 0;
+    border-width: var(--ui-hairline);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-editor-field);
+    /* No overflow: hidden here: with a border radius UI Toolkit draws the row as a white block (MainHud.uss). */
+}
+
+.ghost-jump__row:hover {
+    border-color: var(--ui-line-frame-hover);
+    background-color: var(--ui-editor-button-hover);
+}
+
+.ghost-jump__edge {
+    width: 3px;
+    align-self: stretch;
+    margin-right: 8px;
+    background-color: var(--ui-cell-edge);
+}
+
+.ghost-jump__who {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.ability-dock .ghost-jump__job {
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+.ability-dock .ghost-jump__row--account .ghost-jump__name {
+    color: var(--ui-text-dim);
+}
+
+.ghost-jump__tag {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border-width: 1px;
+    border-color: var(--ui-cell-edge);
+    border-radius: 3px;
+    background-color: var(--ui-editor-field);
+}
+
+.ghost-jump__tagicon {
+    width: 11px;
+    height: 11px;
+    margin-right: 3px;
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.ability-dock .ghost-jump__tag Label {
+    font-size: 9px;
+    color: var(--ui-text-dim);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+}
+
+.ghost-jump__tag--ok { border-color: var(--ui-ok); background-color: var(--ui-ok-soft); }
+.ghost-jump__tag--ok .ghost-jump__tagicon { -unity-background-image-tint-color: var(--ui-ok); }
+.ability-dock .ghost-jump__tag--ok Label { color: var(--ui-ok); }
+.ghost-jump__tag--danger { border-color: var(--ui-danger); background-color: var(--ui-danger-soft); }
+.ghost-jump__tag--danger .ghost-jump__tagicon { -unity-background-image-tint-color: var(--ui-danger); }
+.ability-dock .ghost-jump__tag--danger Label { color: var(--ui-danger); }
+
+.icon-heart { background-image: url("project://database/Assets/Art/Icons/Heroicons/Solid/Heart.png"); }
+.icon-skull { background-image: url("project://database/Assets/Art/Icons/External/sbed/death-skull.svg"); }
+.icon-ghost { background-image: url("project://database/Assets/Art/Icons/External/lorc/ghost.svg"); }
+.icon-bomb { background-image: url("project://database/Assets/Art/Icons/External/lorc/time-bomb.svg"); }
+.icon-teleport { background-image: url("project://database/Assets/Art/Icons/External/lorc/teleport.svg"); }
+.icon-warn { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Exclamation.png"); }
+
+.dept--command .ghost-jump__edge { background-color: var(--ui-dept-command); }
+.dept--security .ghost-jump__edge { background-color: var(--ui-dept-security); }
+.dept--engineering .ghost-jump__edge { background-color: var(--ui-dept-engineering); }
+.dept--medical .ghost-jump__edge { background-color: var(--ui-dept-medical); }
+.dept--science .ghost-jump__edge { background-color: var(--ui-dept-science); }
+.dept--cargo .ghost-jump__edge { background-color: var(--ui-dept-cargo); }
+.dept--service .ghost-jump__edge { background-color: var(--ui-dept-service); }
+.dept--civilian .ghost-jump__edge { background-color: var(--ui-dept-civilian); }
+
+.ghost-jump__empty {
+    min-height: 96px;
+    margin-bottom: 7px;
+    align-items: center;
+    justify-content: center;
+    border-width: 2px;
+    border-color: var(--ui-cell-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.ghost-jump__empty-icon {
+    width: 26px;
+    height: 26px;
+    margin-bottom: 4px;
+    -unity-background-image-tint-color: var(--ui-text-faint);
+}
+
+.ability-dock .ghost-jump__empty Label {
+    color: var(--ui-text-faint);
+}
+
+.ghost-jump__hint {
+    flex-direction: row;
+    align-items: center;
+}
+
+.ghost-jump__key {
+    padding: 0 4px;
+    margin: 0 5px 0 0;
+    border-width: 1px;
+    border-color: var(--ui-cell-edge);
+    border-radius: 3px;
+}
+
+.ability-dock .ghost-jump__hint .ghost-jump__key Label {
+    color: var(--ui-text-dim);
+}
+
+.ghost-jump__hint-gap {
+    margin-right: 5px;
+}
+
+.ghost-jump__hint-fill {
+    flex-grow: 1;
+}
+
+/* ---- The line after a pick, where the picker was ---- */
+.ghost-jump-line {
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 12px;
+    border-top-width: 2px;
+    border-color: var(--ui-info);
+    border-radius: 8px;
+    background-color: var(--ui-hud-panel);
+}
+
+.ghost-jump-line__icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+    -unity-background-image-tint-color: var(--ui-info);
+}
+
+.ability-dock .ghost-jump-line Label {
+    font-size: 12px;
+}
+
+.ghost-jump-line--warn {
+    border-color: var(--ui-warn);
+}
+
+.ghost-jump-line--warn .ghost-jump-line__icon {
+    -unity-background-image-tint-color: var(--ui-warn);
+}

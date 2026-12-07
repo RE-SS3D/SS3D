@@ -41,7 +41,7 @@ A player who needs help opens the **Admin help** channel in the Chat tab — the
 
 An admin entering stealth observation *is* a ghost (`observer.md` §2, §3) — the identical free-flying, invisible, undetectable camera every dead or never-embodied player already gets, not a second spectator system. What's different:
 
-- **Jump-to-player** — an admin-only camera snap, using the exact follow-lock every ghost already has (`observer.md` §3), just selectable from a full roster instead of only nearby points of interest.
+- **Jump-to-player** — every ghost has it now, from the ability bar (`observer.md` §3, 2026-12-07); an admin in stealth observation uses the same jump.
 - **Omniscient examine** — the variant `examine.md` §11 flagged and left unclaimed ("any admin/observer-only omniscient examine variant... not this doc's"). An admin in stealth observation examines any character or object for its full underlying state — the same content categories `examine.md` §7's table already defines per target type, just without that doc's §5 "always the public tier" restriction, because an admin isn't a crew member subject to the fiction.
 - **Godmode**, for the rarer case an admin possesses a body directly (testing, demonstration) rather than staying a ghost — invulnerability and unlimited resources on that body, logged the same as every other action here.
 

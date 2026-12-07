@@ -3,6 +3,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Networking;
 using SS3D.SceneManagement;
+using SS3D.Systems.Abilities;
 using SS3D.Systems.Area;
 using SS3D.Systems.Audio;
 using SS3D.Systems.BugReports;
@@ -93,6 +94,8 @@ namespace SS3D.Systems.Bootstrap
             EnsureSubSystem<PlayerSettingsSubSystem>();
             EnsureSubSystem<SceneSubSystem>();
             EnsureSubSystem<InputSubSystem>();
+            // Binds Ability 1–9 in OnStart, so it comes after InputSubSystem (main-hud.md §8a).
+            EnsureSubSystem<AbilitySubSystem>();
             EnsureSubSystem<WorldReadinessSubSystem>();
             EnsureSubSystem<ScreenEffectsSubSystem>();
             EnsureSubSystem<AmbienceSubSystem>();
