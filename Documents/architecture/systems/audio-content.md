@@ -34,6 +34,7 @@ How sound clips are found, registered and named in code, plus which registered c
 
 ## Extension points
 
+- **Check the [Sound Bible](../../../Tools/sound-bible/README.md) first** for which clip an action should play: its `sfx-choices.json` holds the owner's pick per action, and its page plays SS3D's clips next to /tg/'s (`External/tgstation/sound/`).
 - **Find a clip first** in [art-asset-index.md](../../art-asset-index.md) → `art-available-for-import.json`. SS3D-Art has hundreds of unimported sounds, and some imported ones aren't registered yet.
 - **Register a clip:** create an `ObjectAssetReference` under `Assets/Content/Data/ObjectAssetReferences/` with `Id = <clip asset GUID>` and `Database = AssetDatabases.Sounds`'s `DatabaseID`. Then add a matching `_key`/`_value` entry to `Sounds.asset`'s `Assets._list` (`_value` is `{fileID: 8300000, guid: <clip guid>, type: 3}`). Name it in the owning domain's `*AudioTrackIds` class. For a third-party import, add a row to ATTRIBUTIONS.
 - **Registered but not wired (content decides):** `SpaceAmbience1` and `3`. `GrilleHit`, `Rod1` and `TrayHit1-2` aren't in any `NoisyCollision` set.

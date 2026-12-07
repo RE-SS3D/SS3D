@@ -1,0 +1,2426 @@
+{
+  "format": "ss3d-sound-bible/choices",
+  "version": 1,
+  "updated": "2026-12-07T15:08:22.378Z",
+  "summary": {
+    "events": 136,
+    "decided": 85
+  },
+  "roots": {
+    "ss3d": "Assets/Art/Sound/",
+    "tg": "External/tgstation/sound/"
+  },
+  "events": {
+    "doors-switches/external-airlock-opens-closes": {
+      "category": "Doors & switches",
+      "event": "External airlock opens / closes",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/machines/airlock.ogg",
+          "side": "tg",
+          "path": "machines/airlock.ogg",
+          "source": "External/tgstation/sound/machines/airlock.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/airlockclose.ogg",
+          "side": "tg",
+          "path": "machines/airlockclose.ogg",
+          "source": "External/tgstation/sound/machines/airlockclose.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "/obj/machinery/door/airlock/external uses the normal airlock pair"
+    },
+    "doors-switches/wall-light-switch": {
+      "category": "Doors & switches",
+      "event": "Wall light switch",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/magin.ogg",
+          "side": "tg",
+          "path": "weapons/magin.ogg",
+          "source": "External/tgstation/sound/weapons/magin.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/magout.ogg",
+          "side": "tg",
+          "path": "weapons/magout.ogg",
+          "source": "External/tgstation/sound/weapons/magout.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "lightswitch.dm: sound_on magin, sound_off magout, vol 40"
+    },
+    "doors-switches/flashlight-on-off": {
+      "category": "Doors & switches",
+      "event": "Flashlight on / off",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/magin.ogg",
+          "side": "tg",
+          "path": "weapons/magin.ogg",
+          "source": "External/tgstation/sound/weapons/magin.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/magout.ogg",
+          "side": "tg",
+          "path": "weapons/magout.ogg",
+          "source": "External/tgstation/sound/weapons/magout.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "flashlight.dm: sound_on magin, sound_off magout"
+    },
+    "doors-switches/light-bulb-breaks": {
+      "category": "Doors & switches",
+      "event": "Light bulb breaks",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Destruction/GlassBreak1.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/GlassBreak1.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/GlassBreak1.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/GlassBreak2.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/GlassBreak2.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/GlassBreak2.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/GlassBreak4.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/GlassBreak4.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/GlassBreak4.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/GlassBreak3.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/GlassBreak3.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/GlassBreak3.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "light.dm break(): glass/glasshit.ogg"
+    },
+    "doors-switches/bulb-seated-pulled": {
+      "category": "Doors & switches",
+      "event": "Bulb seated / pulled",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Furniture/Machines/LightSwitch.ogg",
+          "side": "ss3d",
+          "path": "Furniture/Machines/LightSwitch.ogg",
+          "source": "Assets/Art/Sound/Furniture/Machines/LightSwitch.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "silent in /tg/"
+    },
+    "machines-engineering/vending-machine-dispenses": {
+      "category": "Machines & engineering",
+      "event": "Vending machine dispenses",
+      "status": "notinpack",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Furniture/Machines/Vendors/VendingMachine.wav",
+          "side": "ss3d",
+          "path": "Furniture/Machines/Vendors/VendingMachine.wav",
+          "source": "Assets/Art/Sound/Furniture/Machines/Vendors/VendingMachine.wav",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "sound/machines/machine_vend.ogg"
+    },
+    "machines-engineering/vending-machine-out-of-stock": {
+      "category": "Machines & engineering",
+      "event": "Vending machine out of stock",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/machines/buzz-sigh.ogg",
+          "side": "tg",
+          "path": "machines/buzz-sigh.ogg",
+          "source": "External/tgstation/sound/machines/buzz-sigh.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/deniedbeep.ogg",
+          "side": "tg",
+          "path": "machines/deniedbeep.ogg",
+          "source": "External/tgstation/sound/machines/deniedbeep.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "/tg/ is silent (speech line only)"
+    },
+    "machines-engineering/fuel-generator-running": {
+      "category": "Machines & engineering",
+      "event": "Fuel generator running",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/machines/generator/generator_mid1.ogg",
+          "side": "tg",
+          "path": "machines/generator/generator_mid1.ogg",
+          "source": "External/tgstation/sound/machines/generator/generator_mid1.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/generator/generator_mid3.ogg",
+          "side": "tg",
+          "path": "machines/generator/generator_mid3.ogg",
+          "source": "External/tgstation/sound/machines/generator/generator_mid3.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/generator/generator_end.ogg",
+          "side": "tg",
+          "path": "machines/generator/generator_end.ogg",
+          "source": "External/tgstation/sound/machines/generator/generator_end.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/generator/generator_mid2.ogg",
+          "side": "tg",
+          "path": "machines/generator/generator_mid2.ogg",
+          "source": "External/tgstation/sound/machines/generator/generator_mid2.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/generator/generator_start.ogg",
+          "side": "tg",
+          "path": "machines/generator/generator_start.ogg",
+          "source": "External/tgstation/sound/machines/generator/generator_start.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "/datum/looping_sound/generator (PACMAN)"
+    },
+    "machines-engineering/gas-pump-vent-scrubber-hum": {
+      "category": "Machines & engineering",
+      "event": "Gas pump / vent / scrubber hum",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Furniture/Machines/Atmospherics/GasPump.ogg",
+          "side": "ss3d",
+          "path": "Furniture/Machines/Atmospherics/GasPump.ogg",
+          "source": "Assets/Art/Sound/Furniture/Machines/Atmospherics/GasPump.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/Furniture/Machines/Atmospherics/GasVent.ogg",
+          "side": "ss3d",
+          "path": "Furniture/Machines/Atmospherics/GasVent.ogg",
+          "source": "Assets/Art/Sound/Furniture/Machines/Atmospherics/GasVent.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/Furniture/Machines/Atmospherics/PortableScrubber.ogg",
+          "side": "ss3d",
+          "path": "Furniture/Machines/Atmospherics/PortableScrubber.ogg",
+          "source": "Assets/Art/Sound/Furniture/Machines/Atmospherics/PortableScrubber.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "/tg/ machines don't hum"
+    },
+    "machines-engineering/apc-smes-hum": {
+      "category": "Machines & engineering",
+      "event": "APC / SMES hum",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Ambience/Power/PowerHum.wav",
+          "side": "ss3d",
+          "path": "World/Ambience/Power/PowerHum.wav",
+          "source": "Assets/Art/Sound/World/Ambience/Power/PowerHum.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/Furniture/Machines/Engineering/Machinery2.wav",
+          "side": "ss3d",
+          "path": "Furniture/Machines/Engineering/Machinery2.wav",
+          "source": "Assets/Art/Sound/Furniture/Machines/Engineering/Machinery2.wav",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "no /tg/ equivalent"
+    },
+    "machines-engineering/air-alarm": {
+      "category": "Machines & engineering",
+      "event": "Air alarm",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Ambience/Alarms/AirAlarm.ogg",
+          "side": "ss3d",
+          "path": "World/Ambience/Alarms/AirAlarm.ogg",
+          "source": "Assets/Art/Sound/World/Ambience/Alarms/AirAlarm.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Ambience/Alarms/Alarm 1.wav",
+          "side": "ss3d",
+          "path": "World/Ambience/Alarms/Alarm 1.wav",
+          "source": "Assets/Art/Sound/World/Ambience/Alarms/Alarm 1.wav",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "air alarms are silent in /tg/; the fire alarm loops fire_alarm1-4 (not in our set)"
+    },
+    "machines-engineering/wire-pulse": {
+      "category": "Machines & engineering",
+      "event": "Wire pulse",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/empty.ogg",
+          "side": "tg",
+          "path": "weapons/empty.ogg",
+          "source": "External/tgstation/sound/weapons/empty.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "multitool usesound = weapons/empty.ogg"
+    },
+    "machines-engineering/wire-mend": {
+      "category": "Machines & engineering",
+      "event": "Wire mend",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/items/wirecutter.ogg",
+          "side": "tg",
+          "path": "items/wirecutter.ogg",
+          "source": "External/tgstation/sound/items/wirecutter.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "_wires.dm: tool.play_tool_sound"
+    },
+    "machines-engineering/defibrillator": {
+      "category": "Machines & engineering",
+      "event": "Defibrillator",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/machines/defib_charge.ogg",
+          "side": "tg",
+          "path": "machines/defib_charge.ogg",
+          "source": "External/tgstation/sound/machines/defib_charge.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/defib_success.ogg",
+          "side": "tg",
+          "path": "machines/defib_success.ogg",
+          "source": "External/tgstation/sound/machines/defib_success.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/defib_ready.ogg",
+          "side": "tg",
+          "path": "machines/defib_ready.ogg",
+          "source": "External/tgstation/sound/machines/defib_ready.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/defib_failed.ogg",
+          "side": "tg",
+          "path": "machines/defib_failed.ogg",
+          "source": "External/tgstation/sound/machines/defib_failed.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/defib_zap.ogg",
+          "side": "tg",
+          "path": "machines/defib_zap.ogg",
+          "source": "External/tgstation/sound/machines/defib_zap.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "defib.dm"
+    },
+    "melee-bodies/fist-hits-a-body": {
+      "category": "Melee & bodies",
+      "event": "Fist hits a body",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/punch4.ogg",
+          "side": "tg",
+          "path": "weapons/punch4.ogg",
+          "source": "External/tgstation/sound/weapons/punch4.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/punch1.ogg",
+          "side": "tg",
+          "path": "weapons/punch1.ogg",
+          "source": "External/tgstation/sound/weapons/punch1.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/punch2.ogg",
+          "side": "tg",
+          "path": "weapons/punch2.ogg",
+          "source": "External/tgstation/sound/weapons/punch2.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/punch3.ogg",
+          "side": "tg",
+          "path": "weapons/punch3.ogg",
+          "source": "External/tgstation/sound/weapons/punch3.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "/datum/sound_effect/punch"
+    },
+    "melee-bodies/blunt-item-hits-crowbar": {
+      "category": "Melee & bodies",
+      "event": "Blunt item hits (crowbar)",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/genhit1.ogg",
+          "side": "tg",
+          "path": "weapons/genhit1.ogg",
+          "source": "External/tgstation/sound/weapons/genhit1.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/genhit2.ogg",
+          "side": "tg",
+          "path": "weapons/genhit2.ogg",
+          "source": "External/tgstation/sound/weapons/genhit2.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/genhit3.ogg",
+          "side": "tg",
+          "path": "weapons/genhit3.ogg",
+          "source": "External/tgstation/sound/weapons/genhit3.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "item hitsound default /datum/sound_effect/swing_hit"
+    },
+    "melee-bodies/blade-hits-hatchet-kitchen-knife": {
+      "category": "Melee & bodies",
+      "event": "Blade hits (hatchet, kitchen knife)",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/bladeslice.ogg",
+          "side": "tg",
+          "path": "weapons/bladeslice.ogg",
+          "source": "External/tgstation/sound/weapons/bladeslice.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "knives.dm hitsound = bladeslice"
+    },
+    "melee-bodies/stun-baton-stuns": {
+      "category": "Melee & bodies",
+      "event": "Stun baton stuns",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/egloves.ogg",
+          "side": "tg",
+          "path": "weapons/egloves.ogg",
+          "source": "External/tgstation/sound/weapons/egloves.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "baton/security on_stun_sound = egloves"
+    },
+    "melee-bodies/melee-swing-misses": {
+      "category": "Melee & bodies",
+      "event": "Melee swing misses",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/punchmiss.ogg",
+          "side": "tg",
+          "path": "weapons/punchmiss.ogg",
+          "source": "External/tgstation/sound/weapons/punchmiss.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "punchmiss.ogg"
+    },
+    "melee-bodies/body-falls-knockdown": {
+      "category": "Melee & bodies",
+      "event": "Body falls (knockdown)",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/effects/bodyfall3.ogg",
+          "side": "tg",
+          "path": "effects/bodyfall3.ogg",
+          "source": "External/tgstation/sound/effects/bodyfall3.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/effects/bodyfall2.ogg",
+          "side": "tg",
+          "path": "effects/bodyfall2.ogg",
+          "source": "External/tgstation/sound/effects/bodyfall2.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/effects/bodyfall4.ogg",
+          "side": "tg",
+          "path": "effects/bodyfall4.ogg",
+          "source": "External/tgstation/sound/effects/bodyfall4.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/effects/bodyfall1.ogg",
+          "side": "tg",
+          "path": "effects/bodyfall1.ogg",
+          "source": "External/tgstation/sound/effects/bodyfall1.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "/turf/handle_fall: /datum/sound_effect/bodyfall"
+    },
+    "melee-bodies/help-up": {
+      "category": "Melee & bodies",
+      "event": "Help up",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/thudswoosh.ogg",
+          "side": "tg",
+          "path": "weapons/thudswoosh.ogg",
+          "source": "External/tgstation/sound/weapons/thudswoosh.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "carbon_defense.dm help_shake_act"
+    },
+    "melee-bodies/pain-scream": {
+      "category": "Melee & bodies",
+      "event": "Pain scream",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/voice/human/malescream_1.ogg",
+          "side": "tg",
+          "path": "voice/human/malescream_1.ogg",
+          "source": "External/tgstation/sound/voice/human/malescream_1.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/voice/human/malescream_3.ogg",
+          "side": "tg",
+          "path": "voice/human/malescream_3.ogg",
+          "source": "External/tgstation/sound/voice/human/malescream_3.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/voice/human/malescream_5.ogg",
+          "side": "tg",
+          "path": "voice/human/malescream_5.ogg",
+          "source": "External/tgstation/sound/voice/human/malescream_5.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/voice/human/femalescream_2.ogg",
+          "side": "tg",
+          "path": "voice/human/femalescream_2.ogg",
+          "source": "External/tgstation/sound/voice/human/femalescream_2.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/voice/human/femalescream_4.ogg",
+          "side": "tg",
+          "path": "voice/human/femalescream_4.ogg",
+          "source": "External/tgstation/sound/voice/human/femalescream_4.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/voice/human/femalescream_5.ogg",
+          "side": "tg",
+          "path": "voice/human/femalescream_5.ogg",
+          "source": "External/tgstation/sound/voice/human/femalescream_5.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/voice/human/femalescream_3.ogg",
+          "side": "tg",
+          "path": "voice/human/femalescream_3.ogg",
+          "source": "External/tgstation/sound/voice/human/femalescream_3.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/voice/human/femalescream_1.ogg",
+          "side": "tg",
+          "path": "voice/human/femalescream_1.ogg",
+          "source": "External/tgstation/sound/voice/human/femalescream_1.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/voice/human/malescream_4.ogg",
+          "side": "tg",
+          "path": "voice/human/malescream_4.ogg",
+          "source": "External/tgstation/sound/voice/human/malescream_4.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/voice/human/malescream_2.ogg",
+          "side": "tg",
+          "path": "voice/human/malescream_2.ogg",
+          "source": "External/tgstation/sound/voice/human/malescream_2.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "species get_scream_sound"
+    },
+    "melee-bodies/gasp": {
+      "category": "Melee & bodies",
+      "event": "Gasp",
+      "status": "notinpack",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Entities/Humanoids/Human/Vocal/Choke&Gasp/MaleGasp1.mp3",
+          "side": "ss3d",
+          "path": "Entities/Humanoids/Human/Vocal/Choke&Gasp/MaleGasp1.mp3",
+          "source": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Choke&Gasp/MaleGasp1.mp3",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "sound/mobs/humanoids/human/gasp/gasp_male1-2, gasp_female1-3"
+    },
+    "melee-bodies/choke": {
+      "category": "Melee & bodies",
+      "event": "Choke",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke1.wav",
+          "side": "ss3d",
+          "path": "Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke1.wav",
+          "source": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke1.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke2.wav",
+          "side": "ss3d",
+          "path": "Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke2.wav",
+          "source": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke2.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke3.wav",
+          "side": "ss3d",
+          "path": "Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke3.wav",
+          "source": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke3.wav",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "choke emote is silent in /tg/"
+    },
+    "melee-bodies/blood-wet-hit": {
+      "category": "Melee & bodies",
+      "event": "Blood / wet hit",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Fluids/Splat.ogg",
+          "side": "ss3d",
+          "path": "World/Fluids/Splat.ogg",
+          "source": "Assets/Art/Sound/World/Fluids/Splat.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Fluids/Blood1.ogg",
+          "side": "ss3d",
+          "path": "World/Fluids/Blood1.ogg",
+          "source": "Assets/Art/Sound/World/Fluids/Blood1.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "/tg/ splat.ogg for reference"
+    },
+    "melee-bodies/crit-heartbeat": {
+      "category": "Melee & bodies",
+      "event": "Crit heartbeat",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/health/slowbeat.ogg",
+          "side": "tg",
+          "path": "health/slowbeat.ogg",
+          "source": "External/tgstation/sound/health/slowbeat.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/health/fastbeat.ogg",
+          "side": "tg",
+          "path": "health/fastbeat.ogg",
+          "source": "External/tgstation/sound/health/fastbeat.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "_heart.dm: soft crit slowbeat, hard crit fastbeat (looped)"
+    },
+    "melee-bodies/breathing-loops": {
+      "category": "Melee & bodies",
+      "event": "Breathing loops",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Entities/Humanoid/Personal/HeavyBreathing.wav",
+          "side": "ss3d",
+          "path": "Entities/Humanoid/Personal/HeavyBreathing.wav",
+          "source": "Assets/Art/Sound/Entities/Humanoid/Personal/HeavyBreathing.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/Entities/Humanoid/Personal/Breathing.wav",
+          "side": "ss3d",
+          "path": "Entities/Humanoid/Personal/Breathing.wav",
+          "source": "Assets/Art/Sound/Entities/Humanoid/Personal/Breathing.wav",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "none (internals_breathing1-8, not in our set)"
+    },
+    "melee-bodies/internals-on": {
+      "category": "Melee & bodies",
+      "event": "Internals on",
+      "status": "notinpack",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Entities/Humanoid/Personal/Internals.ogg",
+          "side": "ss3d",
+          "path": "Entities/Humanoid/Personal/Internals.ogg",
+          "source": "Assets/Art/Sound/Entities/Humanoid/Personal/Internals.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "sound/items/internals/internals_on.ogg / internals_off.ogg"
+    },
+    "melee-bodies/magboots-toggle": {
+      "category": "Melee & bodies",
+      "event": "Magboots toggle",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Collisions/MetalHit1.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/MetalHit1.wav",
+          "source": "Assets/Art/Sound/World/Collisions/MetalHit1.wav",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "toggle silent; steps become rigstep_chonk (not in our set)"
+    },
+    "guns/rifle-fires-m4": {
+      "category": "Guns",
+      "event": "Rifle fires (M4)",
+      "status": "notinpack",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/gunshot2.ogg",
+          "side": "tg",
+          "path": "weapons/gunshot2.ogg",
+          "source": "External/tgstation/sound/weapons/gunshot2.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gunshot3.ogg",
+          "side": "tg",
+          "path": "weapons/gunshot3.ogg",
+          "source": "External/tgstation/sound/weapons/gunshot3.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gunshot4.ogg",
+          "side": "tg",
+          "path": "weapons/gunshot4.ogg",
+          "source": "External/tgstation/sound/weapons/gunshot4.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "sound/items/weapons/gun/rifle/shot.ogg (not in our set)"
+    },
+    "guns/smg-fires-c-20r": {
+      "category": "Guns",
+      "event": "SMG fires (C-20r)",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Items/Weapons/Firearms/SS14/C20RFire.ogg",
+          "side": "ss3d",
+          "path": "Items/Weapons/Firearms/SS14/C20RFire.ogg",
+          "source": "Assets/Art/Sound/Items/Weapons/Firearms/SS14/C20RFire.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "gun/smg/shot.ogg (old: gunshot_smg)"
+    },
+    "guns/pistol-fires-stechkin-service-pistol": {
+      "category": "Guns",
+      "event": "Pistol fires (Stechkin, service pistol)",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/gunshot.ogg",
+          "side": "tg",
+          "path": "weapons/gunshot.ogg",
+          "source": "External/tgstation/sound/weapons/gunshot.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "gun/pistol/shot.ogg (old: gunshot)"
+    },
+    "guns/magazine-out": {
+      "category": "Guns",
+      "event": "Magazine out",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/gun_magazine_remove_full.ogg",
+          "side": "tg",
+          "path": "weapons/gun_magazine_remove_full.ogg",
+          "source": "External/tgstation/sound/weapons/gun_magazine_remove_full.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gun_magazine_remove_empty_3.ogg",
+          "side": "tg",
+          "path": "weapons/gun_magazine_remove_empty_3.ogg",
+          "source": "External/tgstation/sound/weapons/gun_magazine_remove_empty_3.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gun_magazine_remove_empty_1.ogg",
+          "side": "tg",
+          "path": "weapons/gun_magazine_remove_empty_1.ogg",
+          "source": "External/tgstation/sound/weapons/gun_magazine_remove_empty_1.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gun_magazine_remove_empty_2.ogg",
+          "side": "tg",
+          "path": "weapons/gun_magazine_remove_empty_2.ogg",
+          "source": "External/tgstation/sound/weapons/gun_magazine_remove_empty_2.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gun_magazine_remove_empty_4.ogg",
+          "side": "tg",
+          "path": "weapons/gun_magazine_remove_empty_4.ogg",
+          "source": "External/tgstation/sound/weapons/gun_magazine_remove_empty_4.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "eject_sound / eject_empty_sound"
+    },
+    "guns/magazine-in": {
+      "category": "Guns",
+      "event": "Magazine in",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/gun_magazine_insert_full_2.ogg",
+          "side": "tg",
+          "path": "weapons/gun_magazine_insert_full_2.ogg",
+          "source": "External/tgstation/sound/weapons/gun_magazine_insert_full_2.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gun_magazine_insert_full_4.ogg",
+          "side": "tg",
+          "path": "weapons/gun_magazine_insert_full_4.ogg",
+          "source": "External/tgstation/sound/weapons/gun_magazine_insert_full_4.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gun_magazine_insert_full_1.ogg",
+          "side": "tg",
+          "path": "weapons/gun_magazine_insert_full_1.ogg",
+          "source": "External/tgstation/sound/weapons/gun_magazine_insert_full_1.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gun_magazine_insert_full_3.ogg",
+          "side": "tg",
+          "path": "weapons/gun_magazine_insert_full_3.ogg",
+          "source": "External/tgstation/sound/weapons/gun_magazine_insert_full_3.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gun_magazine_insert_full_5.ogg",
+          "side": "tg",
+          "path": "weapons/gun_magazine_insert_full_5.ogg",
+          "source": "External/tgstation/sound/weapons/gun_magazine_insert_full_5.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "load_sound"
+    },
+    "guns/rack-chamber": {
+      "category": "Guns",
+      "event": "Rack / chamber",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/gun_chamber_round.ogg",
+          "side": "tg",
+          "path": "weapons/gun_chamber_round.ogg",
+          "source": "External/tgstation/sound/weapons/gun_chamber_round.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gun_slide_lock_2.ogg",
+          "side": "tg",
+          "path": "weapons/gun_slide_lock_2.ogg",
+          "source": "External/tgstation/sound/weapons/gun_slide_lock_2.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gun_slide_lock_4.ogg",
+          "side": "tg",
+          "path": "weapons/gun_slide_lock_4.ogg",
+          "source": "External/tgstation/sound/weapons/gun_slide_lock_4.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gun_slide_lock_1.ogg",
+          "side": "tg",
+          "path": "weapons/gun_slide_lock_1.ogg",
+          "source": "External/tgstation/sound/weapons/gun_slide_lock_1.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gun_slide_lock_3.ogg",
+          "side": "tg",
+          "path": "weapons/gun_slide_lock_3.ogg",
+          "source": "External/tgstation/sound/weapons/gun_slide_lock_3.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/weapons/gun_slide_lock_5.ogg",
+          "side": "tg",
+          "path": "weapons/gun_slide_lock_5.ogg",
+          "source": "External/tgstation/sound/weapons/gun_slide_lock_5.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "rack_sound / lock_back_sound"
+    },
+    "guns/bullet-hits-a-body": {
+      "category": "Guns",
+      "event": "Bullet hits a body",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/pierce.ogg",
+          "side": "tg",
+          "path": "weapons/pierce.ogg",
+          "source": "External/tgstation/sound/weapons/pierce.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "projectile hitsound default pierce.ogg"
+    },
+    "guns/bullet-hits-a-wall": {
+      "category": "Guns",
+      "event": "Bullet hits a wall",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Items/Weapons/Firearms/SS14/BulletHit.ogg",
+          "side": "ss3d",
+          "path": "Items/Weapons/Firearms/SS14/BulletHit.ogg",
+          "source": "Assets/Art/Sound/Items/Weapons/Firearms/SS14/BulletHit.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "no hit sound on walls unless it ricochets"
+    },
+    "guns/laser-fires": {
+      "category": "Guns",
+      "event": "Laser fires",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/laser.ogg",
+          "side": "tg",
+          "path": "weapons/laser.ogg",
+          "source": "External/tgstation/sound/weapons/laser.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "laser.dm fire_sound"
+    },
+    "guns/ion-rifle-fires": {
+      "category": "Guns",
+      "event": "Ion rifle fires",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/ionrifle.ogg",
+          "side": "tg",
+          "path": "weapons/ionrifle.ogg",
+          "source": "External/tgstation/sound/weapons/ionrifle.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "special.dm fire_sound"
+    },
+    "guns/energy-shot-hits-a-wall": {
+      "category": "Guns",
+      "event": "Energy shot hits a wall",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Items/Weapons/Energy/SS14/EnergyHit1.ogg",
+          "side": "ss3d",
+          "path": "Items/Weapons/Energy/SS14/EnergyHit1.ogg",
+          "source": "Assets/Art/Sound/Items/Weapons/Energy/SS14/EnergyHit1.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/Items/Weapons/Energy/SS14/EnergyHit2.ogg",
+          "side": "ss3d",
+          "path": "Items/Weapons/Energy/SS14/EnergyHit2.ogg",
+          "source": "Assets/Art/Sound/Items/Weapons/Energy/SS14/EnergyHit2.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "beams.dm hitsound_wall"
+    },
+    "guns/energy-shot-hits-a-body": {
+      "category": "Guns",
+      "event": "Energy shot hits a body",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Items/Weapons/Energy/SS14/EnergyFleshHit2.ogg",
+          "side": "ss3d",
+          "path": "Items/Weapons/Energy/SS14/EnergyFleshHit2.ogg",
+          "source": "Assets/Art/Sound/Items/Weapons/Energy/SS14/EnergyFleshHit2.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/Items/Weapons/Energy/SS14/EnergyFleshHit1.ogg",
+          "side": "ss3d",
+          "path": "Items/Weapons/Energy/SS14/EnergyFleshHit1.ogg",
+          "source": "Assets/Art/Sound/Items/Weapons/Energy/SS14/EnergyFleshHit1.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "laser: sear; taser: taserhit"
+    },
+    "guns/energy-gun-empty-reload": {
+      "category": "Guns",
+      "event": "Energy gun empty / reload",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/weapons/empty.ogg",
+          "side": "tg",
+          "path": "weapons/empty.ogg",
+          "source": "External/tgstation/sound/weapons/empty.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "guns/flamethrower": {
+      "category": "Guns",
+      "event": "Flamethrower",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/items/welderactivate.ogg",
+          "side": "tg",
+          "path": "items/welderactivate.ogg",
+          "source": "External/tgstation/sound/items/welderactivate.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/items/welderdeactivate.ogg",
+          "side": "tg",
+          "path": "items/welderdeactivate.ogg",
+          "source": "External/tgstation/sound/items/welderdeactivate.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "flamethrower.dm acti_sound / deac_sound"
+    },
+    "explosives-destruction/explosion-near": {
+      "category": "Explosives & destruction",
+      "event": "Explosion (near)",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/effects/explosion3.ogg",
+          "side": "tg",
+          "path": "effects/explosion3.ogg",
+          "source": "External/tgstation/sound/effects/explosion3.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/effects/explosion2.ogg",
+          "side": "tg",
+          "path": "effects/explosion2.ogg",
+          "source": "External/tgstation/sound/effects/explosion2.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/effects/explosion1.ogg",
+          "side": "tg",
+          "path": "effects/explosion1.ogg",
+          "source": "External/tgstation/sound/effects/explosion1.ogg",
+          "current": false
+        },
+        {
+          "key": "ss3d/World/Destruction/Explosion3.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/Explosion3.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/Explosion3.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/Explosion6.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/Explosion6.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/Explosion6.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/Explosion2.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/Explosion2.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/Explosion2.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/Explosion5.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/Explosion5.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/Explosion5.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/Explosion1.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/Explosion1.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/Explosion1.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/Explosion4.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/Explosion4.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/Explosion4.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "/datum/sound_effect/explosion"
+    },
+    "explosives-destruction/small-explosion-minibomb": {
+      "category": "Explosives & destruction",
+      "event": "Small explosion (minibomb)",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Items/Weapons/Explosive/SS14/MinibombExplosion.ogg",
+          "side": "ss3d",
+          "path": "Items/Weapons/Explosive/SS14/MinibombExplosion.ogg",
+          "source": "Assets/Art/Sound/Items/Weapons/Explosive/SS14/MinibombExplosion.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/ExplosionSmall3.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/ExplosionSmall3.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/ExplosionSmall3.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/ExplosionSmall2.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/ExplosionSmall2.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/ExplosionSmall2.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "/tg/ has no small tier"
+    },
+    "explosives-destruction/explosion-far": {
+      "category": "Explosives & destruction",
+      "event": "Explosion (far)",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/effects/explosionfar.ogg",
+          "side": "tg",
+          "path": "effects/explosionfar.ogg",
+          "source": "External/tgstation/sound/effects/explosionfar.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "explosions.dm far_sound"
+    },
+    "explosives-destruction/explosion-distant-echo": {
+      "category": "Explosives & destruction",
+      "event": "Explosion (distant echo)",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/effects/explosion_distant.ogg",
+          "side": "tg",
+          "path": "effects/explosion_distant.ogg",
+          "source": "External/tgstation/sound/effects/explosion_distant.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "explosions.dm echo_sound"
+    },
+    "explosives-destruction/window-hit": {
+      "category": "Explosives & destruction",
+      "event": "Window hit",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/effects/glassknock.ogg",
+          "side": "tg",
+          "path": "effects/glassknock.ogg",
+          "source": "External/tgstation/sound/effects/glassknock.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/effects/glasshit.ogg",
+          "side": "tg",
+          "path": "effects/glasshit.ogg",
+          "source": "External/tgstation/sound/effects/glasshit.ogg",
+          "current": false
+        },
+        {
+          "key": "ss3d/World/Destruction/GlassCrack2.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/GlassCrack2.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/GlassCrack2.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/GlassCrack1.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/GlassCrack1.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/GlassCrack1.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/GlassSmack.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/GlassSmack.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/GlassSmack.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "window.dm hit_sound / knock_sound"
+    },
+    "explosives-destruction/window-cracking": {
+      "category": "Explosives & destruction",
+      "event": "Window cracking",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Destruction/GlassCrack3.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/GlassCrack3.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/GlassCrack3.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/GlassCrack4.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/GlassCrack4.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/GlassCrack4.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "explosives-destruction/window-shatters": {
+      "category": "Explosives & destruction",
+      "event": "Window shatters",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/effects/glassbr3.ogg",
+          "side": "tg",
+          "path": "effects/glassbr3.ogg",
+          "source": "External/tgstation/sound/effects/glassbr3.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/effects/glassbr1.ogg",
+          "side": "tg",
+          "path": "effects/glassbr1.ogg",
+          "source": "External/tgstation/sound/effects/glassbr1.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/effects/glassbr2.ogg",
+          "side": "tg",
+          "path": "effects/glassbr2.ogg",
+          "source": "External/tgstation/sound/effects/glassbr2.ogg",
+          "current": false
+        },
+        {
+          "key": "ss3d/World/Destruction/WindowShatter3.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/WindowShatter3.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/WindowShatter3.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/WindowShatter2.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/WindowShatter2.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/WindowShatter2.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/WindowShatter1.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/WindowShatter1.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/WindowShatter1.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "/datum/sound_effect/shatter"
+    },
+    "explosives-destruction/grille-hit": {
+      "category": "Explosives & destruction",
+      "event": "Grille hit",
+      "status": "wire",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Collisions/GrilleHit.ogg",
+          "side": "ss3d",
+          "path": "World/Collisions/GrilleHit.ogg",
+          "source": "Assets/Art/Sound/World/Collisions/GrilleHit.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "grille.dm"
+    },
+    "explosives-destruction/wall-destroyed": {
+      "category": "Explosives & destruction",
+      "event": "Wall destroyed",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/effects/meteorimpact.ogg",
+          "side": "tg",
+          "path": "effects/meteorimpact.ogg",
+          "source": "External/tgstation/sound/effects/meteorimpact.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "walls.dm: break_sound welder; meteorimpact on heavy hits"
+    },
+    "explosives-destruction/wreckage-lands": {
+      "category": "Explosives & destruction",
+      "event": "Wreckage lands",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Destruction/MetalThud3.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/MetalThud3.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/MetalThud3.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/MetalThud2.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/MetalThud2.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/MetalThud2.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/MetalThud1.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/MetalThud1.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/MetalThud1.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "explosives-destruction/wood-breaks": {
+      "category": "Explosives & destruction",
+      "event": "Wood breaks",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Destruction/WoodDestroy1.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/WoodDestroy1.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/WoodDestroy1.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/WoodDestroy3.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/WoodDestroy3.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/WoodDestroy3.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Destruction/WoodDestroy2.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/WoodDestroy2.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/WoodDestroy2.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "explosives-destruction/nuke-disk-inserted": {
+      "category": "Explosives & destruction",
+      "event": "Nuke: disk inserted",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/machines/terminal_insert_disc.ogg",
+          "side": "tg",
+          "path": "machines/terminal_insert_disc.ogg",
+          "source": "External/tgstation/sound/machines/terminal_insert_disc.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "nuclearbomb: terminal_insert_disc"
+    },
+    "explosives-destruction/nuke-countdown-tick": {
+      "category": "Explosives & destruction",
+      "event": "Nuke: countdown tick",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/items/timer.ogg",
+          "side": "tg",
+          "path": "items/timer.ogg",
+          "source": "External/tgstation/sound/items/timer.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "nuclearbomb: items/timer.ogg"
+    },
+    "explosives-destruction/nuke-detonation": {
+      "category": "Explosives & destruction",
+      "event": "Nuke detonation",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/effects/explosion_distant.ogg",
+          "side": "tg",
+          "path": "effects/explosion_distant.ogg",
+          "source": "External/tgstation/sound/effects/explosion_distant.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "nuke cinematic"
+    },
+    "explosives-destruction/syndicate-bomb-tick": {
+      "category": "Explosives & destruction",
+      "event": "Syndicate bomb tick",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Items/Weapons/Explosive/SS14/NukeTick.ogg",
+          "side": "ss3d",
+          "path": "Items/Weapons/Explosive/SS14/NukeTick.ogg",
+          "source": "Assets/Art/Sound/Items/Weapons/Explosive/SS14/NukeTick.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "syndicatebomb beepsound = items/timer.ogg"
+    },
+    "explosives-destruction/charge-minibomb-armed": {
+      "category": "Explosives & destruction",
+      "event": "Charge / minibomb armed",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Items/Weapons/Explosive/SS14/C4Defused.ogg",
+          "side": "ss3d",
+          "path": "Items/Weapons/Explosive/SS14/C4Defused.ogg",
+          "source": "Assets/Art/Sound/Items/Weapons/Explosive/SS14/C4Defused.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/Items/Weapons/Explosive/SS14/ExplosiveCountdown.ogg",
+          "side": "ss3d",
+          "path": "Items/Weapons/Explosive/SS14/ExplosiveCountdown.ogg",
+          "source": "Assets/Art/Sound/Items/Weapons/Explosive/SS14/ExplosiveCountdown.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/Items/Weapons/Explosive/SS14/ChargeCountdown.ogg",
+          "side": "ss3d",
+          "path": "Items/Weapons/Explosive/SS14/ChargeCountdown.ogg",
+          "source": "Assets/Art/Sound/Items/Weapons/Explosive/SS14/ChargeCountdown.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "grenade_arm_sound = armbomb"
+    },
+    "construction-tools/welder-step-repair-weld-cut-dismantle": {
+      "category": "Construction & tools",
+      "event": "Welder step (repair, weld, cut, dismantle)",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/items/welder.ogg",
+          "side": "tg",
+          "path": "items/welder.ogg",
+          "source": "External/tgstation/sound/items/welder.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/items/welder2.ogg",
+          "side": "tg",
+          "path": "items/welder2.ogg",
+          "source": "External/tgstation/sound/items/welder2.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "welder usesound"
+    },
+    "construction-tools/crowbar-step-pry-tile-pull-plate-lift-pane": {
+      "category": "Construction & tools",
+      "event": "Crowbar step (pry tile, pull plate, lift pane)",
+      "status": "swap",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/items/crowbar.ogg",
+          "side": "tg",
+          "path": "items/crowbar.ogg",
+          "source": "External/tgstation/sound/items/crowbar.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "crowbar usesound"
+    },
+    "construction-tools/sheet-tile-pane-placed": {
+      "category": "Construction & tools",
+      "event": "Sheet / tile / pane placed",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/items/deconstruct.ogg",
+          "side": "tg",
+          "path": "items/deconstruct.ogg",
+          "source": "External/tgstation/sound/items/deconstruct.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "stack placement: items/deconstruct.ogg"
+    },
+    "construction-tools/crowbar-a-supply-crate-open": {
+      "category": "Construction & tools",
+      "event": "Crowbar a supply crate open",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/items/crowbar.ogg",
+          "side": "tg",
+          "path": "items/crowbar.ogg",
+          "source": "External/tgstation/sound/items/crowbar.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "crowbar usesound"
+    },
+    "items-containers/put-in-take-out-of-a-backpack": {
+      "category": "Items & containers",
+      "event": "Put in / take out of a backpack",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/effects/rustle1.ogg",
+          "side": "tg",
+          "path": "effects/rustle1.ogg",
+          "source": "External/tgstation/sound/effects/rustle1.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/effects/rustle2.ogg",
+          "side": "tg",
+          "path": "effects/rustle2.ogg",
+          "source": "External/tgstation/sound/effects/rustle2.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/effects/rustle5.ogg",
+          "side": "tg",
+          "path": "effects/rustle5.ogg",
+          "source": "External/tgstation/sound/effects/rustle5.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/effects/rustle4.ogg",
+          "side": "tg",
+          "path": "effects/rustle4.ogg",
+          "source": "External/tgstation/sound/effects/rustle4.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/effects/rustle3.ogg",
+          "side": "tg",
+          "path": "effects/rustle3.ogg",
+          "source": "External/tgstation/sound/effects/rustle3.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "storage rustle_sound"
+    },
+    "items-containers/item-lands-thin-metal": {
+      "category": "Items & containers",
+      "event": "Item lands: thin metal",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Collisions/Metal Thin/Dropping Metal Thin1.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Metal Thin/Dropping Metal Thin1.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Metal Thin/Dropping Metal Thin1.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Metal Thin/Dropping Metal Thin3.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Metal Thin/Dropping Metal Thin3.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Metal Thin/Dropping Metal Thin3.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Metal Thin/Dropping Metal Thin5.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Metal Thin/Dropping Metal Thin5.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Metal Thin/Dropping Metal Thin5.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Metal Thin/Dropping Metal Thin9.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Metal Thin/Dropping Metal Thin9.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Metal Thin/Dropping Metal Thin9.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Metal Thin/Dropping Metal Thin2.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Metal Thin/Dropping Metal Thin2.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Metal Thin/Dropping Metal Thin2.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Metal Thin/Dropping Metal Thin4.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Metal Thin/Dropping Metal Thin4.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Metal Thin/Dropping Metal Thin4.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Metal Thin/Dropping Metal Thin8.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Metal Thin/Dropping Metal Thin8.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Metal Thin/Dropping Metal Thin8.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Metal Thin/Dropping Metal Thin10.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Metal Thin/Dropping Metal Thin10.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Metal Thin/Dropping Metal Thin10.wav",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "items-containers/item-lands-heavy-metal": {
+      "category": "Items & containers",
+      "event": "Item lands: heavy metal",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Collisions/Metal Thick/Dropping Metal Thick1.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Metal Thick/Dropping Metal Thick1.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Metal Thick/Dropping Metal Thick1.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Metal Thick/Dropping Metal Thick2.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Metal Thick/Dropping Metal Thick2.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Metal Thick/Dropping Metal Thick2.wav",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "items-containers/item-lands-can": {
+      "category": "Items & containers",
+      "event": "Item lands: can",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Collisions/Can3.mp3",
+          "side": "ss3d",
+          "path": "World/Collisions/Can3.mp3",
+          "source": "Assets/Art/Sound/World/Collisions/Can3.mp3",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Can2.mp3",
+          "side": "ss3d",
+          "path": "World/Collisions/Can2.mp3",
+          "source": "Assets/Art/Sound/World/Collisions/Can2.mp3",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Can1.mp3",
+          "side": "ss3d",
+          "path": "World/Collisions/Can1.mp3",
+          "source": "Assets/Art/Sound/World/Collisions/Can1.mp3",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Can4.mp3",
+          "side": "ss3d",
+          "path": "World/Collisions/Can4.mp3",
+          "source": "Assets/Art/Sound/World/Collisions/Can4.mp3",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "items-containers/item-lands-wood": {
+      "category": "Items & containers",
+      "event": "Item lands: wood",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Collisions/Wood/Dropping Wood2.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Wood/Dropping Wood2.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Wood/Dropping Wood2.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Wood/Dropping Wood1.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Wood/Dropping Wood1.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Wood/Dropping Wood1.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Wood/Dropping Wood3.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Wood/Dropping Wood3.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Wood/Dropping Wood3.wav",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "items-containers/item-lands-plastic": {
+      "category": "Items & containers",
+      "event": "Item lands: plastic",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Collisions/Plastic/Dropping Plastic1.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Plastic/Dropping Plastic1.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Plastic/Dropping Plastic1.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Plastic/Dropping Plastic4.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Plastic/Dropping Plastic4.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Plastic/Dropping Plastic4.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Plastic/Dropping Plastic2.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Plastic/Dropping Plastic2.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Plastic/Dropping Plastic2.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Plastic/Dropping Plastic3.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Plastic/Dropping Plastic3.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Plastic/Dropping Plastic3.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Plastic/Dropping Plastic5.wav",
+          "side": "ss3d",
+          "path": "World/Collisions/Plastic/Dropping Plastic5.wav",
+          "source": "Assets/Art/Sound/World/Collisions/Plastic/Dropping Plastic5.wav",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "items-containers/item-lands-glass": {
+      "category": "Items & containers",
+      "event": "Item lands: glass",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Destruction/GlassSmack.ogg",
+          "side": "ss3d",
+          "path": "World/Destruction/GlassSmack.ogg",
+          "source": "Assets/Art/Sound/World/Destruction/GlassSmack.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/Tap.ogg",
+          "side": "ss3d",
+          "path": "World/Collisions/Tap.ogg",
+          "source": "Assets/Art/Sound/World/Collisions/Tap.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "items-containers/tray-hit": {
+      "category": "Items & containers",
+      "event": "Tray hit",
+      "status": "wire",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/World/Collisions/TrayHit1.ogg",
+          "side": "ss3d",
+          "path": "World/Collisions/TrayHit1.ogg",
+          "source": "Assets/Art/Sound/World/Collisions/TrayHit1.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Collisions/TrayHit2.ogg",
+          "side": "ss3d",
+          "path": "World/Collisions/TrayHit2.ogg",
+          "source": "Assets/Art/Sound/World/Collisions/TrayHit2.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "items-containers/locker-open-close": {
+      "category": "Items & containers",
+      "event": "Locker open / close",
+      "status": "notinpack",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/machines/click.ogg",
+          "side": "tg",
+          "path": "machines/click.ogg",
+          "source": "External/tgstation/sound/machines/click.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "closet_open / closet_close (not in our set)"
+    },
+    "items-containers/locker-crate-lock-toggle": {
+      "category": "Items & containers",
+      "event": "Locker / crate lock toggle",
+      "status": "notinpack",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/machines/locktoggle.ogg",
+          "side": "tg",
+          "path": "machines/locktoggle.ogg",
+          "source": "External/tgstation/sound/machines/locktoggle.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "closet_lock / closet_unlock (not in our set)"
+    },
+    "items-containers/disposal-flush": {
+      "category": "Items & containers",
+      "event": "Disposal flush",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/machines/disposalflush.ogg",
+          "side": "tg",
+          "path": "machines/disposalflush.ogg",
+          "source": "External/tgstation/sound/machines/disposalflush.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "consoles-comms/open-a-console": {
+      "category": "Consoles & comms",
+      "event": "Open a console",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/machines/terminal_on.ogg",
+          "side": "tg",
+          "path": "machines/terminal_on.ogg",
+          "source": "External/tgstation/sound/machines/terminal_on.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/terminal_off.ogg",
+          "side": "tg",
+          "path": "machines/terminal_off.ogg",
+          "source": "External/tgstation/sound/machines/terminal_off.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "computer terminal_on / terminal_off"
+    },
+    "consoles-comms/console-button-presses": {
+      "category": "Consoles & comms",
+      "event": "Console button presses",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/machines/terminal_button02.ogg",
+          "side": "tg",
+          "path": "machines/terminal_button02.ogg",
+          "source": "External/tgstation/sound/machines/terminal_button02.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/terminal_button01.ogg",
+          "side": "tg",
+          "path": "machines/terminal_button01.ogg",
+          "source": "External/tgstation/sound/machines/terminal_button01.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/terminal_button03.ogg",
+          "side": "tg",
+          "path": "machines/terminal_button03.ogg",
+          "source": "External/tgstation/sound/machines/terminal_button03.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/terminal_button05.ogg",
+          "side": "tg",
+          "path": "machines/terminal_button05.ogg",
+          "source": "External/tgstation/sound/machines/terminal_button05.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/terminal_button07.ogg",
+          "side": "tg",
+          "path": "machines/terminal_button07.ogg",
+          "source": "External/tgstation/sound/machines/terminal_button07.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/terminal_button04.ogg",
+          "side": "tg",
+          "path": "machines/terminal_button04.ogg",
+          "source": "External/tgstation/sound/machines/terminal_button04.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/terminal_button06.ogg",
+          "side": "tg",
+          "path": "machines/terminal_button06.ogg",
+          "source": "External/tgstation/sound/machines/terminal_button06.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/terminal_button08.ogg",
+          "side": "tg",
+          "path": "machines/terminal_button08.ogg",
+          "source": "External/tgstation/sound/machines/terminal_button08.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "/datum/sound_effect/terminal_type"
+    },
+    "consoles-comms/id-refused": {
+      "category": "Consoles & comms",
+      "event": "ID refused",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/machines/deniedbeep.ogg",
+          "side": "tg",
+          "path": "machines/deniedbeep.ogg",
+          "source": "External/tgstation/sound/machines/deniedbeep.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "consoles-comms/cargo-approve-deny-arrive-click": {
+      "category": "Consoles & comms",
+      "event": "Cargo: approve / deny / arrive / click",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/machines/synth_yes.ogg",
+          "side": "tg",
+          "path": "machines/synth_yes.ogg",
+          "source": "External/tgstation/sound/machines/synth_yes.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/click.ogg",
+          "side": "tg",
+          "path": "machines/click.ogg",
+          "source": "External/tgstation/sound/machines/click.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/buzz-sigh.ogg",
+          "side": "tg",
+          "path": "machines/buzz-sigh.ogg",
+          "source": "External/tgstation/sound/machines/buzz-sigh.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/machines/ping.ogg",
+          "side": "tg",
+          "path": "machines/ping.ogg",
+          "source": "External/tgstation/sound/machines/ping.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "modules/cargo"
+    },
+    "consoles-comms/apc-breaker-toggle": {
+      "category": "Consoles & comms",
+      "event": "APC breaker toggle",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/machines/click.ogg",
+          "side": "tg",
+          "path": "machines/click.ogg",
+          "source": "External/tgstation/sound/machines/click.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "consoles-comms/announcement-chime": {
+      "category": "Consoles & comms",
+      "event": "Announcement chime",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/misc/announce.ogg",
+          "side": "tg",
+          "path": "misc/announce.ogg",
+          "source": "External/tgstation/sound/misc/announce.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    },
+    "consoles-comms/hud-alert-ding": {
+      "category": "Consoles & comms",
+      "event": "HUD alert ding",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/UI/Health/Beep1.ogg",
+          "side": "ss3d",
+          "path": "UI/Health/Beep1.ogg",
+          "source": "Assets/Art/Sound/UI/Health/Beep1.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "/tg/ has no alert sound"
+    },
+    "ambience/engineering": {
+      "category": "Ambience",
+      "event": "Engineering",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/ambience/ambisin1.ogg",
+          "side": "tg",
+          "path": "ambience/ambisin1.ogg",
+          "source": "External/tgstation/sound/ambience/ambisin1.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/ambience/ambisin4.ogg",
+          "side": "tg",
+          "path": "ambience/ambisin4.ogg",
+          "source": "External/tgstation/sound/ambience/ambisin4.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/ambience/ambisin2.ogg",
+          "side": "tg",
+          "path": "ambience/ambisin2.ogg",
+          "source": "External/tgstation/sound/ambience/ambisin2.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/ambience/ambisin3.ogg",
+          "side": "tg",
+          "path": "ambience/ambisin3.ogg",
+          "source": "External/tgstation/sound/ambience/ambisin3.ogg",
+          "current": false
+        },
+        {
+          "key": "ss3d/World/Ambience/Engineering/AmbiTech1.ogg",
+          "side": "ss3d",
+          "path": "World/Ambience/Engineering/AmbiTech1.ogg",
+          "source": "Assets/Art/Sound/World/Ambience/Engineering/AmbiTech1.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Ambience/Engineering/AmbiAtmos1.ogg",
+          "side": "ss3d",
+          "path": "World/Ambience/Engineering/AmbiAtmos1.ogg",
+          "source": "Assets/Art/Sound/World/Ambience/Engineering/AmbiAtmos1.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Ambience/Engineering/AmbiTech2.ogg",
+          "side": "ss3d",
+          "path": "World/Ambience/Engineering/AmbiTech2.ogg",
+          "source": "Assets/Art/Sound/World/Ambience/Engineering/AmbiTech2.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Ambience/Engineering/AmbiTech3.ogg",
+          "side": "ss3d",
+          "path": "World/Ambience/Engineering/AmbiTech3.ogg",
+          "source": "Assets/Art/Sound/World/Ambience/Engineering/AmbiTech3.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Ambience/Engineering/AmbiAtmos2.ogg",
+          "side": "ss3d",
+          "path": "World/Ambience/Engineering/AmbiAtmos2.ogg",
+          "source": "Assets/Art/Sound/World/Ambience/Engineering/AmbiAtmos2.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "engi_ambience"
+    },
+    "ambience/morgue": {
+      "category": "Ambience",
+      "event": "Morgue",
+      "status": "add",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/ambience/ambiruin6.ogg",
+          "side": "tg",
+          "path": "ambience/ambiruin6.ogg",
+          "source": "External/tgstation/sound/ambience/ambiruin6.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/ambience/ambiodd.ogg",
+          "side": "tg",
+          "path": "ambience/ambiodd.ogg",
+          "source": "External/tgstation/sound/ambience/ambiodd.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/ambience/ambiruin7.ogg",
+          "side": "tg",
+          "path": "ambience/ambiruin7.ogg",
+          "source": "External/tgstation/sound/ambience/ambiruin7.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/ambience/ambimystery.ogg",
+          "side": "tg",
+          "path": "ambience/ambimystery.ogg",
+          "source": "External/tgstation/sound/ambience/ambimystery.ogg",
+          "current": false
+        },
+        {
+          "key": "ss3d/World/Ambience/Morgue/AmbiMo1.ogg",
+          "side": "ss3d",
+          "path": "World/Ambience/Morgue/AmbiMo1.ogg",
+          "source": "Assets/Art/Sound/World/Ambience/Morgue/AmbiMo1.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Ambience/Morgue/AmbiMo2.ogg",
+          "side": "ss3d",
+          "path": "World/Ambience/Morgue/AmbiMo2.ogg",
+          "source": "Assets/Art/Sound/World/Ambience/Morgue/AmbiMo2.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "spooky_ambience"
+    },
+    "ambience/space": {
+      "category": "Ambience",
+      "event": "Space",
+      "status": "wire",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/ambience/ambispace2.ogg",
+          "side": "tg",
+          "path": "ambience/ambispace2.ogg",
+          "source": "External/tgstation/sound/ambience/ambispace2.ogg",
+          "current": false
+        },
+        {
+          "key": "tg/ambience/ambispace.ogg",
+          "side": "tg",
+          "path": "ambience/ambispace.ogg",
+          "source": "External/tgstation/sound/ambience/ambispace.ogg",
+          "current": false
+        }
+      ],
+      "note": "",
+      "tg_ref": "space_ambience (ambispace3-6 not in our set)"
+    },
+    "ambience/air-wind": {
+      "category": "Ambience",
+      "event": "Air & wind",
+      "status": "keep",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "tg/effects/space_wind.ogg",
+          "side": "tg",
+          "path": "effects/space_wind.ogg",
+          "source": "External/tgstation/sound/effects/space_wind.ogg",
+          "current": false
+        },
+        {
+          "key": "ss3d/World/Ambience/Air/WindHeavy.wav",
+          "side": "ss3d",
+          "path": "World/Ambience/Air/WindHeavy.wav",
+          "source": "Assets/Art/Sound/World/Ambience/Air/WindHeavy.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Ambience/Air/WindLight.wav",
+          "side": "ss3d",
+          "path": "World/Ambience/Air/WindLight.wav",
+          "source": "Assets/Art/Sound/World/Ambience/Air/WindLight.wav",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Ambience/Air/AirStagnant.ogg",
+          "side": "ss3d",
+          "path": "World/Ambience/Air/AirStagnant.ogg",
+          "source": "Assets/Art/Sound/World/Ambience/Air/AirStagnant.ogg",
+          "current": true
+        },
+        {
+          "key": "ss3d/World/Ambience/Air/WindViolent.wav",
+          "side": "ss3d",
+          "path": "World/Ambience/Air/WindViolent.wav",
+          "source": "Assets/Art/Sound/World/Ambience/Air/WindViolent.wav",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": ""
+    }
+  }
+}
