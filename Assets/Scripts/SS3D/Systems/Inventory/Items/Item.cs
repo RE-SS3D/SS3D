@@ -779,9 +779,9 @@ namespace SS3D.Systems.Inventory.Items
             return ItemSprite;
         }
 
-        // Generate preview of the same object, but without stored items.
+        // Generate preview of the same object, but without stored items. The game uses 128 px; the icon baker asks for more.
         [ServerOrClient]
-        public Sprite GenerateIcon(bool useWornShapedForm = false)
+        public Sprite GenerateIcon(bool useWornShapedForm = false, int size = 128)
         {
 #if UNITY_SERVER
             // Icon generation renders a camera to produce a preview texture, which is unavailable and
@@ -846,7 +846,7 @@ namespace SS3D.Systems.Inventory.Items
                 try
                 {
                     // Bright full-toon ObjectIcon — not live half-toon world mats.
-                    Texture2D texture = IconPreviewGenerator.Generate(previewObject, 128, 128);
+                    Texture2D texture = IconPreviewGenerator.Generate(previewObject, size, size);
                     if (texture == null)
                     {
                         Log.Warning(this, "Can't generate icon for " + name + ".");
