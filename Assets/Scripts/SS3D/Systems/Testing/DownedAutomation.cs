@@ -20,6 +20,37 @@ namespace SS3D.Systems.Testing
         private static readonly BodyZone[] CenterMass = { BodyZone.Chest, BodyZone.Groin };
 
         /// <summary>Server: M4 rounds into the first remote body, two at a time, until it is Downed.</summary>
+        public static bool Handles(string opcode) => opcode is "down_client" or "heal_clients" or "assert_downed" or "assert_stood";
+
+        /// <summary>
+        /// Server: <c>down_client</c> shoots the first remote body Downed, <c>heal_clients</c> undoes it. Client:
+        /// <c>assert_downed</c> checks the owned body crawls Downed here, <c>assert_stood</c> that it stands once healed.
+        /// </summary>
+        public static IEnumerator Run(string opcode, float timeoutSeconds)
+        {
+            switch (opcode)
+            {
+                case "down_client":
+                    yield return DownRemoteBody(timeoutSeconds);
+                    TestSignal.Emit(nameof(DownedAutomation), "ClientDowned");
+                    break;
+                case "heal_clients":
+                    HealRemoteBodies();
+                    TestSignal.Emit(nameof(DownedAutomation), "ClientsHealed");
+                    break;
+                case "assert_downed":
+                    yield return AssertOwnBodyDowned(timeoutSeconds);
+                    TestSignal.Emit(nameof(DownedAutomation), "DownedSeen");
+                    break;
+                case "assert_stood":
+                    yield return AssertOwnBodyStood(timeoutSeconds);
+                    TestSignal.Emit(nameof(DownedAutomation), "StoodSeen");
+                    break;
+                default:
+                    throw new InvalidOperationException($"DownedAutomation has no step {opcode}");
+            }
+        }
+
         public static IEnumerator DownRemoteBody(float timeoutSeconds) => DownBody(RemoteHealth("down_client"), "down_client", timeoutSeconds);
 
         /// <summary>Server: M4 rounds into <paramref name="health"/>'s body, two at a time, until it is Downed.</summary>

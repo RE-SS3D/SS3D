@@ -77,6 +77,11 @@ Per-consumer power gating and **area-scoped APC cell drain** via [electricity](e
 - **`TryResolveAreaIdForDevice` must not fall through to floor-cache on server miss:** live `TryGetAreaForDevice` already sticky-caches None. Falling through made unassigned devices pay registry + floor-cache forever. Server/host with `_map` returns false on miss; pure clients still use `FloorVisualCache`. Hit 2026-07-29.
 - **`GetAllAreas` must not allocate every electricity tick:** returning `new List` each call showed ~688 B under `CircuitsTick`/`AreaPower`. Cache until Register/Unregister/Clear. Hit 2026-07-29.
 
+## Tests
+
+- `LightProfileTests` and `AreaFloorVisualCacheTests` (EditMode): profile resolution, department defaults, the shared profile snapshot, fixture colour and the sodium view gate.
+- `validate.sh --steps mppm:room-light` (`RoomLightAutomation`): a host Lighting edit relights a remote client's fixtures live, a client that rejoins sees an edit made while it was away, and undo restores the old colour, on classic-ministation.
+
 ## Depends on / Used by
 
 - **Depends on:** [tile](tile.md) (`TileMap` area-id storage, `ITileQueryService`), [persistence](persistence.md) (area contributor chunk, `OnAfterRestore` lifecycle)

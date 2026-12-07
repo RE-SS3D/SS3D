@@ -534,26 +534,14 @@ namespace SS3D.Systems.Testing
                     yield return ServerWalkingAutomation.Run(walkingStep, instruction.Args, _waitTimeoutSeconds);
                     break;
 
-                // Server: shoots the first remote body Downed (mppm:downed); heal_clients undoes it.
-                case "down_client":
-                    yield return DownedAutomation.DownRemoteBody(_waitTimeoutSeconds);
-                    TestSignal.Emit(this, "ClientDowned");
+                // Shock and Downed remote proof (mppm:downed).
+                case var downedStep when DownedAutomation.Handles(downedStep):
+                    yield return DownedAutomation.Run(downedStep, _waitTimeoutSeconds);
                     break;
 
-                case "heal_clients":
-                    DownedAutomation.HealRemoteBodies();
-                    TestSignal.Emit(this, "ClientsHealed");
-                    break;
-
-                // Client: the owned body crawls Downed here, then stands once healed.
-                case "assert_downed":
-                    yield return DownedAutomation.AssertOwnBodyDowned(_waitTimeoutSeconds);
-                    TestSignal.Emit(this, "DownedSeen");
-                    break;
-
-                case "assert_stood":
-                    yield return DownedAutomation.AssertOwnBodyStood(_waitTimeoutSeconds);
-                    TestSignal.Emit(this, "StoodSeen");
+                // Room light profiles remote proof (mppm:room-light).
+                case var roomLightStep when RoomLightAutomation.Handles(roomLightStep):
+                    yield return RoomLightAutomation.Run(roomLightStep, instruction.Args, _waitTimeoutSeconds);
                     break;
 
                 // Health parity blood band remote proof (mppm:bloodloss).

@@ -75,6 +75,7 @@ MPPM_SCENARIOS = {
     "running-fall": ("running-fall-host", ["running-fall-walker", "running-fall-watcher"]),
     "late-join-poses": ("late-join-poses-host", ["late-join-poses-client"]),
     "server-walking": ("server-walking-host", ["server-walking-client"]),
+    "room-light": ("room-light-host", ["room-light-client"]),
 }
 # Scenario -> station fixture its host loads, copied in for the run: rounds read Data/StationTemplates.
 MPPM_STATIONS = {"breach-budget": "atmostest.json", "breach": "testroom.json"}

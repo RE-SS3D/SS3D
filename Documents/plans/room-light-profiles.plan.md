@@ -31,16 +31,16 @@ todos:
     status: completed
   - id: retag-template
     content: "rig: name and tag classic-ministation's rooms (Maintenance, Service bar, Medical, Hallways, …) in the Map Editor, set the overrides the requester listed, re-save the template"
-    status: pending
+    status: completed
   - id: tune-values
     content: "rig: tune profile colours and intensity multipliers and the sodium cap against the current StationShading look; owner signs off"
     status: pending
   - id: mp-smoke
     content: "rig: multiplayer smoke — host changes a room's Lighting, connected client relights, late joiner sees the new colour"
-    status: pending
+    status: completed
   - id: visual-check
     content: "rig: validate.sh visual — maintenance, bar, medbay shots in Normal and Emergency, before/after Phase B"
-    status: pending
+    status: in_progress
 ---
 
 # Room light profiles
@@ -171,6 +171,8 @@ Origin: a player request for lighting chosen by room type ("Incandescent warm: l
 - **Protocol:** `RpcSyncAreaProfiles` replaces `RpcSyncAreaAmbience` and carries ambience and light ids as parallel arrays, and `RpcApplyArea` / `TargetAreaProperties` gained a `lighting` parameter. The PR carries `Protocol-Bump: yes`.
 - **Class-size gate:** `AreaSubSystem`, `MapEditorSubSystem` and `MapEditorView` are over the 900-line cap and may not grow. One shared profile channel instead of a second ambience-style RPC, `EditAreaPropertiesCommand` in `Commands/`, the walkable-area scan in `AreaBoundaryEvaluator.CollectWalkableAreaIds` and the room form dropdowns in `MapEditorChrome.AddAreaFormDropdown` keep all three at or below develop. Phase B must do the same for `ScreenEffectsSubSystem` if it is over the cap.
 - **Sodium follows the local player object, not the camera transform.** The top-down camera sits above and behind its subject, so its own position can resolve to the next room. `ScreenEffectsSubSystem` tracks `LocalPlayerObjectChanged` like `AmbienceSubSystem`, so ghosts get it too.
+- **classic-ministation retag (Q6):** only Hallway and Maintenance (room 7, the gas-pump room) carry a department; Medbay, Bar and Engineering use the Lighting override instead, because a department tag sets the room's default door access and every airlock prefab has `_requireAccess` on (owner's choice). The Syndicate outpost rooms have no department; storage is fluorescent, the plating room sodium, the office cold.
+- **Rig look (look-dev round):** every fixture takes its room's colour; in Maintenance the view sits at −60 saturation with only saturation overridden, and it clears when the room goes Dark or the viewer leaves. At −60 the sodium orange is mostly washed out, so Maintenance reads dim brown-grey rather than orange: the cap is the first knob for `tune-values`.
 - **The effects Volume overrides only what it drives.** It used to override every `ColorAdjustments` parameter while active, which would drop the gameplay grade's contrast (−29.2) and colour filter for as long as the viewer stands in a sodium room. `visual-check` should compare a maintenance doorway against a hallway for contrast, not only hue.
 - The room form gained a fourth dropdown. `visual-check` should look at the popover height.
 
