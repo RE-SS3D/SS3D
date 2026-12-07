@@ -3,14 +3,19 @@ using UnityEngine;
 
 namespace SS3D.Systems.Combat
 {
-    /// <summary>What a client shows for one ballistic shot: the muzzle flash, the ejected casing and the tracer.</summary>
+    /// <summary>
+    /// What a client shows for one ballistic shot: the muzzle flash, the ejected casing, the tracer and, for the shooter, the
+    /// camera's kick.
+    /// </summary>
     public static class BallisticShotVfx
     {
         /// <summary>
         /// <paramref name="weapon"/> is null when this peer cannot find the gun: the flash then plays at the server's muzzle pose
-        /// and there is no casing or tracer. <paramref name="endpoint"/> is where the round went, from the server's hitscan.
+        /// and there is no casing, tracer or kick. <paramref name="endpoint"/> is where the round went, from the server's hitscan.
+        /// <paramref name="ownShot"/>: this client's player fired it.
         /// </summary>
-        public static void Play(RangedWeaponItemExtension weapon, Vector3 fallbackPosition, Vector3 fallbackForward, Vector3 endpoint)
+        public static void Play(RangedWeaponItemExtension weapon, Vector3 fallbackPosition, Vector3 fallbackForward, Vector3 endpoint,
+            bool ownShot)
         {
             if (weapon != null)
             {
@@ -25,10 +30,15 @@ namespace SS3D.Systems.Combat
                     tracer.Show(barrelEnd, endpoint);
                 }
 
+                if (weapon.TryGetComponent(out ShotEffects effects) && ownShot)
+                {
+                    effects.KickCamera(endpoint - fallbackPosition);
+                }
+
                 Transform muzzle = weapon.Muzzle;
                 if (muzzle != null)
                 {
-                    MuzzleFlashVfx.Play(muzzle);
+                    MuzzleFlashVfx.Play(muzzle, effects);
                     return;
                 }
 

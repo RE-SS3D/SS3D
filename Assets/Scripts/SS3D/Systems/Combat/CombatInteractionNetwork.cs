@@ -365,7 +365,7 @@ namespace SS3D.Systems.Combat
             RangedShotOutcome shot = RangedShotResolver.ServerResolve(weapon, aimRay, firePosition, shooter, extraSpreadDegrees);
             if (shot.LeavesBulletHole)
             {
-                ObserversNotifyBulletHole(shot.ImpactPoint, shot.ImpactNormal);
+                ObserversNotifyBulletHole(shot.ImpactPoint, shot.ImpactNormal, offHand);
             }
 
             if (!offHand)
@@ -490,15 +490,17 @@ namespace SS3D.Systems.Combat
                 return;
             }
             bool held = TryGetFiringWeapon(offHand, out RangedWeaponItemExtension weapon);
-            BallisticShotVfx.Play(held ? weapon : null, fallbackPosition, fallbackForward, endpoint);
+            BallisticShotVfx.Play(held ? weapon : null, fallbackPosition, fallbackForward, endpoint, IsOwner);
         }
 
         [ObserversRpc(RunLocally = true)]
-        private void ObserversNotifyBulletHole(Vector3 impactPoint, Vector3 impactNormal)
+        private void ObserversNotifyBulletHole(Vector3 impactPoint, Vector3 impactNormal, bool offHand)
         {
             if (EnergyWeaponVfx.PreviewStyle is null or RangedVisualStyle.Ballistic)
             {
-                BulletHoleDecalSpawner.Spawn(impactPoint, impactNormal);
+                ShotEffects effects = TryGetFiringWeapon(offHand, out RangedWeaponItemExtension weapon)
+                    ? weapon.GetComponent<ShotEffects>() : null;
+                BulletHoleDecalSpawner.Spawn(impactPoint, impactNormal, effects);
             }
         }
 
