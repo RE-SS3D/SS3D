@@ -11,7 +11,8 @@ namespace SS3D.Systems.Combat
     /// Replicates a gun's loaded rounds (or an energy weapon's charges) to every observer for examine
     /// (examine.md §7: rounds in the loaded magazine, up close). The fire state itself stays on
     /// <see cref="RangedWeaponItemExtension"/>, which only the server and the holder track; this mirrors
-    /// the one number examine needs. Added by <c>RangedPrefabSetup.Configure</c>.
+    /// the one number examine needs. It also tells observers that a reload started, so they see the magazine go.
+    /// Added by <c>RangedPrefabSetup.Configure</c>.
     /// </summary>
     [RequireComponent(typeof(RangedWeaponItemExtension))]
     public sealed class RangedWeaponRoundsReadout : NetworkBehaviour, IExamineContentProvider
@@ -29,6 +30,24 @@ namespace SS3D.Systems.Combat
             if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized && _rounds.Value != rounds)
             {
                 _rounds.Value = rounds;
+            }
+        }
+
+        /// <summary>Server: a reload started, which only the server and the holder know. A pure client or unspawned object ignores it.</summary>
+        public void ServerAnnounceReload()
+        {
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
+            {
+                ObserversReloadStarted();
+            }
+        }
+
+        [ObserversRpc]
+        private void ObserversReloadStarted()
+        {
+            if (_weapon != null || TryGetComponent(out _weapon))
+            {
+                MagazineDrop.ShowReload(_weapon);
             }
         }
 

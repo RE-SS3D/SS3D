@@ -4,12 +4,13 @@ namespace SS3D.Systems.Combat.Interactions
 {
     /// <summary>
     /// The moving parts of a pistol's mesh: the slide kicks back with each shot and stays back when the magazine runs dry, and a
-    /// reload takes the magazine out of the grip, brings a new one and racks the slide. Presentation only, on every peer: it reads
-    /// the rounds this peer sees (<see cref="RangedWeaponItemExtension.DisplayedRounds"/>, replicated for guns someone else holds) and
-    /// whether the gun is reloading, so it needs no message of its own. The body's free hand takes the magazine out and pulls the
-    /// slide back to this timeline (<c>PistolReloadHand</c>), and holds the parts at the points given here. A peer that cannot see the reload start (the gun is in
-    /// another player's hands) sees the short version when the count refills. Rifles keep their magazine for the reload clip
-    /// (<c>ReloadMagazineHandoff</c>), which a left hand carries. The prefab names the parts: <c>mesh_slider</c> and the weapon's
+    /// reload takes the magazine out of the grip, drops it (<see cref="MagazineDrop"/>), brings a new one and racks the slide.
+    /// Presentation only, on every peer: it reads the rounds this peer sees (<see cref="RangedWeaponItemExtension.DisplayedRounds"/>,
+    /// replicated for guns someone else holds) and whether the gun is reloading. A peer that does not track the reload (the gun is in
+    /// another player's hands) is told it started (<see cref="PlayReload"/>), and one that missed that sees the short version when the
+    /// count refills. The body's free hand takes the magazine out and pulls the slide back to this timeline (<c>PistolReloadHand</c>),
+    /// and holds the parts at the points given here. Rifles keep their magazine for the reload clip (<c>ReloadMagazineHandoff</c>),
+    /// which a left hand carries. The prefab names the parts: <c>mesh_slider</c> and the weapon's
     /// <see cref="RangedWeaponItemExtension.Magazine"/> (<c>root_magazine</c>, a pivot with the magazine mesh under it).
     /// </summary>
     [RequireComponent(typeof(RangedWeaponItemExtension))]
@@ -32,6 +33,9 @@ namespace SS3D.Systems.Combat.Interactions
         [Tooltip("Where the free hand's wrist is to hold the magazine, in the magazine's space, for a hand on the gun's +X side (it is mirrored for the other).")]
         [SerializeField] private Vector3 _magazineGrip = new(0.03f, -0.07f, 0f);
 
+        /// <summary>A count that refills this soon after a reload played here is that reload's, arriving late.</summary>
+        private const float LateRefillSeconds = 1f;
+
         private RangedWeaponItemExtension _weapon;
         private SlideMotion _slideMotion;
         private Vector3 _slideRest;
@@ -45,6 +49,8 @@ namespace SS3D.Systems.Combat.Interactions
         private float _reloadStart;
         private float _reloadSeconds;
         private bool _rackDone;
+        private bool _dropPending;
+        private float _reloadFinishedAt = float.NegativeInfinity;
 
         /// <summary>How far into the reload this peer plays it, 0 to 1; negative when none is playing.</summary>
         public float ReloadProgress => _reloadPlaying ? (Time.time - _reloadStart) / _reloadSeconds : -1f;
@@ -63,6 +69,15 @@ namespace SS3D.Systems.Combat.Interactions
 
         /// <summary>Where a free hand's wrist is to hold the magazine (magazine space, for a hand on the gun's +X side).</summary>
         public Vector3 MagazineGrip => _magazineGrip;
+
+        /// <summary>Plays the whole reload on a peer that does not see the gun reloading by itself; nothing when it already plays.</summary>
+        public void PlayReload(float seconds)
+        {
+            if (!_reloadPlaying && !_wasReloading)
+            {
+                StartReload(Mathf.Max(0.1f, seconds), 0f);
+            }
+        }
 
         private void Awake()
         {
@@ -84,6 +99,7 @@ namespace SS3D.Systems.Combat.Interactions
         {
             _reloadPlaying = false;
             _wasReloading = false;
+            _dropPending = false;
             _lastRounds = int.MinValue;
             _slideMotion = default;
             Pose(0f);
@@ -100,6 +116,11 @@ namespace SS3D.Systems.Combat.Interactions
             TrackReload();
             _slideMotion.Advance(Time.deltaTime);
             Pose(_reloadPlaying ? ReloadMotion.MagazineOut((Time.time - _reloadStart) / _reloadSeconds) : 0f);
+            if (_dropPending && ReloadProgress >= ReloadMotion.OutShare)
+            {
+                _dropPending = false;
+                MagazineDrop.Release(_magazine);
+            }
         }
 
         /// <summary>A round gone is a shot; a count that rises is a reload done (which this peer may not have seen start).</summary>
@@ -128,7 +149,7 @@ namespace SS3D.Systems.Combat.Interactions
             {
                 _slideMotion.Kick(rounds <= 0, _kickShare);
             }
-            else if (!_reloadPlaying && !_wasReloading)
+            else if (!_reloadPlaying && !_wasReloading && Time.time - _reloadFinishedAt > LateRefillSeconds)
             {
                 // The count refilled and this peer never saw the reload (the one that did has it just finished, in _wasReloading).
                 StartReload(ReloadMotion.SeatSeconds, ReloadMotion.InStartShare);
@@ -163,6 +184,7 @@ namespace SS3D.Systems.Combat.Interactions
             if (progress >= 1f)
             {
                 _reloadPlaying = false;
+                _reloadFinishedAt = Time.time;
                 if (_slideMotion.Locked && _lastRounds > 0)
                 {
                     _slideMotion.Release();
@@ -177,6 +199,8 @@ namespace SS3D.Systems.Combat.Interactions
             _reloadSeconds = seconds;
             _reloadStart = Time.time - (seconds * fromShare);
             _rackDone = fromShare >= ReloadMotion.RackShare;
+            // The short version starts with the old magazine already gone.
+            _dropPending = fromShare < ReloadMotion.OutShare;
         }
 
         /// <summary>Puts the slide and the magazine where they are now (<paramref name="magazineOut"/>: 0 seated, 1 clear of the grip).</summary>

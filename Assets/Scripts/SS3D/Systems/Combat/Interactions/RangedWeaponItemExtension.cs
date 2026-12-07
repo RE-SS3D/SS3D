@@ -224,6 +224,11 @@ namespace SS3D.Systems.Combat.Interactions
             _reloadStartedAt = Time.time;
             _reloadCuesPlayed = 0;
             _reloadUntil = _reloadStartedAt + Mathf.Max(0.01f, _profile.ReloadSeconds);
+            if (_readout != null || TryGetComponent(out _readout))
+            {
+                _readout.ServerAnnounceReload();
+            }
+
             return true;
         }
 

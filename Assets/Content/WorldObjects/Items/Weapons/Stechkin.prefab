@@ -382,6 +382,7 @@ GameObject:
   - component: {fileID: 6505308041438024946}
   - component: {fileID: 786756145053526327}
   - component: {fileID: 1006165027581021279}
+  - component: {fileID: 7943106481594230624}
   m_Layer: 10
   m_Name: Stechkin
   m_TagString: Untagged
@@ -402,6 +403,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1187919599443626363}
   - {fileID: 6044329156671728007}
   - {fileID: 7123456789012345678}
   - {fileID: 2469518435170700365}
@@ -719,6 +721,23 @@ MonoBehaviour:
   _slideGrip: {x: 0.05, y: 0, z: -0.2}
   _magazineEject: {x: 0, y: -0.205, z: 0}
   _magazineGrip: {x: 0.03, y: -0.07, z: 0}
+--- !u!114 &7943106481594230624
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4945023127613724458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a126797a848ba143aa256facf172846, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Combat.Interactions.CasingEjector
+  _port: {fileID: 1187919599443626363}
+  _casing: {fileID: 220433440014047131, guid: 2cfecd2cce5297a4b90cdc14201bd628, type: 3}
+  _casingScale: 0.5
+  _ejectVelocity: {x: 1.1, y: 1.7, z: -0.4}
+  _variation: 0.25
 --- !u!1 &6508855772059703352
 GameObject:
   m_ObjectHideFlags: 0
@@ -745,6 +764,37 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.4867401, y: -0.4867401, z: -0.5129172, w: -0.5129172}
   m_LocalPosition: {x: -0.00382, y: -0.03669, z: -0.0353}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5758855948537007504}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6737033841195406669
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1187919599443626363}
+  m_Layer: 10
+  m_Name: socket_bulletcases_ejection
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1187919599443626363
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6737033841195406669}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.116, z: -0.0303}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

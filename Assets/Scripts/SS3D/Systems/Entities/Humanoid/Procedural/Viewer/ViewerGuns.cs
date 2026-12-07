@@ -78,6 +78,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _nextShotTime = Time.time + FireCooldown();
+            EjectCasing();
             bool lone = !_shotProcedural.Watching && !_shotTwin.Watching;
             _shotSequence++;
             if (lone)
@@ -119,6 +120,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _viewer.Throws.DropUnreleasedThrow();
             _reloadUntil = Time.time + RifleReloadClipTiming.ReadySeconds;
             _viewer.Actions.Begin(ProceduralAction.Reload, 0, 0f);
+            DropMagazine();
             if (_viewer.Twin.Animator == null || !_viewer.Twin.Body.activeSelf)
             {
                 return;
@@ -139,6 +141,41 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             sinceStart = _twinReloadMarks[index] - _twinReloadStart;
             return !float.IsNegativeInfinity(_twinReloadMarks[index]);
+        }
+
+        /// <summary>The procedural body's rifle drops its magazine as in the game.</summary>
+        private void DropMagazine()
+        {
+            GameObject weapon = _viewer.Loadout.Weapon;
+            Transform gun = _viewer.Loadout.ProceduralItemRoot;
+            if (weapon == null || gun == null || !weapon.TryGetComponent(out RangedWeaponItemExtension ranged))
+            {
+                return;
+            }
+
+            Transform magazine = ViewerHeldItem.FindInCopy(weapon, ranged.Magazine, gun);
+            if (magazine == null)
+            {
+                return;
+            }
+
+            if (!gun.TryGetComponent(out MagazineDrop drop))
+            {
+                drop = gun.gameObject.AddComponent<MagazineDrop>();
+            }
+
+            drop.Schedule(magazine);
+        }
+
+        /// <summary>The procedural body's gun throws its casing as in the game, so a gun's throw can be tuned here.</summary>
+        private void EjectCasing()
+        {
+            GameObject weapon = _viewer.Loadout.Weapon;
+            if (weapon != null && weapon.TryGetComponent(out CasingEjector casings))
+            {
+                Transform gun = _viewer.Loadout.ProceduralItemRoot;
+                casings.Eject(gun, ViewerHeldItem.FindInCopy(weapon, casings.Port, gun));
+            }
         }
 
         private float FireCooldown()

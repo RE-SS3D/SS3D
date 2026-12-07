@@ -480,19 +480,8 @@ namespace SS3D.Systems.Combat
                 else EnergyWeaponVfx.Play(style, socket, fallbackPosition, endpoint, hasImpact, impactNormal);
                 return;
             }
-            if (TryGetFiringWeapon(offHand, out RangedWeaponItemExtension weapon))
-            {
-                Transform muzzle = weapon.Muzzle;
-                if (muzzle != null)
-                {
-                    MuzzleFlashVfx.Play(muzzle);
-                    return;
-                }
-
-                weapon.GetMuzzleWorldPose(out fallbackPosition, out fallbackForward);
-            }
-
-            MuzzleFlashVfx.Play(fallbackPosition, fallbackForward);
+            bool held = TryGetFiringWeapon(offHand, out RangedWeaponItemExtension weapon);
+            BallisticShotVfx.Play(held ? weapon : null, fallbackPosition, fallbackForward);
         }
 
         [ObserversRpc(RunLocally = true)]

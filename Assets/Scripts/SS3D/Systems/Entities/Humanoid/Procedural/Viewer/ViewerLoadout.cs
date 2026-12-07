@@ -41,6 +41,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal GameObject TwinWeaponCopy { get; private set; }
         internal Transform ProceduralMuzzle { get; private set; }
+        /// <summary>The root of the procedural body's copy of the weapon prefab.</summary>
+        internal Transform ProceduralItemRoot { get; private set; }
         internal Transform TwinMuzzle { get; private set; }
         internal ViewerHeldMagazine ProceduralMagazine { get; private set; }
         internal ViewerHeldMagazine TwinMagazine { get; private set; }
@@ -112,6 +114,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             ProceduralWeaponCopy = null;
             TwinWeaponCopy = null;
             ProceduralMuzzle = null;
+            ProceduralItemRoot = null;
             TwinMuzzle = null;
             ProceduralMagazine = default;
             TwinMagazine = default;
@@ -155,6 +158,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 if (isWeapon)
                 {
                     ProceduralMuzzle = muzzle;
+                    ProceduralItemRoot = itemRoot;
                     ProceduralWeaponCopy = copy;
                     ProceduralMagazine = new ViewerHeldMagazine(prefab, itemRoot);
                 }
@@ -183,6 +187,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (procedural)
             {
                 ProceduralMuzzle = null;
+                ProceduralItemRoot = null;
                 ProceduralStrikePoint = null;
                 ProceduralWeaponCopy = null;
                 _viewer.ItemPositioning.Clear();
