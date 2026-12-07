@@ -36,4 +36,23 @@ float3 CortaoLoadViewNormal(int2 pixelCoords)
     return CortaoLoadViewNormalAt(CortaoInputPixel(pixelCoords));
 }
 
+#ifdef CORTAO_PACKED_NORMAL_BITS
+// cortao_decodeNormal, but never NaN. A component quantises to as low as -16/15, so a normal
+// facing nearly away from the camera decodes with x^2 + y^2 > 1 and the vendored sqrt goes
+// NaN. CORTAO's own passes tolerate that; SS3D's blur and upsample weigh samples by the
+// normal, and one NaN weight reached the lit colour and bloomed into a white disc wherever
+// TAA was off (it rejects NaN history). Include after CORTAOBase.hlsl.
+float3 CortaoDecodeNormalSafe(uint packedData)
+{
+    const uint bitsPerComponent = CORTAO_PACKED_NORMAL_BITS / 2;
+    const float componentMax = float(((1u << bitsPerComponent) - 1u) >> 1u);
+    // Sign-extend each component: x sits in the lowest bits, y above it.
+    int x = asint(packedData << (32u - bitsPerComponent)) >> (32u - bitsPerComponent);
+    int y = asint(packedData << (32u - bitsPerComponent * 2u)) >> (32u - bitsPerComponent);
+    float2 e = float2(x, y) / componentMax;
+    float z = max(1.0 - dot(e, e), 0.0);
+    return float3(e * (2.0 * sqrt(z)), z * 2.0 - 1.0);
+}
+#endif
+
 #endif
