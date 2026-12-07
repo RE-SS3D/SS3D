@@ -18,7 +18,7 @@ sound *for a given listener*, which the server's "play clip X at position P" RPC
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Systems/Audio/AudioSubSystem.cs` — pool: `PlayAudioSource` / `StopAudioSource` / `SetTimeAudioSource` (server) → `RpcPlayAudioSource` (observers); `PlayAudioSourceLocal` (returns a voice handle, accepts `startTime` for a synchronized recording) / `StopAudioSourceLocal` play on this machine's pool only (no-op on the server), for a domain's own buffered state RPC; pool sizing and periodic purge (`PurgeIdleAudioSources`: drops destroyed sources, trims idle ones to the minimum; `AudioSourcePurgeTests`)
+- `Assets/Scripts/SS3D/Systems/Audio/AudioSubSystem.cs` — pool: `PlayAudioSource` / `StopAudioSource` (server) → `RpcPlayAudioSource` (observers); `PlayAudioSourceLocal` (returns a voice handle, accepts `startTime` for a synchronized recording) / `StopAudioSourceLocal` play on this machine's pool only (no-op on the server), for a domain's own synced or buffered state; `StopAudioSourceLocal` stops and returns to the pool every pooled source under the parent (`ReleaseSourcesUnder`, `JukeboxAudioTests`); pool sizing and periodic purge (`PurgeIdleAudioSources`: drops destroyed sources, trims idle ones to the minimum; `AudioSourcePurgeTests`)
 - `Assets/Scripts/SS3D/Systems/Audio/AudioSourceOcclusion.cs` — client-local occlusion (§3, a `SS3D.Utils.LineOfSight` consumer), added to every pooled source and primed by `PrepareForPlayback` before each `Play()`; pure math in `AudioOcclusionState.cs` (`AudioOcclusionStateTests`)
 - `Assets/Scripts/SS3D/Systems/Audio/AmbienceSubSystem.cs` — Phase 2 per-Area ambience crossfade (§2); self-bootstrapped, polls the local player's area every 0.5 s, two non-positional sources, no occlusion. Plays the `AmbienceProfile` for the area's resolved id (`AmbienceProfileCatalog`, loaded from Resources), or the generic `station` profile: a bed, occasional clips timed by `AmbienceScheduler`, and the catalog's thin air bed underneath. A `PowerGated` bed fades with `AreaSubSystem.IsAreaEquipmentPowered`. Outside any area, silence. Replaces legacy `AmbienceHandler.cs`.
 - `Assets/Scripts/SS3D/Systems/Audio/ListenerAirTracker.cs` / `AudioAirState.cs` — air and wind at the listener from this client's atlas, no messages; pure muffle curve and wind crossfade in `AudioAirState`. `AmbienceSubSystem` publishes the level as `AudioSourceOcclusion.ListenerAir`
@@ -27,8 +27,8 @@ sound *for a given listener*, which the server's "play clip X at position P" RPC
 - `Assets/Scripts/SS3D/UI/MainHud/Components/AlertStackAudioMapper.cs` — Phase 4 (§6): `HasNewAlert` diff; `MainHudSubSystem.PushAlertState` is the single funnel that calls `PlayAlertCue()`
 - `Assets/Scripts/SS3D/Systems/Audio/FootstepAudio.cs` — footwear footsteps on a **client-local** loop, not the pool (host `Move(default)` clears server locomotion every tick); skips while floating, and pitches down with the gait while magboots hold
 - `Assets/Scripts/SS3D/Systems/Audio/NoisyCollision.cs` — server-side item collision sounds; `CollisionSoundLimiter.cs` caps them per item and overall, through `AudioSubSystem.TryPlayCollisionSound`
-- `Boombox.cs`, `ChangeMusicInteraction.cs`, `ListenerPosition.cs`, `AudioType.cs` — jukebox, music swap, listener follow, `Sfx`/`Music`/`Ambient` enum
-- `Assets/Content/Systems/Audio/Resources/MainMixer.mixer` — `Master` → `Music`/`SFX`/`Ambience`/`Personal` groups, each with an exposed volume (`MasterVolume`, `MusicVolume`, `SFXVolume`, `AmbienceVolume`, `PersonalVolume`) driven by `PlayerSettingsSubSystem` ([2026-10_player-settings](../2026-10_player-settings.md)). Pool prefabs (`SFXAudioSource.prefab`, `MusicAudioSource.prefab`) target their groups by reference.
+- `Boombox.cs`, `JukeboxPlayback.cs`, `ChangeMusicInteraction.cs`, `ListenerPosition.cs`, `AudioType.cs` — jukebox, music swap, listener follow, `Sfx`/`Music`/`Ambient` enum. The server only sets the jukebox's `JukeboxPlayback` SyncVar (on, song, start tick); every client, the host's included, plays from it, joining a song partway for a late observer. Losing power turns it off. Volume 1, full within 4 m, silent past 18 m.
+- `Assets/Content/Systems/Audio/Resources/MainMixer.mixer` — `Master` → `Music`/`SFX`/`Ambience`/`Personal` groups, each with an exposed volume (`MasterVolume`, `MusicVolume`, `SFXVolume`, `AmbienceVolume`, `PersonalVolume`) driven by `PlayerSettingsSubSystem` ([2026-10_player-settings](../2026-10_player-settings.md)). Pool prefabs (`SFXAudioSource.prefab`, `MusicAudioSource.prefab`) target their groups by reference. Music sources roll off linearly: Unity's logarithmic rolloff stops falling at `maxDistance`, which left the jukebox at 15 % across the whole station.
 - `Assets/Scripts/SS3D/Systems/Audio/MainAudioMixer.cs` — runtime handle on the mixer (`Resources.Load`) plus group/parameter names; code-built sources (ambience, personal, footsteps) set `outputAudioMixerGroup` through `FindGroup`
 - Clips, track ids and registration: child map [audio-content](audio-content.md)
 
@@ -95,9 +95,10 @@ sound *for a given listener*, which the server's "play clip X at position P" RPC
   so re-cueing it would contradict §6's "not a continuous loop, only draws attention when something's
   actually wrong" restraint. Route any future alert-audio change through this diff, not a raw
   field-by-field equality check.
-- **`StopAudioSource(parent)` stops the first child `AudioSource` under that NetworkObject.** Footsteps
-  parent their pooled loop to the player body — don't parent unrelated one-shots to the same
-  NetworkObject or a stop (idle / footwear swap) can kill the wrong clip. Prefer `parent: null` for
+- **`StopAudioSource(parent)` stops every pooled source under that NetworkObject.** A finished clip stays
+  parented where it played, so stopping only the first child found used to stop a stale source and leave
+  the jukebox's new song playing over it. Don't parent unrelated one-shots to a NetworkObject whose
+  sound you stop, or the stop kills them too. Prefer `parent: null` for
   transient SFX (gunfire already does).
 - **A process-wide DDOL subsystem outlives any one player body.** `AmbienceSubSystem` never gets
   destroyed/recreated across disconnect/respawn/map-reload the way a `NetworkSubSystem` on the hub
