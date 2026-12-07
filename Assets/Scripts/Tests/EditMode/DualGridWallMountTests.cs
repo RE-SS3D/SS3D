@@ -75,8 +75,7 @@ namespace SS3D.Tests.EditMode
 
                 float inset = WallMountStandoff.ClassicFaceDepth - kit.FaceDepth;
                 Assert.AreEqual(Cell.x - inset, light.position.x, 1e-4f, "The light meets the thinner face");
-                Assert.AreEqual(VisualHeight - ClassicWallHeight.Drop, visual.localPosition.y, 1e-4f,
-                    "and sits at a classic wall's height");
+                Assert.AreEqual(ShortWallHeight, visual.localPosition.y, 1e-4f, "and sits at a classic wall's height");
             }
             finally
             {
@@ -107,8 +106,7 @@ namespace SS3D.Tests.EditMode
 
                 float inset = WallMountStandoff.ClassicFaceDepth - kit.FaceDepth;
                 Assert.AreEqual(Cell.x - inset, light.position.x, 1e-4f, "The light meets the thinner face once the wall arrives");
-                Assert.AreEqual(VisualHeight - ClassicWallHeight.Drop, visual.localPosition.y, 1e-4f,
-                    "and comes down to a classic wall's height");
+                Assert.AreEqual(ShortWallHeight, visual.localPosition.y, 1e-4f, "and comes down to a classic wall's height");
             }
             finally
             {
@@ -130,7 +128,7 @@ namespace SS3D.Tests.EditMode
                 Refresh(light);
 
                 Assert.AreEqual(Cell.x, light.position.x, 1e-4f);
-                Assert.AreEqual(ClassicWallHeight.Enabled ? VisualHeight - ClassicWallHeight.Drop : VisualHeight,
+                Assert.AreEqual(ClassicWallHeight.Enabled ? ShortWallHeight : VisualHeight,
                     visual.localPosition.y, 1e-4f, "Only the player's Classic walls setting lowers it");
             }
             finally
@@ -142,6 +140,7 @@ namespace SS3D.Tests.EditMode
         // ------------------------------------------------------------------ helpers
 
         private const float VisualHeight = 2.3f;
+        private const float ShortWallHeight = 1.7f;
 
         private static TileObjectSo Wall(string name)
         {
@@ -177,10 +176,10 @@ namespace SS3D.Tests.EditMode
             GameObject light = new("EditModeLight");
             _objects.Add(light);
             light.transform.SetPositionAndRotation(cell, Quaternion.Euler(0f, TileHelper.GetRotationAngle(facing), 0f));
-            light.AddComponent<ClassicWallHeight>().EditorSet(ClassicWallMode.Lower);
             Transform visual = new GameObject("Fixture").transform;
             visual.SetParent(light.transform, false);
             visual.localPosition = new Vector3(0f, VisualHeight, 0.25f);
+            light.AddComponent<ClassicWallHeight>().EditorSet(ClassicWallMode.Lower, visual, new Vector3(0f, ShortWallHeight, 0.25f));
             light.AddComponent<WallMountStandoff>();
             return (light.transform, visual);
         }
