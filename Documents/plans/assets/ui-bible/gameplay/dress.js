@@ -56,6 +56,8 @@ window.GpDress = (() => {
         coins: game('delapouite/coins'), truck: game('delapouite/hand-truck'), crate: game('delapouite/cargo-crate'),
         mortar: game('delapouite/mortar'), dna: game('lorc/dna1'), reactor: game('sbed/reactor'), wheel: game('delapouite/ship-wheel'),
         robot: game('lorc/vintage-robot'), cctv: game('delapouite/cctv-camera'),
+        // abilities
+        teleport: game('lorc/teleport'),
     };
     const src = name => '../../../../' + encodeURI(ICONS[name]);
 

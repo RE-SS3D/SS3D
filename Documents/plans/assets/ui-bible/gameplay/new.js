@@ -695,6 +695,117 @@
         return [s('valid', 'on a patient', chipEl(true, 'Incise', 'Scalpel')), s('wrong', 'wrong target', chipEl(false, 'Incise', 'Scalpel', 'not a patient')), s('timing', 'step running', ring())];
     });
 
+    // ══ Abilities: the bar and the ghost's jump ═════════════════════════════
+    // main-hud.md §8a and observer.md §3 (owner, 2026-12-07: "any kind of ability requires some kind of re-usable
+    // ability bar"). One row of key-bound slots, bottom-centre: directly above the hands + gear strip for the living,
+    // at the strip's own height for a ghost, who has no strip. Hidden when empty. A slot is the strip's 64 px well with
+    // the ability's icon and its key in the corner; active is the active hand's white line. The ghost's jump is its
+    // first ability: the slot opens a non-modal picker above the bar.
+    // Every state's crop reaches the bottom of the frame and is centred on it, so the dock's offsets are the frame's.
+    const abilityCrop = (w, h) => [960 - w / 2, 1080 - h, w, h];
+    // The shipped strip and respawn prompt, as their own cards draw them (copied, so nothing here changes theirs).
+    const shippedRoot = (surface, stateId) => JSON.parse(JSON.stringify(window.GP_TREES[surface].find(s => s.id === stateId).roots[0]));
+    const abilityState = (id, label, [x, y, w, h], content, { strip, respawn, note } = {}) => {
+        const root = nd('TemplateContainer', 'n-stage n-stage--fill', [content], { r: [x, y, w, h], sh: null });
+        root.sh = SHEETS();
+        const roots = [strip && shippedRoot('hands-strip', 'items'), respawn && shippedRoot('respawn', 'countdown'), root].filter(Boolean);
+        return { id, label, crop: [x, y, w, h], world: 'world', img: null, note, roots };
+    };
+    // One slot: the icon, its key, and the ability's name on hover (the strip's hover name).
+    const abilitySlot = (icon, key, name, { on, hover } = {}) => col('n-ability' + (on ? ' is-on' : '') + (hover ? ' is-hover' : ''),
+        box('n-ability__well', ic(icon, 'n-ability__icon')),
+        box('n-ability__key', cap('', key)),
+        row('n-ability__tip', box('n-ability__tipchip', cap('', name))));
+    const JUMP = 'Jump to a player';
+    const abilityBar = opts => row('n-abar', abilitySlot('teleport', '1', JUMP, opts));
+    // The dock: whatever the active ability opens, then the bar. `living` lifts it over the strip.
+    const dock = (living, ...kids) => box('n-hud', col('n-abar-dock' + (living ? ' n-abar-dock--living' : ''), ...kids));
+
+    // The picker's rows: the admin list's player row (department edge, name, job, status glyph).
+    const STATUS = {
+        alive: ['heartSolid', 'Alive', 'ok'], crit: ['heartSolid', 'Critical', 'warn'], dead: ['skull', 'Dead', 'danger'],
+        ghost: ['ghost', 'Ghost', ''], op: ['bomb', 'Operative', 'danger'],
+    };
+    const who = (name, job, d, st, { on, account } = {}) => {
+        const el = row('n-player n-jumprow' + (on ? ' is-hover' : '') + (account ? ' n-jumprow--account' : ''), box('n-crew__edge'),
+            col('n-grow', cap('n-player__name', name), txt('n-player__job', job)), tag(...STATUS[st]));
+        return d ? dept(d, el) : el;
+    };
+    const group = (title, icon, rows, tone = '') => rows.length && col('n-jump__group' + (tone ? ' n-jump__group--' + tone : ''),
+        row('n-jump__grouphead', ic(icon), cap('n-jump__grouptitle', title), box('n-grow'), cap('n-jump__count', String(rows.length))), ...rows);
+    const keycap = text => box('n-key', cap('', text));
+    // The picker: title, the search field (never focused on open, so typing still flies the ghost until you click it),
+    // the groups, and how to close it.
+    const picker = ({ groups = [], search, empty } = {}) => col('n-jump',
+        row('n-jump__head', ic('teleport', 'n-jump__icon'), col('n-grow', cap('n-jump__title', JUMP), txt('n-jump__sub', 'You keep flying while this is open')), row('n-x', ic('x'))),
+        row('n-search n-jump__search' + (search ? ' is-focus' : ''), ic('search'), txt(search ? 'n-jump__typed' : '', search || 'Name or job'), search && box('n-caret')),
+        empty ? col('n-empty n-jump__empty', ic('ghost'), txt('', 'Nobody to jump to yet')) : col('n-jump__list', ...groups.filter(Boolean)),
+        row('n-jump__hint', keycap('1'), txt('', 'or'), keycap('Esc'), txt('', 'close'), box('n-grow'), txt('', 'Click a name to go there')));
+    // The line after a pick, where the picker was; it shows for a moment.
+    const jumpLine = (ok, words) => row('n-jumpline' + (ok ? '' : ' n-jumpline--warn'), ic(ok ? 'teleport' : 'warn'), cap('n-jumpline__text', words));
+
+    // A sample round. Groups are alphabetical; the Downed and critical stay with the living. A ghost shows by its
+    // character; someone who only observed has none, so shows by account. Kofi's body and Kofi's ghost are two entries.
+    // Built fresh for each state, so no two trees share a node.
+    const roster = () => ({
+        alive: [
+            who('Ada Price', 'Medical Doctor', 'medical', 'alive', { on: true }), who('Dana Reyes', 'Head of Personnel', 'command', 'alive'),
+            who('Ivan Petrov', 'Security Officer', 'security', 'crit'), who('Maria Santos', 'Station Engineer', 'engineering', 'alive'),
+        ],
+        // With respawn on, an operative is an ordinary entry: no group, no tag (observer.md §3).
+        opAsCrew: who('Kilo', 'No job', null, 'alive'),
+        antag: [who('Kilo', 'Nuclear Operative', null, 'op'), who('Tango', 'Nuclear Operative', null, 'op')],
+        dead: [who('Kofi Mensah', 'Cargo Technician', 'cargo', 'dead')],
+        ghosts: [who('Kofi Mensah', 'Cargo Technician', 'cargo', 'ghost'), who('pip', 'Observer', null, 'ghost', { account: true })],
+    });
+    const byName = rows => rows.slice().sort((a, b) => a.k[1].k[0].x.localeCompare(b.k[1].k[0].x));
+    const groupsRespawnOn = (r = roster()) => [
+        group('Alive', 'heartSolid', byName([...r.alive, r.opAsCrew])),
+        group('Dead', 'skull', r.dead),
+        group('Ghosts', 'ghost', r.ghosts),
+    ];
+    const groupsRespawnOff = (r = roster()) => [
+        group('Antagonists', 'bomb', r.antag, 'danger'),
+        group('Alive', 'heartSolid', r.alive),
+        group('Dead', 'skull', r.dead),
+        group('Ghosts', 'ghost', r.ghosts),
+    ];
+
+    define('ability-bar', () => [
+        abilityState('ghost', 'ghost: one slot', abilityCrop(800, 260), dock(false, abilityBar()), { respawn: true,
+            note: 'A ghost has no hands strip, so the bar sits where the strip would, bottom-centre. The respawn prompt (its shipped place) clears it. Key 1 or a click uses the slot. With no ability the bar is not drawn at all.' }),
+        abilityState('ghost-hover', 'ghost: hover', abilityCrop(800, 260), dock(false, abilityBar({ hover: true })), { respawn: true,
+            note: 'Hovering names the ability, as a strip slot names its item.' }),
+        abilityState('ghost-active', 'ghost: active (picker open)', abilityCrop(800, 660), dock(false, picker({ groups: groupsRespawnOn() }), abilityBar({ on: true })),
+            { note: 'Active is the active hand’s white line. What the ability opens sits directly above the bar; here, the ghost-jump picker (its own card has its states).' }),
+        abilityState('living', 'living: above the strip', abilityCrop(800, 260), dock(true, abilityBar()), { strip: true,
+            note: 'Placement only: the living have no ability yet (internals and magboots join the bar in a later PR). The bar sits 8 px above the hands + gear strip, on its centre line.' }),
+        abilityState('living-active', 'living: active', abilityCrop(800, 260), dock(true, abilityBar({ on: true })), { strip: true,
+            note: 'The same slot active. A living ability’s panel would open above the bar, as the ghost’s picker does.' }),
+        abilityState('empty', 'living: no abilities (hidden)', abilityCrop(800, 260), box('n-hud'), { strip: true,
+            note: 'Hidden when empty (main-hud.md §1 rule 3): no frame, no placeholder slots.' }),
+    ]);
+
+    define('ghost-jump', () => {
+        const crop = abilityCrop(760, 700);
+        const lineCrop = abilityCrop(640, 200);
+        return [
+            abilityState('list', 'list', crop, dock(false, picker({ groups: groupsRespawnOn() }), abilityBar({ on: true })),
+                { note: 'Respawn on (the default): Alive, Dead and Ghosts. An operative is listed like anyone else, with no tag, so a ghost who respawns carries nothing back. Rows are a snapshot from the server when the picker opens; reopening refreshes it.' }),
+            abilityState('respawn-off', 'respawn off: antagonists', crop, dock(false, picker({ groups: groupsRespawnOff() }), abilityBar({ on: true })),
+                { note: 'Only while the server has respawn off: the Antagonists group comes first and its rows carry the role (observer.md §3, after /tg/’s orbit menu).' }),
+            abilityState('search', 'searching', crop, dock(false, picker({ search: 'pe', groups: [
+                group('Alive', 'heartSolid', roster().alive.slice(1, 3))] }), abilityBar({ on: true })),
+                { note: 'Name or job, any group; empty groups hide. The field takes keys only once clicked (no autofocus), and Escape first leaves the field, then closes.' }),
+            abilityState('empty', 'nobody yet', abilityCrop(760, 360), dock(false, picker({ empty: true }), abilityBar({ on: true })),
+                { note: 'In warmup, or a round with nobody else in it.' }),
+            abilityState('jumped', 'jumped', lineCrop, dock(false, jumpLine(true, 'Jumped to Ada Price'), abilityBar()),
+                { note: 'A pick moves the ghost onto them at once and closes the picker; this line shows for about 2 s. The camera is not locked afterwards (that is follow-lock, a later pass).' }),
+            abilityState('gone', 'no longer there', lineCrop, dock(false, jumpLine(false, 'Ada Price is no longer there'), abilityBar()),
+                { note: 'The server checks the pick again: a body that despawned since the list was sent is refused, and the ghost stays put. Someone who died since is still jumped to.' }),
+        ];
+    });
+
     // ══ Into the trees ══════════════════════════════════════════════════════
     Object.entries(SCREENS).forEach(([id, build]) => { window.GP_TREES[id] = build(); });
 })();

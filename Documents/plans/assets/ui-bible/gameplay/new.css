@@ -498,6 +498,66 @@
 .gp .gn.n-prompt__title { --gp-fs: 14px; }
 .gp .gn.n-prompt__words { color: var(--ui-text-dim); }
 
+/* The ability bar (main-hud.md §8a): bottom-centre; a ghost's at the strip's height, the living's 8 px over the strip
+   (the strip's top is 116 px from the bottom of the frame). The slot is the strip's well, line and corner. */
+.gp .gn.n-abar-dock { position: absolute; left: 0; right: 0; bottom: 20px; align-items: center; row-gap: 10px; }
+.gp .gn.n-abar-dock--living { bottom: 124px; }
+.gp .gn.n-abar { flex-direction: row; column-gap: 5px; }
+.gp .gn.n-ability { position: relative; width: var(--ui-slot); height: var(--ui-slot); flex: 0 0 auto; }
+.gp .gn.n-ability__well {
+    flex: 1 1 0; align-items: center; justify-content: center;
+    border: var(--ui-hairline) solid var(--ui-line-frame); border-radius: var(--ui-slot-radius); background-color: var(--ui-hud-well);
+    transition-property: background-color, border-color; transition-duration: var(--ui-fast);
+}
+.gp .gn.n-ability:hover .n-ability__well { background-color: var(--ui-hud-well-hover); border-color: var(--ui-line-frame-hover); }
+.gp .gn.n-ability.is-on .n-ability__well, .gp .gn.n-ability.is-on:hover .n-ability__well { border-color: var(--ui-line-active); }
+.gp .gn.n-ability__icon { width: 34px; height: 34px; color: var(--ui-cat-access); }
+.gp .gn.n-ability__key { position: absolute; left: 6px; top: 4px; }
+.gp .gn.n-ability__key .u-text { --gp-fs: 10px; color: var(--ui-text-dim); }
+.gp .gn.n-ability.is-on .n-ability__key .u-text { color: var(--ui-text); }
+/* The hover name, centred over the slot (a 200 px row so the chip can centre without a % translate). */
+.gp .gn.n-ability__tip { display: none; position: absolute; left: -68px; width: 200px; bottom: 70px; flex-direction: row; justify-content: center; }
+.gp .gn.n-ability:hover .n-ability__tip { display: flex; }
+.gp .gn.n-ability__tipchip { padding: 3px 8px; border: var(--ui-hairline) solid var(--ui-panel-edge); border-radius: var(--ui-cell-radius); background-color: var(--ui-float); }
+.gp .gn.n-ability__tipchip .u-text { --gp-fs: 10px; color: var(--ui-text); }
+
+/* The ghost-jump picker (observer.md §3): a non-modal list above the bar; the world stays live around it. */
+.gp .gn.n-jump {
+    width: 340px; row-gap: 7px; padding: 8px 10px 9px;
+    border: var(--ui-hairline) solid var(--ui-panel-edge); border-top: 3px solid var(--ui-cat-access); border-radius: 10px;
+    background-color: var(--ui-hud-panel); animation: n-rise 200ms ease-out both;
+}
+.gp .gn.n-jump__head { column-gap: 8px; }
+.gp .gn.n-jump__icon { width: 22px; height: 22px; color: var(--ui-cat-access); }
+.gp .gn.n-jump__head .n-col { row-gap: 0; }
+.gp .gn.n-jump__title { --gp-fs: 13px; }
+.gp .gn.n-jump__sub { --gp-fs: 10px; color: var(--ui-text-faint); }
+.gp .gn.n-jump__search { min-height: 28px; border: var(--ui-hairline) solid transparent; }
+.gp .gn.n-jump__search.is-focus { border-color: var(--ui-line-frame-hover); }
+.gp .gn.n-jump__search .n-jump__typed { color: var(--ui-text); }
+.gp .gn.n-jump__search .n-caret { height: 14px; margin-left: -5px; }
+.gp .gn.n-jump__list { max-height: 430px; row-gap: 8px; overflow: hidden; }
+.gp .gn.n-jump__group { row-gap: 3px; }
+.gp .gn.n-jump__grouphead { column-gap: 5px; padding: 0 2px; }
+.gp .gn.n-jump__grouphead .gp-icon { width: 11px; height: 11px; color: var(--ui-text-dim); }
+.gp .gn.n-jump__grouptitle { --gp-fs: 9px; color: var(--ui-text-dim); }
+.gp .gn.n-jump__count { --gp-fs: 9px; color: var(--ui-text-faint); }
+.gp .gn.n-jump__group--danger .n-jump__grouphead .gp-icon, .gp .gn.n-jump__group--danger .n-jump__grouptitle { color: var(--ui-danger); }
+.gp .gn.n-jumprow { padding: 3px 6px 3px 0; border: var(--ui-hairline) solid transparent; cursor: pointer; }
+.gp .gn.n-jumprow:hover { border-color: var(--ui-line-frame-hover); background-color: var(--ui-editor-button-hover); }
+.gp .gn.n-jumprow .n-crew__edge { background-color: var(--cat, var(--ui-cell-edge)); }
+.gp .gn.n-jumprow--account .n-player__name { color: var(--ui-text-dim); }
+.gp .gn.n-jump__empty { min-height: 96px; }
+.gp .gn.n-jump__hint { column-gap: 5px; }
+.gp .gn.n-jump__hint > .u-text { --gp-fs: 10px; color: var(--ui-text-faint); }
+.gp .gn.n-jump__hint .n-key .u-text { --gp-fs: 10px; }
+/* The line after a pick, where the picker was. */
+.gp .gn.n-jumpline { column-gap: 8px; padding: 6px 12px; border-top: 2px solid var(--ui-info); border-radius: 8px; background-color: var(--ui-hud-panel); animation: n-rise 260ms ease-out both; }
+.gp .gn.n-jumpline > .gp-icon { width: 18px; height: 18px; color: var(--ui-info); }
+.gp .gn.n-jumpline__text { --gp-fs: 12px; }
+.gp .gn.n-jumpline--warn { border-top-color: var(--ui-warn); }
+.gp .gn.n-jumpline--warn > .gp-icon { color: var(--ui-warn); }
+
 /* The OOC column. The panel hangs off the tab: docked, the tab's bottom edge sits at 60 % of the screen's height and
    the lines grow up from it. Every outline is 2 px; open is a line (the tab's and the frame's), not a fill. */
 .gp .gn.n-ooccol { position: absolute; right: 0; bottom: 119px; flex-direction: row; align-items: flex-end; column-gap: 6px; }
