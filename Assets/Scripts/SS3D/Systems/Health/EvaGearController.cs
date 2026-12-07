@@ -74,12 +74,13 @@ namespace SS3D.Systems.Health
             _ragdoll = GetComponent<Ragdoll>();
             _bodyState = GetComponent<HumanoidBodyStateMachine>();
             _health = GetComponent<HumanHealthController>();
+            // Every peer: WearsSealedSuit reads the worn items on clients too.
+            _inventory = GetComponent<HumanInventory>();
         }
 
         public override void OnStartServer()
         {
             base.OnStartServer();
-            _inventory = GetComponent<HumanInventory>();
             _inventory.OnContainerContentChanged += HandleContainerContentChanged;
             ServerRefresh();
         }

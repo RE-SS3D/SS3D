@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Audio;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Tile;
 using UnityEditor;
 using UnityEngine;
@@ -83,7 +84,11 @@ namespace EditorTests
         }
 
         [TestCase("Tiles/TIleGrey.asset", FootstepSurface.Floor)]
+        [TestCase("Tiles/TileGreyDark.asset", FootstepSurface.Floor)]
         [TestCase("Tiles/TileWhite.asset", FootstepSurface.Floor)]
+        [TestCase("Tiles/TileKitchen.asset", FootstepSurface.Floor)]
+        [TestCase("Tiles/TileBar.asset", FootstepSurface.Floor)]
+        [TestCase("Tiles/TileReinforced.asset", FootstepSurface.Floor)]
         [TestCase("Tiles/TilePlating.asset", FootstepSurface.Plating)]
         [TestCase("Tiles/TileWood.asset", FootstepSurface.Wood)]
         [TestCase("Tiles/TileCarpet.asset", FootstepSurface.Carpet)]
@@ -91,11 +96,23 @@ namespace EditorTests
         [TestCase("Tiles/TileDirt.asset", FootstepSurface.Sand)]
         [TestCase("Plenum.asset", FootstepSurface.Plating)]
         [TestCase("Catwalk.asset", FootstepSurface.Catwalk)]
+        [TestCase("Lattice.asset", FootstepSurface.Catwalk)]
         public void FloorAsset_SaysWhatItSoundsLikeUnderfoot(string floor, FootstepSurface surface)
         {
             TileObjectSo so = AssetDatabase.LoadAssetAtPath<TileObjectSo>(Floors + floor);
             Assert.IsNotNull(so, floor);
-            Assert.AreEqual(surface, so.footstepSurface, $"{floor}: run SS3D → Entities → Run All Human Prefab Recipes");
+            Assert.AreEqual(surface, so.footstepSurface, $"{floor}: set footstepSurface on the floor asset");
+        }
+
+        [Test]
+        public void OnlyABodyOnItsFeet_Steps()
+        {
+            Assert.IsTrue(FootstepAudio.IsOnItsFeet(false, default), "standing or walking");
+            Assert.IsFalse(FootstepAudio.IsOnItsFeet(true, default), "knocked down or downed");
+            Assert.IsFalse(FootstepAudio.IsOnItsFeet(false, new BodyAnimationSnapshot { IsFloating = true }), "floating");
+            Assert.IsFalse(FootstepAudio.IsOnItsFeet(false, new BodyAnimationSnapshot { IsSeated = true }), "seated");
+            Assert.IsFalse(FootstepAudio.IsOnItsFeet(false, new BodyAnimationSnapshot { IsCrawling = true }), "crawling");
+            Assert.IsFalse(FootstepAudio.IsOnItsFeet(false, new BodyAnimationSnapshot { IsBeingDragged = true }), "dragged");
         }
 
         [Test]

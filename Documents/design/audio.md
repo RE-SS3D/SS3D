@@ -123,7 +123,8 @@ suit over the feet, sound like the floor: tile, plating, wood, carpet, a catwalk
 Bare feet have their own softer set. Magboots holding to the deck take the heavy step (`armor.md` §6).
 As in /tg/, carpet and tile are quieter and carry less far than plating, wood or a catwalk. A body that
 isn't on its feet makes no steps: on the floor, crawling, seated, dragged or floating. Turning or
-settling on the spot steps more quietly than a stride.
+settling the feet on the spot is silent, because in /tg/ only moving makes a footstep and turning
+makes none.
 
 Walking is SS3D's default movement and running is a sprint that costs stamina (`stamina.md`). That
 makes our walk the equivalent of /tg/'s default "run" intent, which is audible. So walking makes

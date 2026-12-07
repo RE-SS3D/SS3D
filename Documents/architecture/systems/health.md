@@ -85,6 +85,7 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 
 ## Pitfalls
 
+- **A reference taken in `OnStartServer` is null on clients:** `EvaGearController` used to fetch its `HumanInventory` there, so `WearsSealedSuit` was false on every peer but the host and a hardsuit with bare feet stepped barefoot. Get components in `OnAwake`, and keep only the server's event subscriptions in `OnStartServer`.
 - **A MonoBehaviour must live in a file of its own name to go on a prefab:** `DefibrillatorItemExtension` sat in `DefibrillatorInteraction.cs`, so `AddComponent` worked in memory but the saved prefab showed a missing script, and re-saving that prefab then failed with no error. It now has its own file. Remove a missing-script component with `GameObjectUtility.RemoveMonoBehavioursWithMissingScript` before re-running a recipe on a prefab that has one.
 
 - **Invincibility must not blank the environment:** map editor invincibility outlives the editor, and `TickHealthFromEnvironment` used to return `SafeDefault` for it, so the snapshot said 101 kPa in vacuum and no alert showed, with no error. It now samples and skips only the harm; `HasSample` false means no reading, not safe air. Hit 2026-11-06.

@@ -24,8 +24,6 @@ namespace SS3D.Systems.Audio
     {
         /// <summary>A /tg/ step at full volume (plating, wood); quieter floors scale it down.</summary>
         private const float BaseVolume = 0.5f;
-        /// <summary>A step on the spot (turning, settling the feet) is quieter than a stride.</summary>
-        private const float ShuffleVolume = 0.4f;
         private const float MinDistance = 1f;
         private const float MaxDistance = 12f;
         /// <summary>Past this far from the listener (beyond any step's reach) a step is not resolved at all.</summary>
@@ -143,35 +141,31 @@ namespace SS3D.Systems.Audio
             }
         }
 
+        /// <summary>
+        /// A stride or a stumble sounds; a step on the spot (turning, settling the feet) does not, as turning in SS13 is
+        /// silent and only moving makes a footstep.
+        /// </summary>
         private void HandleFootLanded(FootState foot)
         {
-            if (!CanStep())
+            if ((foot.IsGaitStep || foot.LandedStumble) && CanStep())
             {
-                return;
+                PlayStep(foot.PlantPoint, foot.Side);
             }
-
-            bool stride = foot.IsGaitStep || foot.LandedStumble;
-            PlayStep(foot.PlantPoint, foot.Side, stride ? 1f : ShuffleVolume);
         }
 
-        /// <summary>The body is on its feet and walking them: not on the floor, seated, dragged or floating.</summary>
         private bool CanStep()
         {
-            if (_ragdoll != null && (_ragdoll.IsKnockedDown || _ragdoll.IsDowned))
-            {
-                return false;
-            }
-
-            if (_bodyState == null)
-            {
-                return true;
-            }
-
-            BodyAnimationSnapshot snapshot = _bodyState.Snapshot;
-            return !snapshot.IsFloating && !snapshot.IsSeated && !snapshot.IsCrawling && !snapshot.IsBeingDragged;
+            bool down = _ragdoll != null && (_ragdoll.IsKnockedDown || _ragdoll.IsDowned);
+            return _bodyState == null ? !down : IsOnItsFeet(down, _bodyState.Snapshot);
         }
 
-        private void PlayStep(Vector3 point, float side, float volumeScale)
+        /// <summary>Whether the body walks on its own feet: not on the floor, seated, crawling, dragged or floating.</summary>
+        public static bool IsOnItsFeet(bool down, BodyAnimationSnapshot body)
+        {
+            return !down && !body.IsFloating && !body.IsSeated && !body.IsCrawling && !body.IsBeingDragged;
+        }
+
+        private void PlayStep(Vector3 point, float side)
         {
             if (AudioSourceOcclusion.TryGetListenerPosition(out Vector3 listener) && Vector3.Distance(listener, point) > CullDistance)
             {
@@ -188,7 +182,7 @@ namespace SS3D.Systems.Audio
             voice.Source.transform.position = point;
             voice.Source.clip = clip;
             voice.Source.maxDistance = MaxDistance + sound.ExtraRange;
-            voice.Occlusion.PrepareSettled(BaseVolume * sound.Volume * volumeScale);
+            voice.Occlusion.PrepareSettled(BaseVolume * sound.Volume);
             voice.Source.Play();
         }
 
@@ -213,7 +207,7 @@ namespace SS3D.Systems.Audio
                 if (!_loggedMissingClip)
                 {
                     _loggedMissingClip = true;
-                    Log.Warning(this, "Footstep clip '{id}' missing from the Sounds database: run SS3D → Audio → Run Content Prefab Recipes.",
+                    Log.Warning(this, "Footstep clip '{id}' missing from the Sounds database: run SS3D → Entities → Run All Human Prefab Recipes.",
                         Logs.Generic, id);
                 }
 
@@ -303,7 +297,7 @@ namespace SS3D.Systems.Audio
             _fallbackSide = -_fallbackSide;
             if (CanStep())
             {
-                PlayStep(position, _fallbackSide, 1f);
+                PlayStep(position, _fallbackSide);
             }
         }
     }
