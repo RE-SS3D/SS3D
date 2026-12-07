@@ -6,8 +6,9 @@ namespace SS3D.Systems.Combat.Interactions
 {
     /// <summary>
     /// What a gun's shot does besides its tracer and casing: the jolt of the shooter's own view, the light the muzzle flash
-    /// throws, and whether the holes it leaves glow while they cool (<see cref="BulletHoleGlow"/>). Presentation only. A gun
-    /// without it has no kick, the flash's own small light and cold holes. The values are read at each shot.
+    /// throws, the dent round the holes it leaves (<see cref="BulletHoleDent"/>) and whether they glow while they cool
+    /// (<see cref="BulletHoleGlow"/>). Presentation only. A gun without it has no kick, the flash's own small light and cold,
+    /// flat holes. The values are read at each shot.
     /// </summary>
     [RequireComponent(typeof(RangedWeaponItemExtension))]
     public sealed class ShotEffects : MonoBehaviour
@@ -26,6 +27,18 @@ namespace SS3D.Systems.Combat.Interactions
         [Range(0.5f, 10f)] [SerializeField] private float _lightRange = 3.5f;
         [Range(0.02f, 0.3f)] [SerializeField] private float _lightSeconds = 0.08f;
 
+        [Header("Dent")]
+        [Tooltip("How strongly the dent round a hole is shaded. 0 makes no dent: the hole is the flat decal.")]
+        [Range(0f, 1f)] [SerializeField] private float _dent = 0.9f;
+        [Tooltip("The dent's width, in widths of the hole.")]
+        [Range(1f, 4f)] [SerializeField] private float _dentSize = 1.5f;
+        [Tooltip("How far the torn rim stands out of the surface, in metres.")]
+        [Range(0.005f, 0.2f)] [SerializeField] private float _dentHeight = 0.05f;
+        [Tooltip("How much the rim leans toward where the shot came from. 0 stands square on the surface.")]
+        [Range(0f, 1f)] [SerializeField] private float _dentLean = 1f;
+        [Tooltip("The dent's cross section, from its middle (left) to its outer edge (right): 0 is the surface, 1 the full height. End at 0.")]
+        [SerializeField] private AnimationCurve _dentProfile = DefaultDentProfile();
+
         [Header("Hot bullet holes")]
         [Tooltip("The holes this gun leaves glow, then cool to black.")]
         [SerializeField] private bool _hotHoles;
@@ -40,6 +53,16 @@ namespace SS3D.Systems.Combat.Interactions
         public float LightRange => _lightRange;
 
         public float LightSeconds => _lightSeconds;
+
+        public float Dent => _dent;
+
+        public float DentSize => _dentSize;
+
+        public float DentHeight => _dentHeight;
+
+        public float DentLean => _dentLean;
+
+        public AnimationCurve DentProfile => _dentProfile;
 
         public bool HotHoles => _hotHoles;
 
@@ -56,5 +79,10 @@ namespace SS3D.Systems.Combat.Interactions
                 SceneRegistry<CameraFollow>.All[0].AddKick(-shot.normalized, _cameraKick * 0.01f, _cameraKickSeconds);
             }
         }
+
+        // A shuttlecock without its feathers: a low rounded middle, a smooth rim round it, flaring out down to the surface.
+        private static AnimationCurve DefaultDentProfile() => new(
+            new Keyframe(0f, 0.05f, 0f, 0f), new Keyframe(0.3f, 0.18f, 1.5f, 1.5f), new Keyframe(0.52f, 1f, 0f, 0f),
+            new Keyframe(0.74f, 0.34f, -2.2f, -2.2f), new Keyframe(1f, 0f, 0f, 0f));
     }
 }
