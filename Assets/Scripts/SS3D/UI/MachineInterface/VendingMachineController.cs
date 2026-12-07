@@ -546,9 +546,10 @@ namespace SS3D.UI.MachineInterface
 
         private void PlayOutOfStockSound()
         {
+            // /tg/ vendors only say they're sold out; the owner's Sound Bible pick adds its buzz or denied beep.
             SubSystems.Get<AudioSubSystem>().PlayAudioSource(
                 AudioType.Sfx,
-                Sounds.BikeHorn,
+                UnityEngine.Random.value < 0.5f ? ConsoleAudio.BuzzSigh : ConsoleAudio.DeniedBeep,
                 Position,
                 NetworkObject,
                 false,

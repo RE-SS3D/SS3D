@@ -7,6 +7,7 @@ using SS3D.Interactions;
 using SS3D.Logging;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Tile.Connections;
+using System.Collections;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 
@@ -31,6 +32,16 @@ namespace SS3D.Systems.Electricity
         private float _onPowerProduction = 10f;
 
         private bool _ratingCaptured;
+
+        /// <summary>/tg/ <c>generator_start.ogg</c>, <c>generator_mid1-3.ogg</c> and <c>generator_end.ogg</c>.</summary>
+        public const string GeneratorStart = "6e036ce862e34cb081f410254b1a69da";
+        public static readonly string[] GeneratorRunning =
+        {
+            "b777f652bb9f4e809e57eea3994e2430", "a464739d4a4d46dca6274f6f8df9f173", "db45711f5b084e90b784a322f2186f85",
+        };
+        public const string GeneratorEnd = "3b4524f0705e40c8b203dff310ed88a8";
+
+        private Coroutine _runningSound;
 
         protected override void OnAwake()
         {
@@ -108,14 +119,33 @@ namespace SS3D.Systems.Electricity
 
             if (isEnabled)
             {
-                audio.PlayAudioSourceLocal(AudioType.Music, Sounds.FuelPowerGenerator, Position, NetworkObject,
-                    true, 0.7f, 1, 1, 10);
+                _runningSound ??= StartCoroutine(PlayRunningSound(audio));
             }
-            else
+            else if (_runningSound != null)
             {
+                StopCoroutine(_runningSound);
+                _runningSound = null;
                 audio.StopAudioSourceLocal(NetworkObject);
+                PlayGeneratorClip(audio, GeneratorEnd);
             }
         }
+
+        /// <summary>
+        /// /tg/'s generator <c>looping_sound</c>, the owner's Sound Bible pick: it starts up, then runs on a random
+        /// one of its three running clips after another until it's switched off and winds down.
+        /// </summary>
+        private IEnumerator PlayRunningSound(AudioSubSystem audio)
+        {
+            AudioSource source = PlayGeneratorClip(audio, GeneratorStart);
+            while (true)
+            {
+                yield return new WaitForSeconds(source != null && source.clip != null ? source.clip.length : 1f);
+                source = PlayGeneratorClip(audio, GeneratorRunning[Random.Range(0, GeneratorRunning.Length)]);
+            }
+        }
+
+        private AudioSource PlayGeneratorClip(AudioSubSystem audio, string clipId) =>
+            audio.PlayAudioSourceLocal(AudioType.Sfx, clipId, Position, NetworkObject, false, 0.7f, 1, 1, 10);
 
         private void HandleLights(bool isEnabled)
         {

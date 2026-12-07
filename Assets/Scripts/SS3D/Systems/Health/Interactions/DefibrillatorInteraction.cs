@@ -75,7 +75,7 @@ namespace SS3D.Systems.Health.Interactions
                 return false;
             }
 
-            health.TryDefibrillate(zone);
+            DefibrillatorAudio.ServerPlay(health.transform.position, health.TryDefibrillate(zone));
             return false;
         }
 

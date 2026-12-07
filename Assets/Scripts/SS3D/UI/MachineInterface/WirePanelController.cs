@@ -333,12 +333,17 @@ namespace SS3D.UI.MachineInterface
             return player != null && roles.TryGetRole(player, out RoleData role) && role != null && role.Name == EngineerRole;
         }
 
+        /// <summary>/tg/ <c>empty.ogg</c>, its multitool's <c>usesound</c> (the clip the energy guns click with).</summary>
+        private const string MultitoolPulse = "f81c57554fbf4295a474b3b2afe5c27b";
+
         private void PlayToolSound(WireVerb verb)
         {
             string sound = verb switch
             {
-                WireVerb.Cut => NukeAudioTrackIds.WireCut,
-                WireVerb.Pulse => AudioTrackIds.AlertCue,
+                // /tg/'s wirecutters' wirecutter.ogg (the same recording) for a cut or a mend, and its multitool's empty.ogg
+                // for a pulse: the owner's Sound Bible picks.
+                WireVerb.Cut or WireVerb.Mend => NukeAudioTrackIds.WireCut,
+                WireVerb.Pulse => MultitoolPulse,
                 _ => null,
             };
 
