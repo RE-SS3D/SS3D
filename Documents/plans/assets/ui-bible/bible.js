@@ -5039,8 +5039,8 @@
             needs: 'Cloning and possession.',
             summary: 'The one question a ghost is asked: enter your clone, or possess a ghost-role body.',
             calls: ['It never moves the ghost’s camera; “Not now” closes it.'] },
-        { id: 'ghost-jump', group: 'AI, admin, ghost', name: 'Ghost jump to a player', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'observer.md §3', pending: true,
-            needs: 'The roster and the jump (the `ghost-jump-ability-bar` plan). Today a ghost jumps only through the `ghostjump` console command.',
+        { id: 'ghost-jump', group: 'AI, admin, ghost', name: 'Ghost jump to a player', layer: 'Shell · Hud', status: 'built', fresh: true, design: 'observer.md §3',
+            needs: 'Built in game (the `ghost-jump-ability-bar` plan, 2026-12-07): `GhostJumpPickerView` and `AbilityBar.uss` (MainHud/Abilities). The fade in (n-rise) waits for UiMotion.',
             summary: 'The ghost’s first ability: a list of players by group (Alive, Dead, Ghosts; Antagonists only while respawn is off), searched by name or job; a pick moves the ghost onto them.',
             calls: [
                 'Non-modal, above the ability bar: the ghost keeps flying while it is open. It closes on a pick, on Escape or on the key again.',
@@ -5078,8 +5078,8 @@
         { id: 'surgery-chip', group: 'New HUD', name: 'Surgery step', layer: OVERLAY, status: 'drawn', fresh: true, design: 'surgery.md §8',
             needs: 'Surgery. The armed cursor and progress ring it reuses are in game.',
             summary: 'The armed cursor naming the pending step and tool, then the step’s timer on the patient.' },
-        { id: 'ability-bar', group: 'New HUD', name: 'Ability bar', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'main-hud.md §8a, observer.md §3', pending: true,
-            needs: 'The ability model, the Ability 1–9 keys and the view (the `ghost-jump-ability-bar` plan). Its first ability is the ghost’s jump.',
+        { id: 'ability-bar', group: 'New HUD', name: 'Ability bar', layer: 'Shell · Hud', status: 'built', fresh: true, design: 'main-hud.md §8a, observer.md §3',
+            needs: 'Built in game (the `ghost-jump-ability-bar` plan, 2026-12-07): `AbilityBarView`, `AbilityBarUiSubSystem` and `AbilityBar.uss` (MainHud/Abilities), keys Ability 1–9. Its first ability is the ghost’s jump.',
             summary: 'One reusable row of key-bound slots for every ability: bottom-centre, over the hands + gear strip for the living and at the strip’s height for a ghost. Hidden when empty.',
             calls: [
                 'A slot is the strip’s 64 px well with the ability’s icon (accent blue) and its key in the corner; active is the active hand’s white line, not a colour. Only available and active are drawn: no cooldown, charges or unavailable yet.',
@@ -6015,7 +6015,7 @@
             ],
         },
         {
-            id: 'ability-bar', rev: '2026-12-07', area: 'gameplay', surface: 'ability-bar',
+            id: 'ability-bar', rev: '2026-12-07', area: 'gameplay', surface: 'ability-bar', ported: '2026-12-07',
             title: 'Ability bar, and a ghost’s jump to a player',
             asked: 'Let’s work on a new feature: ghost teleport to player … any kind of ability requires some kind of re-usable ability bar and be inline with the UI bible.',
             changed: [

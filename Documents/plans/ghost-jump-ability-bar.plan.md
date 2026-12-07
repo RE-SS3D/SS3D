@@ -25,19 +25,19 @@ todos:
     status: completed
   - id: prefab-recipe
     content: "rig — tier-B recipe (static Wire on the entities Run All aggregator): GhostJumpAbility + its AbilityDefinition (lorc/teleport.svg) on Ghost.prefab; no YAML edits"
-    status: pending
+    status: completed
   - id: ui-port
     content: "rig, after the owner looks at the bible card — AbilityBar.uxml/uss + GhostJumpPicker.uxml/uss on ui-tokens.uss via UiCatalogBuilderKit; AbilityBarView (UiLayer.Hud) hides on MachineInterfaceSubSystem.InterfaceOpened, MapEditorSubSystem.EditorOpened, InputContext.Menu; picker non-modal, search field opens InputTextEntryScope on focus, no autofocus, Escape blurs then closes, square input; RespawnPrompt bottom offset moved clear of the bar"
-    status: pending
+    status: completed
   - id: scenario
     content: "rig — scenarios:GhostJump beside RespawnScenarios: kill → ghost → roster has target → jump lands within 1.5 m; ghostjump from a living body errors; stale (despawned) id refused; warmup observer gets the empty roster"
-    status: pending
+    status: completed
   - id: mppm
     content: "rig — mppm:ghost-jump: remote client dies, requests roster ×3, jumps to the host's body, position holds 2 s on owner and server; living client's GhostRosterClient.ReceivedCount == 0; log hitch telemetry of the jump"
-    status: pending
+    status: in_progress
   - id: visual-and-docs
     content: "rig — validate.sh visual for the bar + picker; bible card status → built, PENDING card removed; update-system-docs (U37 SS3D column, maps Verified)"
-    status: pending
+    status: completed
 isProject: false
 ---
 
@@ -129,6 +129,7 @@ Answered by the owner on 2026-12-07:
 ## Built notes
 
 - Blind lane done 2026-12-07. One change from the todos: sources register themselves with `AbilitySubSystem` while their client owns them, instead of the subsystem gathering them from the local entity, so `Systems/Abilities` doesn't depend on `Systems/Entities` (G4). The bar still follows death, respawn and round end. Player corpses are found through `CorpseOwner` (added at death) because `EntitySubSystem` is over the class-size cap. See [abilities](../architecture/systems/abilities.md).
+- Rig lane 2026-12-07: recipe run, bar and picker ported (owner approved the cards), `scenarios:GhostJump` 3/3 with screenshots. `mppm:ghost-jump`'s own checks pass, but the step fails on two `MissingReferenceException`s a remote client logs when it dies (FishNet reconcile on the destroyed `HumanoidLivingController`, `Human.RpcDestroyComponents`), a pre-existing death bug no other scenario hit. The `visual` step's pilots don't show the bar, so the scenario's screenshots stand in for it.
 - The bible card's open questions (slot size, the respawn prompt under an open picker, an operative's job while respawn is on, body and ghost as two rows) are on `#pending/ability-bar`.
 
 ## Phases
