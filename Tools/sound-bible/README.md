@@ -2,7 +2,15 @@
 
 A page for listening to SS3D's sound effects next to /tg/station's, one row per action, and for picking the SFX each action should use. The picks in `sfx-choices.json` are the source of truth for sound work: read it before swapping a clip or adding a sound hook.
 
-Open `index.html` in Edge or Chrome straight from disk; it needs no server. It plays SS3D clips from `Assets/Art/Sound/` in your checkout, and /tg/ clips from [`tgstation/sound/`](tgstation/README.md) beside it.
+Run the page through its local server:
+
+```
+python3 Tools/sound-bible/serve.py
+```
+
+It opens the page at `http://127.0.0.1:8765/Tools/sound-bible/index.html`. The page plays SS3D clips from `Assets/Art/Sound/` in your checkout, and /tg/ clips from [`tgstation/sound/`](tgstation/README.md) beside it. The server needs only the Python standard library, listens on 127.0.0.1 only, and writes no file but `sfx-choices.json`.
+
+You can also double-click `index.html` to listen. Opened that way, it shows the picks as of the last build, and changes don't save.
 
 ## Rows
 
@@ -31,9 +39,8 @@ To listen:
 
 1. Tick the clips an action should use, or tick **No sound**, and add a note for things like volume, pitch or which variant goes where.
 2. Use a row's **use** link, or **Apply suggestions**, to fill undecided rows with the row's suggestion.
-3. To save to the repo, click **Link file…** and pick `Tools/sound-bible/sfx-choices.json`. Every change is then written to it. After a browser restart, click **Reconnect file** once.
 
-The browser also keeps a copy, so picks survive a reload before you link the file. **Export** and **Import** work in any browser, including Firefox, which can't write files directly.
+Every change is written straight to `sfx-choices.json` beside the page; the header shows when it's saved. The page keeps nothing in the browser: it reads the file each time it opens, and again when you switch back to the tab, so edits made elsewhere show up. **Export** downloads a copy of the file, and **Import** replaces the picks with one and saves it.
 
 `sfx-choices.json` lists, for each decided row:
 

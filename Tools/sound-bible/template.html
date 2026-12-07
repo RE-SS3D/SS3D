@@ -114,7 +114,6 @@
     <div class="ctl">
       <div class="progress"><span id="prog-txt"></span><div class="meter"><i id="prog-bar"></i></div></div>
       <span class="save" id="save-state"></span>
-      <button class="btn primary" id="link" title="Pick Tools/sound-bible/sfx-choices.json; every change is then written to it">Link file…</button>
       <button class="btn" id="suggest-all" title="Fill every undecided row with its suggestion">Apply suggestions</button>
       <button class="btn" id="export">Export</button>
       <button class="btn" id="import">Import</button>
@@ -138,7 +137,6 @@ const STATUS = {
   keep:      ["Keep SS3D", "/tg/ is silent or has no equivalent; SS3D's clip stays."],
   unused:    ["Unmapped", "An SS3D clip that isn't in any comparison above."],
 };
-const LS_KEY = "ss3d-sound-bible-choices-v1";
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const enc = p => p.split("/").map(encodeURIComponent).join("/");
@@ -180,76 +178,48 @@ function toFileFormat() {
     events,
   };
 }
-function loadInitial() {
-  const baked = DATA.saved ? fromFileFormat(DATA.saved) : null;
-  let local = null;
-  try { local = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch {}
-  const newer = [baked, local].filter(Boolean).sort((x, y) => (y.updated || "").localeCompare(x.updated || ""))[0];
-  if (newer) state = { updated: newer.updated, events: newer.events || {} };
-}
 const rowState = id => state.events[id] || (state.events[id] = { clips: [], silent: false, note: "" });
 const isDecided = id => { const s = state.events[id]; return !!s && (s.silent || s.clips.length > 0); };
 const countDecided = () => Object.keys(ROWS).filter(isDecided).length;
 
+function setSave(text, cls) { const el = $("#save-state"); el.textContent = text; el.className = "save " + (cls || ""); }
+
+// ---------- sfx-choices.json beside this page is the only store. serve.py lets the page read and write it.
+const SERVED = location.protocol.startsWith("http");
+const FILE = "sfx-choices.json";
+let writeTimer = 0, writing = null;
 function changed() {
   state.updated = new Date().toISOString();
-  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {}
   refreshProgress();
-  scheduleFileWrite();
-}
-
-// ---------- file link (File System Access API), handle kept in IndexedDB
-let fileHandle = null, writeTimer = 0;
-const idb = () => new Promise((res, rej) => { const r = indexedDB.open("ss3d-sound-bible", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-async function idbGet(k) { const db = await idb(); return new Promise(res => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); }
-async function idbSet(k, v) { const db = await idb(); return new Promise(res => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = res; }); }
-function setSave(text, cls) { const el = $("#save-state"); el.textContent = text; el.className = "save " + (cls || ""); }
-function scheduleFileWrite() {
-  if (!fileHandle) { setSave("Saved in browser only", "warn"); return; }
+  if (!SERVED) { setSave("Opened from disk: picks won't save. Run serve.py", "warn"); return; }
+  setSave("Saving…", "");
   clearTimeout(writeTimer);
   writeTimer = setTimeout(writeFile, 300);
 }
 async function writeFile() {
+  writeTimer = 0;
+  const body = JSON.stringify(toFileFormat(), null, 2) + "\n";
+  writing = fetch(FILE, { method: "PUT", headers: { "Content-Type": "application/json" }, body });
   try {
-    if ((await fileHandle.queryPermission({ mode: "readwrite" })) !== "granted") { setSave("File link needs reconnecting", "warn"); $("#link").textContent = "Reconnect file"; return; }
-    const w = await fileHandle.createWritable();
-    await w.write(JSON.stringify(toFileFormat(), null, 2));
-    await w.close();
-    setSave(`Saved to ${fileHandle.name} ✓`, "ok");
-  } catch (e) { setSave("Couldn't write file: " + e.message, "warn"); }
+    const r = await writing;
+    if (!r.ok) throw new Error(r.status + " " + r.statusText);
+    setSave("Saved to sfx-choices.json ✓", "ok");
+  } catch (e) { setSave("Couldn't save sfx-choices.json: " + e.message, "warn"); }
+  writing = null;
 }
-async function adoptFileIfNewer() {
+async function readFile(quiet) {
+  if (!SERVED || writeTimer || writing) return;
   try {
-    const text = await (await fileHandle.getFile()).text();
-    if (!text.trim()) return;
-    const f = fromFileFormat(JSON.parse(text));
-    if ((f.updated || "") > (state.updated || "")) { state = f; try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {} renderAllDecisions(); toast("Loaded newer choices from " + fileHandle.name); }
-  } catch {}
+    const r = await fetch(FILE, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status + " " + r.statusText);
+    const f = fromFileFormat(await r.json());
+    if (f.updated !== state.updated) { state = f; renderAllDecisions(); if (quiet) toast("Reloaded sfx-choices.json"); }
+    if (!quiet) setSave("Saving to sfx-choices.json", "ok");
+  } catch (e) { setSave("Couldn't read sfx-choices.json: " + e.message, "warn"); }
 }
-$("#link").addEventListener("click", async () => {
-  if (!window.showSaveFilePicker) { toast("This browser can't write files; use Export."); return; }
-  try {
-    if (fileHandle && (await fileHandle.requestPermission({ mode: "readwrite" })) === "granted") {
-      await adoptFileIfNewer();
-    } else {
-      fileHandle = await showSaveFilePicker({ suggestedName: "sfx-choices.json", types: [{ description: "JSON", accept: { "application/json": [".json"] } }] });
-      await idbSet("handle", fileHandle);
-      await adoptFileIfNewer();
-    }
-    $("#link").textContent = "Linked: " + fileHandle.name;
-    await writeFile();
-  } catch (e) { if (e.name !== "AbortError") toast("Link failed: " + e.message); }
-});
-(async () => {
-  try {
-    const h = await idbGet("handle");
-    if (h) {
-      fileHandle = h;
-      if ((await h.queryPermission({ mode: "readwrite" })) === "granted") { $("#link").textContent = "Linked: " + h.name; await adoptFileIfNewer(); setSave(`Saving to ${h.name}`, "ok"); }
-      else { $("#link").textContent = "Reconnect file"; setSave(`${h.name} linked; click Reconnect to resume saving`, "warn"); }
-    } else setSave(state.updated ? "Saved in browser only" : "", state.updated ? "warn" : "");
-  } catch { setSave(window.showSaveFilePicker ? "" : "Use Export to save a file", "warn"); }
-})();
+// Pick up edits made to the file elsewhere (another tab, a script) when coming back to the page.
+addEventListener("focus", () => readFile(true));
+
 
 // ---------- export / import
 $("#export").addEventListener("click", () => {
@@ -260,7 +230,7 @@ $("#export").addEventListener("click", () => {
 $("#import").addEventListener("click", () => $("#import-file").click());
 $("#import-file").addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { state = fromFileFormat(JSON.parse(await f.text())); changed(); renderAllDecisions(); toast("Imported " + f.name); }
+  try { state = fromFileFormat(JSON.parse(await f.text())); renderAllDecisions(); changed(); toast("Imported " + f.name); }
   catch (err) { toast("Import failed: " + err.message); }
   e.target.value = "";
 });
@@ -450,8 +420,10 @@ document.addEventListener("keydown", e => {
 
 const setHH = () => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px');
 setHH(); addEventListener('resize', setHH);
-loadInitial();
+// Start from the choices baked in at build time, then switch to the file itself.
+state = fromFileFormat(DATA.saved);
 renderAllDecisions();
+if (SERVED) readFile(false); else setSave("Opened from disk: picks won't save. Run serve.py", "warn");
 </script>
 </body>
 </html>
