@@ -12,6 +12,7 @@
 
 #define CORTAO_HLSL 1
 #include "Assets/Scripts/External/CORTAO/CORTAOBase.hlsl"
+#include "CortaoCommon.hlsl"
 
 Texture2D<float> _CortaoPackedData;
 Texture2D<float> _CortaoOcclusionInput;
@@ -52,7 +53,7 @@ void CortaoBlur(uint3 dispatchId : SV_DispatchThreadID)
 
     float2 inverseResolution = 1.0 / float2(resolution);
     float centerDepth = cortao_unpackDepth(centerPacked);
-    float3 centerNormal = float3(cortao_decodeNormal(centerPacked));
+    float3 centerNormal = CortaoDecodeNormalSafe(centerPacked);
     float3 centerPosition = CortaoBlurViewPosition(center, centerDepth, inverseResolution);
     float inverseCenterDepth = 1.0 / centerDepth;
 
@@ -79,7 +80,7 @@ void CortaoBlur(uint3 dispatchId : SV_DispatchThreadID)
         }
 
         float depth = cortao_unpackDepth(packed);
-        float3 normal = float3(cortao_decodeNormal(packed));
+        float3 normal = CortaoDecodeNormalSafe(packed);
         float3 position = CortaoBlurViewPosition(coords, depth, inverseResolution);
 
         float planeDistance = abs(dot(position - centerPosition, centerNormal)) * inverseCenterDepth;
