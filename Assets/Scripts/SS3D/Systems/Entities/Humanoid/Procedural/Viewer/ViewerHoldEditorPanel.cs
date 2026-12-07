@@ -454,6 +454,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Spacer(targetHead);
             _ui.Segmented(targetHead, CombatTargets, () => (int)_setup.Target.CombatTarget, index => _setup.Grips.SetCombatTarget((ViewerCombatTarget)index),
                 new[] { null, "ih-seg__item--right", "ih-seg__item--left" }, "ih-seg--small");
+
+            // The torso aim turns the chest until the muzzle is on the aim again, so most of a chest-placed gun's turn comes back
+            // (6 deg about up kept 0.7) and shows as the chest turned behind it.
+            Label turnNote = Txt(combatOnly, "AIM KEEPS THE MUZZLE ON TARGET · TURNING IT TURNS THE CHEST INSTEAD", "ih-note");
+            _refreshers.Add(() => SetShown(turnNote, _setup.Target.CombatTarget == ViewerCombatTarget.Weapon && _setup.Target.CombatAnchor == HeldItemAnchor.Chest));
         }
 
         private static readonly string[] ContextHues = { "carry", "throw", "combat", "point", "throwunder" };
