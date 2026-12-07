@@ -91,10 +91,25 @@ namespace EditorTests
         }
 
         [Test]
+        public void ScaleAngleScalesTheAngleAboutTheSameAxis()
+        {
+            Vector3 axis = new Vector3(0.68f, 0.48f, -0.56f).normalized;
+
+            AssertSame(Quaternion.AngleAxis(45.44f, axis), ViewerHoldMath.ScaleAngle(Quaternion.AngleAxis(11.36f, axis), 4f));
+            AssertSame(Quaternion.AngleAxis(-60f, axis), ViewerHoldMath.ScaleAngle(Quaternion.AngleAxis(330f, axis), 2f));
+
+            // A gizmo step's small turn: Quaternion.Angle reads under about 0.03 deg as none, so the angle is read exactly.
+            Quaternion small = ViewerHoldMath.ScaleAngle(Quaternion.AngleAxis(0.1f, axis), 5f);
+            Assert.That(2f * Mathf.Atan2(new Vector3(small.x, small.y, small.z).magnitude, small.w) * Mathf.Rad2Deg, Is.EqualTo(0.5f).Within(1e-4f));
+            Assert.That(Vector3.Angle(new Vector3(small.x, small.y, small.z), axis), Is.LessThan(0.01f));
+        }
+
+        [Test]
         public void SolveReachesATargetInReach()
         {
             ViewerArmChain arm = ViewerArmChain.Of(Arm(out Transform fore, out Transform hand), fore, hand);
-            Vector3 target = arm.Wrist + new Vector3(0.05f, 0.08f, -0.04f);
+            // The wrist swung 25 deg about the shoulder and brought in to 90% of its distance.
+            Vector3 target = arm.Shoulder + (Quaternion.AngleAxis(25f, new Vector3(1f, 1f, 0f).normalized) * (arm.Wrist - arm.Shoulder) * 0.9f);
             Quaternion rotation = Quaternion.AngleAxis(20f, Vector3.forward) * arm.HandWorld;
 
             Assert.That(ViewerArmIk.Solve(arm, target, rotation, out Quaternion upperWorld, out Quaternion foreWorld, out Quaternion handWorld), Is.True);
@@ -102,6 +117,21 @@ namespace EditorTests
 
             AssertNear(target, arm.Wrist);
             AssertSame(rotation, arm.HandWorld);
+        }
+
+        [Test]
+        public void SolveStopsShortOfATargetOutOfReach()
+        {
+            ViewerArmChain arm = ViewerArmChain.Of(Arm(out Transform fore, out Transform hand), fore, hand);
+            float reach = (arm.Elbow - arm.Shoulder).magnitude + (arm.Wrist - arm.Elbow).magnitude;
+            Vector3 target = arm.Shoulder + (new Vector3(0.3f, -0.8f, 0.5f).normalized * 2f);
+
+            Assert.That(ViewerArmIk.Solve(arm, target, arm.HandWorld, out Quaternion upperWorld, out Quaternion foreWorld, out Quaternion handWorld), Is.True);
+            arm.SetWorld(upperWorld, foreWorld, handWorld);
+
+            Vector3 reached = arm.Wrist - arm.Shoulder;
+            Assert.That(reached.magnitude, Is.EqualTo(reach * 0.999f).Within(1e-3f));
+            Assert.That(Vector3.Angle(reached, target - arm.Shoulder), Is.LessThan(0.05f));
         }
 
         [Test]

@@ -35,7 +35,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal static Quaternion ArmTurnFor(Quaternion before, Quaternion wanted, float weight)
         {
             Quaternion applied = Quaternion.Inverse(before) * wanted;
-            return weight >= FullWeight ? applied : Quaternion.SlerpUnclamped(Quaternion.identity, applied, 1f / Mathf.Max(weight, 1e-4f));
+            return weight >= FullWeight ? applied : ScaleAngle(applied, 1f / Mathf.Max(weight, 1e-4f));
+        }
+
+        /// <summary>
+        /// <paramref name="turn"/> about the same axis by <paramref name="scale"/> times its angle (the short way round). Not
+        /// <c>Quaternion.SlerpUnclamped</c>: past 1 it does not scale the angle exactly (an 11.36 deg turn times 4 came out
+        /// 43.98 deg), so a turn laid back with <c>Slerp</c> fell short.
+        /// </summary>
+        internal static Quaternion ScaleAngle(Quaternion turn, float scale)
+        {
+            Vector3 axis = new(turn.x, turn.y, turn.z);
+            float sin = axis.magnitude;
+            if (sin < 1e-9f)
+            {
+                return Quaternion.identity;
+            }
+
+            float half = Mathf.Atan2(sin, Mathf.Abs(turn.w)) * scale;
+            axis *= (turn.w < 0f ? -1f : 1f) * Mathf.Sin(half) / sin;
+            return new Quaternion(axis.x, axis.y, axis.z, Mathf.Cos(half));
         }
 
         /// <summary>
