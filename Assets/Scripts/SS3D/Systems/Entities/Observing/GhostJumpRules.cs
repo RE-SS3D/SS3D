@@ -107,6 +107,29 @@ namespace SS3D.Systems.Entities.Observing
         public static bool CanUse(bool callerIsGhost, bool stationLoaded) => Refusal(callerIsGhost, stationLoaded) == null;
 
         /// <summary>
+        /// The job a hidden antagonist shows while respawn is on. Every crew player has a job (roles fall back to
+        /// Assistant), so a blank one would single the antagonists out (independent review of PR #1670).
+        /// </summary>
+        public const string CoverJob = "Assistant";
+
+        /// <summary>
+        /// Server: whether a roster or jump request is served. Only the ghost's owner, within the rate limit
+        /// (<paramref name="withinRateLimit"/> is evaluated only for the owner, so a stranger can't spend its budget),
+        /// and only for a ghost while a station is loaded. <paramref name="refusal"/> is set only when the caller should
+        /// hear why; a stranger or a rate-limited request is dropped silently.
+        /// </summary>
+        public static bool ServerAllows(bool fromOwner, Func<bool> withinRateLimit, bool callerIsGhost, bool stationLoaded,
+            out string refusal)
+        {
+            refusal = null;
+            if (!fromOwner || !withinRateLimit())
+                return false;
+
+            refusal = Refusal(callerIsGhost, stationLoaded);
+            return refusal == null;
+        }
+
+        /// <summary>
         /// The picker's rows: everyone who still exists but the caller, one row per object (a living entry beats a
         /// ghost one, a ghost one a corpse one), grouped Antagonists (living, only while respawn is off), Alive, Dead,
         /// Ghosts, alphabetical within each group. While respawn is on, an antagonist reads as ordinary crew with no
@@ -201,8 +224,9 @@ namespace SS3D.Systems.Entities.Observing
             {
                 ObjectId = candidate.ObjectId,
                 Name = name,
-                Job = candidate.Observer || hideRole ? string.Empty : candidate.Job,
-                Department = candidate.Observer || hideRole ? Department.None : candidate.Department,
+                Job = candidate.Observer ? string.Empty : hideRole ? CoverJob : candidate.Job,
+                Department = candidate.Observer ? Department.None
+                    : hideRole ? IdAccessSubSystem.DepartmentForRole(CoverJob) : candidate.Department,
                 Antagonist = marked,
                 Observer = candidate.Observer,
                 Group = candidate.Kind switch

@@ -75,7 +75,48 @@ namespace EditorTests
             GhostRosterEntry on = Build(true, op, Living(8, "Crew Member")).First(e => e.ObjectId == 7);
             Assert.AreEqual(GhostRosterGroup.Alive, on.Group, "reads as ordinary crew while ghosts can respawn");
             Assert.IsFalse(on.Antagonist);
-            Assert.AreEqual(string.Empty, on.Job, "the role would give them away");
+            Assert.AreEqual(GhostJumpRules.CoverJob, on.Job, "the role would give them away");
+        }
+
+        [Test]
+        public void BuildRoster_WhileRespawnIsOn_AHiddenAntagonistLooksLikeAnAssistant()
+        {
+            GhostJumpCandidate op = Living(7, "Op Erator", "Nuclear Operative", Department.None, antagonist: true);
+            GhostJumpCandidate assistant = Living(8, "Ann Assistant", "Assistant", Department.Civilian);
+            List<GhostRosterEntry> roster = Build(true, op, assistant);
+
+            GhostRosterEntry hidden = roster.Single(e => e.ObjectId == 7);
+            GhostRosterEntry crew = roster.Single(e => e.ObjectId == 8);
+            Assert.AreEqual(crew.Job, hidden.Job, "the same job as a real assistant");
+            Assert.AreEqual(crew.Department, hidden.Department, "and the same department edge");
+            Assert.AreEqual(crew.Group, hidden.Group);
+            Assert.AreEqual(crew.Antagonist, hidden.Antagonist);
+            Assert.AreEqual(crew.Observer, hidden.Observer);
+
+            GhostRosterEntry corpse = Build(true, new GhostJumpCandidate(9, GhostJumpCandidateKind.Corpse, "Dead Op", "ck9",
+                "Nuclear Operative", Department.None, true, false, true)).Single();
+            Assert.AreEqual("Assistant", corpse.Job, "a dead operative is covered too");
+        }
+
+        [Test]
+        public void ServerAllows_OnlyTheOwningGhost_WithinTheRateLimit()
+        {
+            int spent = 0;
+            bool Budget() { spent++; return spent <= 4; }
+
+            Assert.IsFalse(GhostJumpRules.ServerAllows(false, Budget, true, true, out string refusal), "not the owner");
+            Assert.IsNull(refusal, "a stranger hears nothing");
+            Assert.AreEqual(0, spent, "and doesn't spend the owner's budget");
+
+            Assert.IsFalse(GhostJumpRules.ServerAllows(true, Budget, false, true, out refusal), "a living caller");
+            Assert.IsNotNull(refusal, "the owner hears why");
+            Assert.IsFalse(GhostJumpRules.ServerAllows(true, Budget, true, false, out refusal), "no station");
+            Assert.IsNotNull(refusal);
+
+            Assert.IsTrue(GhostJumpRules.ServerAllows(true, Budget, true, true, out refusal), "third request");
+            Assert.IsTrue(GhostJumpRules.ServerAllows(true, Budget, true, true, out _), "fourth");
+            Assert.IsFalse(GhostJumpRules.ServerAllows(true, Budget, true, true, out refusal), "fifth in the window");
+            Assert.IsNull(refusal, "dropped silently");
         }
 
         [Test]

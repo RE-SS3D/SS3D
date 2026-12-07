@@ -27,7 +27,7 @@ todos:
     content: "rig — tier-B recipe (static Wire on the entities Run All aggregator): GhostJumpAbility + its AbilityDefinition (lorc/teleport.svg) on Ghost.prefab; no YAML edits"
     status: completed
   - id: ui-port
-    content: "rig, after the owner looks at the bible card — AbilityBar.uxml/uss + GhostJumpPicker.uxml/uss on ui-tokens.uss via UiCatalogBuilderKit; AbilityBarView (UiLayer.Hud) hides on MachineInterfaceSubSystem.InterfaceOpened, MapEditorSubSystem.EditorOpened, InputContext.Menu; picker non-modal, search field opens InputTextEntryScope on focus, no autofocus, Escape blurs then closes, square input; RespawnPrompt bottom offset moved clear of the bar"
+    content: "rig, after the owner looks at the bible card — AbilityBar.uss on ui-tokens.uss (as built: both views build their tree in C#, AbilityBarView and GhostJumpPickerView; no UXML) via UiCatalogBuilderKit; AbilityBarView (UiLayer.Hud) hides on MachineInterfaceSubSystem.InterfaceOpened, MapEditorSubSystem.EditorOpened, InputContext.Menu; picker non-modal, search field opens InputTextEntryScope on focus, no autofocus, Escape blurs then closes, square input; RespawnPrompt bottom offset moved clear of the bar (as built: its 120 px already clears the bar, so it did not move; the open picker covers it until it closes)"
     status: completed
   - id: scenario
     content: "rig — scenarios:GhostJump beside RespawnScenarios: kill → ghost → roster has target → jump lands within 1.5 m; ghostjump from a living body errors; stale (despawned) id refused; warmup observer gets the empty roster"

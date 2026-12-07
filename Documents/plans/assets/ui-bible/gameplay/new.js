@@ -745,18 +745,20 @@
     const jumpLine = (ok, words) => row('n-jumpline' + (ok ? '' : ' n-jumpline--warn'), ic(ok ? 'teleport' : 'warn'), cap('n-jumpline__text', words));
 
     // A sample round. Groups are alphabetical; the Downed and critical stay with the living. A ghost shows by its
-    // character; someone who only observed has none, so shows by account. Kofi's body and Kofi's ghost are two entries.
+    // character; someone who only observed has none, so shows by account. A dead player is one row, their body: Kofi's
+    // ghost shows only once the body is gone (owner, 2026-12-07).
     // Built fresh for each state, so no two trees share a node.
     const roster = () => ({
         alive: [
             who('Ada Price', 'Medical Doctor', 'medical', 'alive', { on: true }), who('Dana Reyes', 'Head of Personnel', 'command', 'alive'),
             who('Ivan Petrov', 'Security Officer', 'security', 'crit'), who('Maria Santos', 'Station Engineer', 'engineering', 'alive'),
         ],
-        // With respawn on, an operative is an ordinary entry: no group, no tag (observer.md §3).
-        opAsCrew: who('Kilo', 'No job', null, 'alive'),
+        // With respawn on, an operative is an ordinary entry: no group, no tag, and a cover job, Assistant, since a blank
+        // one would single them out (observer.md §3; review of PR #1670).
+        opAsCrew: who('Kilo', 'Assistant', 'civilian', 'alive'),
         antag: [who('Kilo', 'Nuclear Operative', null, 'op'), who('Tango', 'Nuclear Operative', null, 'op')],
         dead: [who('Kofi Mensah', 'Cargo Technician', 'cargo', 'dead')],
-        ghosts: [who('Kofi Mensah', 'Cargo Technician', 'cargo', 'ghost'), who('pip', 'Observer', null, 'ghost', { account: true })],
+        ghosts: [who('pip', 'Observer', null, 'ghost', { account: true })],
     });
     const byName = rows => rows.slice().sort((a, b) => a.k[1].k[0].x.localeCompare(b.k[1].k[0].x));
     const groupsRespawnOn = (r = roster()) => [

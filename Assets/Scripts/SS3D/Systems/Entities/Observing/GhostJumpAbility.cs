@@ -206,18 +206,17 @@ namespace SS3D.Systems.Entities.Observing
         /// </summary>
         private bool ServerAllows(NetworkConnection conn, out string refusal)
         {
-            refusal = null;
-            if (conn == null || conn != Owner)
-                return false;
+            return GhostJumpRules.ServerAllows(conn != null && conn == Owner, () => WithinRateLimit(conn),
+                TryGetComponent(out HumanoidGhostController _), GhostJumpRoster.StationLoaded(), out refusal);
+        }
 
-            if (!Limiter.TryTake(conn.ClientId, Time.realtimeSinceStartupAsDouble))
-            {
-                Log.Information(this, "Ghost jump request from client {client} dropped: over the rate limit", Logs.ServerOnly, conn.ClientId);
-                return false;
-            }
+        private bool WithinRateLimit(NetworkConnection conn)
+        {
+            if (Limiter.TryTake(conn.ClientId, Time.realtimeSinceStartupAsDouble))
+                return true;
 
-            refusal = GhostJumpRules.Refusal(TryGetComponent(out HumanoidGhostController _), GhostJumpRoster.StationLoaded());
-            return refusal == null;
+            Log.Information(this, "Ghost jump request from client {client} dropped: over the rate limit", Logs.ServerOnly, conn.ClientId);
+            return false;
         }
 
         private IEnumerable<GhostJumpCandidate> Candidates()
