@@ -5,25 +5,35 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// <summary>
     /// A two-bone solve for an arm, used by the Item holds mode to move a held item with its hand: the hand goes where the
     /// item was taken to, and the shoulder, the elbow and the wrist turn to reach it. It does not run in the game (the arm
-    /// is posed from the hold guide's rotations there); it finds the rotations the guide then keeps.
+    /// is posed from the hold guide's rotations there); it finds the rotations the guide then keeps. It solves an arm given as
+    /// numbers (<see cref="ViewerArmChain"/>), so an edit can start from the arm a stored hold lays, not the bones on screen.
     /// </summary>
     internal static class ViewerArmIk
     {
-        /// <summary>
-        /// The upper arm's, the forearm's and the hand's world rotations that put the hand bone at <paramref name="handPosition"/>
-        /// and <paramref name="handRotation"/>, the elbow bending the way it bends now. A target out of reach puts the hand as
-        /// near as the arm gets, on the line to it. False when the arm has no length to solve.
-        /// </summary>
+        /// <summary>As <see cref="Solve(in ViewerArmChain, Vector3, Quaternion, out Quaternion, out Quaternion, out Quaternion)"/>, for the arm as its bones are now.</summary>
         internal static bool Solve(Transform upper, Transform fore, Transform hand, Vector3 handPosition, Quaternion handRotation,
             out Quaternion upperWorld, out Quaternion foreWorld, out Quaternion handWorld)
         {
-            upperWorld = upper.rotation;
-            foreWorld = fore.rotation;
+            return Solve(ViewerArmChain.Of(upper, fore, hand), handPosition, handRotation, out upperWorld, out foreWorld, out handWorld);
+        }
+
+        /// <summary>
+        /// The upper arm's, the forearm's and the hand's world rotations that put the hand bone at <paramref name="handPosition"/>
+        /// and <paramref name="handRotation"/>, the elbow bending the way it bends in <paramref name="arm"/>. A target out of reach
+        /// puts the hand as near as the arm gets, on the line to it. False when the arm has no length to solve.
+        /// </summary>
+        internal static bool Solve(in ViewerArmChain arm, Vector3 handPosition, Quaternion handRotation,
+            out Quaternion upperWorld, out Quaternion foreWorld, out Quaternion handWorld)
+        {
+            Quaternion upperNow = arm.UpperWorld;
+            Quaternion foreNow = arm.ForeWorld;
+            upperWorld = upperNow;
+            foreWorld = foreNow;
             handWorld = handRotation;
 
-            Vector3 shoulder = upper.position;
-            Vector3 elbow = fore.position;
-            Vector3 wrist = hand.position;
+            Vector3 shoulder = arm.Shoulder;
+            Vector3 elbow = arm.Elbow;
+            Vector3 wrist = arm.Wrist;
             float upperLength = (elbow - shoulder).magnitude;
             float foreLength = (wrist - elbow).magnitude;
             Vector3 toTarget = handPosition - shoulder;
@@ -54,10 +64,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Vector3 newElbow = shoulder + (direction * along) + (side.normalized * height);
 
             Quaternion swingUpper = Quaternion.FromToRotation(elbow - shoulder, newElbow - shoulder);
-            upperWorld = swingUpper * upper.rotation;
+            upperWorld = swingUpper * upperNow;
             Vector3 wristAfterUpper = newElbow + (swingUpper * (wrist - elbow));
             Quaternion swingFore = Quaternion.FromToRotation(wristAfterUpper - newElbow, target - newElbow);
-            foreWorld = swingFore * swingUpper * fore.rotation;
+            foreWorld = swingFore * swingUpper * foreNow;
             return true;
         }
     }

@@ -28,11 +28,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly ViewerHoldSetup _setup;
         private readonly ProceduralAnimationViewer _viewer;
 
-        private bool _worldCached;
-        private Vector3 _worldPosition;
-        private Quaternion _worldRotation = Quaternion.identity;
-        private Vector3 _worldPivotLocal;
-
         internal ViewerHoldGrips(ViewerHoldSetup setup)
         {
             _setup = setup;
@@ -40,9 +35,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         private ViewerHoldEdit Edit => _setup.Edit;
-
-        /// <summary>The world numbers are read from the scene again (a new frame, or another thing to edit).</summary>
-        internal void ForgetWorld() => _worldCached = false;
 
         // Moving a grip -------------------------------------------------------------------------------------------------------
 
@@ -115,6 +107,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             Transform item = positioning.HeldItemRoot;
+            if (!TryGetWeaponWorld(pose, out Vector3 weaponPosition, out Quaternion weaponRotation))
+            {
+                return;
+            }
+
             switch (target.CombatTarget)
             {
                 case ViewerCombatTarget.Weapon:
@@ -122,21 +119,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     if (frame == null)
                     {
                         // Hanging from the hand: the weapon and the hand move together, by the arm's turns.
-                        _setup.Arm.CarryHandInAim(ViewerItemPositioning.ItemCentre(item), move, turn);
+                        _setup.Arm.CarryWeaponInAim(item, move, turn);
                         return;
                     }
 
-                    // Turned about its middle, then moved: the item's new world pose, read back into the frame it is placed in.
-                    Vector3 centre = ViewerItemPositioning.ItemCentre(item);
-                    pose.ItemPlacement = HeldItemPlacement.PoseIn(frame, centre + (turn * (item.position - centre)) + move, turn * item.rotation);
+                    // Turned about its middle, then moved, from where the stored placement puts it: read back into its frame.
+                    ViewerHoldMath.TurnAbout(ref weaponPosition, ref weaponRotation, MiddleOf(item, weaponPosition, weaponRotation), move, turn);
+                    pose.ItemPlacement = HeldItemPlacement.PoseIn(frame, weaponPosition, weaponRotation);
                     break;
                 case ViewerCombatTarget.OtherHand:
-                    pose.Secondary = ShiftedOnItem(pose.Secondary, item.rotation, move, turn);
+                    pose.Secondary = ShiftedOnItem(pose.Secondary, weaponRotation, move, turn);
                     break;
                 default:
                     if (target.Placed)
                     {
-                        pose.Primary = ShiftedOnItem(pose.Primary, item.rotation, move, turn);
+                        pose.Primary = ShiftedOnItem(pose.Primary, weaponRotation, move, turn);
                     }
                     else if (positioning.PrimaryHand != null && target.Facts.CanCarryHandInAim)
                     {
@@ -161,6 +158,62 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _setup.TouchCombat(pose);
         }
 
+        /// <summary>The middle of the item (where the gizmo turns it about) for the item at <paramref name="position"/> and <paramref name="rotation"/>.</summary>
+        private static Vector3 MiddleOf(Transform item, Vector3 position, Quaternion rotation)
+        {
+            return position + (rotation * (Quaternion.Inverse(item.rotation) * (ViewerItemPositioning.ItemCentre(item) - item.position)));
+        }
+
+        /// <summary>
+        /// The weapon as the stored hold places it: in its frame on the body (mirrored for the left hand), or hanging from the hand
+        /// by the trigger hand's grip, the hand as the stored aim lays the arm. False before the body holds it.
+        /// </summary>
+        private bool TryGetWeaponWorld(HeldItemPose pose, out Vector3 position, out Quaternion rotation)
+        {
+            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            ProceduralRig rig = _viewer.ProceduralAnimator != null ? _viewer.ProceduralAnimator.Rig : null;
+            Transform hand = positioning.PrimaryHand;
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+            if (rig == null || hand == null || pose == null)
+            {
+                return false;
+            }
+
+            bool mirror = positioning.PrimaryHandLeft;
+            Transform frame = positioning.PlacementFrame;
+            Vector3 local;
+            Quaternion localRotation;
+            Vector3 framePosition;
+            Quaternion frameRotation;
+            if (frame != null)
+            {
+                HeldItemPlacement.ItemInFrame(pose, rig, frame, mirror, out local, out localRotation);
+                framePosition = frame.position;
+                frameRotation = frame.rotation;
+            }
+            else
+            {
+                pose.Primary.ItemInHand(out local, out localRotation);
+                if (mirror)
+                {
+                    rig.MirrorInBone(hand, ref local, ref localRotation);
+                }
+
+                _setup.Arm.WeaponHand(out framePosition, out frameRotation);
+            }
+
+            ViewerHoldMath.Carry(framePosition, frameRotation, local, localRotation, out position, out rotation);
+            return true;
+        }
+
+        /// <summary>A grip on the weapon in the world: the weapon at <paramref name="weaponPosition"/> carrying it (mirrored onto <paramref name="mirroredHand"/> for the left hand).</summary>
+        private void OnWeapon(HandGrip grip, Transform mirroredHand, Vector3 weaponPosition, Quaternion weaponRotation, out Vector3 position, out Quaternion rotation)
+        {
+            HeldItemPlacement.GripInItem(grip, _viewer.ProceduralAnimator.Rig, mirroredHand, out Vector3 local, out Quaternion localRotation);
+            ViewerHoldMath.Carry(weaponPosition, weaponRotation, local, localRotation, out position, out rotation);
+        }
+
         /// <summary>A grip on the item, turned and moved by what the gizmo gave in world terms (the grip's own point is the turn's centre).</summary>
         private static HandGrip ShiftedOnItem(HandGrip grip, Quaternion itemRotation, Vector3 move, Quaternion turn)
         {
@@ -179,32 +232,36 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return new ItemGrip(Vector3.zero, Quaternion.identity);
             }
 
-            bool left = target.EditLeft;
-            switch (target.Context)
+            if (target.Context == ViewerHoldContext.Combat)
             {
-                case ViewerHoldContext.Throw:
-                    return Edit.ThrowGripOf(left);
-                case ViewerHoldContext.ThrowUnder:
-                    return Edit.ThrowUnderGripOf(left);
-                case ViewerHoldContext.Point:
-                    return Edit.PointGripOf(left);
-                case ViewerHoldContext.Combat:
-                    HeldItemPose pose = Edit.CombatPose;
-                    if (pose == null)
-                    {
-                        return new ItemGrip(Vector3.zero, Quaternion.identity);
-                    }
+                HeldItemPose pose = Edit.CombatPose;
+                if (pose == null)
+                {
+                    return new ItemGrip(Vector3.zero, Quaternion.identity);
+                }
 
-                    if (target.MovesWeaponHand)
-                    {
-                        return ItemOnBody();
-                    }
+                if (target.MovesWeaponHand)
+                {
+                    return ItemOnBody();
+                }
 
-                    HandGrip grip = target.EditsWeapon ? pose.ItemPlacement : target.EditsSecondary ? pose.Secondary : pose.Primary;
-                    return new ItemGrip(grip.Position, grip.RotationQuaternion);
-                default:
-                    return target.MovesHand ? ItemOnBody() : Edit.GripOf(left);
+                HandGrip grip = target.EditsWeapon ? pose.ItemPlacement : target.EditsSecondary ? pose.Secondary : pose.Primary;
+                return new ItemGrip(grip.Position, grip.RotationQuaternion);
             }
+
+            return target.MovesHand ? ItemOnBody() : StoredGrip(target.EditLeft);
+        }
+
+        /// <summary>The hand's grip stored for the hold edited out of a combat stance: the carry grip, a throw grip or the point grip.</summary>
+        private ItemGrip StoredGrip(bool left)
+        {
+            return _setup.Target.Context switch
+            {
+                ViewerHoldContext.Throw => Edit.ThrowGripOf(left),
+                ViewerHoldContext.ThrowUnder => Edit.ThrowUnderGripOf(left),
+                ViewerHoldContext.Point => Edit.PointGripOf(left),
+                _ => Edit.GripOf(left),
+            };
         }
 
         /// <summary>Sets the edited hand's grip in the hold being edited (a typed number); one undo step with its neighbours.</summary>
@@ -287,17 +344,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        /// <summary>The item in the edited hand (the weapon in a combat hold) as the body holds it, for the numbers: relative to the character.</summary>
+        /// <summary>The item in the edited hand (the weapon in a combat hold) as the stored hold holds it, for the numbers: relative to the character.</summary>
         private ItemGrip ItemOnBody()
         {
-            Transform item = _setup.Target.MovesWeaponHand ? _viewer.ItemPositioning.HeldItemRoot : _setup.ItemRootOf(_setup.EditedHand);
             Transform body = _viewer.Procedural != null ? _viewer.Procedural.transform : null;
-            if (item == null || body == null)
+            if (body == null || !TryGetEditedWorld(out Vector3 position, out Quaternion rotation))
             {
                 return new ItemGrip(Vector3.zero, Quaternion.identity);
             }
 
-            return new ItemGrip(body.InverseTransformPoint(item.position), Quaternion.Inverse(body.rotation) * item.rotation);
+            return new ItemGrip(body.InverseTransformPoint(position), Quaternion.Inverse(body.rotation) * rotation);
         }
 
         /// <summary>The numbers are in world terms (the AXES switch is on WORLD).</summary>
@@ -321,86 +377,116 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        /// <summary>The world pose of the thing the grip numbers edit (what the hand holds), or false when it is not on screen.</summary>
+        /// <summary>
+        /// The world pose of the thing the grip numbers edit (the item in the hand, the weapon, the hand on it, or the grip marker
+        /// on a placed weapon) as the stored hold puts it, or false when it is not on screen. Worked out from the grips and the arm
+        /// the hold lays, not read off the item: so a number typed right after another, before the body poses again, starts from it.
+        /// </summary>
         internal bool TryGetEditedWorld(out Vector3 position, out Quaternion rotation)
         {
-            if (_worldCached)
+            ViewerHoldTarget target = _setup.Target;
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+            if (!target.HasItem || Edit == null)
             {
-                position = _worldPosition;
-                rotation = _worldRotation;
-                return true;
-            }
-
-            Transform thing = EditedThing();
-            if (thing == null)
-            {
-                position = default;
-                rotation = Quaternion.identity;
                 return false;
             }
 
-            thing.GetPositionAndRotation(out position, out rotation);
-            return true;
+            if (target.Context != ViewerHoldContext.Combat)
+            {
+                ViewerHoldHand hand = _setup.EditedHand;
+                Transform itemRoot = _setup.ItemRootOf(hand);
+                if (hand.Socket == null || itemRoot == null)
+                {
+                    return false;
+                }
+
+                // The item hung from the socket by the stored grip (ItemGrip.ItemInSocket), as the hold places its copy.
+                _setup.Arm.SocketWorld(hand, out Vector3 socketPosition, out Quaternion socketRotation);
+                StoredGrip(target.EditLeft).ItemInSocket(itemRoot.localScale, out Vector3 local, out Quaternion localRotation);
+                ViewerHoldMath.Carry(socketPosition, socketRotation, Vector3.Scale(hand.Socket.lossyScale, local), localRotation, out position, out rotation);
+                return true;
+            }
+
+            HeldItemPose pose = Edit.CombatPose;
+            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            if (pose == null || positioning.HeldItemRoot == null)
+            {
+                return false;
+            }
+
+            if (target.HandMovesOnWeapon)
+            {
+                // The hand on the weapon: where the pinned weapon and the grip put it while the arm follows, else as the stored aim lays it.
+                if (!_setup.Arm.TryGetPinnedHand(out position, out rotation))
+                {
+                    _setup.Arm.WeaponHand(out position, out rotation);
+                }
+
+                return true;
+            }
+
+            if (!TryGetWeaponWorld(pose, out Vector3 weaponPosition, out Quaternion weaponRotation))
+            {
+                return false;
+            }
+
+            bool mirror = positioning.PrimaryHandLeft;
+            switch (target.CombatTarget)
+            {
+                case ViewerCombatTarget.OtherHand:
+                    OnWeapon(pose.Secondary, mirror ? positioning.OtherHand : null, weaponPosition, weaponRotation, out position, out rotation);
+                    return true;
+                case ViewerCombatTarget.TriggerHand when target.Placed:
+                    OnWeapon(pose.Primary, mirror ? positioning.PrimaryHand : null, weaponPosition, weaponRotation, out position, out rotation);
+                    return true;
+                default:
+                    position = weaponPosition;
+                    rotation = weaponRotation;
+                    return true;
+            }
         }
 
         /// <summary>Puts what the grip numbers edit at a world pose, by the gizmo's own way (an undo step with its neighbours).</summary>
         internal void SetEditedWorld(Vector3 position, Quaternion rotation)
         {
             ViewerHoldTarget target = _setup.Target;
-            if (Edit == null || !target.Editing || !TryGetEditedWorld(out Vector3 now, out Quaternion nowRotation) || !TryGetPivot(out Vector3 pivot))
+            if (Edit == null || !target.Editing || !TryGetEditedWorld(out Vector3 now, out Quaternion nowRotation) || !TryGetPivot(now, nowRotation, out Vector3 pivot))
             {
                 return;
             }
 
             Quaternion turn = rotation * Quaternion.Inverse(nowRotation);
             Vector3 move = position - (pivot + (turn * (now - pivot)));
-            Vector3 pivotLocal = Quaternion.Inverse(nowRotation) * (pivot - now);
             _setup.Record("grip", () => ShiftWorld(move, turn), true);
-
-            // A carry, throw or point grip is stored, so another number typed before the body poses again starts from this one.
-            // A combat hold reads the scene's own pose, which the next frame has.
-            _worldCached = target.Context != ViewerHoldContext.Combat;
-            _worldPosition = position;
-            _worldRotation = rotation;
-            _worldPivotLocal = pivotLocal;
         }
 
-        /// <summary>The thing the numbers edit: the item in the edited hand, the weapon, or the grip marker of a hand on a placed weapon.</summary>
-        private Transform EditedThing()
+        /// <summary>
+        /// The point the edit of the thing at <paramref name="now"/> turns about, as the stored hold puts it: the hand's socket (an
+        /// item in the hand), the weapon's middle, the trigger hand (a weapon that moves in a hand that cannot be turned), or the
+        /// grip itself (a hand on the weapon, or its marker).
+        /// </summary>
+        private bool TryGetPivot(Vector3 now, Quaternion nowRotation, out Vector3 pivot)
         {
             ViewerHoldTarget target = _setup.Target;
-            if (!target.HasItem)
-            {
-                return null;
-            }
-
-            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            pivot = now;
             if (target.Context != ViewerHoldContext.Combat)
             {
-                return _setup.ItemRootOf(_setup.EditedHand);
-            }
-
-            switch (target.CombatTarget)
-            {
-                case ViewerCombatTarget.Weapon:
-                    return positioning.HeldItemRoot;
-                case ViewerCombatTarget.OtherHand:
-                    return positioning.SecondaryGrip;
-                default:
-                    return target.Placed ? positioning.PrimaryGrip : target.HandMovesOnWeapon ? positioning.PrimaryHand : positioning.HeldItemRoot;
-            }
-        }
-
-        /// <summary>The point the gizmo turns about: where it sits.</summary>
-        private bool TryGetPivot(out Vector3 pivot)
-        {
-            if (_worldCached)
-            {
-                pivot = _worldPosition + (_worldRotation * _worldPivotLocal);
+                _setup.Arm.SocketWorld(_setup.EditedHand, out pivot, out _);
                 return true;
             }
 
-            return _setup.Gizmos.TryPlace(out pivot);
+            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            if (target.CombatTarget == ViewerCombatTarget.Weapon)
+            {
+                pivot = MiddleOf(positioning.HeldItemRoot, now, nowRotation);
+            }
+            else if (target.CombatTarget == ViewerCombatTarget.TriggerHand && !target.Placed && !target.HandMovesOnWeapon && positioning.PrimaryHand != null)
+            {
+                pivot = positioning.PrimaryHand.position;
+            }
+
+            return true;
         }
 
         // The combat hold's picks and the grips' own buttons ------------------------------------------------------------------

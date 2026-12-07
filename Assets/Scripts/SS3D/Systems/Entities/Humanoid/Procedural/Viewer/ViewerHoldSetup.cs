@@ -212,11 +212,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>A fact what is edited depends on changed (a mode, the stance, the style, an edit): it is resolved again on its next use.</summary>
         internal void TargetChanged() => _targetStale = true;
 
-        /// <summary>A pick changed: a drag of the old one ends, the world numbers are read again, and what is edited is resolved again.</summary>
+        /// <summary>A pick changed: a drag of the old one ends, and what is edited is resolved again.</summary>
         internal void PicksChanged()
         {
             Gizmos.Cancel();
-            Grips.ForgetWorld();
             _targetStale = true;
         }
 
@@ -419,10 +418,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         internal void WakeBody() => _viewer.Clock.StepFrame();
 
-        /// <summary>Marks the combat grips as the user's own (the twin's capture no longer overwrites them), and lets the body pose them.</summary>
+        /// <summary>
+        /// Marks the combat grips as the user's own (the twin's capture no longer overwrites them), hangs the weapon by them at once
+        /// (the viewer places it before the edits of a frame, so the body would aim it by the grips it had), and lets the body pose them.
+        /// </summary>
         internal void TouchCombat(HeldItemPose pose)
         {
             pose.CapturedFromAnimation = true;
+            _viewer.ItemPositioning.Apply();
             WakeBody();
         }
 
@@ -475,7 +478,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            Grips.ForgetWorld();
             Guard(Stage.Apply, "Setting the stance");
             Guard(SyncCombatPose, "Reading the combat hold");
 
@@ -590,6 +592,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             TargetChanged();
         }
 
+        /// <summary>
+        /// What the arm's follow wrote since the last undo step was kept goes into that step when it is the grip edit (or the drag)
+        /// that started the follow, so an undo puts the arm back with the grip. Not during a drag: the drag's step is kept when it
+        /// ends, with the follow in it.
+        /// </summary>
+        internal void AmendLast()
+        {
+            if (_edit != null && !Gizmos.Dragging)
+            {
+                _history.Amend(Capture(), "grip", "drag");
+            }
+        }
+
         /// <summary>A drag ended: it is one undo step, from <paramref name="before"/> (when the button went down) to now.</summary>
         internal void PushDrag(ViewerHoldSnapshot before)
         {
@@ -620,11 +635,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             // The fingers an undo or a redo changed show once the body poses again.
             WakeBody();
 
-            // A trigger hand's grip put back: the arm settles on it (the aim layer turns the hand with the grip, which an edit's snapshot may have caught half way).
-            if (Target.HandMovesOnWeapon)
-            {
-                Arm.StartTracking();
-            }
+            // The arm's follow joins its edit's step, so the arm put back is where it settled: following again would move it off.
+            Arm.StopTracking();
 
             // An undo or a redo changes the hold, not where the camera looks.
             Framing.KeepFocus();

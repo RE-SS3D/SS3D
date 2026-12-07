@@ -99,6 +99,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
+        /// <summary>
+        /// The last step now ends at <paramref name="after"/>: what followed from it (the arm settling on a grip) is part of it.
+        /// Nothing when the last step was of another item, or of another kind than <paramref name="labels"/>.
+        /// </summary>
+        internal void Amend(ViewerHoldSnapshot after, params string[] labels)
+        {
+            if (_undo.Count == 0)
+            {
+                return;
+            }
+
+            Step last = _undo[_undo.Count - 1];
+            if (last.After.Edit == after.Edit && System.Array.IndexOf(labels, last.Label) >= 0)
+            {
+                _undo[_undo.Count - 1] = new Step(last.Label, last.Before, after, last.At);
+            }
+        }
+
         /// <summary>Takes the last step off the undo list (onto the redo list); false when there is none.</summary>
         internal bool TryUndo(out ViewerHoldSnapshot restore, out string label)
         {

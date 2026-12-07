@@ -125,7 +125,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return target.Situation is { } situation ? Edit?.EffectiveHandPoseOf(situation, target.EditsOtherHandPose) : _setup.HandPose.PoseOf(Style);
         }
 
-        /// <summary>A part's local rotation in the pose, the right side's: the pose's own, else what the body has the bone at (the edited hand's, mirrored back for the left).</summary>
+        /// <summary>
+        /// A part's local rotation in the pose, the right side's: the pose's own; for an item's own carry pose, else the preset's it
+        /// is laid over; else what the body has the bone at (the edited hand's, mirrored back for the left).
+        /// </summary>
         internal bool TryGetPartRotation(HandPart part, out Quaternion rightLocal)
         {
             rightLocal = Quaternion.identity;
@@ -145,6 +148,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             // An arm bone with no turn of its own is not turned.
             if (IsArmTurn(part))
             {
+                return true;
+            }
+
+            HoldGuide.Pose preset = _setup.Target.EditsCarryItem ? _setup.HandPose.PoseOf(Style) : null;
+            int presetIndex = preset?.IndexOf(part.Bone) ?? -1;
+            if (presetIndex >= 0)
+            {
+                rightLocal = preset.Rotations[presetIndex];
                 return true;
             }
 
@@ -346,20 +357,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         // The gizmo's edits ---------------------------------------------------------------------------------------------------
 
-        /// <summary>The hold socket moves by <paramref name="move"/> (world), which the preset keeps as the right hand's place.</summary>
+        /// <summary>
+        /// The hold socket moves by <paramref name="move"/> (world), which the preset keeps as the right hand's place: from the
+        /// stored place, not the socket's (which a hold part of the way in, or an edit before the body poses again, leaves behind).
+        /// </summary>
         internal void MoveGripPoint(ViewerHoldHand hand, Vector3 move)
         {
             Transform parent = hand.Socket.parent;
-            if (parent == null || !_setup.Target.PoseShared)
+            HoldGuide.Pose pose = _setup.HandPose.PoseOf(Style);
+            if (parent == null || pose == null || !_setup.Target.PoseShared)
             {
                 return;
             }
 
-            Vector3 local = hand.Socket.localPosition + parent.InverseTransformVector(move);
-            _setup.HandPose.SetGripPosition(Style, hand.Left ? HoldGuide.MirrorPosition(local) : local);
+            Vector3 step = parent.InverseTransformVector(move);
+            _setup.HandPose.SetGripPosition(Style, pose.GripPosition + (hand.Left ? HoldGuide.MirrorPosition(step) : step));
         }
 
-        /// <summary>The selected bone turns by <paramref name="turn"/> (world, about its joint); the pose keeps the right side's local turn.</summary>
+        /// <summary>
+        /// The selected bone turns by <paramref name="turn"/> (world, about its joint); the pose keeps the right side's local
+        /// rotation, turned from the stored one: the bone shows it blended with the body's own while a hold is part of the way in,
+        /// and not at all until the body poses again. An arm bone of a hold other than carrying is a turn (<see cref="ViewerHoldArm.TurnArmBone"/>).
+        /// </summary>
         internal void TurnBone(ViewerHoldHand hand, Quaternion turn)
         {
             HandPart part = SelectedPart;
@@ -369,22 +388,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            Quaternion local = Quaternion.Inverse(bone.parent.rotation) * turn * bone.rotation;
             if (IsArmTurn(part))
             {
-                // The bone is at the body's pose turned by what is set: the new turn is what takes it from there (ViewerHoldArm.SetArmTurn).
-                float weight = _setup.Posing.SituationWeight(_setup.Target.Situation.Value, hand.Left);
-                if (ViewerHoldArm.TooFarOut(weight))
-                {
-                    _setup.Say($"The body is not in this hold now: wait for it, or turn the {part.Label.ToLowerInvariant()} with the numbers.", ViewerStatusKind.Info);
-                    return;
-                }
-
-                _setup.Arm.SetArmTurn(hand, part, bone, local, weight);
-                _setup.WakeBody();
+                _setup.Arm.TurnArmBone(hand, part, turn);
                 return;
             }
 
+            if (!TryGetPartRotation(part, out Quaternion rightLocal))
+            {
+                return;
+            }
+
+            Quaternion local = ViewerHoldMath.TurnInParent(bone.parent.rotation, turn, hand.Left ? HoldGuide.MirrorRotation(rightLocal) : rightLocal);
             WriteBone(part.Bone, hand.Left ? HoldGuide.MirrorRotation(local) : local);
         }
 

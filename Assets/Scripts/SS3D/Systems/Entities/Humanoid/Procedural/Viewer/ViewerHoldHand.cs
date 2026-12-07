@@ -8,15 +8,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// <summary>One hand of the Item holds mode: its hold socket, the arm's bones the hold guide turns, and the item copy hung from the socket.</summary>
     internal sealed class ViewerHoldHand
     {
+        /// <summary>The arm bones a hold turns (<see cref="HoldGuide.ArmTurnBones"/>).</summary>
+        internal const int ArmBoneCount = 3;
+
         /// <summary>
         /// The bones each pose turns, looked up once (matching names every frame is slow). Held weakly: an edit, an undo or a redo
         /// makes new pose objects, and a dictionary kept every one of them for as long as the mode ran.
         /// </summary>
         private readonly ConditionalWeakTable<HoldGuide.Pose, Transform[]> _resolved = new();
 
+        // What the body laid under each hold's arm turns the last time it posed them, by hold and whose pose (the hand's own or
+        // the other hand's): each arm bone's local rotation before the turn (the right side's), how far in the hold was, and when.
+        private readonly Quaternion[] _laidBefore = new Quaternion[ViewerHoldEdit.HandPoseSlots * ArmBoneCount];
+        private readonly float[] _laidWeight = new float[ViewerHoldEdit.HandPoseSlots];
+        private readonly int[] _laidFrame = new int[ViewerHoldEdit.HandPoseSlots];
+
         internal ViewerHoldHand(bool left)
         {
             Left = left;
+            System.Array.Fill(_laidFrame, int.MinValue);
         }
 
         internal bool Left { get; }
@@ -68,6 +78,46 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             return bones;
+        }
+
+        /// <summary>
+        /// Right after a hold has turned this arm (<see cref="HoldGuide.ApplySituation"/> with <paramref name="pose"/> at
+        /// <paramref name="weight"/>), or found it too far out to: keeps each arm bone as the body had it under the turn, so an edit
+        /// works out the turn it needs from that and the stored turn, not from the bones (a frame behind it, or still while paused).
+        /// </summary>
+        internal void RecordLaid(HeldItemSituation situation, bool other, HoldGuide.Pose pose, float weight)
+        {
+            int slot = ViewerHoldEdit.HandPoseSlot(situation, other);
+            weight = Mathf.Clamp01(weight);
+            for (int i = 0; i < ArmBoneCount; i++)
+            {
+                string name = HoldGuide.ArmTurnBones[i];
+                if (Bones == null || !Bones.TryGetValue(name, out Transform bone) || bone == null)
+                {
+                    _laidFrame[slot] = int.MinValue;
+                    return;
+                }
+
+                Quaternion laid = Left ? HoldGuide.MirrorRotation(bone.localRotation) : bone.localRotation;
+                int index = pose != null && weight > 0f ? pose.IndexOf(name) : -1;
+                _laidBefore[(slot * ArmBoneCount) + i] = ViewerHoldMath.BeforeTurn(laid, index >= 0 ? pose.Rotations[index] : Quaternion.identity, weight);
+            }
+
+            _laidWeight[slot] = weight;
+            _laidFrame[slot] = Time.frameCount;
+        }
+
+        /// <summary>
+        /// The arm bone at <paramref name="index"/> (of <see cref="HoldGuide.ArmTurnBones"/>) as the body had it under the hold's turn
+        /// (the right side's), and how far into the hold it was, when the body laid the hold this frame or the one before; false
+        /// when it has not.
+        /// </summary>
+        internal bool TryGetLaid(HeldItemSituation situation, bool other, int index, out Quaternion before, out float weight)
+        {
+            int slot = ViewerHoldEdit.HandPoseSlot(situation, other);
+            before = _laidBefore[(slot * ArmBoneCount) + index];
+            weight = _laidWeight[slot];
+            return _laidFrame[slot] >= Time.frameCount - 1;
         }
 
         /// <summary>The bone a part of the hand pose turns, or null (the grip point has none, and the rig may lack it).</summary>

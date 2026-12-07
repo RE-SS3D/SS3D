@@ -189,10 +189,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             ViewerHoldTarget target = _setup.Target;
             bool twoHanded = target.OtherHandInHold;
-            // In one hand the hand has the one-handed aim's pose in place of the aim's, as the game's body lays it; with two guns each
-            // hand has the pose the item sets for it, when it sets them.
             bool customDual = target.DualCustomShown;
-            HeldItemSituation aim = customDual ? HeldItemSituation.AimDualWield : target.Facts.OneHandedHold ? HeldItemSituation.AimOneHanded : HeldItemSituation.Aim;
+            HeldItemSituation aim = WeaponAim;
             // The hand that holds the weapon first: its arm turns move the weapon that hangs from it, and the other hand reaches its
             // grip on the weapon where it is then, before the turns of its own (or it would reach for where the grip was).
             bool holdingPosed = false;
@@ -255,6 +253,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
+        /// <summary>
+        /// The aimed hold the weapon hand is in: in one hand the one-handed aim's pose in place of the aim's, as the game's body lays
+        /// it; with two guns each hand has the pose the item sets for it, when it sets them.
+        /// </summary>
+        internal HeldItemSituation WeaponAim
+        {
+            get
+            {
+                ViewerHoldTarget target = _setup.Target;
+                return target.DualCustomShown ? HeldItemSituation.AimDualWield
+                    : target.Facts.OneHandedHold ? HeldItemSituation.AimOneHanded
+                    : HeldItemSituation.Aim;
+            }
+        }
+
         /// <summary>How far the body is into a situation for a hand, 0 to 1: the weights the game's body poses the item's hand poses by.</summary>
         internal float SituationWeight(HeldItemSituation situation, bool left)
         {
@@ -280,21 +293,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
+        /// <summary>
+        /// Lays the item's hand pose for <paramref name="situation"/> on a hand, <paramref name="weight"/> of the way, and keeps
+        /// what the arm was under its turns (<see cref="ViewerHoldHand.RecordLaid"/>), which the arm's edits start from.
+        /// </summary>
         private void PoseSituation(ViewerHoldHand hand, HeldItemSituation situation, bool other, float weight,
             HoldGuide.SituationBones which = HoldGuide.SituationBones.All)
         {
-            if (weight <= 0f)
+            HoldGuide.Pose pose = weight > 0f ? _setup.Edit.EffectiveHandPoseOf(situation, other) : null;
+            if (pose != null && pose.Bones.Length > 0)
             {
-                return;
+                HoldGuide.ApplySituation(pose, hand.BonesOf(pose), hand.Left, weight, hand.Turns, which);
             }
 
-            HoldGuide.Pose pose = _setup.Edit.EffectiveHandPoseOf(situation, other);
-            if (pose == null || pose.Bones.Length == 0)
+            if (which != HoldGuide.SituationBones.Fingers)
             {
-                return;
+                hand.RecordLaid(situation, other, pose, weight);
             }
-
-            HoldGuide.ApplySituation(pose, hand.BonesOf(pose), hand.Left, weight, hand.Turns, which);
         }
 
         // The second gun ----------------------------------------------------------------------------------------------------
