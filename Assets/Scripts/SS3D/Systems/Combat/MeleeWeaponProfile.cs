@@ -40,6 +40,9 @@ namespace SS3D.Systems.Combat
         /// </summary>
         public float KnockdownSeconds;
 
+        /// <summary>Bare hands: the hit sounds like a punch (<see cref="MeleeAudio.HitClipsFor"/>). Never on a prefab.</summary>
+        [System.NonSerialized] public bool Unarmed;
+
         public MeleeDamagePacket ToDamagePacket(HitSide side = HitSide.Center) => new(BruteDamage, BurnDamage, BruteType, side);
 
         /// <summary>A structure takes the hit as the weapon's brute type: blunt, slash or piercing.</summary>
@@ -67,6 +70,7 @@ namespace SS3D.Systems.Combat
             StaminaCost = 8f,
             BruteType = BruteType.Blunt,
             StructuralForce = 5f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 species unarmed, Blunt 5
+            Unarmed = true,
         };
 
         /// <summary>Low-base fallback for any held item without a dedicated profile.</summary>

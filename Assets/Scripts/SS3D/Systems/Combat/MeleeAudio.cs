@@ -1,0 +1,74 @@
+using SS3D.Core;
+using SS3D.Systems.Audio;
+using SS3D.Systems.Health;
+using UnityEngine;
+using AudioType = SS3D.Systems.Audio.AudioType;
+
+namespace SS3D.Systems.Combat
+{
+    /// <summary>
+    /// /tg/station's melee sounds, the owner's Sound Bible picks (Melee &amp; bodies): each weapon's own hit sound, as
+    /// /tg/'s item <c>hitsound</c> is, and the whoosh of a swing that connects with nothing. Server-side, at the target.
+    /// </summary>
+    public static class MeleeAudio
+    {
+        /// <summary>/tg/ <c>punch1-4.ogg</c>, its <c>punch</c> sound effect: an unarmed hit.</summary>
+        public static readonly string[] Punch =
+        {
+            "3ba59cff250d426eb1550e776ff186b7", "9abd1d6a4224464f96aad6a22f097b41", "301ac44d34ea40ed97a4cfc64326f50e",
+            "dffa86b077114c2b8375381fbf50f02a",
+        };
+
+        /// <summary>/tg/ <c>genhit1-3.ogg</c>, its <c>swing_hit</c> default: a blunt item (crowbar, anything improvised).</summary>
+        public static readonly string[] BluntHit =
+        {
+            "9bf1997d46a044feb11c0809399c7f47", "d3cd4d8280ed403989a2074b20f715c4", "d36ec8085e6546abb6ee9d5c60af4911",
+        };
+
+        /// <summary>/tg/ <c>bladeslice.ogg</c>: a blade (hatchet, kitchen knife).</summary>
+        public static readonly string[] BladeHit = { "8ef693426e8e475e857d4aa85589e6f7" };
+
+        /// <summary>/tg/ <c>egloves.ogg</c>, the security baton's <c>on_stun_sound</c>: a stunning hit.</summary>
+        public static readonly string[] StunHit = { "d706a7c5d56d4b99a94ed33d1182c5a7" };
+
+        /// <summary>/tg/ <c>punchmiss.ogg</c>: a swing that connects with nothing.</summary>
+        public const string Miss = "4f274d3d93864b37b2b6bb4c3c09c641";
+
+        private const float HitVolume = 0.75f;
+        private const float MissVolume = 0.5f;
+
+        /// <summary>The clips a hit with <paramref name="profile"/> draws on: a stun, a blade, a fist or a blunt item.</summary>
+        public static string[] HitClipsFor(MeleeWeaponProfile profile)
+        {
+            if (profile.KnockdownSeconds > 0f)
+            {
+                return StunHit;
+            }
+
+            if (profile.BruteType == BruteType.Slash)
+            {
+                return BladeHit;
+            }
+
+            return profile.Unarmed ? Punch : BluntHit;
+        }
+
+        /// <summary>Server: the weapon's hit on a body, at the body.</summary>
+        public static void ServerPlayHit(MeleeWeaponProfile profile, Vector3 position)
+        {
+            string[] clips = HitClipsFor(profile);
+            Play(clips[Random.Range(0, clips.Length)], position, HitVolume);
+        }
+
+        /// <summary>Server: a swing that landed on nothing, at the swinging hand.</summary>
+        public static void ServerPlayMiss(Vector3 position) => Play(Miss, position, MissVolume);
+
+        private static void Play(string clipId, Vector3 position, float volume)
+        {
+            if (SubSystems.TryGet(out AudioSubSystem audio))
+            {
+                audio.PlayAudioSource(AudioType.Sfx, clipId, position, null, false, volume, Random.Range(0.92f, 1.08f));
+            }
+        }
+    }
+}

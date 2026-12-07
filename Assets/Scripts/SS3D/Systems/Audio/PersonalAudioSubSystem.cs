@@ -38,6 +38,7 @@ namespace SS3D.Systems.Audio
         private AudioSource _alertCueSource;
 
         private float _heartbeatTarget;
+        private string _heartbeatTrack;
         private float _staminaBreathingTarget;
         private float _healthBreathingTarget;
         private float _breathingTarget;
@@ -146,13 +147,20 @@ namespace SS3D.Systems.Audio
         }
 
         /// <summary>
-        /// Sets the target heartbeat intensity (0 silent .. 1 full volume). The clip already loops a
-        /// single beat/pair-of-beats cycle; intensity only scales volume, not tempo.
+        /// Sets the target heartbeat intensity (0 silent .. 1 full volume) and its tempo: /tg/'s slow beat, or its fast
+        /// one when <paramref name="fast"/>. Each clip loops; intensity only scales volume.
         /// </summary>
-        public void SetHeartbeatIntensity(float intensity)
+        public void SetHeartbeatIntensity(float intensity, bool fast = false)
         {
             _heartbeatTarget = Mathf.Clamp01(intensity);
-            EnsurePlayingIfAudible(_heartbeatSource, AudioTrackIds.Heartbeat, _heartbeatTarget);
+            string track = fast ? AudioTrackIds.HeartbeatFast : AudioTrackIds.HeartbeatSlow;
+            if (_heartbeatTrack != track && _heartbeatSource.isPlaying)
+            {
+                _heartbeatSource.Stop();
+            }
+
+            _heartbeatTrack = track;
+            EnsurePlayingIfAudible(_heartbeatSource, track, _heartbeatTarget);
         }
 
         /// <summary>

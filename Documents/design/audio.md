@@ -110,7 +110,9 @@ those events already produce; the roster of exactly which object gets which soun
 
 **Impacts sound like what was hit.** Metal, glass and wood each have their own impact sound, and a
 bullet, a melee hit and a blast all draw on the same set. A bullet hitting a wooden table doesn't
-ricochet like steel. Living targets keep their own hit sounds.
+ricochet like steel. Living targets keep their own hit sounds: a fist, a blunt item, a blade and a
+stun baton each land with their own, a swing that finds nothing whooshes, and a body that falls over
+thuds.
 
 **A structure sounds the way it fails.** Structural failure has stages
 (`explosives-destruction.md` §3), and each is audible. Every landed hit plays an impact. Reaching
@@ -157,6 +159,9 @@ Formalizes what `main-hud.md` §5 and `stamina.md` §4 already assume piecemeal:
 critical/dying and resuming on a successful defib (`main-hud.md` §5, `death-cloning-respawn.md` §7),
 and heavier breathing as stamina depletes (`stamina.md` §4).
 
+
+**The heartbeat speeds up as things get worse.** A slow beat warns that pain is building toward a
+collapse; Critical brings a fast one, as /tg/'s soft and hard crit do.
 **Heard only by the affected player, no position, no occlusion.** These represent an internal
 sensation, not a world event — the same distinction that keeps this tier deliberately separate from
 §3 rather than folded into it as a zero-distance special case.
