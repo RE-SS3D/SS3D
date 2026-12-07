@@ -40,7 +40,7 @@ The ability bar ([main-hud.md](../../design/main-hud.md) §8a): every verb the t
 - **`EntitySubSystem` is over the class-size cap,** so the corpse list is read from `SceneRegistry<CorpseOwner>`, not a new accessor on the partial.
 - **A remote ghost's jump holds** (plan risk 1 did not happen): `ServerTeleport` moves the server copy and sends the owner a TargetRpc; `mppm:ghost-jump` checks both for 2 s. A 1 m jump cost a 27.7 ms worst frame on the MPPM clone (2026-12-07).
 - **A picker row drew as a white block:** rounded corners plus `overflow: hidden` on a UI Toolkit element (MainHud.uss has the same note). Hit 2026-12-07 (`scenarios:GhostJump` screenshot).
-- **`mppm:ghost-jump` fails on a pre-existing death bug:** killing a remote client makes it log two `MissingReferenceException`s from FishNet's reconcile on the `HumanoidLivingController` that `Human.RpcDestroyComponents` destroyed. Not caused by the jump; no other MPPM scenario kills a remote client. Its own checks (`GhostJumpHeld`, `ServerSawGhostHold`, `NoRosterOnLivingClient`) pass.
+- **`mppm:ghost-jump` fails on a pre-existing death bug:** killing a remote client makes it log two `MissingReferenceException`s from FishNet's reconcile on the `HumanoidLivingController` that `Human.RpcDestroyComponents` destroyed. Not caused by the jump; no other MPPM scenario kills a remote client. Filed as RE-SS3D/SS3D#1669. Its own checks (`GhostJumpHeld`, `ServerSawGhostHold`, `NoRosterOnLivingClient`) pass.
 
 ## Tests
 
