@@ -6,6 +6,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
+using SS3D.Systems.Gamemodes;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -121,24 +122,27 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <summary>A thrown minibomb arms as it leaves the hand; an interrupted throw keeps it unarmed.</summary>
         [Server]
-        public void ServerOnThrown()
+        public void ServerOnThrown(string throwerCkey)
         {
-            if (_kind == ExplosiveKind.Minibomb) Arm();
+            if (_kind == ExplosiveKind.Minibomb) Arm(throwerCkey);
         }
 
         [Server]
-        private void Arm()
+        private void Arm(string ckey)
         {
             if (_armed.Value || _spent) return;
             _deadline.Value = Now + FuseDuration;
             _armed.Value = true;
+            GamemodeEventLog.Write(this, "{charge} armed by {ckey} at {location}, detonation in {seconds} s",
+                Label, ckey ?? "?", GamemodeEventLog.Where(transform.position), FuseDuration);
         }
 
         [Server]
-        private void Defuse()
+        private void Defuse(string ckey)
         {
             if (!_armed.Value || _spent || Now >= _deadline.Value || _kind == ExplosiveKind.Minibomb) return;
             _armed.Value = false;
+            GamemodeEventLog.Write(this, "{charge} defused by {ckey} at {location}", Label, ckey ?? "?", GamemodeEventLog.Where(transform.position));
             RpcConfirm();
         }
 
@@ -156,6 +160,7 @@ namespace SS3D.Systems.StructuralDamage
         {
             _spent = true;
             _armed.Value = false;
+            GamemodeEventLog.Write(this, "{charge} detonated at {location}", Label, GamemodeEventLog.Where(transform.position));
             if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null
                 && tiles.QueryService != null && SubSystems.TryGet(out StructuralDamageSubSystem damage))
             {
@@ -249,7 +254,7 @@ namespace SS3D.Systems.StructuralDamage
                 && InteractionExtensions.RangeCheck(e);
             public bool Start(InteractionEvent e, InteractionReference reference)
             {
-                if (CanInteract(e)) _charge.Arm();
+                if (CanInteract(e)) _charge.Arm(GamemodeEventLog.CkeyOf(e));
                 return false;
             }
         }
@@ -285,6 +290,7 @@ namespace SS3D.Systems.StructuralDamage
                 if (!CanInteract(e) || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null) return false;
                 if (!TryAttachmentSurface(e, out PlacedTileObject target, out Vector3 contact, out Vector3 surfaceNormal)) return false;
                 _actor = InteractionNarration.ActorOf(e);
+                string ckey = GamemodeEventLog.CkeyOf(e); // before the charge leaves the hand
                 _surface = target.GetComponentInParent<FishNet.Object.NetworkObject>();
                 Vector3 normal = new Vector3(surfaceNormal.x, 0f, surfaceNormal.z).normalized;
                 _charge._targetTile = tiles.QueryService.WorldToTile(target.transform.position, tiles.CurrentMap.MapId);
@@ -297,7 +303,7 @@ namespace SS3D.Systems.StructuralDamage
                 ItemUtility.SetWorldPose(item.transform, contact + normal * (thickness * 0.5f + 0.01f), rotation);
                 item.GetComponent<Rigidbody>().isKinematic = true;
                 _charge._attached.Value = true;
-                _charge.Arm();
+                _charge.Arm(ckey);
                 return false;
             }
         }
@@ -313,7 +319,7 @@ namespace SS3D.Systems.StructuralDamage
             public override bool CanInteract(InteractionEvent e) => _charge != null && _charge._kind != ExplosiveKind.Minibomb
                 && _charge._armed.Value && !_charge._spent && _charge.Remaining > 0f && _charge.HasCutters(e)
                 && InteractionExtensions.RangeCheck(e);
-            protected override void StartDelayed(InteractionEvent e, InteractionReference reference) => _charge.Defuse();
+            protected override void StartDelayed(InteractionEvent e, InteractionReference reference) => _charge.Defuse(GamemodeEventLog.CkeyOf(e));
             public override void Cancel(InteractionEvent e, InteractionReference reference) { }
         }
     }

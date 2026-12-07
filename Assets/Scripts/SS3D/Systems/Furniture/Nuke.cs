@@ -9,19 +9,15 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Area;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Comms;
-using SS3D.Systems.Entities;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Gamemodes;
 using SS3D.Systems.GameModes.Events;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Items.Generic;
-using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Rounds;
-using SS3D.Systems.Tile;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 
@@ -182,6 +178,7 @@ namespace SS3D.Systems.Furniture
             }
 
             Apply(State.Detonated());
+            GamemodeEventLog.Write(this, "Nuke detonated in {location}, armed by {ckey}", LocationName(), _armedByCkey ?? "?");
             // Ends the round, regardless of how many objectives were completed. The rules resolve inside
             // EndRound, so the event below is only for listeners that don't decide the outcome.
             SubSystems.Get<GamemodeSubSystem>().EndRound(RoundEndRequest.Detonation);
@@ -214,6 +211,7 @@ namespace SS3D.Systems.Furniture
             _disk = disk;
             SetDiskKinematic(true);
             Apply(State.WithDisk(true));
+            GamemodeEventLog.Write(this, "Nuke disk loaded into the nuke in {location}", LocationName());
             PlayAtDevice(NukeAudioTrackIds.DiskInsert, 8f);
             return true;
         }
@@ -236,6 +234,7 @@ namespace SS3D.Systems.Furniture
 
             _disk = null;
             Apply(State.WithDisk(false));
+            GamemodeEventLog.Write(this, "Nuke disk ejected from the nuke by {ckey}", GamemodeEventLog.CkeyOf(hand) ?? "?");
             return true;
         }
 
@@ -252,6 +251,7 @@ namespace SS3D.Systems.Furniture
             Apply(State.ArmedAt(Now, seconds));
             _armedByCkey = ckey;
             _alarmSent = false;
+            GamemodeEventLog.Write(this, "Nuke armed by {ckey} in {location}, detonation in {seconds} s", ckey ?? "?", LocationName(), seconds);
             PlayAtDevice(NukeAudioTrackIds.ArmBeep, 10f);
             if (SubSystems.TryGet(out CommsSubSystem comms))
             {
@@ -274,7 +274,7 @@ namespace SS3D.Systems.Furniture
         }
 
         [Server]
-        public bool ServerCutWires()
+        public bool ServerCutWires(string ckey)
         {
             if (!State.CanCutWires(Now))
             {
@@ -282,6 +282,7 @@ namespace SS3D.Systems.Furniture
             }
 
             Apply(State.Defused());
+            GamemodeEventLog.Write(this, "Nuke defused by {ckey} in {location}, armed by {armedBy}", ckey ?? "?", LocationName(), _armedByCkey ?? "?");
             _armedByCkey = null;
             PlayAtDevice(NukeAudioTrackIds.WireCut, 8f);
             PlayAtDevice(NukeAudioTrackIds.Disarmed, 20f);
@@ -407,18 +408,7 @@ namespace SS3D.Systems.Furniture
             return bounds;
         }
 
-        private string LocationName()
-        {
-            if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null && tiles.QueryService != null
-                && SubSystems.TryGet(out AreaSubSystem areas)
-                && areas.TryGetAreaForTile(tiles.QueryService.WorldToTile(transform.position, tiles.CurrentMap.MapId), out AreaRecord area)
-                && !string.IsNullOrWhiteSpace(area.DisplayName))
-            {
-                return area.DisplayName.Trim();
-            }
-
-            return "the station";
-        }
+        private string LocationName() => GamemodeEventLog.AreaName(transform.position, "the station");
 
         private static Sprite NukeIcon => Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Nuke);
 
@@ -428,11 +418,7 @@ namespace SS3D.Systems.Furniture
             return tool != null && tool.Asset != null && tool.Asset.Id == itemId;
         }
 
-        private static string CkeyOf(InteractionEvent e)
-        {
-            Entity entity = e.Source is Component source ? source.GetComponentInParent<Entity>() : null;
-            return entity != null && SubSystems.TryGet(out PlayerSubSystem players) ? players.GetCkey(entity.Owner) : null;
-        }
+        private static string CkeyOf(InteractionEvent e) => GamemodeEventLog.CkeyOf(e);
 
         // Arming and cutting are seen by anyone in sight; loading and unscrewing only up close.
         private static InteractionNarration Narration(string key, InteractionEvent e, ActionVisibility level = ActionVisibility.Close) =>
@@ -539,7 +525,7 @@ namespace SS3D.Systems.Furniture
             public override Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Power;
             public override bool CanInteract(InteractionEvent e) => _nuke != null && IsTool(e, Items.Wirecutters)
                 && _nuke.State.CanCutWires(_nuke.Now) && InteractionExtensions.RangeCheck(e);
-            protected override void StartDelayed(InteractionEvent e, InteractionReference reference) => _nuke.ServerCutWires();
+            protected override void StartDelayed(InteractionEvent e, InteractionReference reference) => _nuke.ServerCutWires(CkeyOf(e));
             public override void Cancel(InteractionEvent e, InteractionReference reference) { }
             public bool TryGetNarration(InteractionEvent e, out InteractionNarration narration)
             {
