@@ -21,6 +21,9 @@ How sound clips are found, registered and named in code, plus which registered c
   - `Systems/Audio/VendorAudioTrackIds.cs` — vending dispense (`VendingMachineController.PlayVendSound`)
   - `Systems/Inventory/Items/Generic/HandheldLightAudioTrackIds.cs` — flashlight switch clicks (`Items/Functional/FlashlightOn.wav` / `FlashlightOff.wav`, from SS3D-Art), registered by `HandheldLightPrefabSetup`; each client plays them locally when the synced state changes
   - `Systems/Furniture/AirlockAudioTrackIds.cs` — airlock deny (`AirLockOpener.ServerPlayAccessDenied`); open/close use generated `Sounds.AirlockOpen` / `AirlockClose`
+  - `Systems/Inventory/Containers/StorageAudio.cs` — /tg/'s `rustle1–5` when an item goes into or out of carried storage (a storage panel on an item: backpack, toolbelt; not a locker or a body slot), from `HumanInventory.CmdTransferItem` and `StoreInteraction`
+  - `Systems/Furniture/LockerAudioTrackIds.cs` — locker door (`click`) and lock (`locktoggle`), /tg/'s older closet sounds, played by `Locker.ServerPlaySound` from the door, lock and unlock interactions
+  - `DisposalSubSystem.DisposalFlushClip` — /tg/'s `disposalflush` at the bin as an item enters the pipes
   - `Systems/Comms/CommsAudioTrackIds.cs` — `Announce.ogg` chime, optional `Welcome.ogg` follow-up. `OperativeBriefing.SoundId` (SS14 `Ambience/Antag/nukeops_start.ogg`, `UI/Comms/NukeOpsStart.ogg`) rides the operative's private briefing (`CommsSubSystem.SendPrivateFeed`'s `soundId`), and `CommsFeedController` plays it on the announce source
   - `Systems/Furniture/NukeAudioTrackIds.cs` — nuclear device clips (SS14 imports under `Items/Weapons/Explosive/SS14/Nuke*.ogg`), registered by `ExplosivePrefabSetup.RegisterNukeSounds`; `NukeAudioTests`
   - `CombatAudioTrackIds` (gunfire / surface / `FleshHit` arrays, empty click, reload), `HealthAudioTrackIds` (gasp / choke / blood; /tg/'s `malescream_1–5` for every body until bodies have a sex, `bodyfall1–4` from `HumanHealthController.HandleKnockdownChanged`, `thudswoosh` from `HelpUpInteraction`)
@@ -44,6 +47,7 @@ How sound clips are found, registered and named in code, plus which registered c
   - `SpaceAmbience1`–`3`: /tg/'s space tracks replaced them as the space bed.
   - `ExplosionFar`, `ExplosionSmallFar`, `MetalBreak1`–`5`, `MetalCrunch`, `WoodDestroyHeavy1` and `NukeDiskInsert`: /tg/ picks replaced or dropped them. `NukeTick` is the syndicate bomb's beep only (`NukeAudioTrackIds.BombTick`); the nuke ticks with /tg/'s `timer` and plays `explosion_distant` station-wide as it detonates.
   - `Heartbeat` and `MaleScream1`: /tg/'s heartbeats and screams replaced them.
+  - `TrayHit1-2`: SS3D has no serving tray for them to belong to.
 - **Ad-hoc `AudioSource` users outside the pool:** `StructuralIntegrityPresenter` (hiss) and `FootstepAudio`, both routed to the SFX group and occluded through `AudioSourceOcclusion`.
 
 ## Depends on / Used by

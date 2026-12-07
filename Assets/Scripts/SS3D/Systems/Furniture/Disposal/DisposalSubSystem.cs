@@ -32,6 +32,9 @@ namespace SS3D.Systems.Furniture.Disposal
         private TileMap _map;
         private CancellationTokenSource _readinessCts;
 
+        /// <summary>/tg/station <c>sound/machines/disposalflush.ogg</c>, played as an item drops into the pipes.</summary>
+        public const string DisposalFlushClip = "09ad8913c71d4afdaa1fbd3e20db5243";
+
         private readonly List<DisposalCapsule> _activeCapsules = new();
 
         public event Action WhenReady;
@@ -253,7 +256,20 @@ namespace SS3D.Systems.Furniture.Disposal
             SetTransitVisibility(item, visible: _debugShowTransitItems);
             DisposalCapsule capsule = new(item, destination, networkId, path);
             _activeCapsules.Add(capsule);
+            PlayFlush(bin);
             return true;
+        }
+
+        /// <summary>
+        /// /tg/station's <c>disposalflush.ogg</c> at the bin as the item drops into the pipes (the owner's Sound Bible
+        /// pick). SS3D sends an item on at once, so the flush plays then, not after /tg/'s pressure cycle.
+        /// </summary>
+        private static void PlayFlush(DisposalBin bin)
+        {
+            if (SubSystems.TryGet(out SS3D.Systems.Audio.AudioSubSystem audio))
+            {
+                audio.PlayAudioSource(SS3D.Systems.Audio.AudioType.Sfx, DisposalFlushClip, bin.transform.position, null);
+            }
         }
 
         /// <summary>
