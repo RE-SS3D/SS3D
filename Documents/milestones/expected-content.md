@@ -118,7 +118,7 @@ Playtest 1 (PT1) is the current gate: eight players play Nuke Ops rounds on the 
 | U31 | **Move in zero-g: push off structures, drift, throw to propel** | must | PT1: drag + zero-g | done | — | `code/game/atoms_movable.dm` `/atom/movable/proc/Process_Spacemove`, `newtonian_move`; jetpack in N16 | MVP1 M15: a knockdown over open space recovers into floating; traction and braking near structures; throwing pushes you back, as in /tg/. Owner decided 2026-11-18: `must` (Decision 1) |
 | U32 | The disk can't leave the station: thrown into space or destroyed, it reappears on the station | expected | After PT1 | missing | — | `code/datums/components/stationloving.dm` `/datum/component/stationloving`; `nuclear_authentication_disk.dm` | /tg/: keeps the round winnable for ops when the crew spaces the disk. SS3D has no such guard Accepted 2026-12-01. |
 | U36 | Call the emergency shuttle and evacuate; the round ends when it leaves | expected | Unscheduled | missing | SS3D-Art `shuttle`, `shuttleseat` | `code/controllers/subsystem/shuttle.dm` `requestEvac`; `code/modules/shuttle/mobile_port/variants/emergency/emergency.dm` `/obj/docking_port/mobile/emergency` | /tg/: the crew's way to end a Nuke Ops round (crew win = disk on the shuttle, N11). `RoundOutcome.cs` already notes "Evacuation joins when shuttles exist" Accepted 2026-12-01. |
-| U37 | Ghost: jump to a player, from the ability bar | expected | Unscheduled | missing | — | `code/modules/mob/dead/observer/observer.dm` `jumptomob`; `code/modules/mob/dead/observer/orbit.dm` `/datum/orbit_menu`; `code/datums/actions/action.dm` | Planned in [ghost-jump-ability-bar](../plans/ghost-jump-ability-bar.plan.md): the reusable ability bar's first user (owner, 2026-12-07). Only the `ghostjump` console command exists today. Gate proposed: After PT1 |
+| U37 | Ghost: jump to a player, from the ability bar | expected | After PT1 | missing | — | `code/modules/mob/dead/observer/observer.dm` `jumptomob`; `code/modules/mob/dead/observer/orbit.dm` `/datum/orbit_menu`; `code/datums/actions/action.dm` | Planned in [ghost-jump-ability-bar](../plans/ghost-jump-ability-bar.plan.md): the reusable ability bar's first user (owner, 2026-12-07). Only the `ghostjump` console command exists today. Owner, 2026-12-07: build it now; ghosts see antagonists marked while respawn is off |
 
 ## Later
 
@@ -170,9 +170,9 @@ Rows that aren't done, whose owner decision (if any) is made, and have art or ne
 
 Current gate, in flight elsewhere, don't duplicate: N2/C6 and C10 weapons (magazines, the armory), C8 stun baton (hand test).
 
-After Playtest 1 (`after Playtest 1` and MVP2 slices): N12/N14 uplink stock; U14 + N4 radio gating and the operative channel (Station: radio); C7 + U9 handcuffs and putting items on another body (Station: traitor + arrest); U29 crate dragging (Station: cargo, needs U7).
+After Playtest 1 (`after Playtest 1` and MVP2 slices): N12/N14 uplink stock; U14 + N4 radio gating and the operative channel (Station: radio); C7 + U9 handcuffs and putting items on another body (Station: traitor + arrest); U29 crate dragging (Station: cargo, needs U7); U37 ghost jump + ability bar, in progress (owner: build now).
 
-Unscheduled, waiting for a gate: U15 emotes, U22 rest by choice, U23 seats, C9 flash, C20 medipen, U27 alert state, N17 helmet toggle, N6 + N7 operative roles and Corpsman kit, C4 announcement console, U25 burning bodies, C14 recipe browser, U37 ghost jump + ability bar (planned).
+Unscheduled, waiting for a gate: U15 emotes, U22 rest by choice, U23 seats, C9 flash, C20 medipen, U27 alert state, N17 helmet toggle, N6 + N7 operative roles and Corpsman kit, C4 announcement console, U25 burning bodies, C14 recipe browser.
 
 ## Maintenance
 

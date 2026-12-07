@@ -21,13 +21,13 @@ todos:
     content: "blind — EditMode: GhostJumpRulesTests (CanUse incl. warmup + living caller, groups/order, antag gate on RespawnEnabled, destroyed corpse skipped and refused, self refused, dedupe) , GhostJumpLimiterTests (5th in a second dropped, allowed after 1 s, disconnect clears), AbilitySlotModelTests (order, hidden when empty, key labels, active)"
     status: pending
   - id: docs-blind
-    content: "blind — new system map abilities.md (sources, IAbilitySource seam for server-granted role abilities = not built, the respawn-gated antag rule as an adaptation pending the owner); entities map + ui-shell map rows; architecture INDEX row"
+    content: "blind — new system map abilities.md (sources, IAbilitySource seam for server-granted role abilities = not built, the respawn-gated antag rule (observer.md §3)); entities map + ui-shell map rows; architecture INDEX row"
     status: pending
   - id: prefab-recipe
     content: "rig — tier-B recipe (static Wire on the entities Run All aggregator): GhostJumpAbility + its AbilityDefinition (lorc/teleport.svg) on Ghost.prefab; no YAML edits"
     status: pending
   - id: ui-port
-    content: "rig, BLOCKED on owner approval of the bible card — AbilityBar.uxml/uss + GhostJumpPicker.uxml/uss on ui-tokens.uss via UiCatalogBuilderKit; AbilityBarView (UiLayer.Hud) hides on MachineInterfaceSubSystem.InterfaceOpened, MapEditorSubSystem.EditorOpened, InputContext.Menu; picker non-modal, search field opens InputTextEntryScope on focus, no autofocus, Escape blurs then closes, square input; RespawnPrompt bottom offset moved clear of the bar"
+    content: "rig, after the owner looks at the bible card — AbilityBar.uxml/uss + GhostJumpPicker.uxml/uss on ui-tokens.uss via UiCatalogBuilderKit; AbilityBarView (UiLayer.Hud) hides on MachineInterfaceSubSystem.InterfaceOpened, MapEditorSubSystem.EditorOpened, InputContext.Menu; picker non-modal, search field opens InputTextEntryScope on focus, no autofocus, Escape blurs then closes, square input; RespawnPrompt bottom offset moved clear of the bar"
     status: pending
   - id: scenario
     content: "rig — scenarios:GhostJump beside RespawnScenarios: kill → ghost → roster has target → jump lands within 1.5 m; ghostjump from a living body errors; stale (despawned) id refused; warmup observer gets the empty roster"
@@ -45,7 +45,7 @@ isProject: false
 
 ## Implements
 
-- Catalog row **U37** ([expected-content.md](../milestones/expected-content.md)), added by this plan, Gate **Unscheduled** (a gate is the owner's call, below). No milestone slice yet.
+- Catalog row **U37** ([expected-content.md](../milestones/expected-content.md)), added by this plan, Gate **After PT1**, built now on the owner's word (2026-12-07). No milestone slice.
 - [observer.md](../design/observer.md) §3: the new **Jump to a player** bullet and the ability bar in the ghost's permanent chrome.
 - [main-hud.md](../design/main-hud.md) §8a **Ability bar** (new) and its §4 row; §13 no longer rules the bar out.
 - Owner, 2026-12-07: "Let's work on a new feature: ghost teleport to player … any kind of ability requires some kind of re-usable ability bar and be inline with the UI bible."
@@ -61,22 +61,25 @@ isProject: false
 
 ## Owner questions
 
-1. **Gate for U37.** Recommendation: *After PT1*. This blocks only the catalog's Gate cell; the build doesn't wait. Todos: none (catalog edit).
-2. **Bar placement and look** (taste). Recommendation: one row bottom-centre, directly above the hands + gear strip; a ghost sees it at the strip's height. **Blocking for `ui-port` only**: per the UI bible README, fresh screens go drawn → approved → built. Todos: `bible-cards`, `ui-port`.
-3. **Show antagonists to ghosts, only while respawn is off?** (low-confidence). Recommendation: yes. /tg/ marks antagonists in the orbit menu; gating it on `ServerSettings.RespawnEnabled` keeps observer.md §1's no-leak rule on respawn servers. Settled by the owner's yes, which then moves the rule into observer.md §3. Todos: `jump-rules`, `docs-blind`.
-4. **Internals and Magboots onto the bar?** (taste). Recommendation: later, in their own PR. This plan builds the bar and one ghost ability. Todos: none.
-5. **Respawn as a bar ability?** (taste). Recommendation: no. It stays a server offer with a countdown (observer.md §5a's prompt shape) and only moves up out of the bar's way. Todos: `ui-port`.
-6. **Smaller calls the build follows unless overridden** (taste):
-   - mindless dummies and points of interest (nuke, disk, areas) are left off the list (`jump-rules`);
-   - the search field has no autofocus, so the ghost keeps flying (`ui-port`);
+Answered by the owner on 2026-12-07:
+
+1. **Gate for U37:** "doesn't matter, we'll build it now". The row is set to *After PT1* and the work starts now.
+2. **Bar placement:** agreed. One row, bottom-centre, directly above the hands + gear strip; a ghost sees it at the strip's height. The bible card still gets the owner's look before `ui-port`, as the bible's pending flow requires.
+3. **Antagonists marked for ghosts only while respawn is off:** yes. Now in observer.md §3.
+4. **Internals and Magboots onto the bar:** later, in their own PR.
+5. **Respawn as a bar ability:** no. It stays a prompt and moves up out of the bar's way.
+6. **Smaller calls**, followed unless overridden:
+   - mindless dummies and points of interest are left off the list (`jump-rules`);
+   - the search field has no autofocus (`ui-port`);
    - the rate limit is 4 requests per second (`jump-rules`);
-   - slot order is fixed and there's no drag (`ability-core`);
+   - slot order is fixed (`ability-core`);
    - only the available and active states ship (`ability-core`).
 
 ## Design changes
 
 | Rule | Source | Doc and section |
 |---|---|---|
+| Ghosts see antagonists marked only while respawn is off | Owner 2026-12-07; /tg/ `orbit.dm` `get_antag_data` | observer.md §3 |
 | Every ability goes on one reusable bar, hidden when empty, with per-slot keys Ability 1–9 | Owner 2026-12-07; /tg/ `code/datums/actions/action.dm`, `code/_onclick/hud/ghost.dm`; SS14 `Resources/keybinds.yml` `Hotbar1`–`9` | main-hud.md §8a (new), §4 row; §13 line removed |
 | A ghost jumps to a player from a list: the living, player corpses, other ghosts | Owner 2026-12-07; /tg/ `code/modules/mob/dead/observer/observer.dm` `jumptomob`, `orbit.dm` `ui_static_data` | observer.md §3 |
 | The ability bar is part of the ghost's permanent chrome | Owner 2026-12-07 | observer.md §3 |
@@ -85,18 +88,18 @@ isProject: false
 
 | # | Decision | Tag | Source |
 |---|---|---|---|
-| 1 | Gate: none yet; U37 added as Unscheduled, *After PT1* proposed | low-confidence | autoplan rules; `expected-content.md` Gates |
+| 1 | U37 gate After PT1; build now | SS3D | owner 2026-12-07 |
 | 2 | One-shot jump; follow-lock stays a later pass | tg | `observer.dm` `jumptomob` vs `ManualFollow` |
 | 3 | The ability bar overrides main-hud §13 and is added to observer §3 chrome | SS3D | owner 2026-12-07; /tg/ `action.dm`, `hud/ghost.dm` |
 | 4 | Ability = a verb granted by what you control or carry; this pass ships only the ghost jump | tg + taste | /tg/ `code/datums/actions/item_action.dm` |
-| 5 | Bar placement: bottom-centre above the strip, the same for ghost and living | taste | owner question 2 |
+| 5 | Bar placement: bottom-centre above the strip, the same for ghost and living | SS3D | owner 2026-12-07 |
 | 6 | Bar hidden when empty | SS3D | main-hud.md §1 rule 3 |
 | 7 | States: available and active only; no unavailable, cooldown or charges yet | taste | /tg/ `cooldown_action.dm` (deferred) |
 | 8 | Fixed slot order, no drag | taste | /tg/ `action_group.dm` (deferred) |
 | 9 | Per-slot keys Ability 1–9, rebindable, off under text entry and the map editor | SS14 | `Resources/keybinds.yml` `Hotbar0`–`9` |
 | 10 | Picker: a non-modal list on the Hud layer; the ghost keeps flying; closes on pick, Escape or the key | tg | `orbit.dm` (non-modal tgui window) |
 | 11 | Groups: Alive (incl. Downed and critical), Dead (player corpses), Ghosts; no npcs or points of interest | tg + taste | `orbit.dm` `ui_static_data` |
-| 12 | Antagonist group and Operative tag only while `RespawnEnabled` is false | low-confidence | `orbit.dm` `get_antag_data`; `NukeOpsProfile.cs:95`; owner question 3 |
+| 12 | Antagonist group and Operative tag only while `RespawnEnabled` is false | SS3D + tg | owner 2026-12-07; `orbit.dm` `get_antag_data`; `NukeOpsProfile.cs:95` |
 | 13 | Rows show character name, job, status tag and department colour; an observer shows by account; groups alphabetical, with search | tg | `Orbit/OrbitSearchBar.tsx`; observer.md §4 naming |
 | 14 | Only players are listed; the station spawn stays on `ghostjump` | taste | — |
 | 15 | Snapshot on open, refreshed on reopen; the server re-checks on pick | tg | `orbit.dm` `refresh`; `jumptomob` `is_valid_poi` |
@@ -134,7 +137,7 @@ isProject: false
 **Rig** (one visit to the owner's editor):
 
 4. `prefab-recipe`.
-5. `ui-port`, once the owner approves the bible card.
+5. `ui-port`, after the owner has looked at the bible card.
 6. `scenario`, `mppm`, `visual-and-docs`. Validate with `--steps compile,editmode,scenarios:GhostJump,mppm:ghost-jump,visual`.
 
 ## Done when
