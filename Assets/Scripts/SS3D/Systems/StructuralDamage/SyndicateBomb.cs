@@ -147,7 +147,7 @@ namespace SS3D.Systems.StructuralDamage
             _lampOffAt = Time.time + 0.12f;
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSourceLocal(AudioType.Sfx, NukeAudioTrackIds.Tick, transform.position, NetworkObject,
+                audio.PlayAudioSourceLocal(AudioType.Sfx, NukeAudioTrackIds.BombTick, transform.position, NetworkObject,
                     volume: 0.9f, minRange: 2f, maxRange: BeepRange);
             }
         }

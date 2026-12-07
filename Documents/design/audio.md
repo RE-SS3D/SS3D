@@ -115,7 +115,9 @@ thud when the wreckage lands.
 
 **One blast is one event.** An explosion reads as a single dominant boom with a short tail of nearby
 debris, never a full break sound for every wall it took out. Far away, it's a distant rumble rather
-than a quieter copy of the same boom.
+than a quieter copy of the same boom. Farther still, a big blast is only its echo through the hull,
+heard across the station at a low, even volume; a small one isn't heard that far. A nuclear device
+going off plays that echo to everyone, as /tg/'s cinematic does.
 
 **Footsteps land with the feet.** Each step makes one sound as the foot comes down, picked by the
 floor under it and what the feet wear, following /tg/station's footstep tables. Shoes, or a sealed
