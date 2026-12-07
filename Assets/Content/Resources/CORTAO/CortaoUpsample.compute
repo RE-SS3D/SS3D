@@ -81,7 +81,7 @@ void CortaoUpsample(uint3 dispatchId : SV_DispatchThreadID)
 
         float occlusion = _CortaoOcclusionInput.Load(int3(texel, 0));
         float depth = cortao_unpackDepth(packed);
-        float3 sampleNormal = float3(cortao_decodeNormal(packed));
+        float3 sampleNormal = CortaoDecodeNormalSafe(packed);
         float3 samplePosition = CortaoUpsampleViewPosition(float2(texel * 2) + 0.5, depth, inverseResolution);
 
         float planeDistance = abs(dot(samplePosition - position, normal)) * inverseDepth;

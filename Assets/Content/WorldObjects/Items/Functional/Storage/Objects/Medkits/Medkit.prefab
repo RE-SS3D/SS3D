@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 1508899601519524890}
   - component: {fileID: 8518940750606334703}
   - component: {fileID: 57976260605683709}
-  - component: {fileID: 3584607129285960603}
   m_Layer: 0
   m_Name: Container
   m_TagString: Untagged
@@ -130,22 +129,6 @@ MonoBehaviour:
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
   _initializedTimestamp: 0
---- !u!114 &3584607129285960603
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1570969446840237701}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c71fd7f855ec523429999fc4e14a1928, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _overrideType: 1
-  _updateHostVisibility: 1
-  _observerConditions:
-  - {fileID: 11400000, guid: f81b5069fe3769d4a8209b27b00502c2, type: 2}
 --- !u!1 &2221121822154186424
 GameObject:
   m_ObjectHideFlags: 0

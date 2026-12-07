@@ -14,7 +14,7 @@ namespace SS3D.Systems.Construction
     /// <para>
     /// The position is set from the tile's centre rather than nudged, so the server, clients and a mount's own
     /// NetworkTransform all land on the same spot from the synced panel state; nothing more is synced or saved.
-    /// Lights lowered for classic walls move their children, so the two stack.
+    /// Lights lowered for classic walls move a child of theirs (<see cref="ClassicWallHeight"/>), so the two stack.
     /// </para>
     /// <para>
     /// The experimental dual-grid walls are thinner and classic height: a mount on one comes in to its face

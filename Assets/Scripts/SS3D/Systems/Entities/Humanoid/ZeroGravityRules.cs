@@ -120,12 +120,15 @@ namespace SS3D.Systems.Entities.Humanoid
         public static bool WindKnocksDown(float windSpeed, bool knockedDown, bool floating) =>
             !knockedDown && !floating && windSpeed >= AtmosWind.KnockdownSpeed;
 
+        /// <summary>A gust on a body already down keeps it down only while it blows at <see cref="AtmosWind.HoldDownSpeed"/>.</summary>
+        public static bool WindHoldsDown(float windSpeed) => windSpeed >= AtmosWind.HoldDownSpeed;
+
         /// <summary>
         /// Wind on a floating body adds to its coast as air drag (Decision 3): toward the wind's speed, never braking a
-        /// body that outruns the air (<see cref="AtmosWind.DragAcceleration"/>).
+        /// body that outruns the air (<see cref="AtmosWind.BodyDragAcceleration"/>).
         /// </summary>
         public static Vector3 FloatingWindImpulse(Vector3 windFelt, Vector3 coast, float seconds) =>
-            AtmosWind.DragAcceleration(windFelt, coast) * seconds;
+            AtmosWind.BodyDragAcceleration(windFelt, coast) * seconds;
 
         private static bool IsFinite(Vector3 v) =>
             !float.IsNaN(v.x) && !float.IsNaN(v.y) && !float.IsNaN(v.z)

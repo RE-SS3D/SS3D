@@ -114,6 +114,7 @@ Previously left out of scope on the interaction-menu pass; covered here.
 - Bottom-center: two hand slots, unchanged from SS13's swap convention. Active hand gets a distinct border.
 - A slim gear strip beside the hands: belt, ID, a pocket, back — icon-only, click to open that slot's contents. The ID slot holds either a bare ID or a PDA with the ID inside it; there's no separate PDA slot (`id-access.md` §3). The full storage panel is `inventory-storage.md` §6.
 - Drag-and-drop between hands, gear strip, open storage panels and the world is one consistent drag language.
+- **Item icons read like SS13's sprites.** An item's icon shows the whole item, centred and filling its slot, so a glance at the hands or gear strip tells you what you're holding as SS13's 32 px sprite does. The default is a flat orthographic view of the item at rest. An item may be framed on its own: turned to the side that identifies it, zoomed and moved to fill the slot, or seen through a perspective lens when foreshortening makes it easier to recognise. Small or oddly shaped things, such as body parts and organs, need this most, because a fit to their whole bounds leaves them tiny and off-centre (`vision.md` §3: 3D must not make an item harder to read than the 2D original).
 
 ## 8a. Ability bar
 

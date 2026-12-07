@@ -24,6 +24,7 @@ namespace SS3D.Systems.ActionMessages
         public const string PryAirlockShut = "action.pry_airlock_shut";
         public const string ShockedBy = "action.shocked_by";
         public const string ShockFelt = "action.shock_felt";
+        public const string SlippedOn = "action.slipped_on";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -42,6 +43,7 @@ namespace SS3D.Systems.ActionMessages
             { PryAirlockShut, "{0} forces the {1} shut." },
             { ShockedBy, "{0} was shocked by the {1}!" },
             { ShockFelt, "You feel a powerful shock coursing through your body!" },
+            { SlippedOn, "{0} slips on the {1}!" },
         };
 
         /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>

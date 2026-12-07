@@ -115,18 +115,6 @@ namespace SS3D.Systems.Audio
             RpcStopAudioSource(parent);
         }
 
-        [Server]
-        public void SetTimeAudioSource(NetworkObject parent, float time)
-        {
-            RPCSetTimeAudioSource(parent, time);
-        }
-
-        [ObserversRpc]
-        public void RPCSetTimeAudioSource(NetworkObject parent, float time)
-        {
-            parent.GetComponentInChildren<AudioSource>().time = time;
-        }
-
         [ObserversRpc]
         public void RpcPlayAudioSource(AudioType type, string audioClipID, Vector3 position, NetworkObject parent,
             bool isLooping = false, float volume = 0.7f, float pitch = 1f, float minRange = 1f, float maxRange = 500f)
@@ -187,13 +175,45 @@ namespace SS3D.Systems.Audio
         }
 
         /// <summary>
-        /// Stops the audio source parented to <paramref name="parent"/>, if this client has one.
+        /// Stops every pooled source parented to <paramref name="parent"/> on this client and hands it back to the pool.
         /// </summary>
         [ServerOrClient]
         public void StopAudioSourceLocal(NetworkObject parent)
         {
-            AudioSource audioSource = parent.GetComponentInChildren<AudioSource>();
-            audioSource?.Stop();
+            // The server never builds a pool (see Start), so it has nothing to stop.
+            if (_audioSourcesLists == null || parent == null)
+            {
+                return;
+            }
+
+            foreach (AudioSourcesList sources in _audioSourcesLists)
+            {
+                ReleaseSourcesUnder(sources.List, parent.transform, GameObject.transform);
+            }
+        }
+
+        /// <summary>
+        /// Stops the sources in <paramref name="sources"/> that sit under <paramref name="parent"/> and moves them to
+        /// <paramref name="poolRoot"/>. A finished clip leaves its source parented where it played, so stopping only the
+        /// first child source found could stop that stale one and leave the playing one running.
+        /// </summary>
+        /// <returns>How many sources were released.</returns>
+        public static int ReleaseSourcesUnder(List<AudioSource> sources, Transform parent, Transform poolRoot)
+        {
+            int released = 0;
+            foreach (AudioSource source in sources)
+            {
+                if (source == null || source.transform == parent || !source.transform.IsChildOf(parent))
+                {
+                    continue;
+                }
+
+                source.Stop();
+                source.transform.SetParent(poolRoot, false);
+                released++;
+            }
+
+            return released;
         }
 
         /// <summary>

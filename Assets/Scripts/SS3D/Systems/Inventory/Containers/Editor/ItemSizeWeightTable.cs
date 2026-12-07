@@ -70,6 +70,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Consumable/Chemical/Medications/MedicalPatch", SizeClass.Tiny, 0.1f),
             new("Consumable/Chemical/Medications/Gauze", SizeClass.Tiny, 0.1f),
             new("Consumable/Food/General/Snacks/DonkPocket", SizeClass.Tiny, 0.2f),
+            // /tg/: grown produce is small, the peel tiny (code/modules/hydroponics/grown/banana.dm).
+            new("Consumable/Food/General/Fruit/Banana", SizeClass.Small, 0.2f),
+            new("Consumable/Food/General/Fruit/BananaPeel", SizeClass.Tiny, 0.1f),
             new("Functional/Materials/GlassShard", SizeClass.Tiny, 0.2f),
             new("Functional/Generic/Poster", SizeClass.Small, 0.1f),
             new("Functional/Generic/Paper/Paper", SizeClass.Tiny, 0.1f),

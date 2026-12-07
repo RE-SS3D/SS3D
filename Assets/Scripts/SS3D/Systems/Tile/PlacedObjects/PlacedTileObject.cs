@@ -172,8 +172,12 @@ namespace SS3D.Systems.Tile
                 return point;
             }
 
+            // From the tile's centre, not the mount's: a mount stands in or out from it on thinner or panelled walls
+            // (WallMountStandoff), while the wall's solid still fills the tile.
+            Vector3 position = transform.position;
+            Vector3 centre = new(Mathf.Round(position.x), position.y, Mathf.Round(position.z));
             Vector3 facing = transform.forward;
-            return point + (facing * (Vector3.Dot(transform.position - point, facing) + WallFaceOffset));
+            return point + (facing * (Vector3.Dot(centre - point, facing) + WallFaceOffset));
         }
 
         public Direction Direction => _dir;

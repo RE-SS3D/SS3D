@@ -120,7 +120,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 5737010110918057389}
+  m_Father: {fileID: 7304518826940173515}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &5597373344792220124
 BoxCollider:
@@ -174,7 +174,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 5737010110918057389}
+  m_Father: {fileID: 7304518826940173515}
   m_LocalEulerAnglesHint: {x: 7.644, y: 0, z: 0}
 --- !u!108 &2502875599337934467
 Light:
@@ -310,9 +310,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5312759113881067057}
-  - {fileID: 605597596295485441}
-  - {fileID: 5769529255959396981}
+  - {fileID: 7304518826940173515}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &-7828078595381397262
@@ -345,22 +343,27 @@ MonoBehaviour:
   _spectatorInterpolation: 2
   _enableTeleport: 0
   _teleportThreshold: 1
-  <PrefabId>k__BackingField: 164
+  <PrefabId>k__BackingField: 50
   <SpawnableCollectionId>k__BackingField: 0
   <AssetPathHash>k__BackingField: 2558481025012940528
   SceneId: 0
   SerializedTransformProperties:
     Position: {x: 0, y: 0, z: 0}
     Rotation: {x: 0, y: 0, z: 0, w: 1}
-    Scale: {x: 0, y: 0, z: 0}
-    IsValid: 0
+    Scale: {x: 1, y: 1, z: 1}
+    IsValid: 1
   <IsNested>k__BackingField: 0
   WasActiveDuringEdit: 0
   WasActiveDuringEdit_Set1: 1
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 5299084947188572917}
+  - {fileID: 8301714305325130111}
+  - {fileID: -7419120924986984554}
+  - {fileID: 3818560948793628198}
+  - {fileID: 8084387858195731502}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -371,7 +374,7 @@ MonoBehaviour:
   _initializeOrder: 0
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
-  _initializedTimestamp: 0
+  _initializedTimestamp: -8584050105775404806
 --- !u!114 &5299084947188572917
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -525,6 +528,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.ClassicWallHeight
   _mode: 1
+  _root: {fileID: 7304518826940173515}
+  _shortWallLocalPosition: {x: 0, y: -0.417, z: 0.211}
 --- !u!114 &2663376872868861740
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -537,6 +542,40 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df42e77888b28cf469096b18895faf74, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.WallMountStandoff
+--- !u!1 &6190274483051962207
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7304518826940173515}
+  m_Layer: 0
+  m_Name: Root
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7304518826940173515
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6190274483051962207}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5312759113881067057}
+  - {fileID: 605597596295485441}
+  - {fileID: 5769529255959396981}
+  m_Father: {fileID: 5737010110918057389}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6499595157872319857
 GameObject:
   m_ObjectHideFlags: 0
@@ -570,7 +609,7 @@ Transform:
   m_Children:
   - {fileID: 2542069485150403648}
   - {fileID: 153312413356381293}
-  m_Father: {fileID: 5737010110918057389}
+  m_Father: {fileID: 7304518826940173515}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &6013403628704126519
 MeshFilter:
