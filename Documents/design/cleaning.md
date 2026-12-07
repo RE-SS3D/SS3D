@@ -38,6 +38,16 @@ Two kinds of mess, cleaned two ways:
 - **Galoshes are always safe.** Worn in the shoes slot (`inventory-storage.md` §3), they stop wet-floor slips at any speed. They're the Janitor's shoes.
 - **Everyone else falls the same way.** Armor, magboots and job don't help; only walking and galoshes do.
 
+**Banana peels.** A banana peel lying on the floor slips whoever steps onto it: the Clown's classic, as in /tg/ (`code/modules/hydroponics/grown/banana.dm` `/obj/item/grown/bananapeel`, `code/datums/components/slippery.dm`). It differs from a wet tile in two ways, both from /tg/. **Walking doesn't save you**: only water slips spare a walker (`NO_SLIP_WHEN_WALKING`), so the safe way past a peel is around it, and only shuffling onto it at a crawl or being nudged onto it is safe. **Galoshes don't help**: they only stop water slips. It's still never bad luck: the peel is in plain view, and a player who slips walked onto it.
+
+- **The slip is played for laughs.** A peel slip is the same short knockdown as above, but the body goes down feet first instead of dropping the way a Downed body does: the feet shoot out forward and up, the body flips onto its back with a moment of air under it, and it gets up a couple of seconds later. This is a 3D departure from the shared fall: the 2D original reads a slip from a sprite turning over and a sound, and in 3D the cartoon launch is what makes it read as a slip, not a shove. **No two slips look the same**: how hard the feet fly, which way they veer, whether the body flips straight over or lands on a side, how the arms flail, and now and then a huge one that sends the body flying. Every slip is still a short knockdown of 2–3 seconds. The randomness changes how a slip looks and how long you're down within that range, never whether you slip.
+- **Everyone sees and hears it.** /tg/'s slip sound plays, and people nearby read "*Name* slips on the Banana Peel!" (`action-messages.md`).
+- **The peel squishes and stays.** It squashes flat under the foot and springs back, skids away fast from under the slipper (a few metres, spinning flat, stopping short), and stays on the floor to catch the next one. Stepping onto it slowly squishes it without a slip. A body must step off a peel before it can slip on it again.
+- **The skid is a 3D addition.** In /tg/ the peel stays on its tile. In 3D the peel shooting out from under the foot is part of what makes the fall read as a slip, the same as the feet-first launch. The cost is that the trap moves: a peel set in a doorway ends up a few metres past it, and the Clown has to set it again.
+- **A skidding peel slips nobody.** It squishes under whoever it passes, but only a body that walks onto a peel slips on it.
+- **Held or bagged, it's harmless.** A peel in a hand or a container slips nobody.
+- **Where peels come from.** Eating a banana leaves its peel in /tg/; eating isn't built yet, so for now bananas and peels are placed from the map editor or spawned.
+
 **The wet floor sign** is an item you set down on the floor. It does nothing mechanical. It's a warning that reads from across a corridor, and examine names it. Putting one out is the Janitor's courtesy, and walking past one at a run is the runner's choice.
 
 ## 4. The janitorial cart
@@ -79,6 +89,7 @@ A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a m
 | Puddle source | Container transfer (`chemistry.md` §3), unknown liquids read by colour (`chemistry.md` §7) |
 | Shards from broken windows and bulbs | Structural damage (`explosives-destruction.md` §3) |
 | Slip as a fall | Knockdown (`combat.md` §5); the fall looks like Downed (`health.md` §4) |
+| Banana peel slip | Knockdown (`combat.md` §5), thrown feet first; slip line (`action-messages.md`) |
 | Wet floor from an extinguisher | `atmospherics.md` §5 |
 | Galoshes in the shoes slot; trash bag as a container | `inventory-storage.md` §2, §3 |
 | Shards and loose items as ordinary items | `inventory-storage.md` §9 |
@@ -89,7 +100,8 @@ A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a m
 
 ## 8. Out of scope for this pass
 
-- **Soap, banana peels and lube** — they come with the Clown's slipping kit, which needs this doc's slip rule first.
+- **Soap and lube** — the rest of the Clown's slipping kit. Banana peels are in §3.
+- **Eating a banana** to leave its peel — eating isn't built.
 - **Space cleaner spray** — cleaning a tile from a distance; it needs chemistry to refill it.
 - **Holographic wet floor signs** — a projector that puts up signs from range.
 - **Shards that cut** someone who steps on them barefoot.

@@ -125,6 +125,8 @@ namespace SS3D.Systems.Audio.Editor
             "ArmorVestSecurity", "ArmorVestSyndicate", "BackpackCommand", "BackpackMedical", "BackpackSecurity", "CapCaptain",
             "CapSecurity", "GloveSyndicate", "JumpsuitCaptain", "JumpsuitMedical", "JumpsuitSyndicate", "LabCoat",
             "ShoeSyndicateBoots", "ShoeWorkBoots",
+            // Soft fruit (BananaPrefabSetup): its landing squish comes from Slippery, not a collision sound.
+            "Banana", "BananaPeel",
         };
 
         private static readonly Dictionary<string, AmbientLoopKind> MachineLoops = new()

@@ -695,6 +695,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5f42939a572362841b8336638c4e3484
+    m_Address: BananaPeel
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 60d66d5da11103d0d87b928d08cf389c
     m_Address: HardHatYellow
     m_ReadOnly: 0
@@ -1562,6 +1567,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ebddb1721dcbe36499e4d093e5a7ff09
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/Surfaces/Tables/TablePoker.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ec49b4ff7fc916f4ab4d0a9e7f8b24f4
+    m_Address: Banana
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
