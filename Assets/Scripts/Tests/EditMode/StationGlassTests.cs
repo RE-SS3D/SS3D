@@ -7,7 +7,7 @@ namespace EditorTests
 {
     /// <summary>
     /// Glass draws with <c>SS3D/Station Glass</c>: a pass that filters what is behind it, then one that draws the
-    /// surface over it. The ghost shares the glass palette but keeps the flat translucent shader.
+    /// surface over it. The ghost shares the glass palette and draws with its own <c>SS3D/Ghost</c>.
     /// </summary>
     public sealed class StationGlassTests
     {
@@ -24,12 +24,18 @@ namespace EditorTests
         }
 
         [Test]
-        public void GhostMaterial_KeepsFlatTranslucentShader()
+        public void GhostMaterial_UsesGhostShader_ThatCompilesAndReadsTheTrail()
         {
             Material material = AssetDatabase.LoadAssetAtPath<Material>($"{Materials}PaletteGhost.mat");
 
             Assert.That(material, Is.Not.Null);
-            Assert.That(material.shader.name, Is.EqualTo("SS3D/Station Transparent"));
+            Assert.That(material.shader.name, Is.EqualTo("SS3D/Ghost"));
+            Assert.That(material.shader.isSupported, Is.True);
+            Assert.That(ShaderUtil.GetShaderMessageCount(material.shader), Is.Zero);
+
+            // GhostSway only instances materials that read the trail; without these the ghost would not wobble.
+            Assert.That(material.HasProperty("_GhostLag"), Is.True);
+            Assert.That(material.HasProperty("_GhostOrigin"), Is.True);
         }
 
         [Test]
