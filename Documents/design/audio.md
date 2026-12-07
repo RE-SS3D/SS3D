@@ -144,6 +144,10 @@ mechanic (§10).
 **Thrown and dropped items sound like their material too,** with restraint: a breach blowing a room's
 loose items around should rattle, not become a wall of clatter.
 
+
+**A console answers its user.** Its screen chirps on and off, its keys click, and it beeps or buzzes
+when it refuses someone, so the room hears who's at it. A machine panel such as a vent or an APC
+stays quiet apart from its breakers' clicks, and a console with no power is silent.
 **Machines sound only when they're really running.** A powered machine has its hum and an unpowered
 one is silent. An alarm sounds only while it's alarming (`atmospherics.md` §4). Every light fixture
 stays silent, because the room's bed already implies that hum and a station has far too many of them

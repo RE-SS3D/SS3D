@@ -25,6 +25,13 @@ namespace SS3D.UI.MachineInterface
 
         NetworkObject IMachineInterfaceProvider.NetworkObject => NetworkObject;
 
+        /// <summary>
+        /// A console: /tg/'s terminal sounds play as its screen opens and closes and as its buttons are pressed
+        /// (<see cref="ConsoleAudio"/>). Off for machine panels such as vents, APCs and vendors, and for an unpowered
+        /// console.
+        /// </summary>
+        protected virtual bool IsConsole => false;
+
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
             return new IInteraction[] { new OpenMachineInterfaceInteraction() };
@@ -107,6 +114,7 @@ namespace SS3D.UI.MachineInterface
             LastControlConnection = conn;
             MapEditorSetupTracker.Track(conn, () => ApplyControl(controlId, value), gameObject);
             LastControlConnection = null;
+            PlayKeyPress();
         }
 
         [AuthorityCheck(AuthorityKind.Viewer)]
@@ -121,6 +129,7 @@ namespace SS3D.UI.MachineInterface
             LastControlConnection = conn;
             MapEditorSetupTracker.Track(conn, () => ApplyNumericControl(controlId, delta), gameObject);
             LastControlConnection = null;
+            PlayKeyPress();
         }
 
         [AuthorityCheck(AuthorityKind.Viewer)]
@@ -135,6 +144,7 @@ namespace SS3D.UI.MachineInterface
             LastControlConnection = conn;
             MapEditorSetupTracker.Track(conn, () => ApplyActionControl(controlId, value), gameObject);
             LastControlConnection = null;
+            PlayKeyPress();
         }
 
         [AuthorityCheck(AuthorityKind.Viewer)]
@@ -146,7 +156,11 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
-            _viewers.Remove(conn);
+            if (_viewers.Remove(conn) && IsConsole)
+            {
+                ConsoleAudio.ServerPlay(ConsoleAudio.TerminalOff, transform.position);
+            }
+
             TargetCloseInterface(conn);
 
             if (_viewers.Count == 0)
@@ -156,6 +170,14 @@ namespace SS3D.UI.MachineInterface
         }
 
         protected abstract bool ApplyControl(byte controlId, bool value);
+
+        private void PlayKeyPress()
+        {
+            if (IsConsole)
+            {
+                ConsoleAudio.ServerPlayKeyPress(transform.position);
+            }
+        }
 
         /// <summary>
         /// Server: a last say on an open request that passed the range check, e.g. an electrified machine that shocks
@@ -174,6 +196,11 @@ namespace SS3D.UI.MachineInterface
             if (conn == null || !_viewers.Remove(conn))
             {
                 return;
+            }
+
+            if (IsConsole)
+            {
+                ConsoleAudio.ServerPlay(ConsoleAudio.TerminalOff, transform.position);
             }
 
             if (conn.IsValid)
@@ -239,7 +266,11 @@ namespace SS3D.UI.MachineInterface
         [Server]
         protected void OpenInterfaceForViewer(NetworkConnection conn)
         {
-            _viewers.Add(conn);
+            if (_viewers.Add(conn) && IsConsole)
+            {
+                ConsoleAudio.ServerPlay(ConsoleAudio.TerminalOn, transform.position);
+            }
+
             EnsureTickSubscription();
             SendOpenToViewer(conn);
         }

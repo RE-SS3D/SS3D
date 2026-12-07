@@ -115,6 +115,11 @@ namespace SS3D.UI.MachineInterface
             }
 
             _accessDenied.Value = !_accessGranted.Value;
+            if (_accessDenied.Value)
+            {
+                ConsoleAudio.ServerPlay(ConsoleAudio.DeniedBeep, transform.position);
+            }
+
             _scanConnection = null;
             RefreshAllViewers();
         }
