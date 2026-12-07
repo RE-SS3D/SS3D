@@ -3,6 +3,8 @@ using Coimbra.Services.PlayerLoopEvents;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Area;
+using SS3D.Systems.Entities.Events;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -36,6 +38,9 @@ namespace SS3D.Systems.ScreenEffects
         private const float WhiteoutAttack = 0.12f;
         /// <summary>Exposure boost (EV) at the white-out's peak: enough to burn the frame to white.</summary>
         private const float WhiteoutPeakExposure = 9f;
+        private const float RoomLightPollInterval = 0.25f;
+        /// <summary>Saturation points per second the room-light term moves, so a doorway crossfades.</summary>
+        private const float RoomLightFadeSpeed = 120f;
 
         private readonly Dictionary<ScreenEffectType, float> _targetIntensity = new();
         private readonly Dictionary<ScreenEffectType, float> _currentIntensity = new();
@@ -59,6 +64,10 @@ namespace SS3D.Systems.ScreenEffects
         private float _healthBackdropBlurCurrent;
         private bool _debugOverrideActive;
         private bool _gameplayFeedbackSuppressed;
+        private GameObject _viewTarget;
+        private float _nextRoomLightPoll;
+        private float _roomSaturationTarget;
+        private float _roomSaturationCurrent;
 
         /// <summary>
         /// When true, health/atmos mappers must not call <see cref="SetEffect"/> for their channels —
@@ -101,6 +110,7 @@ namespace SS3D.Systems.ScreenEffects
             _blastFlashTimer = -1f;
             _whiteoutTimer = -1f;
             _healthBackdropBlurCurrent = 0f;
+            _roomSaturationCurrent = 0f;
         }
 
         private sealed class ScreenParticle
@@ -126,6 +136,37 @@ namespace SS3D.Systems.ScreenEffects
             BuildParticles();
 
             AddHandle(UpdateEvent.AddListener(HandleUpdate));
+            AddHandle(LocalPlayerObjectChanged.AddListener(HandlePlayerObjectChanged));
+        }
+
+        private void HandlePlayerObjectChanged(ref EventContext context, in LocalPlayerObjectChanged e)
+        {
+            _viewTarget = e.PlayerHasObject ? e.PlayerObject : null;
+            _nextRoomLightPoll = 0f;
+        }
+
+        /// <summary>
+        /// The room light's pull on saturation where the local player (body or ghost) stands: a sodium room greys
+        /// the view while it is lit Normal (plan room-light-profiles, Phase B). Polled, not resolved every frame.
+        /// </summary>
+        private void PollRoomLight(float time)
+        {
+            if (time < _nextRoomLightPoll)
+            {
+                return;
+            }
+
+            _nextRoomLightPoll = time + RoomLightPollInterval;
+            _roomSaturationTarget = 0f;
+            if (_viewTarget == null || !SubSystems.TryGet(out AreaSubSystem areas)
+                || !areas.TryResolveAreaIdForWorldPosition(_viewTarget.transform.position, out AreaId areaId)
+                || !areas.TryGetLightingState(areaId, out AreaLightingState state))
+            {
+                return;
+            }
+
+            areas.TryGetLightProfileId(areaId, out string profileId);
+            _roomSaturationTarget = LightProfiles.ViewSaturationOffset(state, profileId);
         }
 
         protected override void OnDestroyed()
@@ -210,7 +251,9 @@ namespace SS3D.Systems.ScreenEffects
             VolumeProfile profile = ScriptableObject.CreateInstance<VolumeProfile>();
             _vignette = profile.Add<Vignette>(true);
             _chromaticAberration = profile.Add<ChromaticAberration>(true);
-            _colorAdjustments = profile.Add<ColorAdjustments>(true);
+            // Override only what a frame drives (HandleUpdate), so the gameplay grade's contrast and colour filter
+            // stay in place under a long-lived term like the sodium room light.
+            _colorAdjustments = profile.Add<ColorAdjustments>(false);
             _depthOfField = profile.Add<DepthOfField>(true);
 
             Volume volume = volumeHost.AddComponent<Volume>();
@@ -320,6 +363,7 @@ namespace SS3D.Systems.ScreenEffects
                 _vignette.active = false;
                 _chromaticAberration.active = false;
                 _colorAdjustments.active = false;
+                _roomSaturationCurrent = 0f;
                 ApplyDepthOfField(0f);
                 UpdateParticles(_emberParticles, 0f, true);
                 UpdateParticles(_frostParticles, 0f, false);
@@ -471,6 +515,11 @@ namespace SS3D.Systems.ScreenEffects
                 blackoutAlpha = Mathf.Clamp01(unconscious * 1.6f - 0.3f);
             }
 
+            // After the suppression gate: the map editor camera stays neutral, ghosts and observers get it.
+            PollRoomLight(time);
+            _roomSaturationCurrent = Mathf.MoveTowards(_roomSaturationCurrent, _roomSaturationTarget, RoomLightFadeSpeed * deltaTime);
+            saturation += _roomSaturationCurrent;
+
             float hitFlash = ComputeHitFlash(deltaTime);
             if (hitFlash > 0f)
             {
@@ -509,7 +558,11 @@ namespace SS3D.Systems.ScreenEffects
             _chromaticAberration.active = chromaticAberration > 0.001f;
             _chromaticAberration.intensity.value = Mathf.Clamp01(chromaticAberration);
 
-            _colorAdjustments.active = saturation < -0.001f || contrast < -0.001f || whiteout > 0.001f || blastFlash > 0.001f;
+            _colorAdjustments.saturation.overrideState = saturation < -0.001f;
+            _colorAdjustments.contrast.overrideState = contrast < -0.001f;
+            _colorAdjustments.postExposure.overrideState = whiteout > 0.001f || blastFlash > 0.001f;
+            _colorAdjustments.active = _colorAdjustments.saturation.overrideState || _colorAdjustments.contrast.overrideState
+                || _colorAdjustments.postExposure.overrideState;
             _colorAdjustments.postExposure.value = Mathf.Max(whiteout * WhiteoutPeakExposure, blastFlash * BlastFlashPeakExposure);
             _colorAdjustments.saturation.value = Mathf.Clamp(saturation, -100f, 100f);
             _colorAdjustments.contrast.value = Mathf.Clamp(contrast, -100f, 100f);

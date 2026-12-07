@@ -115,6 +115,21 @@ namespace EditorTests
         }
 
         [Test]
+        public void SodiumDesaturatesTheViewOnlyWhileTheRoomIsNormal()
+        {
+            Assert.AreEqual(-60f, LightProfiles.ViewSaturationOffset(AreaLightingState.Normal, LightProfiles.Sodium), 0.001f);
+            Assert.AreEqual(0f, LightProfiles.ViewSaturationOffset(AreaLightingState.Emergency, LightProfiles.Sodium));
+            Assert.AreEqual(0f, LightProfiles.ViewSaturationOffset(AreaLightingState.Dark, LightProfiles.Sodium));
+        }
+
+        [Test]
+        public void OtherProfilesAndUnknownIdsLeaveTheViewAlone()
+        {
+            foreach (string id in new[] { LightProfiles.Warm, LightProfiles.Neutral, LightProfiles.Cold, LightProfiles.Fluorescent, "", null, "nope" })
+                Assert.AreEqual(0f, LightProfiles.ViewSaturationOffset(AreaLightingState.Normal, id), id ?? "null");
+        }
+
+        [Test]
         public void CacheHoldsTheSyncedSnapshot()
         {
             AreaFloorVisualCache cache = new();

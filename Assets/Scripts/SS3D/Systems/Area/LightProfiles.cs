@@ -117,6 +117,14 @@ namespace SS3D.Systems.Area
                 : FallbackId;
 
         /// <summary>
+        /// Saturation offset (−100..0) for a viewer standing in a room lit by <paramref name="profileId"/>: the
+        /// profile's <see cref="LightProfile.Desaturate"/> while the room is Normal, nothing in Emergency or Dark
+        /// (a switched-off room derives Dark).
+        /// </summary>
+        public static float ViewSaturationOffset(AreaLightingState state, string profileId) =>
+            state == AreaLightingState.Normal ? -100f * Mathf.Clamp01(Resolve(profileId).Desaturate) : 0f;
+
+        /// <summary>
         /// Colour, intensity and glass tint a fixture shows in Normal under <paramref name="profile"/>. The glass tint
         /// is relative to Neutral, so a neutral room's glass keeps its material's own emission (white tint).
         /// </summary>

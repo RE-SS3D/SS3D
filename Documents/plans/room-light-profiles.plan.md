@@ -19,16 +19,16 @@ todos:
     status: completed
   - id: sodium-term
     content: "blind (Phase B): ScreenEffectsSubSystem adds −Desaturate×100 to its saturation sum when the camera's area (TryResolveAreaIdForWorldPosition) is Normal (TryGetLightingState); applied after the ghost-suppression gate; crossfaded"
-    status: pending
+    status: completed
   - id: editmode-tests
     content: "blind: EditMode tests for resolution (default, override, fallback, unknown id), snapshot cache, save round-trip, colour helper (Normal/Emergency/Off), sodium term incl. switch-off and Emergency gates"
-    status: in_progress
+    status: completed
   - id: compile-run
     content: "rig: first Unity compile of Phase A (written without an editor) + validate.sh --steps compile,editmode"
     status: completed
   - id: docs
     content: "blind: update-system-docs — area, electricity, screen-effects, area-authoring, persistence maps"
-    status: pending
+    status: completed
   - id: retag-template
     content: "rig: name and tag classic-ministation's rooms (Maintenance, Service bar, Medical, Hallways, …) in the Map Editor, set the overrides the requester listed, re-save the template"
     status: pending
@@ -169,7 +169,8 @@ Origin: a player request for lighting chosen by room type ("Incandescent warm: l
 - **Fixtures opt out with `LightPower._followRoomLightProfile`** (on by default, so both existing prefabs follow rooms). It replaces the unused `_applyDepartmentalLightTint`. The stale serialized key on the two prefabs is ignored until they are next saved.
 - **Client room lookup:** pure clients never ran `CacheAreaId` before (only the server tick did). `LightPower` now resolves its room on clients from the synced floor cache when it applies Normal and on every `AreaLightProfilesChanged` / `OnAreaVisualsDirty`.
 - **Protocol:** `RpcSyncAreaProfiles` replaces `RpcSyncAreaAmbience` and carries ambience and light ids as parallel arrays, and `RpcApplyArea` / `TargetAreaProperties` gained a `lighting` parameter. The PR carries `Protocol-Bump: yes`.
-- **Class-size gate (2026-12-07, after merging develop):** `AreaSubSystem`, `MapEditorSubSystem` and `MapEditorView` are over the 900-line cap and may not grow. One shared profile channel instead of a second ambience-style RPC, `EditAreaPropertiesCommand` in `Commands/`, the walkable-area scan in `AreaBoundaryEvaluator.CollectWalkableAreaIds` and the room form dropdowns in `MapEditorChrome.AddAreaFormDropdown` keep all three at or below develop. Phase B must do the same for `ScreenEffectsSubSystem` if it is over the cap.
-- **First compile (2026-12-07):** Phase A compiled clean on its first Unity compile; `validate.sh --steps compile,editmode` green (7412/7413).
+- **Class-size gate:** `AreaSubSystem`, `MapEditorSubSystem` and `MapEditorView` are over the 900-line cap and may not grow. One shared profile channel instead of a second ambience-style RPC, `EditAreaPropertiesCommand` in `Commands/`, the walkable-area scan in `AreaBoundaryEvaluator.CollectWalkableAreaIds` and the room form dropdowns in `MapEditorChrome.AddAreaFormDropdown` keep all three at or below develop. Phase B must do the same for `ScreenEffectsSubSystem` if it is over the cap.
+- **Sodium follows the local player object, not the camera transform.** The top-down camera sits above and behind its subject, so its own position can resolve to the next room. `ScreenEffectsSubSystem` tracks `LocalPlayerObjectChanged` like `AmbienceSubSystem`, so ghosts get it too.
+- **The effects Volume overrides only what it drives.** It used to override every `ColorAdjustments` parameter while active, which would drop the gameplay grade's contrast (−29.2) and colour filter for as long as the viewer stands in a sodium room. `visual-check` should compare a maintenance doorway against a hallway for contrast, not only hue.
 - The room form gained a fourth dropdown. `visual-check` should look at the popover height.
 
