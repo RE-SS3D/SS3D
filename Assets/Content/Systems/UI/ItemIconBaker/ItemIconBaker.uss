@@ -1,0 +1,879 @@
+@import url("../Tokens/ui-tokens.uss");
+
+/*
+ * Item icon baker (SS3D → Inventory → Item Icon Baker, ItemIconBakerWindow), an Editor window drawn with the UI bible's
+ * parts (Documents/plans/assets/ui-bible) on ui-tokens.uss:
+ *   plates          the map editor's library: --ui-editor-panel, a hairline edge, the panel radius
+ *   category tabs   the library's sub-tabs: a label over a 3 px rule, the open one white
+ *   search          the library's menu text field with its search glyph
+ *   grid cells      the palette slot: outline only, picked = white outline; a batch mark is a corner tick
+ *   big preview     the character window's frame: a light outer line, a grey mat, the viewport inside
+ *   in game         the hand slot and the storage cell at their real sizes, on the HUD's well
+ *   buttons         the editor's light tints (--ui-editor-button); the one primary action is the white plate
+ * Labels are Disket Mono Bold, which draws only capitals; text is Kode Mono. Buttons keep the Editor theme's
+ * .unity-button class, so every Button class here sets its own background, border and colour for :hover and :active.
+ */
+
+.icon-baker {
+    flex-grow: 1;
+    padding: 8px;
+    background-color: rgb(24, 24, 23);
+    -unity-text-generator: standard; /* the baked fonts are static font assets; Editor panels default to advanced */
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 12px;
+    color: var(--ui-text);
+}
+
+.icon-baker-hidden {
+    display: none;
+}
+
+.icon-baker .unity-scroller--vertical {
+    width: 6px;
+    min-width: 6px;
+    margin-left: 2px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.icon-baker .unity-scroller--vertical .unity-scroller__low-button,
+.icon-baker .unity-scroller--vertical .unity-scroller__high-button {
+    display: none;
+}
+
+.icon-baker .unity-scroller--vertical .unity-scroller__slider {
+    width: 6px;
+    min-width: 6px;
+    margin: 0;
+}
+
+.icon-baker .unity-scroller--vertical .unity-base-slider__tracker {
+    width: 6px;
+    left: 0;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0.3);
+}
+
+.icon-baker .unity-scroller--vertical .unity-base-slider__dragger {
+    width: 6px;
+    left: 0;
+    margin-left: 0;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.icon-baker .unity-scroller--vertical .unity-base-slider__dragger:hover {
+    background-color: rgba(255, 255, 255, 0.4);
+}
+
+.icon-baker .unity-scroller--vertical .unity-base-slider__dragger-border {
+    display: none;
+}
+
+/* ── Plates ─────────────────────────────────────────────────────────────── */
+.icon-baker__plate {
+    padding: 6px 10px;
+    background-color: var(--ui-editor-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+/* ── Header: title, count, search, rescan ───────────────────────────────── */
+.icon-baker__header {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 44px;
+    margin-bottom: 6px;
+}
+
+.icon-baker__title {
+    margin: 0 12px 0 2px;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 15px;
+    color: var(--ui-text);
+}
+
+.icon-baker__count {
+    margin: 0;
+    padding: 2px 0 0 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 11px;
+    color: var(--ui-text-faint);
+}
+
+.icon-baker__spacer {
+    flex-grow: 1;
+}
+
+.icon-baker__search {
+    flex-direction: row;
+    align-items: center;
+    width: 220px;
+    height: 28px;
+    margin-left: 12px;
+    padding-left: 10px;
+    flex-shrink: 1;
+    background-color: var(--ui-editor-search);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+}
+
+/* Set while its field has focus (ItemIconBakerWindow): USS has no :focus-within. */
+.icon-baker__search--focus {
+    border-color: var(--ui-line-frame);
+}
+
+.icon-baker__search-icon {
+    width: 15px;
+    height: 15px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    background-image: url("project://database/Assets/Art/Icons/map-editor/search.svg");
+    -unity-background-image-tint-color: var(--ui-glyph-placeholder);
+}
+
+.icon-baker__search-field {
+    flex-grow: 1;
+    flex-shrink: 1;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.icon-baker__search-field > .unity-base-field__input,
+.icon-baker__search-field > .unity-text-field__input,
+.icon-baker__search-field > .unity-base-field__input:hover,
+.icon-baker__search-field > .unity-base-field__input:focus {
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 13px;
+    color: var(--ui-text);
+}
+
+.icon-baker__search-field .unity-base-text-field__input--placeholder {
+    color: var(--ui-text-faint);
+}
+
+/* ── Category tabs: the library's sub-tabs ──────────────────────────────── */
+.icon-baker__tabs {
+    flex-direction: row;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    margin: 0 0 4px 0;
+}
+
+.icon-baker__tab,
+.icon-baker__tab:hover,
+.icon-baker__tab:active,
+.icon-baker__tab:hover:active,
+.icon-baker__tab:focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.icon-baker__tab {
+    height: 28px;
+    min-height: 0;
+    margin: 0;
+    padding: 2px 10px 0 10px;
+    border-width: 0 0 3px 0;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.45);
+    white-space: nowrap;
+}
+
+.icon-baker__tab:hover {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.icon-baker__tab--active,
+.icon-baker__tab--active:hover,
+.icon-baker__tab--active:hover:active {
+    color: var(--ui-text);
+    border-color: var(--ui-line-active);
+}
+
+.icon-baker__tab-count {
+    margin: 0 0 0 6px;
+    padding: 0;
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+/* ── Body: the grid plate and the detail plate ──────────────────────────── */
+.icon-baker__body {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.icon-baker__library {
+    width: 350px;
+    flex-shrink: 0;
+    margin-right: 6px;
+    padding: 4px 6px 6px 10px;
+}
+
+/* The stage: the focused icon as large as the window allows, between the grid and the controls. */
+.icon-baker__stage {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 320px;
+    margin-right: 6px;
+    padding: 8px 12px;
+}
+
+.icon-baker__stage-header {
+    flex-shrink: 0;
+}
+
+.icon-baker__stage-header .icon-baker__name-row .icon-baker__chip {
+    margin-left: 8px;
+}
+
+.icon-baker__stage-header .icon-baker__name {
+    flex-grow: 0;
+    font-size: 16px;
+}
+
+.icon-baker__stage-header .icon-baker__path {
+    margin-bottom: 4px;
+}
+
+.icon-baker__stage-area {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.icon-baker__stage-toolbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding-top: 6px;
+}
+
+.icon-baker__stage-toolbar > .icon-baker__segments {
+    flex-grow: 0;
+}
+
+.icon-baker__stage-toolbar .icon-baker__segment {
+    flex-basis: auto;
+    flex-grow: 0;
+    min-width: 64px;
+}
+
+.icon-baker__stage-group {
+    margin-left: 12px;
+}
+
+.icon-baker__grid-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.icon-baker__grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding-top: 4px;
+}
+
+.icon-baker__empty {
+    margin: 16px 6px;
+    font-size: 14px;
+    color: var(--ui-text-faint);
+    white-space: normal;
+}
+
+/* A palette slot: the render in an outlined cell, its name under it. */
+.icon-baker__cell {
+    width: 100px;
+    margin: 0 6px 8px 0;
+    align-items: center;
+}
+
+.icon-baker__cell-frame {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    align-items: center;
+    justify-content: center;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-editor-cell-edge);
+    border-radius: var(--ui-palette-slot-radius);
+}
+
+.icon-baker__cell:hover .icon-baker__cell-frame {
+    border-color: var(--ui-editor-cell-edge-hover);
+}
+
+.icon-baker__cell--marked .icon-baker__cell-frame {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.icon-baker__cell--active .icon-baker__cell-frame,
+.icon-baker__cell--active:hover .icon-baker__cell-frame {
+    border-color: var(--ui-line-active);
+}
+
+.icon-baker__cell-icon {
+    width: 92px;
+    height: 92px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* Not rendered yet, or nothing to draw: the cube glyph at the empty-slot alpha. */
+.icon-baker__cell-icon--glyph {
+    width: 36px;
+    height: 36px;
+    background-image: url("project://database/Assets/Art/Icons/map-editor/cube.svg");
+    -unity-background-image-tint-color: var(--ui-glyph-disabled);
+}
+
+.icon-baker__cell-icon--failed {
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+.icon-baker__cell-label {
+    width: 104px;
+    max-height: 22px;
+    margin: 4px 0 0 0;
+    padding: 0;
+    overflow: hidden;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 8px;
+    -unity-text-align: upper-center;
+    white-space: normal;
+    color: var(--ui-text-dim);
+}
+
+.icon-baker__cell:hover .icon-baker__cell-label,
+.icon-baker__cell--active .icon-baker__cell-label {
+    color: var(--ui-text);
+}
+
+/* Corner marks: the icon's rotation is overridden (top left), the cell is marked for a batch bake (top right). */
+.icon-baker__cell-flag {
+    position: absolute;
+    left: 7px;
+    top: 7px;
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    background-color: var(--ui-info);
+}
+
+.icon-baker__cell-tick {
+    position: absolute;
+    right: 5px;
+    top: 5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    background-color: var(--ui-menu-selected);
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Check.png");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-text-on-light);
+}
+
+/* ── Detail ─────────────────────────────────────────────────────────────── */
+.icon-baker__detail {
+    width: 340px;
+    flex-shrink: 0;
+    padding: 8px 4px 8px 12px;
+}
+
+.icon-baker__detail-scroll {
+    flex-grow: 1;
+}
+
+.icon-baker__detail-scroll > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container {
+    padding-right: 8px;
+}
+
+.icon-baker__name-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.icon-baker__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 14px;
+    white-space: normal;
+    color: var(--ui-text);
+}
+
+.icon-baker__path {
+    margin: 3px 0 10px 0;
+    padding: 0;
+    font-size: 10px;
+    white-space: normal;
+    color: var(--ui-text-faint);
+}
+
+.icon-baker__section {
+    flex-direction: row;
+    align-items: center;
+    margin: 12px 0 6px 0;
+}
+
+.icon-baker__section-label {
+    margin: 0 8px 0 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 11px;
+    color: var(--ui-text-dim);
+}
+
+.icon-baker__section-rule {
+    flex-grow: 1;
+    height: 1px;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.icon-baker__row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.icon-baker__field-label {
+    width: 64px;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+.icon-baker__value {
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    color: var(--ui-text);
+}
+
+.icon-baker__note {
+    margin: 0 0 6px 0;
+    padding: 0;
+    font-size: 10px;
+    white-space: normal;
+    color: var(--ui-text-faint);
+}
+
+/* The character window's frame: a light outer line, a grey mat, the viewport inside. */
+.icon-baker__frame {
+    align-self: center;
+    padding: 6px;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-frame-outer);
+    border-radius: 4px;
+    background-color: var(--ui-frame-mat);
+}
+
+.icon-baker__viewport {
+    width: 256px;
+    height: 256px;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ui-viewport);
+}
+
+.icon-baker__viewport--hud {
+    background-color: var(--ui-hud-well);
+}
+
+.icon-baker__viewport--light {
+    background-color: rgb(214, 214, 210);
+}
+
+.icon-baker__preview {
+    width: 100%;
+    height: 100%;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.icon-baker__preview-note {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 10px;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 10px;
+    -unity-text-align: middle-center;
+    color: var(--ui-text-faint);
+}
+
+.icon-baker__backdrops {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 6px;
+}
+
+/* Guides over the preview: centre lines, the fit's margin, the silhouette's box (info blue: a measurement, not a state). */
+.icon-baker__guides {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.icon-baker__guide-line {
+    position: absolute;
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+.icon-baker__guide-line--vertical {
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+}
+
+.icon-baker__guide-line--horizontal {
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+}
+
+.icon-baker__guide-safe {
+    position: absolute;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+.icon-baker__guide-box {
+    position: absolute;
+    border-width: 1px;
+    border-color: var(--ui-info);
+}
+
+/* In game: the hand slot and the storage cell at their HUD sizes. */
+.icon-baker__in-game {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 10px 0 4px 0;
+}
+
+.icon-baker__in-game-item {
+    align-items: center;
+    margin: 0 12px;
+}
+
+.icon-baker__slot {
+    width: var(--ui-slot);
+    height: var(--ui-slot);
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ui-hud-well);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-line-active);
+    border-radius: var(--ui-slot-radius);
+}
+
+.icon-baker__slot--cell {
+    width: var(--ui-cell);
+    height: var(--ui-cell);
+    border-color: var(--ui-cell-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.icon-baker__slot-icon {
+    width: 86%;
+    height: 86%;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.icon-baker__caption {
+    margin: 5px 0 0 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 8px;
+    color: var(--ui-text-faint);
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+.icon-baker__button,
+.icon-baker__button:focus {
+    background-color: var(--ui-editor-button);
+}
+
+.icon-baker__button {
+    height: 26px;
+    min-height: 0;
+    margin: 0 4px 0 0;
+    padding: 0 10px;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 4px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 10px;
+    -unity-text-align: middle-center;
+    color: rgba(255, 255, 255, 0.85);
+    white-space: nowrap;
+}
+
+.icon-baker__button:hover {
+    background-color: var(--ui-editor-button-hover);
+    border-color: var(--ui-editor-cell-edge);
+    color: var(--ui-text);
+}
+
+.icon-baker__button:active,
+.icon-baker__button:hover:active {
+    background-color: var(--ui-editor-button-pressed);
+}
+
+.icon-baker__button:disabled,
+.icon-baker__button:disabled:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+    border-color: rgba(0, 0, 0, 0);
+    color: rgba(255, 255, 255, 0.25);
+}
+
+/* The one primary action: the white plate, as a selected menu tab. */
+.icon-baker__button--primary,
+.icon-baker__button--primary:focus {
+    background-color: var(--ui-menu-selected);
+    color: var(--ui-text-on-light);
+}
+
+.icon-baker__button--primary:hover {
+    background-color: rgb(255, 255, 255);
+    border-color: rgba(0, 0, 0, 0);
+    color: var(--ui-text-on-light);
+}
+
+.icon-baker__button--primary:active,
+.icon-baker__button--primary:hover:active {
+    background-color: rgb(205, 205, 200);
+}
+
+.icon-baker__button--icon {
+    width: 26px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon-baker__button-glyph {
+    width: 14px;
+    height: 14px;
+    -unity-background-image-tint-color: var(--ui-glyph-rest);
+}
+
+.icon-baker__button:hover .icon-baker__button-glyph {
+    -unity-background-image-tint-color: var(--ui-glyph-item);
+}
+
+.icon-baker__button:disabled .icon-baker__button-glyph {
+    -unity-background-image-tint-color: var(--ui-glyph-disabled);
+}
+
+/* Segmented choice: tints in a row, the chosen one a white line. */
+.icon-baker__segments {
+    flex-direction: row;
+    flex-grow: 1;
+}
+
+.icon-baker__segment {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 3px 0 0;
+    padding: 0 4px;
+}
+
+.icon-baker__segment--on,
+.icon-baker__segment--on:hover,
+.icon-baker__segment--on:focus {
+    border-color: var(--ui-line-active);
+    color: var(--ui-text);
+}
+
+/* The camera: orbit, tilt and roll glyphs in one row, captioned inline; the zoom value between its steps. */
+.icon-baker__inline-label {
+    margin: 0 4px 0 6px;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: var(--ui-text-faint);
+}
+
+.icon-baker__zoom-value {
+    width: 52px;
+    margin: 0 4px 0 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+    font-size: 13px;
+    color: var(--ui-text);
+}
+
+.icon-baker__zoom-field {
+    width: 64px;
+    height: 26px;
+    min-height: 0;
+    margin: 0 0 0 4px;
+}
+
+.icon-baker__zoom-field > .unity-base-field__input,
+.icon-baker__zoom-field > .unity-base-field__input:hover,
+.icon-baker__zoom-field > .unity-base-field__input:focus {
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0 6px;
+    background-color: var(--ui-editor-search);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 13px;
+    -unity-text-align: middle-right;
+    color: var(--ui-text);
+}
+
+.icon-baker__zoom-field > .unity-base-field__input:focus {
+    border-color: var(--ui-line-frame);
+}
+
+.icon-baker__viewport {
+    cursor: move-arrow;
+    overflow: hidden;
+}
+
+/* The icon's rotation: six turns, a step choice, Follow Rest. */
+.icon-baker__axes {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+
+.icon-baker__axis {
+    width: 48px;
+    margin: 0 4px 4px 0;
+}
+
+.icon-baker__axis--x { color: rgb(242, 120, 110); }
+.icon-baker__axis--y { color: rgb(130, 214, 120); }
+.icon-baker__axis--z { color: rgb(110, 170, 255); }
+
+.icon-baker__chip {
+    margin: 0 0 0 8px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    background-color: rgba(255, 255, 255, 0.08);
+    color: var(--ui-text-dim);
+}
+
+.icon-baker__chip--info {
+    background-color: rgba(86, 178, 255, 0.18);
+    color: var(--ui-info);
+}
+
+/* Folder field: the search field's plate, plain text. */
+.icon-baker__folder {
+    flex-grow: 1;
+    flex-shrink: 1;
+    height: 26px;
+    min-height: 0;
+    margin: 0 4px 0 0;
+}
+
+.icon-baker__folder > .unity-base-field__input,
+.icon-baker__folder > .unity-base-field__input:hover,
+.icon-baker__folder > .unity-base-field__input:focus {
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0 8px;
+    background-color: var(--ui-editor-search);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 11px;
+    color: var(--ui-text);
+}
+
+.icon-baker__folder > .unity-base-field__input:focus {
+    border-color: var(--ui-line-frame);
+}
+
+/* ── Footer: the status line and the batch bakes ────────────────────────── */
+.icon-baker__footer {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 42px;
+    margin-top: 6px;
+}
+
+.icon-baker__status {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0 8px 0 2px;
+    padding: 0 0 0 10px;
+    border-width: 0 0 0 3px;
+    border-color: var(--ui-text-faint);
+    font-size: 11px;
+    white-space: normal;
+    color: var(--ui-text-dim);
+}
+
+.icon-baker__status--ok {
+    border-color: var(--ui-ok);
+    color: var(--ui-text);
+}
+
+.icon-baker__status--warn {
+    border-color: var(--ui-warn);
+    color: var(--ui-text);
+}
+
+.icon-baker__status--danger {
+    border-color: var(--ui-danger);
+    color: var(--ui-text);
+}
+
+.icon-baker__progress {
+    width: 120px;
+    height: 4px;
+    margin-right: 12px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.icon-baker__progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    background-color: var(--ui-line-active);
+}

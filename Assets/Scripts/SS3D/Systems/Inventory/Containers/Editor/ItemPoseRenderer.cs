@@ -102,14 +102,20 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         }
 
         /// <summary>The icon exactly as the game generates it. Caller destroys the texture.</summary>
-        public static Texture2D RenderIcon(Item prefab)
+        public static Texture2D RenderIcon(Item prefab) => RenderIcon(prefab, 128, false);
+
+        /// <summary>
+        /// The icon through the game's own <see cref="Item.GenerateIcon"/> at <paramref name="size"/> px; with
+        /// <paramref name="wornForm"/>, clothing's worn-shaped form (the equipment doll's). Caller destroys the texture.
+        /// </summary>
+        public static Texture2D RenderIcon(Item prefab, int size, bool wornForm)
         {
             using GeneratorSettingsScope settings = new();
             Item instance = Object.Instantiate(prefab);
             instance.gameObject.hideFlags = HideFlags.DontSave;
             try
             {
-                Sprite sprite = instance.GenerateIcon();
+                Sprite sprite = instance.GenerateIcon(wornForm, size);
                 if (sprite == null)
                 {
                     return null;
