@@ -21,6 +21,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private Vector3 _windTarget;
         internal Vector3 WindFelt { get; private set; }
         private float _windExpires;
+        private float _nextWindSound;
 
         public override void OnStopNetwork()
         {
@@ -55,6 +56,17 @@ namespace SS3D.Systems.Entities.Humanoid
 
             // The server's step pushes an owned body standing or floating (P4.4); lying, the server's bones feel it (Phase 5).
             FeelWind(wind);
+        }
+
+        /// <summary>
+        /// Server: true when wind pushing this body should play its rush again, at most once per
+        /// <see cref="AtmosAudioTrackIds.SpaceWindSeconds"/>, so a held gust doesn't stack copies of the clip.
+        /// </summary>
+        public bool ServerTakeWindSoundTurn()
+        {
+            if (Time.time < _nextWindSound) return false;
+            _nextWindSound = Time.time + AtmosAudioTrackIds.SpaceWindSeconds;
+            return true;
         }
 
         private void FeelWind(Vector3 wind)

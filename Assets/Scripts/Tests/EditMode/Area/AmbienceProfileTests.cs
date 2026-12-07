@@ -88,7 +88,8 @@ namespace EditorTests
         {
             Assert.AreEqual(AudioAirState.WindLayerCount, Catalog.WindLayers.Length);
             Assert.IsTrue(Catalog.WindLayers.All(clip => clip != null));
-            Assert.IsNotNull(Catalog.SpaceBed);
+            Assert.IsNotEmpty(Catalog.SpaceBeds);
+            Assert.That(Catalog.SpaceBeds, Has.None.Null);
         }
 
         [Test]

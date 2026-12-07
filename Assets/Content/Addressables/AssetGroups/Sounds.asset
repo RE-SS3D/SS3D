@@ -275,6 +275,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6332096317244daf836b3c7fc514960b
+    m_Address: SpaceWind
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6872ad7ec96ede95e8374051180a5764
     m_Address: SmgCock
     m_ReadOnly: 0
