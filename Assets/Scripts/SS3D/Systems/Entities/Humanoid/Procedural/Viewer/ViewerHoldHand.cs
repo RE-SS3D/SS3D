@@ -23,6 +23,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly float[] _laidWeight = new float[ViewerHoldEdit.HandPoseSlots];
         private readonly int[] _laidFrame = new int[ViewerHoldEdit.HandPoseSlots];
 
+        // The arm's bones as the body posed them, before the hold turns, and the frame it posed them (KeepArm).
+        private readonly Quaternion[] _armBase = new Quaternion[ArmBoneCount];
+        private int _armBaseFrame = int.MinValue;
+
         internal ViewerHoldHand(bool left)
         {
             Left = left;
@@ -121,6 +125,40 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>The bone a part of the hand pose turns, or null (the grip point has none, and the rig may lack it).</summary>
+        /// <summary>
+        /// Before the hold turns go on the arm: on a frame the body posed (<paramref name="posedFrame"/>, the last one it posed, is
+        /// this one) keeps the arm's bones as they are; on one it did not (paused), puts them back as they were then. Something
+        /// that turns the arm after its turns (the two guns' re-aim) leaves a pose the turns would otherwise be laid on again.
+        /// </summary>
+        internal void KeepArm(int posedFrame)
+        {
+            bool posed = posedFrame == Time.frameCount;
+            if (!posed && _armBaseFrame != posedFrame)
+            {
+                return;
+            }
+
+            for (int i = 0; i < ArmBoneCount; i++)
+            {
+                if (Bones == null || !Bones.TryGetValue(HoldGuide.ArmTurnBones[i], out Transform bone) || bone == null)
+                {
+                    _armBaseFrame = int.MinValue;
+                    return;
+                }
+
+                if (posed)
+                {
+                    _armBase[i] = bone.localRotation;
+                }
+                else
+                {
+                    bone.localRotation = _armBase[i];
+                }
+            }
+
+            _armBaseFrame = posedFrame;
+        }
+
         internal Transform BoneOf(HandPart part)
         {
             return part.IsGrip || Bones == null ? null : Bones.TryGetValue(part.Bone, out Transform bone) ? bone : null;

@@ -35,6 +35,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private GameObject _twinPrefab;
         private bool _twinLeft;
 
+        // The last frame the body posed: the hold poses run every frame, the body only when time runs.
+        private int _posedFrame = int.MinValue;
+
         internal ViewerHoldPosing(ViewerHoldSetup setup)
         {
             _setup = setup;
@@ -191,6 +194,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             bool twoHanded = target.OtherHandInHold;
             bool customDual = target.DualCustomShown;
             HeldItemSituation aim = WeaponAim;
+            ProceduralHumanoidAnimator body = _viewer.ProceduralAnimator;
+            if (Time.deltaTime > 0f && !body.HeldPoseThisFrame)
+            {
+                _posedFrame = Time.frameCount;
+            }
+
+            // On a frame the body did not pose (paused), the arms still show last frame's turns. A turn on a bone nothing touched since
+            // is laid on what was under it (HoldGuide.TurnMemory), but the two guns' re-aim turns the hands after their turns, so then
+            // each arm is put back as the body posed it first (a paused pair of guns turned 26 deg in 60 frames).
+            bool keepArms = target.DualWield;
             // The hand that holds the weapon first: its arm turns move the weapon that hangs from it, and the other hand reaches its
             // grip on the weapon where it is then, before the turns of its own (or it would reach for where the grip was).
             bool holdingPosed = false;
@@ -199,6 +212,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 if (hand.Socket == null || !target.ShowsHand(hand.Left) || hand.Left != target.WeaponLeft)
                 {
                     continue;
+                }
+
+                if (keepArms)
+                {
+                    hand.KeepArm(_posedFrame);
                 }
 
                 PoseSituation(hand, aim, false, SituationWeight(aim, hand.Left));
@@ -211,9 +229,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             // A weapon placed from the chest or the body does not move with the arm: only one that hangs from the hand has to be followed.
-            if (holdingPosed && twoHanded && !target.Placed)
+            // Only on a frame the body posed: a paused body (or one showing its last pose again) still has that reach under the other
+            // arm's turns, and reaching again from the turned arm built the turns into the reach (a 10 deg turn showed 2).
+            if (holdingPosed && twoHanded && !target.Placed && _posedFrame == Time.frameCount)
             {
-                _viewer.ProceduralAnimator.ReachSecondaryGrip();
+                body.ReachSecondaryGrip();
             }
 
             foreach (ViewerHoldHand hand in _setup.HandSlots)
@@ -221,6 +241,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 if (hand.Socket == null || !target.ShowsHand(hand.Left) || hand.Left == target.WeaponLeft)
                 {
                     continue;
+                }
+
+                if (keepArms)
+                {
+                    hand.KeepArm(_posedFrame);
                 }
 
                 // The other hand has a pose of its own only in a two-handed hold; with a second gun in it, it has the gun hand's.
