@@ -40,12 +40,17 @@ namespace SS3D.Editor.CodeEntropy
         [SerializeField] private string _folder = DefaultFolder;
         [SerializeField] private ColorBy _colorBy;
         [SerializeField] private CodeEntropySizeBy _sizeBy;
+        [SerializeField] private CodeKind _shown = CodeKind.All;
+
+        private static readonly CodeKind[] Kinds = { CodeKind.Runtime, CodeKind.Editor, CodeKind.Automation, CodeKind.Tests };
 
         private CodeEntropyReport _report;
+        private CodeEntropyNode _tree;
         private CodeEntropyTreemap _treemap;
         private ToolbarButton _folderButton;
+        private ToolbarMenu _kindMenu;
+        private ToolbarMenu _assemblyMenu;
         private ToolbarBreadcrumbs _breadcrumbs;
-        private VisualElement _legend;
         private CodeEntropyDetails _details;
         private Label _status;
 
@@ -66,6 +71,14 @@ namespace SS3D.Editor.CodeEntropy
 
             _folderButton = new ToolbarButton(PickFolder) { tooltip = "The folder whose C# files are measured." };
             toolbar.Add(_folderButton);
+
+            _kindMenu = new ToolbarMenu
+            {
+                tooltip = "Which code counts: runtime, editor, automation (Automation and Testing folders) or tests. "
+                          + "Scores, totals and lists cover only what is shown.",
+            };
+            toolbar.Add(_kindMenu);
+            UpdateKindMenu();
 
             ToolbarMenu colorMenu = new() { tooltip = "What the colour of each type shows." };
             toolbar.Add(colorMenu);
@@ -91,6 +104,9 @@ namespace SS3D.Editor.CodeEntropy
                 }, _ => _sizeBy == sizeBy ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
             }
 
+            _assemblyMenu = new ToolbarMenu { text = "All assemblies", tooltip = "Zoom to an assembly." };
+            toolbar.Add(_assemblyMenu);
+
             VisualElement spacer = new();
             spacer.style.flexGrow = 1;
             toolbar.Add(spacer);
@@ -100,18 +116,18 @@ namespace SS3D.Editor.CodeEntropy
             toolbar.Add(search);
             root.Add(toolbar);
 
+            // A deep path gives way before the ramp does.
             _breadcrumbs = new ToolbarBreadcrumbs();
+            _breadcrumbs.style.flexShrink = 1;
+            _breadcrumbs.style.minWidth = 0;
+            _breadcrumbs.style.overflow = Overflow.Hidden;
             Toolbar breadcrumbBar = new();
             breadcrumbBar.Add(_breadcrumbs);
 
             VisualElement breadcrumbSpacer = new();
             breadcrumbSpacer.style.flexGrow = 1;
             breadcrumbBar.Add(breadcrumbSpacer);
-
-            _legend = new VisualElement();
-            _legend.style.flexDirection = FlexDirection.Row;
-            _legend.style.alignItems = Align.Center;
-            breadcrumbBar.Add(_legend);
+            breadcrumbBar.Add(CreateRamp());
             root.Add(breadcrumbBar);
 
             TwoPaneSplitView split = new(1, DetailsWidth, TwoPaneSplitViewOrientation.Horizontal);
@@ -155,8 +171,6 @@ namespace SS3D.Editor.CodeEntropy
                 return;
             }
 
-            string previousPath = _treemap.Root?.Path;
-
             try
             {
                 _report = CodeEntropyAnalyzer.Analyze(_folder, ShowProgress);
@@ -166,10 +180,80 @@ namespace SS3D.Editor.CodeEntropy
                 EditorUtility.ClearProgressBar();
             }
 
-            _report.Root.Sort(_sizeBy);
-            _treemap.Root = FindNode(_report.Root, previousPath) ?? _report.Root;
-            RebuildLegend();
+            RebuildKindMenu();
+            ShowTree();
+        }
+
+        /// <summary>Builds the tree of the kinds shown, staying where the view was if that place is still in it.</summary>
+        private void ShowTree()
+        {
+            string previousPath = _treemap.Root?.Path;
+            _tree = _report.BuildTree(_shown);
+            _tree.Sort(_sizeBy);
+            RebuildAssemblyMenu();
+            _treemap.Root = FindNode(_tree, previousPath) ?? _tree;
             UpdateStatus();
+        }
+
+        private void SetShown(CodeKind shown)
+        {
+            // Showing nothing would leave an empty view; keep the last kind instead.
+            if ((shown & CodeKind.All) == 0)
+            {
+                return;
+            }
+
+            _shown = shown;
+            UpdateKindMenu();
+
+            if (_report != null)
+            {
+                ShowTree();
+            }
+        }
+
+        private void RebuildKindMenu()
+        {
+            Dictionary<CodeKind, int> counts = new();
+
+            foreach (ClassMetrics metrics in _report.Classes)
+            {
+                CodeKind kind = _report.KindOf(metrics);
+                counts[kind] = counts.TryGetValue(kind, out int count) ? count + 1 : 1;
+            }
+
+            DropdownMenu menu = _kindMenu.menu;
+            menu.MenuItems().Clear();
+            menu.AppendAction("Everything", _ => SetShown(CodeKind.All), _ => StatusOf(_shown == CodeKind.All));
+            menu.AppendAction("Runtime only", _ => SetShown(CodeKind.Runtime), _ => StatusOf(_shown == CodeKind.Runtime));
+            menu.AppendSeparator();
+
+            foreach (CodeKind kind in Kinds)
+            {
+                int types = counts.TryGetValue(kind, out int count) ? count : 0;
+                menu.AppendAction($"{kind}   {types:N0} types", _ => SetShown(_shown ^ kind),
+                    _ => types == 0 ? DropdownMenuAction.Status.Disabled : StatusOf((_shown & kind) != 0));
+            }
+        }
+
+        private void UpdateKindMenu()
+        {
+            List<string> names = new();
+
+            foreach (CodeKind kind in Kinds)
+            {
+                if ((_shown & kind) != 0)
+                {
+                    names.Add(kind.ToString());
+                }
+            }
+
+            _kindMenu.text = _shown == CodeKind.All ? "Code: All" : $"Code: {string.Join(" + ", names)}";
+        }
+
+        private static DropdownMenuAction.Status StatusOf(bool isChecked)
+        {
+            return isChecked ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal;
         }
 
         private static void ShowProgress(int index, int count, string path)
@@ -241,7 +325,7 @@ namespace SS3D.Editor.CodeEntropy
         private void ApplySize(ToolbarMenu menu)
         {
             menu.text = $"Size: {ObjectNames.NicifyVariableName(_sizeBy.ToString())}";
-            _report?.Root.Sort(_sizeBy);
+            _tree?.Sort(_sizeBy);
             _treemap.SizeBy = _sizeBy;
         }
 
@@ -268,6 +352,7 @@ namespace SS3D.Editor.CodeEntropy
 
         private void HandleRootChanged(CodeEntropyNode node)
         {
+            UpdateAssemblyMenu(node);
             _breadcrumbs.Clear();
 
             List<CodeEntropyNode> chain = new();
@@ -288,54 +373,57 @@ namespace SS3D.Editor.CodeEntropy
             }
         }
 
+        /// <summary>Totals over the kinds shown.</summary>
         private void UpdateStatus()
         {
+            int types = 0;
             int highLines = 0;
             int classLines = 0;
 
             foreach (ClassMetrics metrics in _report.Classes)
             {
+                if ((_report.KindOf(metrics) & _shown) == 0)
+                {
+                    continue;
+                }
+
+                types++;
                 classLines += metrics.CodeLines;
                 highLines += metrics.Entropy.Score >= HighScore ? metrics.CodeLines : 0;
             }
 
+            int files = 0;
+            int codeLines = 0;
+
+            foreach (CodeEntropyFile file in _report.Files.Values)
+            {
+                if ((file.Kind & _shown) != 0)
+                {
+                    files++;
+                    codeLines += file.CodeLines;
+                }
+            }
+
             float highShare = classLines > 0 ? (float)highLines / classLines : 0f;
-            _status.text = $"{_report.Classes.Count:N0} types in {_report.FileCount:N0} files · "
-                           + $"{_report.CodeLines:N0} lines of code · {highShare:P0} of it in types scoring "
-                           + $"{HighScore:0} or more · read in {_report.Elapsed.TotalSeconds:0.00} s";
+            _status.text = $"{types:N0} types in {files:N0} files · {codeLines:N0} lines of code · {highShare:P0} of "
+                           + $"it in types scoring {HighScore:0} or more · read in "
+                           + $"{_report.Elapsed.TotalSeconds:0.00} s";
         }
 
-        /// <summary>Each assembly's hue as a chip that zooms to it, then the colour ramp from fine to bad.</summary>
-        private void RebuildLegend()
+        /// <summary>The colour ramp from fine to bad.</summary>
+        private static VisualElement CreateRamp()
         {
-            _legend.Clear();
-
-            foreach (CodeEntropyNode assembly in _report.Root.Children)
-            {
-                VisualElement chip = new() { tooltip = $"Zoom to {assembly.Name}." };
-                chip.style.flexDirection = FlexDirection.Row;
-                chip.style.alignItems = Align.Center;
-                chip.style.marginRight = 8;
-                chip.Add(CodeEntropyDetails.CreateSwatch(_treemap.AssemblyColorOf(assembly)));
-
-                string shortName = assembly.Name.StartsWith(AssemblyPrefix, StringComparison.Ordinal)
-                    ? assembly.Name.Substring(AssemblyPrefix.Length)
-                    : assembly.Name;
-
-                Label name = new(shortName);
-                name.style.fontSize = 10;
-                name.style.marginLeft = 3;
-                chip.Add(name);
-                chip.RegisterCallback<ClickEvent>(_ => _treemap.Root = assembly);
-                _legend.Add(chip);
-            }
+            VisualElement ramp = new();
+            ramp.style.flexDirection = FlexDirection.Row;
+            ramp.style.alignItems = Align.Center;
+            ramp.style.flexShrink = 0;
 
             Label fine = new("fine");
             fine.style.fontSize = 10;
             fine.style.opacity = CodeEntropyDetails.MutedOpacity;
             fine.style.marginLeft = 6;
             fine.style.marginRight = 3;
-            _legend.Add(fine);
+            ramp.Add(fine);
 
             for (int i = 0; i < LegendSteps; i++)
             {
@@ -343,7 +431,7 @@ namespace SS3D.Editor.CodeEntropy
                 step.style.width = LegendStepWidth;
                 step.style.height = CodeEntropyDetails.ChipSize;
                 step.style.backgroundColor = CodeEntropyTreemap.ColorOf(i / (LegendSteps - 1f));
-                _legend.Add(step);
+                ramp.Add(step);
             }
 
             Label bad = new("bad");
@@ -351,7 +439,56 @@ namespace SS3D.Editor.CodeEntropy
             bad.style.opacity = CodeEntropyDetails.MutedOpacity;
             bad.style.marginLeft = 3;
             bad.style.marginRight = 4;
-            _legend.Add(bad);
+            ramp.Add(bad);
+
+            return ramp;
+        }
+
+        /// <summary>The assembly menu: the whole tree, then each assembly, largest first.</summary>
+        private void RebuildAssemblyMenu()
+        {
+            DropdownMenu menu = _assemblyMenu.menu;
+            menu.MenuItems().Clear();
+            menu.AppendAction("All", _ => _treemap.Root = _tree, _ => StatusOf(_treemap.Root == _tree));
+            menu.AppendSeparator();
+
+            List<CodeEntropyNode> assemblies = new(_tree.Children);
+            assemblies.Sort((a, b) => b.CodeLines.CompareTo(a.CodeLines));
+
+            foreach (CodeEntropyNode assembly in assemblies)
+            {
+                menu.AppendAction($"{ShortNameOf(assembly)}   {assembly.CodeLines:N0} lines",
+                    _ => _treemap.Root = assembly, _ => StatusOf(AssemblyOf(_treemap.Root) == assembly));
+            }
+        }
+
+        private void UpdateAssemblyMenu(CodeEntropyNode root)
+        {
+            CodeEntropyNode assembly = AssemblyOf(root);
+            _assemblyMenu.text = assembly == null ? "All assemblies" : ShortNameOf(assembly);
+        }
+
+        /// <summary>The assembly a node sits in; null for the tree's root or none.</summary>
+        private static CodeEntropyNode AssemblyOf(CodeEntropyNode node)
+        {
+            if (node?.Parent == null)
+            {
+                return null;
+            }
+
+            while (node.Parent.Parent != null)
+            {
+                node = node.Parent;
+            }
+
+            return node;
+        }
+
+        private static string ShortNameOf(CodeEntropyNode assembly)
+        {
+            return assembly.Name.StartsWith(AssemblyPrefix, StringComparison.Ordinal)
+                ? assembly.Name.Substring(AssemblyPrefix.Length)
+                : assembly.Name;
         }
 
         private void ShowDetails(CodeEntropyNode node)

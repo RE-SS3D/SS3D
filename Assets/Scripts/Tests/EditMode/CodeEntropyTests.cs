@@ -390,6 +390,46 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Analyzer_TellsRuntimeFromEditorAutomationAndTestCode()
+        {
+            const string runtime = "{ \"name\": \"SS3D.Systems\", \"includePlatforms\": [] }";
+            const string editor = "{ \"name\": \"SS3D.Editor\", \"includePlatforms\": [\n        \"Editor\"\n    ] }";
+            const string tests = "{ \"name\": \"SS3D.Tests.PlayMode\", \"defineConstraints\": [ \"UNITY_INCLUDE_TESTS\" ] }";
+
+            Assert.AreEqual(CodeKind.Runtime, CodeEntropyAnalyzer.AssemblyKindOf(runtime));
+            Assert.AreEqual(CodeKind.Editor, CodeEntropyAnalyzer.AssemblyKindOf(editor));
+            Assert.AreEqual(CodeKind.Tests, CodeEntropyAnalyzer.AssemblyKindOf(tests));
+
+            Assert.AreEqual(CodeKind.Runtime, CodeEntropyAnalyzer.KindOf("Assets/Scripts/SS3D/Systems/Combat", CodeKind.Runtime));
+            Assert.AreEqual(CodeKind.Runtime, CodeEntropyAnalyzer.KindOf("Assets/Scripts/SS3D/Systems/MapEditor", CodeKind.Runtime));
+            Assert.AreEqual(CodeKind.Automation, CodeEntropyAnalyzer.KindOf("Assets/Scripts/SS3D/Systems/Testing", CodeKind.Runtime));
+            Assert.AreEqual(CodeKind.Automation, CodeEntropyAnalyzer.KindOf("Assets/Scripts/SS3D/Editor/Automation/Lifecycle", CodeKind.Editor));
+            Assert.AreEqual(CodeKind.Editor, CodeEntropyAnalyzer.KindOf("Assets/Scripts/SS3D/Systems/Cargo/Editor", CodeKind.Runtime));
+            Assert.AreEqual(CodeKind.Editor, CodeEntropyAnalyzer.KindOf("Assets/Scripts/SS3D/Editor/CodeEntropy", CodeKind.Editor));
+            Assert.AreEqual(CodeKind.Tests, CodeEntropyAnalyzer.KindOf("Assets/Scripts/Tests/Common", CodeKind.Tests));
+        }
+
+        [Test]
+        public void Report_BuildsTheTreeOfTheKindsShown()
+        {
+            List<ClassMetrics> classes = CodeMetrics.Measure(Parse("class Game { }", "class Tool { }"));
+            CodeEntropyReport report = new()
+            {
+                Classes = classes,
+                Files = new Dictionary<string, CodeEntropyFile>
+                {
+                    ["File0.cs"] = new() { Assembly = "Game", Folder = "", Kind = CodeKind.Runtime },
+                    ["File1.cs"] = new() { Assembly = "Game.Editor", Folder = "", Kind = CodeKind.Editor },
+                },
+            };
+
+            Assert.AreEqual(2, report.BuildTree(CodeKind.All).ClassCount);
+            CodeEntropyNode runtime = report.BuildTree(CodeKind.Runtime);
+            Assert.AreEqual(1, runtime.ClassCount);
+            Assert.AreEqual("Game", runtime.Children.Single().Name);
+        }
+
+        [Test]
         public void Brief_CarriesTheFindingsAndWhereToLook()
         {
             List<ClassMetrics> classes = CodeMetrics.Measure(Parse(@"

@@ -7,6 +7,11 @@ it works on code that doesn't compile.
 
 ## Reading it
 
+- **Code** picks which code counts: runtime, editor, automation or tests ("Runtime only" is one click). A file is
+  tests if its asmdef builds tests (`UNITY_INCLUDE_TESTS`, NUnit, the Test Runner) or it sits under a `Tests` folder;
+  else automation under an `Automation` or `Testing` folder (`Systems/Testing/`, `Editor/Automation/`); else editor
+  code if its asmdef is Editor-only or it sits under an `Editor` folder; else runtime. Scores, totals, the assembly
+  menu and the worst lists cover only what is shown.
 - **Colour** picks the measure: entropy (the blend below), cognitive or cyclomatic complexity, responsibilities,
   coupling, size, or hot-path risk. **Size** picks lines or members.
 - Click a type to see its numbers, findings, responsibility groups and hardest members in the side pane; double-click

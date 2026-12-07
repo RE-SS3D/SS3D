@@ -93,14 +93,47 @@ namespace SS3D.Editor.CodeEntropy
         }
     }
 
+    /// <summary>What a file is for, from its assembly and its folders. Each file is one kind.</summary>
+    [Flags]
+    internal enum CodeKind
+    {
+        Runtime = 1,
+        Editor = 2,
+        Automation = 4,
+        Tests = 8,
+        All = Runtime | Editor | Automation | Tests,
+    }
+
+    /// <summary>A file read: its code lines, the assembly it compiles into, its folder there, and its kind.</summary>
+    internal sealed class CodeEntropyFile
+    {
+        public string Path;
+        public int CodeLines;
+        public string Assembly;
+        public string Folder;
+        public CodeKind Kind;
+    }
+
     internal sealed class CodeEntropyReport
     {
         public string Folder;
-        public CodeEntropyNode Root;
         public List<ClassMetrics> Classes;
-        public int FileCount;
-        public int CodeLines;
+        public Dictionary<string, CodeEntropyFile> Files;
         public TimeSpan Elapsed;
+
+        /// <summary>The kind of the file where the type mostly lives.</summary>
+        public CodeKind KindOf(ClassMetrics metrics)
+        {
+            return Files[metrics.Type.MainPart.File.Path].Kind;
+        }
+
+        /// <summary>The tree of the types whose kind is among <paramref name="shown"/>.</summary>
+        public CodeEntropyNode BuildTree(CodeKind shown)
+        {
+            List<ClassMetrics> classes = Classes.FindAll(metrics => (KindOf(metrics) & shown) != 0);
+
+            return CodeEntropyAnalyzer.BuildTree(classes, path => (Files[path].Assembly, Files[path].Folder));
+        }
     }
 
     /// <summary>Reads every C# file under a folder, measures each type, and arranges them by assembly and folder.</summary>
@@ -114,29 +147,81 @@ namespace SS3D.Editor.CodeEntropy
             string[] files = Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories);
             Array.Sort(files, StringComparer.Ordinal);
             CodeStructureParser parser = new();
-            int codeLines = 0;
+            AssemblyFinder assemblies = new();
+            Dictionary<string, CodeEntropyFile> read = new();
 
             for (int i = 0; i < files.Length; i++)
             {
                 string path = files[i].Replace('\\', '/');
                 progress?.Invoke(i, files.Length, path);
                 CSharpSource source = CSharpLexer.Lex(File.ReadAllText(path));
-                codeLines += source.CodeLineCount;
                 parser.Parse(path, source);
+                read[path] = assemblies.Locate(path, source.CodeLineCount);
             }
 
             List<ClassMetrics> classes = CodeMetrics.Measure(parser.Types);
-            AssemblyFinder assemblies = new();
 
             return new CodeEntropyReport
             {
                 Folder = folder,
-                Root = BuildTree(classes, assemblies.Locate),
                 Classes = classes,
-                FileCount = files.Length,
-                CodeLines = codeLines,
+                Files = read,
                 Elapsed = stopwatch.Elapsed,
             };
+        }
+
+        /// <summary>
+        /// A file's kind: tests by its assembly or a Tests folder; else automation by an Automation or Testing folder;
+        /// else editor code by its assembly or an Editor folder; else runtime. <paramref name="folder"/> is the file's
+        /// folder, from the project's root.
+        /// </summary>
+        public static CodeKind KindOf(string folder, CodeKind assemblyKind)
+        {
+            string[] segments = (folder ?? string.Empty).Split('/');
+
+            if (assemblyKind == CodeKind.Tests || HasAny(segments, TestFolders))
+            {
+                return CodeKind.Tests;
+            }
+
+            if (HasAny(segments, AutomationFolders))
+            {
+                return CodeKind.Automation;
+            }
+
+            return assemblyKind == CodeKind.Editor || HasAny(segments, EditorFolders) ? CodeKind.Editor : CodeKind.Runtime;
+        }
+
+        /// <summary>
+        /// What an .asmdef compiles: tests if it needs the test framework, editor code if only the Editor builds it,
+        /// else runtime.
+        /// </summary>
+        public static CodeKind AssemblyKindOf(string definitionText)
+        {
+            string text = definitionText ?? string.Empty;
+
+            foreach (string marker in TestAssemblyMarkers)
+            {
+                if (text.IndexOf(marker, StringComparison.Ordinal) >= 0)
+                {
+                    return CodeKind.Tests;
+                }
+            }
+
+            return EditorOnly.IsMatch(text) ? CodeKind.Editor : CodeKind.Runtime;
+        }
+
+        private static bool HasAny(string[] segments, string[] names)
+        {
+            foreach (string segment in segments)
+            {
+                if (Array.IndexOf(names, segment) >= 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -224,23 +309,40 @@ namespace SS3D.Editor.CodeEntropy
 
         private static readonly Regex AssemblyName = new("\"name\"\\s*:\\s*\"([^\"]+)\"", RegexOptions.Compiled);
 
-        /// <summary>Finds the .asmdef owning each folder, by the name it declares.</summary>
+        private static readonly Regex EditorOnly = new("\"includePlatforms\"\\s*:\\s*\\[\\s*\"Editor\"\\s*\\]",
+            RegexOptions.Compiled);
+
+        // An .asmdef naming any of these builds tests: Unity's test define, NUnit, or the Test Runner's assemblies.
+        private static readonly string[] TestAssemblyMarkers = { "UNITY_INCLUDE_TESTS", "nunit.framework", "TestRunner" };
+
+        private static readonly string[] TestFolders = { "Tests" };
+        private static readonly string[] AutomationFolders = { "Automation", "Testing" };
+        private static readonly string[] EditorFolders = { "Editor" };
+
+        /// <summary>Finds the .asmdef owning each folder, by the name it declares, and what it compiles.</summary>
         private sealed class AssemblyFinder
         {
-            private readonly Dictionary<string, (string Name, string Folder)> _byFolder = new();
+            private readonly Dictionary<string, (string Name, string Folder, CodeKind Kind)> _byFolder = new();
 
-            public (string Assembly, string Folder) Locate(string filePath)
+            public CodeEntropyFile Locate(string filePath, int codeLines)
             {
                 string folder = System.IO.Path.GetDirectoryName(filePath)?.Replace('\\', '/') ?? string.Empty;
-                (string name, string assemblyFolder) = Find(folder);
+                (string name, string assemblyFolder, CodeKind assemblyKind) = Find(folder);
                 string relative = folder.Length > assemblyFolder.Length ? folder.Substring(assemblyFolder.Length + 1) : "";
 
-                return (name, relative);
+                return new CodeEntropyFile
+                {
+                    Path = filePath,
+                    CodeLines = codeLines,
+                    Assembly = name,
+                    Folder = relative,
+                    Kind = KindOf(folder, assemblyKind),
+                };
             }
 
-            private (string Name, string Folder) Find(string folder)
+            private (string Name, string Folder, CodeKind Kind) Find(string folder)
             {
-                if (_byFolder.TryGetValue(folder, out (string Name, string Folder) found))
+                if (_byFolder.TryGetValue(folder, out (string Name, string Folder, CodeKind Kind) found))
                 {
                     return found;
                 }
@@ -250,11 +352,12 @@ namespace SS3D.Editor.CodeEntropy
 
                 if (definitions.Length > 0)
                 {
-                    found = (AssemblyNameOf(definitions[0], File.ReadAllText(definitions[0])), folder);
+                    string text = File.ReadAllText(definitions[0]);
+                    found = (AssemblyNameOf(definitions[0], text), folder, AssemblyKindOf(text));
                 }
                 else if (string.IsNullOrEmpty(parent) || folder == "Assets" || parent == folder)
                 {
-                    found = (DefaultAssembly, folder);
+                    found = (DefaultAssembly, folder, CodeKind.Runtime);
                 }
                 else
                 {
