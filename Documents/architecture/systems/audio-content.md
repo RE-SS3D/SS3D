@@ -18,10 +18,10 @@ How sound clips are found, registered and named in code, plus which registered c
   - `Systems/Atmospherics/AtmosAudioTrackIds.cs` — `SpaceWind`, /tg/'s `space_wind.ogg`, which `AtmosSubSystem.PlayWindRush` plays on a body the wind pushes when `Ragdoll.ServerApplyWind` says it is due: `BodyWind.TakeRush` allows it at most once per `SpaceWindSeconds` per body
   - `Systems/Audio/AmbientLoopTrackIds.cs` — machine loops, with each `AmbientLoopKind`'s level and reach; the air alarm is SS14 `Machines/alarm.ogg` (`World/Ambience/Alarms/AirAlarm.ogg`, SS14 default licence), replacing SS3D-Art `Alarm 1` on 2026-11-14
   - `Systems/Atmospherics/Canisters/CanisterAudioTrackIds.cs` — canister burst, SS14 `Effects/spray.ogg` (`World/Atmospherics/SS14/CanisterBurst.ogg`); the leak loop is `AmbientLoopKind.GasLeak`, SS14 `gas_hiss.ogg` (`GasHiss.ogg`, CC-BY-4.0), playing while `GasCanister` vents through its valve or holes
-  - `Systems/Area/LightSwitchAudioTrackIds.cs` — wall switch click (`LightSwitchController.Toggle`)
+  - `Systems/Area/LightSwitchAudioTrackIds.cs` — wall switch `On` / `Off` (/tg/'s `magin` / `magout`, `LightSwitchController.Toggle`); `Click` stays SS3D's, for a bulb seating in its socket
   - `Systems/Audio/VendorAudioTrackIds.cs` — vending dispense (`VendingMachineController.PlayVendSound`)
-  - `Systems/Inventory/Items/Generic/HandheldLightAudioTrackIds.cs` — flashlight switch clicks (`Items/Functional/FlashlightOn.wav` / `FlashlightOff.wav`, from SS3D-Art), registered by `HandheldLightPrefabSetup`; each client plays them locally when the synced state changes
-  - `Systems/Furniture/AirlockAudioTrackIds.cs` — airlock deny (`AirLockOpener.ServerPlayAccessDenied`); open/close use generated `Sounds.AirlockOpen` / `AirlockClose`
+  - `Systems/Inventory/Items/Generic/HandheldLightAudioTrackIds.cs` — flashlight switch clicks, /tg/'s `magin` / `magout` (`Items/Functional/TG/MagIn.ogg` / `MagOut.ogg`), registered by `HandheldLightPrefabSetup`; each client plays them locally when the synced state changes
+  - `Systems/Furniture/AirlockAudioTrackIds.cs` — airlock deny (`AirLockOpener.ServerPlayAccessDenied`); open/close use generated `Sounds.AirlockOpen` / `AirlockClose`, the external airlock included (an empty `_openSoundId` / `_closeSoundId` falls back to them)
   - `Systems/Construction/ConstructionToolAudio.cs` — /tg/'s `welder` / `welder2` (one clip about every 1.6 s while a weld step runs, beside the 0.25 s sparks) and `crowbar` (each 1.4 s scrape tick) for `ConstructionPlacementSubSystem`'s work cues, which played `StructuralAudioTrackIds.MetalHit` / `MetalStrain` before; `deconstruct` from `ConstructionApply` when a step spends a sheet, tile or pane; `crowbar` as a supply crate is pried open (`SupplyCrate.PryInteraction`)
   - `Systems/Inventory/Containers/StorageAudio.cs` — /tg/'s `rustle1–5` when an item goes into or out of carried storage (a storage panel on an item: backpack, toolbelt; not a locker, a supply crate or a body slot), from `HumanInventory.CmdTransferItem` and `StoreInteraction`
   - `Systems/Furniture/LockerAudioTrackIds.cs` — locker door (`click`) and lock (`locktoggle`), /tg/'s older closet sounds, played by `Locker.ServerPlaySound` from the door, lock and unlock interactions
@@ -51,6 +51,7 @@ How sound clips are found, registered and named in code, plus which registered c
   - `Heartbeat` and `MaleScream1`: /tg/'s heartbeats and screams replaced them.
   - `TrayHit1-2`: SS3D has no serving tray for them to belong to.
   - SS14's `Rifle`/`Rifle2`, `PistolFire`, `Mk58Fire`, the `LtRifle`/`Smg`/`Pistol` `MagOut`/`MagIn`/`Cock` reloads, `LaserFire`, `IonFire` and `EnergyReady`: /tg/ picks replaced them. `Ric1`–`Ric5`: a bullet hitting a wall plays `BulletHit` only, the owner's pick.
+  - SS3D-Art's `FlashlightOn`/`FlashlightOff` and SS14's `ExternalAirlockOpen`/`ExternalAirlockClose`: /tg/ picks replaced them.
 - **Ad-hoc `AudioSource` users outside the pool:** `StructuralIntegrityPresenter` (hiss) and `FootstepAudio`, both routed to the SFX group and occluded through `AudioSourceOcclusion`.
 
 ## Depends on / Used by
