@@ -1,4 +1,3 @@
-using Coimbra;
 using FishNet;
 using FishNet.Connection;
 using FishNet.Object;
@@ -896,14 +895,7 @@ namespace SS3D.Systems.Tile
                 SubSystems.TryGet(out Area.AreaSubSystem areas)) areas.ResetForMapClear();
             foreach (TileChunk chunk in _chunks.Values)
             {
-                chunk.Clear();
-            }
-
-            // The chunks' game objects go with them, or every round reset leaves one per chunk behind.
-            foreach (TileChunk chunk in _chunks.Values)
-            {
-                if (chunk != null)
-                    chunk.gameObject.Dispose(true);
+                chunk.ClearAndDispose();
             }
 
             _chunks.Clear();

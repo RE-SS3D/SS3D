@@ -117,6 +117,18 @@ namespace SS3D.Systems.Rounds
         public static string Describe(IEnumerable<LeftoverGroup> groups) =>
             string.Join(", ", groups.Select(group => $"{group.scene}/{group.root} ×{group.roots} ({group.gameObjects})"));
 
+        /// <summary>
+        /// Why <paramref name="later"/> holds more game objects than <paramref name="earlier"/>: both counts and
+        /// the leftover groups that grew between the two resets.
+        /// </summary>
+        public static string DescribeGrowth(ResetHealthEntry earlier, ResetHealthEntry later)
+        {
+            IEnumerable<LeftoverGroup> grown = (later.leftovers ?? Array.Empty<LeftoverGroup>()).Where(group => group.gameObjects >
+                (earlier.leftovers ?? Array.Empty<LeftoverGroup>()).Where(before => before.scene == group.scene && before.root == group.root)
+                    .Sum(before => before.gameObjects));
+            return $"Game objects grew from {earlier.gameObjects} to {later.gameObjects} between resets; grown: {Describe(grown)}";
+        }
+
         private static string RootName(GameObject root)
         {
             string name = root.name;
