@@ -20,23 +20,23 @@ namespace SS3D.Systems.Atmospherics
                 // Wind a body already felt fades by itself within AtmosWind.HoldSeconds.
                 if (AtmosWind.BodiesIgnoreWind) break;
                 if (body == null || !body.IsServerInitialized) continue;
-                Vector3 wind = AtmosWind.SampleAt(_simulation, body.WindSamplePosition);
-                body.ServerApplyWind(wind);
-                PlayWindRush(body, wind);
+                if (body.ServerApplyWind(AtmosWind.SampleAt(_simulation, body.WindSamplePosition)))
+                {
+                    PlayWindRush(body.transform.position);
+                }
             }
 
             LooseBodies?.Tick(_simulation);
         }
 
         /// <summary>
-        /// The rush of air on a body the wind pushes, as /tg/'s <c>experience_pressure_difference</c> plays
-        /// <c>space_wind.ogg</c>: before magboots or a buckle can hold the body, so an anchored body hears it too.
+        /// The rush of air on a body the wind pushes, when <see cref="Ragdoll.ServerApplyWind"/> says it is due
+        /// (<see cref="BodyWind.TakeRush"/>). Atmos plays it, so Entities takes no dependency on Audio.
         /// </summary>
-        private static void PlayWindRush(Ragdoll body, Vector3 wind)
+        private static void PlayWindRush(Vector3 position)
         {
-            if (wind.sqrMagnitude < AtmosWind.MinSpeed * AtmosWind.MinSpeed || !body.ServerTakeWindSoundTurn()) return;
             if (!SubSystems.TryGet(out AudioSubSystem audio)) return;
-            audio.PlayAudioSource(AudioType.Sfx, AtmosAudioTrackIds.SpaceWind, body.transform.position, null, false, 0.5f,
+            audio.PlayAudioSource(AudioType.Sfx, AtmosAudioTrackIds.SpaceWind, position, null, false, 0.5f,
                 Random.Range(0.9f, 1.1f));
         }
 

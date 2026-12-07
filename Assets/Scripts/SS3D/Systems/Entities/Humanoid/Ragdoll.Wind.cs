@@ -17,11 +17,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A strong gust (<see cref="ZeroGravityRules.WindHoldsDown"/>) on a body already down keeps it down at least this long.</summary>
         private const float WindKnockdownHoldSeconds = 1f;
         private bool _windKnockdown;
-        private WindFooting _windFooting;
-        private Vector3 _windTarget;
-        internal Vector3 WindFelt { get; private set; }
-        private float _windExpires;
-        private float _nextWindSound;
+        private readonly BodyWind _wind = new();
+        internal Vector3 WindFelt => _wind.Felt;
 
         public override void OnStopNetwork()
         {
@@ -32,21 +29,24 @@ namespace SS3D.Systems.Entities.Humanoid
         public Vector3 WindSamplePosition => _hips != null && IsKnockedDown ? _hips.position : transform.position;
 
         /// <summary>Server: the air's speed the body feels now, until the gust's hold runs out. An owned body's step eases toward it.</summary>
-        public Vector3 ServerWindTarget => Time.time < _windExpires ? _windTarget : Vector3.zero;
+        public Vector3 ServerWindTarget => _wind.TargetAt(Time.time);
 
         /// <summary>Wind and shoves move the body's root: it stands, with its controller (P4.4).</summary>
         public bool TakesUprightPushes => _currentState == RagdollState.Walking && !IsKnockedDown;
 
+        /// <summary>Server: one atmos wind sample on this body.</summary>
+        /// <returns>True when the body hears the wind's rush now (<see cref="BodyWind.TakeRush"/>), boots or not.</returns>
         [Server]
-        public void ServerApplyWind(Vector3 wind)
+        public bool ServerApplyWind(Vector3 wind)
         {
-            if (wind.sqrMagnitude < AtmosWind.MinSpeed * AtmosWind.MinSpeed) return;
+            if (!BodyWind.Blows(wind)) return false;
+            bool rush = _wind.TakeRush(wind, Time.time);
             // Boots hold an upright body; wind it already felt fades by itself (armor.md §3).
-            if (TryGetComponent(out EvaGearController gear) && gear.ServerAnchored()) return;
+            if (TryGetComponent(out EvaGearController gear) && gear.ServerAnchored()) return rush;
             // Do not convert an existing health-owned timeless collapse to a timed knockdown. A floating body is
             // pushed along, never floored: there is no floor (M15 R3). Only a sustained gust floors (WindFooting).
             bool floating = TryGetComponent(out HumanoidBodyStateMachine body) && body.Snapshot.IsFloating;
-            if (_windFooting.KnocksDown(wind.magnitude, Time.time, IsKnockedDown, floating))
+            if (_wind.KnocksDown(wind, Time.time, IsKnockedDown, floating))
             {
                 _windKnockdown = true;
                 ServerKnockdown(WindKnockdownSeconds);
@@ -55,38 +55,17 @@ namespace SS3D.Systems.Entities.Humanoid
                 _knockdownTimer = Mathf.Max(_knockdownTimer, WindKnockdownHoldSeconds);
 
             // The server's step pushes an owned body standing or floating (P4.4); lying, the server's bones feel it (Phase 5).
-            FeelWind(wind);
-        }
-
-        /// <summary>
-        /// Server: true when wind pushing this body should play its rush again, at most once per
-        /// <see cref="AtmosAudioTrackIds.SpaceWindSeconds"/>, so a held gust doesn't stack copies of the clip.
-        /// </summary>
-        public bool ServerTakeWindSoundTurn()
-        {
-            if (Time.time < _nextWindSound) return false;
-            _nextWindSound = Time.time + AtmosAudioTrackIds.SpaceWindSeconds;
-            return true;
-        }
-
-        private void FeelWind(Vector3 wind)
-        {
-            _windTarget = wind;
-            _windExpires = Time.time + AtmosWind.HoldSeconds;
+            _wind.Hold(wind, Time.time);
             // Human.prefab ships this component disabled until something needs its updates.
             enabled = true;
+            return rush;
         }
 
         /// <summary>Eases the 5 Hz field and pushes an upright owner a little every frame.</summary>
         private void TickWind(float seconds)
         {
-            Vector3 target = Time.time < _windExpires ? _windTarget : Vector3.zero;
-            if (target == Vector3.zero && WindFelt == Vector3.zero) return;
-            WindFelt = AtmosWind.Follow(WindFelt, target, seconds);
-            if (target == Vector3.zero && WindFelt.sqrMagnitude < 0.0001f) WindFelt = Vector3.zero;
-
             // An owned body's movement step takes the wind (P4.4); here only the server's for a body nobody owns.
-            if (!MovesUprightHere()) return;
+            if (!_wind.Ease(seconds, Time.time) || !MovesUprightHere()) return;
             MoveUpright(AtmosWind.UprightPush(WindFelt) * seconds);
         }
 
