@@ -445,6 +445,19 @@
     color: #aaaaaa;
 }
 
+/* The server exits after this round: amber, like the paused badge. */
+.round-end__restart {
+    font-size: 9px;
+    color: #161616;
+    background-color: #c98f38;
+    padding: 3px 6px;
+    flex-shrink: 0;
+}
+
+.round-end__banner-end .round-end__restart {
+    margin-right: 10px;
+}
+
 /* ---- Collapsed banner ---- */
 .round-end__banner {
     position: absolute;
@@ -574,6 +587,7 @@
 .round-end__key,
 .round-end__objective-label,
 .round-end__paused,
+.round-end__restart,
 .round-end__banner-body .round-end__destroyed {
     letter-spacing: 0;
 }

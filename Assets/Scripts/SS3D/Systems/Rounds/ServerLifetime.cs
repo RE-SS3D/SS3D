@@ -4,7 +4,9 @@ using System.IO;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FishNet.Object;
+using SS3D.Core;
 using SS3D.Logging;
+using SS3D.Systems.Comms;
 using SS3D.Networking;
 using UnityEngine;
 
@@ -107,6 +109,23 @@ namespace SS3D.Systems.Rounds
                 if (await UniTask.Delay(interval, ignoreTimeScale: true, cancellationToken: cancellationToken).SuppressCancellationThrow())
                     return;
             }
+        }
+
+        /// <summary>Said in OOC chat and on the round-end screen during the round the server exits after.</summary>
+        public const string RestartNotice = "The server restarts after this round.";
+
+        /// <summary>Server: the current round is the last before <see cref="ExitIfRoundLimitReached"/> quits.</summary>
+        private bool RestartsAfterThisRound => _lifetime.ShouldExit(_roundId.Value);
+
+        /// <summary>Warns OOC chat that this round is the last before the restart; no-op on other rounds.</summary>
+        [Server]
+        private void AnnounceRestartIfLastRound()
+        {
+            if (!RestartsAfterThisRound || !SubSystems.TryGet(out CommsSubSystem comms))
+                return;
+
+            Log.Information(this, RestartNotice, Logs.ServerOnly);
+            comms.PostOocSystem(OocChannel.Ooc, RestartNotice);
         }
 
         /// <summary>After a reset: quits once the configured number of rounds has run.</summary>

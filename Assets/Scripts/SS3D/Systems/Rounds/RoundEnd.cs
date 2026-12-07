@@ -106,8 +106,10 @@ namespace SS3D.Systems.Rounds
             string mode = hasGamemodes ? gamemodes.CurrentGamemodeName : "";
             // Objectives resolve here, at the trigger instant, like everything else on the outcome.
             IEnumerable<RoundOutcomeObjective> objectives = hasGamemodes ? gamemodes.ResolveObjectives(request) : null;
-            return RoundOutcomeBuilder.Build(request, _roundId.Value, Settings.Mode, ModeDisplayName(mode),
+            RoundOutcome outcome = RoundOutcomeBuilder.Build(request, _roundId.Value, Settings.Mode, ModeDisplayName(mode),
                 _stationName.Value, RoundSeconds, CollectRoster(), "Operatives", objectives);
+            outcome.ServerRestarts = RestartsAfterThisRound;
+            return outcome;
         }
 
         /// <summary>The gamemode asset name, as players know the mode.</summary>
