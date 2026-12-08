@@ -88,7 +88,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>After the arms are posed: the second gun hangs from its hand by its grip, as the first does when it hangs from the hand.</summary>
         private void HangOffHandGun()
         {
-            if (_offItem == null || _offHold == null || _procedural == null || _procedural.Rig == null || !_procedural.Combat.DualWield)
+            if (_offItem == null || _offHold == null || _procedural == null || _procedural.Rig == null || !_procedural.GunHold.DualWield)
             {
                 return;
             }
@@ -121,7 +121,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private void ReaimDualGuns()
         {
-            if (_procedural == null || _procedural.Rig == null || !_procedural.Combat.DualWield)
+            if (_procedural == null || _procedural.Rig == null || !_procedural.GunHold.DualWield)
             {
                 return;
             }
@@ -129,7 +129,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float weight = _procedural.CombatBlend * _procedural.CoverWeight;
             if (_heldMoved && _gripItem != null)
             {
-                _procedural.ReaimGunHand(_gripLeft, _procedural.Combat.Muzzle, _gripItem.transform, weight);
+                _procedural.ReaimGunHand(_gripLeft, _procedural.GunHold.Muzzle, _gripItem.transform, weight);
             }
 
             if (_offMoved && _offItem != null)

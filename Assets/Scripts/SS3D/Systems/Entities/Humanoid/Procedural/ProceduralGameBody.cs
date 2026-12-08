@@ -547,8 +547,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             // A gun held in one hand (from the hip, or a pistol held out with the other hand busy) hangs from that hand, by its own
-            // one-handed hold or else its aim grip's hand, whatever its aim placement is.
-            bool oneHand = _procedural.Combat.GunInOneHand;
+            // one-handed hold or else its aim grip's hand, whatever its aim placement is; lowered, by the hold it was aimed in.
+            bool oneHand = _procedural.GunHold.GunInOneHand;
             HeldItemPose hold = oneHand && _hipPose != null ? _hipPose : _gripPose;
             float weight = hold != null ? _procedural.CombatBlend * _procedural.CoverWeight : 0f;
             float throwWeight = _hasThrowGrip || _hasThrowUnderGrip ? _procedural.ThrowWeight : 0f;
@@ -562,7 +562,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // Where the inventory placed it, to put back.
             _heldParent = item.parent;
             item.GetLocalPositionAndRotation(out _heldLocalPosition, out _heldLocalRotation);
-            if (weight > 0f && _placedFrame != null && !oneHand && !_procedural.Combat.DualWield)
+            if (weight > 0f && _placedFrame != null && !oneHand && !_procedural.GunHold.DualWield)
             {
                 // Placed from the body: the item sits at its placement in the chest's (or the root's) frame and both hands reach it.
                 HeldItemPlacement.ItemInFrame(_gripPose, _procedural.Rig, _placedFrame, _gripLeft, out Vector3 placedPosition, out Quaternion placedRotation);

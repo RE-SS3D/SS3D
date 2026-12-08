@@ -366,16 +366,22 @@ namespace SS3D.Systems.Entities.Humanoid
         public bool HasMovementInput => Input.sqrMagnitude > 0.0001f;
 
         /// <summary>
-        /// Snaps the body to <paramref name="yaw"/> and keeps it there for <paramref name="seconds"/>,
-        /// overriding combat facing and a standing body (a throw faces its target until the item leaves
-        /// the hand). Walking in Peaceful ends the hold: its legs only have forward clips, so a held
+        /// Turns the body to <paramref name="yaw"/>, quickly but eased (<see cref="BodyMoveStep.HeldTurnSeconds"/>; it snapped
+        /// until 2026-12-08), and keeps it there for <paramref name="seconds"/>, overriding combat facing and a standing body (an
+        /// interaction faces what it acts on). Walking in Peaceful ends the hold: its legs only have forward clips, so a held
         /// sideways facing would play idle under a moving body. Owner only.
         /// </summary>
         public void HoldFacing(float yaw, float seconds)
         {
+            // A held facing turns at the throw's turn rate: one that starts afresh (not out of a throw's turn, which it carries
+            // on) starts from rest.
+            if (!IsFacingHeld && !IsFacingThrow)
+            {
+                OnThrowFacingStarted();
+            }
+
             _heldFacingYaw = yaw;
             _heldFacingUntilTick = TickAfter(seconds);
-            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         }
 
         public bool IsFacingHeld => NowTick < _heldFacingUntilTick;
@@ -397,7 +403,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public bool IsFacingThrow => NowTick < _throwFacingUntilTick;
 
-        /// <summary>A throw facing starts afresh: its turn starts from rest.</summary>
+        /// <summary>A throw facing, or a held one, starts afresh: its turn starts from rest.</summary>
         protected virtual void OnThrowFacingStarted()
         {
         }
@@ -459,6 +465,12 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 if (!hasInput)
                 {
+                    if (IsFacingHeld)
+                    {
+                        yaw = _heldFacingYaw;
+                        return BodyFacing.Held;
+                    }
+
                     if (IsFacingLook)
                     {
                         yaw = _lookFacingYaw;

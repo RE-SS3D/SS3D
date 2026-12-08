@@ -107,8 +107,17 @@ namespace SS3D.Tests.EditMode
         public void EachFacing_TurnsTheBodyAsTheControllerDid()
         {
             BodyMoveState state = Start;
-            state = Step(state, new BodyMoveInput { Facing = BodyFacing.Held, FacingYaw = 90f });
-            Assert.AreEqual(90f, state.Rotation.eulerAngles.y, 0.01f, "A held facing snaps.");
+            float lastHeld = state.Rotation.eulerAngles.y;
+            for (int i = 0; i < 30; i++)
+            {
+                state = Step(state, new BodyMoveInput { Facing = BodyFacing.Held, FacingYaw = 90f });
+                float yaw = state.Rotation.eulerAngles.y;
+                Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(lastHeld, yaw)), BodyMoveStep.HeldTurnRate * TickDelta + 0.01f,
+                    "A held facing eases round no faster than its rate, not a snap.");
+                lastHeld = yaw;
+            }
+
+            Assert.AreEqual(90f, state.Rotation.eulerAngles.y, 0.01f, "It reaches the held yaw within a second.");
 
             state = Step(state, new BodyMoveInput { Facing = BodyFacing.Keep });
             Assert.AreEqual(90f, state.Rotation.eulerAngles.y, 0.01f, "Keep leaves it.");
