@@ -1,7 +1,7 @@
 > Parent map: [structural-destruction.md](structural-destruction.md)
 > Code paths: Assets/Scripts/SS3D/Systems/StructuralDamage/
 > Status: partial
-> Verified: 922c49364 — 2026-12-08
+> Verified: 0a5713b4f — 2026-12-08
 
 # Explosive items
 
