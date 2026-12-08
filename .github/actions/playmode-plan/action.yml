@@ -32,8 +32,8 @@ runs:
         GH_TOKEN: ${{ inputs.token }}
       run: |
         set -uo pipefail
-        run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow multiplayer-smoke-test.yml --event schedule \
-          --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+        run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow multiplayer-smoke-test.yml --status completed --limit 200 \
+          --json databaseId,event,displayTitle --jq '[.[] | select(.event == "schedule" or (.event == "workflow_dispatch" and .displayTitle == "Nightly"))][0].databaseId // empty')
         if [[ -n "$run" ]]; then
           gh run download "$run" --repo "$GITHUB_REPOSITORY" -n playmode-results -D "$RUNNER_TEMP/nightly" >/dev/null 2>&1 \
             || echo "No playmode-results on run $run; unknown fixtures count 30 s each"
