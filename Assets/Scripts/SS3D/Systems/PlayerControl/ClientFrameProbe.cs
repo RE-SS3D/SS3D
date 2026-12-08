@@ -7,7 +7,7 @@ using UnityEngine.LowLevel;
 namespace SS3D.Systems.PlayerControl
 {
     /// <summary>
-    /// Times every phase of the player loop on a client, so a hitch in a release build names its phase
+    /// Times every phase of the player loop on a remote client or a server player build, so a hitch in a release build names its phase
     /// (<c>PostLateUpdate.FinishFrameRendering</c>, <c>EarlyUpdate.UpdatePreloading</c>, <c>Update.ScriptRunBehaviourUpdate</c>, …)
     /// without the profiler, which release builds lack. It puts a marker system before each second-level player-loop
     /// system and one after the last; each marker charges the time since the previous marker to that marker's phase. The
@@ -42,7 +42,7 @@ namespace SS3D.Systems.PlayerControl
         }
 
         /// <summary>
-        /// Instruments the current player loop and feeds <paramref name="window"/> one frame per loop.
+        /// Instruments the current player loop and feeds <paramref name="window"/>, if any, one frame per loop.
         /// <paramref name="onHitch"/> gets each frame of <see cref="ClientFrameWindow.HitchMs"/> or more, with its slowest phases.
         /// </summary>
         public static void Install(ClientFrameWindow window, Action<float, string> onHitch)
@@ -183,7 +183,7 @@ namespace SS3D.Systems.PlayerControl
             }
 
             float frameMs = (float)((now - _frameStart) * msPerTick);
-            _window.AddFrame(frameMs, gcDelta, _names[slowest], (float)(_ticks[slowest] * msPerTick));
+            _window?.AddFrame(frameMs, gcDelta, _names[slowest], (float)(_ticks[slowest] * msPerTick));
             if (frameMs >= ClientFrameWindow.HitchMs)
             {
                 _onHitch?.Invoke(frameMs, Breakdown(gcDelta, msPerTick));
