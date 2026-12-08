@@ -28,7 +28,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE_DIR = ROOT / "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline"
 OUTPUT_DIR = ROOT / "Assets/Art/Icons/Cursors"
-CURSORS = ["hand_thin_open", "hand_thin_closed", "hand_thin_point", "resize_d_cross_diagonal"]
+CURSORS = ["hand_thin_open", "hand_thin_closed", "hand_thin_point", "hand_small_point_n", "tool_wrench", "resize_d_cross_diagonal"]
 
 SIZE = 32          # the OS cursor size
 GLYPH_SCALE = 0.5  # how big the glyph is drawn inside it, about the centre (the hotspot)

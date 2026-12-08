@@ -361,7 +361,7 @@ namespace SS3D.Systems.StructuralDamage
             }
         }
 
-        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, INarratedInteraction
+        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
         {
             private readonly SyndicateBomb _bomb;
             public WrenchInteraction(SyndicateBomb bomb) { _bomb = bomb; Delay = WrenchSeconds; CheckInterval = 0.1f; }
@@ -390,7 +390,7 @@ namespace SS3D.Systems.StructuralDamage
             }
         }
 
-        private sealed class OpenPanelInteraction : DelayedInteraction, IInteraction, INarratedInteraction
+        private sealed class OpenPanelInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
         {
             private readonly SyndicateBomb _bomb;
             public OpenPanelInteraction(SyndicateBomb bomb) { _bomb = bomb; Delay = OpenPanelSeconds; CheckInterval = 0.1f; }
@@ -419,7 +419,7 @@ namespace SS3D.Systems.StructuralDamage
             }
         }
 
-        private sealed class CutWiresInteraction : DelayedInteraction, IInteraction, INarratedInteraction
+        private sealed class CutWiresInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
         {
             private readonly SyndicateBomb _bomb;
             public CutWiresInteraction(SyndicateBomb bomb) { _bomb = bomb; Delay = CutWiresSeconds; CheckInterval = 0.1f; }

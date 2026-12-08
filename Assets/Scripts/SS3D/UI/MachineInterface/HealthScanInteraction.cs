@@ -11,7 +11,7 @@ namespace SS3D.UI.MachineInterface
     /// Help-intent "Scan vitals" from a held health scanner onto any character with a health
     /// controller, the patient's own body included. Resolves instantly (virology.md §5).
     /// </summary>
-    public sealed class HealthScanInteraction : IInteraction, ITargetedInteraction, IIntentRestrictedInteraction
+    public sealed class HealthScanInteraction : IUseInteraction, ITargetedInteraction, IIntentRestrictedInteraction
     {
         public IntentType AllowedIntent => IntentType.Help;
 

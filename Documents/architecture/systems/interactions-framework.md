@@ -30,6 +30,7 @@ RPCs identify interactions with `InteractionIdentifier` (`genericName` + `target
 - `Assets/Scripts/SS3D/Interactions/InteractionOptimisticFeedback.cs` — delayed loading bars during server confirm
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IIntentRestrictedInteraction.cs` — Help/Harm gate (unrestricted = Help-default; Harm must opt in)
 - `Assets/Scripts/SS3D/Interactions/Interfaces/ITargetedInteraction.cs` — armed-mode second-click targeting
+- `Assets/Scripts/SS3D/Interactions/Interfaces/IUseInteraction.cs` / `IUseTarget.cs` / `IToolInteraction.cs` — a verb that operates its target (a panel, a door or lid, a lock, a switch) and a component that offers one; work with the held tool or material. The game cursor's pressing finger and wrench, and their jab and twist ([interactions-runtime](interactions-runtime.md) Hover cursors). A delayed tool verb keeps `IInteraction` in its own list too, for `Priority`
 - `Assets/Scripts/SS3D/Interactions/DelayedInteraction.cs` — timed interaction base class (`CancelOnDamage`, `DelayedCancelReason`)
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IOutlineSourceExtension.cs` / `IHeldItemInteraction.cs` — tool-side outline probe and the held-item marker
 - `Assets/Scripts/SS3D/Interactions/InteractionIconLookup.cs` — resolves radial/menu sprites from `InteractionIcons` (`AddressablesAsync` DB; sync Get needs warmup — [data-codegen](data-codegen.md) pitfalls)

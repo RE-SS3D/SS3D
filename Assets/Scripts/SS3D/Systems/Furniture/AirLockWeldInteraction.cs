@@ -15,7 +15,7 @@ namespace SS3D.Systems.Furniture
     /// 4 seconds, and the door must stay shut throughout). Sparks and sound come from the construction work cue.
     /// </summary>
     /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch.</remarks>
-    public sealed class AirLockWeldInteraction : DelayedInteraction, IInteraction
+    public sealed class AirLockWeldInteraction : DelayedInteraction, IInteraction, IToolInteraction
     {
         public const float WeldSeconds = 4f;
 

@@ -20,6 +20,10 @@ namespace SS3D.UI.MainHud.Components
         Place = 5,
         /// <summary>A pointing hand: the half-second confirmation after a point click (middle click), tilting and coming back.</summary>
         Point = 6,
+        /// <summary>A finger pointing up: a click would operate what is under the pointer (its panel, door, lid or switch).</summary>
+        HandUse = 7,
+        /// <summary>A wrench: a click with the held tool or material would work on what is under the pointer.</summary>
+        Tool = 8,
     }
 
     /// <summary>The pure half of <see cref="GameCursor"/>: which pointer to show, and what the dot looks like.</summary>
@@ -50,13 +54,14 @@ namespace SS3D.UI.MainHud.Components
 
         /// <summary>
         /// Dot over everything while a round is on, except where the zone reticle is drawn over the world: there the
-        /// reticle is the cursor, so the pointer hides. Over a world object a click would grab or drag, the dot becomes
-        /// the matching hand (<paramref name="hand"/>), and where a click would put the held item down it becomes the
+        /// reticle is the cursor, so the pointer hides. Over a world object a click would grab, drag, operate or work on
+        /// with the held tool, the dot becomes the matching hand or the wrench (<paramref name="hand"/>), and where a click
+        /// would put the held item down it becomes the
         /// placing cross (<paramref name="place"/>); both come from the interaction controller's hover probes. While a
         /// throw or an aimed drop is on (<see cref="PlaceCursor.Aim"/>) the cross comes first, since the view hides the
         /// reticle then. While something the owner just did is being confirmed (<paramref name="confirm"/>: a point click,
         /// the owner 2026-12-05, "show this icon on the cursor when you click to point ... just a confirmation"; a grab, a
-        /// let-go or a placing, 2026-12-08) the cursor is that confirmation's icon (<see cref="ConfirmMode"/>), ahead of the
+        /// let-go, a placing, a use or tool work, 2026-12-08) the cursor is that confirmation's icon (<see cref="ConfirmMode"/>), ahead of the
         /// reticle's hiding and of the hover hands. Outside a round the system arrow stays.
         /// </summary>
         public static GameCursorMode Resolve(
@@ -90,13 +95,16 @@ namespace SS3D.UI.MainHud.Components
             {
                 HoverHand.Open => GameCursorMode.HandOpen,
                 HoverHand.Closed => GameCursorMode.HandClosed,
+                HoverHand.Use => GameCursorMode.HandUse,
+                HoverHand.Tool => GameCursorMode.Tool,
                 _ => place == PlaceCursor.Hover ? GameCursorMode.Place : GameCursorMode.Dot,
             };
         }
 
         /// <summary>
         /// The icon a confirmation shows: the closed hand for a grab, the open hand for a let-go, the cross for a placing,
-        /// the pointing hand for a point; the system arrow for none, which no confirmation draws.
+        /// the pointing hand for a point, the pressing finger for a use, the wrench for tool work; the system arrow for
+        /// none, which no confirmation draws.
         /// </summary>
         public static GameCursorMode ConfirmMode(CursorConfirm confirm) => confirm switch
         {
@@ -104,6 +112,8 @@ namespace SS3D.UI.MainHud.Components
             CursorConfirm.Release => GameCursorMode.HandOpen,
             CursorConfirm.Place => GameCursorMode.Place,
             CursorConfirm.Point => GameCursorMode.Point,
+            CursorConfirm.Use => GameCursorMode.HandUse,
+            CursorConfirm.Tool => GameCursorMode.Tool,
             _ => GameCursorMode.System,
         };
 
@@ -148,6 +158,35 @@ namespace SS3D.UI.MainHud.Components
                     float sourceY = centre - (sin * dx) + (cos * dy) - 0.5f;
                     result[(y * size) + x] = SampleBilinear(source, size, sourceX, sourceY);
                 }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// How a press of <paramref name="pixels"/> whole pixels shows on <paramref name="mode"/>'s icon: the pressing
+        /// finger jabs up, toward what it points at (<see cref="MoveUp"/>); every other icon closes in on the hotspot
+        /// (<see cref="CloseIn"/>), which splitting the finger at the middle would cut in two.
+        /// </summary>
+        public static Color32[] Press(Color32[] source, int size, GameCursorMode mode, int pixels) =>
+            mode == GameCursorMode.HandUse ? MoveUp(source, size, pixels) : CloseIn(source, size, pixels);
+
+        /// <summary>
+        /// <paramref name="source"/> (a <paramref name="size"/> square, row 0 at the bottom) moved <paramref name="pixels"/>
+        /// whole pixels up the screen; the rows that come in at the bottom are clear.
+        /// </summary>
+        public static Color32[] MoveUp(Color32[] source, int size, int pixels)
+        {
+            Color32[] result = new Color32[size * size];
+            for (int y = Mathf.Max(0, pixels); y < size; y++)
+            {
+                int sourceY = y - pixels;
+                if (sourceY >= size)
+                {
+                    continue;
+                }
+
+                System.Array.Copy(source, sourceY * size, result, y * size, size);
             }
 
             return result;

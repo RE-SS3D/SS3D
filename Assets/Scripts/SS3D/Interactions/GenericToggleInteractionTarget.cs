@@ -9,7 +9,7 @@ namespace SS3D.Interactions
     /// <summary>
     /// Small script to make a game object toggleable. All it does is send an OnToggle event when its state changes.
     /// </summary>
-    public class GenericToggleInteractionTarget : InteractionTargetNetworkBehaviour, IToggleable
+    public class GenericToggleInteractionTarget : InteractionTargetNetworkBehaviour, IToggleable, IUseTarget
     {
         private readonly SyncVar<bool> _on = new();
         public Action<bool> OnToggle;

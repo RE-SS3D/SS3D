@@ -23,7 +23,7 @@ namespace SS3D.Systems.Furniture
     /// view/store only while open; closing the door closes any open storage panels.
     /// </summary>
     [RequireComponent(typeof(Selectable))]
-    public class Locker : NetworkActor, IInteractionTarget, IStorageAccessGate, IPersistentSetup
+    public class Locker : NetworkActor, IInteractionTarget, IStorageAccessGate, IPersistentSetup, IUseTarget
     {
         private static readonly int ColorPropertyIndex = Shader.PropertyToID("_Color");
 

@@ -485,7 +485,7 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        private sealed class OpenPanelInteraction : DelayedInteraction, IInteraction, INarratedInteraction
+        private sealed class OpenPanelInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
         {
             private readonly Nuke _nuke;
             public OpenPanelInteraction(Nuke nuke) { _nuke = nuke; Delay = OpenPanelSeconds; CheckInterval = 0.1f; }
@@ -515,7 +515,7 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        private sealed class CutWiresInteraction : DelayedInteraction, IInteraction, INarratedInteraction
+        private sealed class CutWiresInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
         {
             private readonly Nuke _nuke;
             public CutWiresInteraction(Nuke nuke) { _nuke = nuke; Delay = CutWiresSeconds; CheckInterval = 0.1f; }
