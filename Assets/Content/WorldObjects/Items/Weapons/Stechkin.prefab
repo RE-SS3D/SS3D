@@ -626,6 +626,7 @@ MonoBehaviour:
     RequiredHand: 0
     HoldStyle: 1
     SoundSet: 2
+    HasAutoFire: 0
   _muzzle: {fileID: 7123456789012345678}
   _magazine: {fileID: 9206318804666378637}
   _magazineHandPosition: {x: -0.0262, y: 0.037, z: -0.0604}

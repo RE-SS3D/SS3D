@@ -3207,6 +3207,14 @@ MonoBehaviour:
       is issued.
     m_Metadata:
       m_Items: []
+  - m_Id: 307877395171450880
+    m_Localized: Set to semi-auto.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307877395217588224
+    m_Localized: Set to auto.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

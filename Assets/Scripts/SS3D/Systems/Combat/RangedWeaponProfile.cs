@@ -118,6 +118,12 @@ namespace SS3D.Systems.Combat
         /// <summary>Gunshot and reload sounds for a ballistic gun; ignored by energy weapons.</summary>
         public FirearmSoundSet SoundSet;
 
+        /// <summary>
+        /// The gun has a fire selector (combat.md §3): it starts on semi-automatic, one shot per click, and its menu switches it
+        /// to automatic, which fires every <see cref="FireCooldownSeconds"/> while the trigger is held. The M4 and C-20r have one.
+        /// </summary>
+        public bool HasAutoFire;
+
         public MeleeDamagePacket ToDamagePacket(HitSide side = HitSide.Center) => new(BruteDamage, BurnDamage, BruteType, side);
 
         /// <summary>What a hit does to a structure's resistance: bullets pierce, energy and flame burn.</summary>
@@ -157,6 +163,7 @@ namespace SS3D.Systems.Combat
             ExhaustionSpreadDegrees = 1.6f,
             RequiresBothHands = true,
             RequiredHand = HandSide.Right,
+            HasAutoFire = true,
         };
         /// <summary>
         /// Operative SMG: a bigger magazine and faster cadence than the M4 for lighter hits and a wider cone.
@@ -219,6 +226,7 @@ namespace SS3D.Systems.Combat
             profile.RequiresBothHands = false;
             profile.HoldStyle = WeaponHoldStyle.Pistol;
             profile.SoundSet = sounds;
+            profile.HasAutoFire = false;
             return profile;
         }
 
@@ -283,6 +291,7 @@ namespace SS3D.Systems.Combat
             profile.StaminaCost = 2f;
             profile.RequiresBothHands = style != RangedVisualStyle.Taser;
             profile.HoldStyle = style == RangedVisualStyle.Taser ? WeaponHoldStyle.Pistol : WeaponHoldStyle.Rifle;
+            profile.HasAutoFire = false;
             return profile;
         }
     }

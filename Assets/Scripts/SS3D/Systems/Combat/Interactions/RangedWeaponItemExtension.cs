@@ -32,6 +32,13 @@ namespace SS3D.Systems.Combat.Interactions
         /// <summary>Share of a pistol's reload at which the slide is released.</summary>
         public const float PistolCockShare = 0.85f;
 
+        /// <summary>
+        /// How early a shot may reach the server before its cooldown ends. The holder paces fire on its own clock, so a shot sent
+        /// the moment the holder's cooldown ends can arrive a network tick before the server's does, and held fire sends every shot
+        /// at that moment. An early shot's cooldown runs from when it was due, not from its arrival, so the fire rate never rises.
+        /// </summary>
+        public const float ServerFireGraceSeconds = 0.05f;
+
         private int _rounds;
         /// <summary>Recoil at <see cref="_recoilSince"/>; read it through <see cref="RecoilStacks"/>.</summary>
         private float _recoilStacks;
@@ -130,6 +137,29 @@ namespace SS3D.Systems.Combat.Interactions
 
         public bool IsBusy => IsReloading || IsOnCooldown;
 
+        /// <summary>The fire selector is on automatic (<see cref="RangedWeaponProfile.HasAutoFire"/>), as the server last set it.</summary>
+        public bool IsAutomatic => _profile.HasAutoFire && (_readout != null || TryGetComponent(out _readout)) && _readout.Automatic;
+
+        /// <summary>Holding the trigger keeps firing: a flamethrower's jet, or a gun set to automatic.</summary>
+        public bool FiresWhileHeld => _profile.VisualStyle == RangedVisualStyle.Flame || IsAutomatic;
+
+        /// <summary>Server: switch the fire selector and click it. A gun without auto fire stays on semi.</summary>
+        public void ServerSetAutomatic(bool automatic)
+        {
+            automatic &= _profile.HasAutoFire;
+            if (automatic == IsAutomatic || (_readout == null && !TryGetComponent(out _readout)) || !_readout.ServerSetAutomatic(automatic))
+            {
+                return;
+            }
+
+            AudioSubSystem audio = SubSystems.Get<AudioSubSystem>();
+            if (audio != null)
+            {
+                audio.PlayAudioSource(AudioType.Sfx, automatic ? CombatAudioTrackIds.FireSelectorAuto : CombatAudioTrackIds.FireSelectorSemi,
+                    transform.position, null, false, 0.8f, 1f, 1f, 12f);
+            }
+        }
+
         private void Awake()
         {
             _networkObject = GetComponent<NetworkObject>();
@@ -148,6 +178,10 @@ namespace SS3D.Systems.Combat.Interactions
             // Fire is Harm-primary on InteractionController — not a discovered Hit.
             // Any gun takes both hands, as any gun is held with one.
             interactions.Add(InteractionEntry.SourceOnly(new TwoHandGripInteraction(this)));
+            if (_profile.HasAutoFire)
+            {
+                interactions.Add(InteractionEntry.SourceOnly(new FireModeInteraction(this)));
+            }
 
             if (!CanStartReload())
             {
@@ -194,11 +228,16 @@ namespace SS3D.Systems.Combat.Interactions
             _recoilSince = Time.time;
         }
 
+        /// <summary>
+        /// Server: fire one round if the gun is loaded, not reloading and its cooldown has ended, allowing a shot up to
+        /// <see cref="ServerFireGraceSeconds"/> early. Callers need not check <see cref="CanStartFire"/> first, which allows none.
+        /// </summary>
         public bool ServerTryConsumeRound()
         {
             EnsureInitialized();
             TryCompleteReloadIfDue();
-            if (IsBusy || _rounds <= 0)
+            float now = Time.time;
+            if (IsReloading || _rounds <= 0 || now < _cooldownUntil - ServerFireGraceSeconds)
             {
                 return false;
             }
@@ -206,9 +245,9 @@ namespace SS3D.Systems.Combat.Interactions
             _rounds--;
             PublishRounds();
             _recoilStacks = RecoilStacks + Mathf.Max(0f, _profile.RecoilPerShot);
-            _recoilSince = Time.time;
+            _recoilSince = now;
             float cooldown = Mathf.Max(0.01f, _profile.FireCooldownSeconds);
-            _cooldownUntil = Time.time + cooldown;
+            _cooldownUntil = Mathf.Max(now, _cooldownUntil) + cooldown;
             return true;
         }
 

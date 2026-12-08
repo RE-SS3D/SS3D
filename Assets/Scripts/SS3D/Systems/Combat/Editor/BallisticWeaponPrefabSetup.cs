@@ -31,10 +31,15 @@ namespace SS3D.Systems.Combat.Editor
             "C20RFire", "SmgMagOut", "SmgMagIn", "SmgCock", "PistolFire", "Mk58Fire", "PistolMagOut", "PistolMagIn", "PistolCock",
         };
 
+        /// <summary>SS3D-Art AR-15 fire selector clicks for the M4's and C-20r's fire mode (<see cref="CombatAudioTrackIds.FireSelectorAuto"/>).</summary>
+        private static readonly string[] FireSelectorSounds = { "AR Fire Selector Down", "AR Fire Selector Up" };
+
         public static int SetupAll()
         {
             foreach (string sound in Sounds)
                 ImportedItemPrefab.RegisterSound("Assets/Art/Sound/Items/Weapons/Firearms/SS14/" + sound + ".ogg");
+            foreach (string sound in FireSelectorSounds)
+                ImportedItemPrefab.RegisterSound("Assets/Art/Sound/Items/Weapons/Firearms/AR-15/" + sound + ".wav");
             Build("C20R", "C-20r SMG", "Rifles/", RangedWeaponProfile.C20R, 2.4f,
                 "A compact Syndicate submachine gun. Fast and light-hitting, it needs both hands. Use to reload.");
             DB.SaveAssets();
