@@ -1,0 +1,51 @@
+using SS3D.Systems.Atmospherics.Jobs;
+using SS3D.Systems.Tile;
+
+namespace SS3D.Systems.Atmospherics
+{
+    /// <summary>
+    /// /tg/'s <c>hotspot_expose</c> (<c>LINDA_fire.dm</c>): a heat source sets a tile alight when it holds more than
+    /// 0.5 mol of oxygen and of plasma and the source is hotter than plasma's ignition point. /tg/ starts a hotspot that
+    /// burns at the source's temperature over part of the tile; SS3D simulates whole cells, so it lifts the cell to the
+    /// source's temperature and <see cref="ReactAtmosJob"/>'s burn carries on from there. Just past ignition is not
+    /// enough: the cell's cool neighbours take the heat before the burn starts (plasma-ignition.plan.md).
+    /// </summary>
+    public static class AtmosIgnition
+    {
+        /// <summary>/tg/: oxygen and plasma each above this many moles.</summary>
+        public const float MinimumFuelMoles = 0.5f;
+
+        /// <summary>Plasma's ignition point (<c>PLASMA_MINIMUM_BURN_TEMPERATURE</c>, 373.15 K).</summary>
+        public const float IgnitionTemperature = AtmosFluxConstants.PlasmaIgnitionTemperature;
+
+        public static bool CanIgnite(float oxygenMoles, float plasmaMoles, float sourceTemperature)
+        {
+            return sourceTemperature > AtmosFluxConstants.PlasmaIgnitionTemperature
+                && oxygenMoles > MinimumFuelMoles
+                && plasmaMoles > MinimumFuelMoles;
+        }
+
+        /// <summary>
+        /// True when the exposure set the cell alight; false when it can't burn, or is already past ignition and burns
+        /// (or will) on its own.
+        /// </summary>
+        public static bool TryExpose(AtmosSimulation simulation, TileCoord coord, float sourceTemperature)
+        {
+            if (simulation == null || !simulation.TryGetCellTemperature(coord, out float cellTemperature)
+                || cellTemperature >= AtmosFluxConstants.PlasmaIgnitionTemperature)
+            {
+                return false;
+            }
+
+            float oxygen = simulation.DebugGetMoles(coord, AtmosConstants.Oxygen);
+            float plasma = simulation.DebugGetMoles(coord, AtmosConstants.Plasma);
+            if (!CanIgnite(oxygen, plasma, sourceTemperature))
+            {
+                return false;
+            }
+
+            simulation.DebugSetTemperature(coord, sourceTemperature);
+            return true;
+        }
+    }
+}

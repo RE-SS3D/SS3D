@@ -34,6 +34,9 @@ namespace SS3D.Systems.StructuralDamage
         private float _maxIntegrity = 20f;
         [SerializeField]
         private Renderer[] _emissiveRenderers;
+        [SerializeField]
+        [Tooltip("Breaking it throws sparks that can light plasma (Sparks). Off for what has no wiring.")]
+        private bool _sparksOnBreak = true;
 
         private readonly SyncVar<float> _damage = new();
 
@@ -92,6 +95,10 @@ namespace SS3D.Systems.StructuralDamage
                 PlaySound(broke ? StructuralAudioTrackIds.MetalBreak : StructuralAudioTrackIds.MetalHit, at,
                     broke ? BreakVolume : HitVolume);
                 RpcImpact(at, facing, broke);
+                if (broke && _sparksOnBreak)
+                {
+                    Sparks.ServerEmit(at, this);
+                }
             }
 
             return true;
@@ -168,7 +175,11 @@ namespace SS3D.Systems.StructuralDamage
             SteelWallDamageVfx.PlayImpact(point, normal);
             if (broke)
             {
-                SteelWallDamageVfx.PlaySparks(point, normal);
+                if (_sparksOnBreak)
+                {
+                    SteelWallDamageVfx.PlaySparks(point, normal);
+                }
+
                 DebrisSpriteVfx.Burst(point + normal * 0.03f, normal, DebrisKind.Electronics, 9, 2.6f, 0.11f, 60f);
             }
         }

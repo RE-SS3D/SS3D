@@ -5,6 +5,7 @@ using SS3D.Data.Generated;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Comms;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
@@ -56,15 +57,6 @@ namespace SS3D.Systems.Engineering
         /// <summary>/tg/: a shock passes to whoever you drag or who drags you at this share.</summary>
         public const float PassedOnShare = 0.75f;
 
-        /// <summary>/tg/ <c>sound/effects/sparks/sparks1–4.ogg</c> (<c>/datum/sound_effect/sparks</c>); one plays at random.</summary>
-        public static readonly string[] SparkSoundIds =
-        {
-            "4b36754aec3f4ad4afe3f2e6ecb51408",
-            "874500d2c5d547f88cb670e0053e3074",
-            "fef159e0f1b34399bd214ef03312801e",
-            "b8e3d37b0e3d4fa8abbb101c0adecab7",
-        };
-
         /// <summary>
         /// Shocks whoever <paramref name="entity"/> is, through the hand on <paramref name="side"/>.
         /// <paramref name="source"/> is what shocked them (the machine), named in the line onlookers see.
@@ -77,7 +69,7 @@ namespace SS3D.Systems.Engineering
                 return ShockOutcome.None;
             }
 
-            PlaySparks(entity.transform.position);
+            PlaySparks(entity.transform.position, entity);
             if (IsInsulated(entity))
             {
                 return ShockOutcome.Insulated;
@@ -154,15 +146,11 @@ namespace SS3D.Systems.Engineering
                 : null;
         }
 
-        /// <summary>One of /tg/'s four spark crackles at <paramref name="position"/>, as loud as /tg/'s (full volume, short range).</summary>
+        /// <summary>A spark at a shocked body (<see cref="Sparks"/>): crackle at hand height, heat on its tile.</summary>
         [Server]
-        public static void PlaySparks(Vector3 position)
+        public static void PlaySparks(Vector3 position, Entity source = null)
         {
-            if (SubSystems.TryGet(out AudioSubSystem audio))
-            {
-                string clip = SparkSoundIds[Random.Range(0, SparkSoundIds.Length)];
-                audio.PlayAudioSource(AudioType.Sfx, clip, position + (Vector3.up * 1.1f), null, false, 0.8f, Random.Range(0.92f, 1.08f), 1f, 12f);
-            }
+            Sparks.ServerEmit(position + (Vector3.up * 1.1f), source);
         }
 
         /// <summary>Wearing insulated gloves. Either glove slot counts: gloves are worn as a pair.</summary>

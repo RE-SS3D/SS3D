@@ -62,6 +62,12 @@ namespace SS3D.Systems.Electricity
         /// <summary>Server: the fixture's own battery, under the APC's cell.</summary>
         public FixtureEmergencyCell EmergencyCell => _cell ??= new FixtureEmergencyCell(_cellRunSeconds, _cellRechargeSeconds);
 
+        /// <summary>
+        /// Server: the APC would light it, whatever the bulb (/tg/ <c>has_power()</c>, which a broken light's sparks
+        /// need). The emergency cell doesn't count.
+        /// </summary>
+        public bool ServerHasMainsPower => ShouldBeLit(out _);
+
         /// <summary>Server: lit by its own cell because the APC can no longer light it.</summary>
         public bool IsOnEmergencyCell => _onCell;
 

@@ -52,7 +52,7 @@ The station keeps its own air breathable, room by room.
 
 - **A fire stops when it runs out of something.** Vent the room to space, scrub the plasma, or let it eat the oxygen, and it goes out.
 - **Fire burns people.** Standing in a burning tile is heat exposure (`health.md` §2), reduced by environmental protection (`armor.md` §1).
-- **Sources.** A spark, an explosion (`explosives-destruction.md` §5) or an electrical fault (`electricity.md` §6) can ignite a mixture that's ready to burn.
+- **Sources.** A spark, an explosion (`explosives-destruction.md` §5) or an electrical fault (`electricity.md` §6) can ignite a mixture that's ready to burn. This follows /tg/'s `hotspot_expose`: a source hotter than plasma's ignition point (373 K) lights a tile that holds more than 0.5 mol each of oxygen and plasma. Sparks come from a shock, a machine breaking, and a light bulb that breaks while it's lit; a broken light that still has power sparks again every three to nine minutes, so a plasma leak in a room with a shot-out light is a fire waiting to happen. Every tile an explosion reaches catches. An ordinary bullet never ignites anything, even where it sparks on steel, as in /tg/; shooting out a light can, through the light's own spark.
 
 The response to a fire is to contain it, then take away what it needs: firelocks seal the room (below), people leave, and someone vents or scrubs the room or puts the flames out with an extinguisher.
 

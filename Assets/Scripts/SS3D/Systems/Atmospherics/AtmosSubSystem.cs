@@ -110,6 +110,7 @@ namespace SS3D.Systems.Atmospherics
             }
 
             Channel.Subscribe(HandleChannelTick);
+            ListenForIgnition();
             EnsureSystemsViewRegistered();
             InitializeWhenMapReady().Forget();
         }

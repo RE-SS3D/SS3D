@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -58,6 +59,8 @@ namespace SS3D.Systems.Electricity
 
         private Renderer _intactRenderer;
 
+        private Coroutine _brokenSparks;
+
         protected override void OnAwake()
         {
             base.OnAwake();
@@ -78,10 +81,16 @@ namespace SS3D.Systems.Electricity
             base.OnEnabled();
             Registered.Add(this);
             ApplyVisual();
+            if (_state.Value == LightBulbState.Broken)
+            {
+                StartBrokenSparks();
+            }
         }
 
         protected override void OnDisabled()
         {
+            // Disabling stops the coroutine; let the next enable start a fresh one.
+            _brokenSparks = null;
             Registered.Remove(this);
             base.OnDisabled();
         }
@@ -153,12 +162,19 @@ namespace SS3D.Systems.Electricity
             }
 
             Vector3 glass = SocketPosition();
+            LightPower power = ResolveLightPower();
+            bool wasLit = power != null && power.Visual != LightPower.FixtureVisual.Off;
             SetState(LightBulbState.Broken);
             PlaySound(LightFixtureAudioTrackIds.BulbBreak, glass, BreakVolume, BreakMinRange, BreakMaxRange,
                 Random.Range(1.05f, 1.2f));
             if (NetworkObject != null && NetworkObject.IsSpawned)
             {
                 RpcShatter(glass);
+            }
+
+            if (LightBulbRules.SparksOnBreak(wasLit))
+            {
+                Spark();
             }
 
             return true;
@@ -232,6 +248,67 @@ namespace SS3D.Systems.Electricity
             _state.Value = state;
             ApplyVisual();
             ResolveLightPower()?.RefreshVisuals();
+            if (state == LightBulbState.Broken)
+            {
+                StartBrokenSparks();
+            }
+        }
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            if (_state.Value == LightBulbState.Broken)
+            {
+                StartBrokenSparks();
+            }
+        }
+
+        /// <summary>Server: /tg/ <c>broken_sparks</c>, every 3 to 9 minutes while the socket stays broken.</summary>
+        private void StartBrokenSparks()
+        {
+            if (_brokenSparks != null || !UnityEngine.Application.isPlaying || !IsServerInitialized || !isActiveAndEnabled)
+            {
+                return;
+            }
+
+            _brokenSparks = StartCoroutine(BrokenSparks());
+        }
+
+        private IEnumerator BrokenSparks()
+        {
+            while (_state.Value == LightBulbState.Broken)
+            {
+                yield return new WaitForSeconds(LightBulbRules.BrokenSparkDelay(Random.value));
+                LightPower power = ResolveLightPower();
+                if (_state.Value == LightBulbState.Broken && power != null && power.ServerHasMainsPower)
+                {
+                    Spark();
+                }
+            }
+
+            _brokenSparks = null;
+        }
+
+        /// <summary>Server: sparks from the socket, which can light plasma.</summary>
+        private void Spark()
+        {
+            Vector3 socket = SocketPosition();
+            Sparks.ServerEmit(socket, this);
+            if (NetworkObject != null && NetworkObject.IsSpawned)
+            {
+                RpcSpark(socket);
+            }
+        }
+
+        [ObserversRpc(RunLocally = true)]
+        private void RpcSpark(Vector3 socket)
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                return;
+            }
+
+            SteelWallDamageVfx.PlaySparks(socket, Vector3.down);
         }
 
         private void SyncState(LightBulbState previous, LightBulbState next, bool asServer)

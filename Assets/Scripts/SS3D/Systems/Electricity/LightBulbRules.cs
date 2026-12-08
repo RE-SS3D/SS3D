@@ -20,6 +20,19 @@ namespace SS3D.Systems.Electricity
         /// <summary>A bulb only emits while it's whole.</summary>
         public static bool CanEmit(LightBulbState socket) => socket == LightBulbState.Intact;
 
+        /// <summary>/tg/ <c>BROKEN_SPARKS_MIN</c>: a broken light with power sparks again after 3 to 9 minutes.</summary>
+        public const float BrokenSparksMinSeconds = 180f;
+
+        /// <summary>/tg/ <c>BROKEN_SPARKS_MAX</c>.</summary>
+        public const float BrokenSparksMaxSeconds = 540f;
+
+        /// <summary>Seconds to a broken light's next spark, for <paramref name="random01"/> in [0, 1].</summary>
+        public static float BrokenSparkDelay(float random01) =>
+            Mathf.Lerp(BrokenSparksMinSeconds, BrokenSparksMaxSeconds, Mathf.Clamp01(random01));
+
+        /// <summary>/tg/ <c>break_light_tube</c>: it sparks as it breaks only if it was lit.</summary>
+        public static bool SparksOnBreak(bool wasLit) => wasLit;
+
         /// <summary>
         /// True when <paramref name="shot"/> crosses <paramref name="glass"/> closer than <paramref name="nearest"/>
         /// (where the round lands, or the closest bulb found so far), which then becomes that distance.
