@@ -736,7 +736,7 @@ namespace SS3D.Systems.Construction
         }
 
         /// <summary>Use a floor tile on a bare side of a wall to panel it.</summary>
-        private class FitInteraction : DelayedInteraction, IInteraction, IHeldItemInteraction
+        private class FitInteraction : DelayedInteraction, IInteraction, IHeldItemInteraction, IToolInteraction
         {
             private readonly WallPanels _panels;
             private readonly bool _split;
@@ -814,7 +814,7 @@ namespace SS3D.Systems.Construction
         }
 
         /// <summary>A crowbar on a panelled side pries the panel off and hands its tile back.</summary>
-        private sealed class PryInteraction : DelayedInteraction, IInteraction
+        private sealed class PryInteraction : DelayedInteraction, IInteraction, IToolInteraction
         {
             private readonly WallPanels _panels;
             private int _cueId;

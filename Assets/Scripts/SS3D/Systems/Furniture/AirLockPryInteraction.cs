@@ -13,7 +13,7 @@ namespace SS3D.Systems.Furniture
     /// matter and it takes no time (tgstation <c>try_to_crowbar</c>, unpowered branch). A powered door
     /// doesn't offer it: its motors resist. MVP1 M12.
     /// </summary>
-    public sealed class AirLockPryInteraction : IInteraction, INarratedInteraction
+    public sealed class AirLockPryInteraction : IToolInteraction, INarratedInteraction
     {
         private readonly AirLockOpener _airLock;
 

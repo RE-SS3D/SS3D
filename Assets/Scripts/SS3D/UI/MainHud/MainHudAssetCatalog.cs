@@ -68,11 +68,15 @@ namespace SS3D.UI.MainHud
         [SerializeField] private Texture2D _cursorHandClosed;
         [SerializeField] private Texture2D _cursorPlace;
         [SerializeField] private Texture2D _cursorHandPoint;
+        [SerializeField] private Texture2D _cursorHandUse;
+        [SerializeField] private Texture2D _cursorTool;
 
         public Texture2D CursorHandOpen => _cursorHandOpen;
         public Texture2D CursorHandClosed => _cursorHandClosed;
         public Texture2D CursorPlace => _cursorPlace;
         public Texture2D CursorHandPoint => _cursorHandPoint;
+        public Texture2D CursorHandUse => _cursorHandUse;
+        public Texture2D CursorTool => _cursorTool;
 
         public PanelSettings PanelSettings => _panelSettings;
         public StyleSheet MainHudStyle => _mainHudStyle;
@@ -189,12 +193,16 @@ namespace SS3D.UI.MainHud
             Texture2D cursorHandOpen = null,
             Texture2D cursorHandClosed = null,
             Texture2D cursorPlace = null,
-            Texture2D cursorHandPoint = null)
+            Texture2D cursorHandPoint = null,
+            Texture2D cursorHandUse = null,
+            Texture2D cursorTool = null)
         {
             _cursorHandOpen = cursorHandOpen;
             _cursorHandClosed = cursorHandClosed;
             _cursorPlace = cursorPlace;
             _cursorHandPoint = cursorHandPoint;
+            _cursorHandUse = cursorHandUse;
+            _cursorTool = cursorTool;
             _panelSettings = panelSettings;
             _mainHudStyle = mainHudStyle;
             _alertIconStackStyle = alertIconStackStyle;

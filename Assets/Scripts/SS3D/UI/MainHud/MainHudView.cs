@@ -266,10 +266,11 @@ namespace SS3D.UI.MainHud
             // cover the reticle) and everywhere else in the round the pointer is the OS-drawn dot. This check never
             // hides the reticle itself, because leftover uGUI canvases can keep it true over the world: the dot then
             // just sits on the reticle's centre.
-            // Over a world object a click would grab or drag, the dot turns into the matching hand, and where a click
-            // would put the held item down (or a throw or an aimed drop is on) it turns into the placing cross. For a moment
-            // after the owner does something with it, it confirms it: a grab shakes the closed hand, a let-go the open
-            // hand, a placing presses the cross in, a point tilts the pointing hand. A throw's or a drop's own aim cross
+            // Over a world object a click would grab, drag or operate, the dot turns into the matching hand, over one a
+            // click with the held tool would work on into the wrench, and where a click would put the held item down (or a
+            // throw or an aimed drop is on) into the placing cross. For a moment after the owner does something with it, it
+            // confirms it: a grab shakes the closed hand, a let-go the open hand, a placing presses the cross in, a point
+            // tilts the pointing hand, a use jabs the finger, tool work twists the wrench. A throw's or a drop's own aim cross
             // still wins over a confirmation, which then keeps its pose only if it shows the same icon.
             GameCursorMode cursorMode = GameCursorRules.Resolve(
                 inRound,

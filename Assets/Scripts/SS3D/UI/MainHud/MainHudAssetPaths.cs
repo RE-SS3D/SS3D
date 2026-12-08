@@ -37,11 +37,14 @@ namespace SS3D.UI.MainHud
         /// <summary>
         /// The game cursor's hands, 32 px (the OS cursor size) and baked from the Kenney SVGs by
         /// <c>Tools/bake_game_cursors.py</c>: open over an item you can pick up, closed while Ctrl is held over
-        /// something a click would drag, pointing while the owner's body points (middle click).
+        /// something a click would drag, pointing while the owner's body points (middle click), pointing up over something
+        /// a click would operate; and the wrench over something a click with the held tool would work on.
         /// </summary>
         public const string CursorHandOpen = "Assets/Art/Icons/Cursors/hand_thin_open.png";
         public const string CursorHandClosed = "Assets/Art/Icons/Cursors/hand_thin_closed.png";
         public const string CursorHandPoint = "Assets/Art/Icons/Cursors/hand_thin_point.png";
+        public const string CursorHandUse = "Assets/Art/Icons/Cursors/hand_small_point_n.png";
+        public const string CursorTool = "Assets/Art/Icons/Cursors/tool_wrench.png";
         public const string CursorPlace = "Assets/Art/Icons/Cursors/resize_d_cross_diagonal.png";
     }
 }

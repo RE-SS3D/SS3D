@@ -10,22 +10,23 @@ using UnityEngine;
 namespace SS3D.Systems.Interactions
 {
     /// <summary>
-    /// What the game cursor shows over the world for the owner's body: a hand over what a click would grab or drag
-    /// (<see cref="HoverHandProbe"/>), the placing cross over where it would put the held item down, while a throw is
-    /// readied or while a drop is aimed (<see cref="HoverPlaceProbe"/>, <see cref="PlaceCursorRules"/>), and for a moment
-    /// after a grab, a let-go, a placing or a point, that confirmation (<see cref="CursorConfirmRules"/>). Owned by
+    /// What the game cursor shows over the world for the owner's body: a hand over what a click would grab, drag or
+    /// operate (<see cref="HoverHandProbe"/>), the wrench over what a click with the held tool would work on and the
+    /// placing cross over where it would put the held item down (<see cref="HoverClickProbe"/>), the cross while a throw
+    /// is readied or a drop is aimed (<see cref="PlaceCursorRules"/>), and for a moment after a grab, a let-go, a placing,
+    /// a point, a use or tool work, that confirmation (<see cref="CursorConfirmRules"/>). Owned by
     /// <see cref="InteractionController"/>, which refreshes it every frame after the outline.
     /// </summary>
     public sealed class HoverCursorTracker
     {
         private readonly HoverHandProbe _handProbe = new();
-        private readonly HoverPlaceProbe _placeProbe = new();
+        private readonly HoverClickProbe _clickProbe = new();
         private HumanoidLivingController _livingBody;
         private Hands _hands;
         private CursorConfirm _confirm;
         private float _confirmedAt = float.NegativeInfinity;
 
-        public HoverHand Hand => _handProbe.Current;
+        public HoverHand Hand => HoverHandRules.WithHeldClick(_handProbe.Current, _clickProbe.Click);
 
         public PlaceCursor Place { get; private set; }
 
@@ -48,7 +49,7 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <param name="host">The owner's interaction controller, to find the body's hands and living controller on.</param>
-        /// <param name="armed">An armed interaction takes the click, so neither a grab nor a drop is what a click does.</param>
+        /// <param name="armed">An armed interaction takes the click, so nothing the probes find is what a click does.</param>
         /// <param name="combat">The body's combat network, for throw mode; null when it has none.</param>
         public void Refresh(
             Component host,
@@ -65,7 +66,7 @@ namespace SS3D.Systems.Interactions
             if (armed || overInterface)
             {
                 _handProbe.Clear();
-                _placeProbe.Clear();
+                _clickProbe.Clear();
             }
             else
             {
@@ -75,7 +76,7 @@ namespace SS3D.Systems.Interactions
                 }
 
                 _handProbe.Refresh(selectionSystem, camera, intent, source, dragModifierHeld, _livingBody != null && _livingBody.IsDragging);
-                _placeProbe.Refresh(selectionSystem, camera, intent, source, dragModifierHeld);
+                _clickProbe.Refresh(selectionSystem, camera, intent, source, dragModifierHeld);
             }
 
             if (_hands == null)
@@ -85,7 +86,7 @@ namespace SS3D.Systems.Interactions
 
             Place = overInterface
                 ? PlaceCursor.None
-                : PlaceCursorRules.Resolve(combat != null && combat.ThrowModeActive, _hands != null && _hands.IsAimingDrop, _placeProbe.CanPlace);
+                : PlaceCursorRules.Resolve(combat != null && combat.ThrowModeActive, _hands != null && _hands.IsAimingDrop, _clickProbe.Click == HeldClick.Place);
             // Over a panel the pointer is the panel's, as for the hands and the cross: no confirmation is shown there.
             float sincePoint = _hands != null ? _hands.SecondsSincePointClick : float.PositiveInfinity;
             ConfirmPose = overInterface
@@ -96,7 +97,7 @@ namespace SS3D.Systems.Interactions
         public void Clear()
         {
             _handProbe.Clear();
-            _placeProbe.Clear();
+            _clickProbe.Clear();
             Place = PlaceCursor.None;
             ConfirmPose = default;
             _confirm = CursorConfirm.None;

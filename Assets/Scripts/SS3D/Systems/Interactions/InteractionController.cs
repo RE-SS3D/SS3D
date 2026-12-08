@@ -472,7 +472,7 @@ namespace SS3D.Systems.Interactions
 
             InteractionOptimisticFeedback.TryBeginDelayed(entry.Interaction, interactionEvent);
             InteractionOutlineView.TryBeginPending(entry.Interaction, interactionEvent);
-            SendRunInteraction(networkTarget, interactionEvent.Point, entry.Id.GenericName, entry.Id.TargetComponentIndex);
+            SendRunInteraction(networkTarget, interactionEvent.Point, entry);
             return true;
         }
 
@@ -736,7 +736,7 @@ namespace SS3D.Systems.Interactions
 
             InteractionOptimisticFeedback.TryBeginDelayed(entry.Interaction, interactionEvent);
             InteractionOutlineView.TryBeginPending(entry.Interaction, interactionEvent);
-            SendRunInteraction(networkTarget, interactionEvent.Point, entry.Id.GenericName, entry.Id.TargetComponentIndex);
+            SendRunInteraction(networkTarget, interactionEvent.Point, entry);
         }
 
         /// <summary>
@@ -881,7 +881,7 @@ namespace SS3D.Systems.Interactions
             InteractionOptimisticFeedback.TryBeginDelayed(entry.Interaction, targetEvent);
             InteractionOutlineView.TryBeginPending(entry.Interaction, targetEvent);
             _armedSystem.Cancel();
-            SendRunInteraction(networkTarget, targetEvent.Point, entry.Id.GenericName, entry.Id.TargetComponentIndex);
+            SendRunInteraction(networkTarget, targetEvent.Point, entry);
             return true;
         }
 
@@ -957,20 +957,20 @@ namespace SS3D.Systems.Interactions
                 return $"'{genericName}' dropped: a hand action is still in flight";
             }
 
-            SendRunInteraction(networkTarget, point, entry.Id.GenericName, entry.Id.TargetComponentIndex);
+            SendRunInteraction(networkTarget, point, entry);
             return null;
         }
 #endif
 
         /// <summary>
         /// Client: <see cref="CmdRunInteraction"/> with this client's eye, which the server only logs (P1.9). The cursor
-        /// confirms a grab or a placing at once, as the click is sent (<see cref="CursorConfirmRules.ForInteraction"/>).
+        /// confirms a grab, a placing or a panel's opening at once, as the click is sent (<see cref="CursorConfirmRules.ForInteraction(IInteraction)"/>).
         /// </summary>
         [Client]
-        private void SendRunInteraction(NetworkObject target, Vector3 point, string genericName, int targetComponentIndex)
+        private void SendRunInteraction(NetworkObject target, Vector3 point, InteractionEntry entry)
         {
-            _hoverCursor.Confirm(CursorConfirmRules.ForInteraction(genericName));
-            CmdRunInteraction(target, point, genericName, targetComponentIndex, EyePosition());
+            _hoverCursor.Confirm(CursorConfirmRules.ForInteraction(entry.Interaction));
+            CmdRunInteraction(target, point, entry.Id.GenericName, entry.Id.TargetComponentIndex, EyePosition());
         }
 
         /// <summary>The body's eye on this peer: <see cref="Entity.ViewPoint"/>, else the root.</summary>

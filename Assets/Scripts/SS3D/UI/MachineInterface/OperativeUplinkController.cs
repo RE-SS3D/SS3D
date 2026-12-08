@@ -350,7 +350,7 @@ namespace SS3D.UI.MachineInterface
         }
 
         /// <summary>Use in hand: open the panel. Only offered while this device is in the acting hand.</summary>
-        private sealed class OpenUplinkInteraction : IInteraction
+        private sealed class OpenUplinkInteraction : IUseInteraction
         {
             private readonly OperativeUplinkController _uplink;
 

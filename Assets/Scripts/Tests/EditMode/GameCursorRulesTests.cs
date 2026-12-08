@@ -28,6 +28,8 @@ namespace EditorTests
 
         [TestCase(HoverHand.Open, GameCursorMode.HandOpen)]
         [TestCase(HoverHand.Closed, GameCursorMode.HandClosed)]
+        [TestCase(HoverHand.Use, GameCursorMode.HandUse)]
+        [TestCase(HoverHand.Tool, GameCursorMode.Tool)]
         [TestCase(HoverHand.None, GameCursorMode.Dot)]
         public void InARoundTheHoveredHandReplacesTheDot(HoverHand hand, GameCursorMode expected)
         {
@@ -36,6 +38,8 @@ namespace EditorTests
 
         [TestCase(HoverHand.Open)]
         [TestCase(HoverHand.Closed)]
+        [TestCase(HoverHand.Use)]
+        [TestCase(HoverHand.Tool)]
         public void TheReticleStaysTheCursorEvenOverAGrabbableItem(HoverHand hand)
         {
             Assert.AreEqual(GameCursorMode.Hidden, GameCursorRules.Resolve(inRound: true, reticleDrawnOverWorld: true, hand));
@@ -86,6 +90,8 @@ namespace EditorTests
         [TestCase(CursorConfirm.Release, GameCursorMode.HandOpen)]
         [TestCase(CursorConfirm.Place, GameCursorMode.Place)]
         [TestCase(CursorConfirm.Point, GameCursorMode.Point)]
+        [TestCase(CursorConfirm.Use, GameCursorMode.HandUse)]
+        [TestCase(CursorConfirm.Tool, GameCursorMode.Tool)]
         public void AConfirmationShowsItsIconOverTheReticleAndTheHoverHands(CursorConfirm confirm, GameCursorMode expected)
         {
             Assert.AreEqual(expected, GameCursorRules.ConfirmMode(confirm));
@@ -216,6 +222,40 @@ namespace EditorTests
             (int movedX, int movedY, int opaque) = OnlyOpaquePixel(GameCursorRules.CloseIn(OnePixel(8, x, y), 8, 1), 8);
             Assert.AreEqual((expectedX, expectedY), (movedX, movedY));
             Assert.AreEqual(255, opaque, "a whole-pixel move keeps the line crisp");
+        }
+
+        [Test]
+        public void MovingUpByNothingKeepsEveryPixel()
+        {
+            Color32[] source = OnePixel(8, 3, 5);
+            CollectionAssert.AreEqual(source, GameCursorRules.MoveUp(source, 8, 0));
+        }
+
+        [TestCase(3, 1, 3, 3)]
+        [TestCase(6, 5, 6, 7)]
+        public void MovingUpMovesEveryRowUpTheScreenByWholePixels(int x, int y, int expectedX, int expectedY)
+        {
+            (int movedX, int movedY, int opaque) = OnlyOpaquePixel(GameCursorRules.MoveUp(OnePixel(8, x, y), 8, 2), 8);
+            Assert.AreEqual((expectedX, expectedY), (movedX, movedY));
+            Assert.AreEqual(255, opaque, "a whole-pixel move keeps the line crisp");
+        }
+
+        [Test]
+        public void MovingUpPushesTheTopRowsOutAndBringsClearRowsInAtTheBottom()
+        {
+            Color32[] moved = GameCursorRules.MoveUp(OnePixel(8, 4, 7), 8, 1);
+            foreach (Color32 pixel in moved)
+            {
+                Assert.AreEqual(0, pixel.a);
+            }
+        }
+
+        [Test]
+        public void TheUseFingerJabsUpAndEveryOtherIconClosesIn()
+        {
+            Color32[] source = OnePixel(8, 2, 2);
+            CollectionAssert.AreEqual(GameCursorRules.MoveUp(source, 8, 2), GameCursorRules.Press(source, 8, GameCursorMode.HandUse, 2));
+            CollectionAssert.AreEqual(GameCursorRules.CloseIn(source, 8, 2), GameCursorRules.Press(source, 8, GameCursorMode.Place, 2));
         }
 
         [Test]

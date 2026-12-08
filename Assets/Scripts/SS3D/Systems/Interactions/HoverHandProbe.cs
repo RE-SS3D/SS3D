@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
@@ -11,10 +12,13 @@ namespace SS3D.Systems.Interactions
 {
     /// <summary>
     /// Owner-client hover probe for the game cursor's hands: asks, of the hovered object, whether a click would pick
-    /// it up (open hand) or, with Ctrl held, start dragging it (closed hand). It asks the pipeline the same question a
-    /// click does (<see cref="InteractionPipeline.HasViableInteraction{T}"/>: range, intent, free hand, the target's own
-    /// rules), so the hand never promises what the click then refuses. Like the hover outline it re-asks at
-    /// 10 Hz while the same object stays hovered, and never runs full Discover (see the interactions-runtime pitfalls).
+    /// it up (open hand), operate it with an empty hand (pressing finger: its panel, door, lid or switch) or, with Ctrl
+    /// held, start dragging it (closed hand). It asks the pipeline the same question a click does
+    /// (<see cref="InteractionPipeline.HasViableInteraction{T}"/>: range, intent, free hand, the target's own rules), so
+    /// the hand never promises what the click then refuses. Like the hover outline it re-asks at 10 Hz while the same
+    /// object stays hovered, and runs full Discover only under an <see cref="IUseTarget"/> that has a viable use verb, to
+    /// check the click would run that verb and not another (see the interactions-runtime pitfalls). With an item in hand
+    /// <see cref="HoverClickProbe"/> answers the finger instead, from the discovery it runs anyway.
     /// </summary>
     public sealed class HoverHandProbe
     {
@@ -32,6 +36,7 @@ namespace SS3D.Systems.Interactions
         private float _nextEvalTime;
         private bool _canGrab;
         private bool _canDrag;
+        private bool _canUse;
 
         /// <summary>The hand to show now (<see cref="HoverHand.None"/> when nothing is hovered or viable).</summary>
         public HoverHand Current { get; private set; }
@@ -66,7 +71,7 @@ namespace SS3D.Systems.Interactions
                 _nextEvalTime = now + EvalIntervalSeconds;
             }
 
-            Current = HoverHandRules.Resolve(dragModifierHeld, dragging, _canGrab, _canDrag);
+            Current = HoverHandRules.Resolve(dragModifierHeld, dragging, _canGrab, _canDrag, _canUse);
         }
 
         public void Clear()
@@ -76,6 +81,7 @@ namespace SS3D.Systems.Interactions
             _evaluated = false;
             _canGrab = false;
             _canDrag = false;
+            _canUse = false;
             Current = HoverHand.None;
         }
 
@@ -83,12 +89,14 @@ namespace SS3D.Systems.Interactions
         {
             _canGrab = false;
             _canDrag = false;
+            _canUse = false;
 
             // Only the question the click would ask: Ctrl clicks drag, plain clicks interact. The component checks
-            // are cheap pre-filters (walls and floors have neither), so most hovers never reach the pipeline.
+            // are cheap pre-filters (walls and floors have none of them), so most hovers never reach the pipeline.
             bool askGrab = !dragModifierHeld && hovered.GetComponentInParent<Item>() != null;
             bool askDrag = dragModifierHeld && hovered.GetComponentInParent<IDragTarget>() != null;
-            if (!askGrab && !askDrag)
+            bool askUse = !dragModifierHeld && source is Hand && hovered.GetComponentInParent<IUseTarget>() != null;
+            if (!askGrab && !askDrag && !askUse)
             {
                 return;
             }
@@ -110,9 +118,20 @@ namespace SS3D.Systems.Interactions
                 _canGrab = InteractionPipeline.HasViableInteraction<PickupInteraction>(source, _targets, interactionEvent, intent)
                     || InteractionPipeline.HasViableInteraction<StackPickupInteraction>(source, _targets, interactionEvent, intent);
             }
-            else
+
+            if (askDrag)
             {
                 _canDrag = InteractionPipeline.HasViableInteraction<DragInteraction>(source, _targets, interactionEvent, intent);
+            }
+
+            // A grab wins the click, so a use is asked about only when there is none. A viable use verb is not enough:
+            // an airlock's wires are on its menu with an empty hand while the click opens the door, and an open locker's
+            // click may take an item out. So the click's own discovery, which allocates, settles it, and only after the
+            // cheap check found a use verb.
+            if (askUse && !_canGrab)
+            {
+                _canUse = InteractionPipeline.HasViableInteraction<IUseInteraction>(source, _targets, interactionEvent, intent)
+                    && HoverClickProbe.DefaultEntry(source, hovered, camera, intent) is IUseInteraction;
             }
         }
 

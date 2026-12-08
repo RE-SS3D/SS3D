@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Interactions;
 
@@ -25,6 +26,32 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void AClickThatOperatesSomethingConfirmsAsAUseWhateverItsName()
+        {
+            Assert.AreEqual(CursorConfirm.Use, CursorConfirmRules.ForInteraction(new CursorTestUseInteraction("Pickup")));
+        }
+
+        [Test]
+        public void AClickThatStartsToolWorkConfirmsAsToolWorkWhateverItsName()
+        {
+            Assert.AreEqual(CursorConfirm.Tool, CursorConfirmRules.ForInteraction(new CursorTestToolInteraction("Drop")));
+        }
+
+        [TestCase("Pickup", CursorConfirm.Grab)]
+        [TestCase("Store:Locker", CursorConfirm.Place)]
+        [TestCase("OpenAirlock", CursorConfirm.None)]
+        public void AnyOtherClickConfirmsByItsName(string genericName, CursorConfirm expected)
+        {
+            Assert.AreEqual(expected, CursorConfirmRules.ForInteraction(new CursorTestInteraction(genericName)));
+        }
+
+        [Test]
+        public void NoInteractionConfirmsNothing()
+        {
+            Assert.AreEqual(CursorConfirm.None, CursorConfirmRules.ForInteraction((IInteraction)null));
+        }
+
+        [Test]
         public void TheEmptyPoseIsTheUntouchedIcon()
         {
             CursorConfirmPose pose = default;
@@ -35,6 +62,7 @@ namespace SS3D.Tests.EditMode
 
         [TestCase(CursorConfirm.Grab)]
         [TestCase(CursorConfirm.Release)]
+        [TestCase(CursorConfirm.Tool)]
         public void TheHandsShakeBothWaysWithinTheirSwingAndSettleUpright(CursorConfirm kind)
         {
             float max = float.NegativeInfinity;
@@ -43,7 +71,7 @@ namespace SS3D.Tests.EditMode
             {
                 CursorConfirmPose pose = CursorConfirmRules.Pose(kind, CursorConfirmRules.ShakeSeconds * i / 300f);
                 Assert.AreEqual(kind, pose.Kind);
-                Assert.AreEqual(0, pose.PressPixels, "a hand shakes, it does not press");
+                Assert.AreEqual(0, pose.PressPixels, "a hand shakes and the wrench twists, neither presses");
                 max = UnityEngine.Mathf.Max(max, pose.TiltDegrees);
                 min = UnityEngine.Mathf.Min(min, pose.TiltDegrees);
             }
@@ -56,18 +84,20 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(0f, CursorConfirmRules.Pose(kind, CursorConfirmRules.ShakeSeconds * 0.999f).TiltDegrees, 0.01f);
         }
 
-        [Test]
-        public void TheCrossPressesInQuicklyAndEasesBackWithoutOvershoot()
+        [TestCase(CursorConfirm.Place)]
+        [TestCase(CursorConfirm.Use)]
+        public void ThePressGoesInQuicklyAndEasesBackWithoutOvershoot(CursorConfirm kind)
         {
             float pressIn = CursorConfirmRules.PressSeconds * CursorConfirmRules.PressInShare;
-            Assert.AreEqual(0f, CursorConfirmRules.Pose(CursorConfirm.Place, 0f).Press, 0.001f);
-            Assert.AreEqual(1f, CursorConfirmRules.Pose(CursorConfirm.Place, pressIn).Press, 0.001f);
-            Assert.AreEqual(CursorConfirmRules.PressPixels, CursorConfirmRules.Pose(CursorConfirm.Place, pressIn).PressPixels);
-            Assert.AreEqual(0f, CursorConfirmRules.Pose(CursorConfirm.Place, CursorConfirmRules.PressSeconds * 0.999f).Press, 0.001f);
+            Assert.AreEqual(0f, CursorConfirmRules.Pose(kind, 0f).Press, 0.001f);
+            Assert.AreEqual(1f, CursorConfirmRules.Pose(kind, pressIn).Press, 0.001f);
+            Assert.AreEqual(CursorConfirmRules.PressPixels, CursorConfirmRules.Pose(kind, pressIn).PressPixels);
+            Assert.AreEqual(0f, CursorConfirmRules.Pose(kind, CursorConfirmRules.PressSeconds * 0.999f).Press, 0.001f);
             for (int i = 0; i < 300; i++)
             {
-                CursorConfirmPose pose = CursorConfirmRules.Pose(CursorConfirm.Place, CursorConfirmRules.PressSeconds * i / 300f);
-                Assert.AreEqual(0f, pose.TiltDegrees, "the cross presses, it does not turn");
+                CursorConfirmPose pose = CursorConfirmRules.Pose(kind, CursorConfirmRules.PressSeconds * i / 300f);
+                Assert.AreEqual(kind, pose.Kind);
+                Assert.AreEqual(0f, pose.TiltDegrees, "a press does not turn");
                 Assert.GreaterOrEqual(pose.Press, 0f, "no rebound past full size");
                 Assert.LessOrEqual(pose.Press, 1.0001f);
             }
@@ -87,6 +117,8 @@ namespace SS3D.Tests.EditMode
         [TestCase(CursorConfirm.Release)]
         [TestCase(CursorConfirm.Place)]
         [TestCase(CursorConfirm.Point)]
+        [TestCase(CursorConfirm.Use)]
+        [TestCase(CursorConfirm.Tool)]
         public void AConfirmationShowsOnlyForItsOwnTime(CursorConfirm kind)
         {
             float seconds = CursorConfirmRules.Seconds(kind);

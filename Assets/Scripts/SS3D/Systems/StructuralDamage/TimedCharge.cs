@@ -308,7 +308,7 @@ namespace SS3D.Systems.StructuralDamage
             }
         }
 
-        private sealed class DefuseInteraction : DelayedInteraction, IInteraction
+        private sealed class DefuseInteraction : DelayedInteraction, IInteraction, IToolInteraction
         {
             private readonly TimedCharge _charge;
             public DefuseInteraction(TimedCharge charge) { _charge = charge; Delay = DefuseSeconds; CheckInterval = 0.1f; }

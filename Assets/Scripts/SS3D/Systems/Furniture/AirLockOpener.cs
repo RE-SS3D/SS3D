@@ -31,7 +31,7 @@ namespace SS3D.Systems.Furniture
     /// A moving body a remote client owns is also tested ahead of itself (<see cref="AirlockApproachLead"/>).
     /// </remarks>
     [RequireComponent(typeof(Selectable))]
-    public class AirLockOpener : NetworkBehaviour, IDynamicTileOccupant, IInteractionTarget, IWiredDoor, IExamineContentProvider
+    public class AirLockOpener : NetworkBehaviour, IDynamicTileOccupant, IInteractionTarget, IWiredDoor, IExamineContentProvider, IUseTarget
     {
         /// <summary>
         /// Default seconds before the door starts closing once the volume is empty (see <see cref="_autoCloseDelay"/>). The

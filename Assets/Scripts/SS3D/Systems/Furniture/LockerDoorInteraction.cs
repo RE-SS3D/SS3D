@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SS3D.Systems.Furniture
 {
-    public class LockerDoorInteraction : IInteraction, IClientInteractionSource
+    public class LockerDoorInteraction : IUseInteraction, IClientInteractionSource
     {
         public string Name;
         public Sprite Icon;
