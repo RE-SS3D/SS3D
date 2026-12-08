@@ -49,10 +49,15 @@ concurrency:
   # One group per PR, so a new push cancels the older run. An edit that is not a base change gets a
   # group of its own, so it cannot cancel a real run before its jobs are skipped. A `pr` dispatch joins
   # its PR's group: dispatches share github.ref (develop), and in one group a newer pending run cancels
-  # the older pending one, so several dispatched PRs would otherwise drop all but the last.
+  # the older pending one, so several dispatched PRs would otherwise drop all but the last. A fork PR's
+  # own run tests nothing (its tests come from the `pr` dispatch), so it gets a group of its own too:
+  # in the PR's group, marking the PR ready for review cancelled the dispatched run and nothing
+  # replaced it (#1687, 2026-12-08). A new fork push still cancels the old run through its new dispatch.
   group: >-
     run-tests-${{ github.event.pull_request.number || inputs.pr || github.ref }}${{
-    github.event.action == 'edited' && !github.event.changes.base && format('-edit-{0}', github.run_id) || '' }}
+    github.event.action == 'edited' && !github.event.changes.base && format('-edit-{0}', github.run_id) || '' }}${{
+    github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+    && format('-fork-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || inputs.pr != '' }}
 jobs:
   pick_runner:
