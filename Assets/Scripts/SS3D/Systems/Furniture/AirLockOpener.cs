@@ -137,6 +137,9 @@ namespace SS3D.Systems.Furniture
         /// <summary>What lies in the doorway, checked before every close (safeties and the crush).</summary>
         private readonly AirlockDoorway _doorway = new();
 
+        /// <summary>Who walked into the door while it was electrified this approach (/tg/ bumpopen shock).</summary>
+        private readonly AirlockShockTouch _shockTouch = new();
+
         private AirLockAccessGate _accessGate;
 
         /// <summary>The wires behind the maintenance panel (power, bolts, timer); null on a door without them.</summary>
@@ -166,6 +169,15 @@ namespace SS3D.Systems.Furniture
         /// <summary>Its APC channel is on and its wiring still carries main or backup power.</summary>
         public bool IsPowered => PowerGate.IsPowered(_powerConsumer, NullConsumerPolicy.Allow) && (Wiring == null || Wiring.HasWirePower);
 
+        /// <summary>
+        /// The safety wire is cut (or pulsed off): the door closes on its timer from when it opened, whoever stands in it,
+        /// and crushes them (/tg/ autoclose with <c>safe</c> off).
+        /// </summary>
+        private bool SafetiesOff => Wiring != null && !Wiring.SafetiesOn;
+
+        /// <summary>Shut and electrified with power behind it: walking into it shocks (<see cref="AirlockShockTouch"/>).</summary>
+        private bool ShocksOnTouch => !_isOpen.Value && Wiring != null && Wiring.IsLive;
+
         /// <summary>The bolts are down: the door stays where it is, open or shut, until they rise.</summary>
         public bool IsBolted => Wiring != null && Wiring.Bolted;
 
@@ -185,7 +197,7 @@ namespace SS3D.Systems.Furniture
 
         /// <summary>True when this door still needs a proximity pass after players leave its HashGrid neighborhood.</summary>
         internal bool NeedsEmptyProximityPass =>
-            _authorizedOccupants.Count > 0 || _deniedOccupants.Count > 0 || _closeHeldOccupants.Count > 0;
+            _authorizedOccupants.Count > 0 || _deniedOccupants.Count > 0 || _closeHeldOccupants.Count > 0 || _shockTouch.Count > 0;
 
         private void OnEnable() => SceneRegistry<AirLockOpener>.Register(this);
 
@@ -562,6 +574,12 @@ namespace SS3D.Systems.Furniture
 
                 _proximityScratch.Add(inventory);
 
+                // Whatever their access: a live door shocks whoever walks into it and stays shut for them.
+                if (_shockTouch.Blocks(entity, inventory, ShocksOnTouch, NetworkObject))
+                {
+                    continue;
+                }
+
                 if (_accessGate != null &&
                     !_accessGate.TryAuthorizeInventory(inventory, out _))
                 {
@@ -578,12 +596,17 @@ namespace SS3D.Systems.Furniture
             }
 
             PruneDeniedOccupants();
+            _shockTouch.Prune(_proximityScratch, ShocksOnTouch);
             _closeHeldOccupants.RemoveWhere(held => held == null || !_proximityScratch.Contains(held));
 
             bool isEmpty = _authorizedOccupants.Count == 0;
             if (!isEmpty)
             {
-                CancelCloseTimer();
+                // With safeties off the timer runs from the opening, whoever stands in the doorway (the crusher).
+                if (!SafetiesOff)
+                {
+                    CancelCloseTimer();
+                }
 
                 // A click Close holds for whoever was in the doorway then; a newcomer still opens it,
                 // or keeps it open if the close is still waiting for the doorway to clear.
@@ -593,6 +616,10 @@ namespace SS3D.Systems.Furniture
                     {
                         _closeHeldOccupants.Clear();
                         SetOpen(true);
+                        if (SafetiesOff)
+                        {
+                            ScheduleCloseAfterDelay();
+                        }
                     }
                     else
                     {
@@ -638,6 +665,9 @@ namespace SS3D.Systems.Furniture
             // The timer wire may have been cut while it counted down.
             if (Wiring == null || Wiring.AutoCloseEnabled)
             {
+                // With safeties off it can close on people at the door: like a click Close, they don't reopen it until
+                // they step away, or a crusher door would cycle on whoever stands there.
+                _closeHeldOccupants.UnionWith(_authorizedOccupants);
                 SetOpen(false);
             }
         }
@@ -826,7 +856,7 @@ namespace SS3D.Systems.Furniture
 
         private void ScheduleCloseAfterDelay()
         {
-            if (_authorizedOccupants.Count > 0)
+            if (_authorizedOccupants.Count > 0 && !SafetiesOff)
             {
                 return;
             }
