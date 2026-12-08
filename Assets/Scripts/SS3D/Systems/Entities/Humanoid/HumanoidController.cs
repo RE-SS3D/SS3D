@@ -57,6 +57,14 @@ namespace SS3D.Systems.Entities.Humanoid
         [Header("Movement IK Targets")]
         [SerializeField] private Transform _movementTarget;
 
+        /// <summary>
+        /// The highest the body aims, metres above its feet (the owner, 2026-12-08: "make the general aimed point max height at
+        /// 1.32 so the character isnt looking upwards all the time"). A cursor over a wall top or a tall object is aimed at
+        /// level with this instead. Only the pose and the pitch sent to others: a shot still goes where the cursor is.
+        /// </summary>
+        [Header("Combat Aim")]
+        [SerializeField] private float _maxAimHeightAboveFeet = 1.32f;
+
         [Header("Run/Walk")]
         private bool _isRunning;
 
@@ -661,8 +669,8 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Resolves combat aim from the camera mouse ray (3D hit or fallback distance).
-        /// Body yaw uses the planar component; pitch is elevation to the aim point.
+        /// Resolves combat aim from the camera mouse ray (3D hit or fallback distance), no higher than
+        /// <see cref="_maxAimHeightAboveFeet"/>. Body yaw uses the planar component; pitch is elevation to the aim point.
         /// </summary>
         public bool TryGetCombatAim(out float yaw, out float pitch, out Vector3 aimPoint)
         {
@@ -674,6 +682,8 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 return false;
             }
+
+            aimPoint.y = Mathf.Min(aimPoint.y, Position.y + _maxAimHeightAboveFeet);
 
             Vector3 eye = Position + Vector3.up * 1.5f;
             Vector3 toAim = aimPoint - eye;
