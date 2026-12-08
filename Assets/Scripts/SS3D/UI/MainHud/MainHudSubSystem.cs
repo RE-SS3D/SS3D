@@ -781,10 +781,11 @@ namespace SS3D.UI.MainHud
             _stamina = _localPlayer.GetComponentInChildren<StaminaController>();
             _inventory = _localPlayer.GetComponentInChildren<HumanInventory>();
             _hands = _localPlayer.GetComponentInChildren<Hands>();
-            DragRegistry.Changed += RefreshHandReservedState;
+            DragRegistry.Changed += RefreshHandMarks;
             if (_hands != null)
             {
-                _hands.TwoHandGripChanged += RefreshHandReservedState;
+                _hands.TwoHandGripChanged += RefreshHandMarks;
+                _hands.DualWieldChanged += RefreshHandMarks;
             }
 
             _intentProvider = _localPlayer.GetComponent<IIntentProvider>()
@@ -877,16 +878,18 @@ namespace SS3D.UI.MainHud
             _view?.SetInternals(false, false);
             _view?.SetMagboots(false, false);
             _view?.SetPinpointer(null, 0f);
+            _view?.SetHandsDualWield(false);
             _view?.ReleaseGameCursor();
             _localPlayer = null;
             _healthController = null;
             _evaGear = null;
             _stamina = null;
             _inventory = null;
-            DragRegistry.Changed -= RefreshHandReservedState;
+            DragRegistry.Changed -= RefreshHandMarks;
             if (_hands != null)
             {
-                _hands.TwoHandGripChanged -= RefreshHandReservedState;
+                _hands.TwoHandGripChanged -= RefreshHandMarks;
+                _hands.DualWieldChanged -= RefreshHandMarks;
             }
 
             _hands = null;
@@ -1444,7 +1447,7 @@ namespace SS3D.UI.MainHud
                 HandsGearStrip.HandSlot.Right,
                 HandIconAt(1),
                 HandNameAt(1));
-            RefreshHandReservedState();
+            RefreshHandMarks();
 
             SetGear(HandsGearStrip.GearSlot.Belt, ContainerType.Belt);
             SetGear(HandsGearStrip.GearSlot.Id, ContainerType.Identification);
@@ -1504,7 +1507,11 @@ namespace SS3D.UI.MainHud
 
         private string HandNameAt(int position) => HandItemAt(position)?.Name;
 
-        private void RefreshHandReservedState()
+        /// <summary>
+        /// The hand wells' marks that no container change raises on its own: a hand reserved by a grip or a drag, and the two
+        /// wells clipped together while both guns are aimed together (the flag changes, or a gun leaves a hand).
+        /// </summary>
+        private void RefreshHandMarks()
         {
             if (_view == null || _hands == null)
             {
@@ -1513,6 +1520,7 @@ namespace SS3D.UI.MainHud
 
             _view.SetHandReserved(HandsGearStrip.HandSlot.Left, IsHandReserved(TwoHandedWeaponRules.FindHand(_hands, HandSide.Left)));
             _view.SetHandReserved(HandsGearStrip.HandSlot.Right, IsHandReserved(TwoHandedWeaponRules.FindHand(_hands, HandSide.Right)));
+            _view.SetHandsDualWield(DualWieldRules.TryGet(_hands, out _, out _, out _, out _));
         }
 
         /// <summary>The hand rests on a gun held with both hands, or holds a drag.</summary>

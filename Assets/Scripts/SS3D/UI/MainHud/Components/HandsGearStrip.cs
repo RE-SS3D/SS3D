@@ -85,6 +85,12 @@ namespace SS3D.UI.MainHud.Components
             HandsGroup.Add(_handLeft);
             HandsGroup.Add(_handRight);
 
+            // The clip across the gap between the wells while both guns are aimed together (after the wells: drawn on them).
+            VisualElement dualLink = new();
+            dualLink.AddToClassList("hands-gear-strip__dual-link");
+            dualLink.pickingMode = PickingMode.Ignore;
+            HandsGroup.Add(dualLink);
+
             Add(gear);
             Add(divider);
             Add(HandsGroup);
@@ -182,6 +188,12 @@ namespace SS3D.UI.MainHud.Components
             _handLeft.EnableInClassList("inventory-slot--active-hand", leftIsActive);
             _handRight.EnableInClassList("inventory-slot--active-hand", !leftIsActive);
         }
+
+        /// <summary>
+        /// Both hands' guns are aimed together (<c>DualWieldRules.TryGet</c>): the wells are clipped together and the other
+        /// hand's well is outlined too, dimmer than the selected one, so the dual wield shows when the guns are not raised.
+        /// </summary>
+        public void SetDualWield(bool dualWield) => HandsGroup.EnableInClassList("hands-gear-strip__hands--dual-wield", dualWield);
 
         private InventorySlot GetGearSlot(GearSlot slot) => slot switch
         {
