@@ -6,7 +6,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// <summary>
     /// An action's time as the game plays a swing (<c>AnimationOrchestrator.BeginSwingTempo</c>): the windup is stretched
     /// so the strike lands when the server resolves the hit, within <see cref="MeleeSwingAnimation"/>'s clamp, and the
-    /// follow-through plays at natural speed.
+    /// follow-through plays at natural speed (a punch's quicker, <see cref="ProceduralBodySettings.PunchFollowThroughRate"/>).
     /// </summary>
     public static class ActionClock
     {
@@ -26,10 +26,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// The action time after <paramref name="deltaTime"/> real seconds from <paramref name="time"/>: at
-        /// <paramref name="windupRate"/> until <paramref name="strikeTime"/>, at natural speed after (a frame that passes
-        /// the strike is split there).
+        /// <paramref name="windupRate"/> until <paramref name="strikeTime"/>, at <paramref name="followRate"/> after (a frame
+        /// that passes the strike is split there).
         /// </summary>
-        public static float Advance(float time, float deltaTime, float strikeTime, float windupRate)
+        public static float Advance(float time, float deltaTime, float strikeTime, float windupRate, float followRate = 1f)
         {
             if (time < strikeTime && windupRate > 0f)
             {
@@ -43,7 +43,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 time = strikeTime;
             }
 
-            return time + deltaTime;
+            return time + (deltaTime * followRate);
         }
     }
 }

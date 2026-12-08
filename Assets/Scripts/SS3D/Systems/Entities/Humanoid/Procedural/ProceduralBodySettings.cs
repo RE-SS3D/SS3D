@@ -305,6 +305,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("During a swing the torso's turn toward the aim steps aside at this rate per second, and comes back after "
             + "(the game's look-at body weight during a swing); the head keeps looking.")]
         public float SwingAimStepAsideRate = 6f;
+        [Tooltip("An empty hand's punch plays its follow-through (after the strike) this many times faster than the take, so the "
+            + "fist snaps back (the owner, 2026-12-08: \"speed the punching up\"). Its windup already matches the fists'.")]
+        public float PunchFollowThroughRate = 1.6f;
         [Tooltip("Furthest a swing's striking end is pulled toward its target by the arm, metres. Beyond it the swing plays as captured.")]
         public float MaxStrikePull = 0.25f;
         [Tooltip("Seconds of the follow-through over which the strike pull eases off after contact.")]

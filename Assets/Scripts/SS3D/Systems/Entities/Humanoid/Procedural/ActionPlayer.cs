@@ -35,6 +35,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private ProceduralAction _actionKind;
         private float _actionTime;
         private float _actionWindupRate = 1f;
+        private float _actionFollowRate = 1f;
         private float _actionWeight;
         private float _actionSnapshotWeight;
         private float _actionOwnershipAtStart;
@@ -199,7 +200,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (_action != null)
             {
                 HumanoidAction source = _action.Source;
-                _actionTime = Mathf.Min(ActionClock.Advance(_actionTime, dt, _action.Mark, _actionWindupRate), source.Length);
+                _actionTime = Mathf.Min(ActionClock.Advance(_actionTime, dt, _action.Mark, _actionWindupRate, _actionFollowRate), source.Length);
                 if (_action.HasMark && !_actionPassedMark && _actionTime >= _action.Mark)
                 {
                     _actionPassedMark = true;
@@ -288,6 +289,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // Only a swing's windup stretches (to the weapon's); a throw plays at clip speed, as the game's do.
             bool swing = _actionKind == ProceduralAction.Swing;
             _actionWindupRate = swing && prepared.HasMark ? ActionClock.WindupRate(prepared.Mark, frame.Combat.ActionWindup) : 1f;
+            // A punch snaps back quicker than the take does.
+            _actionFollowRate = swing && source.Name == MeleeSwingAnimation.Punch.StateName ? Mathf.Max(0.1f, frame.Body.PunchFollowThroughRate) : 1f;
             _actionPassedMark = false;
             // This frame advances the clock by a whole frame, as the Animator does on the frame its trigger is set.
             _actionStartTime = Time.time - Time.deltaTime;
