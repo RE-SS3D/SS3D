@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: each kind of hit wears a worn hardsuit's seal by its own share until it punctures, the torn suit still holds off most of the cold, and the holder sees it on the alert stack and on examine (armor §3, §6; ApplyArmorAbsorption, ApplyWornSeal, AtmosAlertStackMapper, SealedGearItemExtension) · Not cheaper because: crosses console damage, worn containers, the item SyncVar and the health snapshot in one host
+    // Guards: each kind of hit wears a worn hardsuit's seal by its own share until it punctures, the intact suit keeps body blood from showing, the torn suit still holds off most of the cold, and the holder sees it on the alert stack and on examine (armor §3, §6; ApplyArmorAbsorption, ApplyWornSeal, WoundVfx, AtmosAlertStackMapper, SealedGearItemExtension) · Not cheaper because: crosses console damage, worn containers, the item SyncVar and the health snapshot in one host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.EvaGear)]
     public class EvaGearScenarios : ScenarioFixture
@@ -53,9 +53,17 @@ namespace SS3D.Tests
             yield return WaitFor(() => armor.Integrity < integrity, "the suit takes the heavy blow");
             Assert.IsFalse(seal.IsBreached, "A blow and a burn count only in part");
 
+            WoundVfx wounds = Body.GetComponent<WoundVfx>();
+            yield return WaitFor(() => health.Snapshot.GetZoneBleedingRate(BodyZone.Chest) > 0f, "the blow draws blood");
+            Assert.IsFalse(wounds.IsDripping(BodyZone.Chest), "An intact suit keeps the blood in");
+            // 40 puts 32 past the helmet, a wound that bleeds.
+            yield return Console.Expect($"hurt {ServerHelpers.LocalCkey} Head 40 0 Slash", "Player hurt");
+            yield return WaitFor(() => wounds.IsDripping(BodyZone.Head), "a head wound shows, helmet or not");
+
             // A bullet counts whole: a pistol round (15) adds 5 over the threshold of 10.
             yield return Console.Expect($"hurt {ServerHelpers.LocalCkey} Chest 15 0 Piercing", "Player hurt");
             yield return WaitFor(() => health.Snapshot.Environment.IsBreached, "the breach reaches the snapshot");
+            yield return WaitFor(() => wounds.IsDripping(BodyZone.Chest), "a punctured suit lets the blood show");
 
             Assert.IsTrue(seal.IsBreached, "Wear adds up across hits");
             Assert.IsFalse(health.Snapshot.Environment.IsSealed, "A breach breaks the whole seal");

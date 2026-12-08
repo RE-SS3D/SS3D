@@ -306,6 +306,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: -1921154974467191097}
   _networkObjectCache: {fileID: -1921154974467191097}
   _heatProtection: 0.7
+  _keepsBloodIn: 0
 --- !u!65 &2175455453694927281
 BoxCollider:
   m_ObjectHideFlags: 0

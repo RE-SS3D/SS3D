@@ -13,9 +13,12 @@ namespace SS3D.Systems.Combat
     /// seal together. Hits on the zones the piece's <see cref="ArmorItemExtension"/> covers wear the
     /// seal until it punctures.
     /// </summary>
-    public class SealedGearItemExtension : NetworkBehaviour, IExamineContentProvider
+    public class SealedGearItemExtension : NetworkBehaviour, IExamineContentProvider, IBloodCover
     {
         [SerializeField, Range(0f, 1f)] private float _heatProtection = 0.7f;
+
+        [Tooltip("While the seal holds, blood from the zones this piece covers does not show.")]
+        [SerializeField] private bool _keepsBloodIn = true;
 
         [SerializeField, Range(0f, 1f)] private float _breachedColdProtection = 0.75f;
 
@@ -31,6 +34,11 @@ namespace SS3D.Systems.Combat
         private float _wear;
 
         public bool IsBreached => _breached.Value;
+
+        public BodyZoneMask BloodKeptIn =>
+            _keepsBloodIn && !IsBreached && TryGetComponent(out ArmorItemExtension armor)
+                ? armor.Profile.CoveredZones
+                : BodyZoneMask.None;
 
         /// <summary>Share of heat and fire exposure stopped while the seal holds.</summary>
         public float HeatProtection => _heatProtection;

@@ -17,7 +17,7 @@ Gives the station a mess that stays where it was made, and a Janitor whose work 
 Two kinds of mess, cleaned two ways:
 
 - **Stains** lie on a tile's floor: **blood** and **puddles**. They're mopped (§3).
-  - **Blood** lands where a bleeding body is hit, lies or walks (`health.md` §5): splatter on a hit, drips along a trail, a pool where someone lay. More blood on a bloody tile makes it bloodier rather than adding another stain, so a long fight leaves a red room, not a pile of overlapping decals.
+  - **Blood** lands where a bleeding body is hit, lies or walks (`health.md` §5): splatter on a hit, drips along a trail, a pool where someone lay. Blood from a wound under an intact sealed suit never reaches the floor (`armor.md` §3). More blood on a bloody tile makes it bloodier rather than adding another stain, so a long fight leaves a red room, not a pile of overlapping decals.
   - **Puddles** come from liquid that lands on the floor: a container poured out onto it, a full glass or beaker broken, or **froth** spilled from backed-up scrubbers (`round-config.md` §8). A puddle holds what was spilled, so examine reads its colour and roughly what it is (`examine.md` §5), the same as a container's contents before analysis (`chemistry.md` §7).
 - **Debris** is small loose items lying on a tile: **glass shards** from a broken window, bulb or glass, plus anything else dropped and left behind. Debris is ordinary items (`inventory-storage.md` §9): picked up by hand or swept into a trash bag (§5).
 
