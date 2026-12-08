@@ -11,6 +11,11 @@ Shader "Custom/InteractionOutline"
         _OffsetUnits ("Offset Units", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src Blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst Blend", Float) = 0
+        // A shell on an airlock leaf ends at the doorway like the leaf: InteractionOutlineView copies the leaf material's
+        // doorway box rows (DoorwayClipShader) into the shell's block. All zero keeps everything.
+        [HideInInspector] _DoorwayClipRow0 ("Doorway Box Row 0", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _DoorwayClipRow1 ("Doorway Box Row 1", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _DoorwayClipRow2 ("Doorway Box Row 2", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -55,6 +60,9 @@ Shader "Custom/InteractionOutline"
             CBUFFER_START(UnityPerMaterial)
                 float4 _OutlineColor;
                 float _OutlineWidth;
+                float4 _DoorwayClipRow0;
+                float4 _DoorwayClipRow1;
+                float4 _DoorwayClipRow2;
             CBUFFER_END
 
             struct Attributes
@@ -67,6 +75,7 @@ Shader "Custom/InteractionOutline"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -90,12 +99,18 @@ Shader "Custom/InteractionOutline"
                 }
 
                 output.positionCS = positionCS;
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 return output;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
+                // Same test as Station_DoorwayClip (StationFlat.hlsl), on the shell's unextruded point.
+                float4 doorwayPoint = float4(input.positionWS, 1.0);
+                float3 inBox = abs(float3(dot(_DoorwayClipRow0, doorwayPoint), dot(_DoorwayClipRow1, doorwayPoint),
+                    dot(_DoorwayClipRow2, doorwayPoint)));
+                clip(0.5 - max(inBox.x, max(inBox.y, inBox.z)));
                 return _OutlineColor;
             }
             ENDHLSL
