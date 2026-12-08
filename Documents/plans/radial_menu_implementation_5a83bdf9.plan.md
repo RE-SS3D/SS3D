@@ -41,6 +41,8 @@ The mockup (`RadialMenuMockup.dc.html` (local design mockup, not in repo)) defin
 
 **Input model (unchanged):** Keep existing bindings — LMB runs first viable interaction, RMB opens radial (`[InteractionController.cs](Assets/Scripts/SS3D/Systems/Interactions/InteractionController.cs)`). The mockup uses left-click only for HTML demo purposes.
 
+**Update 2026-12-05:** the view became the UI bible's petal wheel ([gameplay-ui-restyle](gameplay-ui-restyle.plan.md) `port-radial`): a black ring, icon over name, a wedge on the verb the pointer points at, the held item in the hub. It also stopped being hold-to-view: a right click opens it and it stays up (left click picks the lit verb, which the pointer's angle from the wheel's centre chooses wherever it is on screen, a click in the hub closes, the right button again cancels; a hold past 0.2 s is the head look and closes on release). The tier badges on Targeted and Combine verbs went with the round buttons, so Phase 5's "reticle badges in radial" is dropped; arming is unchanged. See [interactions-runtime](../architecture/systems/interactions-runtime.md) Radial menu.
+
 ```mermaid
 flowchart TD
     subgraph open [Open Radial]
