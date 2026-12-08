@@ -13,8 +13,8 @@ using Object = UnityEngine.Object;
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// The pure parts of the playtest telemetry: repeated-exception collapsing, the ServerPerf and ClientHealth windows, and
-    /// the client frame probe's player-loop instrumenting.
+    /// The pure parts of the playtest telemetry: repeated-exception collapsing, the ServerPerf and ClientHealth windows,
+    /// the client frame probe's player-loop instrumenting, and the server hitch line's tick stages.
     /// </summary>
     public sealed class PlaytestTelemetryTests
     {
@@ -195,6 +195,31 @@ namespace SS3D.Tests.EditMode
             PlayerLoopSystem stripped = ClientFrameProbe.Strip(instrumented);
             Assert.AreEqual(2, stripped.subSystemList[0].subSystemList.Length);
             Assert.AreEqual(typeof(FakeChild), stripped.subSystemList[0].subSystemList[1].type);
+        }
+
+        [Test]
+        public void ServerTickStages_NamesTheFramesTickTimeAndSlowestChannels()
+        {
+            ServerTickStages stages = new();
+            stages.RecordChannel(0, "atmos", 10d);
+            stages.RecordChannel(1, "electricity", 2d);
+            stages.AddTickMs(5d);
+            stages.CloseFrame();
+            Assert.AreEqual("tick 5 ms (atmos 10 ms, electricity 2 ms)", stages.Describe(), "a channel's first record counts its whole total");
+
+            stages.RecordChannel(0, "atmos", 410d);
+            stages.RecordChannel(1, "electricity", 2.5d);
+            stages.RecordChannel(2, "health", 30d);
+            stages.AddTickMs(200d);
+            stages.AddTickMs(250d);
+            stages.CloseFrame();
+            Assert.AreEqual("tick 450 ms (atmos 400 ms, health 30 ms)", stages.Describe(), "ticks add up; a channel under 1 ms is left out");
+
+            stages.RecordChannel(0, "atmos", 410d);
+            stages.RecordChannel(1, "electricity", 2.5d);
+            stages.RecordChannel(2, "health", 30d);
+            stages.CloseFrame();
+            Assert.AreEqual("tick 0 ms", stages.Describe(), "a frame without ticks");
         }
 
         [Test]
