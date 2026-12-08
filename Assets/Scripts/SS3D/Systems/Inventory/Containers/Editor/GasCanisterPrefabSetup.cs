@@ -22,7 +22,7 @@ namespace SS3D.Systems.Atmospherics.Editor
     /// <summary>
     /// Tier B recipe (no MenuItem; run <see cref="Run"/> through execute_code): builds the gas canisters and large gas
     /// tanks of gas-canisters.plan.md from <c>Canisters.fbx</c> / <c>LargeCanisters.fbx</c>
-    /// (<c>Tools/export_canisters.py</c>), their tile assets in the Map Editor's Machines › Atmos families, the hiss and
+    /// (exported from SS3D-Art's Canisters.blend / LargeCanisters.blend), their tile assets in the Map Editor's Machines › Atmos families, the hiss and
     /// burst sounds, and the examine names. Rerunning rebuilds every prefab in place.
     /// </summary>
     public static class GasCanisterPrefabSetup
@@ -302,7 +302,7 @@ namespace SS3D.Systems.Atmospherics.Editor
                     return mesh;
             }
 
-            throw new System.ArgumentException($"{model} has no mesh named {name}; rerun Tools/export_canisters.py");
+            throw new System.ArgumentException($"{model} has no mesh named {name}; re-export it from SS3D-Art");
         }
 
         private static void EnsureFolder(string folder)
