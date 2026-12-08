@@ -809,7 +809,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Vector3 stop = input.RootPosition + (_planarVelocity * Settings.IntentResponse);
                 yaw = input.RootYaw;
                 point = FootLanding.KeepFeetApart(Settings, foot, other, IdleRestSpot(foot, stop, yaw), stop, yaw, Settings.MaxSideStepPull);
-                foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, FootLanding.BulgePast(Settings, foot, other, point, stop, yaw), maxMove);
+                foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, Bulge(foot, other, point, stop, yaw, input), maxMove);
             }
             else if (foot.IsGaitStep)
             {
@@ -828,7 +828,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 float pull = Mathf.Lerp(Settings.MaxSideStepPull, Mathf.Max(Settings.MaxSideStepPull, Settings.StrafeSideStepPull), strafing);
                 pull = Mathf.Lerp(pull, Mathf.Max(Settings.MaxSideStepPull, Settings.TurningSideStepPull), _turningShare);
                 point = FootLanding.KeepFeetApart(Settings, foot, other, point, landingRoot, yaw, pull);
-                foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, FootLanding.BulgePast(Settings, foot, other, point, landingRoot, yaw), maxMove);
+                foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, Bulge(foot, other, point, landingRoot, yaw, input), maxMove);
             }
             else
             {
@@ -850,6 +850,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             foot.TargetPoint = Vector3.MoveTowards(foot.TargetPoint, point, maxMove);
             foot.TargetYaw = yaw;
             foot.TargetNormal = normal;
+        }
+
+        /// <summary>
+        /// How a swing bows on its way to <paramref name="target"/>: round the end of the other leg when its path would cross it,
+        /// otherwise round the other foot when it crosses over.
+        /// </summary>
+        private Vector3 Bulge(FootState foot, FootState other, Vector3 target, Vector3 landingRoot, float landingYaw, in GaitInput input)
+        {
+            float halfWidth = Mathf.Lerp(Settings.WalkHalfWidth, Settings.RunHalfWidth, RunBlend);
+            Vector3 otherHip = FootLanding.RestSpot(other, input.RootPosition, input.RootYaw, halfWidth);
+            float t = Mathf.Clamp01(foot.SwingElapsed / Mathf.Max(0.05f, foot.SwingDuration));
+            Vector3 roundLeg = FootLanding.BulgeRoundLeg(Settings, foot, other, target, otherHip, t * t * (3f - (2f * t)));
+            return roundLeg != Vector3.zero ? roundLeg : FootLanding.BulgePast(Settings, foot, other, target, landingRoot, landingYaw);
         }
 
         private void PlantAtRest(FootState foot, Vector3 rootPosition, float rootYaw, GroundProbe probe)

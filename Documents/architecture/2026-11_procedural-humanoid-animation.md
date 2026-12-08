@@ -792,6 +792,13 @@ Checked by side pictures in a hosted session; no tests were run (the owner's ins
 - **Arm shapes (the owner's playtest, 2026-11-30: "the arm is a bit weird, angles are weird"):** the first poses held the upper arm straight out sideways with the hand cramped at the shoulder, a bent elbow jutting out on the swing back, and the free arm folded into a wing. Elbow poles now point down or back, the ready poses are their own keys rather than a blend toward the wind-up, and the free arm swings down by the side through the release. Compared in edit-mode frames from four angles with the real wrench; not yet played.
 - **Checked** on a copy of the project with simulated input: turns, strafing, both ready poses, both throws, Escape and a combat stance, and `ThrowScenarios` passed. A second client's view and the owner's playtest are open.
 
+**A running foot catches up round the other leg (the owner, 2026-12-08):** on hard stops and 180s while running, "instead of catching up from an outer-arc it is linearly catching up and that makes it go through the other leg."
+
+- **Cause:** at a running reversal the body spins about 360°/s, and a foot lands crossed far out to the other side (0.38 m across, 0.24 m ahead). The other foot then lifts behind it and swings straight to its landing, sweeping its leg through the planted one: the shins came within 2 cm. The feet never came closer than 15 cm, so a check on the feet alone missed it.
+- **The bow round the leg:** a swing whose straight path would cross the other leg, measured on the floor from under its hip out to its foot, bows along that leg round the end of it, `GaitSettings.SwingPassClearance` (0.15 m) beyond the other foot (`FootLanding.BulgeRoundLeg`, chosen over the crossing bulge by `GaitGenerator.Bulge`). The bow holds until the straight path is that clearance past the leg. Letting go sooner slides the foot back along the leg, close beside it.
+- **Measured** by driving the body in edit mode at 60 fps through 12 s of running reversals every 1.5 s. The closest the legs came while a foot swung went from 2.0 to 4.1 cm, and frames under 8 cm from 15 to 7. A hard stop from a run stays at 19 cm. Not played.
+- **Still open:** the remaining close pass is another shape. Mid-spin, a foot crossed behind a planted leg that stands straight under its hip swings forward past it on the wrong side. The bow skips a leg that stands straight, and the crossing bulge bows in the landing's frame, which the spin has turned about 60° from the body's.
+
 ### Later phases (planned, not grilled)
 
 - **Phase 6 — remove the Animator path state by state,** after the owner's playtest of Phase 5 (decision 52). What still depends on the Animator (read from the code, 2026-11-30):

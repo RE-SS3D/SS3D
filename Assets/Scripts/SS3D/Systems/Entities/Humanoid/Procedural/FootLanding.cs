@@ -12,6 +12,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private const float OwnSideRate = 8f;
         /// <summary>Furthest round the curve it is on the body is expected to go before a foot lands, degrees.</summary>
         private const float MaxPredictedTurn = 90f;
+        /// <summary>
+        /// The other foot nearer its hip spot than this along the floor, metres, its leg stands straight under the body: a path
+        /// across it is the crossing bulge's (<see cref="BulgePast"/>), not the leg's.
+        /// </summary>
+        private const float MinLegLean = 0.1f;
 
         /// <summary>The spot beside the root a moving foot's landing is led from.</summary>
         public static Vector3 RestSpot(FootState foot, Vector3 rootPosition, float rootYaw, float halfWidth)
@@ -115,6 +120,63 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             foot.SwingClear = Mathf.MoveTowards(foot.SwingClear, shortfall * beside * ownSide, settings.SwingClearanceRate * dt);
             return point + (right * (foot.Side * foot.SwingClear * Mathf.Sin(t * Mathf.PI)));
         }
+
+        /// <summary>
+        /// A swing whose path would cross the other leg (along the floor, from under its hip out to its foot) bows round the end
+        /// of it instead, <see cref="GaitSettings.SwingPassClearance"/> beyond the other foot: the outer arc a running foot
+        /// takes catching up after a turn back, where a straight path sweeps one leg through the other (the owner,
+        /// 2026-12-08). Zero when the path passes clear of it, or once the foot's straight path
+        /// (<paramref name="travelled"/>, the share of it behind the foot) is that clearance past the leg. World offset at
+        /// mid-swing.
+        /// </summary>
+        public static Vector3 BulgeRoundLeg(GaitSettings settings, FootState foot, FootState other, Vector3 target, Vector3 otherHip,
+            float travelled)
+        {
+            Vector3 start = Flat(foot.SwingFromPoint);
+            Vector3 path = Flat(target) - start;
+            Vector3 hip = Flat(otherHip);
+            Vector3 leg = Flat(other.Point) - hip;
+            float length = leg.magnitude;
+            float across = Cross(path, leg);
+            if (length < MinLegLean || Mathf.Abs(across) < 1e-6f)
+            {
+                return Vector3.zero;
+            }
+
+            // Where the path meets the leg's line: this far along the path, and along the leg from its hip (1 at the foot).
+            Vector3 toHip = hip - start;
+            float along = Cross(toHip, leg) / across;
+            float up = Cross(toHip, path) / across;
+            float beyond = (up - 1f) * length;
+            float clearance = settings.SwingPassClearance;
+            if (along <= 0f || along >= 1f || up < 0f || beyond >= clearance)
+            {
+                return Vector3.zero;
+            }
+
+            // Past the leg, the bow lets go only once the straight path is clear of it: the bow runs along the leg, so letting go
+            // any sooner slides the foot back along it, close beside it.
+            if ((travelled - along) * Mathf.Abs(across) / length >= clearance)
+            {
+                return Vector3.zero;
+            }
+
+            // The bulge peaks at mid-swing: scale it up when the path meets the leg early or late.
+            float swing = InverseSmoothStep(along);
+            float bulge = Mathf.Min((clearance - beyond) / Mathf.Max(0.5f, Mathf.Sin(swing * Mathf.PI)), 2f * settings.CrossOverClearance);
+            return leg / length * bulge;
+        }
+
+        /// <summary>The swing's time at which a smoothstep-eased path is <paramref name="share"/> of the way along.</summary>
+        private static float InverseSmoothStep(float share)
+        {
+            return 0.5f - Mathf.Sin(Mathf.Asin(Mathf.Clamp(1f - (2f * share), -1f, 1f)) / 3f);
+        }
+
+        private static Vector3 Flat(Vector3 point) => new(point.x, 0f, point.z);
+
+        /// <summary>The upward component of the cross product of two flat vectors.</summary>
+        private static float Cross(Vector3 a, Vector3 b) => (a.x * b.z) - (a.z * b.x);
 
         /// <summary>
         /// A swing that passes the other foot (starts on one side of it and lands on the other) bows round it, in front or
