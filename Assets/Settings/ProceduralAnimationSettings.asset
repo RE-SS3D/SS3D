@@ -58,6 +58,7 @@ MonoBehaviour:
     HurriedLanding: 0.07
     SwingClearance: 0.2
     SwingClearanceRate: 1.2
+    SwingPassClearance: 0.15
     SnapTurnDegrees: 45
     CrossedTolerance: 0.03
     IntentResponse: 0.15
