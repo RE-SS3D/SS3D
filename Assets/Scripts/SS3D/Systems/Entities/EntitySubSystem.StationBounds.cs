@@ -12,6 +12,7 @@ namespace SS3D.Systems.Entities
         /// <summary>Server: bodies above the ceiling or below the deck go back into the station (items check themselves).</summary>
         private void Update()
         {
+            _roundStartSpawns.RunFrame();
             if (!IsServerInitialized || Time.time < _nextStationBoundsCheck)
             {
                 return;
