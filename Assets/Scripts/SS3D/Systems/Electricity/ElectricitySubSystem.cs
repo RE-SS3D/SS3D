@@ -6,6 +6,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Core.WorldReadiness;
 using SS3D.Systems.Area;
+using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using SS3D.Systems.WorldReadiness;
@@ -268,7 +269,7 @@ namespace SS3D.Systems.Electricity
             if (!IsServerInitialized && (ClientManager == null || !ClientManager.Started)) return;
             using (TickPerformanceMarker.Auto())
             {
-                if (IsServerInitialized && _circuits != null)
+                if (IsServerInitialized && _circuits != null && !GraphRebuildHeld())
                 {
                     HandleCircuitsUpdate();
                     EnsureSystemsViewRegistered();
@@ -280,6 +281,15 @@ namespace SS3D.Systems.Electricity
                 }
             }
         }
+
+        /// <summary>
+        /// A big blast takes its wreckage off the map a slice a frame for a second or two
+        /// (<see cref="StructuralDamageSubSystem.PendingBlastDemolitions"/>). Rebuilding the graph after each slice cost
+        /// 55–140 ms a tick on Firststation, so power holds still until the last piece is gone and rebuilds once. The
+        /// circuits wait too: they still list the devices the blast removed.
+        /// </summary>
+        private bool GraphRebuildHeld() =>
+            _graphIsDirty && SubSystems.TryGet(out StructuralDamageSubSystem damage) && damage.PendingBlastDemolitions > 0;
 
         [Server]
         public void HandleCircuitsUpdate()

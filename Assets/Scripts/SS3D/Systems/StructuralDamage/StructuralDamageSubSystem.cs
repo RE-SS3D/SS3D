@@ -6,6 +6,8 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
+using System.Diagnostics;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace SS3D.Systems.StructuralDamage
@@ -16,6 +18,14 @@ namespace SS3D.Systems.StructuralDamage
     /// </summary>
     public sealed class StructuralDamageSubSystem : SubSystem
     {
+        /// <summary>
+        /// Server time per frame for taking blast-destroyed pieces off the map (<see cref="StructuralDamageService.DefersBlastDemolition"/>).
+        /// A C4 fits in its own frame; a Syndicate bomb's ~1 s of removals spreads over the next second or two.
+        /// </summary>
+        public const double DemolitionBudgetMs = 8d;
+
+        private static readonly ProfilerMarker DemolitionMarker = new("SS3D.Blast.Demolition");
+
         private StructuralDamageService _service;
         private BlastResolutionService _blast;
         private IReadOnlyDictionary<TileCoord, float> _lastBlastForces;
@@ -112,12 +122,14 @@ namespace SS3D.Systems.StructuralDamage
             if (blast == null)
                 return;
 
+            long start = Stopwatch.GetTimestamp();
             TileSubSystem tiles = Announce(epicenter, falloff > 0f ? yield / falloff : yield);
             _lastBlastForces = null;
             blast.Resolve(epicenter, yield, falloff);
             LogBlast(epicenter, yield);
             tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(epicenter), yield, smallSound,
                 BlastFlameTiles.Pack(epicenter, _lastBlastForces));
+            DemolishWithin(start);
         }
 
         /// <summary>X4's stronger radial blast plus extra force beyond its attached target; one audiovisual event.</summary>
@@ -125,11 +137,32 @@ namespace SS3D.Systems.StructuralDamage
         {
             EnsureServiceBound();
             if (_blast == null) return;
+            long start = Stopwatch.GetTimestamp();
             TileSubSystem tiles = Announce(target, Mathf.Max(240f / 60f, 180f / 40f));
             _lastBlastForces = null;
             _blast.ResolveShaped(target, 240f, 60f, 180f, 40f, direction);
             LogBlast(target, 240f);
             tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(target), 300f, flameTiles: BlastFlameTiles.Pack(target, _lastBlastForces));
+            DemolishWithin(start);
+        }
+
+        /// <summary>Takes every blast-destroyed piece still standing off the map now.</summary>
+        public void FlushBlastDemolition() => _service?.FlushDemolition();
+
+        /// <summary>Blast-destroyed pieces still waiting to come off the map.</summary>
+        public int PendingBlastDemolitions => _service?.PendingDemolitions ?? 0;
+
+        private void Update()
+        {
+            if (_service != null && _service.PendingDemolitions > 0)
+                DemolishWithin(Stopwatch.GetTimestamp(), atLeastOne: true);
+        }
+
+        /// <summary>Removals until <see cref="DemolitionBudgetMs"/> after <paramref name="start"/>; a small blast finishes in its own frame.</summary>
+        private void DemolishWithin(long start, bool atLeastOne = false)
+        {
+            using (DemolitionMarker.Auto())
+                _service?.RunPendingDemolition(start + (long)(DemolitionBudgetMs * Stopwatch.Frequency / 1000d), atLeastOne);
         }
 
         private void LogBlast(TileCoord epicenter, float yield)
@@ -172,7 +205,8 @@ namespace SS3D.Systems.StructuralDamage
 
             _boundQuery = tiles.QueryService;
             _boundConstruction = tiles.Construction;
-            _service = new StructuralDamageService(_boundQuery, _boundConstruction);
+            // A rebind means a new map: anything still queued went with the old one.
+            _service = new StructuralDamageService(_boundQuery, _boundConstruction) { DefersBlastDemolition = true };
             _blast = new BlastResolutionService(_boundQuery, _service, ApplyCrewBlastBrute, _service.ApplyBlastFloorDamage,
                 ApplyCrewBlastPush, BlastResolutionService.GameRoughness);
         }

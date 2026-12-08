@@ -30,7 +30,13 @@ namespace SS3D.Systems.StructuralDamage
             float remaining = Mathf.Max(0f, placed.IntegrityRemaining - force);
             StructuralIntegrityStage stage = StructuralIntegrityRules.StageFromRemaining(remaining, max);
             placed.ServerSetIntegrity(remaining, stage);
-            if (stage != StructuralIntegrityStage.Destroyed) return;
+            if (stage != StructuralIntegrityStage.Destroyed || TryDeferDemolition(placed, coord, force, DemolitionKind.Floor)) return;
+            RemoveDestroyedFloor(placed, coord);
+        }
+
+        private void RemoveDestroyedFloor(PlacedTileObject placed, TileCoord coord)
+        {
+            TileLayer layer = placed.Layer;
 
             // Plenum removal also destroys unsupported machines/storage: release items first.
             if (layer == TileLayer.Plenum) ReleaseUnsupportedContents(coord);
