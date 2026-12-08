@@ -1,25 +1,29 @@
 > Parent map: [rendering.md](rendering.md)
 > Code paths: Assets/Scripts/SS3D/Rendering/URP/CortaoAmbientOcclusionFeature.cs, Assets/Settings/URP/, Assets/Content/Resources/CORTAO/
 > Status: shipped
-> Verified: eb8655dfa — 2026-11-18
+> Verified: cb16be8b6 — 2026-12-08
 
 # Rendering quality tiers
 
 ## Overview
 
-The station look is lit only by wall fixtures (one shadowed spot each, 6.12 m range), so CORTAO ambient
-occlusion and the fixture spot shadows are the two costs each quality tier trades. Both are set per tier:
-AO in `CortaoAmbientOcclusionFeature.QualityLevels` (one renderer is shared by all tiers, so the feature picks its
-entry by `QualitySettings` level), shadows in each tier's URP asset. Which lights reach a pixel is not traded.
+The station look is lit only by wall fixtures (one spot each, 6.12 m range). CORTAO ambient occlusion is the
+cost each quality tier trades, set in `CortaoAmbientOcclusionFeature.QualityLevels` (one renderer is shared by all
+tiers, so the feature picks its entry by `QualitySettings` level). Fixture spot shadows are **off on every tier**
+since 2026-12-08 (`m_AdditionalLightShadowsSupported: 0` in each URP asset): on Firststation zoomed out they cost
+about a quarter of the frame on Vulkan (rendering 6.9 → 4.9 ms on the main thread, 95 → 128 fps, RX 6950 XT
+1440p Ultra), and side-by-side shots zoomed in and out showed almost no difference; nobody objected on Discord.
+The fixtures still ask for shadows, so turning a tier's flag back on restores them. Which lights reach a pixel is
+not traded.
 The renderer is Forward+, so on every tier each pixel is lit by every fixture in range
 ([Lighting path](#lighting-path-forward)).
 
 | Tier | AO | Fixture shadows (atlas, per light, filter) | AO cost at 1440p |
 |---|---|---|---|
 | Low | off: binds white | off (pipeline) | 0 |
-| Medium | half resolution, 12 samples, 6 px blur | 2048, 256 px, soft Low | 0.45 ms |
-| High | full resolution, 16 samples, 6 px blur | 4096, 512 px, soft High | 1.36 ms |
-| Ultra | as High | 4096, 512 px, soft High | 1.36 ms |
+| Medium | half resolution, 12 samples, 6 px blur | off (pipeline); atlas kept at 2048, 256 px, soft Low | 0.45 ms |
+| High | full resolution, 16 samples, 6 px blur | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
+| Ultra | as High | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
 
 Fixture spots ask for the **Medium** resolution tier and the **pipeline's** soft-shadow quality, so each URP
 asset decides both: `AdditionalLightsShadowResolutionTierMedium` and `SoftShadowQuality`. Each atlas holds 64
@@ -60,7 +64,7 @@ At 2160p the frame is GPU-bound and the sums show up whole: the camera took 13.5
 11.3 ms at half resolution and 10.7 ms with AO off. At 1080p and 1440p the Editor frame is CPU-bound and the camera
 total did not move.
 
-Fixture shadows at 1440p on High:
+Fixture shadows at 1440p on High, measured while they were on (before 2026-12-08):
 
 | Configuration | Shadow casters | Opaque pass | Camera |
 |---|---|---|---|
