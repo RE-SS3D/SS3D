@@ -103,7 +103,8 @@ with one-minute rounds and a one-player threshold: a client that never sent lobb
 operative by the default opt-in, gets a timer crew win naming it on the antagonist roster, and readies into the
 next automatic round. The nightly runs the set after the
 PlayMode job; PR label `test:multiplayer` runs both without the nightly-only scenarios, for PRs from branches of this repository; a fork PR runs only when a maintainer dispatches `-f pr=<number>`. Budgets and
-the `nightly-failure` issue: [testing philosophy](../2026-11_testing-philosophy.md#harness-contracts) D7 and D9.
+the `nightly-failure` issue: [testing philosophy](../2026-11_testing-philosophy.md#harness-contracts) D7 and D9. Each nightly comment names the failed PlayMode tests and smoke scenarios and marks the ones new since the previous
+scheduled night ([nightly_failures.py](../../../Tools/ci/nightly_failures.py)); the PlayMode job's step summary names them on every run.
 GitHub disables scheduled workflows after 60 days without repo activity; check
 `gh workflow list --all` if nightly runs stop.
 

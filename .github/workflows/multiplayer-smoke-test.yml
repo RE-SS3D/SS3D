@@ -90,6 +90,9 @@ jobs:
           fi
       - name: Run PlayMode tests
         run: ./Tools/run_playmode_tests.sh
+      - name: Name the failed tests
+        if: always()
+        run: python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode artifacts/playmode-results.xml | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Save editor Library stash
         # Even a failing run leaves a warm import (and often compiled assemblies); only a Library
         # with no ScriptAssemblies at all is not worth keeping.
@@ -245,10 +248,29 @@ jobs:
     permissions:
       contents: read
       issues: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: Tools/ci
+      - name: Fetch this night's and the previous night's results
+        # The issue names each failure and marks the ones new since the previous scheduled run: a bare
+        # "PlayMode: failure" hid a new regression under ones already known for three nights.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          fetch() { gh run download "$1" --repo "$GITHUB_REPOSITORY" -n "$2" -D "$3" >/dev/null 2>&1 || echo "No $2 artifact on run $1"; }
+          fetch "$GITHUB_RUN_ID" playmode-results results/now/playmode
+          fetch "$GITHUB_RUN_ID" multiplayer-smoke-test-logs results/now/smoke
+          previous=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow multiplayer-smoke-test.yml --event schedule \
+            --status completed --limit 5 --json databaseId --jq "[.[].databaseId | select(. != $GITHUB_RUN_ID)][0] // empty")
+          if [[ -n "$previous" ]]; then
+            fetch "$previous" playmode-results results/before/playmode
+            fetch "$previous" multiplayer-smoke-test-logs results/before/smoke
+          else
+            echo "No previous scheduled run"
+          fi
       - name: Open, update or close the nightly-failure issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -258,4 +280,13 @@ jobs:
           outcome=success
           [[ "$PLAYMODE" == success && "$SMOKE" == success ]] || outcome=failure
           details=$(printf -- '- PlayMode (scenarios + nightly): %s\n- Build + multiplayer smoke: %s\n\nLogs: the run'"'"'s `playmode-results` and `multiplayer-smoke-test-logs` artifacts.' "$PLAYMODE" "$SMOKE")
+          previous_args=()
+          if [[ -d results/before ]]; then
+            previous_args=(--previous-playmode results/before/playmode/playmode-results.xml
+                           --previous-smoke results/before/smoke/smoke-set-failed.txt)
+          fi
+          names=$(python3 -I -B Tools/ci/nightly_failures.py --playmode results/now/playmode/playmode-results.xml \
+            --smoke results/now/smoke/smoke-set-failed.txt "${previous_args[@]}")
+          echo "$names" >> "$GITHUB_STEP_SUMMARY"
+          details=$(printf '%s\n\n%s' "$names" "$details")
           Tools/ci/nightly_issue.sh nightly-failure "Nightly tests failing" "$outcome" "$details"

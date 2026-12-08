@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""nightly_failures.py names each failure and splits new ones from those already red the night before.
+
+    python3 -I -B Tools/ci/test_nightly_failures.py
+"""
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("nightly_failures", HERE / "nightly_failures.py")
+nightly_failures = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(nightly_failures)
+
+
+def results_xml(cases):
+    """NUnit XML with one test-case per (name, result, message)."""
+    body = ""
+    for name, result, message in cases:
+        failure = f"<failure><message><![CDATA[{message}]]></message></failure>" if message else ""
+        body += f'<test-case name="{name}" fullname="SS3D.Tests.{name}" result="{result}">{failure}</test-case>'
+    return f'<test-run><test-suite type="Assembly">{body}</test-suite></test-run>'
+
+
+class NightlyFailuresTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+
+    def write(self, name, text):
+        path = Path(self.dir.name) / name
+        path.write_text(text)
+        return str(path)
+
+    def test_new_failure_is_split_from_one_already_red(self):
+        previous = self.write("prev.xml", results_xml([("Cargo.Ships", "Failed", "old")]))
+        current = self.write("cur.xml", results_xml([
+            ("Cargo.Ships", "Failed", "old"),
+            ("EvaGear.Gloves", "Failed", "Within 5s: taking it off bares both sides\n  Expected: less than 5"),
+            ("EvaGear.Boots", "Passed", None),
+        ]))
+        text = nightly_failures.report(current, previous, None, None, with_smoke=False)
+        self.assertIn("2 failed, 1 new since the previous night", text)
+        new, still = text.split("Still failing:")
+        self.assertIn("`EvaGear.Gloves` — Within 5s: taking it off bares both sides", new)
+        self.assertNotIn("Expected", text, "Only the first line of the message")
+        self.assertIn("`Cargo.Ships`", still)
+        self.assertNotIn("EvaGear.Boots", text)
+
+    def test_an_assert_without_a_message_keeps_what_it_got(self):
+        current = self.write("cur.xml", results_xml([("A.B", "Failed", "  Expected: None\n  But was:  <Crate>\n")]))
+        self.assertIn("`A.B` — Expected: None / But was:  <Crate>", nightly_failures.report(current, None, None, None, with_smoke=False))
+
+    def test_without_a_previous_night_every_failure_is_listed_without_a_new_count(self):
+        current = self.write("cur.xml", results_xml([("A.B", "Failed", "boom")]))
+        text = nightly_failures.report(current, None, None, None, with_smoke=False)
+        self.assertIn("**PlayMode:** 1 failed", text)
+        self.assertNotIn("previous night", text)
+        self.assertIn("`A.B` — boom", text)
+
+    def test_tests_passing_again_are_named(self):
+        previous = self.write("prev.xml", results_xml([("A.Fixed", "Failed", "x")]))
+        current = self.write("cur.xml", results_xml([("A.Fixed", "Passed", None)]))
+        text = nightly_failures.report(current, previous, None, None, with_smoke=False)
+        self.assertIn("all passed", text)
+        self.assertNotIn("Passing again", text, "An all-green section needs no list")
+
+        current = self.write("cur2.xml", results_xml([("A.Other", "Failed", "y")]))
+        text = nightly_failures.report(current, previous, None, None, with_smoke=False)
+        self.assertIn("Passing again: `A.Fixed`", text)
+
+    def test_missing_results_are_not_reported_as_green(self):
+        text = nightly_failures.report(str(Path(self.dir.name) / "absent.xml"), None, None, None, with_smoke=True)
+        self.assertIn("**PlayMode:** no result file", text)
+        self.assertIn("**Multiplayer smoke:** no result file", text)
+
+        broken = self.write("broken.xml", "<test-run><test-case")
+        self.assertIn("no result file", nightly_failures.report(broken, None, None, None, with_smoke=False))
+
+    def test_smoke_scenarios_are_diffed_by_name(self):
+        playmode = self.write("cur.xml", results_xml([]))
+        previous = self.write("prev.txt", "late-join\n")
+        current = self.write("cur.txt", "late-join\nreconnect\n")
+        text = nightly_failures.report(playmode, None, current, previous, with_smoke=True)
+        self.assertIn("**Multiplayer smoke:** 2 failed, 1 new since the previous night", text)
+        self.assertIn("New:\n- `reconnect`", text)
+
+    def test_a_long_list_is_cut_with_a_pointer_to_the_artifact(self):
+        cases = [(f"T.N{i:03}", "Failed", "x") for i in range(nightly_failures.LIST_LIMIT + 5)]
+        text = nightly_failures.report(self.write("cur.xml", results_xml(cases)), None, None, None, with_smoke=False)
+        self.assertIn("… and 5 more", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
