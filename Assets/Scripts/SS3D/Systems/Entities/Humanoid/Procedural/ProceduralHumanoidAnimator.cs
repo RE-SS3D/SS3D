@@ -524,7 +524,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 step = _actions.Throw.StepOffset(_frame, out bool leftSteps);
             _legs.Nudge(leftSteps, step);
             _legs.Solve(_frame);
-            _arms.Pose(_frame, _stances, _actions.Ownership, dt);
+            _arms.Pose(_frame, _stances, _actions.LeftArmOwnership, _actions.RightArmOwnership, dt);
         }
 
         /// <summary>

@@ -92,7 +92,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 string phase = _viewer.ProceduralAnimator.FloorPhase.ToString();
                 string oneShot = _viewer.ProceduralAnimator.FloorOneShotName != null ? $" {_viewer.ProceduralAnimator.FloorOneShotName} {_viewer.ProceduralAnimator.FloorClock:F2} s" : "";
-                string facing = _viewer.ProceduralAnimator.FloorPhase == ProceduralFloorPhase.Lying ? (_viewer.ProceduralAnimator.FloorFaceUp ? " face up" : $" face down, crawl {_viewer.ProceduralAnimator.CrawlWeight:F2}") : "";
+                string facing = _viewer.ProceduralAnimator.FloorPhase == ProceduralFloorPhase.Lying ? $", crawl {_viewer.ProceduralAnimator.CrawlWeight:F2}" : "";
                 string unsteady = Time.time < _unsteadyUntil ? ", unsteady" : "";
                 GUILayout.Label($"Procedural {phase}{oneShot}{facing}; twin {_viewer.TwinFloor.Status()}{unsteady}{(ProneAiming ? ", aiming prone" : "")}", ViewerGui.SmallLabel());
             }

@@ -5,21 +5,22 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// Downed presentation (health.md §4), on the Full Body Override layer (<see cref="DownedAnimation"/>). A standing
-    /// body plays the fall for its gait; the clip's travel moves the controller, so walls stop it. At the end the bones
-    /// blend into the lying state for the way the body faces: belly down crawls, face up lies still. A face-up body
-    /// rolls onto its belly the first time it crawls. A body already on the floor (Critical, a knockdown) blends
-    /// straight in. Leaving Downed stands up with the get-up clip for its facing.
+    /// Downed presentation (health.md §4), on the Full Body Override layer (<see cref="DownedAnimation"/>). A standing body
+    /// falls as a ragdoll, Collapsed until it settles (<see cref="DownedRagdollFall"/>), then blends straight in as a body
+    /// already on the floor (Critical, a knockdown) does; with that off it plays the fall for its gait, whose travel moves the
+    /// controller (walls stop it), and at its end the bones blend in. It lies on its belly whichever way it landed, still or
+    /// crawling. Leaving Downed stands up with the get-up for its facing.
     /// </summary>
     public partial class Ragdoll
     {
+        /// <summary>A standing body goes Downed through a ragdoll fall, or (off) by the fall clips below.</summary>
+        [SerializeField]
+        private DownedRagdollFall _downedFall = new();
+
         /// <summary>The running bone blend ends in a Downed state rather than a get-up.</summary>
         private bool _blendIntoDowned;
-        /// <summary>The Downed state the running blend ends in.</summary>
-        private string _downedTarget = DownedAnimation.CrawlState;
         /// <summary>The animator holds the body in a lying state; leaving Downed has to stand up from it.</summary>
         private bool _inDownedPose;
-        private bool _downedFaceUp;
         /// <summary>A fall clip is playing: its root motion moves the body and its end starts the blend.</summary>
         private bool _downedFalling;
         private int _downedFallHash;
@@ -83,7 +84,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _animator.CrossFadeInFixedTime(fall.StateName, 0.15f, DownedAnimation.Layer, 0f);
         }
 
-        /// <summary>Walking-state tick: end a finished fall, or roll a face-up body that starts to crawl.</summary>
+        /// <summary>Walking-state tick: end a finished fall.</summary>
         private void TickDownedPose()
         {
             if (_downedFalling)
@@ -96,29 +97,14 @@ namespace SS3D.Systems.Entities.Humanoid
                     FreezePose();
                     BonesReset(intoDowned: true);
                 }
-
-                return;
-            }
-
-            if (_inDownedPose && _downedFaceUp && WantsToCrawl())
-            {
-                FreezePose();
-                BonesReset(intoDowned: true);
             }
         }
 
-        private bool WantsToCrawl() =>
-            (_humanoidLivingController != null && _humanoidLivingController.enabled
-                && _humanoidLivingController.TargetMovement.sqrMagnitude > 0.01f)
-            || _animator.GetFloat(Animations.Humanoid.MovementSpeed) > 0.05f;
-
-        /// <summary>Lying state the blend ends in: a face-up body stays on its back unless it is rolling over to crawl.</summary>
+        /// <summary>The lying state the blend ends in: on the belly, whichever way the body landed (no face-up state since 2026-12-08).</summary>
         private string ChooseDownedTarget()
         {
-            bool rollToBelly = _inDownedPose && _downedFaceUp;
-            _downedTarget = rollToBelly || IsHipsFacingDown() ? DownedAnimation.CrawlState : DownedAnimation.FaceUpState;
             _inDownedPose = false;
-            return _downedTarget;
+            return DownedAnimation.CrawlState;
         }
 
         /// <summary>
@@ -160,7 +146,6 @@ namespace SS3D.Systems.Entities.Humanoid
             _blendIntoDowned = false;
             _currentState = RagdollState.Walking;
             _inDownedPose = true;
-            _downedFaceUp = stateName == DownedAnimation.FaceUpState;
             ToggleKinematic(true);
             ToggleAnimator(true);
             SetDownedLayerWeight(1f);

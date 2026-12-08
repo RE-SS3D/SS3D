@@ -37,6 +37,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>The yaw <see cref="BodyFacing.Aim"/>, <see cref="BodyFacing.Throw"/>, <see cref="BodyFacing.Held"/> and <see cref="BodyFacing.Look"/> turn to, degrees.</summary>
         public float FacingYaw;
+
+        /// <summary>Downed, crawling: the body turns, every way, no faster than <see cref="MovementFeel.CrawlTurnRate"/>.</summary>
+        public bool Crawls;
     }
 
     /// <summary>
@@ -134,14 +137,25 @@ namespace SS3D.Systems.Entities.Humanoid
             float worldSpeedPerGait, float deltaTime)
         {
             state.Movement = input.TurnsWithHeading
-                ? MovementInertia.StepTurning(state.Movement, input.Intent, state.Rotation * Vector3.forward, ref state.Inertia, deltaTime, feel)
+                ? MovementInertia.StepTurning(state.Movement, input.Intent, state.Rotation * Vector3.forward, ref state.Inertia, deltaTime, feel,
+                    input.Crawls ? feel.CrawlTurnRate : float.PositiveInfinity)
                 : MovementInertia.Step(state.Movement, input.Intent, ref state.Inertia, deltaTime, feel);
             Turn(ref state, input, feel, combatTurnRate, deltaTime);
             return state.Movement * (worldSpeedPerGait * deltaTime);
         }
 
-        /// <summary>Turns the body as <paramref name="input"/> asks.</summary>
+        /// <summary>Turns the body as <paramref name="input"/> asks; a crawling body no faster than <see cref="MovementFeel.CrawlTurnRate"/>.</summary>
         public static void Turn(ref BodyMoveState state, in BodyMoveInput input, MovementFeel feel, float combatTurnRate, float deltaTime)
+        {
+            Quaternion before = state.Rotation;
+            Face(ref state, input, feel, combatTurnRate, deltaTime);
+            if (input.Crawls)
+            {
+                state.Rotation = Quaternion.RotateTowards(before, state.Rotation, feel.CrawlTurnRate * deltaTime);
+            }
+        }
+
+        private static void Face(ref BodyMoveState state, in BodyMoveInput input, MovementFeel feel, float combatTurnRate, float deltaTime)
         {
             if (input.Facing != BodyFacing.Look)
             {
