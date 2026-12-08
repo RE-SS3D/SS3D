@@ -42,6 +42,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 20. **The owner predicts only its own body.** FishNet state forwarding is off.
 21. **Bodies don't block each other in the step.** Soft contact (`BodySoftContact`) separates overlapping bodies.
 24. **Reach leads a moving client** (`ReachLead`, `IInteractionReachLead`), capped at 0.5 m.
+   Airlocks lead it the same way, further (`AirlockApproachLead` in [furniture](furniture.md)), capped at 3.5 m.
 25. **A body whose input stops comes to rest after 0.25 s** (`ServerMoveInputs.RepeatSeconds`).
 27. **The owner holds its own presentation event to its render tick.** 28: the get-up's drift comes with the reconcile.
 29. **Nothing overtakes a held event on the owner.** Its other events apply on arrival unless one is held; then they wait behind it.
@@ -77,7 +78,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 
 ## Tests
 
-- `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; known single-sample flake under load), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:running-fall` (a running owner's fall-back when the server holds it down, at 75 ms each way; 2 m guard), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`, `mppm:downed`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
+- `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; known single-sample flake under load), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:airlock-approach` (a running client meets an airlock already open; [furniture](furniture.md)), `mppm:running-fall` (a running owner's fall-back when the server holds it down, at 75 ms each way; 2 m guard), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`, `mppm:downed`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
 - EditMode: `BodyChannelPrefabTests`, `BodyEventQueueTests`, `BodyMotionBufferTests`, `BodyMoveNetTests`, `BodyPushStepTests`, `BodyRenderClockTests`, `BodyStepDeterminismTests`, `BodySpawnCopyTests`, `RagdollPoseSyncTests`, `PredictedExertionTests`.
 
 ## Open checks
