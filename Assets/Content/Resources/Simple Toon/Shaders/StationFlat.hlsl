@@ -15,6 +15,10 @@
 // A shader that also defines STATION_ALBEDO_WS supplies Station_AlbedoWS(uv,
 // positionWS), which the forward pass calls instead, for albedo that depends on
 // where the surface is in the world (floor paint).
+// A custom-input shader that also turns on _DOORWAY_CLIP declares
+// _DoorwayClipRow0..2 in its Properties and UnityPerMaterial. A shader that
+// writes its own forward fragment needs only Station_Albedo and those rows to
+// reuse the vertex and depth passes (StationUnlit.shader).
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
@@ -34,6 +38,10 @@ CBUFFER_START(UnityPerMaterial)
     half4 _EmissionColor;
     half _BumpScale;
     half _Cutoff;
+    // Doorway Clip: the rows of world space to the door's box, set per door (DoorwayClip.cs).
+    float4 _DoorwayClipRow0;
+    float4 _DoorwayClipRow1;
+    float4 _DoorwayClipRow2;
 CBUFFER_END
 
 // Albedo (rgb) and alpha before lighting, from the mesh UV.
@@ -50,6 +58,24 @@ void Station_AlphaClip(float2 uv)
 {
 #if defined(_ALPHATEST_ON)
     clip(Station_Albedo(uv).a - _Cutoff);
+#endif
+}
+
+// Doorway Clip (_DOORWAY_CLIP): a sliding door leaf is drawn only inside its
+// doorway, so the part that slides into the wall is never seen, whatever the
+// wall beside it is. _DoorwayClipRow0..2 are the rows of the matrix that takes
+// a world position into the box's unit cube (-0.5..0.5 on each axis). Every
+// pass clips the same way, so depth, normals, decals and shadows lose the
+// hidden part too. The rows are material properties that start at zero, which
+// keeps everything, so a leaf whose door hasn't set its box yet (Scene view,
+// the first frame after a spawn) is drawn whole. (Not a float4x4: Unity starts
+// an unset matrix at identity, which would cut away every leaf off the origin.)
+void Station_DoorwayClip(float3 positionWS)
+{
+#if defined(_DOORWAY_CLIP)
+    float4 p = float4(positionWS, 1.0);
+    float3 inBox = abs(float3(dot(_DoorwayClipRow0, p), dot(_DoorwayClipRow1, p), dot(_DoorwayClipRow2, p)));
+    clip(0.5 - max(inBox.x, max(inBox.y, inBox.z)));
 #endif
 }
 
@@ -125,6 +151,7 @@ half4 StationForwardFragment(StationVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    Station_DoorwayClip(input.positionWS);
 
     float2 uv = TRANSFORM_TEX(input.uv, _MainTex);
 #if defined(STATION_ALBEDO_WS)
@@ -165,6 +192,9 @@ struct StationDepthVaryings
 #if defined(_ALPHATEST_ON)
     float2 uv : TEXCOORD0;
 #endif
+#if defined(_DOORWAY_CLIP)
+    float3 positionWS : TEXCOORD1;
+#endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -179,6 +209,9 @@ StationDepthVaryings StationDepthOnlyVertex(StationAttributes input)
 #if defined(_ALPHATEST_ON)
     output.uv = input.uv;
 #endif
+#if defined(_DOORWAY_CLIP)
+    output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+#endif
     return output;
 }
 
@@ -186,6 +219,9 @@ half StationDepthOnlyFragment(StationDepthVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+#if defined(_DOORWAY_CLIP)
+    Station_DoorwayClip(input.positionWS);
+#endif
 #if defined(_ALPHATEST_ON)
     Station_AlphaClip(input.uv);
 #endif
@@ -223,12 +259,18 @@ StationDepthVaryings StationShadowVertex(StationAttributes input)
 #if defined(_ALPHATEST_ON)
     output.uv = input.uv;
 #endif
+#if defined(_DOORWAY_CLIP)
+    output.positionWS = positionWS;
+#endif
     return output;
 }
 
 half4 StationShadowFragment(StationDepthVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
+#if defined(_DOORWAY_CLIP)
+    Station_DoorwayClip(input.positionWS);
+#endif
 #if defined(_ALPHATEST_ON)
     Station_AlphaClip(input.uv);
 #endif
@@ -248,6 +290,9 @@ struct StationDepthNormalsVaryings
 #if defined(_ALPHATEST_ON)
     float2 uv : TEXCOORD1;
 #endif
+#if defined(_DOORWAY_CLIP)
+    float3 positionWS : TEXCOORD2;
+#endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -262,6 +307,9 @@ StationDepthNormalsVaryings StationDepthNormalsVertex(StationAttributes input)
     output.normalWS = TransformObjectToWorldNormal(input.normalOS);
 #if defined(_ALPHATEST_ON)
     output.uv = input.uv;
+#endif
+#if defined(_DOORWAY_CLIP)
+    output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
 #endif
     return output;
 }
@@ -282,6 +330,9 @@ void StationDepthNormalsFragment(
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 #if defined(_ALPHATEST_ON)
     Station_AlphaClip(input.uv);
+#endif
+#if defined(_DOORWAY_CLIP)
+    Station_DoorwayClip(input.positionWS);
 #endif
     outNormalWS = half4(NormalizeNormalPerPixel(input.normalWS), 0.0);
 

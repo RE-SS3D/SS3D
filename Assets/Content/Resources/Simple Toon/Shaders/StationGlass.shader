@@ -48,6 +48,11 @@ Shader "SS3D/Station Glass"
         [Header(Emission)][Space(5)]
         _EmissionMap ("Emission Map", 2D) = "white" {}
         [HDR] _EmissionColor ("Emission Color", COLOR) = (0,0,0,0)
+
+        [Toggle(_DOORWAY_CLIP)] _DoorwayClip ("Doorway Clip (box set per door)", Float) = 0
+        [HideInInspector] _DoorwayClipRow0 ("Doorway Box Row 0", Vector) = (0,0,0,0)
+        [HideInInspector] _DoorwayClipRow1 ("Doorway Box Row 1", Vector) = (0,0,0,0)
+        [HideInInspector] _DoorwayClipRow2 ("Doorway Box Row 2", Vector) = (0,0,0,0)
     }
 
     SubShader
@@ -85,6 +90,7 @@ Shader "SS3D/Station Glass"
             #pragma target 2.0
             #pragma vertex Glass_Vert
             #pragma fragment Glass_FragTransmit
+            #pragma shader_feature_local_fragment _DOORWAY_CLIP
             #pragma multi_compile_instancing
 
             #include "StationGlass.hlsl"
@@ -116,6 +122,7 @@ Shader "SS3D/Station Glass"
             #pragma vertex Glass_Vert
             #pragma geometry Glass_Geom
             #pragma fragment Glass_FragSurface
+            #pragma shader_feature_local_fragment _DOORWAY_CLIP
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
@@ -141,6 +148,7 @@ Shader "SS3D/Station Glass"
             #pragma vertex DepthOnlyVertex
             #pragma fragment DepthOnlyFragment
             #pragma multi_compile_instancing
+            #pragma shader_feature_local _DOORWAY_CLIP
 
             #include "StationGlassInput.hlsl"
 
@@ -153,6 +161,9 @@ Shader "SS3D/Station Glass"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
+            #if defined(_DOORWAY_CLIP)
+                float3 positionWS : TEXCOORD0;
+            #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -164,11 +175,17 @@ Shader "SS3D/Station Glass"
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+            #if defined(_DOORWAY_CLIP)
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+            #endif
                 return output;
             }
 
             half4 DepthOnlyFragment(Varyings input) : SV_Target
             {
+            #if defined(_DOORWAY_CLIP)
+                Glass_DoorwayClip(input.positionWS);
+            #endif
                 return 0.0;
             }
             ENDHLSL
@@ -186,14 +203,47 @@ Shader "SS3D/Station Glass"
 
             HLSLPROGRAM
             #pragma target 2.0
-            #pragma vertex ShadowPassVertex
-            #pragma fragment ShadowPassFragment
+            #pragma vertex GlassShadowVertex
+            #pragma fragment GlassShadowFragment
 
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #pragma multi_compile_instancing
+            #pragma shader_feature_local _DOORWAY_CLIP
 
             #include "StationGlassInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
+
+            // URP's shadow caster (its bias and clamping, GetShadowPositionHClip), carrying the world
+            // position the Doorway Clip needs.
+            struct GlassShadowVaryings
+            {
+                float4 positionCS : SV_POSITION;
+            #if defined(_DOORWAY_CLIP)
+                float3 positionWS : TEXCOORD0;
+            #endif
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            GlassShadowVaryings GlassShadowVertex(Attributes input)
+            {
+                GlassShadowVaryings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                output.positionCS = GetShadowPositionHClip(input);
+            #if defined(_DOORWAY_CLIP)
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+            #endif
+                return output;
+            }
+
+            half4 GlassShadowFragment(GlassShadowVaryings input) : SV_TARGET
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+            #if defined(_DOORWAY_CLIP)
+                Glass_DoorwayClip(input.positionWS);
+            #endif
+                return 0;
+            }
             ENDHLSL
         }
     }

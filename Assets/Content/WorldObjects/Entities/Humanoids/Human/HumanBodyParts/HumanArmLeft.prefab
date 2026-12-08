@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 83842586426936894}
   - component: {fileID: 368559856948010060}
   - component: {fileID: 8560433685005156343}
+  - component: {fileID: 2661511589437531113}
   m_Layer: 10
   m_Name: HumanArmLeft
   m_TagString: Untagged
@@ -340,6 +341,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e00534faac6488c47893490f2bf4c5a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Selection.Selectable
+--- !u!114 &2661511589437531113
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1888615333292121711}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 2.64
+  _offset: {x: 0.51, y: 0.82}
+  _fieldOfView: 0
 --- !u!1 &3892664671836465895
 GameObject:
   m_ObjectHideFlags: 0

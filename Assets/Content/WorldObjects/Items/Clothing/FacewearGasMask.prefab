@@ -52,6 +52,7 @@ GameObject:
   - component: {fileID: 6165322108927456680}
   - component: {fileID: 4341748961575300083}
   - component: {fileID: 5233762443156084200}
+  - component: {fileID: 3150511398646041943}
   m_Layer: 10
   m_Name: FacewearGasMask
   m_TagString: Untagged
@@ -292,8 +293,8 @@ MonoBehaviour:
   AttachmentPointAlt: {fileID: 5663404281796149511}
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
-  _overrideIconRotation: 0
-  _iconRotation: {x: 0, y: 0, z: 0}
+  _overrideIconRotation: 1
+  _iconRotation: {x: 323.76, y: 6.87, z: 22.12}
 --- !u!64 &924037218051501039
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -386,3 +387,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.NoisyCollision
   _material: 4
+--- !u!114 &3150511398646041943
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1687938131941834081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 2.3784142
+  _offset: {x: 0.01, y: -0.01}
+  _fieldOfView: 0

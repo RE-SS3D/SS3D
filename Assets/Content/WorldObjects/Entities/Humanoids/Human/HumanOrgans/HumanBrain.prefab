@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 5523389637674955017}
   - component: {fileID: 6835036379474092373}
   - component: {fileID: 8078190299072383431}
+  - component: {fileID: 6505849332282080123}
   m_Layer: 10
   m_Name: HumanBrain
   m_TagString: Untagged
@@ -199,8 +200,8 @@ MonoBehaviour:
   AttachmentPointAlt: {fileID: 0}
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
-  _overrideIconRotation: 0
-  _iconRotation: {x: 0, y: 0, z: 0}
+  _overrideIconRotation: 1
+  _iconRotation: {x: 301.65, y: 153.37, z: 357.6}
 --- !u!23 &4081087857378720118
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -306,3 +307,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e00534faac6488c47893490f2bf4c5a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Selection.Selectable
+--- !u!114 &6505849332282080123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5774385816057912484}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 2.244924
+  _offset: {x: 0.01, y: -0.08}
+  _fieldOfView: 0

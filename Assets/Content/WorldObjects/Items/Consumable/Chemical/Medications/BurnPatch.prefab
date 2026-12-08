@@ -50,6 +50,7 @@ GameObject:
   - component: {fileID: 3371975112976805248}
   - component: {fileID: 821199113568163535}
   - component: {fileID: 9182736450123456790}
+  - component: {fileID: 996883384759097503}
   m_Layer: 10
   m_Name: BurnPatch
   m_TagString: Untagged
@@ -310,8 +311,8 @@ MonoBehaviour:
   AttachmentPointAlt: {fileID: 3486532436751009279}
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
-  _overrideIconRotation: 0
-  _iconRotation: {x: 0, y: 0, z: 0}
+  _overrideIconRotation: 1
+  _iconRotation: {x: 20.71, y: 355.9, z: 337.79}
 --- !u!114 &3371975112976805248
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -349,3 +350,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e731f81e519abcd54b5c559ed82bd3b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &996883384759097503
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4068007204767187790}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 1.122462
+  _offset: {x: 0, y: -0.03}
+  _fieldOfView: 20

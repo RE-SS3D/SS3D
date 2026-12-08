@@ -373,7 +373,7 @@ namespace SS3D.Systems.Health
             {
                 float intensity = Mathf.Clamp01(brute / HealthConstants.BloodSprayFullBrute);
                 RpcBloodImpactBurst(zone, intensity);
-                _vocalAudio.PlayHitImpact(Transform.position, intensity);
+                _vocalAudio.PlayHitImpact(this, intensity);
                 _vocalAudio.TryPainScream(Transform.position, brute, MayVocalize());
             }
         }

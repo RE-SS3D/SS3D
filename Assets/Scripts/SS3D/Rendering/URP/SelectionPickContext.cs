@@ -47,6 +47,14 @@ namespace SS3D.Rendering.URP
 
             /// <summary>When set, use <c>DrawRenderer</c> (skinned) instead of <c>DrawMesh</c>.</summary>
             public Renderer SkinnedRenderer;
+
+            /// <summary>
+            /// The doorway box the source draws this slot in (an airlock leaf, <see cref="DoorwayClipShader"/>), so the
+            /// pick drops the same pixels; zero keeps everything.
+            /// </summary>
+            public Vector4 ClipRow0;
+            public Vector4 ClipRow1;
+            public Vector4 ClipRow2;
         }
 
         public interface ISelectionPickSource

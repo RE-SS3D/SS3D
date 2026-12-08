@@ -19,6 +19,9 @@ namespace SS3D.Systems.Health
         /// <summary>Stand-in groan: the gasp clip pitched down until real groan clips are sourced.</summary>
         public const float GroanPitch = 0.72f;
 
+        private static HumanHealthController HitSoundBody;
+        private static int HitSoundFrame = -1;
+
         private HealthState _previousState = HealthState.Healthy;
         private bool _previousVacuum;
         private float _nextScreamTime;
@@ -40,7 +43,17 @@ namespace SS3D.Systems.Health
             };
         }
 
-        public void PlayHitImpact(Vector3 position, float intensity)
+        /// <summary>
+        /// Server: the attacker has already played this hit's own sound (a punch, a blade, a baton), so the body's next
+        /// hit this frame plays only its blood, not the generic flesh hit too.
+        /// </summary>
+        public static void NoteHitSoundPlayed(HumanHealthController body)
+        {
+            HitSoundBody = body;
+            HitSoundFrame = Time.frameCount;
+        }
+
+        public void PlayHitImpact(HumanHealthController body, float intensity)
         {
             AudioSubSystem audio = SubSystems.GetOrNull<AudioSubSystem>();
             if (audio == null)
@@ -48,10 +61,15 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            string[] flesh = Combat.CombatAudioTrackIds.FleshHit;
-            string fleshId = flesh[Random.Range(0, flesh.Length)];
+            Vector3 position = body.transform.position;
             float pitch = Random.Range(0.92f, 1.08f);
-            audio.PlayAudioSource(AudioType.Sfx, fleshId, position, null, false, 0.75f, pitch);
+            if (HitSoundBody != body || HitSoundFrame != Time.frameCount)
+            {
+                string[] flesh = Combat.CombatAudioTrackIds.FleshHit;
+                audio.PlayAudioSource(AudioType.Sfx, flesh[Random.Range(0, flesh.Length)], position, null, false, 0.75f, pitch);
+            }
+
+            HitSoundBody = null;
 
             string bloodId = intensity >= 0.65f ? HealthAudioTrackIds.Splat : HealthAudioTrackIds.Blood1;
             audio.PlayAudioSource(AudioType.Sfx, bloodId, position, null, false, 0.55f + (0.35f * intensity), pitch);

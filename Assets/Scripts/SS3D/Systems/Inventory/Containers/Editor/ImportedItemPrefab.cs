@@ -202,10 +202,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         }
 
         /// <summary>
-        /// Registers an imported clip in the Sounds database under its file name (forced to mono, as positional
-        /// SFX are). Its asset GUID is the id code plays it by.
+        /// Registers an imported clip in the Sounds database under <paramref name="name"/>, by default its file name
+        /// (forced to mono, as positional SFX are). Its asset GUID is the id code plays it by. Refuses a name whose
+        /// reference already points at another asset, rather than re-pointing it.
         /// </summary>
-        public static void RegisterSound(string path)
+        public static void RegisterSound(string path, string name = null)
         {
             if (AssetImporter.GetAtPath(path) is not AudioImporter importer)
                 throw new InvalidOperationException("Missing audio clip: " + path);
@@ -215,9 +216,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 importer.SaveAndReimport();
             }
 
-            string name = System.IO.Path.GetFileNameWithoutExtension(path);
+            name ??= System.IO.Path.GetFileNameWithoutExtension(path);
+            string id = DB.AssetPathToGUID(path);
+            if (!IsReferenceNameFree(name, id))
+                throw new InvalidOperationException($"{name} already names {DB.GUIDToAssetPath(ReferenceId(name))}; register {path} under another name");
             ObjectAssetReference reference = EnsureAsset<ObjectAssetReference>(ReferenceFolder + name + ".asset");
-            reference.Id = DB.AssetPathToGUID(path);
+            reference.Id = id;
             reference.Database = SoundsDatabaseId;
             EditorUtility.SetDirty(reference);
             SS3D.Data.AssetDatabases.AssetDatabase db =
@@ -226,6 +230,16 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             db.Assets[reference.Id] = DB.LoadAssetAtPath<AudioClip>(path);
             EditorUtility.SetDirty(db);
         }
+
+        /// <summary>Whether an asset reference called <paramref name="name"/> is unused, or already points at <paramref name="id"/>.</summary>
+        public static bool IsReferenceNameFree(string name, string id)
+        {
+            string existing = ReferenceId(name);
+            return string.IsNullOrEmpty(existing) || existing == id;
+        }
+
+        private static string ReferenceId(string name) =>
+            DB.LoadAssetAtPath<ObjectAssetReference>(ReferenceFolder + name + ".asset")?.Id;
 
         /// <summary>English examine name/description under <paramref name="key"/>, wired to the root's examinable.</summary>
         public static void WireExamine(GameObject root, string key, string dataPath, string title, string description)

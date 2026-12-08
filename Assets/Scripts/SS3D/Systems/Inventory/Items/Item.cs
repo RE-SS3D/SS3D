@@ -797,7 +797,7 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             Quaternion previousPreviewRotation = RuntimePreviewGenerator.PreviewRotation;
-            RuntimePreviewGenerator.PreviewRotation = IconRotation;
+            RuntimePreviewGenerator.PreviewRotation = useWornShapedForm ? WorldRestRotation : IconRotation; // worn: the camera frames the folded form only
 
             // Find stored items
             AttachedContainer[] containers = GetComponentsInChildren<AttachedContainer>();

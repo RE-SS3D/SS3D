@@ -86,12 +86,13 @@ namespace EditorTests
                     string where = name + "/" + leafName;
 
                     Assert.That(materials.Length, Is.EqualTo(mesh.subMeshCount), where);
-                    Assert.That(materials[slot].name, Is.EqualTo("GenericShadeless"), where + " door light material");
+                    // The *Doorway copies: the leaves are drawn only inside the doorway (DoorwayClip).
+                    Assert.That(materials[slot].name, Is.EqualTo("GenericShadelessDoorway"), where + " door light material");
                     Assert.That(LowestPoint(mesh, slot), Is.GreaterThan(1.8f), where + ": the light slot holds the lights above the door");
                     if (name.Contains("Glass"))
                     {
-                        Assert.That(materials.Select(material => material.name), Does.Contain("PaletteGlass"), where);
-                        int glassSlot = System.Array.FindIndex(materials, material => material.name == "PaletteGlass");
+                        Assert.That(materials.Select(material => material.name), Does.Contain("PaletteGlassDoorway"), where);
+                        int glassSlot = System.Array.FindIndex(materials, material => material.name == "PaletteGlassDoorway");
                         Assert.That(LowestPoint(mesh, glassSlot), Is.LessThan(0.5f), where + ": the glass slot holds the window");
                     }
                 }

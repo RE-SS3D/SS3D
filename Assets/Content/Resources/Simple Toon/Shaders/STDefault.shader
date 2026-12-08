@@ -9,6 +9,11 @@
 //
 // Alpha Clip (_ALPHATEST_ON) discards texels below _Cutoff (albedo alpha × colour
 // alpha) in every pass, for cutout floor stripes and decals.
+//
+// Doorway Clip (_DOORWAY_CLIP) keeps only what is inside a door's doorway box, in
+// every pass, so a sliding leaf vanishes into the wall instead of showing through
+// it. Only the *Doorway leaf materials turn it on; each door sets its own box
+// (DoorwayClip.cs).
 Shader "SS3D/Station"
 {
     Properties
@@ -24,6 +29,11 @@ Shader "SS3D/Station"
 
         [Toggle(_ALPHATEST_ON)] _AlphaClip ("Alpha Clip", Float) = 0
         _Cutoff ("Alpha Cutoff", Range(0, 1)) = 0.5
+
+        [Toggle(_DOORWAY_CLIP)] _DoorwayClip ("Doorway Clip (box set per door)", Float) = 0
+        [HideInInspector] _DoorwayClipRow0 ("Doorway Box Row 0", Vector) = (0,0,0,0)
+        [HideInInspector] _DoorwayClipRow1 ("Doorway Box Row 1", Vector) = (0,0,0,0)
+        [HideInInspector] _DoorwayClipRow2 ("Doorway Box Row 2", Vector) = (0,0,0,0)
     }
 
     SubShader
@@ -58,6 +68,7 @@ Shader "SS3D/Station"
             #pragma multi_compile_fragment _ _DBUFFER_MRT1 _DBUFFER_MRT2 _DBUFFER_MRT3
             #pragma multi_compile_instancing
             #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _DOORWAY_CLIP
 
             #define STATION_FORWARD_PASS
             #include "StationFlat.hlsl"
@@ -82,6 +93,7 @@ Shader "SS3D/Station"
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #pragma multi_compile_instancing
             #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local _DOORWAY_CLIP
 
             #define STATION_SHADOW_CASTER_PASS
             #include "StationFlat.hlsl"
@@ -103,6 +115,7 @@ Shader "SS3D/Station"
             #pragma fragment StationDepthOnlyFragment
             #pragma multi_compile_instancing
             #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local _DOORWAY_CLIP
 
             #include "StationFlat.hlsl"
             ENDHLSL
@@ -123,6 +136,7 @@ Shader "SS3D/Station"
             #pragma fragment StationDepthNormalsFragment
             #pragma multi_compile_instancing
             #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local _DOORWAY_CLIP
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
 
             #define STATION_DEPTH_NORMALS_PASS
