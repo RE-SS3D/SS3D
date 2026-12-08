@@ -37,8 +37,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float stepWave = Mathf.Cos(2f * Mathf.PI * 2f * (gait.Phase - midStance));
             float strideWave = Mathf.Cos(2f * Mathf.PI * (gait.Phase - midStance));
 
-            // The baked walk cycle's share of the pose bobs, sways, rolls and turns its hips by itself.
-            float giveWay = 1f - (stances.WalkCycleShare * body.WalkCycleTakesOver);
+            // A baked cycle's share of the pose bobs, sways, rolls and turns its hips by itself.
+            float giveWay = 1f - (stances.CycleShare * body.CycleTakesOver);
             float crouch = moveBlend * Mathf.Lerp(body.WalkCrouch, body.RunCrouch, runBlend);
             float bob = moveBlend * giveWay * Mathf.Lerp(body.WalkBob, -body.RunBob, runBlend) * stepWave;
             float sway = -moveBlend * giveWay * Mathf.Lerp(body.WalkSway, body.RunSway, runBlend) * strideWave;

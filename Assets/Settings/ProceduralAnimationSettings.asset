@@ -101,7 +101,9 @@ MonoBehaviour:
     RunArmHang: -20
     WalkCycleAction: Walk Cycle
     WalkCycleWeight: 0.5
-    WalkCycleTakesOver: 1
+    RunCycleAction: Run Cycle
+    RunCycleWeight: 0.5
+    CycleTakesOver: 1
     WalkHeelStrike: 14
     RunHeelStrike: 6
     HeelStrikeSettle: 0.12

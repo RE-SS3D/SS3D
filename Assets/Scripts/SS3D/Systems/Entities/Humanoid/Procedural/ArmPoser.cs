@@ -41,18 +41,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float rightAhead = Vector3.Dot(gait.Right.Point - root.position, forward);
             float perMetre = Mathf.Lerp(body.WalkArmSwingPerMetre, body.RunArmSwingPerMetre, runBlend);
             float max = Mathf.Lerp(body.WalkMaxArmSwing, body.RunMaxArmSwing, runBlend);
-            // The baked walk cycle's share of the pose swings and carries the arms by itself.
-            float giveWay = 1f - (stances.WalkCycleShare * body.WalkCycleTakesOver);
+            // A baked cycle's share of the pose swings, bends and carries the arms by itself.
+            float giveWay = 1f - (stances.CycleShare * body.CycleTakesOver);
             float target = moveBlend * giveWay * Mathf.Clamp((rightAhead - leftAhead) * perMetre, -max, max);
             float swing = _armSwing.Update(target, dt, body.ArmSwingSpring);
 
-            float flex = moveBlend * Mathf.Lerp(body.WalkElbowFlex, body.RunElbowFlex, runBlend);
+            float flex = moveBlend * giveWay * Mathf.Lerp(body.WalkElbowFlex, body.RunElbowFlex, runBlend);
             float leftFlex = _elbowLeft.Update(flex + (Mathf.Max(0f, swing) * body.ForwardSwingElbowFlex), dt, body.ElbowSpring);
             float rightFlex = _elbowRight.Update(flex + (Mathf.Max(0f, -swing) * body.ForwardSwingElbowFlex), dt, body.ElbowSpring);
-            float spread = Mathf.Lerp(body.IdleArmSpread, Mathf.Lerp(body.WalkArmSpread, body.RunArmSpread, runBlend), moveBlend);
-            float flare = moveBlend * Mathf.Lerp(body.WalkElbowFlare, body.RunElbowFlare, runBlend);
+            float spread = Mathf.Lerp(body.IdleArmSpread, giveWay * Mathf.Lerp(body.WalkArmSpread, body.RunArmSpread, runBlend), moveBlend);
+            float flare = moveBlend * giveWay * Mathf.Lerp(body.WalkElbowFlare, body.RunElbowFlare, runBlend);
             // Running, each forearm comes across the body as its arm swings forward.
-            float cross = moveBlend * runBlend * body.RunCrossBody;
+            float cross = moveBlend * giveWay * runBlend * body.RunCrossBody;
             float leftCross = cross * Mathf.Clamp01(swing / Mathf.Max(1f, max));
             float rightCross = cross * Mathf.Clamp01(-swing / Mathf.Max(1f, max));
 
