@@ -35,10 +35,10 @@ namespace EditorTests
         }
 
         [Test]
-        public void TheCrush_IsTgs()
+        public void TheCrush_IsTgsDamage_AndSs14sStun()
         {
             Assert.That(AirlockCloseRules.CrushBrute, Is.EqualTo(20f), "/tg/ DOOR_CRUSH_DAMAGE");
-            Assert.That(AirlockCloseRules.CrushKnockdownSeconds, Is.EqualTo(10f), "/tg/ Paralyze(10 SECONDS)");
+            Assert.That(AirlockCloseRules.CrushKnockdownSeconds, Is.EqualTo(2.4f), "SS14 DoorStunTime + OpenTimeOne");
         }
 
         [Test]

@@ -33,8 +33,11 @@ namespace SS3D.Systems.Furniture
         /// <summary>/tg/ DOOR_CRUSH_DAMAGE: brute to the chest of each body a door closes on.</summary>
         public const float CrushBrute = 20f;
 
-        /// <summary>/tg/ crush: a human is paralysed this long.</summary>
-        public const float CrushKnockdownSeconds = 10f;
+        /// <summary>
+        /// How long a crushed body stays down: SS14's crush stun (2 s door stun + 0.4 s reopening). /tg/ paralyses for
+        /// 10 s, which played too long on a ragdoll (owner, 2026-12-08).
+        /// </summary>
+        public const float CrushKnockdownSeconds = 2.4f;
 
         /// <summary>
         /// Seconds an opened door waits to shut with the timer wire pulsed fast. /tg/ is 1.5 s against 8; this keeps its

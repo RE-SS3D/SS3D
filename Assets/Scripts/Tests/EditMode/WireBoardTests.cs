@@ -231,13 +231,18 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void TheLamps_FollowTheWires()
         {
-            Assert.That(_board.Lamps(), Is.EqualTo(new[] { WireLampTone.Ok, WireLampTone.Ok, WireLampTone.Off, WireLampTone.Ok, WireLampTone.Ok }));
+            Assert.That(_board.Lamps(), Is.EqualTo(new[] { WireLampTone.Ok, WireLampTone.Ok, WireLampTone.Off, WireLampTone.Ok, WireLampTone.Off }),
+                "An untouched door: Fast close is dark");
+
+            _board.Act(WireVerb.Pulse, Timer, "green");
+            Assert.That(_board.Lamps()[4], Is.EqualTo(WireLampTone.Warn), "Fast close lights in fast mode");
+            _board.Act(WireVerb.Pulse, Timer, "green");
 
             _board.Act(WireVerb.Cut, Power, "red");
             _board.Act(WireVerb.Cut, Safety, "purple");
             _board.Act(WireVerb.Cut, Timer, "green");
             _board.Act(WireVerb.Pulse, Ai, "orange");
-            Assert.That(_board.Lamps(), Is.EqualTo(new[] { WireLampTone.Warn, WireLampTone.Off, WireLampTone.Warn, WireLampTone.Off, WireLampTone.Ok }));
+            Assert.That(_board.Lamps(), Is.EqualTo(new[] { WireLampTone.Warn, WireLampTone.Off, WireLampTone.Warn, WireLampTone.Off, WireLampTone.Off }));
 
             _host.Elapse(WireBoard.AiPulseSeconds);
             Assert.That(_board.Lamps()[1], Is.EqualTo(WireLampTone.Ok));
