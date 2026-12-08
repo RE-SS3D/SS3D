@@ -4,6 +4,7 @@ using NUnit.Framework;
 using SS3D.Logging;
 using SS3D.Systems.BugReports;
 using SS3D.Systems.PlayerControl;
+using SS3D.Systems.PlayerControl.Messages;
 using SS3D.Systems.Rounds;
 using UnityEngine;
 using UnityEngine.LowLevel;
@@ -220,6 +221,28 @@ namespace SS3D.Tests.EditMode
             stages.RecordChannel(2, "health", 30d);
             stages.CloseFrame();
             Assert.AreEqual("tick 0 ms", stages.Describe(), "a frame without ticks");
+        }
+
+        [Test]
+        public void ClientSystemProbe_ReadsTheMachineAndDisplay()
+        {
+            ClientSystemReport report = ClientSystemProbe.Read();
+
+            Assert.IsFalse(string.IsNullOrEmpty(report.Gpu), "GPU name");
+            Assert.IsFalse(string.IsNullOrEmpty(report.Cpu), "CPU name");
+            Assert.Greater(report.Cores, 0);
+            Assert.Greater(report.RamMb, 0);
+            Assert.IsFalse(string.IsNullOrEmpty(report.Quality), "quality tier name");
+            Assert.Greater(report.RenderScale, 0f);
+            Assert.AreEqual(report, ClientSystemProbe.Read(), "an unchanged machine reads equal, so the client does not resend it");
+        }
+
+        [Test]
+        public void ClientSentStrings_AreClippedBeforeTheServerLogsThem()
+        {
+            Assert.AreEqual(string.Empty, PlayerSubSystem.Clip(null, 4));
+            Assert.AreEqual("GeFo", PlayerSubSystem.Clip("GeForce RTX 4090", 4));
+            Assert.AreEqual("RTX", PlayerSubSystem.Clip("RTX", 4));
         }
 
         [Test]

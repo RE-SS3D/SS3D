@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using SS3D.Rendering.URP;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace SS3D.Systems.Furniture
 {
@@ -13,8 +14,9 @@ namespace SS3D.Systems.Furniture
     /// lose the hidden part too). This gives each door its own copies of those materials and puts its box in them. The
     /// box is in this object's space, <see cref="Center"/> and <see cref="Size"/>: editable on the prefab, shown as a
     /// gizmo, live in Play. What rides a leaf at runtime (a damage overlay) draws with this door's copy of its material,
-    /// from <see cref="OwnCopy"/>, which holds the box too. A skinned airlock also carries the recipe's input here (its
-    /// frame bones and imported mesh), so a new one needs no edit to <c>AirlockDoorwayClipRecipe</c>.
+    /// from <see cref="OwnCopy"/>, which holds the box too; a bullet hole on a leaf is <see cref="Attach"/>ed. A skinned
+    /// airlock also carries the recipe's input here (its frame bones and imported mesh), so a new one needs no edit to
+    /// <c>AirlockDoorwayClipRecipe</c>.
     /// </summary>
     public sealed class DoorwayClip : MonoBehaviour
     {
@@ -57,6 +59,9 @@ namespace SS3D.Systems.Furniture
         /// <summary>Set once the door stands on its tile and its leaves draw the copies (<see cref="Start"/>).</summary>
         private bool _placed;
 
+        /// <summary>Bullet holes riding a leaf, switched off once wholly outside the box; this ticks only while there are any.</summary>
+        private readonly List<DecalProjector> _marks = new();
+
         public Vector3 Center => _center;
 
         public Vector3 Size => _size;
@@ -98,6 +103,23 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>
+        /// Keeps <paramref name="mark"/>, a decal parented to a leaf (a bullet hole), to the doorway. Give it
+        /// <see cref="DecalRenderingLayers.DoorwayLeaf"/> alone, which every leaf renderer here carries: it then paints
+        /// only the leaves, and their pixels outside the box are discarded before decals read them. It is also switched
+        /// off once wholly outside the box, where a skinned door's frame, the same renderer as its leaves, would take it.
+        /// </summary>
+        public void Attach(DecalProjector mark)
+        {
+            if (mark == null || _marks.Contains(mark))
+            {
+                return;
+            }
+
+            _marks.Add(mark);
+            enabled = true;
+        }
+
+        /// <summary>
         /// Puts the box where the door stands now. Runs in <see cref="Start"/>, once the door is on its tile; code that
         /// moves a door after that calls it (nothing does: a tile object is placed once, and the map editor's hologram
         /// copies switch this component off).
@@ -128,8 +150,28 @@ namespace SS3D.Systems.Furniture
             }
 
             UseOwnMaterials();
+            for (int i = 0; i < _renderers.Length; i++)
+            {
+                if (_renderers[i] != null)
+                {
+                    _renderers[i].renderingLayerMask |= DecalRenderingLayers.DoorwayLeaf;
+                }
+            }
+
             _placed = true;
             Refresh();
+
+            // No per-door tick: LateUpdate runs only while a hole rides this door (Attach turns it back on).
+            enabled = _marks.Count > 0;
+        }
+
+        private void LateUpdate()
+        {
+            ShowMarks();
+            if (_marks.Count == 0)
+            {
+                enabled = false;
+            }
         }
 
         private void OnValidate()
@@ -148,6 +190,7 @@ namespace SS3D.Systems.Furniture
             }
 
             _copyOf.Clear();
+            _marks.Clear();
         }
 
         private void OnDrawGizmosSelected()
@@ -155,6 +198,33 @@ namespace SS3D.Systems.Furniture
             Gizmos.color = new Color(0.2f, 0.85f, 1f, 0.9f);
             Gizmos.matrix = transform.localToWorldMatrix;
             Gizmos.DrawWireCube(_center, _size);
+        }
+
+        // Whether a mark at point, reaching reach metres around it, still touches the box's slab along this row.
+        private static bool Reaches(Vector4 row, Vector4 point, float reach) =>
+            Mathf.Abs(Vector4.Dot(row, point)) <= 0.5f + reach * new Vector3(row.x, row.y, row.z).magnitude;
+
+        private void ShowMarks()
+        {
+            BoxRows(out Vector4 row0, out Vector4 row1, out Vector4 row2);
+            for (int i = _marks.Count - 1; i >= 0; i--)
+            {
+                DecalProjector mark = _marks[i];
+                if (mark == null)
+                {
+                    _marks.RemoveAt(i);
+                    continue;
+                }
+
+                Vector3 at = mark.transform.position;
+                Vector4 point = new(at.x, at.y, at.z, 1f);
+                float reach = 0.5f * Mathf.Max(mark.size.x, mark.size.y);
+                bool shown = Reaches(row0, point, reach) && Reaches(row1, point, reach) && Reaches(row2, point, reach);
+                if (mark.enabled != shown)
+                {
+                    mark.enabled = shown;
+                }
+            }
         }
 
         private void BoxRows(out Vector4 row0, out Vector4 row1, out Vector4 row2) =>
