@@ -64,7 +64,6 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>The owner let go of the look button.</summary>
-        [AuthorityCheck(AuthorityKind.ServerDerived, "the caller's own body; it only clears the look")]
         [ServerRpc]
         public void CmdStopLooking() => _headLookState.Value = default;
 
