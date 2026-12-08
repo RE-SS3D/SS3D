@@ -2987,6 +2987,98 @@ MonoBehaviour:
     m_Key: action.crush_felt
     m_Metadata:
       m_Items: []
+  - m_Id: 308159145025183744
+    m_Key: furniture.machines.atmospherics.canisters.canister_air.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155264
+    m_Key: furniture.machines.atmospherics.canisters.canister_air.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155265
+    m_Key: furniture.machines.atmospherics.canisters.canister_oxygen.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155266
+    m_Key: furniture.machines.atmospherics.canisters.canister_oxygen.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155267
+    m_Key: furniture.machines.atmospherics.canisters.canister_nitrogen.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155268
+    m_Key: furniture.machines.atmospherics.canisters.canister_nitrogen.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155269
+    m_Key: furniture.machines.atmospherics.canisters.canister_carbon_dioxide.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155270
+    m_Key: furniture.machines.atmospherics.canisters.canister_carbon_dioxide.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155271
+    m_Key: furniture.machines.atmospherics.canisters.canister_plasma.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155272
+    m_Key: furniture.machines.atmospherics.canisters.canister_plasma.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155273
+    m_Key: furniture.machines.atmospherics.canisters.canister_generic.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155274
+    m_Key: furniture.machines.atmospherics.canisters.canister_generic.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155275
+    m_Key: furniture.machines.atmospherics.canisters.large_tank_air.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155276
+    m_Key: furniture.machines.atmospherics.canisters.large_tank_air.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155277
+    m_Key: furniture.machines.atmospherics.canisters.large_tank_oxygen.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155278
+    m_Key: furniture.machines.atmospherics.canisters.large_tank_oxygen.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155279
+    m_Key: furniture.machines.atmospherics.canisters.large_tank_plasma.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155280
+    m_Key: furniture.machines.atmospherics.canisters.large_tank_plasma.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308160536946909184
+    m_Key: examine.canister.gauge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308160536963686400
+    m_Key: examine.canister.valve_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308160536963686401
+    m_Key: examine.canister.leaking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308160536963686402
+    m_Key: examine.canister.dented
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308160536963686403
+    m_Key: examine.canister.burst
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -20,6 +20,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 01ae12b6268b42fec900d0936e4d72a8
+    m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/LargeTankPlasma.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0211c49cbbb3e58de96a4869fb087d4b
     m_Address: OperativeUplink
     m_ReadOnly: 0
@@ -252,6 +257,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 242a937784a622f4f8a6e6d097e0737c
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanLegRight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 242bdd4348d0b26218e98d5e59028481
+    m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/LargeTankAir.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -640,6 +650,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 57a1650651910fe408ca1b890ab61ed4
+    m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterAir.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 59ac4c9e46c8e794da547e8c778d4c3b
     m_Address: SupplyCrate
     m_ReadOnly: 0
@@ -802,6 +817,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 70c6614741c545b139266e90818692d3
     m_Address: Assets/Content/WorldObjects/Structures/Doors/ChemistryAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 720b6d20ab6be65b8b70b2871bf001ca
+    m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterOxygen.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -980,6 +1000,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9107e0211e12367f1b1d484cf5db436a
+    m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterCarbonDioxide.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 929f49ae54d4b4ec9b7f95ee1486d091
     m_Address: Assets/Content/WorldObjects/Structures/Doors/GeneticsAirlockDoubleGlass.prefab
     m_ReadOnly: 0
@@ -1047,6 +1072,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 98d3645f8c9999c4ea8f9be0d2b0aad0
     m_Address: StampCaptain
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9a473edf6a92aaf3d88cfa1f6a8dbc39
+    m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterPlasma.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1295,6 +1325,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c2a35618c6918ef8c80ec1b2ecb31f36
+    m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterNitrogen.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c2fecf893d82c3e4a83b174c21c3db51
     m_Address: PenBlue
     m_ReadOnly: 0
@@ -1412,6 +1447,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d675e0c37e3147a4b8501314b5106f13
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/WaterTank.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d6cb673afdf41ede6a7859024312f3f2
+    m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterGeneric.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1557,6 +1597,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e9f99df80a74fd242aa46e53c7ec0376
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Medical/HealthScanner.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ea2f4524a3168f7dfa1b34a5c0002f35
+    m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/LargeTankOxygen.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

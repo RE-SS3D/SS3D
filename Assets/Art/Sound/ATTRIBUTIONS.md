@@ -169,3 +169,5 @@ Project-owned art defaults to [Documents/LICENSE-ASSETS.md](../../Documents/LICE
 | `Assets/Art/Sound/Items/Weapons/Flamethrower/FlameJet.ogg` | CC0-1.0 | raremess, "Cardboard burning 2", edited for SS14; SS14 `Resources/Audio/Effects/fire.ogg` (unmodified) | [Freesound 222557](https://freesound.org/people/raremess/sounds/222557/) |
 | `Assets/Art/Sound/World/Airlocks/ExternalAirlockOpen.ogg` | CC-BY-SA-3.0 | SS14 default (no `attributions.yml` entry) | SS14 `Resources/Audio/Machines/airlock_ext_open.ogg` |
 | `Assets/Art/Sound/World/Airlocks/ExternalAirlockClose.ogg` | CC-BY-SA-3.0 | SS14 default (no `attributions.yml` entry) | SS14 `Resources/Audio/Machines/airlock_ext_close.ogg` |
+| `Assets/Art/Sound/World/Atmospherics/SS14/GasHiss.ogg` | CC-BY-4.0 | geodylabs; via SS14 `Ambience/Objects/gas_hiss.ogg` (unmodified; a gas canister leaking or venting) | [Freesound 122803](https://freesound.org/people/geodylabs/sounds/122803/) |
+| `Assets/Art/Sound/World/Atmospherics/SS14/CanisterBurst.ogg` | CC-BY-SA-3.0 | SS14 default (no `attributions.yml` entry); the spray /tg/'s `canister_break()` plays | SS14 `Resources/Audio/Effects/spray.ogg` |

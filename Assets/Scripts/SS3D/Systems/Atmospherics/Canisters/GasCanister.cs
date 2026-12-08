@@ -1,0 +1,407 @@
+using System;
+using System.Collections.Generic;
+using FishNet.Object.Synchronizing;
+using SS3D.Core;
+using SS3D.Data.Persistence;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Audio;
+using SS3D.Systems.Examine;
+using SS3D.Systems.StructuralDamage;
+using SS3D.Systems.Tile;
+using UnityEngine;
+using AudioType = SS3D.Systems.Audio.AudioType;
+
+namespace SS3D.Systems.Atmospherics.Canisters
+{
+    /// <summary>
+    /// A portable gas canister or large gas tank (gas-canisters.plan.md, /tg/ <c>canister.dm</c>). The server owns its
+    /// gas; each atmos tick an open valve releases into the tile up to the release pressure, and a damaged casing leaks
+    /// as /tg/'s <c>gas_leaker</c> does, out of the holes rounds punched in it. When its <see cref="BreakableDevice"/>
+    /// breaks the canister bursts and dumps the rest. Clients see the pressure, the flows and the holes, never the moles.
+    /// </summary>
+    [RequireComponent(typeof(PlacedTileObject))]
+    [RequireComponent(typeof(BreakableDevice))]
+    public sealed class GasCanister : InteractionTargetNetworkBehaviour, IAtmosTurfDevice, IToggleable, IAmbientLoopState,
+        IExamineContentProvider, IPersistentSetup
+    {
+        /// <summary>A flow this strong (moles per second) draws the jet at full size.</summary>
+        public const float FullJetMolesPerSecond = 120f;
+
+        public const byte NoGas = byte.MaxValue;
+
+        private const float BurstVolume = 1f;
+        private const float BurstMinRange = 2f;
+        private const float BurstMaxRange = 25f;
+
+        [SerializeField]
+        [Tooltip("Gas volume; 2.5 is one tile. /tg/ canister 2000 L = 2, large tank 2500 L = 2.5.")]
+        private float _volume = 2f;
+
+        [SerializeField]
+        [Tooltip("Pressure it spawns at, 20 °C. /tg/ canister: 90 atm × filled 0.5.")]
+        private float _fillPressureKpa = CanisterRelease.AtmosphereKpa * 45f;
+
+        [SerializeField]
+        [Tooltip("Shares of oxygen, nitrogen, CO₂ and plasma (AtmosConstants gas ids 0-3); all zero spawns it empty.")]
+        private float[] _fillShares = new float[AtmosConstants.DefaultGasCount];
+
+        [SerializeField]
+        [Tooltip("/tg/ gas_leaker leak_rate: canister 0.01, large tank 0.05.")]
+        private float _leakRate = CanisterRelease.CanisterLeakRate;
+
+        [SerializeField]
+        [Tooltip("/tg/ integrity_failure, where it bursts: canister 0.4, large tank 0.2.")]
+        private float _failureIntegrity = CanisterRelease.CanisterFailureIntegrity;
+
+        [SerializeField]
+        [Tooltip("Where the valve releases, pointing out along its blue axis.")]
+        private Transform _valveNozzle;
+
+        [SerializeField]
+        private Sprite _valveOpenIcon;
+
+        [SerializeField]
+        private Sprite _valveClosedIcon;
+
+        private readonly SyncVar<bool> _valveOpen = new();
+
+        private readonly SyncVar<float> _releaseKpa = new(CanisterRelease.DefaultReleaseKpa);
+
+        private readonly SyncVar<float> _pressureKpa = new();
+
+        private readonly SyncVar<byte> _valveFlow = new();
+
+        private readonly SyncVar<byte> _leakFlow = new();
+
+        private readonly SyncVar<bool> _burst = new();
+
+        private readonly SyncVar<byte> _gas = new(NoGas);
+
+        private readonly SyncList<CanisterHole> _holes = new();
+
+        private readonly float[] _removed = new float[AtmosConstants.DefaultGasCount];
+
+        private CanisterContents _contents;
+        private PlacedTileObject _tileObject;
+        private BreakableDevice _device;
+        private bool _registered;
+        private bool _dumpPending;
+
+        public bool IsValveOpen => _valveOpen.Value;
+
+        public float ReleasePressureKpa => _releaseKpa.Value;
+
+        /// <summary>Synced tank pressure.</summary>
+        public float PressureKpa => _pressureKpa.Value;
+
+        /// <summary>0–1: how hard the valve is releasing right now.</summary>
+        public float ValveFlow => _valveFlow.Value / 255f;
+
+        /// <summary>0–1: how hard the holes are leaking right now.</summary>
+        public float LeakFlow => _leakFlow.Value / 255f;
+
+        public bool IsBurst => _burst.Value;
+
+        /// <summary>The gas it holds most of (an <see cref="AtmosConstants"/> gas id), or <see cref="NoGas"/>.</summary>
+        public byte Gas => _gas.Value;
+
+        public IReadOnlyList<CanisterHole> Holes => _holes;
+
+        public Transform ValveNozzle => _valveNozzle != null ? _valveNozzle : transform;
+
+        public bool IsLoopRunning => !_burst.Value && (_valveFlow.Value > 0 || _leakFlow.Value > 0);
+
+        /// <summary>Server only: the gas inside, for the panel's breakdown and tests.</summary>
+        public CanisterContents Contents => _contents;
+
+        /// <summary>Server: raised after the tank pressure or a flow changes, so an open panel can refresh.</summary>
+        public event Action ServerStateChanged;
+
+        private BreakableDevice Device => _device != null ? _device : _device = GetComponent<BreakableDevice>();
+
+        private TileCoord Coord
+        {
+            get
+            {
+                if (_tileObject == null)
+                    TryGetComponent(out _tileObject);
+
+                return _tileObject != null ? new TileCoord(_tileObject.MapId, _tileObject.WorldOrigin) : default;
+            }
+        }
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            ServerInitialize();
+            if (SubSystems.TryGet(out AtmosSubSystem atmos))
+            {
+                atmos.RegisterTurfDevice(this);
+                _registered = true;
+            }
+        }
+
+        public override void OnStopServer()
+        {
+            // FishNet clears IsServer before OnDestroy (machine-interface pitfall): unregister here.
+            if (_registered && SubSystems.TryGet(out AtmosSubSystem atmos))
+                atmos.UnregisterTurfDevice(this);
+
+            _registered = false;
+            if (Device != null)
+            {
+                Device.OnServerHitLanded -= HandleHitLanded;
+                Device.OnBrokenChanged -= HandleBrokenChanged;
+            }
+
+            base.OnStopServer();
+        }
+
+        /// <summary>Server / EditMode: fill from the prefab and listen to the casing. Safe to call twice.</summary>
+        public void ServerInitialize()
+        {
+            if (_contents != null)
+                return;
+
+            _contents = new CanisterContents(_volume);
+            _contents.Fill(_fillPressureKpa, _fillShares);
+            int gas = _contents.DominantGas();
+            _gas.Value = gas < 0 ? NoGas : (byte)gas;
+            _pressureKpa.Value = _contents.PressureKpa;
+            if (Device != null)
+            {
+                Device.OnServerHitLanded += HandleHitLanded;
+                Device.OnBrokenChanged += HandleBrokenChanged;
+            }
+        }
+
+        public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
+        {
+            if (_burst.Value)
+                return Array.Empty<IInteraction>();
+
+            return new IInteraction[]
+            {
+                new ToggleInteraction
+                {
+                    OnName = "Close valve",
+                    OffName = "Open valve",
+                    IconOn = _valveOpenIcon,
+                    IconOff = _valveClosedIcon,
+                },
+            };
+        }
+
+        public bool GetState() => _valveOpen.Value;
+
+        public void Toggle()
+        {
+            if (!CanWrite())
+                return;
+
+            ServerSetValveOpen(!_valveOpen.Value);
+        }
+
+        public void ServerSetValveOpen(bool open)
+        {
+            if (!CanWrite() || (open && _burst.Value))
+                return;
+
+            _valveOpen.Value = open;
+            if (!open)
+                _valveFlow.Value = 0;
+
+            ServerStateChanged?.Invoke();
+        }
+
+        public void ServerSetReleasePressure(float kpa)
+        {
+            if (!CanWrite())
+                return;
+
+            _releaseKpa.Value = CanisterRelease.ClampReleaseKpa(kpa);
+            ServerStateChanged?.Invoke();
+        }
+
+        public void ServerTick(AtmosSimulation turfSimulation, float deltaTime)
+        {
+            if (_contents == null || turfSimulation == null || deltaTime <= 0f)
+                return;
+
+            TileCoord coord = Coord;
+            if (!turfSimulation.TryGetCellTemperature(coord, out _))
+                return;
+
+            if (_burst.Value)
+            {
+                // The burst dumps on the atmos tick, never in the middle of the hit that caused it.
+                if (_dumpPending)
+                {
+                    _dumpPending = false;
+                    Release(turfSimulation, coord, _contents.TotalMoles);
+                    turfSimulation.ActivateRegion(coord, 1);
+                }
+
+                return;
+            }
+
+            float valveMoles = 0f;
+            if (_valveOpen.Value)
+            {
+                float moles = CanisterRelease.ReleaseMoles(_contents.PressureKpa, turfSimulation.GetCellPressure(coord),
+                    _releaseKpa.Value, AtmosConstants.CellVolume, _contents.Temperature, 1f, deltaTime);
+                valveMoles = Release(turfSimulation, coord, moles);
+            }
+
+            float leakMoles = 0f;
+            float rate = CanisterRelease.LeakRate(Device != null ? Device.Integrity / Device.MaxIntegrity : 1f,
+                _failureIntegrity, _leakRate, _holes.Count);
+            if (rate > 0f)
+            {
+                float pressure = _contents.PressureKpa;
+                float moles = CanisterRelease.ReleaseMoles(pressure, turfSimulation.GetCellPressure(coord), pressure,
+                    AtmosConstants.CellVolume, _contents.Temperature, rate, deltaTime);
+                leakMoles = Release(turfSimulation, coord, moles);
+            }
+
+            SetFlows(valveMoles / deltaTime, leakMoles / deltaTime);
+        }
+
+        public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
+        {
+            if (_burst.Value)
+            {
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineCanisterKeys.Burst, ExamineCanisterKeys.BurstFallback)));
+                return;
+            }
+
+            sections.Add(new ExamineSection(ExamineText.Get(ExamineCanisterKeys.Gauge, ExamineCanisterKeys.GaugeFallback,
+                Mathf.RoundToInt(_pressureKpa.Value)), ExamineBand.Close));
+            if (_valveOpen.Value)
+            {
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineCanisterKeys.ValveOpen,
+                    ExamineCanisterKeys.ValveOpenFallback, Mathf.RoundToInt(_releaseKpa.Value))));
+            }
+
+            if (_leakFlow.Value > 0)
+            {
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineCanisterKeys.Leaking, ExamineCanisterKeys.LeakingFallback)));
+            }
+            else if (Device != null && Device.Integrity < Device.MaxIntegrity * BreakableDevice.DentedFraction)
+            {
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineCanisterKeys.Dented, ExamineCanisterKeys.DentedFallback)));
+            }
+        }
+
+        [Serializable]
+        private class CanisterSetup
+        {
+            public bool valveOpen;
+            public float releaseKpa = CanisterRelease.DefaultReleaseKpa;
+        }
+
+        public string SetupKey => "gas-canister";
+
+        public string CaptureSetup()
+        {
+            string current = JsonUtility.ToJson(new CanisterSetup { valveOpen = _valveOpen.Value, releaseKpa = _releaseKpa.Value });
+            return current == JsonUtility.ToJson(new CanisterSetup()) ? null : current;
+        }
+
+        public void RestoreSetup(string json)
+        {
+            CanisterSetup setup = new();
+            if (!string.IsNullOrEmpty(json))
+                JsonUtility.FromJsonOverwrite(json, setup);
+
+            ServerSetReleasePressure(setup.releaseKpa);
+            ServerSetValveOpen(setup.valveOpen);
+        }
+
+        private float Release(AtmosSimulation turfSimulation, TileCoord coord, float moles)
+        {
+            float taken = _contents.Remove(moles, _removed);
+            if (taken <= 0f)
+                return 0f;
+
+            for (int gas = 0; gas < _removed.Length; gas++)
+            {
+                if (_removed[gas] > 0f)
+                    turfSimulation.TryAddMolesAtTemperature(coord, new GasId((ushort)gas), _removed[gas], _contents.Temperature);
+            }
+
+            return taken;
+        }
+
+        private void SetFlows(float valveMolesPerSecond, float leakMolesPerSecond)
+        {
+            byte valve = ToLevel(valveMolesPerSecond);
+            byte leak = ToLevel(leakMolesPerSecond);
+            float pressure = _contents.PressureKpa;
+            bool changed = valve != _valveFlow.Value || leak != _leakFlow.Value
+                || Mathf.Abs(pressure - _pressureKpa.Value) >= 0.5f;
+            if (!changed)
+                return;
+
+            _valveFlow.Value = valve;
+            _leakFlow.Value = leak;
+            _pressureKpa.Value = pressure;
+            ServerStateChanged?.Invoke();
+        }
+
+        /// <summary>Any flow at all shows at least a wisp; <see cref="FullJetMolesPerSecond"/> and up is full.</summary>
+        private static byte ToLevel(float molesPerSecond)
+        {
+            if (molesPerSecond <= 0.01f)
+                return 0;
+
+            return (byte)Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(molesPerSecond / FullJetMolesPerSecond) * 255f), 1, 255);
+        }
+
+        private void HandleHitLanded(BreakableDeviceHit hit)
+        {
+            // Rounds, blades and shrapnel leave a hole where they struck; a blunt dent or a blast without a point only
+            // wears the casing, which /tg/'s formula turns into a leak once it is below 90%.
+            if (_burst.Value || !hit.HasPoint || _holes.Count >= CanisterRelease.MaxHoles
+                || (hit.Kind == StructuralDamageKind.Blunt && hit.Source != StructuralDamageSource.Ranged))
+            {
+                return;
+            }
+
+            _holes.Add(new CanisterHole
+            {
+                LocalPoint = transform.InverseTransformPoint(hit.Point),
+                LocalNormal = transform.InverseTransformDirection(hit.Normal).normalized,
+            });
+        }
+
+        private void HandleBrokenChanged(bool broken)
+        {
+            if (!broken || _burst.Value || !CanWrite())
+                return;
+
+            Burst();
+        }
+
+        /// <summary>/tg/ <c>canister_break()</c>: everything left goes to the tile at once, with a spray.</summary>
+        private void Burst()
+        {
+            _burst.Value = true;
+            _valveOpen.Value = false;
+            _valveFlow.Value = 0;
+            _leakFlow.Value = 0;
+            _dumpPending = true;
+            _pressureKpa.Value = 0f;
+            ServerStateChanged?.Invoke();
+            if (NetworkObject != null && NetworkObject.IsSpawned && SubSystems.TryGet(out AudioSubSystem audio))
+            {
+                audio.PlayAudioSource(AudioType.Sfx, CanisterAudioTrackIds.Burst, transform.position + Vector3.up * 0.6f, null,
+                    false, BurstVolume, UnityEngine.Random.Range(0.92f, 1.08f), BurstMinRange, BurstMaxRange);
+            }
+        }
+
+        // Same guard as BreakableDevice: never write SyncVars on a pure client, but allow EditMode / unspawned.
+        private bool CanWrite() => NetworkObject == null || !NetworkObject.IsSpawned || IsServerInitialized;
+    }
+}

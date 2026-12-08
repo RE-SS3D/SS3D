@@ -10,6 +10,7 @@ namespace SS3D.Systems.Audio
         Apc = 4,
         Smes = 5,
         AirAlarm = 6,
+        GasLeak = 7,
     }
 
     /// <summary>How one kind of machine sounds.</summary>
@@ -47,6 +48,8 @@ namespace SS3D.Systems.Audio
         public const string Machinery = "d343550d1c1c4dd28149bc530f85407f";
         /// <summary>SS14 Machines/alarm.ogg, the atmos alarm SS14 itself uses.</summary>
         public const string Alarm = "9073a7ffe5ff49cbbb8a0abc29503e17";
+        /// <summary>SS14 Ambience/Objects/gas_hiss.ogg: gas escaping a canister's valve or holes (gas-canisters.plan.md).</summary>
+        public const string GasHiss = "9e20dd86d8d44470aa52099283e79620";
 
         public static AmbientLoopSettings Get(AmbientLoopKind kind) => kind switch
         {
@@ -57,6 +60,7 @@ namespace SS3D.Systems.Audio
             AmbientLoopKind.Apc => new AmbientLoopSettings(PowerHum, 0.12f, 4f),
             AmbientLoopKind.Smes => new AmbientLoopSettings(Machinery, 0.35f, 9f),
             AmbientLoopKind.AirAlarm => new AmbientLoopSettings(Alarm, 0.8f, 14f, staysInArea: true),
+            AmbientLoopKind.GasLeak => new AmbientLoopSettings(GasHiss, 0.6f, 10f),
             _ => default,
         };
     }

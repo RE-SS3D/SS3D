@@ -382,6 +382,54 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - cables
+  - AssetName: CanisterAir
+    Mode: 0
+    Subcategory: 105
+    Heading: Atmos
+    Family: Canister
+    VariantLabel: Air
+    SearchTags:
+    - machines
+  - AssetName: CanisterCarbonDioxide
+    Mode: 0
+    Subcategory: 105
+    Heading: Atmos
+    Family: Canister
+    VariantLabel: Carbon Dioxide
+    SearchTags:
+    - machines
+  - AssetName: CanisterGeneric
+    Mode: 0
+    Subcategory: 105
+    Heading: Atmos
+    Family: Canister
+    VariantLabel: Generic
+    SearchTags:
+    - machines
+  - AssetName: CanisterNitrogen
+    Mode: 0
+    Subcategory: 105
+    Heading: Atmos
+    Family: Canister
+    VariantLabel: Nitrogen
+    SearchTags:
+    - machines
+  - AssetName: CanisterOxygen
+    Mode: 0
+    Subcategory: 105
+    Heading: Atmos
+    Family: Canister
+    VariantLabel: Oxygen
+    SearchTags:
+    - machines
+  - AssetName: CanisterPlasma
+    Mode: 0
+    Subcategory: 105
+    Heading: Atmos
+    Family: Canister
+    VariantLabel: Plasma
+    SearchTags:
+    - machines
   - AssetName: CargoOrderingConsole
     Mode: 0
     Subcategory: 105
@@ -1021,6 +1069,30 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: LargeTankAir
+    Mode: 0
+    Subcategory: 105
+    Heading: Atmos
+    Family: Large Tank
+    VariantLabel: Air
+    SearchTags:
+    - machines
+  - AssetName: LargeTankOxygen
+    Mode: 0
+    Subcategory: 105
+    Heading: Atmos
+    Family: Large Tank
+    VariantLabel: Oxygen
+    SearchTags:
+    - machines
+  - AssetName: LargeTankPlasma
+    Mode: 0
+    Subcategory: 105
+    Heading: Atmos
+    Family: Large Tank
+    VariantLabel: Plasma
+    SearchTags:
+    - machines
   - AssetName: LaserRifle
     Mode: 2
     Subcategory: 306

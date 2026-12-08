@@ -3098,6 +3098,98 @@ MonoBehaviour:
     m_Localized: The door closes on you and crushes you!
     m_Metadata:
       m_Items: []
+  - m_Id: 308159145025183744
+    m_Localized: air canister
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155264
+    m_Localized: Pre-mixed air.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155265
+    m_Localized: oxygen canister
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155266
+    m_Localized: Oxygen. Necessary for human life.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155267
+    m_Localized: nitrogen canister
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155268
+    m_Localized: Nitrogen gas. Reportedly useful for something.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155269
+    m_Localized: carbon dioxide canister
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155270
+    m_Localized: Carbon dioxide. What the fuck is carbon dioxide?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155271
+    m_Localized: plasma canister
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155272
+    m_Localized: Plasma gas. The reason YOU are here. Highly toxic.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155273
+    m_Localized: gas canister
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155274
+    m_Localized: A canister for the storage of gas. This one is empty.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155275
+    m_Localized: large air tank
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155276
+    m_Localized: A big pressurised tank of station air.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155277
+    m_Localized: large oxygen tank
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155278
+    m_Localized: A big pressurised tank of oxygen.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155279
+    m_Localized: large plasma tank
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308159145046155280
+    m_Localized: A big pressurised tank of plasma. Don't shoot it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308160536946909184
+    m_Localized: The gauge reads {0} kPa.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308160536963686400
+    m_Localized: Its valve is <k=warn>open</k>, releasing at {0} kPa.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308160536963686401
+    m_Localized: Gas <k=danger>hisses</k> out of its punctured casing.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308160536963686402
+    m_Localized: Its casing is <k=warn>dented</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308160536963686403
+    m_Localized: It has <k=danger>burst open</k>. It's empty.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

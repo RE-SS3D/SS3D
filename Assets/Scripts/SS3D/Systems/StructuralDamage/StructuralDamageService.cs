@@ -314,6 +314,14 @@ namespace SS3D.Systems.StructuralDamage
                     }
                 }
             }
+
+            // A machine standing on the floor with its own casing (a gas canister) takes the blast there too.
+            if (_query.TryGetOccupant(coord, TileLayer.FurnitureBase, Direction.North, out ITileOccupant standing)
+                && standing is PlacedTileObject machine
+                && machine.TryGetComponent(out BreakableDevice floorDevice))
+            {
+                floorDevice.ServerApplyDamage(force, StructuralDamageSource.Blast);
+            }
         }
     }
 }
