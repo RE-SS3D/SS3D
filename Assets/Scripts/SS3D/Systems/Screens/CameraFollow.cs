@@ -329,6 +329,16 @@ namespace SS3D.Systems.Screens
         }
 
         /// <summary>
+        /// Sets the zoom the camera eases toward, as the scroll wheel would (<c>zoom</c> console command).
+        /// </summary>
+        /// <returns>The zoom after clamping to the 3 to 15 range.</returns>
+        public float SetZoomDistance(float distance)
+        {
+            _cameraDistance = Mathf.Clamp(distance, MinDistance, MaxDistance);
+            return _cameraDistance;
+        }
+
+        /// <summary>
         /// Update the target the camera is meant to follow
         /// </summary>
         /// <param name="newTarget">The target for the camera to follow</param>
