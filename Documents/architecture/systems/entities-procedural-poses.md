@@ -21,11 +21,11 @@ Most of it is captured from the **twin**: the Animator body (`HumanCharacterAnim
 | Baked pose or action | Source | Taken by |
 |---|---|---|
 | `Idle` (Peaceful) | SS3D-Art's `HumanStancesDef.fbx` (`Characters/Humanoid/Stances/`), hand-keyed single frames | `HumanoidKeyPoseBaker.BakeStances` |
-| `Melee` (the unarmed fists guard) | the same FBX | the same |
+| `Melee` (the unarmed fists guard; not shown in the game since 2026-12-08) | the same FBX | the same |
 | `Crawl`, `Crouched`, `Prone`, `Rifle`, `SpineBend` | the same FBX; baked, not played | the same |
 | `Walk Cycle` (in `HumanActions.asset`) | the hand-keyed `WalkNorth` take of `Probably Not/Locomotion/HumanWalkingSetDef.fbx`, a key per frame, the planted feet centred on the root | `HumanoidKeyPoseBaker.BakeWalkCycle` |
 | `Run Cycle` (in `HumanActions.asset`) | the hand-keyed `RunNorth` take of `Probably Not/Locomotion/HumanRunningSetDef.fbx`, the same way | `HumanoidKeyPoseBaker.BakeRunCycle` |
-| `MeleeWeapon*` | `Pro Melee Axe Pack` walk and run (legs and hips; run strafes from `Pro Sword and Shield Pack`) under the Upper Body layer's Hold Weapon (`HumanHoldWeapon.anim`) | twin (`HumanoidLocomotionBlendSetup.MeleeClips`) |
+| `MeleeWeapon*` (not shown in the game since 2026-12-08) | `Pro Melee Axe Pack` walk and run (legs and hips; run strafes from `Pro Sword and Shield Pack`) under the Upper Body layer's Hold Weapon (`HumanHoldWeapon.anim`) | twin (`HumanoidLocomotionBlendSetup.MeleeClips`) |
 | `RifleAim*` | `Basic Shooter Pack/rifle aiming idle`, `Pro Rifle Pack` walk and run in eight directions | twin (`RangedClips`) |
 | `PistolAim*` | `Pistol/` (Pistol_Handgun Locomotion Pack) | twin (`HumanoidLocomotionBlendSetup.Pistol.cs`) |
 | `Injured*`, `Injured Stumble`, `Injured Wave`, `Injured Hurting Overlay` | `Male Injured Pack` | twin (`InjuredClips`) |
@@ -41,7 +41,7 @@ Most of it is captured from the **twin**: the Animator body (`HumanCharacterAnim
 | Carry holds (Briefcase, Soda, Shoulder, …) | Eiko's hand-keyed `Hand Keyed/Holds/HoldGuidePoses.json`; the preset each item starts from | read as is (`HoldGuide`) |
 | Aim grips | the twin holding each item, then tuned by hand | `ViewerItemPositioning.CaptureFromTwin`, Item holds |
 
-Walking and running in Peaceful are code (the gait and arm swing) over `Idle`, with the baked `Walk Cycle` and `Run Cycle` mixed under it moving forward (a trial, 2026-12-08). `LocomotionCycle` plays each on the gait's stride clock, the middle of its left step on the gait's. `StanceMixer` gives the walk `WalkCycleWeight` of the walking share and the run `RunCycleWeight` of the running share, less as the heading turns sideways and none backward or in combat. The gait still places the feet, so a cycle shows in the hips, spine, arms and head. Where it shows, the procedural arm swing, hang, elbow bend, flare, spread and cross, the hip bob, sway and roll, the posture lean and the square-up give way to it by `CycleTakesOver`. Flinches, staggers and recoil are springs, with no clip. States the body has no pose for (floating, sitting, the emote) still show the Animator's clip (`ProceduralGameBody.IsCovered`).
+Harm without a gun keeps the Peaceful pose (`ShownStance`, the owner, 2026-12-08): the melee stances above show only in the viewer, whose Item holds mode still shows Harm with a melee item in them. Walking and running in Peaceful are code (the gait and arm swing) over `Idle`, with the baked `Walk Cycle` and `Run Cycle` mixed under it moving forward (a trial, 2026-12-08). `LocomotionCycle` plays each on the gait's stride clock, the middle of its left step on the gait's. `StanceMixer` gives the walk `WalkCycleWeight` of the walking share and the run `RunCycleWeight` of the running share, less as the heading turns sideways and none backward or in combat. The gait still places the feet, so a cycle shows in the hips, spine, arms and head. Where it shows, the procedural arm swing, hang, elbow bend, flare, spread and cross, the hip bob, sway and roll, the posture lean and the square-up give way to it by `CycleTakesOver`. Flinches, staggers and recoil are springs, with no clip. States the body has no pose for (floating, sitting, the emote) still show the Animator's clip (`ProceduralGameBody.IsCovered`).
 
 ## Start here
 

@@ -88,6 +88,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The held weapon's striking end (its far end), if any; fists strike with the knuckles.</summary>
         public Transform StrikePoint;
         public HumanoidCombatMode Mode;
+        /// <summary>
+        /// Harm without a gun: the body stands in the Peaceful pose (<see cref="HumanoidCombatModeExtensions.ShownStance"/>) but
+        /// its torso and head follow the aim, more heavily than a combat stance's (<see cref="ProceduralBodySettings.HarmPitchShare"/>,
+        /// <see cref="ProceduralBodySettings.HarmHeadLookWeight"/>), and do not lead into the walk.
+        /// </summary>
+        public bool FollowsAim;
         /// <summary>What the active hand holds (the game's <c>ArmHold</c>): a melee <see cref="ArmHoldPose.Weapon"/> is raised ready.</summary>
         public ArmHoldPose ArmHold;
         /// <summary>

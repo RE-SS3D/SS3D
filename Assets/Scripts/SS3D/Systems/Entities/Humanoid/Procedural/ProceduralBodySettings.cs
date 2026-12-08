@@ -250,6 +250,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("Melee turns only this share of the aim's pitch into the torso: a guard watches, it does not point.")]
         [Range(0f, 1f)]
         public float MeleePitchShare = 0.4f;
+        [Tooltip("Harm without a gun, in the Peaceful pose: the share of the aim's pitch the torso turns into, more than a guard's, "
+            + "so the body leans toward the mouse (the owner, 2026-12-08).")]
+        [Range(0f, 1f)]
+        public float HarmPitchShare = 0.7f;
+        [Tooltip("Harm without a gun: the share of the head's turn toward the aim point, more than a combat stance's (HeadLookWeight).")]
+        [Range(0f, 1f)]
+        public float HarmHeadLookWeight = 0.9f;
 
         [Header("Hip hold (a gun aimed with one hand)")]
         [Tooltip("The gun hand sits this far out along the aim line from the base of the neck, metres.")]

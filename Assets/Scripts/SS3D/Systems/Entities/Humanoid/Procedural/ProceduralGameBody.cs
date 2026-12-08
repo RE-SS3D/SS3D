@@ -304,7 +304,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Transform gunMuzzle = placed && _placedMuzzle != null ? _placedMuzzle : (_gameMuzzle != null ? _gameMuzzle : _muzzle);
             ProceduralCombatState state = new()
             {
-                Mode = snapshot.CombatMode,
+                Mode = snapshot.CombatMode.ShownStance(),
+                FollowsAim = snapshot.CombatMode == HumanoidCombatMode.Melee,
                 ArmHold = snapshot.ArmHold,
                 PistolHold = snapshot.PistolHold,
                 WeaponInLeftHand = snapshot.MirrorUpperBody,
