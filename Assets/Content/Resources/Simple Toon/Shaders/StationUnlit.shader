@@ -57,6 +57,7 @@ Shader "SS3D/Station Unlit"
             #pragma vertex StationForwardVertex
             #pragma fragment StationUnlitFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma shader_feature_local_fragment _DOORWAY_CLIP
 
             #include "StationFlat.hlsl"
@@ -85,6 +86,7 @@ Shader "SS3D/Station Unlit"
             #pragma vertex StationDepthOnlyVertex
             #pragma fragment StationDepthOnlyFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma shader_feature_local _DOORWAY_CLIP
 
             #include "StationFlat.hlsl"
@@ -104,6 +106,7 @@ Shader "SS3D/Station Unlit"
             #pragma vertex StationDepthNormalsVertex
             #pragma fragment StationDepthNormalsFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma shader_feature_local _DOORWAY_CLIP
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
 
