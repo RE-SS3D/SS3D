@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using System.Reflection;
+using FishNet.Serializing;
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
+using SS3D.UI.MachineInterface;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -194,6 +196,55 @@ namespace EditorTests.Atmospherics
             }
         }
 
+        [Test]
+        public void PanelSnapshot_RoundTripsAndMapsBurst()
+        {
+            var original = new CanisterInterfaceSnapshot
+            {
+                MachineObjectId = 7,
+                InterfaceId = MachineInterfaceIds.Canister,
+                ModelLabel = "PGC-90",
+                DeviceTitle = "PGC-90",
+                Subtitle = "Atmospherics — Gas Canister",
+                Scenario = (byte)CanisterScenario.Burst,
+                ValveOpen = false,
+                ReleasePressureKpa = 250f,
+                TankPressureKpa = 0f,
+                RoomPressureKpa = 180f,
+                Holes = 3,
+                Contents = string.Empty,
+            };
+
+            PooledWriter writer = WriterPool.Retrieve();
+            writer.WriteCanisterInterfaceSnapshot(original);
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            CanisterInterfaceSnapshot read = reader.ReadCanisterInterfaceSnapshot();
+            reader.Store();
+            writer.Store();
+
+            Assert.AreEqual(original.InterfaceId, read.InterfaceId);
+            Assert.AreEqual(original.RoomPressureKpa, read.RoomPressureKpa);
+            Assert.AreEqual(3, read.Holes);
+
+            CanisterInterfaceViewModel model = CanisterInterfaceSnapshotMapper.ToViewModel(read);
+            Assert.IsTrue(model.ControlsLocked, "a burst canister's valve is gone");
+            Assert.AreEqual("BURST", model.StatusBadgeText);
+            Assert.AreEqual("Empty", model.ContentsText);
+            Assert.AreEqual("250 kPa", model.ReleaseValueText);
+        }
+
+        [Test]
+        public void Panel_OptimisticStepperStaysInTgRange()
+        {
+            MachineOptimisticControlRegistry.EnsureRegistered();
+            Assert.IsTrue(MachineOptimisticControlRegistry.TryGet(typeof(CanisterInterfaceViewModel), out IMachineOptimisticControlHandler handler));
+            var model = new CanisterInterfaceViewModel { ReleasePressureKpa = (int)CanisterRelease.MaxReleaseKpa };
+            handler.ApplyNumeric(model, MachineInterfaceControlIds.Atmos.TargetPressure, 5f, default);
+            Assert.AreEqual((int)CanisterRelease.MaxReleaseKpa, model.ReleasePressureKpa);
+            handler.ApplyNumeric(model, MachineInterfaceControlIds.Atmos.TargetPressure, -1f, default);
+            Assert.AreEqual((int)(CanisterRelease.MaxReleaseKpa - CanisterRelease.ReleaseStepKpa), model.ReleasePressureKpa);
+        }
+
         private GasCanister Spawn(string prefabName, out TileCoord cell, out AtmosSimulation turf)
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
@@ -213,6 +264,7 @@ namespace EditorTests.Atmospherics
 
             GasCanister canister = go.GetComponent<GasCanister>();
             canister.ServerInitialize();
+            go.GetComponent<CanisterDamageLink>().Bind();
             return canister;
         }
 

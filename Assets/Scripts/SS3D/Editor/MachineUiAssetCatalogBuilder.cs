@@ -100,6 +100,12 @@ namespace SS3D.Editor
             StyleSheet meterStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.MeterTemplateStyle, missing);
             StyleSheet[] meterComponents = LoadStyleSheets(gasLineStyles, missing);
 
+            VisualTreeAsset canisterTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.CanisterTemplate, missing);
+            StyleSheet canisterStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.CanisterTemplateStyle, missing);
+            StyleSheet[] canisterComponents = LoadStyleSheets(
+                MachineUiAssetPaths.BuildAtmosComponentStyles(includeAirAlarm: false, includeVent: true),
+                missing);
+
             VisualTreeAsset uplinkTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.OperativeUplinkTemplate, missing);
             StyleSheet uplinkStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.OperativeUplinkTemplateStyle, missing);
             StyleSheet[] uplinkComponents = LoadStyleSheets(MachineUiAssetPaths.OperativeUplinkComponentStyles, missing);
@@ -175,6 +181,9 @@ namespace SS3D.Editor
                 meterTemplate,
                 meterStyle,
                 meterComponents,
+                canisterTemplate,
+                canisterStyle,
+                canisterComponents,
                 uplinkTemplate,
                 uplinkStyle,
                 uplinkComponents,

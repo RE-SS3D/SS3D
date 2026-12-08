@@ -21,7 +21,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
         public const float DefaultReleaseKpa = AtmosphereKpa;
 
         /// <summary>The panel's release pressure step.</summary>
-        public const float ReleaseStepKpa = 10f;
+        public const float ReleaseStepKpa = 50f;
 
         /// <summary>/tg/ <c>release_gas_to</c>: "Need at least 10 KPa difference to overcome friction in the mechanism".</summary>
         public const float FrictionKpa = 10f;

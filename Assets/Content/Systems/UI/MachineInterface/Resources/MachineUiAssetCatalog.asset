@@ -223,6 +223,25 @@ MonoBehaviour:
   - {fileID: 7433441132597879392, guid: 9365d8d679b5fd6f198e3b26289ce734, type: 3}
   - {fileID: 7433441132597879392, guid: 405883fb6d97700a88512540441e6e61, type: 3}
   - {fileID: 7433441132597879392, guid: a43654446bb8a484e831645bd7ee1c00, type: 3}
+  _canisterTemplate: {fileID: 9197481963319205126, guid: f62cf55e4473d910c8729119445cb40f, type: 3}
+  _canisterTemplateStyle: {fileID: 7433441132597879392, guid: 0a2c4965f47bc910fbcf7ff28a38e251, type: 3}
+  _canisterComponentStyles:
+  - {fileID: 7433441132597879392, guid: 262968ad957a29c0b911189ebd1dc313, type: 3}
+  - {fileID: 7433441132597879392, guid: 5051dc4d3239c2f7c818b19f0921a499, type: 3}
+  - {fileID: 7433441132597879392, guid: 0c1a8a089f33f05f0a9d98e1d7ec2132, type: 3}
+  - {fileID: 7433441132597879392, guid: 4ea59d7e784d660e199c8b32808f5a7f, type: 3}
+  - {fileID: 7433441132597879392, guid: d0abd738edf8c5c8c9cf69adca69d666, type: 3}
+  - {fileID: 7433441132597879392, guid: c109b55996e99b766ac945222cdaf5d9, type: 3}
+  - {fileID: 7433441132597879392, guid: a743b5d6c1b64587f919a46f4e1b24c4, type: 3}
+  - {fileID: 7433441132597879392, guid: d1fb9a625d1d41cf3aad838674f0041a, type: 3}
+  - {fileID: 7433441132597879392, guid: 85821aabebbb785049557247ba879c4c, type: 3}
+  - {fileID: 7433441132597879392, guid: eb5eea80a09b4e0669bdbfd0374f9270, type: 3}
+  - {fileID: 7433441132597879392, guid: 28b699774847bff4a930e3106bf2dbe8, type: 3}
+  - {fileID: 7433441132597879392, guid: 52d1a7ac6c7eab090b8dbfe3f52d06f9, type: 3}
+  - {fileID: 7433441132597879392, guid: 18953952b936d3e31b09d0b121fda12d, type: 3}
+  - {fileID: 7433441132597879392, guid: 5ccf999f5a348b5cba3c141450ec9a00, type: 3}
+  - {fileID: 7433441132597879392, guid: e7dc176e2babd6a668c2f7a325c6baf8, type: 3}
+  - {fileID: 7433441132597879392, guid: 668378575806e16eca50fb67e3c73512, type: 3}
   _operativeUplinkTemplate: {fileID: 9197481963319205126, guid: 091e29da1eeb4c8a969ad137a3e2d918, type: 3}
   _operativeUplinkTemplateStyle: {fileID: 7433441132597879392, guid: 13fec1fea4ef409893c2bb33d666394c, type: 3}
   _operativeUplinkComponentStyles:

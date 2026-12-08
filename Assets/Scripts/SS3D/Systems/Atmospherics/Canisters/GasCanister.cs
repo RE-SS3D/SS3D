@@ -7,7 +7,6 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Examine;
-using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
@@ -17,11 +16,10 @@ namespace SS3D.Systems.Atmospherics.Canisters
     /// <summary>
     /// A portable gas canister or large gas tank (gas-canisters.plan.md, /tg/ <c>canister.dm</c>). The server owns its
     /// gas; each atmos tick an open valve releases into the tile up to the release pressure, and a damaged casing leaks
-    /// as /tg/'s <c>gas_leaker</c> does, out of the holes rounds punched in it. When its <see cref="BreakableDevice"/>
+    /// as /tg/'s <c>gas_leaker</c> does, out of the holes rounds punched in it. When its casing
     /// breaks the canister bursts and dumps the rest. Clients see the pressure, the flows and the holes, never the moles.
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject))]
-    [RequireComponent(typeof(BreakableDevice))]
     public sealed class GasCanister : InteractionTargetNetworkBehaviour, IAtmosTurfDevice, IToggleable, IAmbientLoopState,
         IExamineContentProvider, IPersistentSetup
     {
@@ -78,13 +76,17 @@ namespace SS3D.Systems.Atmospherics.Canisters
 
         private readonly SyncVar<byte> _gas = new(NoGas);
 
+        /// <summary>Below the dented fraction, for the examine line; the casing's own integrity stays server-side.</summary>
+        private readonly SyncVar<bool> _dented = new();
+
+        private float _casingIntegrity = 1f;
+
         private readonly SyncList<CanisterHole> _holes = new();
 
         private readonly float[] _removed = new float[AtmosConstants.DefaultGasCount];
 
         private CanisterContents _contents;
         private PlacedTileObject _tileObject;
-        private BreakableDevice _device;
         private bool _registered;
         private bool _dumpPending;
 
@@ -115,10 +117,9 @@ namespace SS3D.Systems.Atmospherics.Canisters
         /// <summary>Server only: the gas inside, for the panel's breakdown and tests.</summary>
         public CanisterContents Contents => _contents;
 
-        /// <summary>Server: raised after the tank pressure or a flow changes, so an open panel can refresh.</summary>
-        public event Action ServerStateChanged;
+        /// <summary>Server: the pressure of the tile it stands on, as of the last atmos tick.</summary>
+        public float ServerRoomPressureKpa { get; private set; }
 
-        private BreakableDevice Device => _device != null ? _device : _device = GetComponent<BreakableDevice>();
 
         private TileCoord Coord
         {
@@ -149,16 +150,11 @@ namespace SS3D.Systems.Atmospherics.Canisters
                 atmos.UnregisterTurfDevice(this);
 
             _registered = false;
-            if (Device != null)
-            {
-                Device.OnServerHitLanded -= HandleHitLanded;
-                Device.OnBrokenChanged -= HandleBrokenChanged;
-            }
 
             base.OnStopServer();
         }
 
-        /// <summary>Server / EditMode: fill from the prefab and listen to the casing. Safe to call twice.</summary>
+        /// <summary>Server / EditMode: fill from the prefab. Safe to call twice.</summary>
         public void ServerInitialize()
         {
             if (_contents != null)
@@ -169,11 +165,6 @@ namespace SS3D.Systems.Atmospherics.Canisters
             int gas = _contents.DominantGas();
             _gas.Value = gas < 0 ? NoGas : (byte)gas;
             _pressureKpa.Value = _contents.PressureKpa;
-            if (Device != null)
-            {
-                Device.OnServerHitLanded += HandleHitLanded;
-                Device.OnBrokenChanged += HandleBrokenChanged;
-            }
         }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
@@ -212,7 +203,6 @@ namespace SS3D.Systems.Atmospherics.Canisters
             if (!open)
                 _valveFlow.Value = 0;
 
-            ServerStateChanged?.Invoke();
         }
 
         public void ServerSetReleasePressure(float kpa)
@@ -221,7 +211,6 @@ namespace SS3D.Systems.Atmospherics.Canisters
                 return;
 
             _releaseKpa.Value = CanisterRelease.ClampReleaseKpa(kpa);
-            ServerStateChanged?.Invoke();
         }
 
         public void ServerTick(AtmosSimulation turfSimulation, float deltaTime)
@@ -232,6 +221,8 @@ namespace SS3D.Systems.Atmospherics.Canisters
             TileCoord coord = Coord;
             if (!turfSimulation.TryGetCellTemperature(coord, out _))
                 return;
+
+            ServerRoomPressureKpa = turfSimulation.GetCellPressure(coord);
 
             if (_burst.Value)
             {
@@ -255,7 +246,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
             }
 
             float leakMoles = 0f;
-            float rate = CanisterRelease.LeakRate(Device != null ? Device.Integrity / Device.MaxIntegrity : 1f,
+            float rate = CanisterRelease.LeakRate(_casingIntegrity,
                 _failureIntegrity, _leakRate, _holes.Count);
             if (rate > 0f)
             {
@@ -288,7 +279,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
             {
                 sections.Add(new ExamineSection(ExamineText.Get(ExamineCanisterKeys.Leaking, ExamineCanisterKeys.LeakingFallback)));
             }
-            else if (Device != null && Device.Integrity < Device.MaxIntegrity * BreakableDevice.DentedFraction)
+            else if (_dented.Value)
             {
                 sections.Add(new ExamineSection(ExamineText.Get(ExamineCanisterKeys.Dented, ExamineCanisterKeys.DentedFallback)));
             }
@@ -347,7 +338,6 @@ namespace SS3D.Systems.Atmospherics.Canisters
             _valveFlow.Value = valve;
             _leakFlow.Value = leak;
             _pressureKpa.Value = pressure;
-            ServerStateChanged?.Invoke();
         }
 
         /// <summary>Any flow at all shows at least a wisp; <see cref="FullJetMolesPerSecond"/> and up is full.</summary>
@@ -359,26 +349,34 @@ namespace SS3D.Systems.Atmospherics.Canisters
             return (byte)Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(molesPerSecond / FullJetMolesPerSecond) * 255f), 1, 255);
         }
 
-        private void HandleHitLanded(BreakableDeviceHit hit)
+        /// <summary>
+        /// Server: the casing's integrity as a fraction of full, which /tg/'s leak formula reads. The damage side
+        /// (<c>CanisterDamageLink</c>) pushes it after every hit and repair.
+        /// </summary>
+        public void ServerSetCasingIntegrity(float fraction, bool dented)
         {
-            // Rounds, blades and shrapnel leave a hole where they struck; a blunt dent or a blast without a point only
-            // wears the casing, which /tg/'s formula turns into a leak once it is below 90%.
-            if (_burst.Value || !hit.HasPoint || _holes.Count >= CanisterRelease.MaxHoles
-                || (hit.Kind == StructuralDamageKind.Blunt && hit.Source != StructuralDamageSource.Ranged))
-            {
+            _casingIntegrity = Mathf.Clamp01(fraction);
+            if (CanWrite() && _dented.Value != dented)
+                _dented.Value = dented;
+        }
+
+        /// <summary>Server: a round, blade or shrapnel got through the casing here; gas leaks from it from now on.</summary>
+        public void ServerPuncture(Vector3 worldPoint, Vector3 worldNormal)
+        {
+            if (_burst.Value || _holes.Count >= CanisterRelease.MaxHoles || !CanWrite())
                 return;
-            }
 
             _holes.Add(new CanisterHole
             {
-                LocalPoint = transform.InverseTransformPoint(hit.Point),
-                LocalNormal = transform.InverseTransformDirection(hit.Normal).normalized,
+                LocalPoint = transform.InverseTransformPoint(worldPoint),
+                LocalNormal = transform.InverseTransformDirection(worldNormal).normalized,
             });
         }
 
-        private void HandleBrokenChanged(bool broken)
+        /// <summary>Server: the casing failed. Ignored once burst.</summary>
+        public void ServerBurst()
         {
-            if (!broken || _burst.Value || !CanWrite())
+            if (_burst.Value || !CanWrite())
                 return;
 
             Burst();
@@ -393,7 +391,6 @@ namespace SS3D.Systems.Atmospherics.Canisters
             _leakFlow.Value = 0;
             _dumpPending = true;
             _pressureKpa.Value = 0f;
-            ServerStateChanged?.Invoke();
             if (NetworkObject != null && NetworkObject.IsSpawned && SubSystems.TryGet(out AudioSubSystem audio))
             {
                 audio.PlayAudioSource(AudioType.Sfx, CanisterAudioTrackIds.Burst, transform.position + Vector3.up * 0.6f, null,

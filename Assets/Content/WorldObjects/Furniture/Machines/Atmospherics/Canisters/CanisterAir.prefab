@@ -51,6 +51,8 @@ GameObject:
   - component: {fileID: 8217943322873730366}
   - component: {fileID: 8522589015771755623}
   - component: {fileID: 1036376906056995033}
+  - component: {fileID: 4953447130997335359}
+  - component: {fileID: 1376017491174193380}
   - component: {fileID: 6808589590455215116}
   m_Layer: 0
   m_Name: CanisterAir
@@ -328,6 +330,36 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 174426bb95d854109b3396b27fdca943, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Atmospherics.Canisters.CanisterLeakVfx
+--- !u!114 &4953447130997335359
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8579099716621216384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b62fddd76192d91ca98c884b480afecb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.CanisterDamageLink
+--- !u!114 &1376017491174193380
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8579099716621216384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49a6f1fff93e25462afd4cc667c7136b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.UI.MachineInterface::SS3D.UI.MachineInterface.CanisterInterfaceController
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 1759589847930059003}
+  _networkObjectCache: {fileID: 0}
+  _modelLabel: "PGC-90 \xB7 portable gas canister"
+  _deviceTitle: PGC-90
+  _deviceKind: Gas Canister
 --- !u!114 &6808589590455215116
 MonoBehaviour:
   m_ObjectHideFlags: 0

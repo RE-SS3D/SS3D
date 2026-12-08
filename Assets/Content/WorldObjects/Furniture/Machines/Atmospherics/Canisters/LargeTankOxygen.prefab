@@ -51,6 +51,8 @@ GameObject:
   - component: {fileID: 6227247953968820865}
   - component: {fileID: 673757016072798391}
   - component: {fileID: 4367010344518767405}
+  - component: {fileID: 1301488066707908377}
+  - component: {fileID: 3543686890386780835}
   - component: {fileID: 2247719522727595094}
   m_Layer: 0
   m_Name: LargeTankOxygen
@@ -327,6 +329,36 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 174426bb95d854109b3396b27fdca943, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Atmospherics.Canisters.CanisterLeakVfx
+--- !u!114 &1301488066707908377
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7652951588694298511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b62fddd76192d91ca98c884b480afecb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.CanisterDamageLink
+--- !u!114 &3543686890386780835
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7652951588694298511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49a6f1fff93e25462afd4cc667c7136b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.UI.MachineInterface::SS3D.UI.MachineInterface.CanisterInterfaceController
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 714099762523844179}
+  _networkObjectCache: {fileID: 0}
+  _modelLabel: "LGT-250 \xB7 large gas tank"
+  _deviceTitle: LGT-250
+  _deviceKind: Large Gas Tank
 --- !u!114 &2247719522727595094
 MonoBehaviour:
   m_ObjectHideFlags: 0

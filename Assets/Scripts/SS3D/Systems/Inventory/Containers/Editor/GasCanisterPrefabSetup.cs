@@ -8,6 +8,7 @@ using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
+using SS3D.UI.MachineInterface;
 using UnityEditor;
 using UnityEditor.Localization;
 using UnityEngine;
@@ -178,6 +179,12 @@ namespace SS3D.Systems.Atmospherics.Editor
                 canister.ApplyModifiedPropertiesWithoutUndo();
 
                 root.AddComponent<CanisterLeakVfx>();
+                root.AddComponent<CanisterDamageLink>();
+                var panel = new SerializedObject(root.AddComponent<CanisterInterfaceController>());
+                panel.FindProperty("_modelLabel").stringValue = variant.Large ? "LGT-250 · large gas tank" : "PGC-90 · portable gas canister";
+                panel.FindProperty("_deviceTitle").stringValue = variant.Large ? "LGT-250" : "PGC-90";
+                panel.FindProperty("_deviceKind").stringValue = variant.Large ? "Large Gas Tank" : "Gas Canister";
+                panel.ApplyModifiedPropertiesWithoutUndo();
                 var loop = new SerializedObject(root.AddComponent<AmbientLoopSource>());
                 loop.FindProperty("_kind").enumValueIndex = (int)AmbientLoopKind.GasLeak;
                 loop.ApplyModifiedPropertiesWithoutUndo();

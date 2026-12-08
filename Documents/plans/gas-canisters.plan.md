@@ -16,10 +16,10 @@ todos:
     status: completed
   - id: panel
     content: "Canister panel (tank pressure, contents, release pressure, valve) and examine lines (pressure, leaking, burst)"
-    status: pending
+    status: completed
   - id: content
     content: "Prefabs + tile assets through a tier-B recipe, Map Editor Machines palette, tests, docs sync"
-    status: in_progress
+    status: completed
 isProject: false
 ---
 
@@ -65,3 +65,10 @@ Adds the portable gas canister and the large gas tank: catalog row **ATM4**, `de
 ## Out of scope
 
 Connector ports and filling from a pipe line, wrench anchoring and dragging, holding a gas tank in the canister, the gas analyzer item, gases SS3D doesn't simulate (N₂O, BZ, tritium and the rest stay un-imported), and canister labelling.
+
+## Implementation notes
+
+- **The damage side is a separate component.** `CanisterDamageLink` (in `StructuralDamage/`) turns `BreakableDevice` hits into holes, the casing's wear into the leak rate and the break into a burst. `GasCanister` takes only plain server calls. If the canister referenced `BreakableDevice` directly, Atmospherics and StructuralDamage would depend on each other, and `SystemsFolderCycleTests` (ratchet 50) would fail. This also mirrors /tg/, where `gas_leaker` is an element attached to the canister.
+- **The release stepper moves 50 kPa a click** (`CanisterRelease.ReleaseStepKpa`) across /tg/'s 10–2533 kPa range.
+- **The panel refreshes on the machine-interface tick (5 Hz) while it is open,** so the canister raises no state event. It reads the room pressure the canister sampled on its last atmos tick.
+- **Not yet checked in game:** placing a canister, shooting it, the jets, the hiss and the burst all need the owner's hand test.
