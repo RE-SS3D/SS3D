@@ -1170,6 +1170,10 @@ MonoBehaviour:
   _size: {x: 1.036971, y: 1.9404831, z: 1}
   _renderers:
   - {fileID: 6952285196713048681}
+  _frameBones:
+  - {fileID: 8966338558930700410}
+  - {fileID: 5295199623677056298}
+  _modelMesh: {fileID: 5737238592468473289, guid: b234d711d1dcafe48aa46e2c59055d95, type: 3}
 --- !u!1 &7358888806823435865
 GameObject:
   m_ObjectHideFlags: 0

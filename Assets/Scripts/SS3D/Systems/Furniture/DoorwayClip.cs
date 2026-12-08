@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Rendering.URP;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -7,27 +8,16 @@ namespace SS3D.Systems.Furniture
     /// <summary>
     /// Draws an airlock's leaves only inside its doorway, so the part that slides into the wall (or sinks into the
     /// floor) is never seen, whatever stands beside the door (a thin wall, a window, nothing). The leaves use the
-    /// <c>*Doorway</c> materials, whose shaders discard every pixel outside a box (<see cref="Keyword"/> in
+    /// <c>*Doorway</c> materials, whose shaders discard every pixel outside a box (<see cref="DoorwayClipShader"/>: in
     /// <c>SS3D/Station</c>, <c>SS3D/Station Glass</c> and <c>SS3D/Station Unlit</c>, in every pass, so shadows and depth
     /// lose the hidden part too). This gives each door its own copies of those materials and puts its box in them. The
     /// box is in this object's space, <see cref="Center"/> and <see cref="Size"/>: editable on the prefab, shown as a
-    /// gizmo, live in Play, and it follows the door when the door moves. What rides a leaf at runtime is clipped too
-    /// once it is <see cref="Attach(Renderer)"/>ed (a damage overlay).
+    /// gizmo, live in Play. What rides a leaf at runtime (a damage overlay) draws with this door's copy of its material,
+    /// from <see cref="OwnCopy"/>, which holds the box too. A skinned airlock also carries the recipe's input here (its
+    /// frame bones and imported mesh), so a new one needs no edit to <c>AirlockDoorwayClipRecipe</c>.
     /// </summary>
     public sealed class DoorwayClip : MonoBehaviour
     {
-        /// <summary>The shader keyword the <c>*Doorway</c> materials ship with; only their slots are clipped.</summary>
-        public const string Keyword = "_DOORWAY_CLIP";
-
-        /// <summary>Smallest box side, so the box stays invertible while a size is typed in.</summary>
-        private const float MinSide = 0.001f;
-
-        // The rows of world space → the box's unit cube. Vectors, not a matrix: the shaders declare them as properties
-        // that start at zero (keep everything), where an unset matrix would start at identity and cut every leaf away.
-        private static readonly int Row0Id = Shader.PropertyToID("_DoorwayClipRow0");
-        private static readonly int Row1Id = Shader.PropertyToID("_DoorwayClipRow1");
-        private static readonly int Row2Id = Shader.PropertyToID("_DoorwayClipRow2");
-
         [Tooltip("Middle of the doorway box, in this object's space. The leaves are drawn only inside the box.")]
         [SerializeField]
         private Vector3 _center = new(0f, 1f, 0f);
@@ -40,13 +30,32 @@ namespace SS3D.Systems.Furniture
         [SerializeField]
         private Renderer[] _renderers = System.Array.Empty<Renderer>();
 
-        /// <summary>This door's copies of the doorway materials, which hold its box.</summary>
-        private readonly List<Material> _copies = new();
+#if UNITY_EDITOR
+        // Input for AirlockDoorwayClipRecipe, never read in a player.
+        [Tooltip("A skinned airlock whose model is frame and leaves in one mesh: the bones whose triangles are frame, drawn whole. The recipe moves them to slots of their own on the plain materials, in <Prefab>Meshes.asset. Empty when the model is all door.")]
+        [SerializeField]
+        private Transform[] _frameBones = System.Array.Empty<Transform>();
 
-        /// <summary>Renderers added at runtime that ride a leaf, clipped through their property blocks.</summary>
-        private readonly List<Renderer> _riders = new();
+        [Tooltip("The model's mesh as imported (its FBX), which the recipe splits when Frame Bones is set.")]
+        [SerializeField]
+        private Mesh _modelMesh;
 
-        private MaterialPropertyBlock _block;
+        /// <summary>A skinned airlock's frame bones; empty when its model is all door (editor only).</summary>
+        public IReadOnlyList<Transform> FrameBones => _frameBones;
+
+        /// <summary>The imported mesh a skinned airlock's split mesh is made from (editor only).</summary>
+        public Mesh ModelMesh => _modelMesh;
+#endif
+
+        /// <summary>
+        /// This door's copy of each material it clips, which holds its box: the leaves' <c>*Doorway</c> materials and
+        /// what rides them. Copies rather than property blocks: the door light, the power visual and the damage tint
+        /// already own the leaves' blocks, and the damage overlay's block is <c>SteelWallDamageVfx</c>'s.
+        /// </summary>
+        private readonly Dictionary<Material, Material> _copyOf = new();
+
+        /// <summary>Set once the door stands on its tile and its leaves draw the copies (<see cref="Start"/>).</summary>
+        private bool _placed;
 
         public Vector3 Center => _center;
 
@@ -54,60 +63,56 @@ namespace SS3D.Systems.Furniture
 
         public IReadOnlyList<Renderer> Renderers => _renderers;
 
-        /// <summary>
-        /// Clips <paramref name="rider"/>, something that rides a leaf (a damage overlay), at the doorway too. Its shader
-        /// must declare <c>_DoorwayClipRow0..2</c> and clip on them with no keyword (all zero keeps everything, see
-        /// <c>SteelWallDamage.shader</c>): the box goes in through its property block, so set that block by reading it first.
-        /// </summary>
-        public void Attach(Renderer rider)
-        {
-            if (rider == null || _riders.Contains(rider))
-            {
-                return;
-            }
-
-            _riders.Add(rider);
-            Rows(out Vector4 row0, out Vector4 row1, out Vector4 row2);
-            SetRows(rider, row0, row1, row2);
-        }
-
-        /// <summary>Stops clipping <paramref name="rider"/>, for something taken off the door: its box goes back to keep-all.</summary>
-        public void Detach(Renderer rider)
-        {
-            if (_riders.Remove(rider) && rider != null)
-            {
-                SetRows(rider, Vector4.zero, Vector4.zero, Vector4.zero);
-            }
-        }
-
         /// <summary>Whether <paramref name="renderer"/> is one of the leaves this clips.</summary>
         public bool Clips(Renderer renderer) => System.Array.IndexOf(_renderers, renderer) >= 0;
 
-        /// <summary>Puts the box where the door stands now. Runs on its own at spawn and when the door moves.</summary>
+        /// <summary>
+        /// This door's copy of <paramref name="shared"/>, holding its box: draw something that rides a leaf (a damage
+        /// overlay) with it, and it ends at the doorway with the leaf. Its shader must clip on <c>_DoorwayClipRow0..2</c>
+        /// with or without the keyword (all zero keeps everything; see <c>SteelWallDamage.shader</c>). The same copy comes
+        /// back for the same material, and goes with the door.
+        /// </summary>
+        public Material OwnCopy(Material shared)
+        {
+            if (shared == null)
+            {
+                return null;
+            }
+
+            if (_copyOf.TryGetValue(shared, out Material copy))
+            {
+                return copy;
+            }
+
+            copy = new Material(shared) { name = shared.name + " (" + name + ")" };
+            _copyOf.Add(shared, copy);
+
+            // Before the door is placed the copy keeps everything, like the leaves; Start puts the box in.
+            if (_placed)
+            {
+                BoxRows(out Vector4 row0, out Vector4 row1, out Vector4 row2);
+                DoorwayClipShader.SetRows(copy, row0, row1, row2);
+            }
+
+            return copy;
+        }
+
+        /// <summary>
+        /// Puts the box where the door stands now. Runs in <see cref="Start"/>, once the door is on its tile; code that
+        /// moves a door after that calls it (nothing does: a tile object is placed once, and the map editor's hologram
+        /// copies switch this component off).
+        /// </summary>
         public void Refresh()
         {
-            if (_copies.Count == 0 && _riders.Count == 0)
+            if (!_placed)
             {
                 return;
             }
 
-            Rows(out Vector4 row0, out Vector4 row1, out Vector4 row2);
-            for (int i = 0; i < _copies.Count; i++)
+            BoxRows(out Vector4 row0, out Vector4 row1, out Vector4 row2);
+            foreach (Material copy in _copyOf.Values)
             {
-                _copies[i].SetVector(Row0Id, row0);
-                _copies[i].SetVector(Row1Id, row1);
-                _copies[i].SetVector(Row2Id, row2);
-            }
-
-            for (int i = _riders.Count - 1; i >= 0; i--)
-            {
-                if (_riders[i] == null)
-                {
-                    _riders.RemoveAt(i);
-                    continue;
-                }
-
-                SetRows(_riders[i], row0, row1, row2);
+                DoorwayClipShader.SetRows(copy, row0, row1, row2);
             }
         }
 
@@ -123,18 +128,8 @@ namespace SS3D.Systems.Furniture
             }
 
             UseOwnMaterials();
+            _placed = true;
             Refresh();
-            transform.hasChanged = false;
-        }
-
-        private void LateUpdate()
-        {
-            // The leaves' animation moves only children, so the root's flag means the door itself moved (or its parent did).
-            if (transform.hasChanged)
-            {
-                transform.hasChanged = false;
-                Refresh();
-            }
         }
 
         private void OnValidate()
@@ -147,13 +142,12 @@ namespace SS3D.Systems.Furniture
 
         private void OnDestroy()
         {
-            for (int i = 0; i < _copies.Count; i++)
+            foreach (Material copy in _copyOf.Values)
             {
-                Destroy(_copies[i]);
+                Destroy(copy);
             }
 
-            _copies.Clear();
-            _riders.Clear();
+            _copyOf.Clear();
         }
 
         private void OnDrawGizmosSelected()
@@ -163,33 +157,12 @@ namespace SS3D.Systems.Furniture
             Gizmos.DrawWireCube(_center, _size);
         }
 
-        private static float Side(float side) => Mathf.Max(Mathf.Abs(side), MinSide);
+        private void BoxRows(out Vector4 row0, out Vector4 row1, out Vector4 row2) =>
+            DoorwayClipShader.BoxRows(transform.localToWorldMatrix, _center, _size, out row0, out row1, out row2);
 
-        private void Rows(out Vector4 row0, out Vector4 row1, out Vector4 row2)
-        {
-            Vector3 size = new(Side(_size.x), Side(_size.y), Side(_size.z));
-            Matrix4x4 worldToBox = (transform.localToWorldMatrix * Matrix4x4.TRS(_center, Quaternion.identity, size)).inverse;
-            row0 = worldToBox.GetRow(0);
-            row1 = worldToBox.GetRow(1);
-            row2 = worldToBox.GetRow(2);
-        }
-
-        private void SetRows(Renderer rider, Vector4 row0, Vector4 row1, Vector4 row2)
-        {
-            _block ??= new MaterialPropertyBlock();
-            rider.GetPropertyBlock(_block);
-            _block.SetVector(Row0Id, row0);
-            _block.SetVector(Row1Id, row1);
-            _block.SetVector(Row2Id, row2);
-            rider.SetPropertyBlock(_block);
-        }
-
-        // One copy of each doorway material per door, shared by all its leaves: the box belongs to the door.
-        // Copies rather than property blocks: the door light, the power visual and the damage tint already set
-        // and clear blocks on these renderers, and would wipe the box.
+        // Every leaf draws this door's copy of each doorway material, shared by all its leaves: the box belongs to the door.
         private void UseOwnMaterials()
         {
-            Dictionary<Material, Material> copyOf = new();
             List<Material> slots = new();
             for (int r = 0; r < _renderers.Length; r++)
             {
@@ -203,21 +176,11 @@ namespace SS3D.Systems.Furniture
                 bool changed = false;
                 for (int i = 0; i < slots.Count; i++)
                 {
-                    Material shared = slots[i];
-                    if (shared == null || !shared.IsKeywordEnabled(Keyword))
+                    if (slots[i] != null && slots[i].IsKeywordEnabled(DoorwayClipShader.Keyword))
                     {
-                        continue;
+                        slots[i] = OwnCopy(slots[i]);
+                        changed = true;
                     }
-
-                    if (!copyOf.TryGetValue(shared, out Material copy))
-                    {
-                        copy = new Material(shared) { name = shared.name + " (" + name + ")" };
-                        copyOf.Add(shared, copy);
-                        _copies.Add(copy);
-                    }
-
-                    slots[i] = copy;
-                    changed = true;
                 }
 
                 if (changed)

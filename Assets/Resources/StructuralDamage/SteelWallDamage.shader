@@ -10,7 +10,7 @@ Shader "SS3D/Steel Wall Damage"
         _Variation("Variation", Float) = 0
         _Wood("Wood", Float) = 0
         _Glass("Glass", Float) = 0
-        // A door leaf's marks end at the doorway like the leaf (DoorwayClip.Attach). All zero keeps everything.
+        // A door leaf's marks end at the doorway like the leaf: their door's copy of the material holds its box (DoorwayClip.OwnCopy). All zero keeps everything.
         [HideInInspector] _DoorwayClipRow0("Doorway Box Row 0", Vector) = (0,0,0,0)
         [HideInInspector] _DoorwayClipRow1("Doorway Box Row 1", Vector) = (0,0,0,0)
         [HideInInspector] _DoorwayClipRow2("Doorway Box Row 2", Vector) = (0,0,0,0)
