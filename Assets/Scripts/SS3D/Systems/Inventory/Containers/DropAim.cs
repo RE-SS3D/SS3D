@@ -1,5 +1,3 @@
-using SS3D.Interactions;
-using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Items;
@@ -185,17 +183,10 @@ namespace SS3D.Systems.Inventory.Containers
             }
         }
 
-        /// <summary>The server refuses the same cases; asking here keeps the key quiet.</summary>
+        /// <summary>The server refuses the same cases; asking here keeps the key quiet. The key drops in any intent.</summary>
         private bool CanDrop(Hand hand)
         {
-            if (!_hands.IsOwner || !_hands.enabled || !hand.CanDropHeldItem())
-            {
-                return false;
-            }
-
-            // Drop is a Help-mode world verb; Harm is combat-exclusive (melee / future combat chords).
-            IIntentProvider intent = _hands.GetComponentInParent<IIntentProvider>() ?? _hands.GetComponent<IIntentProvider>();
-            return intent == null || intent.CurrentIntent == IntentType.Help;
+            return _hands.IsOwner && _hands.enabled && hand.CanDropHeldItem();
         }
 
         /// <summary>The spot under the cursor.</summary>

@@ -137,7 +137,7 @@ EditMode (`--steps compile,editmode`): `AimHoldTests` (hold vs click timing, los
 3. VFX preview: `energyvfx laser`, `energyvfx ion`, `energyvfx taser` while firing the M4; compare silhouettes, fades, muzzle attachment and wall/floor contacts. Fire into empty space: no impact corona. `energyvfx off` restores ballistic flash/holes. Preview is local; authored profile styles must be checked with a second observer client.
 4. Wall between you and dummy — shot blocked (no limb damage); wall may take structural force.
 5. Empty mag or **E** — timed reload, then fire again. Help does not fire.
-6. Help + M4 must not swing/fire; Harm must not Drop.
+6. Help + M4 must not swing/fire; in Harm a click never falls through to Drop, but the drop key (Q) still drops.
 7. `spawndummy` equips `JumpsuitSecurity` automatically; Harm-melee/ranged covered zones
    (chest/limbs) take reduced brute, head (uncovered) takes full damage; enough hits deplete
    integrity and damage reverts to unmitigated. Unequip/drop keeps the same Item (armor SyncVar)
