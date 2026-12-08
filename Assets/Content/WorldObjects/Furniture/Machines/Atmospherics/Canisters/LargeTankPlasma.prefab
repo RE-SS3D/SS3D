@@ -157,7 +157,7 @@ MonoBehaviour:
   _teleportThreshold: 1
   <PrefabId>k__BackingField: 76
   <SpawnableCollectionId>k__BackingField: 0
-  <AssetPathHash>k__BackingField: 6961627310722746017
+  <AssetPathHash>k__BackingField: 15652589932366633383
   SceneId: 0
   SerializedTransformProperties:
     Position: {x: 0, y: 0, z: 0}
@@ -255,7 +255,7 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 415192832441787199}
   _networkObjectCache: {fileID: 0}
-  _maxIntegrity: 320
+  _maxIntegrity: 137.38667
   _emissiveRenderers:
   - {fileID: 8371730573823961938}
   _ownerDescribesDamage: 1

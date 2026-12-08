@@ -41,7 +41,7 @@ Adds the portable gas canister and the large gas tank: catalog row **ATM4**, `de
 |---|---|---|
 | Volume | 2000 L (tank 2500 L) | 2.0 (2.5 = one tile, so the same 0.8 tile ratio); large tank 2.5 |
 | Fill | `maximum_pressure` 90 atm × `filled` (0.5 default, 1 for most mapped gas types) | 45 atm at 20 °C (half full) for canisters, tank 46 MPa × 0.5 safety margin |
-| Integrity | 300, breaks at `integrity_failure` 0.4; tank 800, 0.2 | `BreakableDevice` 120 (SS14's 300 at 0.4 force per damage), broken = burst |
+| Integrity | 300, breaks at `integrity_failure` 0.4; tank 800, 0.2 | `BreakableDevice` 38.6 (the 12th M4 round, /tg/), tank 137; broken = burst |
 | Leak | `gas_leaker`: below 90% integrity, `release_gas_to(turf, pressure, (1 − integrity) × 0.01)` every 0.5 s atmos tick; tank 0.05 | Same formula per 0.2 s tick, scaled to the shorter tick, with integrity mapped onto /tg/'s 0.4–1 band |
 | Burst | `canister_break()`: all gas to the turf, `spray.ogg`, density off, sprite rotated | All gas to the tile, spray sound, lights off, stays as a broken canister |
 | Valve | `release_gas_to(turf, release_pressure)`, release pressure 0.1–25 atm, default 1 atm, 10 kPa friction | Same |
@@ -60,7 +60,7 @@ Adds the portable gas canister and the large gas tank: catalog row **ATM4**, `de
 ## Owner questions
 
 1. **Large tanks without pipes:** /tg/'s large tank is a stationary pipe-connected store with no valve of its own. Until ports land, this plan gives it the canister's valve and panel so it does something. The alternative is a tank with no valve that only leaks when shot.
-2. **Shots to burst:** a 9-force M4 round lands about 5 force on steel, so ~24 rounds burst a canister (SS14 numbers). /tg/ is ~12. Tune after the hand test.
+2. **Shots to burst:** decided 2026-12-08: match /tg/, the twelfth rifle round bursts a canister. Integrity is derived from the M4 round after steel resistance (`GasCanisterPrefabSetup.CanisterIntegrity`, 38.6); a large tank takes /tg/'s 640/180 of that (about 41 rounds).
 
 ## Out of scope
 

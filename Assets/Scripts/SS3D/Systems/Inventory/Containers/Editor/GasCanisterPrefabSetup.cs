@@ -4,6 +4,7 @@ using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Audio;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.StructuralDamage;
@@ -41,11 +42,21 @@ namespace SS3D.Systems.Atmospherics.Editor
         private const string SoundFolder = "Assets/Art/Sound/World/Atmospherics/SS14/";
         private const string NozzleName = "ValveNozzle";
 
-        /// <summary>SS14 <c>GasCanister</c> DamageTrigger 300 at 0.4 force per SS14 damage.</summary>
-        private const float CanisterIntegrity = 120f;
+        /// <summary>/tg/: a canister bursts on about the twelfth rifle round (owner call, 2026-12-08).</summary>
+        public const int RifleRoundsToBurst = 12;
 
-        /// <summary>/tg/ large tank max_integrity 800 against the canister's 300.</summary>
-        private const float TankIntegrity = CanisterIntegrity * 800f / 300f;
+        /// <summary>
+        /// Integrity that the <see cref="RifleRoundsToBurst"/>th M4 round breaks, after the casing's steel resistance;
+        /// half a round of margin so the count holds against float rounding.
+        /// </summary>
+        public static readonly float CanisterIntegrity = StructuralIntegrityRules.ResolveLandedForce(StructuralIntegrityRules.Steel,
+            RangedWeaponProfile.BulletRifleForce, StructuralDamageSource.Ranged, StructuralDamageKind.Piercing) * (RifleRoundsToBurst - 0.5f);
+
+        /// <summary>
+        /// /tg/ large tank: 800 integrity bursting at 20%, against the canister's 300 at 40%, so 640/180 of the
+        /// canister's wear (about 41 rifle rounds).
+        /// </summary>
+        public static readonly float TankIntegrity = CanisterIntegrity * (800f * (1f - 0.2f)) / (300f * (1f - 0.4f));
 
         // Station air: AtmosConstants.StationOxygenMoles : StationNitrogenMoles.
         private static readonly float[] Air = { AtmosConstants.StationOxygenMoles, AtmosConstants.StationNitrogenMoles, 0f, 0f };

@@ -4,6 +4,7 @@ using FishNet.Serializing;
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Canisters;
+using SS3D.Systems.Combat;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using SS3D.UI.MachineInterface;
@@ -171,6 +172,26 @@ namespace EditorTests.Atmospherics
 
                 canister.ServerSetValveOpen(true);
                 Assert.IsFalse(canister.IsValveOpen, "a burst canister has no valve to open");
+            }
+        }
+
+        [Test]
+        public void RifleRounds_BurstACanisterOnTheTwelfth()
+        {
+            GasCanister canister = Spawn("CanisterOxygen", out _, out AtmosSimulation turf);
+            using (turf)
+            {
+                BreakableDevice device = canister.GetComponent<BreakableDevice>();
+                for (int round = 1; round < 12; round++)
+                {
+                    device.ServerApplyDamage(RangedWeaponProfile.BulletRifleForce, StructuralDamageSource.Ranged,
+                        canister.transform.position + Vector3.up, Vector3.forward, StructuralDamageKind.Piercing);
+                }
+
+                Assert.IsFalse(canister.IsBurst, "eleven rifle rounds leave it standing");
+                device.ServerApplyDamage(RangedWeaponProfile.BulletRifleForce, StructuralDamageSource.Ranged,
+                    canister.transform.position + Vector3.up, Vector3.forward, StructuralDamageKind.Piercing);
+                Assert.IsTrue(canister.IsBurst, "/tg/: the twelfth round bursts it");
             }
         }
 
