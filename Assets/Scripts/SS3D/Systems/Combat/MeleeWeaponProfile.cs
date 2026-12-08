@@ -65,8 +65,9 @@ namespace SS3D.Systems.Combat
         {
             BruteDamage = 8f,
             BurnDamage = 0f,
-            WindupSeconds = 0.25f,
-            RecoverySeconds = 0.55f,
+            // A quick jab (the owner, 2026-12-08: "speed the punching up"): was 0.25 and 0.55.
+            WindupSeconds = 0.15f,
+            RecoverySeconds = 0.45f,
             StaminaCost = 8f,
             BruteType = BruteType.Blunt,
             StructuralForce = 5f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 species unarmed, Blunt 5
