@@ -28,7 +28,7 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - `Assets/Scripts/SS3D/Systems/Health/BodyPresentationIntent.cs` — snapshot → `BodyPresentationState` (Collapsed / Locomotion / Dead mapping)
 - `Assets/Scripts/SS3D/Systems/Health/HealthScreenEffectMapper.cs` — local-owner snapshot → `ScreenEffectsSubSystem` intensities
 - `Assets/Scripts/SS3D/Systems/Health/HealthAlertStackMapper.cs` — snapshot → health alert signals (no MainHud types); Main HUD merges with atmos
-- `Assets/Scripts/SS3D/Systems/Health/HealthEnvironmentExposure.cs` / `HealthEnvironmentState.cs` — turf breathability, env burn, breath moles
+- `Assets/Scripts/SS3D/Systems/Health/HealthEnvironmentExposure.cs` / `HealthEnvironmentState.cs` — turf breathability, env burn, breath moles; a worn seal's heat protection, or a punctured one's cold protection, scales the burn
 - `Assets/Scripts/SS3D/Systems/Health/EvaGearController.cs` — internals and magboot switches on Human; finds the tank (suit storage, pocket, hand), and turns a switch off when its gear goes away. `MagbootsAnchored` reads synced state, so the owner's movement and every peer's footsteps agree with the server's wind check. `WearsSealedSuit` (a `SealedGearItemExtension` in the ExoSuit slot) tells footsteps the feet are covered
 - `Assets/Scripts/SS3D/Systems/Health/MagbootItemExtension.cs` — marks one boot; `EvaGearController` needs one on each foot
 - `Assets/Scripts/SS3D/Systems/Health/GasTankItemExtension.cs` / `GasTankMix.cs` — server-side moles per gas with a synced fill fraction; no pressure model or atmos link

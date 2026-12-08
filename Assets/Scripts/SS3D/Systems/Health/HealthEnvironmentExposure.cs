@@ -62,13 +62,15 @@ namespace SS3D.Systems.Health
         /// <summary>
         /// Per-zone burn from ambient temperature and fire. Pressure is not burn —
         /// use <see cref="PressureLungDamage"/> for barotrauma. A seal stops cold and
-        /// scales heat and fire down by <paramref name="heatProtection"/> (armor.md §1, §3).
+        /// scales heat and fire down by <paramref name="heatProtection"/>; a punctured suit
+        /// scales cold down by <paramref name="coldProtection"/> (armor.md §1, §3).
         /// </summary>
         public static float EnvironmentalBurnDamage(
             float temperatureKelvin,
             float burnIntensity,
             bool isSealed = false,
-            float heatProtection = 0f)
+            float heatProtection = 0f,
+            float coldProtection = 0f)
         {
             float burn = 0f;
 
@@ -81,7 +83,8 @@ namespace SS3D.Systems.Health
             if (!isSealed && temperatureKelvin <= HealthConstants.ColdDamageTemperatureKelvin)
             {
                 burn += (HealthConstants.ColdDamageTemperatureKelvin - temperatureKelvin)
-                    * HealthConstants.ColdDamageBurnPerKelvin;
+                    * HealthConstants.ColdDamageBurnPerKelvin
+                    * (1f - Mathf.Clamp01(coldProtection));
             }
 
             if (burnIntensity > 0f)

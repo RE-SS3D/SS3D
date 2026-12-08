@@ -45,17 +45,31 @@ A tank works from suit storage, a pocket if it is small enough, or a hand, but n
 
 **What each combination protects:**
 
-| Worn | Pressure and cold | Breath and toxic gas | Heat and fire |
-|---|---|---|---|
-| Nothing | Exposed | Room air | Exposed |
-| Mask and tank, internals on | Exposed | Protected | Exposed |
-| Sealed suit and helmet, internals off | Protected | Room air | Reduced |
-| Sealed suit and helmet, internals on | Protected | Protected | Reduced |
-| Breached suit, internals on | Exposed | Protected | Exposed |
+| Worn | Pressure | Cold | Breath and toxic gas | Heat and fire |
+|---|---|---|---|---|
+| Nothing | Exposed | Exposed | Room air | Exposed |
+| Mask and tank, internals on | Exposed | Exposed | Protected | Exposed |
+| Sealed suit and helmet, internals off | Protected | Protected | Room air | Reduced |
+| Sealed suit and helmet, internals on | Protected | Protected | Protected | Reduced |
+| Breached suit and helmet, internals on | Exposed | Mostly protected | Protected | Exposed |
 
 A mask and tank without a suit buy time rather than safety: lungs and skin still take damage in vacuum.
 
-**Breach — the connective mechanism between the two systems.** If a combat hit's damage exceeds a zone's remaining absorption (some damage gets through to the limb), the seal of the **outermost sealed piece** covering that zone is punctured at the same moment. No separate breach chance to roll — "the armor didn't fully stop it" and "the seal didn't fully hold" are the same event, read off the same absorption check. This is the one place combat armor and environmental gear genuinely interact rather than running in parallel. A breach removes the seal and the environmental protection that came with it, and nothing else: internals keep working, even through a holed helmet, so a breached wearer has time to retreat.
+**Breach — the connective mechanism between the two systems.** A seal has its own toughness, apart from the piece's absorption and integrity. A hit on a zone it covers wears the seal only by what the seal feels of it above the piece's **breach threshold**, counted as the hit arrives, before that piece absorbs any of it. When the wear adds up to the piece's **breach strength**, the **outermost sealed piece** covering that zone punctures. Both are fixed properties of the piece and nothing is rolled, so the same hits always puncture the same suit. This is the one place combat armor and environmental gear genuinely interact rather than running in parallel.
+
+Holing a suit is not the same as hurting the person in it, so a seal feels each kind of hit differently:
+
+| Hit | What the seal feels |
+|---|---|
+| Bullet | All of it |
+| Blunt weapon, blade or explosion | Part of it |
+| Laser, fire and other burns | Part of it |
+
+Bullets are what open a suit: a handful of rifle rounds, more from a weaker gun. A laser takes many hits. Tools, an ion bolt, a flamethrower or a burning floor never puncture. An explosion hits with all the force left in it, far more than any weapon: a breaching charge beside the wearer punctures at once and a large bomb does so from far off. A grenade takes two, and weaker or farther blasts wear the seal and add up.
+
+A breach removes the seal: pressure reaches the body, and heat and fire are no longer scaled down. The torn suit still insulates, so most of the cold stays out, and internals keep working, even through a holed helmet. A breached wearer has time to retreat.
+
+/tg/station doesn't puncture suits with hits. The threshold and the added-up wear follow Baystation12's breaching of rigs and voidsuits, a departure kept so that a firefight and the vacuum meet. Puncturing on any damage past armor would let one stray hit kill an operative before they reach the station. Baystation12 treats every kind of damage alike, and its numbers still leave a pistol holing a hardsuit far sooner than a laser carbine, with tools and fire not holing it at all. SS3D's laser hits harder than its guns, so the seal weighs each kind of hit to reach the same result. Explosions get no weight of their own, though that holes suits from farther off than Baystation12 does: a charge going off beside a wearer should open the suit. Baystation12 leaves a breached suit's cold protection whole; losing part of it here keeps a breach on a clock.
 
 **Magboots.** Boots that anchor the wearer against moving air (`atmospherics.md` §2). They are switched on and off. While on and upright, wind cannot knock you down or pull you. The cost is mobility: you move slower and cannot sprint. Anything else that puts you on the floor ends the protection, and the wind can then take you, so a shot or a stun stays dangerous beside a breach. Magboots do nothing over open space.
 
@@ -83,15 +97,15 @@ No new permanent chrome — same discipline as everything else in this project.
 
 | Step | What happens | State |
 |---|---|---|
-| 1 | Crew member in a sealed suit takes a shotgun blast to the chest | Vest absorbs its flat brute value; remainder applies to the chest's brute pool |
-| 2 | The hit exceeds the vest's remaining absorption | The suit's chest seal punctures at the same moment — no separate roll |
-| 3 | Player is now in a depressurizing area | Lung damage and cold start from environmental exposure, on top of whatever the hit itself caused; internals keep supplying breath, so no oxy debt from the vacuum |
+| 1 | Operative in a sealed suit takes a rifle round to the chest | The suit absorbs its flat brute value; the remainder applies to the chest's brute pool. The round is above the breach threshold, so the seal wears, and holds |
+| 2 | More rounds hit the suit | The wear reaches the breach strength and the suit punctures — no roll |
+| 3 | Player is now in a depressurizing area | Lung damage starts from the pressure, and a slow burn from the cold the torn suit lets through, on top of whatever the hits caused; internals keep supplying breath, so no oxy debt from the vacuum |
 | 4 | Player retreats to a sealed room and changes into an intact suit | Environmental exposure stops the moment a seal is restored (repair mechanics not detailed here) |
 | 5 | Same player, fully armored, sprints to help a friend | Stamina cap is lower and regen slower than an unarmored character's would be, per §4 |
 
 ## 8. Out of scope for this pass
 
-- Exact numeric absorption, weight, and tank-capacity values (balancing, not design)
+- Exact numeric absorption, weight, tank-capacity and breach values (balancing, not design)
 - Repair and resource-refill mechanics
 - Radiation/genetic damage protection
 - Filtering masks that clean the air without a tank

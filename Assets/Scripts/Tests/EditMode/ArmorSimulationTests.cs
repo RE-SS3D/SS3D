@@ -75,12 +75,23 @@ namespace EditorTests
             Assert.Less(ArmorSimulation.LayerRank(ContainerType.Head), ArmorSimulation.LayerRank(ContainerType.Jumpsuit));
         }
 
-        [TestCase(1f, 0f, true)]
-        [TestCase(0f, 1f, true)]
-        [TestCase(0f, 0f, false)]
-        public void OnlyDamageLeftAfterEveryLayerReachesTheLimb(float brute, float burn, bool expected)
+        [TestCase(6f, 0f)]
+        [TestCase(10f, 0f)]
+        [TestCase(15f, 5f)]
+        [TestCase(18f, 8f)]
+        public void OnlyDamageAboveTheThresholdWearsASeal(float damage, float expected)
         {
-            Assert.AreEqual(expected, ArmorSimulation.ReachesLimb(brute, burn));
+            Assert.AreEqual(expected, ArmorSimulation.SealWear(damage, threshold: 10f));
+        }
+
+        [TestCase(18f, 0f, BruteType.Piercing, 18f)]
+        [TestCase(18f, 0f, BruteType.Blunt, 9f)]
+        [TestCase(16f, 0f, BruteType.Slash, 8f)]
+        [TestCase(0f, 24f, BruteType.Piercing, 12f)]
+        [TestCase(10f, 20f, BruteType.Piercing, 20f)]
+        public void ASealFeelsEachKindOfHitDifferently(float brute, float burn, BruteType type, float expected)
+        {
+            Assert.AreEqual(expected, ArmorSimulation.SealDamage(brute, burn, type), 0.001f);
         }
     }
 }

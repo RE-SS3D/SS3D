@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a hit that gets past a worn hardsuit punctures its seal, and the holder sees it on the alert stack and on examine (armor §3, §6; ApplyArmorAbsorption, ApplyWornSeal, AtmosAlertStackMapper, SealedGearItemExtension) · Not cheaper because: crosses console damage, worn containers, the item SyncVar and the health snapshot in one host
+    // Guards: each kind of hit wears a worn hardsuit's seal by its own share until it punctures, the torn suit still holds off most of the cold, and the holder sees it on the alert stack and on examine (armor §3, §6; ApplyArmorAbsorption, ApplyWornSeal, AtmosAlertStackMapper, SealedGearItemExtension) · Not cheaper because: crosses console damage, worn containers, the item SyncVar and the health snapshot in one host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.EvaGear)]
     public class EvaGearScenarios : ScenarioFixture
@@ -32,25 +32,34 @@ namespace SS3D.Tests
         private const string InsulatedGloves = "65679cf5a30d6dd458666804af7c3ca3";
 
         [UnityTest]
-        public IEnumerator HitPastTheSuit_BreachesTheSeal()
+        public IEnumerator HitsAboveTheThreshold_WearTheSealUntilItPunctures()
         {
             HumanHealthController health = Body.GetComponent<HumanHealthController>();
             Item suit = Wear(Hardsuit, ContainerType.ExoSuit);
             Wear(HardsuitHelmet, ContainerType.Head);
             SealedGearItemExtension seal = suit.GetComponent<SealedGearItemExtension>();
-            Assert.AreEqual(160f, suit.GetComponent<ArmorItemExtension>().Integrity, "The suit starts at its authored integrity");
+            ArmorItemExtension armor = suit.GetComponent<ArmorItemExtension>();
+            Assert.AreEqual(160f, armor.Integrity, "The suit starts at its authored integrity");
             yield return WaitFor(() => health.Snapshot.Environment.IsSealed, "the worn suit and helmet seal");
             Assert.AreEqual(ExamineSealKeys.IntactFallback, ExamineLine(seal));
 
             yield return Console.Expect($"hurt {ServerHelpers.LocalCkey} Chest 5 0", "Player hurt");
-            yield return WaitFor(() => suit.GetComponent<ArmorItemExtension>().Integrity < 160f, "the suit absorbs the hit");
+            yield return WaitFor(() => armor.Integrity < 160f, "the suit absorbs the hit");
             Assert.IsFalse(seal.IsBreached, "A fully absorbed hit leaves the seal alone");
 
-            yield return Console.Expect($"hurt {ServerHelpers.LocalCkey} Chest 30 0", "Player hurt");
+            // A blunt blow and a burn each count half: 50 and 50 wear the seal by 40, just short of its strength of 42.
+            float integrity = armor.Integrity;
+            yield return Console.Expect($"hurt {ServerHelpers.LocalCkey} Chest 50 50", "Player hurt");
+            yield return WaitFor(() => armor.Integrity < integrity, "the suit takes the heavy blow");
+            Assert.IsFalse(seal.IsBreached, "A blow and a burn count only in part");
+
+            // A bullet counts whole: a pistol round (15) adds 5 over the threshold of 10.
+            yield return Console.Expect($"hurt {ServerHelpers.LocalCkey} Chest 15 0 Piercing", "Player hurt");
             yield return WaitFor(() => health.Snapshot.Environment.IsBreached, "the breach reaches the snapshot");
 
-            Assert.IsTrue(seal.IsBreached, "Damage past the suit punctures it");
+            Assert.IsTrue(seal.IsBreached, "Wear adds up across hits");
             Assert.IsFalse(health.Snapshot.Environment.IsSealed, "A breach breaks the whole seal");
+            Assert.AreEqual(0.75f, health.Snapshot.Environment.ColdProtection, "The torn suit still holds off most of the cold");
             Assert.AreEqual(
                 AtmosAlertStackMapper.Severity.Warning,
                 AtmosAlertStackMapper.Compute(health.Snapshot.Environment).SealBreach,
