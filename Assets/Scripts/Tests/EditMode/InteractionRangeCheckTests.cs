@@ -343,7 +343,11 @@ namespace EditorTests
             public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => System.Array.Empty<IInteraction>();
         }
 
-        private sealed class StubInteractionSource : IInteractionSource, IGameObjectProvider
+        /// <summary>
+        /// A source that is its own origin provider, as a <c>Hand</c> is: <see cref="InteractionExtensions.RangeCheck(InteractionEvent, float)"/>
+        /// reads the reach origin from the source, so the points a test sets on <see cref="RangeLimitBehaviour"/> are passed on.
+        /// </summary>
+        private sealed class StubInteractionSource : IInteractionSource, IGameObjectProvider, IInteractionOriginProvider
         {
             public StubInteractionSource(GameObject gameObject)
             {
@@ -351,6 +355,10 @@ namespace EditorTests
             }
 
             public GameObject GameObject { get; }
+
+            public Vector3 InteractionOrigin => GameObject.TryGetComponent(out RangeLimitBehaviour limit) ? limit.InteractionOrigin : GameObject.transform.position;
+
+            public Vector3 ReachOrigin => GameObject.TryGetComponent(out RangeLimitBehaviour limit) ? limit.ReachOrigin : GameObject.transform.position;
 
             public FishNet.Object.NetworkObject NetworkObject => null;
 
