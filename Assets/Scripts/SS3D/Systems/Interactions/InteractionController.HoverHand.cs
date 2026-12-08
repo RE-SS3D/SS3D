@@ -13,11 +13,11 @@ namespace SS3D.Systems.Interactions
         /// <summary>Owner: the placing cross, while a throw or an aimed drop is on or a click would put the held item down.</summary>
         public PlaceCursor PlaceCursor => _hoverCursor.Place;
 
-        /// <summary>Owner: a point click was just made and the pointer is over the world: the cursor is the pointing hand, briefly.</summary>
-        public bool PointCursor => _hoverCursor.PointCursor;
+        /// <summary>Owner: what the cursor is confirming now (a grab, a let-go, a placing or a point), and its icon's pose.</summary>
+        public CursorConfirmPose ConfirmPose => _hoverCursor.ConfirmPose;
 
-        /// <summary>Owner: degrees clockwise the pointing hand is turned now (it tilts and comes back).</summary>
-        public float PointTilt => _hoverCursor.PointTilt;
+        /// <summary>Owner: shows <paramref name="kind"/> on the cursor, for something the owner just did with it.</summary>
+        public void ConfirmCursor(CursorConfirm kind) => _hoverCursor.Confirm(kind);
 
         private void RefreshHoverCursor()
         {

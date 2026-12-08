@@ -54,16 +54,17 @@ namespace SS3D.UI.MainHud.Components
         /// the matching hand (<paramref name="hand"/>), and where a click would put the held item down it becomes the
         /// placing cross (<paramref name="place"/>); both come from the interaction controller's hover probes. While a
         /// throw or an aimed drop is on (<see cref="PlaceCursor.Aim"/>) the cross comes first, since the view hides the
-        /// reticle then. While a point click is being confirmed (<paramref name="pointing"/>: the owner, 2026-12-05, "show
-        /// this icon on the cursor when you click to point ... just a confirmation") the cursor is the pointing hand, ahead
-        /// of the reticle's hiding and of the hover hands. Outside a round the system arrow stays.
+        /// reticle then. While something the owner just did is being confirmed (<paramref name="confirm"/>: a point click,
+        /// the owner 2026-12-05, "show this icon on the cursor when you click to point ... just a confirmation"; a grab, a
+        /// let-go or a placing, 2026-12-08) the cursor is that confirmation's icon (<see cref="ConfirmMode"/>), ahead of the
+        /// reticle's hiding and of the hover hands. Outside a round the system arrow stays.
         /// </summary>
         public static GameCursorMode Resolve(
             bool inRound,
             bool reticleDrawnOverWorld,
             HoverHand hand = HoverHand.None,
             PlaceCursor place = PlaceCursor.None,
-            bool pointing = false)
+            CursorConfirm confirm = CursorConfirm.None)
         {
             if (!inRound)
             {
@@ -75,9 +76,9 @@ namespace SS3D.UI.MainHud.Components
                 return GameCursorMode.Place;
             }
 
-            if (pointing)
+            if (confirm != CursorConfirm.None)
             {
-                return GameCursorMode.Point;
+                return ConfirmMode(confirm);
             }
 
             if (reticleDrawnOverWorld)
@@ -92,6 +93,19 @@ namespace SS3D.UI.MainHud.Components
                 _ => place == PlaceCursor.Hover ? GameCursorMode.Place : GameCursorMode.Dot,
             };
         }
+
+        /// <summary>
+        /// The icon a confirmation shows: the closed hand for a grab, the open hand for a let-go, the cross for a placing,
+        /// the pointing hand for a point; the system arrow for none, which no confirmation draws.
+        /// </summary>
+        public static GameCursorMode ConfirmMode(CursorConfirm confirm) => confirm switch
+        {
+            CursorConfirm.Grab => GameCursorMode.HandClosed,
+            CursorConfirm.Release => GameCursorMode.HandOpen,
+            CursorConfirm.Place => GameCursorMode.Place,
+            CursorConfirm.Point => GameCursorMode.Point,
+            _ => GameCursorMode.System,
+        };
 
         /// <summary>
         /// The HUD panel scales with the screen, so a panel unit is more than a screen pixel on a big window. The scale
@@ -133,6 +147,37 @@ namespace SS3D.UI.MainHud.Components
                     float sourceX = centre + (cos * dx) + (sin * dy) - 0.5f;
                     float sourceY = centre - (sin * dx) + (cos * dy) - 0.5f;
                     result[(y * size) + x] = SampleBilinear(source, size, sourceX, sourceY);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// <paramref name="source"/> (a <paramref name="size"/> square) with each quarter about the middle, the hotspot,
+        /// moved <paramref name="pixels"/> whole pixels toward it: the placing cross's corner marks close in, which is its
+        /// press. Whole pixels keep the icon's 1 px lines crisp, where a scale would grey them out. What lay within
+        /// <paramref name="pixels"/> of the middle lines is covered by the quarters, and the outer edge comes in clear.
+        /// </summary>
+        public static Color32[] CloseIn(Color32[] source, int size, int pixels)
+        {
+            Color32[] result = new Color32[size * size];
+            int half = size / 2;
+            for (int y = 0; y < size; y++)
+            {
+                int sourceY = y < half ? y - pixels : y + pixels;
+                if (sourceY < 0 || sourceY >= size)
+                {
+                    continue;
+                }
+
+                for (int x = 0; x < size; x++)
+                {
+                    int sourceX = x < half ? x - pixels : x + pixels;
+                    if (sourceX >= 0 && sourceX < size)
+                    {
+                        result[(y * size) + x] = source[(sourceY * size) + sourceX];
+                    }
                 }
             }
 

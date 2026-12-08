@@ -12,7 +12,8 @@ namespace SS3D.Systems.Interactions
     /// <summary>
     /// What the game cursor shows over the world for the owner's body: a hand over what a click would grab or drag
     /// (<see cref="HoverHandProbe"/>), the placing cross over where it would put the held item down, while a throw is
-    /// readied or while a drop is aimed (<see cref="HoverPlaceProbe"/>, <see cref="PlaceCursorRules"/>). Owned by
+    /// readied or while a drop is aimed (<see cref="HoverPlaceProbe"/>, <see cref="PlaceCursorRules"/>), and for a moment
+    /// after a grab, a let-go, a placing or a point, that confirmation (<see cref="CursorConfirmRules"/>). Owned by
     /// <see cref="InteractionController"/>, which refreshes it every frame after the outline.
     /// </summary>
     public sealed class HoverCursorTracker
@@ -21,19 +22,30 @@ namespace SS3D.Systems.Interactions
         private readonly HoverPlaceProbe _placeProbe = new();
         private HumanoidLivingController _livingBody;
         private Hands _hands;
+        private CursorConfirm _confirm;
+        private float _confirmedAt = float.NegativeInfinity;
 
         public HoverHand Hand => _handProbe.Current;
 
         public PlaceCursor Place { get; private set; }
 
         /// <summary>
-        /// A point click was just made: the cursor shows the pointing hand for <see cref="PointRules.ConfirmSeconds"/>, tilted
-        /// by <see cref="PointTilt"/>.
+        /// The confirmation the cursor shows now, and how its icon is turned and pressed: the newest of the last one
+        /// <see cref="Confirm"/> began and the body's last point click.
         /// </summary>
-        public bool PointCursor { get; private set; }
+        public CursorConfirmPose ConfirmPose { get; private set; }
 
-        /// <summary>Degrees clockwise the confirmation's hand is turned now.</summary>
-        public float PointTilt { get; private set; }
+        /// <summary>Starts <paramref name="kind"/> on the cursor now, in place of any earlier one; <see cref="CursorConfirm.None"/> does nothing.</summary>
+        public void Confirm(CursorConfirm kind)
+        {
+            if (kind == CursorConfirm.None)
+            {
+                return;
+            }
+
+            _confirm = kind;
+            _confirmedAt = Time.time;
+        }
 
         /// <param name="host">The owner's interaction controller, to find the body's hands and living controller on.</param>
         /// <param name="armed">An armed interaction takes the click, so neither a grab nor a drop is what a click does.</param>
@@ -75,9 +87,10 @@ namespace SS3D.Systems.Interactions
                 ? PlaceCursor.None
                 : PlaceCursorRules.Resolve(combat != null && combat.ThrowModeActive, _hands != null && _hands.IsAimingDrop, _placeProbe.CanPlace);
             // Over a panel the pointer is the panel's, as for the hands and the cross: no confirmation is shown there.
-            float sinceClick = _hands != null ? _hands.SecondsSincePointClick : float.PositiveInfinity;
-            PointCursor = !overInterface && PointRules.IsConfirming(sinceClick);
-            PointTilt = PointCursor ? PointRules.ConfirmTilt(sinceClick) : 0f;
+            float sincePoint = _hands != null ? _hands.SecondsSincePointClick : float.PositiveInfinity;
+            ConfirmPose = overInterface
+                ? default
+                : CursorConfirmRules.Newest(_confirm, Time.time - _confirmedAt, CursorConfirm.Point, sincePoint);
         }
 
         public void Clear()
@@ -85,8 +98,8 @@ namespace SS3D.Systems.Interactions
             _handProbe.Clear();
             _placeProbe.Clear();
             Place = PlaceCursor.None;
-            PointCursor = false;
-            PointTilt = 0f;
+            ConfirmPose = default;
+            _confirm = CursorConfirm.None;
         }
     }
 }
