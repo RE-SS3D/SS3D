@@ -204,6 +204,8 @@ MonoBehaviour:
     LookTorsoSmoothing: 5
     LookTorsoTurnRate: 120
     MeleePitchShare: 0.4
+    HarmPitchShare: 0.7
+    HarmHeadLookWeight: 0.9
     PistolReach: 0.5
     PistolDrop: 0.12
     PistolPitchShare: 0.4

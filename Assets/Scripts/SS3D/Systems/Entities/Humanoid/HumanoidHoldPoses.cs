@@ -130,6 +130,13 @@ namespace SS3D.Systems.Entities.Humanoid
             bool upright = (_ragdoll == null || _ragdoll.Presentation == BodyPresentationState.Locomotion)
                 && (_orchestrator == null || !_orchestrator.IsFullBodyInteractionPlaying);
             float upperBody = _upperBodyLayer >= 0 ? _animator.GetLayerWeight(_upperBodyLayer) : 0f;
+            // A procedural body's own stance takes the arms where it covers the Animator's, not the Upper Body layer under it:
+            // that layer holds the melee stance in Harm, which the procedural body does not show (ShownStance).
+            if (overProcedural)
+            {
+                upperBody = Mathf.Lerp(upperBody, _procedural.CombatBlend, _procedural.CoverWeight);
+            }
+
             float taken = _procedural != null ? _procedural.ArmsTaken : 0f;
 
             foreach (Arm arm in _arms)
