@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
@@ -26,7 +27,8 @@ namespace SS3D.Tests
             EmptyHands(Body);
             HumanInventory inventory = Body.GetComponentInParent<HumanInventory>();
             Assert.IsTrue(inventory.TryGetTypeContainer(ContainerType.Bag, 0, out AttachedContainer back), "the body has a back slot");
-            foreach (Item worn in back.Items)
+            // Copy first: Delete removes from the list being enumerated, and FishNet 4's list enumerator throws on that.
+            foreach (Item worn in new List<Item>(back.Items))
                 worn?.Delete();
             AttachedContainer hand = Body.GetComponent<Hands>().SelectedHand.Container;
 

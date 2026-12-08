@@ -997,7 +997,10 @@ namespace SS3D.Systems.Inventory.Containers
 		}
 	
 
-        /// <summary>The items of a container's <see cref="StoredItem"/> list, enumerated without allocating.</summary>
+        /// <summary>
+        /// The items of a container's <see cref="StoredItem"/> list, enumerated without allocating. It walks the live
+        /// list, so changing the container inside the loop (a delete, a transfer) throws: copy it first.
+        /// </summary>
         public readonly struct ItemsView : IEnumerable<Item>
         {
             private readonly SyncList<StoredItem> _storedItems;
