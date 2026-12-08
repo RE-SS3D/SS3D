@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using UnityEditor;
 using UnityEngine;
@@ -29,6 +30,10 @@ namespace SS3D.Systems.Entities.Editor
 
         /// <summary>How far above its lowest a cycle's foot still counts as planted, metres.</summary>
         private const float PlantedHeight = 0.02f;
+
+        /// <summary>The punch blends in and out over the swings' transition times (their captures' 0.1 and 0.15 s).</summary>
+        private const float PunchBlendInSeconds = 0.1f;
+        private const float PunchBlendOutSeconds = 0.15f;
 
         /// <summary>Samples every take in <see cref="StancesSourcePath"/> at its first frame and writes the library.</summary>
         public static HumanoidKeyPoseLibrary BakeStances()
@@ -91,6 +96,75 @@ namespace SS3D.Systems.Entities.Editor
         /// </summary>
         public static HumanoidAction BakeCycle(string sourcePath, string take, string actionName)
         {
+            SampledTake sampled = SampleTake(sourcePath, take, actionName, 0, -1, HumanoidBoneNames.FootLeft, HumanoidBoneNames.FootRight, HumanoidBoneNames.Hips);
+            List<HumanoidKeyPose> poses = sampled.Poses;
+            Vector3[] leftFeet = sampled.Bones[0];
+            Vector3[] rightFeet = sampled.Bones[1];
+            Vector3[] hips = sampled.Bones[2];
+
+            // The cycle is in place, its planted feet centred a little off its root; the gait centres its steps on the root, as
+            // the standing pose stands over it.
+            Vector3 feetCentre = PlantedCentre(leftFeet, rightFeet);
+            for (int i = 0; i < poses.Count; i++)
+            {
+                poses[i] = Shifted(poses[i], -feetCentre);
+            }
+
+            int lift = 0;
+            int land = 0;
+            for (int i = 1; i < poses.Count; i++)
+            {
+                float ahead = leftFeet[i].z - hips[i].z;
+                lift = ahead < leftFeet[lift].z - hips[lift].z ? i : lift;
+                land = ahead > leftFeet[land].z - hips[land].z ? i : land;
+            }
+
+            List<float> times = sampled.Times;
+            ActionMark[] marks = { new(HumanoidAction.LeftLiftMark, times[lift]), new(HumanoidAction.LeftLandMark, times[land]) };
+            float length = sampled.Clip.length;
+            return SaveAction(HumanoidAction.FromPoses(actionName, length, ActionBodyPart.Loop, 0f, length, 0f, marks, times, poses));
+        }
+
+        /// <summary>
+        /// Bakes the unarmed punch (<see cref="MeleeSwingAnimation.Punch"/>, a right jab) into <see cref="ActionLibraryPath"/>:
+        /// an upper-body action with a key per frame, the strike marked where the arm is out, blending out from
+        /// <see cref="MeleeSwingAnimation.PunchRestFrame"/>. The procedural body mirrors it for the left hand. Replaces only that
+        /// action.
+        /// </summary>
+        public static HumanoidAction BakePunch()
+        {
+            MeleeSwingAnimation.Swing punch = MeleeSwingAnimation.Punch;
+            SampledTake sampled = SampleTake("Assets/Art/Animations/" + punch.File, punch.ClipName, punch.StateName, punch.FirstFrame, punch.LastFrame);
+            float rest = (MeleeSwingAnimation.PunchRestFrame - punch.FirstFrame) / MeleeSwingAnimation.ClipFps;
+            ActionMark[] marks = { new(HumanoidAction.StrikeMark, punch.StrikeSeconds) };
+            return SaveAction(HumanoidAction.FromPoses(punch.StateName, punch.LengthSeconds, ActionBodyPart.UpperBody, PunchBlendInSeconds, rest,
+                PunchBlendOutSeconds, marks, sampled.Times, sampled.Poses));
+        }
+
+        /// <summary>A take sampled a frame at a time: each key's pose and time, and where each tracked bone was, root space.</summary>
+        private readonly struct SampledTake
+        {
+            public readonly AnimationClip Clip;
+            public readonly List<float> Times;
+            public readonly List<HumanoidKeyPose> Poses;
+            public readonly Vector3[][] Bones;
+
+            public SampledTake(AnimationClip clip, List<float> times, List<HumanoidKeyPose> poses, Vector3[][] bones)
+            {
+                Clip = clip;
+                Times = times;
+                Poses = poses;
+                Bones = bones;
+            }
+        }
+
+        /// <summary>
+        /// Samples <paramref name="take"/> of <paramref name="sourcePath"/> on its model, a key per frame from
+        /// <paramref name="firstFrame"/> to <paramref name="lastFrame"/> inclusive (-1: the whole take but its last frame, which a
+        /// loop repeats from its first), each key named after <paramref name="actionName"/>, timed from the first.
+        /// </summary>
+        private static SampledTake SampleTake(string sourcePath, string take, string actionName, int firstFrame, int lastFrame, params string[] trackedBones)
+        {
             GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(sourcePath);
             AnimationClip clip = LoadAsset<AnimationClip>(sourcePath, take);
             Avatar avatar = LoadAsset<Avatar>(AvatarSourcePath, null);
@@ -99,12 +173,16 @@ namespace SS3D.Systems.Entities.Editor
                 throw new System.InvalidOperationException($"Need the model and the '{take}' take at {sourcePath} and an avatar at {AvatarSourcePath}.");
             }
 
-            int frames = Mathf.Max(2, Mathf.RoundToInt(clip.length * clip.frameRate));
+            float frameRate = clip.frameRate;
+            int frames = lastFrame < 0 ? Mathf.Max(2, Mathf.RoundToInt(clip.length * frameRate)) : lastFrame - firstFrame + 1;
             List<HumanoidKeyPose> poses = new();
             List<float> times = new();
-            Vector3[] leftFeet = new Vector3[frames];
-            Vector3[] rightFeet = new Vector3[frames];
-            float[] leftAhead = new float[frames];
+            Vector3[][] bones = new Vector3[trackedBones.Length][];
+            for (int t = 0; t < bones.Length; t++)
+            {
+                bones[t] = new Vector3[frames];
+            }
+
             GameObject instance = Object.Instantiate(model);
             instance.hideFlags = HideFlags.HideAndDontSave;
             try
@@ -119,23 +197,28 @@ namespace SS3D.Systems.Entities.Editor
                 animator.avatar = avatar;
                 Transform root = instance.transform;
                 Transform hips = FindDeep(root, HumanoidBoneNames.Hips);
-                Transform footLeft = FindDeep(root, HumanoidBoneNames.FootLeft);
-                Transform footRight = FindDeep(root, HumanoidBoneNames.FootRight);
-                if (hips == null || footLeft == null || footRight == null)
+                Transform[] tracked = new Transform[trackedBones.Length];
+                for (int t = 0; t < tracked.Length; t++)
                 {
-                    throw new System.InvalidOperationException($"{sourcePath} has no hips or feet.");
+                    tracked[t] = FindDeep(root, trackedBones[t]);
+                }
+
+                if (hips == null || System.Array.IndexOf(tracked, null) >= 0)
+                {
+                    throw new System.InvalidOperationException($"{sourcePath} lacks the hips or a bone of {string.Join(", ", trackedBones)}.");
                 }
 
                 Quaternion inverseRoot = Quaternion.Inverse(root.rotation);
                 for (int i = 0; i < frames; i++)
                 {
-                    float time = clip.length * i / frames;
-                    clip.SampleAnimation(instance, time);
+                    float time = lastFrame < 0 ? clip.length * i / frames : i / frameRate;
+                    clip.SampleAnimation(instance, (firstFrame / frameRate) + time);
                     poses.Add(HumanoidKeyPose.Capture($"{actionName}@{time:F3}", root, hips));
                     times.Add(time);
-                    leftFeet[i] = inverseRoot * (footLeft.position - root.position);
-                    rightFeet[i] = inverseRoot * (footRight.position - root.position);
-                    leftAhead[i] = (inverseRoot * (footLeft.position - hips.position)).z;
+                    for (int t = 0; t < tracked.Length; t++)
+                    {
+                        bones[t][i] = inverseRoot * (tracked[t].position - root.position);
+                    }
                 }
             }
             finally
@@ -143,24 +226,12 @@ namespace SS3D.Systems.Entities.Editor
                 Object.DestroyImmediate(instance);
             }
 
-            // The cycle is in place, its planted feet centred a little off its root; the gait centres its steps on the root, as
-            // the standing pose stands over it.
-            Vector3 feetCentre = PlantedCentre(leftFeet, rightFeet);
-            for (int i = 0; i < poses.Count; i++)
-            {
-                poses[i] = Shifted(poses[i], -feetCentre);
-            }
+            return new SampledTake(clip, times, poses, bones);
+        }
 
-            int lift = 0;
-            int land = 0;
-            for (int i = 1; i < frames; i++)
-            {
-                lift = leftAhead[i] < leftAhead[lift] ? i : lift;
-                land = leftAhead[i] > leftAhead[land] ? i : land;
-            }
-
-            ActionMark[] marks = { new(HumanoidAction.LeftLiftMark, times[lift]), new(HumanoidAction.LeftLandMark, times[land]) };
-            HumanoidAction action = HumanoidAction.FromPoses(actionName, clip.length, ActionBodyPart.Loop, 0f, clip.length, 0f, marks, times, poses);
+        /// <summary>Puts <paramref name="action"/> in <see cref="ActionLibraryPath"/> in place of any of its name, and saves it.</summary>
+        private static HumanoidAction SaveAction(HumanoidAction action)
+        {
             HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionLibraryPath);
             if (library == null)
             {
