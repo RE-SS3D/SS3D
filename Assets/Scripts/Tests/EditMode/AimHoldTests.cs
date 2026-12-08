@@ -1,11 +1,12 @@
 using NUnit.Framework;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Interactions;
 
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
     /// The right button with a gun in hand: a hold aims, a quick click still opens the interaction menu, and losing the gun
-    /// (dropped, swapped, knocked down) lowers the aim.
+    /// (dropped, swapped, knocked down) lowers the aim. Harm raises a gun, and fires it, only while it is aimed.
     /// </summary>
     public sealed class AimHoldTests
     {
@@ -112,6 +113,20 @@ namespace SS3D.Tests.EditMode
 
             Assert.AreEqual(AimHoldEvent.None, aim.Tick(true, true, 1f));
             Assert.AreEqual(AimHoldEvent.None, aim.Tick(false, false, 2f));
+        }
+
+        [Test]
+        public void HarmWithAGun_IsRangedOnlyWhileAimed()
+        {
+            Assert.AreEqual(HumanoidCombatMode.Ranged, HumanoidCombatMode.Ranged.HarmStance(aimed: true));
+            Assert.AreEqual(HumanoidCombatMode.Melee, HumanoidCombatMode.Ranged.HarmStance(aimed: false));
+        }
+
+        [Test]
+        public void HarmWithoutAGun_IsMeleeEvenWhenAskedToAim()
+        {
+            Assert.AreEqual(HumanoidCombatMode.Melee, HumanoidCombatMode.Melee.HarmStance(aimed: true));
+            Assert.AreEqual(HumanoidCombatMode.Melee, HumanoidCombatMode.Melee.HarmStance(aimed: false));
         }
     }
 }

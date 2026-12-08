@@ -193,7 +193,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            HumanoidCombatMode stance = ResolveCombatStance();
+            // An aimed gun that goes lowers the aim; a gun that comes stays lowered until it is aimed (InteractionController's
+            // aim hold).
+            HumanoidCombatMode stance = ResolveCombatStance().HarmStance(_bodyStateMachine.CombatMode == HumanoidCombatMode.Ranged);
             if (stance != _bodyStateMachine.CombatMode)
             {
                 _bodyStateMachine.CmdSetCombatMode(stance);

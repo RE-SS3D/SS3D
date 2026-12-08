@@ -43,11 +43,19 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             mode == HumanoidCombatMode.Melee || mode == HumanoidCombatMode.Ranged;
 
         /// <summary>
-        /// The stance a body in <paramref name="mode"/> stands in: a gun is raised, but Harm without one keeps the Peaceful
-        /// pose (the owner, 2026-12-08). Only the pose: in Melee the body still faces its aim and swings.
+        /// The stance a body in <paramref name="mode"/> stands in: an aimed gun is raised, but Harm otherwise keeps the
+        /// Peaceful pose (the owner, 2026-12-08). Only the pose: in Melee the body still faces its aim and swings.
         /// </summary>
         public static HumanoidCombatMode ShownStance(this HumanoidCombatMode mode) =>
             mode == HumanoidCombatMode.Melee ? HumanoidCombatMode.Peaceful : mode;
+
+        /// <summary>
+        /// The stance Harm takes, given what the wielded item allows (<paramref name="wielded"/>: Ranged for a gun). A gun is
+        /// Ranged, raised and firing, only while it is aimed (the right button held); otherwise Harm is Melee and swings, a gun
+        /// in hand included (the owner, 2026-12-08).
+        /// </summary>
+        public static HumanoidCombatMode HarmStance(this HumanoidCombatMode wielded, bool aimed) =>
+            aimed && wielded == HumanoidCombatMode.Ranged ? HumanoidCombatMode.Ranged : HumanoidCombatMode.Melee;
     }
 
     public enum ArmHoldPose : byte

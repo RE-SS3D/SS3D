@@ -79,7 +79,14 @@ namespace SS3D.Systems.Testing
                 interactions.RequestToggleIntent();
             }
 
+            // The intent's echo re-applies the unaimed stance, so the aim below waits for it to land.
+            yield return new WaitForSeconds(0.5f);
             Require(right.Container.AddItem(items.SpawnItem(M4, own.transform.position, Quaternion.identity)), "hold_guns: the rifle goes in the hand");
+            // Aimed, as the right button holds it: in Harm an unaimed gun is carried, swings and does not fire. The stance stays
+            // Ranged while a gun is wielded, and an emptied hand lowers it.
+            HumanoidBodyStateMachine body = own.GetComponent<HumanoidBodyStateMachine>();
+            yield return null;
+            body.CmdSetCombatMode(HumanoidCombatMode.Ranged);
             yield return new WaitForSeconds(HoldSeconds);
             Require(hands.ServerSetTwoHandGrip(true), "hold_guns: the other hand goes on the rifle");
             yield return new WaitForSeconds(HoldSeconds);
@@ -94,6 +101,7 @@ namespace SS3D.Systems.Testing
             hands.ServerSelectHand(right);
             yield return new WaitForSeconds(1f);
             Require(hands.ServerSetDualWield(true), "hold_guns: the two pistols are aimed together");
+            body.CmdSetCombatMode(HumanoidCombatMode.Ranged);
             yield return new WaitForSeconds(HoldSeconds);
 
             RangedWeaponItemExtension firstGun = first.GetComponent<RangedWeaponItemExtension>();

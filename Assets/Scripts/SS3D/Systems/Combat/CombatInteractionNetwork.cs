@@ -112,8 +112,8 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>
-        /// Harm primary fire when the selected hand holds a <see cref="RangedWeaponItemExtension"/>.
-        /// Instant hitscan — no windup; reload/cooldown pace the gun.
+        /// Harm primary fire when the selected hand holds a <see cref="RangedWeaponItemExtension"/> and it is aimed (the caller
+        /// checks the aim hold). Instant hitscan — no windup; reload/cooldown pace the gun.
         /// </summary>
         [Client]
         public bool TryRunRangedFirePrimary()
@@ -218,10 +218,18 @@ namespace SS3D.Systems.Combat
             return DualWieldRules.TryGet(GetComponent<Hands>(), out _, out _, out _, out weapon);
         }
 
+        /// <summary>
+        /// Server: Harm with the gun aimed, the Ranged stance the owner asks for only while it holds the right button; a gun
+        /// that is not aimed swings instead (the owner, 2026-12-08).
+        /// </summary>
+        [Server]
+        private bool ServerMayFire() => _interactionController.CurrentIntent == IntentType.Harm
+            && (!TryGetComponent(out HumanoidBodyStateMachine body) || body.CombatMode == HumanoidCombatMode.Ranged);
+
         [ServerRpc]
         private void CmdRunRangedFire()
         {
-            if (_interactionController.CurrentIntent != IntentType.Harm)
+            if (!ServerMayFire())
             {
                 _interactionController.RejectInteractionForOwner();
                 return;
@@ -272,13 +280,13 @@ namespace SS3D.Systems.Combat
 
         /// <summary>
         /// Server: the second gun of a dual wield fires right after the first, at the same aim, with the same checks the first one
-        /// passed (still Harm, the gun still in that hand, not downed with a heavy gun, <see cref="ServerTrySpendRound"/>). A gun that is
-        /// empty clicks and starts its reload; nothing is rejected to the owner, the first shot already went.
+        /// passed (still Harm and aimed, the gun still in that hand, not downed with a heavy gun, <see cref="ServerTrySpendRound"/>). A gun
+        /// that is empty clicks and starts its reload; nothing is rejected to the owner, the first shot already went.
         /// </summary>
         private IEnumerator ServerFireOffHandGun(RangedWeaponItemExtension gun, Ray aimRay)
         {
             yield return new WaitForSeconds(DualWieldFollowSeconds);
-            if (this == null || !IsServerInitialized || _interactionController.CurrentIntent != IntentType.Harm
+            if (this == null || !IsServerInitialized || !ServerMayFire()
                 || !DualWieldRules.TryGet(GetComponent<Hands>(), out _, out _, out Hand offHand, out RangedWeaponItemExtension current)
                 || current != gun || !offHand.CanUseHand)
             {

@@ -252,6 +252,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 Mode = snapshot.CombatMode.ShownStance(),
                 FollowsAim = snapshot.CombatMode == HumanoidCombatMode.Melee,
+                WieldsGun = _hands != null && TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out _),
                 ArmHold = snapshot.ArmHold,
                 PistolHold = snapshot.PistolHold,
                 WeaponInLeftHand = snapshot.MirrorUpperBody,

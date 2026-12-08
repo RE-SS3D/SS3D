@@ -505,8 +505,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             ProceduralCombatState state = frame.Combat;
-            // An empty hand punches, whatever the swing's variant (mirrored for the left hand, as every action is).
-            if (kind == ProceduralAction.Swing && state.ArmHold == ArmHoldPose.Default
+            // An empty hand punches, whatever the swing's variant (mirrored for the left hand, as every action is), and for now so
+            // does a gun that is not aimed (the owner, 2026-12-08: "reuse the punch for now").
+            if (kind == ProceduralAction.Swing && (state.ArmHold == ArmHoldPose.Default || state.WieldsGun)
                 && frame.ActionLibrary.TryGet(MeleeSwingAnimation.Punch.StateName, out HumanoidAction punch))
             {
                 return punch;

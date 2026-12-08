@@ -63,6 +63,8 @@ namespace SS3D.Systems.Interactions
         private readonly DelayedInteractionTracker _delayedTracker = new();
 
         public IntentType CurrentIntent => IsOwner ? _ownerIntent.Value : _currentIntent.Value;
+        /// <summary>Owner only: the right button holds a gun aimed (Harm fires it; without the aim Harm swings).</summary>
+        public bool IsAimingGun => _ownerIntent.IsAiming;
 
         /// <summary>The local player's controller (owning client), or null.</summary>
         public static InteractionController Local { get; private set; }
@@ -167,7 +169,7 @@ namespace SS3D.Systems.Interactions
             _ownerIntent.TickAimHold(_controls.ViewInteractions);
             GetCombatNetwork()?.ContinueRangedFirePrimary(
                 _controls.RunPrimary.enabled && _controls.RunPrimary.IsPressed()
-                && CurrentIntent == IntentType.Harm && !_armedSystem.IsArmed
+                && CurrentIntent == IntentType.Harm && _ownerIntent.IsAiming && !_armedSystem.IsArmed
                 && !SearchClickInput.IsModifierHeld(_inputSystem) && !DragClickInput.IsModifierHeld() && !InputInterface.IsPointerOverInterface());
         }
 
@@ -331,12 +333,12 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            // Harm is combat-exclusive: ranged fire when holding a firearm, else melee swing.
-            // Never fall through to Drop/Open/MI.
+            // Harm is combat-exclusive: an aimed gun fires (the right button held), anything else swings, a gun in hand
+            // included (the owner, 2026-12-08). Never fall through to Drop/Open/MI.
             if (CurrentIntent == IntentType.Harm)
             {
                 CombatInteractionNetwork combat = GetCombatNetwork();
-                if (combat != null && combat.TryRunRangedFirePrimary())
+                if (combat != null && _ownerIntent.IsAiming && combat.TryRunRangedFirePrimary())
                 {
                     return;
                 }

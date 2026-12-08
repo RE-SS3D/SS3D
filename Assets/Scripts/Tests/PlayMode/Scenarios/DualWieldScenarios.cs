@@ -5,6 +5,7 @@ using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -71,7 +72,10 @@ namespace SS3D.Tests
             second = secondItem.GetComponent<RangedWeaponItemExtension>();
         }
 
-        /// <summary>Harm intent, an aim point ahead (the server fires from the eye), and the server fire path the trigger reaches.</summary>
+        /// <summary>
+        /// Harm intent with the guns aimed (Ranged: an unaimed gun swings), an aim point ahead (the server fires from the eye), and
+        /// the server fire path the trigger reaches.
+        /// </summary>
         private IEnumerator Fire()
         {
             InteractionController controller = Body.GetComponent<InteractionController>();
@@ -80,7 +84,12 @@ namespace SS3D.Tests
                 controller.RequestToggleIntent();
             }
 
-            yield return null;
+            // The intent's echo re-applies the unaimed stance (Melee), as no right button holds the aim here: ask for the aim once
+            // it has landed, and fire once the server has it, so the second shot 0.08 s later is still aimed.
+            yield return Hold(0.3f);
+            HumanoidBodyStateMachine body = Body.GetComponent<HumanoidBodyStateMachine>();
+            body.CmdSetCombatMode(HumanoidCombatMode.Ranged);
+            yield return WaitFor(() => body.CombatMode == HumanoidCombatMode.Ranged, "the aimed stance", 2f);
             CombatInteractionNetwork combat = Body.GetComponent<CombatInteractionNetwork>();
             Vector3 target = Body.transform.position + (Body.transform.forward * 3f) + Vector3.up;
             typeof(CombatInteractionNetwork).GetField("_meleeAimPoint", Private).SetValue(combat, target);

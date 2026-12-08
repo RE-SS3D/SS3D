@@ -326,7 +326,7 @@ namespace SS3D.UI.MainHud
                 lockReadyProgress01,
                 recharging,
                 bloom01,
-                ZoneReticleMode.ResolveLook(harm, TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out _)),
+                ZoneReticleMode.ResolveLook(harm, AimingGun),
                 inRound);
         }
 
@@ -341,13 +341,16 @@ namespace SS3D.UI.MainHud
             _view?.NotifyZoneReticleConnectHit();
         }
 
+        /// <summary>A gun is aimed (the right button held): the reticle reads the gun; lowered, Harm swings it and the reticle reads the swing.</summary>
+        private static bool AimingGun => InteractionController.Local != null && InteractionController.Local.IsAimingGun;
+
         private bool TryGetSelectedHandRecovery(out float readyProgress01, out bool recharging)
         {
             readyProgress01 = 1f;
             recharging = false;
 
             // Read-only (ICombatReadout): the weapon completes its own reloads; the HUD must not (tech-debt P2.1).
-            if (TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out RangedWeaponItemExtension ranged))
+            if (AimingGun && TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out RangedWeaponItemExtension ranged))
             {
                 ICombatReadout readout = ranged;
                 recharging = readout.IsBusy;
@@ -373,7 +376,7 @@ namespace SS3D.UI.MainHud
 
         private float GetSelectedRangedBloom01()
         {
-            if (!TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out RangedWeaponItemExtension ranged))
+            if (!AimingGun || !TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out RangedWeaponItemExtension ranged))
             {
                 return 0f;
             }
@@ -430,7 +433,7 @@ namespace SS3D.UI.MainHud
                 return false;
             }
 
-            if (TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out _))
+            if (AimingGun && TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out _))
             {
                 // Ranged: any resolved zone under the reticle is "in range" for the chip.
                 return zoneCollider != null;
