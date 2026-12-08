@@ -207,6 +207,22 @@ namespace SS3D.Tests
             return PairDressesBothSides(InsulatedGloves, ContainerType.GloveLeft, ContainerType.GloveRight, ClothType.GloveLeft, ClothType.GloveRight);
         }
 
+        // A removal on a host used to take off the left shoe (ClothType 0) instead of the item that came off.
+        [UnityTest]
+        public IEnumerator TakingOffGloves_LeavesTheBootsOn()
+        {
+            ClothedBodyPart[] parts = Body.GetComponentsInChildren<ClothedBodyPart>(true);
+            GameObject[] boots = parts.Where(part => part.Type is ClothType.ShoeLeft or ClothType.ShoeRight).Select(part => part.gameObject).ToArray();
+            GameObject[] hands = parts.Where(part => part.Type is ClothType.GloveLeft or ClothType.GloveRight).Select(part => part.gameObject).ToArray();
+            Wear(Magboots, ContainerType.ShoeLeft);
+            Item gloves = Wear(InsulatedGloves, ContainerType.GloveLeft);
+            yield return WaitFor(() => boots.All(part => part.activeSelf) && hands.All(part => part.activeSelf), "boots and gloves show");
+
+            Worn(ContainerType.GloveLeft).RemoveItem(gloves);
+            yield return WaitFor(() => hands.All(part => !part.activeSelf), "taking the gloves off bares both hands");
+            Assert.IsTrue(boots.All(part => part.activeSelf), "The boots stay on");
+        }
+
         private IEnumerator PairDressesBothSides(string pair, ContainerType first, ContainerType second, ClothType firstCloth, ClothType secondCloth)
         {
             ClothedBodyPart[] parts = Body.GetComponentsInChildren<ClothedBodyPart>(true);
