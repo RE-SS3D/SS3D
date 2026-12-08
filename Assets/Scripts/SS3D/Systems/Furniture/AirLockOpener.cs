@@ -562,7 +562,7 @@ namespace SS3D.Systems.Furniture
                 }
 
                 Vector3 sample = entity.transform.position + Vector3.up * OccupantSampleHeight;
-                if (!IsPointInProximity(sample))
+                if (!IsPointInReach(sample, ProximityPadding))
                 {
                     continue;
                 }
@@ -574,8 +574,8 @@ namespace SS3D.Systems.Furniture
 
                 _proximityScratch.Add(inventory);
 
-                // Whatever their access: a live door shocks whoever walks into it and stays shut for them.
-                if (_shockTouch.Blocks(entity, inventory, ShocksOnTouch, NetworkObject))
+                // Whatever their access: a live door doesn't open on approach, and shocks whoever walks into it.
+                if (_shockTouch.Blocks(entity, inventory, ShocksOnTouch, IsPointInReach(sample, AirlockShockTouch.TouchReach), NetworkObject))
                 {
                     continue;
                 }
@@ -650,12 +650,12 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        private bool IsPointInProximity(Vector3 worldPoint)
+        private bool IsPointInReach(Vector3 worldPoint, float reach)
         {
             // ClosestPoint returns the point when inside; outside it returns the surface.
             // Padding covers the gap between the closed door mesh and the trigger volume.
             Vector3 closest = _proximityVolume.ClosestPoint(worldPoint);
-            return (closest - worldPoint).sqrMagnitude <= ProximityPadding * ProximityPadding;
+            return (closest - worldPoint).sqrMagnitude <= reach * reach;
         }
 
         private IEnumerator RunCloseEventually(float time)
