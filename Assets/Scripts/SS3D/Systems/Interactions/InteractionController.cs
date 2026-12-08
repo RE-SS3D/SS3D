@@ -13,7 +13,6 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Entities;
-using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -32,6 +31,8 @@ namespace SS3D.Systems.Interactions
     /// <summary>
     /// Player-owned interaction router: input policy (Shift Search → armed → Harm combat → Help primary),
     /// intent SyncVar, world/inventory/examine RPCs, and delayed-interaction tracking.
+    /// The owner's intent, aim hold and stance: <see cref="OwnerIntent"/>; Ctrl+click drag: <see cref="DragClickInput"/>;
+    /// the game cursor's hovers: <see cref="HoverCursor"/>.
     /// Combat Harm primary lives on sibling <see cref="CombatInteractionNetwork"/>.
     /// Discovery/dispatch/outline helpers: <see cref="InteractionDiscovery"/>,
     /// <see cref="InteractionDispatch"/>, <see cref="InteractionOutlineDriver"/>.
@@ -52,13 +53,8 @@ namespace SS3D.Systems.Interactions
 
         private readonly SyncVar<IntentType> _currentIntent = new(IntentType.Help);
 
-        private IntentType _ownerIntent = IntentType.Help;
-
-        /// <summary>Right button with a gun in hand: a hold aims (Harm while held), a click opens the menu.</summary>
-        private AimHold _aimHold;
-
-        /// <summary>The aim hold took the owner from Help to Harm, so letting go gives Help back.</summary>
-        private bool _aimRaisedIntent;
+        /// <summary>Owner: the intent ahead of the replicated one, the right button's aim hold and the stance.</summary>
+        private OwnerIntent _ownerIntent;
 
         private CombatInteractionNetwork _combatNetwork;
 
@@ -67,7 +63,7 @@ namespace SS3D.Systems.Interactions
         private readonly InteractionOutlineDriver _outlineDriver = new();
         private readonly DelayedInteractionTracker _delayedTracker = new();
 
-        public IntentType CurrentIntent => IsOwner ? _ownerIntent : _currentIntent.Value;
+        public IntentType CurrentIntent => IsOwner ? _ownerIntent.Value : _currentIntent.Value;
 
         /// <summary>The local player's controller (owning client), or null.</summary>
         public static InteractionController Local { get; private set; }
@@ -89,6 +85,9 @@ namespace SS3D.Systems.Interactions
 
         /// <summary>Owner: the hovered target has its own interaction for the held item (its outline is Available).</summary>
         public bool HoveredTargetHasInteraction => _outlineDriver.HoveredHasInteraction;
+
+        /// <summary>Owner: what the game cursor shows over the world (a hand, the placing cross, a confirmation), refreshed after the outline.</summary>
+        public HoverCursorTracker HoverCursor { get; } = new();
 
         /// <summary>Client: asked for the primary click and the Cancel key before target interactions (construction ghost).</summary>
         public static IWorldClickHandler WorldClickHandler { get; set; }
@@ -116,6 +115,7 @@ namespace SS3D.Systems.Interactions
         protected override void OnAwake()
         {
             base.OnAwake();
+            _ownerIntent = new OwnerIntent(this, CmdSetIntent, OpenInteractionMenu, GetCombatNetwork);
             _currentIntent.OnChange += SyncIntent;
 
             // Wire inputs before camera — a missing PlayerCamera must not leave _controls null
@@ -165,11 +165,11 @@ namespace SS3D.Systems.Interactions
             // Client-side tracking for interactions that registered a ClientInteract instance.
             // Take-from-character (CreateClient => null) waits for TargetNotify / Cancel instead.
             RefreshClientDelayedInteractionTracking();
-            TickAimHold();
+            _ownerIntent.TickAimHold(_controls.ViewInteractions);
             GetCombatNetwork()?.ContinueRangedFirePrimary(
                 _controls.RunPrimary.enabled && _controls.RunPrimary.IsPressed()
                 && CurrentIntent == IntentType.Harm && !_armedSystem.IsArmed
-                && !IsShiftModifierHeld() && !IsDragModifierHeld() && !InputInterface.IsPointerOverInterface());
+                && !IsShiftModifierHeld() && !DragClickInput.IsModifierHeld() && !InputInterface.IsPointerOverInterface());
         }
 
         private void LateUpdate()
@@ -187,7 +187,8 @@ namespace SS3D.Systems.Interactions
             }
 
             _outlineDriver.Refresh(_selectionSystem, _camera, CurrentIntent, GetActiveInteractionSource());
-            RefreshHoverCursor();
+            HoverCursor.Refresh(this, _armedSystem != null && _armedSystem.IsArmed, _selectionSystem, _camera, CurrentIntent,
+                GetActiveInteractionSource(), DragClickInput.IsModifierHeld(), GetCombatNetwork());
         }
 
         protected override void OnEnabled()
@@ -207,7 +208,7 @@ namespace SS3D.Systems.Interactions
             if (IsOwner)
             {
                 _outlineDriver.Clear();
-                _hoverCursor.Clear();
+                HoverCursor.Clear();
             }
 
             // Not gated on IsOwner: when the session ends, ownership is already gone by the time the body is
@@ -254,8 +255,7 @@ namespace SS3D.Systems.Interactions
             _hotkeysControls.Use.performed -= HandleUse;
             _gameplayHandle?.Dispose();
             _gameplayHandle = null;
-            _aimHold.Reset();
-            _aimRaisedIntent = false;
+            _ownerIntent.ResetAim();
         }
 
         protected override void OnDestroyed()
@@ -320,7 +320,7 @@ namespace SS3D.Systems.Interactions
             }
 
             // Ctrl+click drags (or lets go), in Help and Harm alike.
-            if (TryHandleDragClick())
+            if (DragClickInput.TryHandle(this, HoverCursor, TryFindViableEntry, TryRunEntry))
             {
                 return;
             }
@@ -390,39 +390,6 @@ namespace SS3D.Systems.Interactions
             return TryRunViableEntryByName(SearchInteraction.GenericName);
         }
 
-        /// <summary>
-        /// Ctrl+Click (<see cref="DragRules.ClassifyClick"/>): drags what is under the cursor through the same
-        /// Discover/RPC path as the radial petal, or lets go of what this body already drags, wherever the cursor is. With
-        /// nothing draggable under it the click does nothing, rather than falling through to a pickup or an attack.
-        /// Returns whether the click was a drag click.
-        /// </summary>
-        [Client]
-        private bool TryHandleDragClick()
-        {
-            bool modifierHeld = IsDragModifierHeld();
-            HumanoidLivingController body = GetComponentInParent<HumanoidLivingController>();
-            bool dragging = body != null && body.IsDragging;
-            InteractionEntry entry = default;
-            InteractionEvent interactionEvent = null;
-            bool offered = modifierHeld && !dragging
-                && TryFindViableEntry(DragInteraction.GenericName, out entry, out interactionEvent);
-
-            switch (DragRules.ClassifyClick(modifierHeld, dragging, offered))
-            {
-                case DragClick.NotADragClick:
-                    return false;
-                case DragClick.Release:
-                    body.CmdReleaseDrag();
-                    _hoverCursor.Confirm(CursorConfirm.Release);
-                    return true;
-                case DragClick.Start:
-                    TryRunEntry(entry, interactionEvent);
-                    return true;
-                default:
-                    return true;
-            }
-        }
-
         /// <summary>Runs the viable entry named <paramref name="genericName"/> under the cursor, if there is one.</summary>
         [Client]
         private bool TryRunViableEntryByName(string genericName) =>
@@ -474,13 +441,6 @@ namespace SS3D.Systems.Interactions
             InteractionOutlineView.TryBeginPending(entry.Interaction, interactionEvent);
             SendRunInteraction(networkTarget, interactionEvent.Point, entry);
             return true;
-        }
-
-        /// <summary>The drag modifier (Ctrl, either side) is down. Read from the keyboard, as Shift is: a modifier, not a rebindable action.</summary>
-        private static bool IsDragModifierHeld()
-        {
-            Keyboard keyboard = Keyboard.current;
-            return keyboard != null && keyboard.ctrlKey.isPressed;
         }
 
         private bool IsShiftModifierHeld()
@@ -619,61 +579,7 @@ namespace SS3D.Systems.Interactions
         [Client]
         public void RequestToggleIntent()
         {
-            // The player's own choice outlives an aim hold: letting go of the button no longer gives Help back.
-            _aimRaisedIntent = false;
-            SetOwnerIntent(_ownerIntent == IntentType.Harm ? IntentType.Help : IntentType.Harm);
-        }
-
-        [Client]
-        private void SetOwnerIntent(IntentType intent)
-        {
-            if (_ownerIntent == intent)
-            {
-                return;
-            }
-
-            _ownerIntent = intent;
-            CmdSetIntent(intent);
-            ApplyCombatModeForIntent(intent);
-        }
-
-        /// <summary>
-        /// Right button with a wielded gun: held, it aims by taking Harm intent for as long as it stays down (the stance, the
-        /// reticle and the server's fire gate all follow intent); clicked, it opens the menu as without a gun.
-        /// </summary>
-        [Client]
-        private void TickAimHold()
-        {
-            if (!_aimHold.IsPending && !_aimHold.IsAiming)
-            {
-                return;
-            }
-
-            bool enabled = _controls.ViewInteractions.enabled;
-            bool down = enabled && _controls.ViewInteractions.IsPressed();
-            bool mayAim = AimHold.MayAim(GetComponent<Hands>(), GetCombatNetwork());
-            switch (_aimHold.Tick(down, mayAim, Time.unscaledTime))
-            {
-                case AimHoldEvent.Begin:
-                    _aimRaisedIntent = _ownerIntent != IntentType.Harm;
-                    SetOwnerIntent(IntentType.Harm);
-                    break;
-                case AimHoldEvent.End:
-                    if (_aimRaisedIntent && _ownerIntent == IntentType.Harm)
-                    {
-                        SetOwnerIntent(IntentType.Help);
-                    }
-
-                    _aimRaisedIntent = false;
-                    break;
-                case AimHoldEvent.Tap:
-                    if (enabled && !InputInterface.IsPointerOverInterface())
-                    {
-                        OpenInteractionMenu();
-                    }
-
-                    break;
-            }
+            _ownerIntent.Toggle();
         }
 
         public override void OnStartClient()
@@ -682,8 +588,7 @@ namespace SS3D.Systems.Interactions
 
             if (IsOwner)
             {
-                _ownerIntent = _currentIntent.Value;
-                ApplyCombatModeForIntent(_ownerIntent);
+                _ownerIntent.Sync(_currentIntent.Value);
             }
         }
 
@@ -691,43 +596,7 @@ namespace SS3D.Systems.Interactions
         {
             if (IsOwner)
             {
-                _ownerIntent = newValue;
-                ApplyCombatModeForIntent(newValue);
-            }
-        }
-
-        /// <summary>
-        /// Harm always enters combat stance; Help returns to peaceful. Owner-driven Cmd.
-        /// </summary>
-        [Client]
-        private void ApplyCombatModeForIntent(IntentType intent)
-        {
-            if (!IsOwner)
-            {
-                return;
-            }
-
-            if (!TryGetComponent(out HumanoidBodyStateMachine body))
-            {
-                return;
-            }
-
-            if (intent == IntentType.Harm)
-            {
-                HumanoidCombatMode stance = HumanoidCombatMode.Melee;
-                if (TryGetComponent(out HumanoidBodyStateBridge bridge))
-                {
-                    stance = bridge.ResolveCombatStance();
-                }
-
-                if (body.CombatMode != stance)
-                {
-                    body.CmdSetCombatMode(stance);
-                }
-            }
-            else if (body.CombatMode.IsCombat())
-            {
-                body.CmdSetCombatMode(HumanoidCombatMode.Peaceful);
+                _ownerIntent.Sync(newValue);
             }
         }
 
@@ -745,10 +614,9 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            // A wielded gun decides between a click (the menu, on release) and a hold (aim) in TickAimHold.
-            if (AimHold.MayAim(GetComponent<Hands>(), GetCombatNetwork()))
+            // A wielded gun decides between a click (the menu, on release) and a hold (aim) in OwnerIntent.TickAimHold.
+            if (_ownerIntent.TryPressAim())
             {
-                _aimHold.Press(Time.unscaledTime);
                 return;
             }
 
@@ -1014,12 +882,12 @@ namespace SS3D.Systems.Interactions
             }
 
             ArmedInteractionState state = _armedSystem.CurrentState;
-            if (!TryBuildArmedTargetEvent(selectable, state.OriginEvent, out InteractionEvent targetEvent))
+            if (!InteractionDiscovery.TryBuildArmedTargetEvent(_camera, selectable, state.OriginEvent, out InteractionEvent targetEvent))
             {
                 return ArmedTargetEvaluation.None;
             }
 
-            bool isValid = ValidateArmedTarget(state, targetEvent);
+            bool isValid = InteractionDispatch.IsValidArmedTarget(state, targetEvent);
             return new ArmedTargetEvaluation(true, isValid);
         }
 
@@ -1037,12 +905,12 @@ namespace SS3D.Systems.Interactions
                 return false;
             }
 
-            if (!TryBuildArmedTargetEvent(selectable, state.OriginEvent, out InteractionEvent targetEvent))
+            if (!InteractionDiscovery.TryBuildArmedTargetEvent(_camera, selectable, state.OriginEvent, out InteractionEvent targetEvent))
             {
                 return false;
             }
 
-            if (!ValidateArmedTarget(state, targetEvent))
+            if (!InteractionDispatch.IsValidArmedTarget(state, targetEvent))
             {
                 return false;
             }
@@ -1080,44 +948,6 @@ namespace SS3D.Systems.Interactions
             return true;
         }
 
-        [Client]
-        private bool TryBuildArmedTargetEvent(Selectable selectable, InteractionEvent originEvent, out InteractionEvent targetEvent)
-        {
-            targetEvent = null;
-
-            if (selectable == null || originEvent == null)
-            {
-                return false;
-            }
-
-            IInteractionSource source = originEvent.Source;
-            if (!SelectionTargetUtility.TryResolveInteractionPoint(_camera, selectable, out Vector3 point, out Vector3 normal))
-            {
-                point = selectable.transform.position;
-                normal = Vector3.up;
-            }
-
-            List<IInteractionTarget> targets = GetTargetsFromGameObject(source, selectable.gameObject);
-            if (targets.Count < 1)
-            {
-                return false;
-            }
-
-            targetEvent = new InteractionEvent(source, targets[0], point, normal);
-            return true;
-        }
-
-        [Client]
-        private static bool ValidateArmedTarget(ArmedInteractionState state, InteractionEvent targetEvent)
-        {
-            if (state.Interaction is ITargetedInteraction targeted)
-            {
-                return targeted.CanTarget(state.OriginEvent, targetEvent);
-            }
-
-            return state.Interaction.CanInteract(targetEvent);
-        }
-
 #if UNITY_EDITOR
         /// <summary>
         /// Automation only: picks <paramref name="genericName"/> from the active hand's interactions on
@@ -1128,7 +958,7 @@ namespace SS3D.Systems.Interactions
         [Client]
         public string RunInteractionForTesting(GameObject target, Vector3 point, string genericName, IntentType intent)
         {
-            if (_ownerIntent != intent)
+            if (_ownerIntent.Value != intent)
             {
                 RequestToggleIntent();
             }
@@ -1164,7 +994,7 @@ namespace SS3D.Systems.Interactions
         [Client]
         private void SendRunInteraction(NetworkObject target, Vector3 point, InteractionEntry entry)
         {
-            _hoverCursor.Confirm(CursorConfirmRules.ForInteraction(entry.Interaction));
+            HoverCursor.Confirm(CursorConfirmRules.ForInteraction(entry.Interaction));
             CmdRunInteraction(target, point, entry.Id.GenericName, entry.Id.TargetComponentIndex, EyePosition());
         }
 

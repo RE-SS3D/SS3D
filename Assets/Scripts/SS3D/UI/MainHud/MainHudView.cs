@@ -248,9 +248,9 @@ namespace SS3D.UI.MainHud
             // The owner's hover cursors (Unity null check: the controller is a Unity object).
             InteractionController controller = inRound ? InteractionController.Local : null;
             bool hasController = controller != null;
-            HoverHand hand = hasController ? controller.HoverHand : HoverHand.None;
-            PlaceCursor place = hasController ? controller.PlaceCursor : PlaceCursor.None;
-            CursorConfirmPose confirm = hasController ? controller.ConfirmPose : default;
+            HoverHand hand = hasController ? controller.HoverCursor.Hand : HoverHand.None;
+            PlaceCursor place = hasController ? controller.HoverCursor.Place : PlaceCursor.None;
+            CursorConfirmPose confirm = hasController ? controller.HoverCursor.ConfirmPose : default;
 
             _zoneReticleDriver.SetLook(look);
 

@@ -1,0 +1,173 @@
+using System;
+using SS3D.Interactions;
+using SS3D.Systems.Combat;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Inputs;
+using SS3D.Systems.Inventory.Containers;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace SS3D.Systems.Interactions
+{
+    /// <summary>
+    /// The owning client's intent (Help or Harm), ahead of the replicated one on <see cref="InteractionController"/>: the
+    /// toggle, the right button's aim hold with a wielded gun (<see cref="AimHold"/>), and the combat stance that follows
+    /// intent. The controller sends each change to the server, takes the replicated intent back through
+    /// <see cref="Sync"/> and ticks the hold every owner frame.
+    /// </summary>
+    public sealed class OwnerIntent
+    {
+        private readonly InteractionController _controller;
+        private readonly Action<IntentType> _sendToServer;
+        private readonly Action _openInteractionMenu;
+        private readonly Func<CombatInteractionNetwork> _combatNetwork;
+
+        /// <summary>Right button with a gun in hand: a hold aims (Harm while held), a click opens the menu.</summary>
+        private AimHold _aimHold;
+
+        /// <summary>The aim hold took the owner from Help to Harm, so letting go gives Help back.</summary>
+        private bool _aimRaisedIntent;
+
+        /// <param name="controller">The owner's controller, whose body takes the stance.</param>
+        /// <param name="sendToServer">Sends a new intent to the server (the controller's intent ServerRpc).</param>
+        /// <param name="openInteractionMenu">Opens the interaction menu, for a click of the right button.</param>
+        /// <param name="combatNetwork">The body's combat network, for throw mode; it may return null.</param>
+        public OwnerIntent(
+            InteractionController controller,
+            Action<IntentType> sendToServer,
+            Action openInteractionMenu,
+            Func<CombatInteractionNetwork> combatNetwork)
+        {
+            _controller = controller;
+            _sendToServer = sendToServer;
+            _openInteractionMenu = openInteractionMenu;
+            _combatNetwork = combatNetwork;
+        }
+
+        public IntentType Value { get; private set; } = IntentType.Help;
+
+        /// <summary>Takes the replicated intent (on spawn, or when the server changes it) and the stance that goes with it.</summary>
+        public void Sync(IntentType intent)
+        {
+            Value = intent;
+            ApplyCombatMode(intent);
+        }
+
+        public void Toggle()
+        {
+            // The player's own choice outlives an aim hold: letting go of the button no longer gives Help back.
+            _aimRaisedIntent = false;
+            Set(Value == IntentType.Harm ? IntentType.Help : IntentType.Harm);
+        }
+
+        /// <summary>
+        /// The right button went down. With a wielded gun it starts the hold, which decides between a click (the menu, on
+        /// release) and a hold (aim) in <see cref="TickAimHold"/>, and returns true; otherwise the caller opens the menu.
+        /// </summary>
+        public bool TryPressAim()
+        {
+            if (!MayAim())
+            {
+                return false;
+            }
+
+            _aimHold.Press(Time.unscaledTime);
+            return true;
+        }
+
+        /// <summary>Forgets a pending or raised aim without lowering intent (the owner is leaving the game).</summary>
+        public void ResetAim()
+        {
+            _aimHold.Reset();
+            _aimRaisedIntent = false;
+        }
+
+        /// <summary>
+        /// Right button with a wielded gun: held, it aims by taking Harm intent for as long as it stays down (the stance, the
+        /// reticle and the server's fire gate all follow intent); clicked, it opens the menu as without a gun.
+        /// </summary>
+        /// <param name="viewInteractions">The right button's action.</param>
+        public void TickAimHold(InputAction viewInteractions)
+        {
+            if (!_aimHold.IsPending && !_aimHold.IsAiming)
+            {
+                return;
+            }
+
+            bool enabled = viewInteractions.enabled;
+            bool down = enabled && viewInteractions.IsPressed();
+            bool mayAim = MayAim();
+            switch (_aimHold.Tick(down, mayAim, Time.unscaledTime))
+            {
+                case AimHoldEvent.Begin:
+                    _aimRaisedIntent = Value != IntentType.Harm;
+                    Set(IntentType.Harm);
+                    break;
+                case AimHoldEvent.End:
+                    if (_aimRaisedIntent && Value == IntentType.Harm)
+                    {
+                        Set(IntentType.Help);
+                    }
+
+                    _aimRaisedIntent = false;
+                    break;
+                case AimHoldEvent.Tap:
+                    if (enabled && !InputInterface.IsPointerOverInterface())
+                    {
+                        _openInteractionMenu();
+                    }
+
+                    break;
+            }
+        }
+
+        private bool MayAim() => AimHold.MayAim(_controller.GetComponent<Hands>(), _combatNetwork());
+
+        private void Set(IntentType intent)
+        {
+            if (Value == intent)
+            {
+                return;
+            }
+
+            Value = intent;
+            _sendToServer(intent);
+            ApplyCombatMode(intent);
+        }
+
+        /// <summary>
+        /// Harm always enters combat stance; Help returns to peaceful. Owner-driven Cmd.
+        /// </summary>
+        private void ApplyCombatMode(IntentType intent)
+        {
+            if (!_controller.IsOwner)
+            {
+                return;
+            }
+
+            if (!_controller.TryGetComponent(out HumanoidBodyStateMachine body))
+            {
+                return;
+            }
+
+            if (intent == IntentType.Harm)
+            {
+                HumanoidCombatMode stance = HumanoidCombatMode.Melee;
+                if (_controller.TryGetComponent(out HumanoidBodyStateBridge bridge))
+                {
+                    stance = bridge.ResolveCombatStance();
+                }
+
+                if (body.CombatMode != stance)
+                {
+                    body.CmdSetCombatMode(stance);
+                }
+            }
+            else if (body.CombatMode.IsCombat())
+            {
+                body.CmdSetCombatMode(HumanoidCombatMode.Peaceful);
+            }
+        }
+    }
+}

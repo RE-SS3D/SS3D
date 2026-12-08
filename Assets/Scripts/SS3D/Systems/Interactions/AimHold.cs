@@ -20,7 +20,7 @@ namespace SS3D.Systems.Interactions
 
     /// <summary>
     /// The right button with a gun in hand: a hold aims, a quick click still opens the interaction menu. Pure state, so the
-    /// timing is testable; <see cref="InteractionController"/> feeds it the button, whether a gun is wielded and the clock,
+    /// timing is testable; <see cref="OwnerIntent"/> feeds it the button, whether a gun is wielded and the clock,
     /// and acts on what it returns.
     /// </summary>
     public struct AimHold
