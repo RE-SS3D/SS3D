@@ -111,7 +111,7 @@ namespace SS3D.Rendering.URP
         public IReadOnlyList<QualityLevelSettings> QualityLevels => _qualityLevels;
 
         /// <summary>
-        /// Low skips AO (it also has no fixture shadows), Medium runs 12 samples at half resolution, High and
+        /// Low skips AO, Medium runs 12 samples at half resolution, High and
         /// Ultra run the full-resolution 16-sample look.
         /// </summary>
         public static QualityLevelSettings[] DefaultQualityLevels() => new[]

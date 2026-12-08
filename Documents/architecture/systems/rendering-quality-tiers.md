@@ -1,28 +1,34 @@
 > Parent map: [rendering.md](rendering.md)
 > Code paths: Assets/Scripts/SS3D/Rendering/URP/CortaoAmbientOcclusionFeature.cs, Assets/Settings/URP/, Assets/Content/Resources/CORTAO/
 > Status: shipped
-> Verified: eb8655dfa — 2026-11-18
+> Verified: cb16be8b6 — 2026-12-08
 
 # Rendering quality tiers
 
 ## Overview
 
-The station look is lit only by wall fixtures (one shadowed spot each, 6.12 m range), so CORTAO ambient
-occlusion and the fixture spot shadows are the two costs each quality tier trades. Both are set per tier:
-AO in `CortaoAmbientOcclusionFeature.QualityLevels` (one renderer is shared by all tiers, so the feature picks its
-entry by `QualitySettings` level), shadows in each tier's URP asset. Which lights reach a pixel is not traded.
+The station look is lit only by wall fixtures (one spot each, 6.12 m range). CORTAO ambient occlusion is the
+cost each quality tier trades, set in `CortaoAmbientOcclusionFeature.QualityLevels` (one renderer is shared by all
+tiers, so the feature picks its entry by `QualitySettings` level). Fixture spot shadows are **off on every tier**
+since 2026-12-08 (`m_AdditionalLightShadowsSupported: 0` in each URP asset): on Firststation zoomed out they cost
+about a quarter of the frame on Vulkan (rendering 6.9 → 4.9 ms on the main thread, 95 → 128 fps, RX 6950 XT
+1440p Ultra), and side-by-side shots zoomed in and out showed almost no difference; nobody objected on Discord.
+The flag covers every additional light, so flashlights cast no shadows either. Of the fixtures only bulbs still ask
+for shadows (16 of 156 on Firststation); tubes stopped on 2026-12-03 (d54ea9c5c). Turning a tier's flag back on
+brings back bulb and flashlight shadows only. With no light shadowed, nothing stops a fixture's light at a wall
+(see [rendering](rendering.md) Pitfalls). Which lights reach a pixel is not traded.
 The renderer is Forward+, so on every tier each pixel is lit by every fixture in range
 ([Lighting path](#lighting-path-forward)).
 
 | Tier | AO | Fixture shadows (atlas, per light, filter) | AO cost at 1440p |
 |---|---|---|---|
 | Low | off: binds white | off (pipeline) | 0 |
-| Medium | half resolution, 12 samples, 6 px blur | 2048, 256 px, soft Low | 0.45 ms |
-| High | full resolution, 16 samples, 6 px blur | 4096, 512 px, soft High | 1.36 ms |
-| Ultra | as High | 4096, 512 px, soft High | 1.36 ms |
+| Medium | half resolution, 12 samples, 6 px blur | off (pipeline); atlas kept at 2048, 256 px, soft Low | 0.45 ms |
+| High | full resolution, 16 samples, 6 px blur | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
+| Ultra | as High | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
 
-Fixture spots ask for the **Medium** resolution tier and the **pipeline's** soft-shadow quality, so each URP
-asset decides both: `AdditionalLightsShadowResolutionTierMedium` and `SoftShadowQuality`. Each atlas holds 64
+While a tier's flag is on, fixture spots ask for the **Medium** resolution tier and the **pipeline's** soft-shadow
+quality, so each URP asset decides both: `AdditionalLightsShadowResolutionTierMedium` and `SoftShadowQuality`. Each atlas holds 64
 slices at that tier's size, so the 23–26 shadowed fixtures in view on classic-ministation keep their resolution.
 Before 2026-11-18, High's 2048 atlas held only 16 slices at 512 px, so URP halved every fixture shadow to 256 px
 whenever more than 16 were in view (logged as "Reduced additional punctual light shadows resolution by 2").
@@ -60,7 +66,7 @@ At 2160p the frame is GPU-bound and the sums show up whole: the camera took 13.5
 11.3 ms at half resolution and 10.7 ms with AO off. At 1080p and 1440p the Editor frame is CPU-bound and the camera
 total did not move.
 
-Fixture shadows at 1440p on High:
+Fixture shadows at 1440p on High, measured while they were on (before 2026-12-08):
 
 | Configuration | Shadow casters | Opaque pass | Camera |
 |---|---|---|---|
@@ -146,11 +152,13 @@ shadows, retune `StationShading`.
 - **GPU pass timings go quiet with no error:** three setups return stale or missing GPU samples. (1) With the Game view tab behind the Scene view, the game camera renders only now and then, and the opaque samples you read are the Scene view's; focus the Game view first. (2) With the GPU at 100 % (7680×4320 on a close-up, about 25 fps), a `ProfilerRecorder` with `GpuRecorder` got 2–4 samples in 12 s, and `Recorder.gpuElapsedNanoseconds` repeated one value for hundreds of frames; 3840×2160 at about 75 % load gave one sample per frame. (3) Recorders created, reset or read inside `RenderPipelineManager` callbacks collected nothing or one frozen value. What works: create the `ProfilerRecorder`s from one `script eval`, let the round run, `CopyTo` from the next eval, and alternate A/B phases with a control pass such as `CORTAO Main Pass` (the floor tile A/B, 2026-11-18). Hit 2026-11-18.
 - **Render scale other than 1 drops whole frames while the selection pick runs:** `SelectionPickRendererFeature` binds the render-scaled scene depth together with its screen-sized pick target. RenderGraph rejects the pass ("Mismatch in fragment dimensions") and the camera renders nothing that frame, so profiler recorders see no samples. Players who set render scale hit the same error. For profiling, enlarge the Game view instead. Hit 2026-11-18.
 - **Forward+ cost is shadow filtering on lights that miss the pixel:** fixture ranges are long (6.12 m; 10–12 m when this was measured), so a cluster holds many of the station's lights. `GetAdditionalLight` samples and filters each one's shadow map even when the pixel is outside its cone or behind the surface. Test attenuation × wrapped diffuse first, as `Station_AdditionalLightRadiance` does. That cut High's opaque pass from 20.0 to 14.0 ms at 7680×4320. Hit 2026-11-18.
+- **Shadows from people only still cost the frame:** turning casting off on everything except people (walls, floors, doors, furniture, items on the floor) and shadowing tubes, bulbs and flashlights gave 61–97 fps zoomed out on Firststation against 127–131 with shadows off (Vulkan, Ultra, 2026-12-08), with no other caster left at runtime. The cost was most likely per-light shadow culling, which every visible light with shadows on pays over the whole scene, rather than drawing shadow maps; switching shadows on only for lights with a person in range gave 104–114 fps. URP's custom shadow layers (per-light rendering-layer filter) don't help: URP decides a light needs a shadow map before that filter applies. From the default camera the player's shadow was hardly visible. Before retrying shadows, plan to limit which lights have shadows on, not which renderers cast.
 - **Atlas overflow halves every fixture shadow:** URP's `AdditionalLightsShadowCasterPass` scales all additional-light shadow slices down by 2 until the requests fit, so resolution follows how many shadowed lights are in view. Keep atlas ≥ 8 × the tier's pixel size per side (64 slices) on every asset that has additional-light shadows.
 
 ## Tests
 
 - EditMode `CortaoQualityLevelTests`: renderer entries match `QualitySettings.names`; `ResolveLevel` clamps and falls back to full quality.
+- EditMode `AdditionalLightShadowTierTests`: no quality tier turns additional-light shadows on.
 - EditMode `ForwardPlusLightingTests`: the renderer is Forward+, and every project shader that compiles `_ADDITIONAL_LIGHTS` also compiles `_CLUSTER_LIGHT_LOOP`.
 - Visual: no automated image check. Compare `capture game_view --source camera` shots at a fixed resolution within one round; a new round spawns the player a few centimetres off, so pixel diffs across rounds show every edge.
 
