@@ -4,13 +4,14 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
-    /// A baked walk under the Peaceful walk: one stride of a hand-keyed walk, a key per frame
-    /// (<c>HumanoidKeyPoseBaker.BakeWalkCycle</c>), played on the gait's stride clock so the middle of its left step falls on
-    /// the middle of the gait's. <see cref="StanceMixer"/> mixes it into the stance's walking share by
-    /// <see cref="ProceduralBodySettings.WalkCycleWeight"/>; the gait still places the feet, and the procedural swing, lean, bob
-    /// and sway give way to it by <see cref="ProceduralBodySettings.WalkCycleTakesOver"/>.
+    /// A baked walk or run under the Peaceful one: one stride of a hand-keyed cycle, a key per frame
+    /// (<c>HumanoidKeyPoseBaker.BakeWalkCycle</c>, <c>BakeRunCycle</c>), played on the gait's stride clock so the middle of its
+    /// left step falls on the middle of the gait's. <see cref="StanceMixer"/> mixes it into the stance's walking or running
+    /// share by <see cref="ProceduralBodySettings.WalkCycleWeight"/> or <see cref="ProceduralBodySettings.RunCycleWeight"/>; the
+    /// gait still places the feet, and the procedural arms, lean, bob and sway give way to it by
+    /// <see cref="ProceduralBodySettings.CycleTakesOver"/>.
     /// </summary>
-    internal sealed class WalkCycle
+    internal sealed class LocomotionCycle
     {
         /// <summary>How fast the cycle catches up when the gait's clock jumps (a first step, a catch-up step), per second.</summary>
         private const float CatchUpRate = 10f;

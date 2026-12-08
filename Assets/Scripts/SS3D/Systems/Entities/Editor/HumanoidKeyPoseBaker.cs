@@ -20,6 +20,9 @@ namespace SS3D.Systems.Entities.Editor
         /// <summary>The hand-keyed walking set (Probably Not): an in-place walk cycle and its start and stop.</summary>
         public const string WalkSourcePath = "Assets/Art/Animations/Probably Not/Locomotion/HumanWalkingSetDef.fbx";
         public const string WalkTake = "WalkNorth";
+        /// <summary>The hand-keyed running set (Probably Not): an in-place run cycle.</summary>
+        public const string RunSourcePath = "Assets/Art/Animations/Probably Not/Locomotion/HumanRunningSetDef.fbx";
+        public const string RunTake = "RunNorth";
         /// <summary>The Human model, whose avatar the walking set's import copies: its model has none of its own.</summary>
         public const string AvatarSourcePath = "Assets/Art/Models/Entities/Humanoids/Human/Human.fbx";
         public const string ActionLibraryPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanActions.asset";
@@ -77,11 +80,14 @@ namespace SS3D.Systems.Entities.Editor
         /// <summary>The hand-keyed walk, as the Peaceful walk mixes it in (<see cref="ProceduralBodySettings.WalkCycleWeight"/>).</summary>
         public static HumanoidAction BakeWalkCycle(string actionName = "Walk Cycle") => BakeCycle(WalkSourcePath, WalkTake, actionName);
 
+        /// <summary>The hand-keyed run, as the Peaceful run mixes it in (<see cref="ProceduralBodySettings.RunCycleWeight"/>).</summary>
+        public static HumanoidAction BakeRunCycle(string actionName = "Run Cycle") => BakeCycle(RunSourcePath, RunTake, actionName);
+
         /// <summary>
-        /// Bakes one stride of an in-place walk (<paramref name="take"/> of <paramref name="sourcePath"/>) into
+        /// Bakes one stride of an in-place walk or run (<paramref name="take"/> of <paramref name="sourcePath"/>) into
         /// <see cref="ActionLibraryPath"/> as <paramref name="actionName"/>: a key per frame (the last frame repeats the first),
         /// the hips centred over where the planted foot is on average, and marks where the left foot lifts and lands, which the
-        /// procedural walk lines up with the gait. Replaces only that action.
+        /// procedural walk and run line up with the gait. Replaces only that action.
         /// </summary>
         public static HumanoidAction BakeCycle(string sourcePath, string take, string actionName)
         {
@@ -169,7 +175,7 @@ namespace SS3D.Systems.Entities.Editor
 
         /// <summary>
         /// Where the feet stand on average, on the floor: each foot counts while it is within <see cref="PlantedHeight"/> of its
-        /// lowest. An average of both feet throughout would be pulled back by a swinging foot kicked up behind.
+        /// lowest. An average of both feet throughout would be pulled back by a swinging foot kicked up behind (a run's).
         /// </summary>
         private static Vector3 PlantedCentre(Vector3[] leftFeet, Vector3[] rightFeet)
         {
