@@ -89,11 +89,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public Transform StrikePoint;
         public HumanoidCombatMode Mode;
         /// <summary>
-        /// Harm without a gun: the body stands in the Peaceful pose (<see cref="HumanoidCombatModeExtensions.ShownStance"/>) but
-        /// its torso and head follow the aim, more heavily than a combat stance's (<see cref="ProceduralBodySettings.HarmPitchShare"/>,
+        /// Harm without an aimed gun: the body stands in the Peaceful pose (<see cref="HumanoidCombatModeExtensions.ShownStance"/>)
+        /// but its torso and head follow the aim, more heavily than a combat stance's (<see cref="ProceduralBodySettings.HarmPitchShare"/>,
         /// <see cref="ProceduralBodySettings.HarmHeadLookWeight"/>), and do not lead into the walk.
         /// </summary>
         public bool FollowsAim;
+        /// <summary>A gun is wielded, aimed or not: its swing plays the Punch for now (the owner, 2026-12-08).</summary>
+        public bool WieldsGun;
         /// <summary>What the active hand holds (the game's <c>ArmHold</c>): a melee <see cref="ArmHoldPose.Weapon"/> is raised ready.</summary>
         public ArmHoldPose ArmHold;
         /// <summary>
