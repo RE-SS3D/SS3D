@@ -59,7 +59,7 @@ Adds the portable gas canister and the large gas tank: catalog row **ATM4**, `de
 
 ## Owner questions
 
-1. **Large tanks without pipes:** /tg/'s large tank is a stationary pipe-connected store with no valve of its own. Until ports land, this plan gives it the canister's valve and panel so it does something. The alternative is a tank with no valve that only leaks when shot.
+1. **Large tanks without pipes:** /tg/'s large tank is a stationary pipe-connected store with no valve of its own. Until ports land, this plan gives it the canister's valve and panel so it does something. The alternative is a tank with no valve that only leaks when shot. Decided 2026-12-08: keep the valve and panel until connector ports land (engineering-tools PR 5), then revisit.
 2. **Shots to burst:** decided 2026-12-08: match /tg/, the twelfth rifle round bursts a canister. Integrity is derived from the M4 round after steel resistance (`GasCanisterPrefabSetup.CanisterIntegrity`, 38.6); a large tank takes /tg/'s 640/180 of that (about 41 rounds).
 
 ## Out of scope
