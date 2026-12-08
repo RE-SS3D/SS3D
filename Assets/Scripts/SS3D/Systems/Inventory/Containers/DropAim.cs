@@ -181,7 +181,7 @@ namespace SS3D.Systems.Inventory.Containers
             if (_hands.TryGetComponent(out InteractionController interactions))
             {
                 // The cross that marked the spot presses in, as it does for a click that puts the item down.
-                interactions.ConfirmCursor(CursorConfirm.Place);
+                interactions.HoverCursor.Confirm(CursorConfirm.Place);
             }
         }
 
