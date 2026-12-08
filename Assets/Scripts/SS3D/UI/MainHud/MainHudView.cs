@@ -250,8 +250,7 @@ namespace SS3D.UI.MainHud
             bool hasController = controller != null;
             HoverHand hand = hasController ? controller.HoverHand : HoverHand.None;
             PlaceCursor place = hasController ? controller.PlaceCursor : PlaceCursor.None;
-            bool pointing = hasController && controller.PointCursor;
-            float pointTilt = hasController ? controller.PointTilt : 0f;
+            CursorConfirmPose confirm = hasController ? controller.ConfirmPose : default;
 
             _zoneReticleDriver.SetLook(look);
 
@@ -268,18 +267,22 @@ namespace SS3D.UI.MainHud
             // hides the reticle itself, because leftover uGUI canvases can keep it true over the world: the dot then
             // just sits on the reticle's centre.
             // Over a world object a click would grab or drag, the dot turns into the matching hand, and where a click
-            // would put the held item down (or a throw or an aimed drop is on) it turns into the placing cross, and for half
-            // a second after a point click it is the pointing hand, tilting and coming back.
+            // would put the held item down (or a throw or an aimed drop is on) it turns into the placing cross. For a moment
+            // after the owner does something with it, it confirms it: a grab shakes the closed hand, a let-go the open
+            // hand, a placing presses the cross in, a point tilts the pointing hand. A throw's or a drop's own aim cross
+            // still wins over a confirmation, which then keeps its pose only if it shows the same icon.
             GameCursorMode cursorMode = GameCursorRules.Resolve(
                 inRound,
                 reticleDrawnOverWorld: frame.Visible && !InputInterface.IsPointerOverInterface(),
                 hand: hand,
                 place: place,
-                pointing: pointing);
+                confirm: confirm.Kind);
+            bool posed = confirm.Kind != CursorConfirm.None && cursorMode == GameCursorRules.ConfirmMode(confirm.Kind);
             _gameCursor.Apply(
                 cursorMode,
                 cursorMode == GameCursorMode.Dot ? PixelsPerPanelUnit(_zoneReticle.Root.panel) : 1f,
-                pointTilt);
+                posed ? confirm.TiltDegrees : 0f,
+                posed ? confirm.PressPixels : 0);
         }
 
         /// <summary>

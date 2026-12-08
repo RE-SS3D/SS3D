@@ -79,19 +79,32 @@ namespace EditorTests
         [TestCase(true, HoverHand.Closed, PlaceCursor.Hover)]
         public void APointShowsThePointingHandOverTheReticleTheHandsAndTheHoverCross(bool reticleDrawnOverWorld, HoverHand hand, PlaceCursor place)
         {
-            Assert.AreEqual(GameCursorMode.Point, GameCursorRules.Resolve(inRound: true, reticleDrawnOverWorld, hand, place, pointing: true));
+            Assert.AreEqual(GameCursorMode.Point, GameCursorRules.Resolve(inRound: true, reticleDrawnOverWorld, hand, place, CursorConfirm.Point));
         }
 
-        [Test]
-        public void AnAimedDropOrThrowStillShowsTheCrossWhileTheBodyPoints()
+        [TestCase(CursorConfirm.Grab, GameCursorMode.HandClosed)]
+        [TestCase(CursorConfirm.Release, GameCursorMode.HandOpen)]
+        [TestCase(CursorConfirm.Place, GameCursorMode.Place)]
+        [TestCase(CursorConfirm.Point, GameCursorMode.Point)]
+        public void AConfirmationShowsItsIconOverTheReticleAndTheHoverHands(CursorConfirm confirm, GameCursorMode expected)
         {
-            Assert.AreEqual(GameCursorMode.Place, GameCursorRules.Resolve(inRound: true, reticleDrawnOverWorld: false, HoverHand.None, PlaceCursor.Aim, pointing: true));
+            Assert.AreEqual(expected, GameCursorRules.ConfirmMode(confirm));
+            Assert.AreEqual(expected, GameCursorRules.Resolve(inRound: true, reticleDrawnOverWorld: true, HoverHand.Open, PlaceCursor.Hover, confirm));
+            Assert.AreEqual(expected, GameCursorRules.Resolve(inRound: true, reticleDrawnOverWorld: false, HoverHand.None, PlaceCursor.None, confirm));
         }
 
-        [Test]
-        public void OutsideARoundAPointLeavesTheSystemArrow()
+        [TestCase(CursorConfirm.Grab)]
+        [TestCase(CursorConfirm.Point)]
+        public void AnAimedDropOrThrowStillShowsTheCrossOverAConfirmation(CursorConfirm confirm)
         {
-            Assert.AreEqual(GameCursorMode.System, GameCursorRules.Resolve(inRound: false, reticleDrawnOverWorld: false, pointing: true));
+            Assert.AreEqual(GameCursorMode.Place, GameCursorRules.Resolve(inRound: true, reticleDrawnOverWorld: false, HoverHand.None, PlaceCursor.Aim, confirm));
+        }
+
+        [TestCase(CursorConfirm.Grab)]
+        [TestCase(CursorConfirm.Point)]
+        public void OutsideARoundAConfirmationLeavesTheSystemArrow(CursorConfirm confirm)
+        {
+            Assert.AreEqual(GameCursorMode.System, GameCursorRules.Resolve(inRound: false, reticleDrawnOverWorld: false, confirm: confirm));
         }
 
         [TestCase(PlaceCursor.Hover)]
@@ -185,6 +198,44 @@ namespace EditorTests
             }
 
             Assert.AreEqual(coveredBefore, coveredAfter, coveredBefore * 0.03f, "a disc about its own middle covers the same area");
+        }
+
+        [Test]
+        public void ClosingInByNothingKeepsEveryPixel()
+        {
+            Color32[] source = OnePixel(8, 6, 5);
+            CollectionAssert.AreEqual(source, GameCursorRules.CloseIn(source, 8, 0));
+        }
+
+        [TestCase(6, 6, 5, 5)]
+        [TestCase(1, 2, 2, 3)]
+        [TestCase(6, 1, 5, 2)]
+        [TestCase(2, 7, 3, 6)]
+        public void ClosingInMovesEachQuarterAWholePixelTowardTheMiddle(int x, int y, int expectedX, int expectedY)
+        {
+            (int movedX, int movedY, int opaque) = OnlyOpaquePixel(GameCursorRules.CloseIn(OnePixel(8, x, y), 8, 1), 8);
+            Assert.AreEqual((expectedX, expectedY), (movedX, movedY));
+            Assert.AreEqual(255, opaque, "a whole-pixel move keeps the line crisp");
+        }
+
+        [Test]
+        public void ClosingInLeavesTheOuterEdgeClear()
+        {
+            const int Size = 8;
+            Color32[] solid = new Color32[Size * Size];
+            for (int i = 0; i < solid.Length; i++)
+            {
+                solid[i] = new Color32(255, 255, 255, 255);
+            }
+
+            Color32[] pressed = GameCursorRules.CloseIn(solid, Size, 2);
+            for (int i = 0; i < pressed.Length; i++)
+            {
+                int x = i % Size;
+                int y = i / Size;
+                bool edge = x < 2 || y < 2 || x >= Size - 2 || y >= Size - 2;
+                Assert.AreEqual(edge ? 0 : 255, pressed[i].a, $"({x},{y})");
+            }
         }
 
         [TestCase(1f)]

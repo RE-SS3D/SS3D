@@ -351,28 +351,10 @@ namespace SS3D.Systems.Interactions
 
             // Menu-only interactions (crumpling paper) never run on a plain click.
             int defaultIndex = InteractionPipeline.DefaultIndex(viableInteractions);
-            if (defaultIndex < 0)
+            if (defaultIndex >= 0)
             {
-                return;
+                TryRunEntry(viableInteractions[defaultIndex], interactionEvent);
             }
-
-            InteractionEntry interaction = viableInteractions[defaultIndex];
-            interactionEvent.Target = interaction.Target ?? ResolveFallbackTarget(interactionEvent, interaction);
-
-            Log.Information(this, "Running interaction {interactionId} on target {target}", Logs.Generic, interaction.Id.GenericName, interaction.Target);
-            if (!TryGetNetworkTargetForDispatch(interaction, interactionEvent, out NetworkObject networkTarget))
-            {
-                return;
-            }
-
-            if (!BeginOwnerInteraction(interaction.Interaction, interactionEvent))
-            {
-                return;
-            }
-
-            InteractionOptimisticFeedback.TryBeginDelayed(interaction.Interaction, interactionEvent);
-            InteractionOutlineView.TryBeginPending(interaction.Interaction, interactionEvent);
-            SendRunInteraction(networkTarget, interactionEvent.Point, interaction.Id.GenericName, interaction.Id.TargetComponentIndex);
         }
 
         /// <summary>
@@ -431,6 +413,7 @@ namespace SS3D.Systems.Interactions
                     return false;
                 case DragClick.Release:
                     body.CmdReleaseDrag();
+                    _hoverCursor.Confirm(CursorConfirm.Release);
                     return true;
                 case DragClick.Start:
                     TryRunEntry(entry, interactionEvent);
@@ -476,6 +459,7 @@ namespace SS3D.Systems.Interactions
         private bool TryRunEntry(InteractionEntry entry, InteractionEvent interactionEvent)
         {
             interactionEvent.Target = entry.Target ?? ResolveFallbackTarget(interactionEvent, entry);
+            Log.Information(this, "Running interaction {interactionId} on target {target}", Logs.Generic, entry.Id.GenericName, entry.Target);
             if (!TryGetNetworkTargetForDispatch(entry, interactionEvent, out NetworkObject networkTarget))
             {
                 return false;
@@ -978,10 +962,16 @@ namespace SS3D.Systems.Interactions
         }
 #endif
 
-        /// <summary>Client: <see cref="CmdRunInteraction"/> with this client's eye, which the server only logs (P1.9).</summary>
+        /// <summary>
+        /// Client: <see cref="CmdRunInteraction"/> with this client's eye, which the server only logs (P1.9). The cursor
+        /// confirms a grab or a placing at once, as the click is sent (<see cref="CursorConfirmRules.ForInteraction"/>).
+        /// </summary>
         [Client]
-        private void SendRunInteraction(NetworkObject target, Vector3 point, string genericName, int targetComponentIndex) =>
+        private void SendRunInteraction(NetworkObject target, Vector3 point, string genericName, int targetComponentIndex)
+        {
+            _hoverCursor.Confirm(CursorConfirmRules.ForInteraction(genericName));
             CmdRunInteraction(target, point, genericName, targetComponentIndex, EyePosition());
+        }
 
         /// <summary>The body's eye on this peer: <see cref="Entity.ViewPoint"/>, else the root.</summary>
         private Vector3 EyePosition()

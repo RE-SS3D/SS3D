@@ -1,6 +1,7 @@
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -177,6 +178,11 @@ namespace SS3D.Systems.Inventory.Containers
 
             Item item = hand.ItemInHand;
             _hands.CmdDropToward(hand.Side, _point, item != null ? item.transform.position : hand.transform.position);
+            if (_hands.TryGetComponent(out InteractionController interactions))
+            {
+                // The cross that marked the spot presses in, as it does for a click that puts the item down.
+                interactions.ConfirmCursor(CursorConfirm.Place);
+            }
         }
 
         /// <summary>The server refuses the same cases; asking here keeps the key quiet.</summary>
