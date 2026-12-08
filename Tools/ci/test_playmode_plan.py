@@ -40,7 +40,13 @@ class PlayModePlanTests(unittest.TestCase):
         self.write("Assets/Scripts/Tests/PlayMode/Scenarios/DoorScenarios.cs", fixture("DoorScenarios", guids=[DOOR_PREFAB]))
         self.write("Assets/Scripts/Tests/PlayMode/Scenarios/SlowScenarios.cs", fixture("SlowScenarios", ["SS3D.Systems.Doors"]))
         self.write("Assets/Scripts/Tests/PlayMode/GeneralTests/PlayModePrerequisites.cs", fixture("PlayModePrerequisites"))
-        self.costs = {"AudioScenarios": 30, "DoorScenarios": 20, "SlowScenarios": 11 * 60, "PlayModePrerequisites": 12}
+        # A fixture split over two files: the tests live only in the second part.
+        self.write("Assets/Scripts/Tests/PlayMode/Scenarios/SplitScenarios.cs",
+                   "namespace SS3D.Tests\n{\n    public partial class SplitScenarios : ScenarioFixture { }\n}\n")
+        self.write("Assets/Scripts/Tests/PlayMode/Scenarios/SplitScenarios.ZeroG.cs",
+                   "using SS3D.Systems.Audio;\nnamespace SS3D.Tests\n{\n    public partial class SplitScenarios\n    {\n"
+                   "        [UnityTest]\n        public IEnumerator Floats() { yield break; }\n    }\n}\n")
+        self.costs = {"SplitScenarios": 15, "AudioScenarios": 30, "DoorScenarios": 20, "SlowScenarios": 11 * 60, "PlayModePrerequisites": 12}
 
     def write(self, path, text):
         target = self.root / path
@@ -59,12 +65,12 @@ class PlayModePlanTests(unittest.TestCase):
     def test_a_networked_line_selects_the_fixtures_using_that_folder_plus_the_core(self):
         result = self.plan([cs("Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs", "+    [ObserversRpc]")])
         self.assertEqual("selected", result["tier"])
-        self.assertEqual(["AudioScenarios", "PlayModePrerequisites"], result["fixtures"])
-        self.assertAlmostEqual(42 / 60, result["minutes"])
+        self.assertEqual(["AudioScenarios", "PlayModePrerequisites", "SplitScenarios"], result["fixtures"])
+        self.assertAlmostEqual(57 / 60, result["minutes"])
 
     def test_host_and_client_checks_count_as_networked(self):
         for line in ("+    if (!IsClientStarted) return;", "-    if (!IsClientInitialized) return;",
-                     "+        case SyncListOperation.RemoveAt:", "+    if (IsServerInitialized)"):
+                     "+        case SyncListOperation.RemoveAt:", "+    if (IsServerInitialized)", "+    if (!IsOwner) return;"):
             with self.subTest(line=line):
                 self.assertEqual("selected", self.plan([cs("Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs", line)])["tier"])
 
@@ -87,6 +93,15 @@ class PlayModePlanTests(unittest.TestCase):
         self.assertEqual(["AudioScenarios", "PlayModePrerequisites"], result["fixtures"])
         new = self.plan([cs("Assets/Scripts/Tests/PlayMode/Scenarios/NewScenarios.cs", "+    int x;")])
         self.assertIn("NewScenarios", new["fixtures"], "A fixture develop doesn't have yet runs by its file name")
+
+    def test_a_split_fixture_is_one_fixture_and_its_parts_select_it(self):
+        result = self.plan([cs("Assets/Scripts/Tests/PlayMode/Scenarios/SplitScenarios.ZeroG.cs", "+    int x;")])
+        self.assertEqual(["PlayModePrerequisites", "SplitScenarios"], result["fixtures"])
+        self.assertEqual(r"(SS3D\.Tests\.PlayModePrerequisites|SS3D\.Tests\.SplitScenarios)\.",
+                         playmode_plan.test_filter(self.root, result["fixtures"]))
+        new_part = self.plan([cs("Assets/Scripts/Tests/PlayMode/Scenarios/AudioScenarios.Jukebox.cs", "+    int x;")])
+        self.assertIn("AudioScenarios", new_part["fixtures"], "A new part runs the fixture it belongs to")
+        self.assertNotIn("AudioScenarios.Jukebox", new_part["fixtures"])
 
     def test_core_networking_fishnet_packages_and_the_fixture_base_run_everything(self):
         for name in ("Assets/FishNet/Runtime/Object/Synchronizing/SyncList.cs", "Packages/manifest.json",

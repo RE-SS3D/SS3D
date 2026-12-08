@@ -39,13 +39,17 @@ workflow. It runs from `develop` on `pull_request_target`, checks out nothing, a
 the approval setting below holds that run for every outside contributor, so trusted ones still needed a
 maintainer's click (EikoBiko's #1585, 2026-12-02); `pull_request_target` isn't held. Two limits follow from trusting the author: commits
 someone else pushed to that fork (its own collaborators) run too, and removing a person's write access here
-is what stops it. The multiplayer smoke set still needs a maintainer's dispatch.
+is what stops it. The same trust plans PlayMode for a ready PR ([playmode_plan.py](../../Tools/ci/playmode_plan.py),
+run from a checkout of `develop`) and dispatches `multiplayer-smoke-test.yml -f pr=<number>` with the chosen
+fixtures and `smoke: false` (owner, 2026-12-08). That run checks out the PR's code without persisting the token
+(`persist-credentials: false`, as EditMode does), so PR code can't set its own required statuses. The
+multiplayer smoke set still needs a maintainer's dispatch.
 
 **Trusted contributors.** `.github/trusted-contributors` lists outside contributors who get the same automatic
 dispatch without write access (owner, 2026-12-01: approving every run of a regular contributor was the cost).
 This does add trust: a listed person's PR code runs on the runner with the Unity license, so the list holds
 only people a maintainer knows, added by a reviewed PR. The dispatcher reads it from `develop`, so a PR can't
-list its own author. Everyone else still waits for a maintainer and sees a pending `EditMode` status saying so;
+list its own author. Everyone else still waits for a maintainer and sees pending `EditMode` and `PlayMode` statuses saying so;
 the repository setting that holds their workflow runs stays on.
 
 ## When hosting changes hands

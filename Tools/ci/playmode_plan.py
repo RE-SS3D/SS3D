@@ -34,7 +34,9 @@ NETWORKED_LINES = re.compile(
     r"\[(ServerRpc|ObserversRpc|TargetRpc|Server|Client)\b|\bSyncVar\b|\bSync(List|Dictionary|HashSet|Timer)\b"
     r"|\bIBroadcast\b|RegisterBroadcast|\bSync(List|Dictionary|HashSet)Operation\b"
     # Which side runs the code: FishNet 4 renamed these, and a host differs from a remote client (#1680-#1682).
-    r"|\bIs(Server|Client)(Initialized|Started)\b|\bIsHost(Initialized|Started)\b")
+    r"|\bIs(Server|Client)(Initialized|Started)\b|\bIsHost(Initialized|Started)\b"
+    # Ownership decides who may act, and a host owns what a remote client doesn't (TECH_DEBT §1.34 teardown bugs).
+    r"|\bIsOwner\b")
 PROTOCOL_TRAILER = re.compile(r"^Protocol-Bump:\s*(yes|true)\s*$", re.IGNORECASE | re.MULTILINE)
 # Cheap fixtures that caught post-merge bugs (contributor-scale B1): container round trips, hover, map repair.
 CORE = ("PlayModePrerequisites", "QuickEquipScenarios", "ContainerDespawnScenarios", "MapRepairScenarios",
@@ -46,27 +48,35 @@ UNKNOWN_SECONDS = 30
 
 
 def fixtures(root):
-    """{class name: (full name, folders of its SS3D usings, prefab GUIDs it names, source path)} for PlayMode fixtures."""
+    """{class name: (full name, folders of its SS3D usings, prefab GUIDs it names, source paths)} for PlayMode fixtures.
+
+    A partial class split over several files (EnvironmentScenarios.ZeroG.cs) is one fixture with all its files.
+    """
     namespace_dirs = {}
     for path in Path(root, SCRIPTS).rglob("*.cs"):
         match = re.search(r"^\s*namespace\s+([\w.]+)", path.read_text(errors="ignore"), re.MULTILINE)
         if match:
             namespace_dirs.setdefault(match.group(1), set()).add(str(path.parent.relative_to(root)))
-    found = {}
+    parts = {}
     for path in Path(root, PLAYMODE_TESTS).rglob("*.cs"):
         text = path.read_text(errors="ignore")
-        if "[UnityTest]" not in text and "[Test]" not in text:
-            continue
         namespace = re.search(r"^\s*namespace\s+([\w.]+)", text, re.MULTILINE)
         usings = re.findall(r"^using (SS3D[\w.]*);", text, re.MULTILINE)
         dirs = {folder for name in usings for folder in namespace_dirs.get(name, ())}
         guids = set(re.findall(r'"([0-9a-f]{32})"', text))
-        for name in re.findall(r"^\s*public\s+(?:sealed\s+|abstract\s+)*class\s+(\w+)", text, re.MULTILINE):
-            if re.search(rf"abstract\s+class\s+{name}\b", text):
-                continue
+        has_tests = "[UnityTest]" in text or "[Test]" in text
+        for modifiers, name in re.findall(
+                r"^\s*public\s+((?:(?:sealed|abstract|partial|static)\s+)*)class\s+(\w+)", text, re.MULTILINE):
             full = f"{namespace.group(1)}.{name}" if namespace else name
-            found[name] = (full, dirs, guids, str(path.relative_to(root)))
-    return found
+            entry = parts.setdefault(name, {"full": full, "dirs": set(), "guids": set(), "sources": set(),
+                                            "tests": False, "abstract": False})
+            entry["dirs"] |= dirs
+            entry["guids"] |= guids
+            entry["sources"].add(str(path.relative_to(root)))
+            entry["tests"] |= has_tests
+            entry["abstract"] |= "abstract" in modifiers
+    return {name: (entry["full"], entry["dirs"], entry["guids"], entry["sources"])
+            for name, entry in parts.items() if entry["tests"] and not entry["abstract"]}
 
 
 def durations(path):
@@ -143,14 +153,19 @@ def plan(root, files, commit_messages, costs):
     guids = changed_guids(root, files)
     names = {entry.get("filename", "") for entry in files}
     chosen = set(CORE) & set(known)
-    for name, (_, dirs, fixture_guids, source) in known.items():
-        if dirs & folders or fixture_guids & guids or source in names:
+    for name, (_, dirs, fixture_guids, sources) in known.items():
+        if dirs & folders or fixture_guids & guids or sources & names:
             chosen.add(name)
-    # A fixture the PR adds isn't on develop yet: run it by its file name.
+    # A fixture the PR adds isn't on develop yet: run it by the class its file declares, else by the file name
+    # (Name.Part.cs is part of Name).
+    sources = {source for _, _, _, fixture_sources in known.values() for source in fixture_sources}
     for entry in files:
         path = entry.get("filename", "")
-        if path.startswith(PLAYMODE_TESTS) and path.endswith(".cs") and Path(path).stem not in known:
-            chosen.add(Path(path).stem)
+        if not path.startswith(PLAYMODE_TESTS) or not path.endswith(".cs") or path in sources:
+            continue
+        declared = re.findall(r"^\+\s*public\s+(?:(?:sealed|partial|static)\s+)*class\s+(\w+)", entry.get("patch") or "",
+                              re.MULTILINE)
+        chosen.update(declared or [Path(path).name.split(".")[0]])
     minutes = sum(costs.get(name, UNKNOWN_SECONDS) for name in chosen) / 60
     if minutes > FULL_AFTER_MINUTES:
         reasons.append(f"the selection ({minutes:.0f} min) is over {FULL_AFTER_MINUTES} min, so all of it runs")

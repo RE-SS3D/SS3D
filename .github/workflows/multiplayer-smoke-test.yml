@@ -96,15 +96,7 @@ jobs:
         with:
           pr: ${{ github.event.pull_request.number }}
           token: ${{ github.token }}
-      - name: Report "Not needed" on the PR head
-        if: steps.plan.outputs.tier == 'none'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-          SUMMARY: ${{ steps.plan.outputs.summary }}
-        run: |
-          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success -f context=PlayMode \
-            -f description="${SUMMARY:0:140}" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
+          head-sha: ${{ github.event.pull_request.head.sha }}
 
   playmode:
     name: PlayMode tests (scenarios + nightly)
@@ -147,6 +139,9 @@ jobs:
         with:
           ref: ${{ inputs.pr && format('refs/pull/{0}/head', inputs.pr) || '' }}
           lfs: false
+          # The PR's own code runs here; a token left in .git/config could set its required statuses
+          # (EditMode, Independent review). The status steps pass GH_TOKEN explicitly.
+          persist-credentials: false
       - name: Restore editor Library stash
         run: |
           set -euo pipefail
@@ -175,6 +170,18 @@ jobs:
             ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'test:multiplayer')
             && needs.playmode_plan.outputs.filter || inputs.filter || '' }}
         run: ./Tools/run_playmode_tests.sh ${FILTER:+--filter "$FILTER"}
+      - name: A filter must run at least one test
+        # A planned filter that matches nothing (a renamed fixture) would otherwise pass green.
+        env:
+          FILTER: >-
+            ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'test:multiplayer')
+            && needs.playmode_plan.outputs.filter || inputs.filter || '' }}
+        run: |
+          [[ -n "$FILTER" ]] || exit 0
+          total=$(python3 -I -c 'import sys, xml.etree.ElementTree as E; print(sum(1 for _ in E.parse(sys.argv[1]).iter("test-case")))' \
+            artifacts/playmode-results.xml 2>/dev/null || echo 0)
+          echo "The filter ran $total tests: $FILTER"
+          [[ "$total" -gt 0 ]] || { echo "::error::The PlayMode filter matched no test"; exit 1; }
       - name: Name the failed tests
         if: always()
         run: python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode artifacts/playmode-results.xml | tee -a "$GITHUB_STEP_SUMMARY"
@@ -247,6 +254,8 @@ jobs:
           ref: ${{ inputs.pr && format('refs/pull/{0}/head', inputs.pr) || '' }}
           # No LFS-tracked files; git lfs fetch fails ("missing object") in the reused partial-clone workspace.
           lfs: false
+          # PR code builds and runs here; keep the token out of .git/config (see the PlayMode job).
+          persist-credentials: false
       - name: Restore Unity Library stash
         uses: ./.github/actions/restore-library-stash
         with:

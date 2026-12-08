@@ -8,7 +8,10 @@ inputs:
     description: 'PR number'
     required: true
   token:
-    description: 'Token that can read the PR and download Actions artifacts'
+    description: 'Token that can read the PR, download Actions artifacts and set commit statuses'
+    required: true
+  head-sha:
+    description: 'PR head commit: gets a "PlayMode: Not needed" status when the tier is none'
     required: true
 outputs:
   tier:
@@ -45,3 +48,13 @@ runs:
         set -o pipefail
         python3 -I -B Tools/ci/playmode_plan.py "$GITHUB_REPOSITORY" "$PR" \
           --durations "$RUNNER_TEMP/nightly/playmode-results.xml" | tee -a "$GITHUB_STEP_SUMMARY"
+    - name: Report "Not needed" on the PR head
+      if: steps.plan.outputs.tier == 'none'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        SHA: ${{ inputs.head-sha }}
+        SUMMARY: ${{ steps.plan.outputs.summary }}
+      run: |
+        gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success -f context=PlayMode \
+          -f description="${SUMMARY:0:140}" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null

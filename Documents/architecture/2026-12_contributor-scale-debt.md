@@ -136,7 +136,7 @@ A and B can run in parallel. C, D, E and I can run in parallel once their depend
 - **B5 — Failure tracking where contributors look.**
   - `nightly-failure` / `weekly-failure` issues open on RE-SS3D/SS3D, and `AGENTS.md`'s session-start command names `--repo`.
   - Close henkhooft/SS3D#275 if `473c39ae6` fixed it.
-- **B6 — A validation path without MCP.** `Tools/run_tests.sh` / `.ps1` runs EditMode (and the `pr-smoke` set) through Unity batchmode `-runTests`, with the Editor closed, on Windows, macOS and Linux. `validate.sh` stays the in-Editor tool. `CONTRIBUTING.md` step 4 offers both.
+- **B6 — A validation path without MCP.** `Tools/run_tests.sh` / `.ps1` runs EditMode (and the PlayMode fixtures `playmode_plan.py` picks) through Unity batchmode `-runTests`, with the Editor closed, on Windows, macOS and Linux. `validate.sh` stays the in-Editor tool. `CONTRIBUTING.md` step 4 offers both.
 - **B7 — Renderer contract test.** One EditMode test asserts what the four URP tier assets and the renderer must hold:
   - rendering path Forward+;
   - the required renderer features present, each with a live material;
@@ -145,7 +145,7 @@ A and B can run in parallel. C, D, E and I can run in parallel once their depend
 
   Today each of these got its own test only after it broke (§1.38).
 - **Tests:** each gate proves itself once on a PR that breaks it on purpose: a red scenario, a broken player build, a `ulong` enum.
-- **Done when:** a fork PR by a trusted contributor gets EditMode, `pr-smoke` and the script build without a maintainer, and the same three checks are required on develop.
+- **Done when:** a fork PR by a trusted contributor gets EditMode, its planned PlayMode (B1, replaced) and the script build without a maintainer, and the same three checks are required on develop. Every PR head already gets a `PlayMode` status, "Not needed" and "Waiting for a maintainer" included, so it can be required.
 
 ### Phase C — Extend by adding files
 
@@ -247,6 +247,6 @@ Deferred, not dropped. These stay in the [November paydown](2026-11_tech-debt-pa
 
 ## Open questions for the owner
 
-Settled on 2026-12-04: the ratchet slack goes (Decision 3); `pr-smoke` runs automatically on every PR (B1); body events keep a closed enum with self-registered handlers (C4, the owner deferred to the agent); the armor/stun difference is probably not intended, and waits for the armor tuning pass (I2).
+Settled on 2026-12-04: the ratchet slack goes (Decision 3); `pr-smoke` runs automatically on every PR (B1; replaced 2026-12-08 by rule-planned PlayMode); body events keep a closed enum with self-registered handlers (C4, the owner deferred to the agent); the armor/stun difference is probably not intended, and waits for the armor tuning pass (I2).
 
 None. The A1 scope threshold was replaced by review decision 35 (2026-12-04): size never decides, an unrelated feature or artifact blocks at any size, and a coherent change stays one PR at any size.
