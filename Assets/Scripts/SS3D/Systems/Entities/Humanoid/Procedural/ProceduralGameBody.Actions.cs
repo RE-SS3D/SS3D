@@ -8,9 +8,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// <summary>
     /// The game's one-shots and hit reactions as the procedural body's inputs (Phase 5 group 3). Each starts where the game's
     /// Animator starts it, so the procedural action keeps the same clock: <see cref="AnimationOrchestrator.OnOneShotStarted"/>
-    /// (the owner's prediction, else the replicated trigger) for swings, throws, the rifle reload, flinches and staggers and the
-    /// injured wave; <see cref="InteractionController.OnInteractionAnimationPlayed"/> for an interaction clip and the point it
-    /// acts on; <see cref="HumanoidIkController.OnShotKick"/> for every shot. A pickup or a put-down plays no clip here: the
+    /// (the owner's prediction, else the replicated trigger) for swings (at what they strike, <see cref="SwingTarget"/>), throws,
+    /// the rifle reload, flinches and staggers and the injured wave; <see cref="InteractionController.OnInteractionAnimationPlayed"/>
+    /// for an interaction clip and the point it acts on; <see cref="HumanoidIkController.OnShotKick"/> for every shot. A pickup or a put-down plays no clip here: the
     /// game's <see cref="HumanoidReachIk"/> reaches over the procedural pose (decision 44). A hit's push comes from the
     /// replicated <see cref="HumanoidBodyStateMachine.HitDirection"/> (decision 51).
     /// </summary>
@@ -80,7 +80,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             switch (trigger)
             {
                 case AnimationTriggerId.AttackSwing:
-                    Begin(ProceduralAction.Swing, (byte)(variant & 0x3), MeleeSwingAnimation.DequantizeWindup(windup), false, default);
+                    Begin(ProceduralAction.Swing, (byte)(variant & 0x3), MeleeSwingAnimation.DequantizeWindup(windup),
+                        SwingTarget.TryFind(transform, _procedural, _ik, out Vector3 struck), struck);
                     break;
                 case AnimationTriggerId.Throw:
                     Begin(ProceduralAction.Throw, (byte)(variant & 0x3), 0f, false, default);
@@ -137,8 +138,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             state.FlinchSequence = _flinchSequence;
             state.FlinchStrength = _flinchStrength;
             state.Staggered = snapshot.State == BodyState.Staggered;
-            state.HasHitDirection = HitDirectionCode.TryGetPush(_hitDirection, transform.rotation, out Vector3 push);
-            state.HitDirection = push;
+            state.HasHitDirection = HitDirectionCode.TryGetPush(_hitDirection, transform.rotation, out state.HitDirection);
             state.Kneeling = snapshot.InteractKneel;
             state.WorkingAtWall = snapshot.InteractWork;
             if (_combatNetwork != null && _combatNetwork.TryGetThrowReady(out ThrowReadyState ready, out float aimYaw, out float aimPitch))

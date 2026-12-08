@@ -2,8 +2,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 {
     /// <summary>
     /// Downed clips on the Full Body Override layer (health.md §4). The editor rebuild imports and trims them from this
-    /// table and builds the states. <see cref="Ragdoll"/> plays a fall for the body's gait, blends the end of it into
-    /// a lying state, and rolls a face-up body onto its belly the first time it crawls.
+    /// table and builds the states. <see cref="Ragdoll"/> blends a ragdoll (or, with its ragdoll fall off, the end of a fall
+    /// for the body's gait) into the belly-down lying state, whichever way the body landed.
     /// </summary>
     public static class DownedAnimation
     {
@@ -12,9 +12,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         /// <summary>Belly down: a 1D blend on Speed from <see cref="Still"/> (0) to <see cref="Crawl"/> (walk speed).</summary>
         public const string CrawlState = "Crawl";
-
-        /// <summary>On the back, lying still (Mix_Laying Breathless). Crawling rolls the body onto its belly first.</summary>
-        public const string FaceUpState = "Downed Face Up";
 
         /// <summary>Animator Speed below this falls from standing; above <see cref="RunGaitSpeed"/> it falls from a run.</summary>
         public const float WalkGaitSpeed = 0.1f;

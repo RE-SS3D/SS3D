@@ -12,11 +12,12 @@ namespace SS3D.Editor
     public static partial class HumanoidLocomotionBlendSetup
     {
         private const string DownedCrawlTreeName = "Downed Crawl 1D";
-        private const string LayingBreathlessPath = "Assets/Art/Animations/Misc/X Bot@Laying Breathless.fbx";
+        /// <summary>The face-up lying state a Downed body no longer has (the owner, 2026-12-08); a rebuild removes it.</summary>
+        private const string RetiredFaceUpState = "Downed Face Up";
 
         /// <summary>
         /// Downed on Full Body Override (<see cref="DownedAnimation"/>): a fall state per gait, the belly-down Crawl blend
-        /// (still pose to Zombie Crawl on Speed, calibrated to the Downed crawl speed) and the face-up lying state.
+        /// (still pose to Zombie Crawl on Speed, calibrated to the Downed crawl speed); a Downed body always lies on its belly.
         /// <see cref="Ragdoll"/> plays them by name, so Any State no longer enters Crawl on IsCrawling: that transition
         /// would cut a fall short. Each state leaves for Empty Override when IsCrawling clears.
         /// </summary>
@@ -69,8 +70,11 @@ namespace SS3D.Editor
             ConfigureDownedState(crawlState, crawlTree, empty);
             log.Add($"{DownedAnimation.CrawlState}: crawl {clipSpeed:F2} m/s -> {crawlSpeed:F2} m/s, timeScale {children[1].timeScale:F2}");
 
-            AnimatorState faceUp = FindOrCreateState(machine, DownedAnimation.FaceUpState, new Vector3(300, 260, 0));
-            ConfigureDownedState(faceUp, LoadPackClip(LayingBreathlessPath, "Mix_Laying Breathless"), empty);
+            AnimatorState retiredFaceUp = FindState(machine, RetiredFaceUpState);
+            if (retiredFaceUp != null)
+            {
+                machine.RemoveState(retiredFaceUp);
+            }
 
             for (int index = 0; index < DownedAnimation.Falls.Length; index++)
             {
@@ -115,8 +119,7 @@ namespace SS3D.Editor
         /// <summary>
         /// Humanoid import for the Downed clips (<see cref="DownedAnimation"/>). All bake rotation and height but keep
         /// their travel out of the pose: <see cref="Ragdoll"/> moves the controller by a fall's root motion, so a fall
-        /// stops at walls, and the controller moves a crawling body. The still pose stays centred on the root with them. Laying Breathless takes its
-        /// height from the feet: its Mixamo source lies on a bed about 0.9 m up.
+        /// stops at walls, and the controller moves a crawling body. The still pose stays centred on the root with them.
         /// </summary>
         private static void ConfigureDownedImports()
         {
@@ -152,19 +155,6 @@ namespace SS3D.Editor
                 importer.importAnimation = true;
                 importer.clipAnimations = imports;
                 importer.SaveAndReimport();
-            }
-
-            if (AssetImporter.GetAtPath(LayingBreathlessPath) is ModelImporter laying)
-            {
-                ModelImporterClipAnimation[] layingClips = laying.clipAnimations;
-                ModelImporterClipAnimation clip = layingClips.Length > 0 ? layingClips[0] : laying.defaultClipAnimations[0];
-                clip.loopTime = true;
-                clip.lockRootRotation = clip.lockRootHeightY = clip.lockRootPositionXZ = true;
-                clip.keepOriginalOrientation = clip.keepOriginalPositionXZ = true;
-                clip.keepOriginalPositionY = false;
-                clip.heightFromFeet = true;
-                laying.clipAnimations = new[] { clip };
-                laying.SaveAndReimport();
             }
         }
     }

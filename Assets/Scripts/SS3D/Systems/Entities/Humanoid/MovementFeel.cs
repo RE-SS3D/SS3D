@@ -45,6 +45,10 @@ namespace SS3D.Systems.Entities.Humanoid
             + "it only shows when the body faced elsewhere (after a combat stance or a held facing).")]
         public float FacingTurnRate = 720f;
 
+        [Tooltip("Fastest a Downed body turns, lying, degrees per second: both the way it crawls and the way it faces (the owner, "
+            + "2026-12-08: slow the lying turn a bit). The procedural body's hips trail the turn and its spine leads it.")]
+        public float CrawlTurnRate = 200f;
+
         /// <summary>The heading's turn rate at <paramref name="speed"/> (gait units).</summary>
         public float TurnRateAt(float speed)
         {

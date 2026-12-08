@@ -312,6 +312,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float MaxStrikePull = 0.25f;
         [Tooltip("Seconds of the follow-through over which the strike pull eases off after contact.")]
         public float StrikePullRecoverySeconds = 0.4f;
+        [Tooltip("A swing strikes what the aim ray from the head meets (the floor, a wall, a body) when it is within this many "
+            + "metres of the body across the floor; further, the swing plays toward the aim as captured (SwingTarget).")]
+        public float SwingTargetReach = 1.1f;
+        [Tooltip("A punch puts the fist on what it strikes, the take as its path (the owner, 2026-12-08: \"if I punch the ground I "
+            + "want that fist touching the ground\"): the torso bows forward from the spine for what the arm cannot reach, by at most "
+            + "this many degrees, and the legs bend for the rest.")]
+        public float MaxPunchLean = 75f;
+        [Tooltip("Furthest a punch sinks the hips toward what the lean leaves out of reach, metres; the feet stay put.")]
+        public float MaxPunchCrouch = 0.6f;
+        [Tooltip("How much each punch differs from the last (PunchVariation): its windup's ease, its follow-through's speed, the "
+            + "elbow's flare and the fist's roll. 0 plays every punch alike.")]
+        [Range(0f, 1f)]
+        public float PunchVariety = 1f;
         [Tooltip("During a throw or a standing reach the spine and chest turn toward the target by whatever the body's facing "
             + "leaves, up to this many degrees (the game's throw twist, HumanoidIkController).")]
         public float ThrowMaxTwist = 70f;
@@ -430,13 +443,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float HurtingOverlayRate = 8f;
 
         [Header("Downed")]
+        [Tooltip("Seconds a fall takes to blend in from the pose the body showed, eased in and out (the game's controller "
+            + "cross-fades in 0.15 s, which reads as a snap).")]
+        public float FallBlendInSeconds = 0.3f;
+        [Tooltip("A floor blend (into a fall, onto the floor, a roll, into a get-up) plays on the motion the body had as it "
+            + "started, slowing by half every this many seconds, instead of freezing it. 0 starts every blend from a still pose.")]
+        public float FloorCarryHalfLife = 0.05f;
         [Tooltip("The game's crawl speed, m/s: its walk speed times DownedCrawlSpeedMultiplier (5 x 0.3 x 0.25), which the "
             + "controller's Crawl tree is calibrated to. The crawl loop is captured at it; its clock runs a second per this many metres.")]
         public float CrawlSpeed = 0.375f;
         [Tooltip("Turning on the floor counts as crawling the arc at this radius, metres (it advances the crawl's clock and shows the crawl).")]
         public float CrawlTurnRadius = 0.4f;
-        [Tooltip("Seconds the lying pose takes to go between still and crawling (the controller's Speed ramp).")]
-        public float CrawlBlendSeconds = 0.1f;
+        [Tooltip("The fastest the crawl loop plays, times its captured speed: turning counts as crawling the arc, and a lying "
+            + "body turns as fast as a standing one, which would race through the loop.")]
+        public float CrawlMaxPlayRate = 1.5f;
+        [Tooltip("Seconds a lying body takes to go from the still pose into the crawl the first time it moves, in a wave: the arms "
+            + "reach first, the spine follows, the legs come last. It keeps the crawl's pose from then on.")]
+        public float CrawlStartSeconds = 0.45f;
+        [Tooltip("Lying, the hips trail the body's turn and catch up over about this many seconds (a time constant), while the "
+            + "spine bends the chest and head round to where it turns. 0 turns the whole body at once.")]
+        public float LyingTurnFollowSeconds = 0.3f;
+        [Tooltip("The most the hips trail a lying body's turn, degrees: the spine's bend at its fullest.")]
+        public float LyingMaxTurnLag = 60f;
         [Tooltip("How fast a lying body settles onto a change of floor (ramps, steps), per second.")]
         public float FloorFollowRate = 10f;
         [Tooltip("How far above the body the floor probes under a lying body start, metres.")]

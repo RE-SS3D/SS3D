@@ -5,8 +5,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
     /// An action's time as the game plays a swing (<c>AnimationOrchestrator.BeginSwingTempo</c>): the windup is stretched
-    /// so the strike lands when the server resolves the hit, within <see cref="MeleeSwingAnimation"/>'s clamp, and the
-    /// follow-through plays at natural speed (a punch's quicker, <see cref="ProceduralBodySettings.PunchFollowThroughRate"/>).
+    /// so the strike lands when the server resolves the hit, within <see cref="MeleeSwingAnimation"/>'s clamp. A weapon's
+    /// follow-through plays as fast as its windup did, never slower than the clip (the Animator plays it at natural speed), and a
+    /// punch's at <see cref="ProceduralBodySettings.PunchFollowThroughRate"/>.
     /// </summary>
     public static class ActionClock
     {

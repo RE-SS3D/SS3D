@@ -26,13 +26,9 @@ namespace SS3D.Systems.Entities.Humanoid
         private Transform[] _ragdollParts;
         /// <summary>Blends the ragdoll (or a frozen clip) into the get-up or Downed clip's first frame.</summary>
         private RagdollPoseBlend _poseBlend;
-        /// <summary>
-        /// If knockdown is supposed to expire
-        /// </summary>
+        /// <summary>If knockdown is supposed to expire</summary>
         private bool _isKnockdownTimed;
-        /// <summary>
-        /// How many seconds are left before the ragdoll expires
-        /// </summary>
+        /// <summary>How many seconds are left before the ragdoll expires</summary>
         private float _knockdownTimer; 
         /// <summary>
         /// Determines how much higher than the lowest point character will be during AlignToHips(). This var prevent character from getting stuck in the floor 
@@ -238,6 +234,13 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
+            // A standing body goes Downed through a ragdoll fall (Ragdoll.Downed, DownedRagdollFall).
+            if (!_downedFall.Redirect(ref state, _presentation == BodyPresentationState.Locomotion && _currentState == RagdollState.Walking
+                && !_inDownedPose && !_downedFalling))
+            {
+                return;
+            }
+
             if (state == BodyPresentationState.Dead)
             {
                 _deathRagdoll = true;
@@ -314,9 +317,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
         
-        /// <summary>
-        /// Permanent knockdown for death. Thin wrapper over <see cref="ServerSetPresentation"/>.
-        /// </summary>
+        /// <summary>Permanent knockdown for death. Thin wrapper over <see cref="ServerSetPresentation"/>.</summary>
         [Server]
         public void ServerDeathRagdoll()
         {
@@ -333,9 +334,7 @@ namespace SS3D.Systems.Entities.Humanoid
             ServerSetPresentation(BodyPresentationState.Collapsed);
         }
 
-        /// <summary>
-        /// Knockdown the character for some time.
-        /// </summary>
+        /// <summary>Knockdown the character for some time.</summary>
         [Server]
         public void ServerKnockdown(float seconds)
         {
@@ -474,9 +473,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>
-        /// Force collapsed pose. Called only from <see cref="ApplyPresentation"/>.
-        /// </summary>
+        /// <summary>Force collapsed pose. Called only from <see cref="ApplyPresentation"/>.</summary>
         private void ApplyCollapseVisuals()
         {
             EnsureAnimatorCached();
@@ -511,6 +508,10 @@ namespace SS3D.Systems.Entities.Humanoid
 
             UpdateRagdollGravity();
             AlignToHips();
+            if (_downedFall.Settle(_hips, Time.deltaTime))
+            {
+                ServerSetPresentation(BodyPresentationState.Downed);
+            }
         }
         private bool HasFloorSupport()
         {
@@ -601,9 +602,7 @@ namespace SS3D.Systems.Entities.Humanoid
             transform.rotation *= Quaternion.Euler(rotationDifference);
             _hips.rotation = originalHipsRotation;
         }
-        /// <summary>
-        /// Switch to BonesReset state and prepare for BonesResetBehavior
-        /// </summary>
+        /// <summary>Switch to BonesReset state and prepare for BonesResetBehavior</summary>
         /// <param name="intoDowned">Blend into the Downed clip's first frame and stay down, instead of standing up.</param>
         private void BonesReset(bool intoDowned = false)
         {
@@ -645,15 +644,13 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (_blendIntoDowned)
             {
-                PlayDownedPose(_downedTarget);
+                PlayDownedPose(DownedAnimation.CrawlState);
                 return;
             }
 
             StandUp();
         }
-        /// <summary>
-        /// End the BonesReset state and start StandUp animation
-        /// </summary>
+        /// <summary>End the BonesReset state and start StandUp animation</summary>
         private void StandUp()
         {
             _currentState = RagdollState.StandingUp;
@@ -682,9 +679,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 Walk();
             }
         }
-        /// <summary>
-        /// Switch state to Walking
-        /// </summary>
+        /// <summary>Switch state to Walking</summary>
         private void Walk()
         {
             _currentState = RagdollState.Walking;
@@ -702,9 +697,7 @@ namespace SS3D.Systems.Entities.Humanoid
             ServerSetPresentation(BodyPresentationState.Locomotion);
         }
         
-		/// <summary>
-		/// Switch isKinematic for each ragdoll part
-		/// </summary>
+		/// <summary>Switch isKinematic for each ragdoll part</summary>
 		private void ToggleKinematic(bool isKinematic)
 		{
             if (_ragdollParts == null)

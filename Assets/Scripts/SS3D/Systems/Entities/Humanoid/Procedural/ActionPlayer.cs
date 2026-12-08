@@ -9,9 +9,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// <see cref="ProceduralCombatState.ActionSequence"/> changes. An upper-body action replaces the stance on the spine,
     /// chest, shoulders, arms and hands while the legs keep walking, as the Animator's Upper Body layer does. It blends in
     /// from a snapshot of those bones and back out to the stance over the Animator's own transition times, and the latest
-    /// action wins. A swing's windup is stretched to the weapon's (<see cref="ActionClock"/>), the torso's turn toward the
-    /// aim steps aside while it plays, and the arm pulls the weapon's striking end toward the target
-    /// (<see cref="StrikePull"/>). A throw plays at clip speed and turns the spine and chest toward its target, as the game's
+    /// action wins. A swing plays on its arm alone, the rest of the body keeping its pose and the torso its aim; its windup is
+    /// stretched to the weapon's (<see cref="ActionClock"/>), and the arm pulls the weapon's striking end toward the target, a
+    /// punch's fist all the way onto it (<see cref="StrikePull"/>), each punch a little different (<see cref="PunchVariation"/>). A throw plays at clip speed and turns the spine and chest toward its target, as the game's
     /// throw twist does (<see cref="ThrowTwistLayer"/>). Left-handed, the right-handed capture plays mirrored. An
     /// interaction's standing reach is an upper-body action that turns the torso as a throw does; a floor bend is a
     /// whole-body action, replacing every bone (the hips too) over whatever the body did, and leaving for the walk as soon as
@@ -36,6 +36,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private float _actionTime;
         private float _actionWindupRate = 1f;
         private float _actionFollowRate = 1f;
+        // A swing plays on its arm alone (PreparedAction.ArmChannels); a punch eases its windup by its variation.
+        private bool _actionArmOnly;
+        private bool _actionIsPunch;
+        private PunchVariation _punchVariation = PunchVariation.None;
         private float _actionWeight;
         private float _actionSnapshotWeight;
         private float _actionOwnershipAtStart;
@@ -84,6 +88,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         internal float WindupRate => _actionWindupRate;
 
+        /// <summary>The playing (or last) swing plays on its arm alone, the torso staying on the aim.</summary>
+        internal bool ArmOnly => _actionArmOnly;
+
+        /// <summary>The playing (or last) action is a punch, which puts the fist on what it strikes (<see cref="StrikePull"/>).</summary>
+        internal bool IsPunch => _actionIsPunch;
+
+        /// <summary>How the playing (or last) punch differs from the take.</summary>
+        internal PunchVariation Punch => _punchVariation;
+
+        /// <summary>The time in the take the pose shows: the clock, eased before a punch's strike by its variation.</summary>
+        internal float PoseTime => _action != null ? _punchVariation.Warp(_actionTime, _action.Mark) : _actionTime;
+
         /// <summary>When the playing (or last) action's clock started (<see cref="Time.time"/>).</summary>
         internal float StartTime => _actionKind == ProceduralAction.Throw ? Throw.StartedAt : _actionStartTime;
 
@@ -108,6 +124,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How much of the upper body the action holds now (0 with none, 1 once blended in).</summary>
         internal float Ownership => Mathf.Max(Throw.Weight,
             _action == null ? 0f : _actionWeight * Mathf.Lerp(_actionOwnershipAtStart, 1f, 1f - _actionSnapshotWeight));
+
+        /// <summary>How much of the left arm the action holds now: a swing on the right arm alone leaves it free.</summary>
+        internal float LeftArmOwnership => _action != null && _actionArmOnly && !_action.Mirrored ? Throw.Weight : Ownership;
+
+        /// <summary>How much of the right arm the action holds now: a swing on the left arm alone leaves it free.</summary>
+        internal float RightArmOwnership => _action != null && _actionArmOnly && _action.Mirrored ? Throw.Weight : Ownership;
 
         /// <summary>How much of the body a whole-body action or loop holds now: the head's stabilisation and look stand aside.</summary>
         internal float WholeBodyWeight => Mathf.Max(_action != null && _action.WholeBody ? Ownership : 0f, Loop.Weight);
@@ -238,7 +260,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     _actionWeight = Mathf.MoveTowards(_actionWeight, 0f, dt / Mathf.Max(0.001f, blendOut));
                 }
 
-                swinging = _actionKind == ProceduralAction.Swing && !leaving;
+                // A swing on its arm alone leaves the torso on the aim.
+                swinging = _actionKind == ProceduralAction.Swing && !leaving && !_actionArmOnly;
                 if (_actionWeight <= 0f)
                 {
                     _action = null;
@@ -288,9 +311,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actionCutOff = false;
             // Only a swing's windup stretches (to the weapon's); a throw plays at clip speed, as the game's do.
             bool swing = _actionKind == ProceduralAction.Swing;
+            // A swing moves only the arm that swings it (the owner, 2026-12-08: "make it so it moves the arm it is using only").
+            _actionArmOnly = swing && !prepared.WholeBody;
+            _actionIsPunch = swing && source.Name == MeleeSwingAnimation.Punch.StateName;
+            _punchVariation = _actionIsPunch
+                ? PunchVariation.For(frame.Combat.ActionSequence ^ frame.Root.GetInstanceID(), frame.Body.PunchVariety)
+                : PunchVariation.None;
             _actionWindupRate = swing && prepared.HasMark ? ActionClock.WindupRate(prepared.Mark, frame.Combat.ActionWindup) : 1f;
-            // A punch snaps back quicker than the take does.
-            _actionFollowRate = swing && source.Name == MeleeSwingAnimation.Punch.StateName ? Mathf.Max(0.1f, frame.Body.PunchFollowThroughRate) : 1f;
+            // A punch snaps back quicker than the take does, each a little differently; a weapon's swing follows through as fast as
+            // it wound up, so a quick weapon (the stun baton) is quick all through.
+            _actionFollowRate = _actionIsPunch ? Mathf.Max(0.1f, frame.Body.PunchFollowThroughRate * _punchVariation.FollowThroughScale)
+                : swing ? Mathf.Max(1f, _actionWindupRate) : 1f;
             _actionPassedMark = false;
             // This frame advances the clock by a whole frame, as the Animator does on the frame its trigger is set.
             _actionStartTime = Time.time - Time.deltaTime;
@@ -359,8 +390,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             Quaternion[] pose = _action.Scratch;
-            _action.Curve.Evaluate(_actionTime, pose, out _, out _);
-            int[] channels = _action.Channels;
+            _action.Curve.Evaluate(PoseTime, pose, out _, out _);
+            int[] channels = _actionArmOnly ? _action.ArmChannels : _action.Channels;
             for (int b = 0; b < upper.Length; b++)
             {
                 Transform bone = upper[b];

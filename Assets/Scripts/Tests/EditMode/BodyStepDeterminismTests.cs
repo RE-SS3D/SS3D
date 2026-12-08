@@ -31,7 +31,16 @@ namespace SS3D.Tests.EditMode
 
         private static BodyMoveInput Heading(Vector3 intent) => new() { Intent = intent, TurnsWithHeading = true, Facing = BodyFacing.Movement };
 
-        /// <summary>A walk, a run, a turn, a reversal, a strafe at an aim, a throw's turn, a held facing and a stop: 170 ticks.</summary>
+        private static BodyMoveInput Crawling(BodyMoveInput input)
+        {
+            input.Crawls = true;
+            return input;
+        }
+
+        /// <summary>
+        /// A walk, a run, a turn, a reversal, a strafe at an aim, a throw's turn, a held facing and a stop: 195 ticks. The held
+        /// facing eases round (since 2026-12-08), so it holds a second to arrive.
+        /// </summary>
         private static BodyMoveInput InputAt(int tick)
         {
             Vector3 walk = Vector3.forward * MovementInertia.WalkGait;
@@ -44,12 +53,12 @@ namespace SS3D.Tests.EditMode
                 < 110 => new BodyMoveInput { Intent = Vector3.back * MovementInertia.WalkGait, Facing = BodyFacing.Aim, FacingYaw = 200f },
                 < 125 => new BodyMoveInput { Intent = Vector3.right * MovementInertia.WalkGait, Facing = BodyFacing.Throw, FacingYaw = 45f },
                 < 135 => new BodyMoveInput { Facing = BodyFacing.Look, FacingYaw = 100f },
-                < 140 => new BodyMoveInput { Facing = BodyFacing.Held, FacingYaw = 300f },
+                < 165 => new BodyMoveInput { Facing = BodyFacing.Held, FacingYaw = 300f },
                 _ => new BodyMoveInput(),
             };
         }
 
-        private const int Ticks = 170;
+        private const int Ticks = 195;
 
         private static BodyMoveState Start => new()
         {
@@ -150,6 +159,44 @@ namespace SS3D.Tests.EditMode
 
             Assert.AreEqual(120f, looking.Rotation.eulerAngles.y, 0.5f, "It follows the cursor round to its yaw.");
             Assert.Less(BodyMoveStep.LookTurnRate, BodyMoveStep.ThrowTurnRate, "A body turning to look is slower than one turning to throw.");
+        }
+
+        [Test]
+        public void ACrawlingBody_TurnsNoFasterThanTheCrawlsRate_EveryWay()
+        {
+            // The owner, 2026-12-08: "could slow the lying a bit".
+            float most = Feel.CrawlTurnRate * TickDelta + 0.01f;
+            Vector3 ahead = Start.Rotation * Vector3.forward * MovementInertia.WalkGait;
+            BodyMoveState crawling = Start;
+            for (int i = 0; i < 20; i++)
+            {
+                crawling = Step(crawling, Crawling(Heading(ahead)));
+            }
+
+            BodyMoveState walking = crawling;
+            BodyMoveState state = crawling;
+            float lastYaw = state.Rotation.eulerAngles.y;
+            for (int i = 0; i < 45; i++)
+            {
+                state = Step(state, Crawling(Heading(-ahead)));
+                float yaw = state.Rotation.eulerAngles.y;
+                Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(lastYaw, yaw)), most, $"Tick {i}: the crawl turned round faster than its rate.");
+                lastYaw = yaw;
+            }
+
+            Assert.Less(Vector3.Angle(state.Rotation * Vector3.forward, -ahead), 5f, "The crawl still turns round, in about a second.");
+
+            for (int i = 0; i < 9; i++)
+            {
+                walking = Step(walking, Heading(-ahead));
+                crawling = Step(crawling, Crawling(Heading(-ahead)));
+            }
+
+            Assert.Greater(Quaternion.Angle(Start.Rotation, walking.Rotation), Quaternion.Angle(Start.Rotation, crawling.Rotation) + 20f,
+                "Standing, the same reversal turns faster than lying.");
+
+            BodyMoveState aiming = Step(state, new BodyMoveInput { Facing = BodyFacing.Aim, FacingYaw = lastYaw + 170f, Crawls = true });
+            Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(lastYaw, aiming.Rotation.eulerAngles.y)), most, "Lying, an aim turns at the crawl's rate too.");
         }
 
         [Test]

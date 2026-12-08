@@ -15,22 +15,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The crawl loop (the controller's Crawl tree at full crawl speed: Zombie Crawl).</summary>
         public const string DownedCrawlActionName = "Downed Crawl";
 
-        /// <summary>The face-up lying loop (the controller's "Downed Face Up" state).</summary>
-        public const string DownedFaceUpActionName = DownedAnimation.FaceUpState;
-
         private bool _sawPresentation;
         private ProceduralPresentation _presentation;
         private bool _startedThisFrame;
         private bool _fading;
-        private float _targetCrawl;
 
         internal ProceduralFloorPhase Phase { get; private set; }
 
         /// <summary>How much of the body the floor pose holds (1 from the fall until the get-up hands back).</summary>
         internal float Weight { get; private set; }
-
-        /// <summary>Lying (or last lay) face up.</summary>
-        internal bool FaceUp { get; private set; }
 
         /// <summary>The playing fall or get-up, or null.</summary>
         internal PreparedAction OneShot { get; private set; }
@@ -38,11 +31,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The playing fall or get-up's clock, seconds.</summary>
         internal float Clock { get; private set; }
 
-        /// <summary>The running bone blend, 0 to 1.</summary>
+        /// <summary>The running bone blend, 0 to 1, by its clock.</summary>
         internal float Blend { get; private set; }
 
-        /// <summary>How much of the pose the fall started from still shows.</summary>
+        /// <summary>The running bone blend as drawn: eased in and out, so the pose sets off and arrives without a jolt.</summary>
+        internal float EasedBlend => ProceduralMath.SmoothStep(0f, 1f, Blend);
+
+        /// <summary>How much of the pose the fall started from still shows, by its clock.</summary>
         internal float SnapshotWeight { get; private set; }
+
+        /// <summary>How much of the pose the fall started from still shows, as drawn (eased in and out).</summary>
+        internal float EasedSnapshotWeight => ProceduralMath.SmoothStep(0f, 1f, SnapshotWeight);
 
         /// <summary>The get-up has handed control back.</summary>
         internal bool ControlBack { get; private set; }
@@ -54,9 +53,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         internal float CrawlTime { get; private set; }
 
-        internal float FaceUpTime { get; private set; }
-
-        /// <summary>How much of the crawl the lying pose shows (0 still, 1 crawling at full speed).</summary>
+        /// <summary>How much of the crawl the lying pose shows (0 the still pose, 1 the crawl): once it crawls, the crawl stays.</summary>
         internal float CrawlWeight { get; private set; }
 
         /// <summary>How much the lying pose follows the floor's slope, 0 to 1.</summary>
@@ -64,7 +61,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// The game would let the body move now (its controller is on): standing, lying or crawling, and from a get-up's control
-        /// return; not while it falls, blends, rolls or gets up.
+        /// return; not while it falls, blends or gets up.
         /// </summary>
         internal bool BodyCanMove => Phase == ProceduralFloorPhase.None || Phase == ProceduralFloorPhase.Lying
             || (Phase == ProceduralFloorPhase.GettingUp && ControlBack);
@@ -102,12 +99,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>
         /// The crawl loop's clock (seconds into the loop captured at full crawl speed) after moving <paramref name="distance"/>
         /// and turning <paramref name="turnDegrees"/>: a full-speed second per <paramref name="crawlSpeed"/> metres, and turning
-        /// counts as crawling the arc at <paramref name="turnRadius"/>.
+        /// counts as crawling the arc at <paramref name="turnRadius"/>. It moves on <paramref name="maxSeconds"/> at most: a
+        /// lying body turns to where it crawls as fast as a standing one (720°/s), which as an arc would race through the loop
+        /// (the owner, 2026-12-08: "when I rotate around while crawling the hands jerk a lot").
         /// </summary>
-        public static float AdvanceCrawlClock(float time, float distance, float turnDegrees, float crawlSpeed, float turnRadius, float cycle)
+        public static float AdvanceCrawlClock(float time, float distance, float turnDegrees, float crawlSpeed, float turnRadius, float cycle,
+            float maxSeconds = float.PositiveInfinity)
         {
             float travelled = Mathf.Abs(distance) + (Mathf.Abs(turnDegrees) * Mathf.Deg2Rad * turnRadius);
-            return Mathf.Repeat(time + (travelled / Mathf.Max(0.01f, crawlSpeed)), Mathf.Max(0.001f, cycle));
+            float seconds = Mathf.Min(travelled / Mathf.Max(0.01f, crawlSpeed), Mathf.Max(0f, maxSeconds));
+            return Mathf.Repeat(time + seconds, Mathf.Max(0.001f, cycle));
         }
 
         /// <summary>How much of the crawl a lying body shows at <paramref name="speed"/> m/s turning <paramref name="yawRate"/> °/s.</summary>
@@ -190,25 +191,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return started;
         }
 
-        /// <summary>Moves the fall on; returns the clock before.</summary>
-        internal float AdvanceFall(float dt)
+        /// <summary>
+        /// Moves the fall on, the pose it started from fading out over <paramref name="blendInSeconds"/> (the controller's
+        /// cross-fade is the clip's 0.15 s, too quick to read as anything but a snap); returns the clock before.
+        /// </summary>
+        internal float AdvanceFall(float dt, float blendInSeconds)
         {
             HumanoidAction source = OneShot.Source;
             float before = Clock;
             Clock = Mathf.Min(Clock + dt, source.Length);
-            SnapshotWeight = Mathf.MoveTowards(SnapshotWeight, 0f, dt / Mathf.Max(0.001f, source.BlendInSeconds));
+            SnapshotWeight = Mathf.MoveTowards(SnapshotWeight, 0f, dt / Mathf.Max(0.001f, blendInSeconds));
             return before;
         }
 
-        /// <summary>How much of the crawl the lying state starts with after the blend into it.</summary>
-        internal void AimCrawl(float crawl) => _targetCrawl = crawl;
-
-        /// <summary>The coming blend goes into the lying pose for this facing.</summary>
-        internal void TargetLying(bool faceUp)
-        {
-            FaceUp = faceUp;
-            OneShot = null;
-        }
+        /// <summary>The coming blend goes into the lying pose: on the belly, still.</summary>
+        internal void TargetLying() => OneShot = null;
 
         /// <summary>The coming blend goes into <paramref name="getUp"/>'s first frame.</summary>
         internal void TargetGetUp(PreparedAction getUp) => OneShot = getUp;
@@ -251,33 +248,35 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return;
             }
 
-            LieDown(FaceUp, false);
+            LieDown();
         }
 
-        /// <summary>Into the lying loop for the facing; <paramref name="snap"/> starts it fresh (no blend before it).</summary>
-        internal void LieDown(bool faceUp, bool snap)
+        /// <summary>Into the lying loop, on the belly and still (the frame a blend into it went to).</summary>
+        internal void LieDown()
         {
             Phase = ProceduralFloorPhase.Lying;
-            FaceUp = faceUp;
             Weight = 1f;
             OneShot = null;
             ControlBack = false;
             _fading = false;
             StillTime = 0f;
             CrawlTime = 0f;
-            FaceUpTime = 0f;
-            // The lying state starts from the frame the blend went to: still, or (after a roll) crawling as the body moved.
-            CrawlWeight = snap ? 0f : _targetCrawl;
+            CrawlWeight = 0f;
         }
 
-        internal void LieFaceUp(float dt) => FaceUpTime += dt;
-
         /// <summary>
-        /// Face down: eases toward <paramref name="targetCrawl"/> of the crawl. <paramref name="held"/> stops the still pose's
-        /// loop where it is.
+        /// Face down: eases toward <paramref name="targetCrawl"/> of the crawl. Once it has started to crawl it goes all the way
+        /// and stays, so a body that stops holds the crawl where its clock stopped rather than easing back to the still pose (the
+        /// owner, 2026-12-08: "it feels weird to go back to that idle all the time"); the still pose is the lying pose until the
+        /// first crawl. <paramref name="held"/> stops the still pose's loop where it is.
         /// </summary>
         internal void LieFaceDown(float targetCrawl, float crawlBlendSeconds, float dt, bool held = false)
         {
+            if (CrawlWeight > 0f)
+            {
+                targetCrawl = 1f;
+            }
+
             CrawlWeight = Mathf.MoveTowards(CrawlWeight, targetCrawl, dt / Mathf.Max(0.001f, crawlBlendSeconds));
             if (!held)
             {
@@ -285,10 +284,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
         }
 
-        /// <summary>Moves the crawl loop's clock by the ground covered (<see cref="AdvanceCrawlClock"/>).</summary>
-        internal void Crawl(float distance, float turnDegrees, float crawlSpeed, float turnRadius, float cycle)
+        /// <summary>Sets the crawl loop's clock, for a body setting off (<see cref="CrawlStart"/>).</summary>
+        internal void StartCrawlAt(float time) => CrawlTime = Mathf.Max(0f, time);
+
+        /// <summary>Moves the crawl loop's clock by the ground covered, <paramref name="maxSeconds"/> at most (<see cref="AdvanceCrawlClock"/>).</summary>
+        internal void Crawl(float distance, float turnDegrees, float crawlSpeed, float turnRadius, float cycle, float maxSeconds)
         {
-            CrawlTime = AdvanceCrawlClock(CrawlTime, distance, turnDegrees, crawlSpeed, turnRadius, cycle);
+            CrawlTime = AdvanceCrawlClock(CrawlTime, distance, turnDegrees, crawlSpeed, turnRadius, cycle, maxSeconds);
         }
 
         /// <summary>Moves the get-up on; true on the frame the feet go back to the gait, where it leaves them.</summary>
@@ -329,10 +331,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         internal void UpdateFollow()
         {
-            bool following = Phase == ProceduralFloorPhase.Lying || Phase == ProceduralFloorPhase.Rolling;
-            Follow = following ? 1f
-                : Phase == ProceduralFloorPhase.BlendingDown ? Blend
-                : Phase == ProceduralFloorPhase.BlendingUp && !FromRagdoll ? 1f - Blend
+            Follow = Phase == ProceduralFloorPhase.Lying ? 1f
+                : Phase == ProceduralFloorPhase.BlendingDown ? EasedBlend
+                : Phase == ProceduralFloorPhase.BlendingUp && !FromRagdoll ? 1f - EasedBlend
                 : 0f;
         }
     }

@@ -127,8 +127,10 @@ namespace SS3D.Systems.Combat
         {
             BruteDamage = 5f,
             BurnDamage = 0f,
-            WindupSeconds = 0.3f,
-            RecoverySeconds = 0.9f,
+            // A quicker hit (the owner, 2026-12-08: "speed up the stun baton hit too"): was 0.3 and 0.9. 0.2 is the quickest
+            // windup the swings' clips play at (MeleeSwingAnimation.MaxWindupRate).
+            WindupSeconds = 0.2f,
+            RecoverySeconds = 0.7f,
             StaminaCost = 10f,
             BruteType = BruteType.Blunt,
             StructuralForce = 7f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 Stunbaton, Blunt 7

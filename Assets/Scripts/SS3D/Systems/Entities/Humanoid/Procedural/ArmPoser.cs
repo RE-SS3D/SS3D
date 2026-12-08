@@ -25,9 +25,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>
         /// Shoulders, then arms: the swing follows the legs through a spring (a little behind, overshooting at each end),
         /// the forearm trails it, and the arms spread out from the stance pose, clear of the body's sides. An arm the stance
-        /// holds, or an action holding <paramref name="actionOwnership"/> of the upper body, does not swing.
+        /// holds, or one an action holds (<paramref name="leftOwnership"/> of the left arm, <paramref name="rightOwnership"/> of the
+        /// right: a swing holds only its own), does not swing.
         /// </summary>
-        public void Pose(ProceduralFrame frame, StanceMixer stances, float actionOwnership, float dt)
+        public void Pose(ProceduralFrame frame, StanceMixer stances, float leftOwnership, float rightOwnership, float dt)
         {
             ProceduralBodySettings body = frame.Body;
             ProceduralRig rig = frame.Rig;
@@ -63,8 +64,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float hangLeft = (moveBlend * giveWay * (armHang - frame.Measure.ArmHangLeft)) + chestPitch;
             float hangRight = (moveBlend * giveWay * (armHang - frame.Measure.ArmHangRight)) + chestPitch;
             // An action holds the arms it plays: no walking swing on them.
-            float freeLeft = stances.ArmFreeLeft * (1f - actionOwnership);
-            float freeRight = stances.ArmFreeRight * (1f - actionOwnership);
+            float freeLeft = stances.ArmFreeLeft * (1f - leftOwnership);
+            float freeRight = stances.ArmFreeRight * (1f - rightOwnership);
             PoseShoulder(root, rig.ShoulderLeft, swing * body.ShoulderSwingShare * freeLeft, -breath * body.BreathShoulderLift);
             PoseShoulder(root, rig.ShoulderRight, swing * body.ShoulderSwingShare * freeRight, breath * body.BreathShoulderLift);
             PoseArm(root, rig.ArmLeft, (swing + hangLeft) * freeLeft, Mathf.Max(0f, leftFlex) * freeLeft, -spread * freeLeft,

@@ -55,8 +55,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Health's movement multiplier (an injured leg, shock): scales the world speed, not the gait units.</summary>
         [NonSerialized] public float SpeedMultiplier = 1f;
 
-        /// <summary>The controller is off (a Downed body falling, blending, rolling or getting up): no movement, no turning.</summary>
+        /// <summary>The controller is off (a Downed body falling, blending or getting up): no movement, no turning.</summary>
         [NonSerialized] public bool Frozen;
+
+        /// <summary>Downed, lying: it turns no faster than the game's <see cref="MovementFeel.CrawlTurnRate"/>, every way.</summary>
+        [NonSerialized] public bool Crawls;
 
         private float _programTime;
         private int _waypoint;
@@ -216,7 +219,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             // As HumanoidLivingController: facing where it goes, the movement turns with its heading; strafing, it does not.
             bool turnsWithHeading = !strafe && !turnInPlace && _heldFacingSeconds <= 0f;
             TargetMovement = turnsWithHeading
-                ? MovementInertia.StepTurning(TargetMovement, newTarget, Quaternion.Euler(0f, Yaw, 0f) * Vector3.forward, ref _movementState, dt, Feel)
+                ? MovementInertia.StepTurning(TargetMovement, newTarget, Quaternion.Euler(0f, Yaw, 0f) * Vector3.forward, ref _movementState, dt, Feel,
+                    Crawls ? Feel.CrawlTurnRate : float.PositiveInfinity)
                 : MovementInertia.Step(TargetMovement, newTarget, ref _movementState, dt, Feel);
 
             float factor = strafe ? (run ? CombatRunFactor : CombatWalkFactor) : (run ? PeacefulRunFactor : 1f);
@@ -248,6 +252,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             else if (TargetMovement.sqrMagnitude > 0.0001f)
             {
                 Yaw = Quaternion.RotateTowards(current, Quaternion.LookRotation(TargetMovement), Feel.FacingTurnRate * dt).eulerAngles.y;
+            }
+
+            if (Crawls)
+            {
+                Yaw = Quaternion.RotateTowards(current, Quaternion.Euler(0f, Yaw, 0f), Feel.CrawlTurnRate * dt).eulerAngles.y;
             }
 
             float magnitude = TargetMovement.magnitude;
