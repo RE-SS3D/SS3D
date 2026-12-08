@@ -47,12 +47,14 @@ namespace SS3D.Tests.EditMode
         {
             float previous = 0f;
             float peak = 0f;
-            for (float t = 0f; t < PointRules.ConfirmSeconds; t += 0.01f)
+            // Integer steps: a summed 0.01 lands the peak sample a hair past the middle, where it would count as falling.
+            for (int step = 0; step * 0.01f < PointRules.ConfirmSeconds; step++)
             {
+                float t = step * 0.01f;
                 float tilt = PointRules.ConfirmTilt(t);
                 Assert.GreaterOrEqual(tilt, 0f, "never tilts the other way");
                 Assert.LessOrEqual(tilt, PointRules.ConfirmTiltDegrees + 0.001f, "never past its maximum");
-                if (t < PointRules.ConfirmSeconds * 0.5f)
+                if (t <= PointRules.ConfirmSeconds * 0.5f + 0.001f)
                 {
                     Assert.GreaterOrEqual(tilt, previous - 0.001f, "still rising");
                 }

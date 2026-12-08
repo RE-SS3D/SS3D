@@ -1,8 +1,8 @@
+using System;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
-using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
@@ -29,6 +29,12 @@ namespace SS3D.Systems.Inventory.Containers
     /// </summary>
     public sealed class PointAim
     {
+        /// <summary>
+        /// Owner: the local player pointed, at the target or at a bare spot (null). The action message system shows the owner
+        /// their own line; an event, so Inventory doesn't depend on it.
+        /// </summary>
+        public static event Action<NetworkObject, NetworkObject> OwnerPointed;
+
         /// <summary>How far the click's spot may be from the highlighted object's own hit point and still be on it (squared, metres).</summary>
         private const float OnObjectSqrMetres = 0.05f * 0.05f;
 
@@ -177,16 +183,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// The owner's own copy of the line the others get: the server does not send a body its own (action-messages.md), and
         /// the owner's screen already shows what was pointed at.
         /// </summary>
-        private void ShowOwnBubble(NetworkObject target)
-        {
-            if (!SubSystems.TryGet(out ActionMessageSubSystem actions))
-            {
-                return;
-            }
-
-            bool person = target != null && target.GetComponent<HumanInventory>() != null;
-            actions.ShowOwnLine(ActionMessageKeys.PointKey(target != null, person), _hands.NetworkObject, target);
-        }
+        private void ShowOwnBubble(NetworkObject target) => OwnerPointed?.Invoke(_hands.NetworkObject, target);
 
         /// <summary>The server refuses the same cases; asking here keeps the click quiet.</summary>
         private bool CanPoint(Hand hand)

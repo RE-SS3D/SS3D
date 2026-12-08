@@ -33,16 +33,41 @@ namespace SS3D.Systems.ActionMessages
         {
             base.OnStartServer();
             SS3D.Interactions.Interfaces.InteractionNarration.ServerNarrated += HandleInteractionNarrated;
+            Hands.ServerPointed += HandleServerPointed;
         }
 
         public override void OnStopServer()
         {
             SS3D.Interactions.Interfaces.InteractionNarration.ServerNarrated -= HandleInteractionNarrated;
+            Hands.ServerPointed -= HandleServerPointed;
             base.OnStopServer();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            PointAim.OwnerPointed += HandleOwnerPointed;
+        }
+
+        public override void OnStopClient()
+        {
+            PointAim.OwnerPointed -= HandleOwnerPointed;
+            base.OnStopClient();
         }
 
         private void HandleInteractionNarrated(SS3D.Interactions.Interfaces.InteractionNarration narration) =>
             Narrate(narration.Key, narration.Actor, narration.Target, narration.Item, (ActionVisibility)narration.Level);
+
+        /// <summary>Server: a body pointed (<see cref="Hands.ServerPointed"/>); everyone who can see it is told at what.</summary>
+        private void HandleServerPointed(NetworkObject actor, NetworkObject target) =>
+            Narrate(PointKeyFor(target), actor, target, null, ActionVisibility.Public);
+
+        /// <summary>Client: the local player's own point (<see cref="PointAim.OwnerPointed"/>).</summary>
+        private void HandleOwnerPointed(NetworkObject actor, NetworkObject target) => ShowOwnLine(PointKeyFor(target), actor, target);
+
+        /// <summary>A person is named bare, a thing with "the", a bare spot not at all (<see cref="ActionMessageKeys.PointKey"/>).</summary>
+        private static string PointKeyFor(NetworkObject target) =>
+            ActionMessageKeys.PointKey(target != null, target != null && target.GetComponent<HumanInventory>() != null);
 
         /// <summary>
         /// Server: narrate an action. <paramref name="actor"/> and <paramref name="target"/> are the
@@ -117,7 +142,7 @@ namespace SS3D.Systems.ActionMessages
         /// target of is raised here, the same way <see cref="TargetLine"/> would for everyone else.
         /// </summary>
         [Client]
-        public void ShowOwnLine(string key, NetworkObject actor, NetworkObject target)
+        private void ShowOwnLine(string key, NetworkObject actor, NetworkObject target)
         {
             if (!string.IsNullOrEmpty(key) && actor != null)
             {

@@ -1,7 +1,7 @@
+using System;
 using FishNet.Object;
 using SS3D.Attributes;
 using SS3D.Core;
-using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Entities.Humanoid;
 using UnityEngine;
 
@@ -14,6 +14,12 @@ namespace SS3D.Systems.Inventory.Containers
     /// </summary>
     public partial class Hands
     {
+        /// <summary>
+        /// Server: a body pointed, at the target when the point landed on it, else at a bare spot (null). The action message
+        /// system tells the others what it was ("X is pointing at Y"); an event, so Inventory doesn't depend on it.
+        /// </summary>
+        public static event Action<NetworkObject, NetworkObject> ServerPointed;
+
         /// <summary>The owner's middle click.</summary>
         private PointAim _pointAim;
 
@@ -51,17 +57,8 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>Server: tells everyone who can see this body what it points at ("X is pointing at Y").</summary>
-        private void NarratePoint(Vector3 point, NetworkObject target)
-        {
-            if (!SubSystems.TryGet(out ActionMessageSubSystem actions))
-            {
-                return;
-            }
-
-            NetworkObject named = IsPointedAt(target, point) ? target : null;
-            string key = ActionMessageKeys.PointKey(named != null, named != null && named.GetComponent<HumanInventory>() != null);
-            actions.Narrate(key, NetworkObject, named, null, ActionVisibility.Public);
-        }
+        private void NarratePoint(Vector3 point, NetworkObject target) =>
+            ServerPointed?.Invoke(NetworkObject, IsPointedAt(target, point) ? target : null);
 
         /// <summary>Whether <paramref name="target"/> is another body's object with a collider at <paramref name="point"/>.</summary>
         private bool IsPointedAt(NetworkObject target, Vector3 point)
