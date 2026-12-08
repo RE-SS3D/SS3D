@@ -25,6 +25,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private ViewerGizmo.Tool _tool = ViewerGizmo.Tool.Move;
         private bool _local = true;
+        private bool _shown = true;
         private ViewerHoldSnapshot _gestureBefore;
         private bool _gestureOpen;
 
@@ -58,6 +59,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             set => _local = value;
         }
 
+        /// <summary>
+        /// The gizmo, the item's outline, the grip marks and the joints are drawn (GIZMOS or Q hides them, to look at the model).
+        /// Hidden, nothing can be picked or dragged, so a click on the model edits nothing unseen.
+        /// </summary>
+        internal bool Shown
+        {
+            get => _shown;
+            set
+            {
+                _shown = value;
+                if (!value)
+                {
+                    _gizmo.Cancel();
+                }
+            }
+        }
+
         /// <summary>Ends a drag without its last step (the thing it edits changed).</summary>
         internal void Cancel() => _gizmo.Cancel();
 
@@ -74,13 +92,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void Update()
         {
             ViewerGizmo.Pointer pointer = ReadPointer();
-            if (pointer.Down && !_gizmo.Dragging)
+            if (_shown)
             {
-                // The state a drag that starts now would start from: the whole drag is one undo step.
-                _gestureBefore = _setup.Capture();
-            }
+                if (pointer.Down && !_gizmo.Dragging)
+                {
+                    // The state a drag that starts now would start from: the whole drag is one undo step.
+                    _gestureBefore = _setup.Capture();
+                }
 
-            Run(pointer);
+                Run(pointer);
+            }
 
             // A drag is one undo step, from the state when the button went down to the state when it came up.
             if (_gizmo.Dragging)

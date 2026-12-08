@@ -56,6 +56,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Saving = new ViewerHoldSaving(this);
             Framing = new ViewerHoldFraming(this);
             Clipboard = new ViewerHoldClipboard(this);
+            Outfit = new ViewerHoldOutfit(viewer);
         }
 
         /// <summary>What the last save, scan or refusal said, for the panel.</summary>
@@ -138,6 +139,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal ViewerHoldFraming Framing { get; }
 
         internal ViewerHoldClipboard Clipboard { get; }
+
+        /// <summary>What the body wears while the mode runs.</summary>
+        internal ViewerHoldOutfit Outfit { get; }
 
         internal ViewerHoldCatalog Catalog => _catalog;
 
@@ -501,10 +505,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        /// <summary>The item's outline and the hand axes at each shown hand, the gizmo, and the joints of the hand pose.</summary>
+        /// <summary>The item's outline and the hand axes at each shown hand, the gizmo, and the joints of the hand pose, unless hidden.</summary>
         internal void DrawGizmos()
         {
-            if (_active && _edit != null)
+            if (_active && _edit != null && Gizmos.Shown)
             {
                 Guard(Gizmos.Draw, "Drawing the gizmo");
             }
@@ -711,6 +715,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _catalog.Reload(_viewer.HeldItems);
             }
 
+            // Before the panel is built: it has a button per outfit.
+            Outfit.Load();
+            Outfit.Dress();
             _view ??= new ViewerHoldView(this, _viewer);
             _view.Show();
             if (_edit == null && _catalog.Shown.Count > 0)
@@ -733,6 +740,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Gizmos.Cancel();
             _view?.Hide();
             DisposeCopies();
+            Outfit.Strip();
             Stage.Leave();
             foreach (ViewerHoldHand hand in _hands)
             {

@@ -51,9 +51,7 @@ namespace EditorTests
 
         [TestCase(ViewerItemKind.Rifle, ViewerHoldWield.One, true)]
         [TestCase(ViewerItemKind.Pistol, ViewerHoldWield.One, true)]
-        [TestCase(ViewerItemKind.Rifle, ViewerHoldWield.Auto, false)]
         [TestCase(ViewerItemKind.Rifle, ViewerHoldWield.Two, false)]
-        [TestCase(ViewerItemKind.Pistol, ViewerHoldWield.Auto, false)]
         [TestCase(ViewerItemKind.Pistol, ViewerHoldWield.Two, false)]
         [TestCase(ViewerItemKind.Melee, ViewerHoldWield.One, false)]
         public void OneHandedAim_AnyGunTheTesterPutInOneHand_PistolsAndTheRestAlike(ViewerItemKind kind, ViewerHoldWield wield, bool expected)
@@ -74,23 +72,23 @@ namespace EditorTests
         [Test]
         public void StanceFor_HelpCarriesPeacefully_HarmTakesTheStanceOfTheItem()
         {
-            Assert.AreEqual(ViewerStance.Peaceful, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Help, ViewerHoldMode.Carry, ViewerHoldWield.Auto));
-            Assert.AreEqual(ViewerStance.Peaceful, ViewerHoldModes.StanceFor(ViewerItemKind.Rifle, ViewerHoldIntent.Help, ViewerHoldMode.Carry, ViewerHoldWield.Auto));
-            Assert.AreEqual(ViewerStance.Melee, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Harm, ViewerHoldMode.Carry, ViewerHoldWield.Auto));
-            Assert.AreEqual(ViewerStance.Rifle, ViewerHoldModes.StanceFor(ViewerItemKind.Rifle, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.Auto));
-            Assert.AreEqual(ViewerStance.Pistol, ViewerHoldModes.StanceFor(ViewerItemKind.Pistol, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.Auto));
+            Assert.AreEqual(ViewerStance.Peaceful, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Help, ViewerHoldMode.Carry, ViewerHoldWield.Two));
+            Assert.AreEqual(ViewerStance.Peaceful, ViewerHoldModes.StanceFor(ViewerItemKind.Rifle, ViewerHoldIntent.Help, ViewerHoldMode.Carry, ViewerHoldWield.Two));
+            Assert.AreEqual(ViewerStance.Melee, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Harm, ViewerHoldMode.Carry, ViewerHoldWield.Two));
+            Assert.AreEqual(ViewerStance.Rifle, ViewerHoldModes.StanceFor(ViewerItemKind.Rifle, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.Two));
+            Assert.AreEqual(ViewerStance.Pistol, ViewerHoldModes.StanceFor(ViewerItemKind.Pistol, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.Two));
         }
 
         [Test]
         public void StanceFor_AimingAGunInHelpStillRaisesIt()
         {
-            Assert.AreEqual(ViewerStance.Rifle, ViewerHoldModes.StanceFor(ViewerItemKind.Rifle, ViewerHoldIntent.Help, ViewerHoldMode.Aim, ViewerHoldWield.Auto));
+            Assert.AreEqual(ViewerStance.Rifle, ViewerHoldModes.StanceFor(ViewerItemKind.Rifle, ViewerHoldIntent.Help, ViewerHoldMode.Aim, ViewerHoldWield.Two));
         }
 
         [Test]
-        public void StanceFor_AGunKeepsItsOwnKindsStanceInOneHandAndInTwo_SoTwoIsAuto()
+        public void StanceFor_AGunKeepsItsOwnKindsStanceInOneHandAndInTwo()
         {
-            // A pistol is never shouldered: two hands on it is the pistol held out, as Auto gives.
+            // A pistol is never shouldered: two hands on it is the pistol held out.
             Assert.AreEqual(ViewerStance.Pistol, ViewerHoldModes.StanceFor(ViewerItemKind.Pistol, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.Two));
             Assert.AreEqual(ViewerStance.Rifle, ViewerHoldModes.StanceFor(ViewerItemKind.Rifle, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.Two));
             // From the hip the rifle stays a rifle (the combat state says it is in one hand); a pistol stays a pistol.
@@ -101,16 +99,16 @@ namespace EditorTests
         [Test]
         public void StanceFor_ThrowingAndPointingKeepTheIntentsStance()
         {
-            Assert.AreEqual(ViewerStance.Peaceful, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Help, ViewerHoldMode.Throw, ViewerHoldWield.Auto));
-            Assert.AreEqual(ViewerStance.Peaceful, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Help, ViewerHoldMode.Point, ViewerHoldWield.Auto));
-            Assert.AreEqual(ViewerStance.Melee, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Harm, ViewerHoldMode.Throw, ViewerHoldWield.Auto));
+            Assert.AreEqual(ViewerStance.Peaceful, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Help, ViewerHoldMode.Throw, ViewerHoldWield.Two));
+            Assert.AreEqual(ViewerStance.Peaceful, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Help, ViewerHoldMode.Point, ViewerHoldWield.Two));
+            Assert.AreEqual(ViewerStance.Melee, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Harm, ViewerHoldMode.Throw, ViewerHoldWield.Two));
         }
 
         [Test]
         public void StanceFor_AnItemThatIsNotAGunCannotBeAimed_SoItStaysWhereTheIntentPutsIt()
         {
-            Assert.AreEqual(ViewerStance.Peaceful, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Help, ViewerHoldMode.Aim, ViewerHoldWield.Auto));
-            Assert.AreEqual(ViewerStance.Melee, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.Auto));
+            Assert.AreEqual(ViewerStance.Peaceful, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Help, ViewerHoldMode.Aim, ViewerHoldWield.Two));
+            Assert.AreEqual(ViewerStance.Melee, ViewerHoldModes.StanceFor(ViewerItemKind.Melee, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.Two));
         }
 
         // What the game does
@@ -162,14 +160,14 @@ namespace EditorTests
         {
             ViewerHoldEdit edit = CreateEdit();
             edit.SetMode(ViewerHoldIntent.Help, ViewerHoldMode.Point);
-            edit.Wield = ViewerHoldWield.Two;
+            edit.Wield = ViewerHoldWield.One;
 
             Assert.IsFalse(edit.Dirty, "modes are the tester's picks, not part of what is saved into the prefab");
 
             edit.ResetModes();
 
             Assert.IsTrue(edit.ModeIsDefault(ViewerHoldIntent.Help));
-            Assert.AreEqual(ViewerHoldWield.Auto, edit.Wield);
+            Assert.AreEqual(ViewerHoldWield.Two, edit.Wield);
         }
 
         [Test]

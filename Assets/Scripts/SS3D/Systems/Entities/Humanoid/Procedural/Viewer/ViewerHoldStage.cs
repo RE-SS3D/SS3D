@@ -19,17 +19,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// </summary>
     internal sealed class ViewerHoldStage
     {
-        /// <summary>The least the body runs after a pause is asked for: an arm that let go of the item comes back to the animation in that time.</summary>
+        /// <summary>The least the body runs while paused to settle: an arm that let go of the item comes back to the animation in that time.</summary>
         private const float MinSettleSeconds = 0.25f;
 
-        /// <summary>The most the body runs after a pause is asked for, waiting for the stance to blend and the arms to come back, before it pauses anyway.</summary>
+        /// <summary>The most the body runs while paused to settle, waiting for the stance to blend and the arms to come back, before it freezes anyway.</summary>
         private const float MaxSettleSeconds = 3f;
 
-        /// <summary>The stance has blended, and an action has let go of the arms, once they are within this of where they go.</summary>
+        /// <summary>The stance has blended, an action has let go of the arms and a shot's kick has died away, once they are within this of where they go.</summary>
         private const float SettledBlend = 0.01f;
 
-        /// <summary>A readied throw is settled once the arm has this much of the throw.</summary>
-        private const float ThrowReadySettled = 0.97f;
+        /// <summary>A readied throw or a point is settled once the arm has this much of it.</summary>
+        private const float ReadySettled = 0.97f;
 
         /// <summary>The aim point as far as this makes a throw as far as it goes (the longer the throw, the further the arm is wound back), metres.</summary>
         private const float ThrowReachMetres = 10f;
@@ -40,9 +40,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly ViewerHoldSetup _setup;
         private readonly ProceduralAnimationViewer _viewer;
 
-        // A pause asked for: when, and the least time from then before it can freeze the body.
-        private float _pauseAsked = float.PositiveInfinity;
-        private float _pauseMin;
+        // The tester's pause (the PAUSE button, Space): on until they turn it off. Nothing else turns it off: a change that needs
+        // the body to move runs time until the body has settled, from the first time to the last (unscaled), then freezes it again.
+        private bool _latched = true;
+        private float _freezeAfter = float.PositiveInfinity;
+        private float _freezeBy = float.PositiveInfinity;
         private ViewerAimMode _aimPick = ViewerAimMode.Fixed;
         private ViewerHoldIntent _intent = ViewerHoldIntent.Help;
         private ViewerHoldCompare _compare = ViewerHoldCompare.Pending;
@@ -91,10 +93,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The point gesture on the procedural body, or null before the mode first started.</summary>
         internal HumanoidPointGesture Point => _point;
 
-        /// <summary>A gun held in two hands, or one, or as its hold style says (Auto).</summary>
+        /// <summary>A gun held in two hands, or one.</summary>
         internal ViewerHoldWield Wield
         {
-            get => _setup.Edit != null ? _setup.Edit.Wield : ViewerHoldWield.Auto;
+            get => _setup.Edit != null ? _setup.Edit.Wield : ViewerHoldWield.Two;
             set
             {
                 ViewerHoldEdit edit = _setup.Edit;
@@ -109,6 +111,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     _setup.AlignEditHand();
                     Settle();
                 }
+            }
+        }
+
+        /// <summary>The GUN HANDS pick: the hands only show on an aimed gun, so a gun not aimed yet is aimed.</summary>
+        internal void PickWield(ViewerHoldWield wield)
+        {
+            Wield = wield;
+            if (IsGun && Mode != ViewerHoldMode.Aim)
+            {
+                SetMode(ViewerHoldMode.Aim);
             }
         }
 
@@ -139,15 +151,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>
-        /// Time is stopped, so the body holds still while an edit is made. It starts on, and a test mode runs. A pause asked
-        /// for by a mode change waits for the pose to settle (a stance blends, an arm lowers), and shows as on meanwhile.
+        /// The tester's pause: the body holds still while an edit is made. It starts on and stays as the tester leaves it: a
+        /// mode, an item, the hands or an action that needs the body to move lets time run until the pose has settled (a stance
+        /// blends, an arm lowers, a shot's kick dies away) and freezes it again, and shows as on meanwhile.
         /// </summary>
         internal bool Paused
         {
-            get => _viewer.Clock.Paused || !float.IsPositiveInfinity(_pauseAsked);
+            get => _latched;
             set
             {
-                _pauseAsked = float.PositiveInfinity;
+                _latched = value;
+                _freezeAfter = float.PositiveInfinity;
                 _viewer.Clock.SetPaused(value);
             }
         }
@@ -188,7 +202,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             ModeChanged();
         }
 
-        /// <summary>The mode's button: fires the gun, throws the item or swings it, and lets time run so it plays.</summary>
+        /// <summary>
+        /// The mode's button: fires the gun, throws the item or swings it. Paused, time runs until it has played (the kick dies
+        /// away, the ready or the stance comes back) and freezes again for the next edit.
+        /// </summary>
         internal void DoAction()
         {
             if (!_setup.Active || _setup.Edit == null)
@@ -196,7 +213,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            Paused = false;
+            RunUntilSettled(MinSettleSeconds);
             switch (Mode)
             {
                 case ViewerHoldMode.Aim:
@@ -204,23 +221,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     break;
                 case ViewerHoldMode.Throw:
                     _viewer.Throws.Throw();
-                    // The ready comes back after the throw, and the pause with it, for the next edit.
-                    AskPause(MinSettleSeconds);
                     break;
                 case ViewerHoldMode.ThrowUnder:
                     _viewer.Throws.Throw(ThrowAnimation.Underhand);
-                    // The ready comes back after the throw, and the pause with it, for the next edit.
-                    AskPause(MinSettleSeconds);
                     break;
                 default:
                     if (_viewer.Stance == ViewerStance.Melee)
                     {
                         _viewer.Swings.Swing();
-                        if (Mode == ViewerHoldMode.Carry)
-                        {
-                            // The stance comes back after the swing, and the pause with it, for the next edit.
-                            AskPause(_viewer.Swings.CurrentWindup + MinSettleSeconds);
-                        }
+                        RunUntilSettled(_viewer.Swings.CurrentWindup + MinSettleSeconds);
                     }
 
                     break;
@@ -250,39 +259,31 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             _setup.AlignEditHand();
 
-            // A hold (peaceful or a combat stance, once it has blended) and a readied throw are edited with the body still;
-            // aiming and pointing need time to run.
-            if (mode == ViewerHoldMode.Carry || ViewerHoldModes.IsThrow(mode))
-            {
-                _viewer.Clock.SetPaused(false);
-                AskPause(MinSettleSeconds);
-            }
-            else
-            {
-                Paused = false;
-            }
+            // Paused, the body runs into the new stance, aim, point or throw's ready and freezes there; running, it runs on.
+            Settle();
         }
 
         /// <summary>
-        /// A paused body does not pose, so an arm that lost its hold (one hand let go of the item) stays where it was: lets time
-        /// run for a moment for it to come back to the animation, then pauses again.
+        /// A paused body does not pose, so an arm that lost its hold (one hand let go of the item) stays where it was, and a new
+        /// stance or mode would not show: lets time run until the body has settled, then freezes it again. Running, nothing to do.
         /// </summary>
-        internal void Settle()
+        internal void Settle() => RunUntilSettled(MinSettleSeconds);
+
+        /// <summary>
+        /// While paused: time runs until the body has settled, and at least <paramref name="atLeast"/> seconds from now (or
+        /// longer, if a settle already under way asked for longer), then freezes again. The pause stays on throughout.
+        /// </summary>
+        private void RunUntilSettled(float atLeast)
         {
-            if (!Paused)
+            if (!_latched)
             {
                 return;
             }
 
+            float after = Time.unscaledTime + atLeast;
+            _freezeAfter = float.IsPositiveInfinity(_freezeAfter) ? after : Mathf.Max(_freezeAfter, after);
+            _freezeBy = _freezeAfter + MaxSettleSeconds;
             _viewer.Clock.SetPaused(false);
-            AskPause(MinSettleSeconds);
-        }
-
-        /// <summary>The body is to pause once it has settled, and not before <paramref name="atLeast"/> seconds from now.</summary>
-        private void AskPause(float atLeast)
-        {
-            _pauseAsked = Time.unscaledTime;
-            _pauseMin = atLeast;
         }
 
         /// <summary>
@@ -324,40 +325,31 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _setup.TargetChanged();
         }
 
-        /// <summary>Every frame: the arm points at the aim point while the mode is Point, and a pause asked for freezes time once the pose has settled.</summary>
+        /// <summary>Every frame: the arm points at the aim point while the mode is Point, and a settling body freezes again once it has settled.</summary>
         internal void Tick()
         {
             TickPoint();
-            TickPause();
+            TickSettle();
         }
 
         /// <summary>
-        /// A pause asked for freezes time once the body has settled: the stance has blended, an action has let go of the arms (a
-        /// readied throw is held instead), no throw is playing and the arm is not pointing. A body that does not settle pauses
-        /// after <see cref="MaxSettleSeconds"/> all the same, unless a throw or a point is still going on.
+        /// A body running to settle while paused freezes again once it has: the stance has blended, an action has let go of the
+        /// arms (a readied throw is held instead), no throw is playing, a shot's kick has died away and the arm has pointed (or
+        /// lowered). One that does not settle freezes after <see cref="MaxSettleSeconds"/> all the same, so the pause always comes back.
         /// </summary>
-        private void TickPause()
+        private void TickSettle()
         {
-            float waited = Time.unscaledTime - _pauseAsked;
-            if (float.IsPositiveInfinity(_pauseAsked) || waited < _pauseMin)
+            float now = Time.unscaledTime;
+            if (float.IsPositiveInfinity(_freezeAfter) || now < _freezeAfter || (now < _freezeBy && !BodySettled()))
             {
                 return;
             }
 
-            if ((_point != null && _point.IsPointing) || _viewer.Throws.InProgress || !ThrowSettled())
-            {
-                return;
-            }
-
-            if (waited < _pauseMin + MaxSettleSeconds && !BodySettled())
-            {
-                return;
-            }
-
-            Paused = true;
+            _freezeAfter = float.PositiveInfinity;
+            _viewer.Clock.SetPaused(_latched);
         }
 
-        /// <summary>The stance has blended into the one shown, and no action holds the arms (a readied throw is the throw's to judge).</summary>
+        /// <summary>The body shows the mode as it stays: the stance, the arms, a throw's ready, a point and a shot have all come to rest.</summary>
         private bool BodySettled()
         {
             ProceduralHumanoidAnimator body = _viewer.ProceduralAnimator;
@@ -367,7 +359,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             float stance = Carrying ? 0f : 1f;
-            return Mathf.Abs(body.CombatBlend - stance) < SettledBlend && (ViewerHoldModes.IsThrow(Mode) || body.ArmsTaken < SettledBlend);
+            bool pointing = Mode == ViewerHoldMode.Point;
+            return Mathf.Abs(body.CombatBlend - stance) < SettledBlend
+                && (ViewerHoldModes.IsThrow(Mode) || body.ArmsTaken < SettledBlend)
+                && Mathf.Abs(body.ShotKick) < SettledBlend
+                && !_viewer.Throws.InProgress
+                && ThrowSettled()
+                && (_point == null || (pointing ? _point.Weight >= ReadySettled : !_point.IsPointing));
         }
 
         /// <summary>The arm points at the aim point while the mode is Point, and comes down otherwise.</summary>
@@ -420,7 +418,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private bool ThrowSettled()
         {
             return !ViewerHoldModes.IsThrow(Mode)
-                || (!_viewer.Throws.InProgress && _viewer.ProceduralAnimator != null && _viewer.ProceduralAnimator.ThrowWeight >= ThrowReadySettled);
+                || (!_viewer.Throws.InProgress && _viewer.ProceduralAnimator != null && _viewer.ProceduralAnimator.ThrowWeight >= ReadySettled);
         }
 
         /// <summary>Puts the point gesture on the procedural body, with the item's arm turns inside it (<paramref name="armTurned"/>).</summary>
@@ -447,6 +445,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _viewer.AimMode = ViewerAimMode.Off;
             _weaponLeftBefore = _viewer.Loadout.WeaponInLeftHand;
             _pausedBefore = _viewer.Clock.Paused;
+            // The pause the tester left the mode with (on the first time): the mode change that follows runs the body into the
+            // hold and freezes it there.
+            _viewer.Clock.SetPaused(_latched);
             _viewer.ItemPositioning.Active = false;
             _viewer.Stance = ViewerStance.Peaceful;
             _viewer.Program = ViewerProgram.Manual;
@@ -469,7 +470,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The mode ends: the viewer gets back the settings it had.</summary>
         internal void Leave()
         {
-            _pauseAsked = float.PositiveInfinity;
+            _freezeAfter = float.PositiveInfinity;
             _point?.Stop();
             _viewer.Loadout.KeepChosenItem = false;
             _viewer.Loadout.WeaponInLeftHand = _weaponLeftBefore;

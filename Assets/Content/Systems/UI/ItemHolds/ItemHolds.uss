@@ -694,6 +694,11 @@
     margin-bottom: 0;
 }
 
+/* The outfit over the item browser: a gap before the items. */
+.ih-chips--outfit {
+    margin-bottom: 6px;
+}
+
 .ih-pick {
     font-size: 9px;
     padding: 1px 6px;
@@ -1113,6 +1118,13 @@
     --ih-hue-soft: rgba(110, 190, 255, 0.26);
     --ih-hue-faint: rgba(110, 190, 255, 0.1);
     --ih-hue-edge: rgba(110, 190, 255, 0.55);
+}
+
+.ih-hue-gizmos {
+    --ih-hue: rgb(225, 232, 242);
+    --ih-hue-soft: rgba(225, 232, 242, 0.26);
+    --ih-hue-faint: rgba(225, 232, 242, 0.1);
+    --ih-hue-edge: rgba(225, 232, 242, 0.55);
 }
 
 .ih-hue-undo {

@@ -152,7 +152,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>
         /// Item holds: only the keys that make sense with a body standing holding an item (H hides the panel, Up and Down go
-        /// through the items, W and E pick the gizmo, X its axes, 1 2 3 the hands, F frames the camera on its focus, Ctrl+S saves,
+        /// through the items, W and E pick the gizmo, X its axes, Q hides or shows the gizmos, 1 2 3 the hands, F frames the camera on its focus, Ctrl+S saves,
         /// Ctrl+C and Ctrl+V copy and paste the open hold, Space pauses, G toggles the debug lines); the animation tests' keys would swing, throw and fire. None while a text field is typed in.
         /// </summary>
         private void HandleHoldKeys(Keyboard keyboard)
@@ -229,6 +229,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 if (keyboard.xKey.wasPressedThisFrame)
                 {
                     holds.Gizmos.Local = !holds.Gizmos.Local;
+                }
+
+                if (keyboard.qKey.wasPressedThisFrame)
+                {
+                    holds.Gizmos.Shown = !holds.Gizmos.Shown;
                 }
 
                 if (keyboard.digit1Key.wasPressedThisFrame)

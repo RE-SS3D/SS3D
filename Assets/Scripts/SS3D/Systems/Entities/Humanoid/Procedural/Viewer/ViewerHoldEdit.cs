@@ -200,8 +200,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>How the game carries the item: a rifle or a pistol by its profile's hold style, anything else melee.</summary>
         public ViewerItemKind Kind { get; }
 
-        /// <summary>Whether a gun is held in two hands or one when aimed (Auto: as its hold style says). A tester's override, not saved.</summary>
-        public ViewerHoldWield Wield { get; set; }
+        /// <summary>Whether a gun is held in two hands (the start) or one when aimed. A tester's pick, not saved.</summary>
+        public ViewerHoldWield Wield { get; set; } = ViewerHoldWield.Two;
 
         /// <summary>The mode the item is shown in under an intent: the tester's pick, else the default (<see cref="ViewerHoldModes.DefaultMode"/>).</summary>
         public ViewerHoldMode ModeFor(ViewerHoldIntent intent) => _modeOverrides[(int)intent] ?? ViewerHoldModes.DefaultMode(Kind, intent);
@@ -220,7 +220,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             _modeOverrides[0] = null;
             _modeOverrides[1] = null;
-            Wield = ViewerHoldWield.Auto;
+            Wield = ViewerHoldWield.Two;
         }
 
         public string Name => Prefab.name;

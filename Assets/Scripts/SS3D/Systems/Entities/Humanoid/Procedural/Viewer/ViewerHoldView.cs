@@ -341,6 +341,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Group(bar, "FOCUS", column => _ui.Segmented(column, new[] { "POINT", "ITEM", "CHAR" }, () => (int)_setup.Framing.Focus, index => _setup.Framing.Focus = (ViewerHoldFocus)index,
                 new[] { "ih-hue-point", "ih-hue-item", "ih-hue-char" }));
             Btn(bar, "FRAME", () => _setup.Framing.Frame(), "ih-btn--bar", "ih-hue-frame");
+
+            // Off, the model shows alone: no gizmo, item outline, grip marks or joints (Q does the same).
+            Label gizmos = Btn(bar, "GIZMOS", () => _setup.Gizmos.Shown = !_setup.Gizmos.Shown, "ih-btn--bar", "ih-btn--toggle", "ih-hue-gizmos");
+            _refreshers.Add(() => gizmos.EnableInClassList("is-on", _setup.Gizmos.Shown));
             Label undo = Btn(bar, "UNDO", () => _setup.Undo(), "ih-btn--bar", "ih-hue-undo");
             Label redo = Btn(bar, "REDO", () => _setup.Redo(), "ih-btn--bar", "ih-hue-redo");
             _refreshers.Add(() =>
@@ -405,8 +409,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return seg;
             });
 
-            VisualElement wield = Group(row, "GUN HANDS", column => _ui.Segmented(column, new[] { "AUTO", "ONE", "TWO" }, () => (int)_setup.Stage.Wield,
-                index => _setup.Stage.Wield = (ViewerHoldWield)index));
+            VisualElement wield = Group(row, "GUN HANDS", column => _ui.Segmented(column, new[] { "ONE", "TWO" }, () => (int)_setup.Stage.Wield,
+                index => _setup.Stage.PickWield((ViewerHoldWield)index)));
             _refreshers.Add(() => SetShown(wield, _setup.Target.IsGun));
 
             Group(row, "AIM AT", column =>
@@ -440,7 +444,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Label text = Txt(hint, string.Empty, "ih-hint__text");
             _refreshers.Add(() =>
             {
-                string line = !_setup.Target.Editing
+                string line = !_setup.Gizmos.Shown
+                    ? "GIZMOS HIDDEN: NOTHING CAN BE DRAGGED  ·  Q OR GIZMOS SHOWS THEM  ·  H HIDES THE PANELS"
+                    : !_setup.Target.Editing
                     ? "NOTHING TO DRAG IN THIS STATE: THE NOTE ON THE RIGHT SAYS WHY  ·  CTRL+Z UNDOES  ·  PAUSE FREEZES TIME  ·  H HIDES THE PANELS"
                     : _setup.Tab == ViewerHoldTab.Grip
                     ? _setup.Target.MovesWeaponHand
@@ -465,6 +471,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void BuildBrowser(VisualElement root)
         {
             VisualElement plate = El(root, "ih-plate", "ih-browser");
+            BuildOutfits(plate);
             VisualElement head = El(plate, "ih-head");
             Txt(head, "ITEMS", "ih-title");
             Label count = Txt(head, string.Empty, "ih-count");
@@ -514,6 +521,30 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         private ScrollView _listScroll;
+
+        /// <summary>
+        /// What the body wears, over the items: none or a job's clothes, to see the hold against sleeves, gloves and armour. Chips
+        /// that wrap, so another job adds a chip and never widens a bar.
+        /// </summary>
+        private void BuildOutfits(VisualElement plate)
+        {
+            ViewerHoldOutfit outfit = _setup.Outfit;
+            if (outfit.Count <= 1)
+            {
+                return;
+            }
+
+            Txt(plate, "OUTFIT", "ih-cap");
+            VisualElement chips = El(plate, "ih-chips", "ih-chips--outfit");
+            for (int i = 0; i < outfit.Count; i++)
+            {
+                int index = i;
+                VisualElement chip = El(chips, "ih-chip", "cat-all");
+                Txt(chip, outfit.LabelOf(i), "ih-chip__label");
+                chip.AddManipulator(new Clickable(() => outfit.Pick(index)));
+                _refreshers.Add(() => chip.EnableInClassList("is-on", outfit.Index == index));
+            }
+        }
 
         private void RebuildCategories()
         {

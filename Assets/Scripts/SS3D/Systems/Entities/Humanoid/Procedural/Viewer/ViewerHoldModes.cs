@@ -44,16 +44,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         ThrowUnder,
     }
 
-    /// <summary>Whether a gun is aimed in two hands or one, by the item or by the tester.</summary>
+    /// <summary>Whether the tester has a gun aimed in two hands (the start, as the game does with the other hand free) or one.</summary>
     public enum ViewerHoldWield
     {
-        /// <summary>As the item's hold style says: a rifle in two hands, a pistol held out (its other hand on it when it is free).</summary>
-        Auto,
         /// <summary>One hand: a pistol held out with the other hand off it, any other gun from the hip; its own grip and hand pose, not the two-handed aim's.</summary>
         One,
         /// <summary>
-        /// Two hands: the other hand on the gun, in the item's own two-handed stance, the one Auto gives (a pistol held out with both
-        /// hands, any other gun shouldered). A pistol is never shouldered in the game, so this is not the rifle's stance for it.
+        /// Two hands: the other hand on the gun, in the item's own stance (a pistol held out with both hands, any other gun
+        /// shouldered). A pistol is never shouldered in the game, so this is not the rifle's stance for it.
         /// </summary>
         Two,
     }

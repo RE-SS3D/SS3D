@@ -15,6 +15,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal void TogglePause()
         {
+            // A frame step still to come would freeze time at its end under a clock that has just been let run.
+            _stepFrame = false;
             Paused = !Paused;
             Time.timeScale = Paused ? 0f : TimeScales[TimeScaleIndex];
         }
