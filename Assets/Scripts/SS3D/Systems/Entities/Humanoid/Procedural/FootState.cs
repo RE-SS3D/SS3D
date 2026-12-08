@@ -45,6 +45,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal float SwingOwnSide;
         /// <summary>How far the swing is held out to its own side to clear the other foot, metres, eased.</summary>
         internal float SwingClear;
+        /// <summary>
+        /// Which end of the other leg a swing crossing it goes round, fixed when first needed: 1 its foot, -1 behind its hip,
+        /// 0 not yet.
+        /// </summary>
+        internal float SwingRoundEnd;
         /// <summary>How far this stance's foot has turned on the spot, degrees.</summary>
         internal float Pivoted;
         /// <summary>The foot would have to turn further than a plant allows: it steps as soon as it can.</summary>

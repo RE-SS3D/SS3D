@@ -52,6 +52,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private float _twistLimit = -1f;
         // How fast the body is turning, 0 (below 90°/s) to 1 (300°/s and faster).
         private float _turningShare;
+
+        /// <summary>
+        /// The recent top of <see cref="RunBlend"/>, falling by <see cref="RecentRunFadeRate"/> a second: a hard stop or a 180
+        /// at a run is still a run while it slows down, a walking turn never is.
+        /// </summary>
+        private float _recentRun;
+
+        /// <summary>How fast <see cref="_recentRun"/> falls, per second.</summary>
+        private const float RecentRunFadeRate = 1f;
         // After a stumble against the way the body walks, the stride runs this much faster for this long.
         private float _stumbleCadence = 1f;
         private float _stumbleCadenceLeft;
@@ -194,6 +203,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             planar.y = 0f;
             Speed = planar.magnitude;
             RunBlend = Mathf.InverseLerp(Settings.WalkSpeed, Settings.RunSpeed, Speed);
+            _recentRun = Mathf.Max(RunBlend, _recentRun - (RecentRunFadeRate * dt));
             float turningFast = Mathf.InverseLerp(TurnTwistFrom, TurnTwistFull, Mathf.Abs(input.YawRate));
             _turningShare = turningFast;
             float limit = Mathf.Lerp(Settings.MaxFootTwist, Mathf.Min(Settings.MaxFootTwist, Settings.TurningFootTwist), turningFast);
@@ -678,6 +688,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             foot.SwingBulge = Vector3.zero;
             foot.SwingOwnSide = -1f;
             foot.SwingClear = 0f;
+            foot.SwingRoundEnd = 0f;
             foot.SwingElapsed = 0f;
             foot.SwingDuration = Mathf.Max(0.05f, duration);
             foot.SwingHeight = height;
@@ -858,11 +869,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private Vector3 Bulge(FootState foot, FootState other, Vector3 target, Vector3 landingRoot, float landingYaw, in GaitInput input)
         {
+            Vector3 past = FootLanding.BulgePast(Settings, foot, other, target, landingRoot, landingYaw);
+            // The bow round the other leg is a running catch-up's (hard stops and 180s at a run, so from the recent run, not this
+            // tick's speed). Walking turns and strafes keep the crossing bulge: the bow's quick sideways start and finish brought
+            // their shins together (locomotion metrics).
+            float running = Mathf.InverseLerp(0.05f, 0.3f, _recentRun);
+            if (running <= 0f)
+            {
+                return past;
+            }
+
             float halfWidth = Mathf.Lerp(Settings.WalkHalfWidth, Settings.RunHalfWidth, RunBlend);
+            Vector3 ownHip = FootLanding.RestSpot(foot, input.RootPosition, input.RootYaw, halfWidth);
             Vector3 otherHip = FootLanding.RestSpot(other, input.RootPosition, input.RootYaw, halfWidth);
             float t = Mathf.Clamp01(foot.SwingElapsed / Mathf.Max(0.05f, foot.SwingDuration));
-            Vector3 roundLeg = FootLanding.BulgeRoundLeg(Settings, foot, other, target, otherHip, t * t * (3f - (2f * t)));
-            return roundLeg != Vector3.zero ? roundLeg : FootLanding.BulgePast(Settings, foot, other, target, landingRoot, landingYaw);
+            Vector3 roundLeg = FootLanding.BulgeRoundLeg(Settings, foot, other, target, ownHip, otherHip, t * t * (3f - (2f * t)));
+            return roundLeg != Vector3.zero ? Vector3.Lerp(past, roundLeg, running) : past;
         }
 
         private void PlantAtRest(FootState foot, Vector3 rootPosition, float rootYaw, GroundProbe probe)
