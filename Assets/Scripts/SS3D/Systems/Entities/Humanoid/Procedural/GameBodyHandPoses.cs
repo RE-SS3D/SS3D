@@ -123,10 +123,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             float throwWeight = _procedural.ThrowWeight;
             float above = Mathf.Clamp01(_procedural.ThrowOverFraction);
-            // Aimed with one hand (from the hip, or a pistol held out with the other hand busy) is its own situation, with its own
-            // fingers and arm turns; two guns at once is another when the item sets each hand's pose (else it is the one-handed's twice).
-            HeldItemSituation aim = !_procedural.Combat.GunInOneHand ? HeldItemSituation.Aim
-                : _dualCustom && _procedural.Combat.DualWield ? HeldItemSituation.AimDualWield : HeldItemSituation.AimOneHanded;
+            // Aimed with one hand (from the hip, or a pistol held out, the other hand busy) is its own situation, with its own fingers
+            // and arm turns; so is two guns when the item sets each hand's pose (else the one-handed's twice); lowered, the one aimed in.
+            HeldItemSituation aim = !_procedural.GunHold.GunInOneHand ? HeldItemSituation.Aim
+                : _dualCustom && _procedural.GunHold.DualWield ? HeldItemSituation.AimDualWield : HeldItemSituation.AimOneHanded;
             bool posed = PoseSituation(aim, _procedural.CombatBlend * _procedural.CoverWeight, hands: hands);
             posed |= PoseSituation(HeldItemSituation.ThrowOver, throwWeight * above, hands: hands);
             posed |= PoseSituation(HeldItemSituation.ThrowUnder, throwWeight * (1f - above), hands: hands);
@@ -156,7 +156,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // A second gun in the other hand is held as the first, mirrored: the same fingers and arm turns, laid with the first's, so
             // the second gun hangs from that arm after it has turned (see ProceduralGameBody.PlaceHeldItem); or by the pose the item sets for that hand.
             bool oneHandAim = situation == HeldItemSituation.AimOneHanded || situation == HeldItemSituation.AimDualWield;
-            if (hands != HandsPosed.Other && oneHandAim && _procedural.Combat.DualWield)
+            if (hands != HandsPosed.Other && oneHandAim && _procedural.GunHold.DualWield)
             {
                 HeldItemHandPose twin = situation == HeldItemSituation.AimDualWield ? _poses[((int)situation * 2) + 1] ?? oneHanded : holding;
                 posed |= PoseHand(twin, !_left, weight, which);

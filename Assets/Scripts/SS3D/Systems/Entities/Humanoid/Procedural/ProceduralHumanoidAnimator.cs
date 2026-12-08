@@ -129,6 +129,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             set => _frame.Combat = value;
         }
 
+        /// <summary>The combat state the held gun is posed in: the aimed one, also while the aim eases out (<see cref="AimLayer.GunHold"/>).</summary>
+        public ProceduralCombatState GunHold => _aim.GunHold(_frame);
+
         /// <summary>The limp, the injuries and the wave. Set it every frame (the viewer) or whenever the game's snapshot changes.</summary>
         public ProceduralBodyState BodyState
         {

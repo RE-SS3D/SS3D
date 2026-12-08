@@ -365,7 +365,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private void ReaimHeldGuns()
         {
-            ProceduralCombatState gun = _procedural != null ? _procedural.Combat : default;
+            ProceduralCombatState gun = _procedural != null ? _procedural.GunHold : default;
             if (_procedural == null || _procedural.Rig == null || !(gun.DualWield || gun.PistolOneHanded))
             {
                 return;

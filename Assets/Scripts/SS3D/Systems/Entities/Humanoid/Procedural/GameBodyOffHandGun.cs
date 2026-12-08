@@ -101,7 +101,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>After the arms are posed: the second gun hangs from its hand by its grip, as the first does when it hangs from the hand.</summary>
         internal void Hang()
         {
-            if (_item == null || _hold == null || _procedural == null || _procedural.Rig == null || !_procedural.Combat.DualWield)
+            if (_item == null || _hold == null || _procedural == null || _procedural.Rig == null || !_procedural.GunHold.DualWield)
             {
                 return;
             }

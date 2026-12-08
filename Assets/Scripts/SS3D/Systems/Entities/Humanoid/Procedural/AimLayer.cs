@@ -20,6 +20,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private float _primaryFingerBlend;
         private float _aimError;
         private float _secondaryReach;
+        private float _gunBlend;
+        private ProceduralCombatState _gun;
+        private bool _gunPistolCaptured;
+        private bool _holdingGun;
 
         /// <summary>
         /// Degrees between where the held gun's muzzle points and the aim point after this frame's aim; negative when there
@@ -33,6 +37,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// torso does not lead into the walk.
         /// </summary>
         public float Blend => _aimBlend;
+
+        /// <summary>
+        /// The combat state the held gun is posed in: the frame's while it is aimed, and the last aimed one while the aim eases
+        /// out (a lowered gun's state has no hold of its own: no hip hold, muzzle or grips, so posing the ease from it would snap
+        /// the arms and the gun to another hold first).
+        /// </summary>
+        public ProceduralCombatState GunHold(ProceduralFrame frame) =>
+            _holdingGun && frame.Combat.Mode != HumanoidCombatMode.Ranged ? _gun : frame.Combat;
 
         /// <summary>
         /// Eases the guard, the pistol grip and the item's grips in or out for the combat state, at the stance's rate.
@@ -51,6 +63,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _secondaryBlend = Mathf.MoveTowards(_secondaryBlend, combat && state.SecondaryGrip != null ? 1f : 0f, rate);
             _primaryGripBlend = Mathf.MoveTowards(_primaryGripBlend, combat && state.PrimaryGrip != null ? 1f : 0f, rate);
             _primaryFingerBlend = Mathf.MoveTowards(_primaryFingerBlend, combat && state.PrimaryFingers != null ? 1f : 0f, rate);
+
+            // The aimed gun's hold, kept while the aim eases out, until the gun is lowered or leaves the body.
+            bool aimed = state.Mode == HumanoidCombatMode.Ranged;
+            _gunBlend = Mathf.MoveTowards(_gunBlend, aimed ? 1f : 0f, rate);
+            if (aimed)
+            {
+                _gun = state;
+                _gunPistolCaptured = pistolCaptured;
+                _holdingGun = true;
+            }
+            else if (_gunBlend <= 0f || _gun.Muzzle == null || !_gun.Muzzle.IsChildOf(frame.Root))
+            {
+                _holdingGun = false;
+                _gun = default;
+            }
         }
 
         /// <summary>
@@ -94,75 +121,72 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // The muzzle aims the torso for a rifle, and for any gun the body places (its hands follow the gun). An action
             // holds the arms and carries the gun with them (a throw), so the muzzle stops steering the torso while it plays.
             // (A gun from the hip is reached by the arm after the torso turns, so its muzzle is not where it will point yet.)
-            bool hip = state.HipHold;
-            bool rifle = state.Mode == HumanoidCombatMode.Ranged && state.Muzzle != null && !hip
-                && (!state.PistolHold || pistolCaptured || state.PrimaryGrip != null);
+            // The gun's aim takes the torso over from the body's own as the gun is raised, and gives it back as it is lowered.
+            ProceduralCombatState gun = GunHold(frame);
+            bool gunAimed = gun.Mode == HumanoidCombatMode.Ranged;
+            bool gunPistolCaptured = state.Mode == HumanoidCombatMode.Ranged ? pistolCaptured : _gunPistolCaptured;
+            bool hip = gun.HipHold;
+            bool rifle = gunAimed && gun.Muzzle != null && !hip
+                && (!gun.PistolHold || gunPistolCaptured || gun.PrimaryGrip != null);
             float holding = 1f - actionOwnership;
-            float torsoAim = _aimBlend * (1f - swingAimAside) * (rifle ? holding : 1f);
-            if (torsoAim > 0.001f)
+            float aimWeight = _aimBlend * (1f - swingAimAside);
+            float gunShare = gunAimed ? _gunBlend : 0f;
+            float bodyAim = aimWeight * (1f - gunShare);
+            float gunAim = aimWeight * gunShare * (rifle ? holding : 1f);
+            if (bodyAim > 0.001f)
             {
-                float pitchShare = harm ? body.HarmPitchShare
-                    : state.Mode == HumanoidCombatMode.Melee ? body.MeleePitchShare
-                    : hip ? body.HipPitchShare
-                    : rifle ? 1f
-                    : state.PistolHold && !pistolCaptured ? body.PistolPitchShare : 1f;
-                float totalYaw = 0f;
-                float totalPitch = 0f;
-                for (int pass = 0; pass < (rifle ? 2 : 1); pass++)
-                {
-                    Vector3 origin = rifle ? BarrelAnchor(state.Muzzle, rig.Chest.position) : rig.Chest.position;
-                    Vector3 reference = rifle ? state.Muzzle.forward : frame.Root.forward;
-                    Vector3 desired = frame.AimDirection(origin, aimPoint);
-                    float yawError = Vector3.SignedAngle(Flatten(reference), Flatten(desired), Vector3.up);
-                    float pitchError = (Elevation(desired) - Elevation(reference)) * pitchShare;
-                    float yaw = Mathf.Clamp(totalYaw + (yawError * torsoAim), -body.AimMaxYaw, body.AimMaxYaw);
-                    float pitch = Mathf.Clamp(totalPitch + (pitchError * torsoAim), -body.AimMaxPitch, body.AimMaxPitch);
-                    frame.TurnForAim(rig.Spine, body.AimSpineShare, yaw - totalYaw, pitch - totalPitch);
-                    frame.TurnForAim(rig.Chest, 1f - body.AimSpineShare, yaw - totalYaw, pitch - totalPitch);
-                    totalYaw = yaw;
-                    totalPitch = pitch;
-                }
+                TurnTorsoToward(frame, aimPoint, null, state.Mode == HumanoidCombatMode.Melee ? body.MeleePitchShare : body.HarmPitchShare, bodyAim);
             }
-            else if (_aimBlend <= 0.001f)
+
+            if (gunAim > 0.001f)
+            {
+                float pitchShare = hip ? body.HipPitchShare
+                    : rifle ? 1f
+                    : gun.PistolHold && !gunPistolCaptured ? body.PistolPitchShare : 1f;
+                TurnTorsoToward(frame, aimPoint, rifle ? gun.Muzzle : null, pitchShare, gunAim);
+            }
+
+            if (_aimBlend <= 0.001f)
             {
                 _hasSmoothedAim = false;
             }
 
             // The gun's arm poses and grips give way to an action, which holds both arms (the off hand leaves a rifle's grip).
+            // The gun's arms, grips and fingers ease out from the hold it was aimed in (GunHold).
             float pistolPose = _pistolBlend * holding;
-            if (pistolPose > 0.001f && state.PrimaryGrip == null)
+            if (pistolPose > 0.001f && gun.PrimaryGrip == null)
             {
-                PosePistol(frame, aimPoint, pistolPose);
+                PosePistol(frame, gun, aimPoint, pistolPose);
             }
 
-            bool weaponLeft = state.WeaponInLeftHand;
+            bool weaponLeft = gun.WeaponInLeftHand;
             float primaryGrip = _primaryGripBlend * holding;
-            if (primaryGrip > 0.001f && state.PrimaryGrip != null)
+            if (primaryGrip > 0.001f && gun.PrimaryGrip != null)
             {
-                GripWithOtherHand(frame, weaponLeft ? rig.ArmLeft : rig.ArmRight, weaponLeft ? -1f : 1f, state.PrimaryGrip, primaryGrip);
+                GripWithOtherHand(frame, weaponLeft ? rig.ArmLeft : rig.ArmRight, weaponLeft ? -1f : 1f, gun.PrimaryGrip, primaryGrip);
             }
 
             float secondaryGrip = _secondaryBlend * holding;
-            _secondaryReach = secondaryGrip > 0.001f && state.SecondaryGrip != null ? secondaryGrip : 0f;
+            _secondaryReach = secondaryGrip > 0.001f && gun.SecondaryGrip != null ? secondaryGrip : 0f;
             if (_secondaryReach > 0f)
             {
-                GripWithOtherHand(frame, weaponLeft ? rig.ArmRight : rig.ArmLeft, weaponLeft ? 1f : -1f, state.SecondaryGrip, _secondaryReach);
+                GripWithOtherHand(frame, weaponLeft ? rig.ArmRight : rig.ArmLeft, weaponLeft ? 1f : -1f, gun.SecondaryGrip, _secondaryReach);
             }
 
-            if (_primaryFingerBlend > 0.001f && state.PrimaryFingers != null)
+            if (_primaryFingerBlend > 0.001f && gun.PrimaryFingers != null)
             {
-                HandShaper.Shape(frame, weaponLeft, state.PrimaryFingers, _primaryFingerBlend);
-                if (state.DualWield)
+                HandShaper.Shape(frame, weaponLeft, gun.PrimaryFingers, _primaryFingerBlend);
+                if (gun.DualWield)
                 {
                     // The second gun is held as the first, mirrored: its hand closes round it with the same fingers (from the same
                     // base, mirrored: the combat state's grip base for that hand), not the stance's loose curl.
-                    HandShaper.Shape(frame, !weaponLeft, state.PrimaryFingers, _primaryFingerBlend);
+                    HandShaper.Shape(frame, !weaponLeft, gun.PrimaryFingers, _primaryFingerBlend);
                 }
             }
 
-            if (secondaryGrip > 0.001f && state.SecondaryFingers != null)
+            if (secondaryGrip > 0.001f && gun.SecondaryFingers != null)
             {
-                HandShaper.Shape(frame, !weaponLeft, state.SecondaryFingers, secondaryGrip);
+                HandShaper.Shape(frame, !weaponLeft, gun.SecondaryFingers, secondaryGrip);
             }
 
             if (state.Muzzle != null && state.Mode == HumanoidCombatMode.Ranged)
@@ -178,7 +202,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public void ReachSecondaryAgain(ProceduralFrame frame)
         {
-            ProceduralCombatState state = frame.Combat;
+            ProceduralCombatState state = GunHold(frame);
             if (_secondaryReach <= 0f || state.SecondaryGrip == null)
             {
                 return;
@@ -198,7 +222,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public void ReaimGunHand(ProceduralFrame frame, bool left, Transform muzzle, Transform item, float weight)
         {
-            ProceduralCombatState state = frame.Combat;
+            ProceduralCombatState state = GunHold(frame);
             weight *= _pistolBlend;
             if (muzzle == null || weight <= 0.001f || !(state.DualWield || state.PistolOneHanded) || !state.Mode.IsCombat())
             {
@@ -260,6 +284,33 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
+        /// Turns the spine and chest <paramref name="weight"/> of the way toward the aim: the error of the
+        /// <paramref name="muzzle"/>'s line (corrected in two passes, as the chest carries the muzzle) or else of the body's
+        /// forward, its pitch by <paramref name="pitchShare"/>, capped.
+        /// </summary>
+        private static void TurnTorsoToward(ProceduralFrame frame, Vector3 aimPoint, Transform muzzle, float pitchShare, float weight)
+        {
+            ProceduralBodySettings body = frame.Body;
+            ProceduralRig rig = frame.Rig;
+            float totalYaw = 0f;
+            float totalPitch = 0f;
+            for (int pass = 0; pass < (muzzle != null ? 2 : 1); pass++)
+            {
+                Vector3 origin = muzzle != null ? BarrelAnchor(muzzle, rig.Chest.position) : rig.Chest.position;
+                Vector3 reference = muzzle != null ? muzzle.forward : frame.Root.forward;
+                Vector3 desired = frame.AimDirection(origin, aimPoint);
+                float yawError = Vector3.SignedAngle(Flatten(reference), Flatten(desired), Vector3.up);
+                float pitchError = (Elevation(desired) - Elevation(reference)) * pitchShare;
+                float yaw = Mathf.Clamp(totalYaw + (yawError * weight), -body.AimMaxYaw, body.AimMaxYaw);
+                float pitch = Mathf.Clamp(totalPitch + (pitchError * weight), -body.AimMaxPitch, body.AimMaxPitch);
+                frame.TurnForAim(rig.Spine, body.AimSpineShare, yaw - totalYaw, pitch - totalPitch);
+                frame.TurnForAim(rig.Chest, 1f - body.AimSpineShare, yaw - totalYaw, pitch - totalPitch);
+                totalYaw = yaw;
+                totalPitch = pitch;
+            }
+        }
+
+        /// <summary>
         /// The point on the muzzle's line level with <paramref name="pivot"/>. Turning about the pivot barely moves it, so
         /// aiming from it settles at any range (from the muzzle, a close target overshoots further with every correction),
         /// and a muzzle on that line points through the target.
@@ -276,15 +327,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// with one hand (<see cref="ProceduralCombatState.HipHold"/>) has the grip at the hip instead, out to its side, and no
         /// support hand.
         /// </summary>
-        private static void PosePistol(ProceduralFrame frame, Vector3 aimPoint, float weight)
+        private static void PosePistol(ProceduralFrame frame, in ProceduralCombatState state, Vector3 aimPoint, float weight)
         {
-            ProceduralCombatState state = frame.Combat;
             bool dual = state.DualWield;
-            PoseGunArm(frame, aimPoint, weight, state.WeaponInLeftHand, state.Muzzle, dual, null);
+            PoseGunArm(frame, state, aimPoint, weight, state.WeaponInLeftHand, state.Muzzle, dual, null);
             if (dual)
             {
                 // The second gun in the other hand, the same hold on its own side (rolled as the first is, mirrored), aimed at the same point.
-                PoseGunArm(frame, aimPoint, weight, !state.WeaponInLeftHand, state.OffHandMuzzle, true, state.Muzzle);
+                PoseGunArm(frame, state, aimPoint, weight, !state.WeaponInLeftHand, state.OffHandMuzzle, true, state.Muzzle);
             }
         }
 
@@ -295,9 +345,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// one mirrored across the body (the hand's own pose before it would leave the second gun rolled differently from the first),
         /// then aims.
         /// </summary>
-        private static void PoseGunArm(ProceduralFrame frame, Vector3 aimPoint, float weight, bool left, Transform muzzle, bool dual, Transform rolledAs)
+        private static void PoseGunArm(ProceduralFrame frame, in ProceduralCombatState state, Vector3 aimPoint, float weight, bool left,
+            Transform muzzle, bool dual, Transform rolledAs)
         {
-            ProceduralCombatState state = frame.Combat;
             ProceduralBodySettings body = frame.Body;
             ProceduralRig rig = frame.Rig;
             bool hip = state.HipHold;
