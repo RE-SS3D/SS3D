@@ -50,6 +50,7 @@ GameObject:
   - component: {fileID: -6302843535208911692}
   - component: {fileID: 9123456789012345670}
   - component: {fileID: 8475756544000391648}
+  - component: {fileID: 368271211293407342}
   m_Layer: 10
   m_Name: Gauze
   m_TagString: Untagged
@@ -185,8 +186,8 @@ MonoBehaviour:
   AttachmentPointAlt: {fileID: 3486532436751009279}
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
-  _overrideIconRotation: 0
-  _iconRotation: {x: 0, y: 0, z: 0}
+  _overrideIconRotation: 1
+  _iconRotation: {x: 23.92, y: 354.33, z: 333.66}
 --- !u!114 &5723758961131729517
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -349,3 +350,18 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.19882935, y: 0.11278605, z: 0.11278695}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &368271211293407342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4068007204767187790}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 1.4983071
+  _offset: {x: -0, y: -0}
+  _fieldOfView: 0

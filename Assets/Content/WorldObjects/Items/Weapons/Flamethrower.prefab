@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 2416319426589230579}
   - component: {fileID: 6650059342531976628}
   - component: {fileID: 5157653675660614642}
+  - component: {fileID: 5409426071419066721}
   m_Layer: 10
   m_Name: Flamethrower
   m_TagString: Untagged
@@ -276,7 +277,7 @@ MonoBehaviour:
   _restRotation: {x: 0, y: 0, z: 90}
   _restsUpright: 0
   _overrideIconRotation: 1
-  _iconRotation: {x: 0, y: 0, z: 0}
+  _iconRotation: {x: 322.47, y: 293.17, z: 26.43}
 --- !u!114 &9182736450123456901
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -381,6 +382,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.115310445, y: 0.33776844, z: 0.944038}
   m_Center: {x: 0, y: -0.000000007450581, z: 0}
+--- !u!114 &5409426071419066721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4945023127613724458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 1.4983071
+  _offset: {x: 0.08, y: 0.03}
+  _fieldOfView: 0
 --- !u!1 &6508855772059703352
 GameObject:
   m_ObjectHideFlags: 0

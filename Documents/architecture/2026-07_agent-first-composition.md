@@ -69,7 +69,7 @@ Do not extend by hand. Owning redesigns purge + rewire (preferably via Editor to
 
 | Asset | Notes |
 |---|---|
-| `Human.prefab` + body-part/organ prefabs | Canonical mega-prefab; health / inventory / entity redesigns own strip-and-rewire |
+| `Human.prefab` + body-part/organ prefabs | Canonical mega-prefab; health / inventory / entity redesigns own strip-and-rewire. Accepted exception: the Item Icon Baker writes an `IconFraming` (icon zoom, offset and lens, data only) on the body parts and organs whose icon needs it, since their bounds leave the plain icon tiny ([inventory](systems/inventory.md) § Item orientation). A strip-and-rewire keeps it, or moves it onto `Item` once `Item` has room under the class-size cap |
 | Vendor / machine prefabs with MI controllers | Same debt class at smaller scale; prefer tier-B PrefabUtility recipes over raw YAML |
 
 ## Follow-on code efforts

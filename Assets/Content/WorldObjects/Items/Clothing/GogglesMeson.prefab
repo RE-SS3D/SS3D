@@ -51,6 +51,7 @@ GameObject:
   - component: {fileID: 622373174144228207}
   - component: {fileID: 5335949732459743624}
   - component: {fileID: 4974971049560446117}
+  - component: {fileID: 743620699827026525}
   m_Layer: 10
   m_Name: GogglesMeson
   m_TagString: Untagged
@@ -291,8 +292,8 @@ MonoBehaviour:
   AttachmentPointAlt: {fileID: 2412422191426993499}
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
-  _overrideIconRotation: 0
-  _iconRotation: {x: 0, y: 0, z: 0}
+  _overrideIconRotation: 1
+  _iconRotation: {x: 347.05, y: 29.13, z: 7.63}
 --- !u!64 &-8110830878206171978
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -374,3 +375,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.SimpleExaminable
   key: {fileID: 11400000, guid: a629a410a4d17eababce7208874c27d5, type: 2}
+--- !u!114 &743620699827026525
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2667451333340596270}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 1.83
+  _offset: {x: -0.04, y: 0.06}
+  _fieldOfView: 0

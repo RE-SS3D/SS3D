@@ -51,6 +51,7 @@ GameObject:
   - component: {fileID: 6232149895420462588}
   - component: {fileID: -2580189880636271799}
   - component: {fileID: 1508061180671395829}
+  - component: {fileID: 2083932864843554705}
   m_Layer: 10
   m_Name: Boombox
   m_TagString: Untagged
@@ -420,8 +421,8 @@ MonoBehaviour:
   AttachmentPointAlt: {fileID: 4177138821666156470}
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
-  _overrideIconRotation: 0
-  _iconRotation: {x: 0, y: 0, z: 0}
+  _overrideIconRotation: 1
+  _iconRotation: {x: 343.93, y: 9.39, z: 358.15}
 --- !u!114 &6232149895420462588
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -460,6 +461,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.NoisyCollision
   _material: 4
+--- !u!114 &2083932864843554705
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8197868818743549203}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 1.4142135
+  _offset: {x: -0.04, y: 0.08}
+  _fieldOfView: 0
 --- !u!1 &8730915866332464111
 GameObject:
   m_ObjectHideFlags: 0

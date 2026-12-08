@@ -54,6 +54,7 @@ GameObject:
   - component: {fileID: 9182736450123456792}
   - component: {fileID: 5525194735417104611}
   - component: {fileID: 3007660521356417662}
+  - component: {fileID: 8034522765780369254}
   m_Layer: 10
   m_Name: EmergencyOxygenTank
   m_TagString: Untagged
@@ -315,8 +316,8 @@ MonoBehaviour:
   AttachmentPointAlt: {fileID: 5905795870089395513}
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
-  _overrideIconRotation: 0
-  _iconRotation: {x: 0, y: 0, z: 0}
+  _overrideIconRotation: 1
+  _iconRotation: {x: 352.28, y: 24.62, z: 32.79}
 --- !u!114 &-4941992892754288966
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -418,6 +419,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.NoisyCollision
   _material: 0
+--- !u!114 &8034522765780369254
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 1.4142135
+  _offset: {x: 0.02, y: 0.01}
+  _fieldOfView: 0
 --- !u!1 &8648817992091836969
 GameObject:
   m_ObjectHideFlags: 0
