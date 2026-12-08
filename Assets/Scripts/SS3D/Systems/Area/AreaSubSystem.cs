@@ -651,11 +651,7 @@ namespace SS3D.Systems.Area
         [Server]
         public void SetParentTag(AreaId areaId, string tag)
         {
-            // [Server] is stripped in builds; a client-only peer must not author room data. Offline (tests) passes.
-            if (IsClientOnlyInitialized)
-                return;
-
-            if (!_registry.TryGet(areaId, out AreaRecord record))
+            if (!TryGetAuthoredRoom(areaId, out AreaRecord record))
                 return;
 
             record.ParentTag = AreaDepartments.Normalize(tag);
@@ -673,33 +669,25 @@ namespace SS3D.Systems.Area
             NotifyAreaVisualsChanged();
         }
 
-        /// <summary>
-        /// Authors the area's ambience override (audio.md §2). Empty goes back to the department.
-        /// No Map Editor UI yet; the <c>areaambience</c> console command reaches it.
-        /// </summary>
+        /// <summary>Authors the area's ambience override (audio.md §2). Empty goes back to the department.</summary>
         [Server]
         public void SetAreaAmbienceProfileId(AreaId areaId, string profileId)
         {
-            // [Server] is stripped in builds; a client-only peer must not author room data. Offline (tests) passes.
-            if (IsClientOnlyInitialized)
-                return;
-
-            if (!_registry.TryGet(areaId, out AreaRecord record))
+            if (!TryGetAuthoredRoom(areaId, out AreaRecord record))
                 return;
 
             record.AmbienceProfileId = profileId ?? string.Empty;
             SyncAreaProfiles();
         }
 
+        /// <summary>The room to author, or false on a client-only peer: [Server] is stripped in builds. Offline (tests) passes.</summary>
+        private bool TryGetAuthoredRoom(AreaId areaId, out AreaRecord record) => _registry.TryGet(areaId, out record) && !IsClientOnlyInitialized;
+
         /// <summary>Authors the room's light profile override. Empty or unknown goes back to the department.</summary>
         [Server]
         public void SetAreaLightProfileId(AreaId areaId, string profileId)
         {
-            // [Server] is stripped in builds; a client-only peer must not author room data. Offline (tests) passes.
-            if (IsClientOnlyInitialized)
-                return;
-
-            if (!_registry.TryGet(areaId, out AreaRecord record))
+            if (!TryGetAuthoredRoom(areaId, out AreaRecord record))
                 return;
 
             record.LightProfileId = LightProfiles.Normalize(profileId);
