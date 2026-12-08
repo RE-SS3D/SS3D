@@ -2,7 +2,7 @@
 > Touches systems: networking-session, electricity, area, ingame-console, logging
 > Status: in-progress
 
-**Progress:** Phase 0 runner online; EditMode and develop-release default to the self-hosted runner; `runner: github` dispatches GitHub-hosted. Todos (folded in from the archived [self_hosted_ci_smoke plan](../archive/plans/self_hosted_ci_smoke.plan.md)):
+**Progress:** Phase 0 runner online; develop-release and the EditMode nightly default to the self-hosted runner; PR EditMode runs GitHub-hosted (2026-12-08), and `runner:` on a dispatch overrides either. Todos (folded in from the archived [self_hosted_ci_smoke plan](../archive/plans/self_hosted_ci_smoke.plan.md)):
 
 - [x] Register the runner, Library stash, pull the Unity image
 - [x] `multiplayer-smoke-test.yml` on self-hosted + Library stash + nightly

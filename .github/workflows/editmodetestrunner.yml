@@ -8,8 +8,9 @@
 # access here or is listed in .github/trusted-contributors. Every PR run, dispatched or not, reports the
 # required "EditMode" commit status on the PR head; editmode-docs-only.yml reports it for docs-only PRs.
 #
-# Runs on the self-hosted runner (labels self-hosted/linux/x64/unity); dispatch with runner=github
-# for GitHub-hosted ubuntu-latest. See
+# PRs and `pr` dispatches run on GitHub-hosted ubuntu-latest, where several run at once (a cold
+# import, ~10 min in all); the nightly and branch dispatches use the self-hosted runner (labels
+# self-hosted/linux/x64/unity) and its warm Library. `runner` on a dispatch overrides either. See
 # Documents/architecture/2026-07_multiplayer-testing-self-hosted-ci.md.
 #
 # One run per change (testing philosophy D12). Agents already ran compile + EditMode locally, so CI
@@ -33,12 +34,13 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "Runner (self-hosted by default; github = GitHub-hosted ubuntu-latest)"
+        description: "Runner (auto: GitHub-hosted for a `pr` dispatch, else self-hosted)"
         type: choice
         options:
+          - auto
           - self-hosted
           - github
-        default: self-hosted
+        default: auto
       pr:
         description: "PR number to test (a fork PR a maintainer has read); empty = the dispatched branch"
         type: string
@@ -84,10 +86,11 @@ jobs:
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Pick the self-hosted runner unless GitHub-hosted is requested
+      - name: Pick GitHub-hosted for PRs, self-hosted otherwise
         id: pick
         env:
-          RUNNER_PREF: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || 'self-hosted' }}
+          RUNNER_PREF: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || 'auto' }}
+          IS_PR: ${{ github.event_name == 'pull_request' || inputs.pr != '' }}
         run: |
           set -euo pipefail
           self_hosted_json='["self-hosted","linux","x64","unity"]'
@@ -104,14 +107,15 @@ jobs:
             echo "Selected ubuntu-latest (GitHub-hosted)"
           }
 
-          # Always self-hosted unless GitHub-hosted is asked for explicitly. There is no online check:
-          # github.token cannot list repo runners (HTTP 403), so an "auto" check always fell back.
-          # If the self-hosted runner is offline, the job queues until it is back.
-          if [ "$RUNNER_PREF" = "github" ]; then
-            pick_github
-          else
-            pick_self_hosted
-          fi
+          # PRs go to GitHub-hosted runners, which run in parallel, so a burst of PRs no longer queues
+          # behind the one self-hosted runner and its PlayMode, build and smoke jobs. The nightly keeps
+          # the self-hosted runner's warm Library. There is no online check: github.token cannot list
+          # repo runners (HTTP 403). If the self-hosted runner is offline, its jobs queue until it is back.
+          case "$RUNNER_PREF" in
+            github) pick_github ;;
+            self-hosted) pick_self_hosted ;;
+            *) if [ "$IS_PR" = "true" ]; then pick_github; else pick_self_hosted; fi ;;
+          esac
 
   fork_pr_notice:
     name: Unity tests wait for a maintainer (PR from a fork)
