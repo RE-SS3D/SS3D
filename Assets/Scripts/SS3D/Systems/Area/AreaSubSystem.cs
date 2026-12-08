@@ -651,6 +651,10 @@ namespace SS3D.Systems.Area
         [Server]
         public void SetParentTag(AreaId areaId, string tag)
         {
+            // [Server] is stripped in builds; a client-only peer must not author room data. Offline (tests) passes.
+            if (IsClientOnlyInitialized)
+                return;
+
             if (!_registry.TryGet(areaId, out AreaRecord record))
                 return;
 
@@ -676,6 +680,10 @@ namespace SS3D.Systems.Area
         [Server]
         public void SetAreaAmbienceProfileId(AreaId areaId, string profileId)
         {
+            // [Server] is stripped in builds; a client-only peer must not author room data. Offline (tests) passes.
+            if (IsClientOnlyInitialized)
+                return;
+
             if (!_registry.TryGet(areaId, out AreaRecord record))
                 return;
 
@@ -687,6 +695,10 @@ namespace SS3D.Systems.Area
         [Server]
         public void SetAreaLightProfileId(AreaId areaId, string profileId)
         {
+            // [Server] is stripped in builds; a client-only peer must not author room data. Offline (tests) passes.
+            if (IsClientOnlyInitialized)
+                return;
+
             if (!_registry.TryGet(areaId, out AreaRecord record))
                 return;
 

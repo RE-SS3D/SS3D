@@ -39,6 +39,8 @@ namespace EditorTests
         {
             foreach (string department in AreaDepartments.All)
             {
+                // A department missing from the table would silently light Neutral.
+                Assert.IsTrue(LightProfiles.HasDepartmentDefault(department), department);
                 Assert.IsTrue(LightProfiles.TryGet(LightProfiles.DefaultIdFor(department), out _), department);
             }
         }

@@ -558,14 +558,8 @@ namespace SS3D.Systems.ScreenEffects
             _chromaticAberration.active = chromaticAberration > 0.001f;
             _chromaticAberration.intensity.value = Mathf.Clamp01(chromaticAberration);
 
-            _colorAdjustments.saturation.overrideState = saturation < -0.001f;
-            _colorAdjustments.contrast.overrideState = contrast < -0.001f;
-            _colorAdjustments.postExposure.overrideState = whiteout > 0.001f || blastFlash > 0.001f;
-            _colorAdjustments.active = _colorAdjustments.saturation.overrideState || _colorAdjustments.contrast.overrideState
-                || _colorAdjustments.postExposure.overrideState;
-            _colorAdjustments.postExposure.value = Mathf.Max(whiteout * WhiteoutPeakExposure, blastFlash * BlastFlashPeakExposure);
-            _colorAdjustments.saturation.value = Mathf.Clamp(saturation, -100f, 100f);
-            _colorAdjustments.contrast.value = Mathf.Clamp(contrast, -100f, 100f);
+            ApplyColorAdjustments(_colorAdjustments, saturation, contrast,
+                Mathf.Max(whiteout * WhiteoutPeakExposure, blastFlash * BlastFlashPeakExposure));
 
             ApplyDepthOfField(blur);
 
@@ -653,6 +647,22 @@ namespace SS3D.Systems.ScreenEffects
 
             float fade = (_whiteoutTimer - hold) / (_whiteoutSeconds - hold);
             return 1f - fade * fade;
+        }
+
+        /// <summary>
+        /// Overrides only the parameters this frame drives, so the gameplay grade's own contrast and colour filter
+        /// show through whenever no cue pulls on them.
+        /// </summary>
+        internal static void ApplyColorAdjustments(ColorAdjustments adjustments, float saturation, float contrast, float postExposure)
+        {
+            adjustments.saturation.overrideState = saturation < -0.001f;
+            adjustments.contrast.overrideState = contrast < -0.001f;
+            adjustments.postExposure.overrideState = postExposure > 0.001f;
+            adjustments.active = adjustments.saturation.overrideState || adjustments.contrast.overrideState
+                || adjustments.postExposure.overrideState;
+            adjustments.postExposure.value = postExposure;
+            adjustments.saturation.value = Mathf.Clamp(saturation, -100f, 100f);
+            adjustments.contrast.value = Mathf.Clamp(contrast, -100f, 100f);
         }
 
         private void ApplyDepthOfField(float healthBlur)

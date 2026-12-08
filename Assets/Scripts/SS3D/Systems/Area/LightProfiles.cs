@@ -112,6 +112,10 @@ namespace SS3D.Systems.Area
         /// <summary>The listed id for <paramref name="id"/>, or empty for anything unknown (meaning "department default").</summary>
         public static string Normalize(string id) => TryGet(id, out LightProfile profile) ? profile.Id : string.Empty;
 
+        /// <summary>Whether <paramref name="department"/> has its own row; one without lights Neutral.</summary>
+        public static bool HasDepartmentDefault(string department) =>
+            !string.IsNullOrWhiteSpace(department) && DepartmentDefaults.ContainsKey(department.Trim());
+
         /// <summary>The profile a department's rooms get unless they override it.</summary>
         public static string DefaultIdFor(string department) =>
             !string.IsNullOrWhiteSpace(department) && DepartmentDefaults.TryGetValue(department.Trim(), out string id)
