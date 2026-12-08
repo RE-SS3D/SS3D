@@ -149,13 +149,10 @@ namespace SS3D.Editor.Automation
             Require(entry.roundId == Rounds().RoundId && entry.players == 1, "Health line carries round ID and player count");
             Require(entry.tileObjects == 0 && entry.items == 0, "No tile objects or items survive the unload");
             if (resets == 1)
-            {
-                FirstReset = entry;
-                return;
-            }
-
+                FirstReset = entry; // the baseline: the checks below hold trivially for it
             Require(entry.networkObjects == FirstReset.networkObjects,
                 $"Spawned network objects match the first reset ({FirstReset.networkObjects} → {entry.networkObjects})");
+            Require(entry.gameObjects <= FirstReset.gameObjects, RoundObservability.DescribeGrowth(FirstReset, entry));
         }
 
         private static string SidebarSub() => Shell()?.Q<Label>("lobby-round-caption")?.text;

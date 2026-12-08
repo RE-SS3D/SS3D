@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
@@ -16,6 +18,8 @@ namespace SS3D.Systems.Interactions
     /// </summary>
     internal static class InteractionRefusalLog
     {
+        public const string InvalidInventorySource = "source is not this body, part of it, or the item in its selected hand";
+
         public static void Write(
             object sender,
             NetworkConnection owner,
@@ -27,7 +31,7 @@ namespace SS3D.Systems.Interactions
             Vector3 clientEye)
         {
             float eyeDelta = RpcInput.IsFinite(clientEye) ? Vector3.Distance(serverEye, clientEye) : -1f;
-            string ckey = SubSystems.TryGet(out PlayerSubSystem players) ? players.GetCkey(owner) ?? "?" : "?";
+            string ckey = CkeyOf(owner);
             float distance = targetGameObject != null ? Vector3.Distance(serverEye, targetGameObject.transform.position) : -1f;
             if (id.GenericName == "Drop")
             {
@@ -45,6 +49,70 @@ namespace SS3D.Systems.Interactions
                 "Server refused {genericName} at target index {targetIndex} on {target} for {ckey}: {reason}. " +
                 "Eye distance {distance:F2} m, target container {container}, server/client eye delta {eyeDelta:F3} m",
                 Logs.Generic, id.GenericName, id.TargetComponentIndex, targetGameObject, ckey, reason, distance, container, eyeDelta);
+        }
+
+        /// <summary>
+        /// The server's line for an inventory interaction (a slot or held item, no world point) it refused: who asked,
+        /// with what, on what, and why.
+        /// </summary>
+        public static void WriteInventory(
+            object sender,
+            NetworkConnection owner,
+            GameObject targetGameObject,
+            GameObject sourceObject,
+            InteractionIdentifier id,
+            string reason)
+        {
+            Log.Warning(sender,
+                "Server refused inventory interaction {genericName} at target index {targetIndex} on {target} with {source} for {ckey}: {reason}",
+                Logs.Generic, id.GenericName, id.TargetComponentIndex, targetGameObject, sourceObject, CkeyOf(owner), reason);
+        }
+
+        /// <summary>An inventory interaction the server's own pass didn't offer: <see cref="InteractionPipeline.ExplainNotViable"/> says which check refused it.</summary>
+        public static void WriteInventoryNotViable(
+            object sender,
+            NetworkConnection owner,
+            GameObject targetGameObject,
+            GameObject sourceObject,
+            InteractionIdentifier id,
+            List<IInteractionTarget> targets,
+            InteractionEvent interactionEvent,
+            IntentType intent)
+        {
+            IInteractionSource source = interactionEvent.Source;
+            List<InteractionEntry> discovered = InteractionPipeline.Discover(source, targets, interactionEvent);
+            InteractionPipeline.ViabilityFailure reason = InteractionPipeline.ExplainNotViable(source, discovered, interactionEvent, intent, id);
+            WriteInventory(sender, owner, targetGameObject, sourceObject, id, reason.ToString());
+        }
+
+        /// <summary>
+        /// An interaction that resolved but failed the server's gameplay gates (intent, source veto). Inventory interactions
+        /// pass their <paramref name="sourceObject"/>; world ones pass null.
+        /// </summary>
+        public static void WriteGameplayGate(
+            object sender,
+            NetworkConnection owner,
+            GameObject targetGameObject,
+            GameObject sourceObject,
+            InteractionIdentifier id,
+            IInteraction interaction,
+            IntentType intent)
+        {
+            string reason = !InteractionPipeline.MatchesIntent(interaction, intent)
+                ? $"{InteractionPipeline.ViabilityFailure.WrongIntent} ({intent})"
+                : InteractionPipeline.ViabilityFailure.SourceRefused.ToString();
+            if (sourceObject != null)
+            {
+                WriteInventory(sender, owner, targetGameObject, sourceObject, id, reason);
+                return;
+            }
+
+            Log.Warning(sender, "Server refused {genericName} on {target} for {ckey}: {reason}", Logs.Generic, id.GenericName, targetGameObject, CkeyOf(owner), reason);
+        }
+
+        public static string CkeyOf(NetworkConnection owner)
+        {
+            return SubSystems.TryGet(out PlayerSubSystem players) ? players.GetCkey(owner) ?? "?" : "?";
         }
     }
 }

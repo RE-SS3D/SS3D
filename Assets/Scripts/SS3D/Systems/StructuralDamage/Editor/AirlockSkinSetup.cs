@@ -127,6 +127,9 @@ namespace SS3D.Systems.StructuralDamage.Editor
 
             BuildDoubles(meshes, glassMaterial, baseTile);
 
+            // The copies take the Civilian door's single-tile doorway box and plain glass: fit both again.
+            SS3D.Systems.Furniture.Editor.AirlockDoorwayClipRecipe.SetupAll();
+
             // The rebuilt prefabs lose their sight boxes; glass skins must stay without (systems/fov.md Sight blockers).
             SS3D.Systems.Tile.Editor.VisionOccluderRecipe.SetupAll();
             DB.SaveAssets();

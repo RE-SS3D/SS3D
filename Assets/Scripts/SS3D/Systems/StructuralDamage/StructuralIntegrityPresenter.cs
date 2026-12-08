@@ -40,6 +40,7 @@ namespace SS3D.Systems.StructuralDamage
         {
             _block = new MaterialPropertyBlock();
             CacheRenderers();
+            UpdateOverlaySync();
         }
 
         private void OnDisable()
@@ -68,6 +69,7 @@ namespace SS3D.Systems.StructuralDamage
                 CacheRenderers();
 
             _applied = stage;
+            UpdateOverlaySync();
 
             if (TryGetComponent(out PlacedTileObject wall) && SteelWallDamageVfx.SupportsOverlay(wall))
             {
@@ -115,6 +117,7 @@ namespace SS3D.Systems.StructuralDamage
                 CacheRenderers();
 
             _frameApplied = stage;
+            UpdateOverlaySync();
             ApplyOverlays(ref _frameOverlays, stage, frame: true);
             RefreshOverlayMeshes(_frameOverlays, _frameApplied, glass: false);
         }
@@ -169,7 +172,7 @@ namespace SS3D.Systems.StructuralDamage
             {
                 if (surface.TryGetComponent(out MeshFilter filter) && filter.sharedMesh != null)
                 {
-                    SteelWallDamageVfx.SetStage(overlay, filter.sharedMesh, stage == StructuralIntegrityStage.Cracked);
+                    SteelWallDamageVfx.SetStage(overlay, filter.sharedMesh, stage >= StructuralIntegrityStage.Cracked);
                     if (glass && placed != null)
                         SteelWallDamageVfx.ConfigurePane(overlay, filter.sharedMesh, placed);
                     else if (placed != null)
@@ -180,14 +183,17 @@ namespace SS3D.Systems.StructuralDamage
             SyncWallOverlayVisibility();
         }
 
+        // Destroyed shows as Cracked: a big blast's wreckage stands for a second or two before it comes off the map.
         private static bool IsMarked(StructuralIntegrityStage stage) =>
-            stage is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked;
+            stage is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked or StructuralIntegrityStage.Destroyed;
 
-        private void LateUpdate()
-        {
-            if (IsMarked(_applied) || IsMarked(_frameApplied))
-                SyncWallOverlayVisibility();
-        }
+        /// <summary>
+        /// Every wall carries a presenter, but only a marked one (dents) has overlays to keep in step with its
+        /// surfaces, so the rest stay disabled and cost no <see cref="LateUpdate"/>.
+        /// </summary>
+        private void UpdateOverlaySync() => enabled = IsMarked(_applied) || IsMarked(_frameApplied);
+
+        private void LateUpdate() => SyncWallOverlayVisibility();
 
         private void SyncWallOverlayVisibility()
         {
@@ -207,7 +213,7 @@ namespace SS3D.Systems.StructuralDamage
 
         private void UpdateHiss(StructuralIntegrityStage stage)
         {
-            if (stage == StructuralIntegrityStage.Cracked
+            if (stage >= StructuralIntegrityStage.Cracked
                 && TryGetComponent(out PlacedTileObject placed) && placed.GenericType == TileObjectGenericType.Wall)
                 EnsureHissPlaying();
             else

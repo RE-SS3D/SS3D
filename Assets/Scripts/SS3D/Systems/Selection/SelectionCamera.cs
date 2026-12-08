@@ -109,8 +109,13 @@ namespace SS3D.Systems.Selection
 
         private void EnsureRenderTextureSize()
         {
-            int width = Mathf.Max(1, _playerCamera != null ? _playerCamera.pixelWidth : Screen.width);
-            int height = Mathf.Max(1, _playerCamera != null ? _playerCamera.pixelHeight : Screen.height);
+            // Match the scene depth the pick pass tests against: smaller than the pixel rect below 100% render
+            // scale. TryGetMousePixel maps the cursor through viewport space, so any size reads back correctly.
+            Vector2Int renderSize = SelectionPickContext.RenderSize;
+            int fallbackWidth = _playerCamera != null ? _playerCamera.pixelWidth : Screen.width;
+            int fallbackHeight = _playerCamera != null ? _playerCamera.pixelHeight : Screen.height;
+            int width = Mathf.Max(1, renderSize.x > 0 ? renderSize.x : fallbackWidth);
+            int height = Mathf.Max(1, renderSize.y > 0 ? renderSize.y : fallbackHeight);
 
             if (_renderTexture != null
                 && _renderTexture.width == width

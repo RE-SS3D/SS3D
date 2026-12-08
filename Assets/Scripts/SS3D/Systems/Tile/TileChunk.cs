@@ -1,4 +1,5 @@
-﻿using FishNet;
+﻿using Coimbra;
+using FishNet;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Logging;
@@ -365,6 +366,16 @@ namespace SS3D.Systems.Tile
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Clears the chunk and destroys its game object, for a map dropping all its chunks: a chunk object left
+        /// behind would pile up once per round reset.
+        /// </summary>
+        public void ClearAndDispose()
+        {
+            Clear();
+            gameObject.Dispose(true);
         }
 
         /// <summary>

@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FishNet.Managing.Timing;
+using SS3D.Core;
 using SS3D.Logging;
+using SS3D.Systems.PlayerControl;
 using UnityEngine;
 using UnityEngine.Profiling;
 
@@ -12,7 +16,9 @@ namespace SS3D.Systems.Rounds
     /// Server performance lines for reading a playtest back: once a minute a <c>ServerPerf</c> line (fps, slowest 5%
     /// of frames, slowest frame, hitches, ticks missed against the tick rate, GC, heap, clients), and in a player build a
     /// <c>Server hitch</c> line as soon as a frame takes <see cref="ServerPerfWindow.HitchMs"/> or more, at most one per
-    /// <see cref="HitchLogSeconds"/>, so lag a player reports has a timestamp to match.
+    /// <see cref="HitchLogSeconds"/>, so lag a player reports has a timestamp to match. The hitch line names where the frame
+    /// went: its three slowest player-loop phases and GCs (<see cref="ClientFrameProbe"/>), then the time inside network
+    /// ticks and the slowest simulation channels in them (<see cref="ServerTickStages"/>).
     /// </summary>
     internal sealed class ServerPerf
     {
@@ -20,9 +26,13 @@ namespace SS3D.Systems.Rounds
         private const float HitchLogSeconds = 5f;
 
         private readonly ServerPerfWindow _perfWindow = new();
+        private readonly ServerTickStages _tickStages = new();
         private readonly RoundSubSystem _round;
         private CancellationTokenSource _perfCts;
         private TimeManager _perfTimeManager;
+        private bool _probeInstalled;
+        private string _phaseBreakdown;
+        private long _tickStart;
 
         public ServerPerf(RoundSubSystem round) => _round = round;
 
@@ -31,6 +41,16 @@ namespace SS3D.Systems.Rounds
         {
             _perfTimeManager = _round.NetworkManager.TimeManager;
             _perfTimeManager.OnTick += CountPerfTick;
+            _perfTimeManager.OnPreTick += StartTickTiming;
+            _perfTimeManager.OnPostTick += EndTickTiming;
+
+            // The editor has the profiler and doesn't log hitches; a host's client skips its own probe (PlayerSubSystem).
+            if (!UnityEngine.Application.isEditor)
+            {
+                ClientFrameProbe.Install(null, KeepPhaseBreakdown);
+                _probeInstalled = true;
+            }
+
             _perfCts = new CancellationTokenSource();
             PerfLoop(_perfCts.Token).Forget();
         }
@@ -40,7 +60,15 @@ namespace SS3D.Systems.Rounds
             if (_perfTimeManager != null)
             {
                 _perfTimeManager.OnTick -= CountPerfTick;
+                _perfTimeManager.OnPreTick -= StartTickTiming;
+                _perfTimeManager.OnPostTick -= EndTickTiming;
                 _perfTimeManager = null;
+            }
+
+            if (_probeInstalled)
+            {
+                ClientFrameProbe.Uninstall();
+                _probeInstalled = false;
             }
 
             _perfCts?.Cancel();
@@ -49,6 +77,25 @@ namespace SS3D.Systems.Rounds
         }
 
         private void CountPerfTick() => _perfWindow.AddTick();
+
+        private void StartTickTiming() => _tickStart = Stopwatch.GetTimestamp();
+
+        private void EndTickTiming() => _tickStages.AddTickMs((Stopwatch.GetTimestamp() - _tickStart) * 1000d / Stopwatch.Frequency);
+
+        // The probe closes a frame at the start of the next one, before this frame's PerfLoop step reads it.
+        private void KeepPhaseBreakdown(float frameMs, string breakdown) => _phaseBreakdown = breakdown;
+
+        // Ticks run in script Update after PerfLoop's UniTask step, so this closes the frame PerfLoop is reading (as AddTick does).
+        private void CloseTickFrame()
+        {
+            IReadOnlyList<SimulationChannel> channels = SimulationClock.All;
+            for (int i = 0; i < channels.Count; i++)
+            {
+                _tickStages.RecordChannel(i, channels[i].Name, channels[i].FireMs);
+            }
+
+            _tickStages.CloseFrame();
+        }
 
         private async UniTaskVoid PerfLoop(CancellationToken cancellationToken)
         {
@@ -67,6 +114,9 @@ namespace SS3D.Systems.Rounds
 
                 float delta = Time.unscaledDeltaTime;
                 _perfWindow.AddFrame(delta);
+                CloseTickFrame();
+                string phases = _phaseBreakdown;
+                _phaseBreakdown = null;
                 float now = Time.realtimeSinceStartup;
 
                 if (logHitches && delta * 1000f >= ServerPerfWindow.HitchMs)
@@ -74,8 +124,9 @@ namespace SS3D.Systems.Rounds
                     hitchesSinceLog++;
                     if (now - lastHitchLog >= HitchLogSeconds)
                     {
-                        Log.Warning(_round, "Server hitch {frameMs:F0} ms ({hitches} hitches since the last line), round {roundId} {state}",
-                            Logs.ServerOnly, delta * 1000f, hitchesSinceLog, _round.RoundId, _round.CurrentRoundState);
+                        Log.Warning(_round, "Server hitch {frameMs:F0} ms ({hitches} hitches since the last line): {phases}; {ticks}, round {roundId} {state}",
+                            Logs.ServerOnly, delta * 1000f, hitchesSinceLog, phases ?? "phases unknown", _tickStages.Describe(), _round.RoundId,
+                            _round.CurrentRoundState);
                         lastHitchLog = now;
                         hitchesSinceLog = 0;
                     }

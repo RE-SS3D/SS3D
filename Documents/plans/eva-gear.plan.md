@@ -71,7 +71,7 @@ Starting values, reviewed after Playtest 1.
 - Internals toggle with `N`, and the character paperdoll gains a suit storage well, because the tank would otherwise block looting the suit.
 - The emergency tank shares the oxygen tank's examine text.
 - Magboots toggle with `G`, and the Controls tab lists both EVA toggles. The internals key was reserved but could not be rebound until this PR.
-- There is no new footstep clip: while the boots hold, the boots clip plays at the speed factor, so steps slow with the gait and land lower. The toggle clunk is `MetalHit1` pitched down.
+- While the boots hold, footfalls take /tg/'s heavy step (`FootstepSounds`, audio.md §3) and slow with the gait; until per-step footsteps landed they pitched the boots loop down. The toggle clunk is `MetalHit1` pitched down.
 
 ## Implementation notes
 

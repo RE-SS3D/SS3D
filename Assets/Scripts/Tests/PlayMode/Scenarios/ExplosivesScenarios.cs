@@ -64,6 +64,7 @@ namespace SS3D.Tests
 
             typeof(TimedCharge).GetMethod("Detonate", BindingFlags.Instance | BindingFlags.NonPublic)
                 .Invoke(charge.GetComponent<TimedCharge>(), null);
+            SubSystems.Get<StructuralDamageSubSystem>().FlushBlastDemolition();
             Assert.IsTrue(IsDrawn(Plenum(diagonalOnly)), "The surrounding plenum shows at once: remote clients have no timed observer pass to fall back on");
             yield return Hold(3f);
 
@@ -75,6 +76,7 @@ namespace SS3D.Tests
             Assert.IsFalse(IsDrawn(Plenum(sideRoom)), "The side room stays fully covered");
 
             SubSystems.Get<StructuralDamageSubSystem>().ResolveBlast(epicenter, C4Yield, C4Falloff);
+            SubSystems.Get<StructuralDamageSubSystem>().FlushBlastDemolition();
 
             Assert.IsTrue(Tiles.QueryService.TryGetOccupancy(epicenter, out TileOccupancy occupancy) && !occupancy.HasPlenum, "The second blast opens the hull");
             AtmosSimulation simulation = SubSystems.Get<AtmosSubSystem>().Simulation;

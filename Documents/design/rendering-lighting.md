@@ -22,6 +22,7 @@ Three rules fall out of this:
 
 - **Low-poly geometry, smooth-shaded** — normals smoothed rather than faceted, which is most of what gives SS3D's models their soft, near-pastel read even before color grading touches anything.
 - **Toon / half-toon shader** — banded diffuse response (a ramp texture, not a hard binary cel-cutoff) with a smoother, less-banded specular/rim pass on top. This is what "half-toon" buys over full cel-shading: enough stylization to read as toon, without the harsh graphic-novel look full cel-shading tends toward on already-low-poly geometry.
+- **An open door is an empty doorway.** An airlock's leaves are drawn only inside their doorway: once open, the door reads as an empty frame, the way an open door reads in 2D SS13, not as a slab sticking through the wall beside it or showing through a window (vision §3). What can't be seen can't be hovered or clicked either: the hover outline and the click pick end at the doorway with the leaf, and so do damage marks and bullet holes on it. Paper notes on a leaf don't yet (2026-12-07).
 - **URP, Forward+ render pipeline.** The practical payoff for this project specifically: Forward+ removes the old per-object light-count ceiling that made many-small-lights setups expensive. That's a direct fit for a station with dozens of rooms each carrying their own fixture(s) — which is exactly the light-budget/tiering system already built. Tiering still matters (see §3), but it's now primarily about shadow cost and visual priority, not a hard light-count wall.
 
 ## 3. Light sources & hierarchy
@@ -35,7 +36,7 @@ Reframes the four tiers already established in the light-budget manager (Hero / 
 | **Ambient** | Bleed-through from adjacent rooms — light visible through windows, open doors, a lit room 1-2 hops away | Tied to *that* Area's APC, not the viewer's |
 | **Effect** | Hazard light — fire, sparking consoles, plasma, hull-breach arcs, explosions, muzzle flashes | Not powered by any Area; exists because something is actively wrong |
 
-**Hero tier's priority just went up.** In a station that can go genuinely dark rather than dimly ambient-lit, a personal light source stops being a nice-to-have and becomes the thing standing between a player and not being able to see at all. It should keep the "always eligible for a shadow slot, never culled" treatment the light-budget system already gives it, but this doc treats that as a real gameplay necessity, not just a rendering nicety.
+**Hero tier's priority just went up.** In a station that can go genuinely dark rather than dimly ambient-lit, a personal light source stops being a nice-to-have and becomes the thing standing between a player and not being able to see at all. It should keep the "never culled" treatment the light-budget system already gives it, and this doc treats that as a real gameplay necessity, not just a rendering nicety. Its shadow slot is on hold while real-time shadows are off (§7).
 
 **Effect tier is often the only light in the room, deliberately.** A fire in a room whose APC was cut on purpose, with no other light source active, is a genuinely strong SS13 moment — worth protecting rather than accidentally flattening with ambient fill that would have washed it out anyway.
 
@@ -64,6 +65,8 @@ Comms occlusion, the hacking device's wireless-scan range, and combat cover alre
 Area already carries a per-area `ambience track id` for audio (`area.md` §5). A per-area light color/temperature is the same kind of authored, per-area data — medbay reading clean and cool, engineering warm and industrial, security colder-toned — giving a player free wayfinding (which department they're in, by light color alone) the same way the ambience track already gives them free audio wayfinding. Flagged here as a natural extension of that existing field rather than a new system, but not fully spec'd in this pass — see §11.
 
 ## 7. Shadows
+
+**No real-time light shadows for now (owner, 2026-12-08).** Shadows are off on every quality tier, fixtures and flashlights alike: zoomed out they cost about a quarter of the frame for a difference side-by-side shots barely show, and shadows from people only (everything else not casting) still cost about a third of the frame while the player's shadow hardly showed from the gameplay camera. Low already shipped without them. The rest of this section describes the intended look if a cheaper approach brings them back.
 
 With no directional sun, shadows are primarily cast by Key-tier fixture lights (and Hero-tier personal lights), not a cascaded directional shadow map. This actually simplifies the light-budget system's existing shadow-slot budget rather than complicating it — it was already built around "which lights currently hold a shadow-casting slot," and that logic barely changes; there's just no directional-light special case to carve out.
 

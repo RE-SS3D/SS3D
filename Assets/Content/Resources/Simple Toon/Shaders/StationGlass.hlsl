@@ -201,6 +201,7 @@ half3 Glass_Swatch(float2 uv, out half alpha)
 half4 Glass_FragTransmit(GlassVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
+    Glass_DoorwayClip(input.positionWS);
 
     half alpha;
     half3 swatch = Glass_Swatch(input.uv, alpha);
@@ -225,6 +226,7 @@ half4 Glass_FragTransmit(GlassVaryings input) : SV_Target
 half4 Glass_FragSurface(GlassVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
+    Glass_DoorwayClip(input.positionWS);
 
     half filmAlpha;
     half3 swatch = Glass_Swatch(input.uv, filmAlpha);

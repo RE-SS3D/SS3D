@@ -16,6 +16,9 @@ namespace SS3D.Rendering.URP
     public sealed class SelectionPickRendererFeature : ScriptableRendererFeature
     {
         static readonly int SelectionColorId = Shader.PropertyToID("_SelectionColor");
+        static readonly int ClipRow0Id = Shader.PropertyToID("_SelectionClipRow0");
+        static readonly int ClipRow1Id = Shader.PropertyToID("_SelectionClipRow1");
+        static readonly int ClipRow2Id = Shader.PropertyToID("_SelectionClipRow2");
 
         [SerializeField] private Shader _selectionShader;
 
@@ -129,8 +132,23 @@ namespace SS3D.Rendering.URP
 
                 EnsureImportedTarget();
                 TextureHandle pickTarget = renderGraph.ImportTexture(_importedTarget);
-                bool useSceneDepth = cameraData.cameraTargetDescriptor.msaaSamples <= 1
+                bool hasSceneDepth = cameraData.cameraTargetDescriptor.msaaSamples <= 1
                     && resourceData.activeDepthTexture.IsValid();
+
+                // Below 100% render scale the scene renders smaller than the camera's pixel rect. Report the real
+                // size so SelectionCamera resizes the pick target to match; until it has, skip the depth test,
+                // because Render Graph throws on attachments of different sizes and aborts the whole frame.
+                Vector2Int renderSize = new(cameraData.cameraTargetDescriptor.width, cameraData.cameraTargetDescriptor.height);
+                if (hasSceneDepth)
+                {
+                    RenderTargetInfo depthInfo = renderGraph.GetRenderTargetInfo(resourceData.activeDepthTexture);
+                    renderSize = new Vector2Int(depthInfo.width, depthInfo.height);
+                }
+
+                SelectionPickContext.RenderSize = renderSize;
+                bool useSceneDepth = hasSceneDepth
+                    && _request.Target.width == renderSize.x
+                    && _request.Target.height == renderSize.y;
 
                 SelectionPickContext.CollectPickDraws(_draws);
 
@@ -226,6 +244,11 @@ namespace SS3D.Rendering.URP
                     for (int i = 0; i < draws.Count; i++)
                     {
                         SelectionPickContext.PickDraw draw = draws[i];
+
+                        // Globals, not the block: a skinned draw reads the renderer's own block. Only the pick shader reads them.
+                        context.cmd.SetGlobalVector(ClipRow0Id, draw.ClipRow0);
+                        context.cmd.SetGlobalVector(ClipRow1Id, draw.ClipRow1);
+                        context.cmd.SetGlobalVector(ClipRow2Id, draw.ClipRow2);
 
                         if (draw.SkinnedRenderer != null)
                         {

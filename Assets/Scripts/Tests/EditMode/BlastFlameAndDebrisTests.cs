@@ -105,5 +105,32 @@ namespace EditorTests
                 BlastDebrisPush.Clear();
             }
         }
+
+        [Test]
+        public void DebrisPush_StaysOpenWhileTheBlastsBreaksKeepArriving()
+        {
+            // A big blast's wreckage comes off the server's map over a second or two; each break holds the window open.
+            BlastDebrisPush.Clear();
+            try
+            {
+                BlastDebrisPush.Begin(Vector3.zero, 10f, 100f);
+                Assert.IsTrue(BlastDebrisPush.TryGetPush(new Vector3(3f, 0f, 0f), 100.4f, out _, out _, out int first));
+                Assert.IsTrue(BlastDebrisPush.TryGetPush(new Vector3(4f, 0f, 0f), 100.8f, out _, out _, out int late),
+                    "A break during the drain, past the first half second");
+                Assert.AreEqual(first, late, "It joins the same blast's emitter");
+                Assert.IsFalse(BlastDebrisPush.TryGetPush(new Vector3(4f, 0f, 0f), 101.4f, out _, out _, out _),
+                    "Half a second with no break closes it");
+
+                BlastDebrisPush.Begin(Vector3.zero, 10f, 200f);
+                for (float now = 200.4f; now < 200f + BlastDebrisPush.MaxSpan; now += 0.4f)
+                    Assert.IsTrue(BlastDebrisPush.TryGetPush(Vector3.right, now, out _, out _, out _), $"at {now - 200f:F1} s");
+                Assert.IsFalse(BlastDebrisPush.TryGetPush(Vector3.right, 200.1f + BlastDebrisPush.MaxSpan, out _, out _, out _),
+                    "No blast outlasts its cap");
+            }
+            finally
+            {
+                BlastDebrisPush.Clear();
+            }
+        }
     }
 }

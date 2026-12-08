@@ -432,7 +432,7 @@ namespace SS3D.Systems.Combat
 
             foreach (IThrowReleaseHandler handler in item.GetComponents<IThrowReleaseHandler>())
             {
-                handler.ServerOnThrown();
+                handler.ServerOnThrown(SS3D.Systems.Gamemodes.GamemodeEventLog.CkeyOf(hand));
             }
         }
 

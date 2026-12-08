@@ -779,9 +779,9 @@ namespace SS3D.Systems.Inventory.Items
             return ItemSprite;
         }
 
-        // Generate preview of the same object, but without stored items.
+        // Generate preview of the same object, but without stored items. The game uses 128 px; the icon baker asks for more.
         [ServerOrClient]
-        public Sprite GenerateIcon(bool useWornShapedForm = false)
+        public Sprite GenerateIcon(bool useWornShapedForm = false, int size = 128)
         {
 #if UNITY_SERVER
             // Icon generation renders a camera to produce a preview texture, which is unavailable and
@@ -797,7 +797,7 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             Quaternion previousPreviewRotation = RuntimePreviewGenerator.PreviewRotation;
-            RuntimePreviewGenerator.PreviewRotation = IconRotation;
+            RuntimePreviewGenerator.PreviewRotation = useWornShapedForm ? WorldRestRotation : IconRotation; // worn: the camera frames the folded form only
 
             // Find stored items
             AttachedContainer[] containers = GetComponentsInChildren<AttachedContainer>();
@@ -826,27 +826,12 @@ namespace SS3D.Systems.Inventory.Items
                 // scene.IsValid() false, so RuntimePreviewGenerator re-clones; ClothingItemPresentation.Awake
                 // then ApplyWorldForm and a worn bake becomes the folded pile again.
                 previewObject = Instantiate(transform, null, false);
-                RemoveInteractionOutlines(previewObject);
-                Item previewItem = previewObject.GetComponent<Item>();
-                if (previewItem.TryGetComponent(out ClothingItemPresentation presentation))
-                {
-                    presentation.PrepareIconPreview(useWornShapedForm);
-                }
-                if (useWornShapedForm && presentation != null)
-                {
-                    // Bypass SetVisibility — that re-applies world (folded) form.
-                    presentation.ApplyWornShapedForm();
-                    SetChildRenderersEnabled(previewObject, true);
-                }
-                else
-                {
-                    previewItem.SetVisibility(true);
-                }
+                previewObject.GetComponent<Item>().PrepareIconClone(useWornShapedForm);
 
                 try
                 {
                     // Bright full-toon ObjectIcon — not live half-toon world mats.
-                    Texture2D texture = IconPreviewGenerator.Generate(previewObject, 128, 128);
+                    Texture2D texture = IconPreviewGenerator.Generate(previewObject, size, size);
                     if (texture == null)
                     {
                         Log.Warning(this, "Can't generate icon for " + name + ".");
@@ -882,20 +867,35 @@ namespace SS3D.Systems.Inventory.Items
 #endif
         }
 
-        private static void SetChildRenderersEnabled(Transform root, bool visible)
+        /// <summary>
+        /// Sets up a throwaway clone of this item to render as its icon: no outline shells, clothing in one form, renderers
+        /// on. <see cref="GenerateIcon"/> and the Item Icon Baker's studio both call it, so their icons can't drift apart.
+        /// </summary>
+        [ServerOrClient]
+        public void PrepareIconClone(bool useWornShapedForm)
         {
-            // includeInactive: worn-shaped clothing children start disabled; preview must enable them.
-            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
-            foreach (Renderer childRenderer in renderers)
+            RemoveInteractionOutlines(transform);
+            ClothingItemPresentation presentation = GetComponent<ClothingItemPresentation>();
+            if (presentation != null)
             {
-                if (SS3D.Systems.Interactions.InteractionOutlineView.IsOutlineRenderer(childRenderer))
-                {
-                    continue;
-                }
+                presentation.PrepareIconPreview(useWornShapedForm);
+            }
 
-                childRenderer.enabled = visible;
-                // The preview clones the item as it is; a stored item's renderers carry SetVisibility's hide.
-                childRenderer.forceRenderingOff = !visible;
+            if (!useWornShapedForm || presentation == null)
+            {
+                SetVisibility(true);
+                return;
+            }
+
+            // Not SetVisibility (it re-applies the folded form): worn children start disabled, a stored item's clone hidden.
+            presentation.ApplyWornShapedForm();
+            foreach (Renderer childRenderer in GetComponentsInChildren<Renderer>(true))
+            {
+                if (!SS3D.Systems.Interactions.InteractionOutlineView.IsOutlineRenderer(childRenderer))
+                {
+                    childRenderer.enabled = true;
+                    childRenderer.forceRenderingOff = false;
+                }
             }
         }
 

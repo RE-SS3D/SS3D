@@ -71,7 +71,8 @@ namespace SS3D.Tests
                 Assert.GreaterOrEqual(plain, 0, "The catalog has a styled, unlocked pack under the threshold");
                 SupplyPack pack = quick.At(plain);
 
-                yield return null;
+                // A console placed this frame is powered on the next electricity tick, not at once.
+                yield return WaitFor(() => console.IsPowered, "the console's APC powers it", 2f);
                 int before = console.Ledger.Balance;
                 Assert.AreEqual(CargoRefusal.None, console.ServerOrder(plain, null), "The order goes through");
                 Assert.AreEqual(before - pack.Cost, console.Ledger.Balance, "It's paid at once, under the threshold");
@@ -154,7 +155,7 @@ namespace SS3D.Tests
             {
                 int plain = IndexOf(quick, pack => !pack.IsSecure && !SupplyCrateStyles.NeedsCrowbar(pack.CrateStyle) && pack.Cost <= quick.ApprovalThreshold);
                 SupplyPack pack = quick.At(plain);
-                yield return null;
+                yield return WaitFor(() => console.IsPowered, "the console's APC powers it", 2f);
                 Assert.AreEqual(CargoRefusal.None, console.ServerOrder(plain, null));
                 CargoOrder order = console.Ledger.Orders.Last();
                 SupplyCrate crate = null;
@@ -338,7 +339,7 @@ namespace SS3D.Tests
                 int big = IndexOf(quick, pack => pack.Cost > quick.ApprovalThreshold && pack.Cost <= quick.StartingBudget);
                 Assert.GreaterOrEqual(big, 0, "The catalog has an affordable pack over the threshold");
 
-                yield return null;
+                yield return WaitFor(() => console.IsPowered, "the console's APC powers it", 2f);
                 int before = console.Ledger.Balance;
                 Assert.AreEqual(CargoRefusal.None, console.ServerOrder(big, null));
                 CargoOrder order = console.Ledger.Orders.Last();

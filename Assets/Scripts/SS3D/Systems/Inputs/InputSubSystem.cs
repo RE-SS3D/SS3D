@@ -45,6 +45,14 @@ namespace SS3D.Systems.Inputs
         /// <summary>Tab: collapses or expands the round-end summary. Live wherever the player can move or look.</summary>
         public InputAction ToggleRoundSummary => _toggleRoundSummary;
 
+        /// <summary>The ability bar's slot keys, Ability 1–9 in slot order (<c>main-hud.md</c> §8a). Live in Gameplay only.</summary>
+        public IReadOnlyList<InputAction> AbilityActions => new[]
+        {
+            Inputs.Abilities.Ability1, Inputs.Abilities.Ability2, Inputs.Abilities.Ability3,
+            Inputs.Abilities.Ability4, Inputs.Abilities.Ability5, Inputs.Abilities.Ability6,
+            Inputs.Abilities.Ability7, Inputs.Abilities.Ability8, Inputs.Abilities.Ability9,
+        };
+
         /// <summary>Opens the compose box already on OOC (comms.md §7). Unbound by default.</summary>
         public InputAction TalkOoc => _talkOoc;
 
@@ -196,6 +204,9 @@ namespace SS3D.Systems.Inputs
             InputActionMap other = Inputs.Other.Get();
             InputActionMap tile = Inputs.TileCreator.Get();
             InputActionMap interactions = Inputs.Interactions.Get();
+            // Ability 1–9 (main-hud.md §8a): only in Gameplay, so text entry, menus, machine screens and the map
+            // editor (which reads 1–5 itself) never fire a slot.
+            InputActionMap abilities = Inputs.Abilities.Get();
 
             InputAction consoleOpen = Inputs.Console.Open;
             InputAction tileToggle = Inputs.TileCreator.ToggleMenu;
@@ -209,7 +220,7 @@ namespace SS3D.Systems.Inputs
                     new[] { consoleOpen, tileToggle, _toggleDebugMenu, _openBugReport, _toggleRoundSummary }),
 
                 [InputContext.Gameplay] = new InputContextDefinition(
-                    new[] { movement, camera, interactions, hotkeys, other },
+                    new[] { movement, camera, interactions, hotkeys, abilities, other },
                     new[]
                     {
                         consoleOpen, tileToggle, _detailedExamine, _toggleIntent,

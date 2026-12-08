@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SS3D vs /tg/ Sound Bible</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #111418; --panel: #191d23; --panel2: #1f242b; --line: #2b313a; --text: #e6e9ee; --dim: #9aa3ae; --faint: #6b7480;
+    --ss3d: #5fb3ff; --tg: #ffb454; --pick: #4cc38a;
+    --same: #4cc38a; --swap: #f5a524; --add: #5fb3ff; --notinpack: #f0616d; --keep: #8a94a0; --wire: #b48cff; --unused: #59616c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 10; background: rgba(17,20,24,.97); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); padding: 10px 20px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .bar + .bar { margin-top: 8px; }
+  h1 { font-size: 17px; margin: 0 8px 0 0; letter-spacing: .2px; }
+  h1 small { color: var(--dim); font-weight: 400; font-size: 12px; margin-left: 6px; }
+  input[type=search], input.note { background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 6px 10px; font: inherit; }
+  input[type=search] { width: 220px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: var(--panel); color: var(--dim); border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; user-select: none; display: inline-flex; gap: 6px; align-items: center; }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chip.on { color: var(--text); background: var(--panel2); border-color: #3d4550; }
+  .chip:not(.on) { opacity: .5; }
+  .sep { width: 1px; height: 20px; background: var(--line); }
+  .ctl { display: flex; gap: 8px; align-items: center; color: var(--dim); font-size: 12px; margin-left: auto; }
+  button { font: inherit; }
+  .btn { background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px; }
+  .btn:hover { border-color: #46505c; }
+  .btn.primary { border-color: color-mix(in srgb, var(--pick) 55%, var(--line)); }
+  .now { color: var(--dim); font-size: 12px; min-width: 220px; max-width: 380px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now b { color: var(--text); font-weight: 500; }
+  .progress { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
+  .meter { width: 140px; height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--pick); width: 0; transition: width .2s; }
+  .save { font-size: 12px; color: var(--dim); }
+  .save.ok { color: var(--pick); } .save.warn { color: var(--swap); }
+  .layout { display: grid; grid-template-columns: 210px 1fr; }
+  nav { position: sticky; top: var(--hh, 130px); align-self: start; height: calc(100vh - var(--hh, 130px)); overflow: auto; padding: 14px 10px 30px 20px; border-right: 1px solid var(--line); }
+  nav a { display: flex; justify-content: space-between; color: var(--dim); text-decoration: none; padding: 4px 8px; border-radius: 5px; font-size: 13px; }
+  nav a:hover { background: var(--panel); color: var(--text); }
+  nav a span { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .legend { margin-top: 18px; font-size: 12px; color: var(--dim); }
+  .legend div { margin: 5px 0; display: flex; gap: 7px; align-items: baseline; }
+  .legend .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; transform: translateY(1px); }
+  main { padding: 6px 24px 80px; min-width: 0; }
+  section { scroll-margin-top: calc(var(--hh, 130px) + 8px); }
+  section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--dim); margin: 24px 0 8px; }
+  .colhead { display: grid; grid-template-columns: 270px 1fr 1fr; gap: 14px; font-size: 11px; text-transform: uppercase; letter-spacing: .7px; color: var(--faint); padding: 0 12px 4px; }
+  .colhead .a { color: var(--ss3d); } .colhead .b { color: var(--tg); }
+  .row { display: grid; grid-template-columns: 270px 1fr 1fr; gap: 6px 14px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; margin-bottom: 6px; }
+  .row.decided { border-left-color: var(--pick); }
+  .row.silent { border-left-color: var(--dim); }
+  .row.hide { display: none; }
+  .ev { min-width: 0; }
+  .ev .name { font-weight: 600; }
+  .tags { display: flex; gap: 8px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 4px; font-weight: 600; letter-spacing: .2px; }
+  .btn.sm { font-size: 11px; padding: 1px 8px; }
+  .ev .ref { font: 11px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--faint); margin-top: 6px; word-break: break-word; }
+  .ev .note-txt { font-size: 12px; color: var(--dim); margin-top: 4px; }
+  .decide { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 2px; font-size: 12px; color: var(--dim); }
+  .decide .state { font-weight: 600; min-width: 92px; }
+  .decide .state.undecided { color: var(--faint); } .decide .state.picked { color: var(--pick); } .decide .state.silent { color: var(--text); }
+  .decide label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+  .decide input.note { flex: 1; min-width: 200px; padding: 3px 8px; font-size: 12px; }
+  .decide .sugg { color: var(--faint); }
+  .decide .sugg a { color: var(--dim); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); }
+  .decide .sugg a:hover { color: var(--text); }
+  .side { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; min-width: 0; }
+  .side .empty { color: var(--faint); font-size: 12px; font-style: italic; padding-top: 6px; }
+  .side .all { font-size: 11px; padding: 3px 7px; }
+  .clip { position: relative; display: flex; align-items: center; gap: 7px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px 4px 6px; cursor: pointer; overflow: hidden; max-width: 100%; }
+  .clip:hover { border-color: #46505c; }
+  .clip input[type=checkbox] { margin: 0; width: 15px; height: 15px; accent-color: var(--pick); cursor: pointer; flex: none; }
+  .clip.picked { border-color: var(--pick); background: color-mix(in srgb, var(--pick) 12%, var(--panel2)); }
+  .clip.a svg path { stroke: var(--ss3d); } .clip.b svg path { stroke: var(--tg); }
+  .clip svg { flex: none; width: 64px; height: 22px; }
+  .clip .t { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+  .clip .d { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .clip .prog { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; }
+  .clip.a .prog { background: var(--ss3d); } .clip.b .prog { background: var(--tg); }
+  .clip.playing { outline: 1px solid currentColor; }
+  .clip.a.playing { color: var(--ss3d); } .clip.b.playing { color: var(--tg); }
+  .clip.playing .t { color: var(--text); }
+  .clip.missing { cursor: default; opacity: .4; }
+  kbd { font: 11px ui-monospace, Consolas, monospace; background: var(--panel2); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
+  #toast.show { opacity: 1; }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } nav { display: none; } .row, .colhead { grid-template-columns: 1fr; } .colhead { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>SS3D ↔ /tg/ Sound Bible <small id="counts"></small></h1>
+    <input type="search" id="q" placeholder="Filter events or files…  ( / )">
+    <div class="ctl">
+      <span class="now" id="now">Click a clip to play it.</span>
+      <label>Vol <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"></label>
+      <label title="Re-play the clip when it ends"><input type="checkbox" id="loop"> Loop</label>
+      <button class="btn" id="stop" title="Esc">■ Stop</button>
+    </div>
+  </div>
+  <div class="bar">
+    <div class="chips" id="filters"></div>
+    <span class="sep"></span>
+    <div class="chips" id="dfilters">
+      <span class="chip on" data-d="undecided">Undecided</span>
+      <span class="chip on" data-d="decided">Decided</span>
+    </div>
+    <div class="ctl">
+      <div class="progress"><span id="prog-txt"></span><div class="meter"><i id="prog-bar"></i></div></div>
+      <span class="save" id="save-state"></span>
+      <button class="btn" id="suggest-all" title="Fill every undecided row with its suggestion">Apply suggestions</button>
+      <button class="btn" id="export">Export</button>
+      <button class="btn" id="import">Import</button>
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<div id="toast"></div>
+<script>
+const DATA = /*__DATA__*/null;
+const STATUS = {
+  same:      ["Same clip", "SS3D already plays the /tg/ clip (or a re-encode of it)."],
+  swap:      ["Swap", "SS3D plays a different clip; the /tg/ one is in our /tg/ clip set."],
+  add:       ["Add", "SS3D is silent here (or lacks these variants); /tg/ plays the right column."],
+  wire:      ["Wire it", "The clip is registered in SS3D but never played."],
+  notinpack: ["Not in pack", "/tg/ uses a clip our /tg/ clip set lacks (a newer /tg/ sound)."],
+  keep:      ["Keep SS3D", "/tg/ is silent or has no equivalent; SS3D's clip stays."],
+  unused:    ["Unmapped", "An SS3D clip that isn't in any comparison above."],
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const enc = p => p.split("/").map(encodeURIComponent).join("/");
+const fmt = d => d == null ? "" : d >= 60 ? `${Math.floor(d / 60)}:${String(Math.round(d % 60)).padStart(2, "0")}` : `${d.toFixed(2)}s`;
+const ROWS = {};
+DATA.sections.forEach(sec => sec.rows.forEach(r => { r.cat = sec.c; ROWS[r.id] = r; }));
+const TOTAL = Object.keys(ROWS).length;
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2200); }
+
+// ---------- state: { updated, events: { id: { clips: [key], silent: bool, note: str } } }
+let state = { updated: null, events: {} };
+function fromFileFormat(obj) {
+  const out = { updated: obj?.updated || null, events: {} };
+  for (const [id, ev] of Object.entries(obj?.events || {})) {
+    out.events[id] = { clips: (ev.clips || []).map(c => typeof c === "string" ? c : c.key).filter(Boolean), silent: ev.choice === "silent" || !!ev.silent, note: ev.note || "" };
+  }
+  return out;
+}
+function toFileFormat() {
+  const events = {};
+  for (const id of Object.keys(ROWS)) {
+    const s = state.events[id], r = ROWS[id];
+    if (!s || (!s.clips.length && !s.silent && !s.note)) continue;
+    events[id] = {
+      category: r.cat, event: r.e, status: r.s,
+      choice: s.silent ? "silent" : s.clips.length ? "clips" : "undecided",
+      clips: s.silent ? [] : s.clips.map(key => {
+        const side = key.slice(0, key.indexOf("/")), path = key.slice(side.length + 1);
+        return { key, side, path, source: DATA.roots[side] + path, current: r.a.includes(path) && side === "ss3d" };
+      }),
+      note: s.note || "", tg_ref: r.r || "",
+    };
+  }
+  return {
+    format: "ss3d-sound-bible/choices", version: 1, updated: state.updated,
+    summary: { events: TOTAL, decided: countDecided() },
+    roots: DATA.roots,
+    events,
+  };
+}
+const rowState = id => state.events[id] || (state.events[id] = { clips: [], silent: false, note: "" });
+const isDecided = id => { const s = state.events[id]; return !!s && (s.silent || s.clips.length > 0); };
+const countDecided = () => Object.keys(ROWS).filter(isDecided).length;
+
+function setSave(text, cls) { const el = $("#save-state"); el.textContent = text; el.className = "save " + (cls || ""); }
+
+// ---------- sfx-choices.json beside this page is the only store. serve.py lets the page read and write it.
+const SERVED = location.protocol.startsWith("http");
+const FILE = "sfx-choices.json";
+let writeTimer = 0, writing = null;
+function changed() {
+  state.updated = new Date().toISOString();
+  refreshProgress();
+  if (!SERVED) { setSave("Opened from disk: picks won't save. Run serve.py", "warn"); return; }
+  setSave("Saving…", "");
+  clearTimeout(writeTimer);
+  writeTimer = setTimeout(writeFile, 300);
+}
+async function writeFile() {
+  writeTimer = 0;
+  const body = JSON.stringify(toFileFormat(), null, 2) + "\n";
+  writing = fetch(FILE, { method: "PUT", headers: { "Content-Type": "application/json" }, body });
+  try {
+    const r = await writing;
+    if (!r.ok) throw new Error(r.status + " " + r.statusText);
+    setSave("Saved to sfx-choices.json ✓", "ok");
+  } catch (e) { setSave("Couldn't save sfx-choices.json: " + e.message, "warn"); }
+  writing = null;
+}
+async function readFile(quiet) {
+  if (!SERVED || writeTimer || writing) return;
+  try {
+    const r = await fetch(FILE, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status + " " + r.statusText);
+    const f = fromFileFormat(await r.json());
+    if (f.updated !== state.updated) { state = f; renderAllDecisions(); if (quiet) toast("Reloaded sfx-choices.json"); }
+    if (!quiet) setSave("Saving to sfx-choices.json", "ok");
+  } catch (e) { setSave("Couldn't read sfx-choices.json: " + e.message, "warn"); }
+}
+// Pick up edits made to the file elsewhere (another tab, a script) when coming back to the page.
+addEventListener("focus", () => readFile(true));
+
+
+// ---------- export / import
+$("#export").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(toFileFormat(), null, 2)], { type: "application/json" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "sfx-choices.json" });
+  a.click(); URL.revokeObjectURL(a.href);
+});
+$("#import").addEventListener("click", () => $("#import-file").click());
+$("#import-file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { state = fromFileFormat(JSON.parse(await f.text())); renderAllDecisions(); changed(); toast("Imported " + f.name); }
+  catch (err) { toast("Import failed: " + err.message); }
+  e.target.value = "";
+});
+
+// ---------- render
+function wave(peaks) {
+  if (!peaks) return "";
+  let d = "";
+  peaks.forEach((v, i) => { const x = i + .5, h = Math.max(.6, v * 10); d += `M${x} ${11 - h}V${11 + h}`; });
+  return `<svg viewBox="0 0 64 22" preserveAspectRatio="none"><path d="${d}" stroke-width=".7"/></svg>`;
+}
+function clipHtml(side, rel) {
+  const key = `${side}/${rel}`, m = DATA.meta[key];
+  const name = esc(rel.split("/").pop()), cls = side === "ss3d" ? "a" : "b";
+  if (!m) return `<div class="clip missing ${cls}" title="${esc(rel)} (file not found)"><span class="t">${name}</span></div>`;
+  return `<div class="clip ${cls}" data-src="${DATA.web[side]}${enc(rel)}" data-key="${esc(key)}" title="${esc(rel)}">
+    <input type="checkbox" title="Want this SFX for this action">${wave(m.p)}<span class="t">${name}</span><span class="d">${fmt(m.d)}</span><span class="prog"></span></div>`;
+}
+function suggestionText(r) {
+  if (!r.rec) return "";
+  if (r.rec === "silent") return "no sound";
+  const sides = new Set(r.rec.map(k => k.split("/")[0]));
+  const who = sides.size > 1 ? "SS3D + /tg/" : sides.has("tg") ? "/tg/" : "SS3D";
+  return `${who} (${r.rec.length} clip${r.rec.length > 1 ? "s" : ""})`;
+}
+const counts = {};
+let navHtml = "", mainHtml = "";
+for (const sec of DATA.sections) {
+  const sid = "s" + sec.c.replace(/\W+/g, "");
+  navHtml += `<a href="#${sid}" data-sec="${sid}">${esc(sec.c)}<span></span></a>`;
+  mainHtml += `<section id="${sid}"><h2>${esc(sec.c)}</h2><div class="colhead"><div>Event</div><div class="a">SS3D today</div><div class="b">/tg/station</div></div>`;
+  for (const r of sec.rows) {
+    counts[r.s] = (counts[r.s] || 0) + 1;
+    const [label] = STATUS[r.s];
+    const hay = [sec.c, r.e, r.r, r.n, ...r.a, ...r.b].join(" ").toLowerCase().replace(/"/g, "");
+    const canAB = r.a.some(x => DATA.meta["ss3d/" + x]) && r.b.some(x => DATA.meta["tg/" + x]);
+    const allBtn = (side, list) => list.filter(x => DATA.meta[side + "/" + x]).length > 1 ? `<button class="btn all" data-all>▶ all</button>` : "";
+    const sugg = suggestionText(r);
+    mainHtml += `<div class="row" data-s="${r.s}" data-id="${esc(r.id)}" data-hay="${esc(hay)}">
+      <div class="ev"><div class="name">${esc(r.e)}</div>
+        <div class="tags"><span class="badge" style="background:color-mix(in srgb, var(--${r.s}) 22%, transparent);color:var(--${r.s})">${label}</span>
+        ${canAB ? `<button class="btn sm" data-ab title="Play the first SS3D clip, then the first /tg/ clip">A ▸ B</button>` : ""}</div>
+        ${r.n ? `<div class="note-txt">${esc(r.n)}</div>` : ""}${r.r ? `<div class="ref">${esc(r.r)}</div>` : ""}
+      </div>
+      <div class="side" data-side="ss3d">${r.a.length ? r.a.map(x => clipHtml("ss3d", x)).join("") + allBtn("ss3d", r.a) : `<span class="empty">silent</span>`}</div>
+      <div class="side" data-side="tg">${r.b.length ? r.b.map(x => clipHtml("tg", x)).join("") + allBtn("tg", r.b) : `<span class="empty">${r.s === "notinpack" ? "not in our /tg/ set" : "nothing"}</span>`}</div>
+      <div class="decide">
+        <span class="state"></span>
+        <label><input type="checkbox" class="nosound"> No sound</label>
+        <input class="note" placeholder="Note (volume, pitch, which variant goes where…)">
+        ${sugg ? `<span class="sugg">Suggested: ${sugg} · <a data-apply>use</a></span>` : ""}
+      </div>
+    </div>`;
+  }
+  mainHtml += `</section>`;
+}
+let legend = `<div class="legend">`;
+for (const [k, [label, desc]] of Object.entries(STATUS)) legend += `<div><span class="dot" style="background:var(--${k})"></span><span><b>${label}</b>: ${desc}</span></div>`;
+legend += `<div style="margin-top:12px">Tick a clip to choose it for that action. Clicking the clip itself plays it.</div><div>Keys: <kbd>Esc</kbd> stop · <kbd>/</kbd> filter</div></div>`;
+$("#nav").innerHTML = navHtml + legend;
+$("#main").innerHTML = mainHtml;
+$("#counts").textContent = `${Object.keys(DATA.meta).length} clips · ${TOTAL} events`;
+
+function renderDecision(row) {
+  const id = row.dataset.id, s = state.events[id] || { clips: [], silent: false, note: "" };
+  const picked = new Set(s.silent ? [] : s.clips);
+  row.querySelectorAll(".clip[data-key]").forEach(c => { const on = picked.has(c.dataset.key); c.classList.toggle("picked", on); c.querySelector("input").checked = on; });
+  row.querySelector(".nosound").checked = !!s.silent;
+  const note = row.querySelector("input.note"); if (document.activeElement !== note) note.value = s.note || "";
+  const st = row.querySelector(".state");
+  if (s.silent) { st.textContent = "No sound"; st.className = "state silent"; }
+  else if (picked.size) { st.textContent = `✓ ${picked.size} picked`; st.className = "state picked"; }
+  else { st.textContent = "Undecided"; st.className = "state undecided"; }
+  row.classList.toggle("decided", !s.silent && picked.size > 0);
+  row.classList.toggle("silent", !!s.silent);
+}
+function renderAllDecisions() { document.querySelectorAll(".row").forEach(renderDecision); refreshProgress(); applyFilter(); }
+function refreshProgress() {
+  const n = countDecided();
+  $("#prog-txt").textContent = `${n} / ${TOTAL} decided`;
+  $("#prog-bar").style.width = (100 * n / TOTAL) + "%";
+  document.querySelectorAll("section").forEach(sec => {
+    const rows = [...sec.querySelectorAll(".row")], done = rows.filter(r => isDecided(r.dataset.id)).length;
+    const a = document.querySelector(`nav a[data-sec="${sec.id}"] span`); if (a) a.textContent = `${done}/${rows.length}`;
+  });
+}
+
+// ---------- filters
+const active = new Set(Object.keys(STATUS)), dActive = new Set(["undecided", "decided"]);
+$("#filters").innerHTML = Object.entries(STATUS).filter(([k]) => counts[k]).map(([k, [label]]) =>
+  `<span class="chip on" data-k="${k}"><span class="dot" style="background:var(--${k})"></span>${label} <span style="color:var(--faint)">${counts[k]}</span></span>`).join("");
+function applyFilter() {
+  const q = $("#q").value.trim().toLowerCase();
+  document.querySelectorAll(".row").forEach(row => {
+    const d = isDecided(row.dataset.id) ? "decided" : "undecided";
+    row.classList.toggle("hide", !active.has(row.dataset.s) || !dActive.has(d) || (q && !row.dataset.hay.includes(q)));
+  });
+  document.querySelectorAll("section").forEach(s => s.style.display = s.querySelector(".row:not(.hide)") ? "" : "none");
+}
+function chipToggle(set, attr, e) {
+  const c = e.target.closest(".chip"); if (!c) return;
+  const k = c.dataset[attr], group = c.parentElement.querySelectorAll(".chip");
+  if (e.altKey || e.shiftKey) { set.clear(); set.add(k); group.forEach(x => x.classList.toggle("on", x.dataset[attr] === k)); }
+  else { set.has(k) ? set.delete(k) : set.add(k); c.classList.toggle("on"); }
+  applyFilter();
+}
+$("#filters").addEventListener("click", e => chipToggle(active, "k", e));
+$("#dfilters").addEventListener("click", e => chipToggle(dActive, "d", e));
+$("#q").addEventListener("input", applyFilter);
+
+// ---------- decisions
+function applySuggestion(id) {
+  const r = ROWS[id]; if (!r.rec) return false;
+  state.events[id] = { clips: r.rec === "silent" ? [] : [...r.rec], silent: r.rec === "silent", note: state.events[id]?.note || "" };
+  return true;
+}
+$("#suggest-all").addEventListener("click", () => {
+  const todo = Object.keys(ROWS).filter(id => !isDecided(id) && ROWS[id].rec);
+  if (!todo.length) { toast("No undecided rows have a suggestion."); return; }
+  if (!confirm(`Fill ${todo.length} undecided rows with their suggestion? Rows you've already decided are left alone.`)) return;
+  todo.forEach(applySuggestion); changed(); renderAllDecisions(); toast(`Applied ${todo.length} suggestions`);
+});
+document.addEventListener("change", e => {
+  const row = e.target.closest(".row"); if (!row) return;
+  const id = row.dataset.id, s = rowState(id);
+  if (e.target.matches(".clip input")) {
+    const key = e.target.closest(".clip").dataset.key;
+    s.clips = s.clips.filter(k => k !== key);
+    if (e.target.checked) { s.clips.push(key); s.silent = false; }
+  } else if (e.target.matches(".nosound")) {
+    s.silent = e.target.checked;
+  } else return;
+  changed(); renderDecision(row); applyFilter();
+});
+document.addEventListener("input", e => {
+  if (!e.target.matches("input.note")) return;
+  rowState(e.target.closest(".row").dataset.id).note = e.target.value; changed();
+});
+
+// ---------- playback
+const audio = new Audio();
+let current = null, queue = [], raf = 0;
+audio.volume = +$("#vol").value;
+$("#vol").addEventListener("input", e => audio.volume = +e.target.value);
+function clearCurrent() {
+  if (current) { current.classList.remove("playing"); current.querySelector(".prog").style.width = "0"; }
+  current = null; cancelAnimationFrame(raf);
+}
+function stop() { queue = []; audio.pause(); clearCurrent(); $("#now").textContent = "Stopped."; }
+function tick() {
+  if (current && audio.duration) current.querySelector(".prog").style.width = (100 * audio.currentTime / audio.duration) + "%";
+  raf = requestAnimationFrame(tick);
+}
+function play(el) {
+  clearCurrent();
+  current = el; el.classList.add("playing");
+  audio.src = el.dataset.src; audio.currentTime = 0;
+  audio.play().catch(err => { $("#now").textContent = "Couldn't play: " + err.message; });
+  $("#now").innerHTML = `<b>${el.classList.contains("a") ? "SS3D" : "/tg/"}</b> · ${esc(el.title)}`;
+  raf = requestAnimationFrame(tick);
+}
+audio.addEventListener("ended", () => {
+  if (queue.length) { setTimeout(() => queue.length && play(queue.shift()), 350); return; }
+  if ($("#loop").checked && current) { audio.currentTime = 0; audio.play(); return; }
+  clearCurrent();
+});
+document.addEventListener("click", e => {
+  if (e.target.matches(".clip input")) return; // ticking doesn't play
+  const apply = e.target.closest("[data-apply]");
+  if (apply) { const row = apply.closest(".row"); if (applySuggestion(row.dataset.id)) { changed(); renderDecision(row); applyFilter(); } return; }
+  const clip = e.target.closest(".clip:not(.missing)");
+  if (clip) { if (clip === current && !audio.paused) stop(); else { queue = []; play(clip); } return; }
+  const all = e.target.closest("[data-all]");
+  if (all) { const clips = [...all.parentElement.querySelectorAll(".clip:not(.missing)")]; queue = clips.slice(1); play(clips[0]); return; }
+  const ab = e.target.closest("[data-ab]");
+  if (ab) {
+    const row = ab.closest(".row");
+    queue = [row.querySelector('[data-side="tg"] .clip:not(.missing)')];
+    play(row.querySelector('[data-side="ss3d"] .clip:not(.missing)'));
+  }
+});
+$("#stop").addEventListener("click", stop);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { stop(); if (document.activeElement === $("#q")) $("#q").blur(); }
+  else if (e.key === "/" && !e.target.matches("input")) { e.preventDefault(); $("#q").focus(); }
+});
+
+const setHH = () => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px');
+setHH(); addEventListener('resize', setHH);
+// Start from the choices baked in at build time, then switch to the file itself.
+state = fromFileFormat(DATA.saved);
+renderAllDecisions();
+if (SERVED) readFile(false); else setSave("Opened from disk: picks won't save. Run serve.py", "warn");
+</script>
+</body>
+</html>

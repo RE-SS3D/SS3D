@@ -55,8 +55,9 @@ namespace SS3D.Systems.StructuralDamage
             StructuralDamageKind kind = StructuralDamageKind.Blunt)
         {
             // A blast reaches the machines mounted on a wall as well as the wall. Hit them first: if the wall goes,
-            // its mounts go with it. Direct hits find a mount by its own collider instead (BreakableDeviceResolver).
-            if (source == StructuralDamageSource.Blast && force > 0f)
+            // its mounts go with it. Direct hits find a mount by its own collider instead (BreakableDeviceResolver). A wall
+            // already destroyed and waiting to come off takes its mounts with it then.
+            if (source == StructuralDamageSource.Blast && force > 0f && !TurfAwaitsDemolition(coord))
                 DamageMountedDevices(coord, force);
 
             if (force <= 0f)
@@ -102,7 +103,7 @@ namespace SS3D.Systems.StructuralDamage
         {
             replaced = false;
             PlacedTileObject placed = target.Placed;
-            if (force <= 0f || placed == null)
+            if (force <= 0f || placed == null || (_pendingByPlaced.Count > 0 && PassesOverQueued(target)))
                 return false;
 
             if (target.Piece == StructuralPiece.Frame && placed.TryGetComponent(out WindowFrameIntegrity frame))
@@ -169,6 +170,26 @@ namespace SS3D.Systems.StructuralDamage
             if (!placed.TryGetComponent(out WindowFrameIntegrity frame) || frame.EmptyFrame == null || _construction == null)
                 return false;
 
+            if (source == StructuralDamageSource.Blast && TryDeferDemolition(placed, coord, force, DemolitionKind.Glass))
+            {
+                placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
+                CountDestroyed(coord, source, force, "glass");
+                return true;
+            }
+
+            if (!BreakGlassNow(placed, coord))
+                return false;
+
+            CountDestroyed(coord, source, force, "glass");
+            return true;
+        }
+
+        /// <summary>Swaps the glazed window for its empty frame; false when the frame can't be placed.</summary>
+        private bool BreakGlassNow(PlacedTileObject placed, TileCoord coord)
+        {
+            if (!placed.TryGetComponent(out WindowFrameIntegrity frame) || frame.EmptyFrame == null || _construction == null)
+                return false;
+
             TileObjectSo next = frame.EmptyFrame;
             float frameMax = StructuralIntegrityRules.ResolveMaxIntegrity(next);
             float frameLeft = frame.Remaining < 0f ? frameMax : Mathf.Min(frame.Remaining, frameMax);
@@ -195,12 +216,19 @@ namespace SS3D.Systems.StructuralDamage
 
             // The frame lets air through: atmos and occupancy see the cell open.
             NotifyTileStateChanged(world);
-            CountDestroyed(coord, source, force, "glass");
             return true;
         }
 
-        /// <summary>Destroyed: the object comes off its layer, with its wreckage or break sound.</summary>
+        /// <summary>Destroyed: the object comes off its layer, with its wreckage or break sound, now or queued.</summary>
         private void Destroy(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
+        {
+            placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
+            CountDestroyed(coord, source, force, "structural tile");
+            if (source != StructuralDamageSource.Blast || !TryDeferDemolition(placed, coord, force, DemolitionKind.Structure))
+                RemoveDestroyed(placed, coord);
+        }
+
+        private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord)
         {
             if (placed.Layer == TileLayer.FurnitureBase)
             {
@@ -233,8 +261,6 @@ namespace SS3D.Systems.StructuralDamage
                 else
                     tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCue.Break);
             }
-
-            CountDestroyed(coord, source, force, "structural tile");
         }
 
         private void CountDestroyed(TileCoord coord, StructuralDamageSource source, float force, string what)

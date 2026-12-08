@@ -52,6 +52,7 @@ namespace SS3D.Systems.PlayerControl
 
             ServerManager.RegisterBroadcast<UserAuthorizationMessage>(ProcessAuthorizePlayer);
             ServerManager.RegisterBroadcast<ClientHealthReport>(ProcessClientHealthReport);
+            ServerManager.RegisterBroadcast<ClientSystemReport>(ProcessClientSystemReport);
 
             SceneManager.OnClientLoadedStartScenes += HandleClientLoadedStartScenes;
             ServerManager.OnRemoteConnectionState += HandleRemoteConnectionState;
@@ -64,6 +65,8 @@ namespace SS3D.Systems.PlayerControl
             if (ServerManager != null)
             {
                 ServerManager.UnregisterBroadcast<UserAuthorizationMessage>(ProcessAuthorizePlayer);
+                ServerManager.UnregisterBroadcast<ClientHealthReport>(ProcessClientHealthReport);
+                ServerManager.UnregisterBroadcast<ClientSystemReport>(ProcessClientSystemReport);
                 ServerManager.OnRemoteConnectionState -= HandleRemoteConnectionState;
             }
 

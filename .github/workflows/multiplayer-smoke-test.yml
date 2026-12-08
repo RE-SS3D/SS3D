@@ -4,13 +4,21 @@
 #      runner's headless GPU display (:0), with its own warm Library stash.
 #   2. multiplayer-smoke-test: builds a real headless dedicated-server binary and a real client
 #      binary, then runs the curated smoke set (Testing/multiplayer/smoke-set.txt) against them.
-#   3. report (scheduled runs only): opens, updates or closes the `nightly-failure` issue.
+#   3. report (nightly runs only): opens, updates or closes the `nightly-failure` issue.
 # Each job prints its wall-clock time against its budget (D7/D9 in
 # Documents/architecture/2026-11_testing-philosophy.md). Opt-in for PRs from branches of this
 # repository (label test:multiplayer; nightly-only smoke scenarios are skipped there), manual
-# dispatch, and nightly on develop. PRs from forks never run on the self-hosted runner: a maintainer
+# dispatch, and nightly on develop: a dispatcher on the TomNAS host starts it at 04:00 UTC
+# (`-f nightly=true`, run name "Nightly"), because GitHub's `schedule` trigger started it 8-11 hours
+# late, in the middle of the day. PRs from forks never run on the self-hosted runner: a maintainer
 # who has read the change runs them with
 #   gh workflow run multiplayer-smoke-test.yml --ref develop -f pr=<number>
+#
+# PlayMode alone also runs on a ready PR without the label when Tools/ci/playmode_plan.py says the
+# change crosses the wire (Protocol-Bump, networked code, FishNet, packages, core networking, a changed
+# PlayMode test): only the fixtures it reaches, or all of them. Same-repo PRs plan here; trusted fork
+# PRs plan in trusted-pr-editmode.yml and are dispatched with `filter` and `smoke: false`. Either way
+# the PR head gets an advisory "PlayMode" status, "Not needed" included (owner, 2026-12-08).
 #
 # Server+client are built in ONE Editor session (ClientAndServerBuildScript.BuildBothForCi).
 # Two sequential unity-builder steps share Library across Docker restarts and race PackageCache
@@ -20,18 +28,28 @@
 # Documents/architecture/2026-07_multiplayer-testing-self-hosted-ci.md and
 # Documents/architecture/2026-07_ci-develop-release-pipeline.md.
 name: Multiplayer Smoke Test
+run-name: ${{ inputs.nightly && 'Nightly' || github.event.pull_request.title || github.workflow }}
 on:
   pull_request:
-    types: [labeled, synchronize, opened, reopened]
+    types: [labeled, synchronize, opened, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       pr:
         description: "PR number to test (a fork PR a maintainer has read); empty = the dispatched branch"
         type: string
         default: ""
-  schedule:
-    # Nightly UTC — self-hosted minutes are free; keep the warm Library stashes exercised.
-    - cron: "0 4 * * *"
+      filter:
+        description: "Unity -testFilter for PlayMode (from playmode_plan.py); empty = every PlayMode test"
+        type: string
+        default: ""
+      smoke:
+        description: "Build and run the multiplayer smoke set after PlayMode"
+        type: boolean
+        default: true
+      nightly:
+        description: "The nightly run on develop (started by the TomNAS dispatcher); reports to the nightly issue"
+        type: boolean
+        default: false
 jobs:
   fork_pr_notice:
     name: Smoke waits for a maintainer (PR from a fork)
@@ -50,16 +68,62 @@ jobs:
           echo "::notice::$msg"
           echo "$msg" >> "$GITHUB_STEP_SUMMARY"
 
+  playmode_plan:
+    name: Plan PlayMode for this PR
+    # Ready same-repo PRs without the label (the label runs everything). Fork PRs plan in trusted-pr-editmode.yml.
+    if: >-
+      github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !contains(github.event.pull_request.labels.*.name, 'test:multiplayer')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      statuses: write
+    outputs:
+      tier: ${{ steps.plan.outputs.tier }}
+      filter: ${{ steps.plan.outputs.filter }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The PR's base: fixtures are mapped from develop's code, the same as for fork PRs.
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Tools/ci/
+            /.github/actions/playmode-plan/
+            /Assets/Scripts/
+            /Assets/**/*.meta
+      - id: plan
+        uses: ./.github/actions/playmode-plan
+        with:
+          pr: ${{ github.event.pull_request.number }}
+          token: ${{ github.token }}
+          head-sha: ${{ github.event.pull_request.head.sha }}
+
   playmode:
     name: PlayMode tests (scenarios + nightly)
-    # PR runs need the label and a branch of this repository: fork code never reaches the runner.
+    needs: playmode_plan
+    # PR runs need a branch of this repository (fork code never reaches the runner) and the label or a plan.
     if: >-
-      github.event_name != 'pull_request' ||
-      (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'test:multiplayer'))
+      !cancelled() && (github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       (contains(github.event.pull_request.labels.*.name, 'test:multiplayer') ||
+        (needs.playmode_plan.outputs.tier != '' && needs.playmode_plan.outputs.tier != 'none'))))
     # weekly-graphical.yml uses the same Library stash; never move it out from under another job.
+    # A PR (or a `pr` dispatch) gets its own group, so its newer push cancels its older run: in the
+    # shared group a PR's pending run would cancel the nightly's pending one. With a single unity
+    # runner the jobs still never overlap; a second runner would need its own stash for PR runs.
     concurrency:
-      group: ss3d-editor-library
-      cancel-in-progress: false
+      group: >-
+        ${{ (github.event.pull_request.number || inputs.pr) && format('ss3d-playmode-pr-{0}', github.event.pull_request.number || inputs.pr)
+        || 'ss3d-editor-library' }}
+      cancel-in-progress: ${{ (github.event.pull_request.number || inputs.pr) && true || false }}
+    permissions:
+      contents: read
+      # The PR head's advisory "PlayMode" status.
+      statuses: write
     runs-on: [self-hosted, linux, x64, unity]
     timeout-minutes: 60
     env:
@@ -79,6 +143,9 @@ jobs:
         with:
           ref: ${{ inputs.pr && format('refs/pull/{0}/head', inputs.pr) || '' }}
           lfs: false
+          # The PR's own code runs here; a token left in .git/config could set its required statuses
+          # (EditMode, Independent review). The status steps pass GH_TOKEN explicitly.
+          persist-credentials: false
       - name: Restore editor Library stash
         run: |
           set -euo pipefail
@@ -88,8 +155,40 @@ jobs:
           else
             echo "No editor Library stash at $SS3D_EDITOR_LIBRARY_STASH; cold import this run"
           fi
+      - name: Report the run on the PR head
+        id: pr-head
+        if: github.event_name == 'pull_request' || inputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          sha=${HEAD_SHA:-$(git rev-parse HEAD)}
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state=pending -f context=PlayMode \
+            -f description="PlayMode running" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
       - name: Run PlayMode tests
-        run: ./Tools/run_playmode_tests.sh
+        env:
+          # The label runs everything; a planned PR only its fixtures; a dispatch what it was given.
+          FILTER: >-
+            ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'test:multiplayer')
+            && needs.playmode_plan.outputs.filter || inputs.filter || '' }}
+        run: ./Tools/run_playmode_tests.sh ${FILTER:+--filter "$FILTER"}
+      - name: A filter must run at least one test
+        # A planned filter that matches nothing (a renamed fixture) would otherwise pass green.
+        env:
+          FILTER: >-
+            ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'test:multiplayer')
+            && needs.playmode_plan.outputs.filter || inputs.filter || '' }}
+        run: |
+          [[ -n "$FILTER" ]] || exit 0
+          total=$(python3 -I -c 'import sys, xml.etree.ElementTree as E; print(sum(1 for _ in E.parse(sys.argv[1]).iter("test-case")))' \
+            artifacts/playmode-results.xml 2>/dev/null || echo 0)
+          echo "The filter ran $total tests: $FILTER"
+          [[ "$total" -gt 0 ]] || { echo "::error::The PlayMode filter matched no test"; exit 1; }
+      - name: Name the failed tests
+        if: always()
+        run: python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode artifacts/playmode-results.xml | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Save editor Library stash
         # Even a failing run leaves a warm import (and often compiled assemblies); only a Library
         # with no ScriptAssemblies at all is not worth keeping.
@@ -110,6 +209,19 @@ jobs:
             artifacts/playmode.log
           if-no-files-found: ignore
           retention-days: 7
+      - name: Report the result on the PR head
+        if: always() && steps.pr-head.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.pr-head.outputs.sha }}
+        run: |
+          case "${{ job.status }}" in
+            success) state=success; description="PlayMode passed" ;;
+            cancelled) state=error; description="PlayMode cancelled (superseded or stopped)" ;;
+            *) state=failure; description="PlayMode failed: see the run's step summary" ;;
+          esac
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state="$state" -f context=PlayMode \
+            -f description="$description" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
       - name: Budget
         if: always()
         run: Tools/ci/budget.sh "PlayMode (scenarios + nightly)" 15 "$SS3D_JOB_START"
@@ -118,9 +230,11 @@ jobs:
     name: Build and run multiplayer smoke test
     # After playmode, never alongside it; runs even when PlayMode failed.
     needs: playmode
+    # Nightly, a dispatch that asks for it (default yes; a planned fork PR says no), or a labelled PR.
     if: >-
-      always() && (github.event_name != 'pull_request' ||
-      (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'test:multiplayer')))
+      always() && ((github.event_name == 'workflow_dispatch' && (inputs.smoke || inputs.nightly)) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(github.event.pull_request.labels.*.name, 'test:multiplayer')))
     runs-on: [self-hosted, linux, x64, unity]
     environment:
       name: unity_tests
@@ -144,6 +258,8 @@ jobs:
           ref: ${{ inputs.pr && format('refs/pull/{0}/head', inputs.pr) || '' }}
           # No LFS-tracked files; git lfs fetch fails ("missing object") in the reused partial-clone workspace.
           lfs: false
+          # PR code builds and runs here; keep the token out of .git/config (see the PlayMode job).
+          persist-credentials: false
       - name: Restore Unity Library stash
         uses: ./.github/actions/restore-library-stash
         with:
@@ -240,15 +356,34 @@ jobs:
   report:
     name: Report nightly result
     needs: [playmode, multiplayer-smoke-test]
-    if: always() && github.event_name == 'schedule'
+    if: always() && inputs.nightly
     runs-on: ubuntu-latest
     permissions:
       contents: read
       issues: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: Tools/ci
+      - name: Fetch this night's and the previous night's results
+        # The issue names each failure and marks the ones new since the previous nightly: a bare
+        # "PlayMode: failure" hid a new regression under ones already known for three nights.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          fetch() { gh run download "$1" --repo "$GITHUB_REPOSITORY" -n "$2" -D "$3" >/dev/null 2>&1 || echo "No $2 artifact on run $1"; }
+          fetch "$GITHUB_RUN_ID" playmode-results results/now/playmode
+          fetch "$GITHUB_RUN_ID" multiplayer-smoke-test-logs results/now/smoke
+          previous=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow multiplayer-smoke-test.yml --status completed --limit 200 \
+            --json databaseId,event,displayTitle --jq "[.[] | select(.event == \"schedule\" or (.event == \"workflow_dispatch\" and .displayTitle == \"Nightly\")) | .databaseId | select(. != $GITHUB_RUN_ID)][0] // empty")
+          if [[ -n "$previous" ]]; then
+            fetch "$previous" playmode-results results/before/playmode
+            fetch "$previous" multiplayer-smoke-test-logs results/before/smoke
+          else
+            echo "No previous nightly"
+          fi
       - name: Open, update or close the nightly-failure issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -258,4 +393,13 @@ jobs:
           outcome=success
           [[ "$PLAYMODE" == success && "$SMOKE" == success ]] || outcome=failure
           details=$(printf -- '- PlayMode (scenarios + nightly): %s\n- Build + multiplayer smoke: %s\n\nLogs: the run'"'"'s `playmode-results` and `multiplayer-smoke-test-logs` artifacts.' "$PLAYMODE" "$SMOKE")
+          previous_args=()
+          if [[ -d results/before ]]; then
+            previous_args=(--previous-playmode results/before/playmode/playmode-results.xml
+                           --previous-smoke results/before/smoke/smoke-set-failed.txt)
+          fi
+          names=$(python3 -I -B Tools/ci/nightly_failures.py --playmode results/now/playmode/playmode-results.xml \
+            --smoke results/now/smoke/smoke-set-failed.txt "${previous_args[@]}")
+          echo "$names" >> "$GITHUB_STEP_SUMMARY"
+          details=$(printf '%s\n\n%s' "$names" "$details")
           Tools/ci/nightly_issue.sh nightly-failure "Nightly tests failing" "$outcome" "$details"

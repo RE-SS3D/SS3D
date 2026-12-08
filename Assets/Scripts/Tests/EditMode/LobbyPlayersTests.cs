@@ -222,29 +222,21 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual("40 ms", view.Root.Q<Label>(className: "lobby-players__ms").text, "The ping still shows");
         }
 
-        // ---- The ping report (Player, server side) ----
+        // ---- The transport reading (Player, server side) ----
 
         [Test]
-        public void PingReport_IsClamped_AndTakenAtMostOncePerSecond()
+        public void PingFromTransport_IsClamped()
         {
-            float next = 0f;
-            Assert.IsTrue(Player.TryAcceptPingReport(50000, false, 10f, ref next, out int ms));
-            Assert.AreEqual(Player.MaxPingMs, ms, "A nonsense figure is clamped for everyone who reads it");
-            Assert.AreEqual(10f + Player.PingAcceptSeconds, next);
-
-            Assert.IsFalse(Player.TryAcceptPingReport(40, false, 10.5f, ref next, out _), "Too soon after the last one");
-            Assert.AreEqual(10f + Player.PingAcceptSeconds, next, "A dropped report doesn't push the window on");
-
-            Assert.IsTrue(Player.TryAcceptPingReport(-7, false, 11f, ref next, out ms));
-            Assert.AreEqual(0, ms);
+            Assert.AreEqual(Player.MaxPingMs, Player.PingFromTransport(50000), "A nonsense figure is clamped for everyone who reads it");
+            Assert.AreEqual(0, Player.PingFromTransport(-7));
+            Assert.AreEqual(42, Player.PingFromTransport(42));
         }
 
         [Test]
-        public void PingReport_FromTheHostIsDropped()
+        public void PingFromTransport_NoReadingIsUnknown()
         {
-            float next = 0f;
-            Assert.IsFalse(Player.TryAcceptPingReport(40, true, 10f, ref next, out _));
-            Assert.AreEqual(0f, next);
+            Assert.AreEqual(-1, Player.PingFromTransport(null), "Another transport, or a peer not yet connected");
+            Assert.AreEqual(LobbyPingTier.Unknown, LobbyPlayersModel.Ping(Player.PingFromTransport(null)).Tier);
         }
 
         [Test]

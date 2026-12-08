@@ -62,6 +62,7 @@ The shell's own catalog (`UiShellAssetPaths` / `UiShellAssetCatalog`), the lobby
 - A surface that needs its own asset catalog derives from `UiAssetCatalogBase` and registers with `UiCatalogBuilderKit` and the umbrella rebuild menu ([editor-tooling-tiers](../2026-07_editor-tooling-tiers.md)), not a per-surface MenuItem.
 - `UiShellSubSystem` creates the document itself, so Boot and Game scenes need no `UIDocument` host.
 - A screen-space host with its own `PanelSettings` calls `PlayerSettingsSubSystem.RegisterUiPanel` or UI Scale never reaches it; `LobbyUiSubSystem` registers the shell's shared panel.
+- An ability's button is never a surface of its own: it goes on the ability bar through an `IAbilitySource` ([abilities](abilities.md), [main-hud.md](../../design/main-hud.md) §8a). The bar and the ghost jump picker live in `UI/MainHud/Abilities/` (`AbilityBarUiSubSystem`, Hud layer).
 - Debug tools: register a named tool through `Core/Debugging/DebugTools.Get(DebugToolNames.X)`, subscribe/unsubscribe `Invoked`, and set `IsOn` for toggles. The F1 window lists available tools in Editor/development builds; do not add per-tool keys. Remaining host work: [TECH_DEBT §1.13](../TECH_DEBT.md#113-debug-tools-centralized-ui-host-consolidation-remains).
 
 ## Pitfalls

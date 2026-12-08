@@ -52,6 +52,35 @@ namespace EditorTests
             Assert.AreEqual(StructuralIntegrityStage.Intact, presenter.AppliedStage);
         }
 
+        // Every wall carries a presenter; only a marked one (dents) has overlays to sync each frame, so an
+        // intact one stays disabled and costs no LateUpdate. A destroyed one still standing (a big blast's wreckage
+        // waiting to come off) shows as Cracked. Awake disables a fresh one at runtime;
+        // EditMode runs no Awake, so this covers the stage changes.
+        [Test]
+        public void Presenter_IsEnabledOnlyWhileMarked()
+        {
+            var go = new GameObject("WallPresenterIdle");
+            _instantiated.Add(go);
+            go.AddComponent<MeshRenderer>();
+            StructuralIntegrityPresenter presenter = go.AddComponent<StructuralIntegrityPresenter>();
+
+            presenter.Apply(StructuralIntegrityStage.Intact);
+            Assert.IsFalse(presenter.enabled, "an intact wall");
+            presenter.Apply(StructuralIntegrityStage.Damaged);
+            Assert.IsTrue(presenter.enabled, "Damaged");
+            presenter.Apply(StructuralIntegrityStage.Cracked);
+            Assert.IsTrue(presenter.enabled, "Cracked");
+            presenter.Apply(StructuralIntegrityStage.Destroyed);
+            Assert.IsTrue(presenter.enabled, "Destroyed, still standing");
+            presenter.Apply(StructuralIntegrityStage.Intact);
+            Assert.IsFalse(presenter.enabled, "Intact");
+
+            presenter.ApplyFrame(StructuralIntegrityStage.Cracked);
+            Assert.IsTrue(presenter.enabled, "a marked window frame");
+            presenter.ApplyFrame(StructuralIntegrityStage.Intact);
+            Assert.IsFalse(presenter.enabled, "frame repaired");
+        }
+
         [Test]
         public void Presenter_ApplyIntact_ClearsMaterialPropertyBlock()
         {

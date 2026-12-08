@@ -165,6 +165,11 @@ namespace SS3D.UI.Lobby
             footer.AddToClassList("round-end__footer");
             footer.Add(RoundSummaryView.Arcade("TAB", "round-end__key"));
             footer.Add(RoundSummaryView.Titling("Collapse · movement and combat stay active", "round-end__hint"));
+            if (model.Outcome.ServerRestarts)
+            {
+                footer.Add(Spacer());
+                footer.Add(RestartNotice());
+            }
             panel.Add(footer);
             return panel;
         }
@@ -194,6 +199,8 @@ namespace SS3D.UI.Lobby
 
             VisualElement end = new();
             end.AddToClassList("round-end__banner-end");
+            if (model.Outcome.ServerRestarts)
+                end.Add(RestartNotice());
             end.Add(Countdown(shortForm: true));
             end.Add(Chevron("round-end-expand", up: false, "Expand (Tab)"));
             row.Add(end);
@@ -208,6 +215,14 @@ namespace SS3D.UI.Lobby
             VisualElement spacer = new() { pickingMode = PickingMode.Ignore };
             spacer.AddToClassList("round-end__spacer");
             return spacer;
+        }
+
+        /// <summary>The last round before the server's restart (<c>-exit-after-rounds</c>).</summary>
+        private static Label RestartNotice()
+        {
+            Label label = RoundSummaryView.Arcade("SERVER RESTARTS AFTER THIS ROUND", "round-end__restart");
+            label.name = "round-end-restart";
+            return label;
         }
 
         private static Label Countdown(bool shortForm)

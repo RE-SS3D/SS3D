@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -6,11 +7,14 @@ namespace SS3D.Utils
 {
     /// <summary>
     /// Bright full-toon UI icons: swaps preview renderers to <c>Unlit/ObjectIcon</c>
-    /// and renders via <see cref="RuntimePreviewGenerator"/>.
+    /// and renders via <see cref="RuntimePreviewGenerator"/>, framed by the object's <see cref="IconFraming"/>.
     /// </summary>
     public static class IconPreviewGenerator
     {
         public const string ObjectIconShaderName = "Unlit/ObjectIcon";
+
+        /// <summary>The largest render a zoomed icon asks for; past it the zoom is clamped.</summary>
+        private const int MaxFramedRender = 4096;
 
         private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -36,7 +40,7 @@ namespace SS3D.Utils
             {
                 Debug.LogWarning(
                     $"{ObjectIconShaderName} missing (stripped?). Add it to Always Included Shaders. Falling back to lit preview.");
-                return RuntimePreviewGenerator.GenerateModelPreview(model, width, height, shouldCloneModel);
+                return RenderFramed(model, width, height, shouldCloneModel);
             }
 
             Transform preview = model;
@@ -48,34 +52,21 @@ namespace SS3D.Utils
                 ownsClone = true;
             }
 
-            var originals = new Dictionary<Renderer, Material[]>();
-            var tempMaterials = new List<Material>();
-
             Color previousBackground = RuntimePreviewGenerator.BackgroundColor;
             bool previousOrthographic = RuntimePreviewGenerator.OrthographicMode;
 
             try
             {
-                ApplyObjectIconMaterials(preview, shader, originals, tempMaterials);
-
+                using MaterialSwap swap = SwapMaterials(preview, shader);
                 RuntimePreviewGenerator.BackgroundColor = new Color(0f, 0f, 0f, 0f);
                 RuntimePreviewGenerator.OrthographicMode = true;
 
-                return RuntimePreviewGenerator.GenerateModelPreview(preview, width, height, false);
+                return RenderFramed(preview, width, height, false);
             }
             finally
             {
                 RuntimePreviewGenerator.BackgroundColor = previousBackground;
                 RuntimePreviewGenerator.OrthographicMode = previousOrthographic;
-
-                RestoreMaterials(originals);
-                for (int i = 0; i < tempMaterials.Count; i++)
-                {
-                    if (tempMaterials[i] != null)
-                    {
-                        Object.DestroyImmediate(tempMaterials[i]);
-                    }
-                }
 
                 if (ownsClone && preview != null)
                 {
@@ -84,38 +75,146 @@ namespace SS3D.Utils
             }
         }
 
-        private static void ApplyObjectIconMaterials(
-            Transform root,
-            Shader shader,
-            Dictionary<Renderer, Material[]> originals,
-            List<Material> tempMaterials)
+        /// <summary>
+        /// Swaps every renderer under <paramref name="root"/> (outline shells excepted) to a material of
+        /// <paramref name="shader"/> carrying the icon properties of the one it replaces, until disposed.
+        /// The Item Icon Baker's studio uses it with its own shaders.
+        /// </summary>
+        public static MaterialSwap SwapMaterials(Transform root, Shader shader) => new(root, shader);
+
+        /// <summary>
+        /// One render at the icon's size, or, for an object with a non-default <see cref="IconFraming"/>, one through its
+        /// lens (a temporary perspective camera) made zoom times as large and cropped back to the icon, moved by its offset.
+        /// </summary>
+        private static Texture2D RenderFramed(Transform model, int width, int height, bool shouldCloneModel)
         {
-            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
-            for (int r = 0; r < renderers.Length; r++)
+            IconFrame frame = model.TryGetComponent(out IconFraming framing) ? framing.Frame : IconFrame.Default;
+            if (frame.IsDefault)
             {
-                Renderer renderer = renderers[r];
-                if (renderer == null || renderer.transform.name == "InteractionOutline")
+                return RuntimePreviewGenerator.GenerateModelPreview(model, width, height, shouldCloneModel);
+            }
+
+            Camera previousCamera = RuntimePreviewGenerator.PreviewRenderCamera;
+            bool previousOrthographic = RuntimePreviewGenerator.OrthographicMode;
+            GameObject lens = null;
+            if (!frame.Orthographic)
+            {
+                lens = new GameObject("IconPreviewGenerator Lens") { hideFlags = HideFlags.HideAndDontSave };
+                Camera camera = lens.AddComponent<Camera>();
+                camera.enabled = false;
+                camera.fieldOfView = frame.FieldOfView;
+                RuntimePreviewGenerator.PreviewRenderCamera = camera;
+                RuntimePreviewGenerator.OrthographicMode = false;
+            }
+
+            try
+            {
+                return frame.Uncropped
+                    ? RuntimePreviewGenerator.GenerateModelPreview(model, width, height, shouldCloneModel)
+                    : RenderCropped(model, width, height, shouldCloneModel, frame);
+            }
+            finally
+            {
+                RuntimePreviewGenerator.PreviewRenderCamera = previousCamera;
+                RuntimePreviewGenerator.OrthographicMode = previousOrthographic;
+                if (lens != null)
                 {
-                    continue;
+                    Object.DestroyImmediate(lens);
                 }
+            }
+        }
 
-                Material[] shared = renderer.sharedMaterials;
-                originals[renderer] = shared;
+        private static Texture2D RenderCropped(Transform model, int width, int height, bool shouldCloneModel, IconFrame frame)
+        {
+            float zoom = Mathf.Min(frame.Zoom, MaxFramedRender / (float)Mathf.Max(width, height));
+            int renderWidth = Mathf.Max(1, Mathf.RoundToInt(width * zoom));
+            int renderHeight = Mathf.Max(1, Mathf.RoundToInt(height * zoom));
+            bool nonReadable = RuntimePreviewGenerator.MarkTextureNonReadable;
+            RuntimePreviewGenerator.MarkTextureNonReadable = false;
+            Texture2D render;
+            try
+            {
+                render = RuntimePreviewGenerator.GenerateModelPreview(model, renderWidth, renderHeight, shouldCloneModel);
+            }
+            finally
+            {
+                RuntimePreviewGenerator.MarkTextureNonReadable = nonReadable;
+            }
 
-                Material[] replacements = new Material[shared.Length];
-                for (int m = 0; m < shared.Length; m++)
+            if (render == null)
+            {
+                return null;
+            }
+
+            Color32[] pixels = IconFraming.Crop(render.GetPixels32(), render.width, render.height, width, height, frame.Offset);
+            Texture2D result = new(width, height, render.format == TextureFormat.RGB24 ? TextureFormat.RGB24 : TextureFormat.RGBA32, false)
+            {
+                name = render.name,
+                wrapMode = render.wrapMode,
+                filterMode = render.filterMode,
+            };
+            result.SetPixels32(pixels);
+            result.Apply(false, nonReadable);
+            Object.DestroyImmediate(render);
+            return result;
+        }
+
+        /// <summary>The material swap <see cref="SwapMaterials"/> returns: dispose to put the originals back.</summary>
+        public sealed class MaterialSwap : IDisposable
+        {
+            private readonly Dictionary<Renderer, Material[]> _originals = new();
+            private readonly List<Material> _temporary = new();
+
+            internal MaterialSwap(Transform root, Shader shader)
+            {
+                Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+                for (int r = 0; r < renderers.Length; r++)
                 {
-                    Material source = shared[m];
-                    Material iconMat = new Material(shader)
+                    Renderer renderer = renderers[r];
+                    if (renderer == null || renderer.transform.name == "InteractionOutline")
                     {
-                        hideFlags = HideFlags.HideAndDontSave,
-                    };
-                    CopyIconProperties(source, iconMat);
-                    tempMaterials.Add(iconMat);
-                    replacements[m] = iconMat;
+                        continue;
+                    }
+
+                    Material[] shared = renderer.sharedMaterials;
+                    _originals[renderer] = shared;
+
+                    Material[] replacements = new Material[shared.Length];
+                    for (int m = 0; m < shared.Length; m++)
+                    {
+                        Material iconMat = new(shader)
+                        {
+                            hideFlags = HideFlags.HideAndDontSave,
+                        };
+                        CopyIconProperties(shared[m], iconMat);
+                        _temporary.Add(iconMat);
+                        replacements[m] = iconMat;
+                    }
+
+                    renderer.sharedMaterials = replacements;
+                }
+            }
+
+            public void Dispose()
+            {
+                foreach (KeyValuePair<Renderer, Material[]> pair in _originals)
+                {
+                    if (pair.Key != null)
+                    {
+                        pair.Key.sharedMaterials = pair.Value;
+                    }
                 }
 
-                renderer.sharedMaterials = replacements;
+                for (int i = 0; i < _temporary.Count; i++)
+                {
+                    if (_temporary[i] != null)
+                    {
+                        Object.DestroyImmediate(_temporary[i]);
+                    }
+                }
+
+                _originals.Clear();
+                _temporary.Clear();
             }
         }
 
@@ -165,17 +264,6 @@ namespace SS3D.Utils
             if (source.HasProperty(EmissionColorId))
             {
                 destination.SetColor(EmissionColorId, source.GetColor(EmissionColorId));
-            }
-        }
-
-        private static void RestoreMaterials(Dictionary<Renderer, Material[]> originals)
-        {
-            foreach (KeyValuePair<Renderer, Material[]> pair in originals)
-            {
-                if (pair.Key != null)
-                {
-                    pair.Key.sharedMaterials = pair.Value;
-                }
             }
         }
     }

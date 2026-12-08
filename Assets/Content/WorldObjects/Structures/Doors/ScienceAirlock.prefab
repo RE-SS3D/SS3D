@@ -275,8 +275,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
-  - {fileID: 2100000, guid: 6430227ac2f6b734f89160acf9727ee9, type: 2}
+  - {fileID: 2100000, guid: 98d6fad7252970042a58bda8a89811b3, type: 2}
+  - {fileID: 2100000, guid: 97cac32aaa1669b46b8c110e7902b9f4, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -440,6 +440,7 @@ GameObject:
   - component: {fileID: 8780966373428995949}
   - component: {fileID: 8528971450234920559}
   - component: {fileID: 7883548673140582065}
+  - component: {fileID: 7071434741446569656}
   m_Layer: 0
   m_Name: ScienceAirlock
   m_TagString: Untagged
@@ -593,7 +594,7 @@ MonoBehaviour:
   - {fileID: 5813312317624831283}
   _doorLightMaterialIndex: 1
   _opensOnApproach: 1
-  _autoCloseDelay: 2
+  _autoCloseDelay: 4
   _openSoundId: 
   _closeSoundId: 
   _weldMarks:
@@ -859,6 +860,25 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 2721150916741457496}
   _title: Airlock
   _deviceKind: Airlock
+--- !u!114 &7071434741446569656
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3689648966699446829}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d45147097bfc2842aecc95fa78034fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.DoorwayClip
+  _center: {x: 0, y: 1, z: 0}
+  _size: {x: 1, y: 3, z: 1}
+  _renderers:
+  - {fileID: 8655750724421276997}
+  - {fileID: 5813312317624831283}
+  - {fileID: 3821013322914114139}
+  - {fileID: 2115399423869419360}
 --- !u!1 &5675085636916978885
 GameObject:
   m_ObjectHideFlags: 0
@@ -1188,8 +1208,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
-  - {fileID: 2100000, guid: 6430227ac2f6b734f89160acf9727ee9, type: 2}
+  - {fileID: 2100000, guid: 98d6fad7252970042a58bda8a89811b3, type: 2}
+  - {fileID: 2100000, guid: 97cac32aaa1669b46b8c110e7902b9f4, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1308,6 +1328,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 840353475596866441, guid: 480205804f0315f43be80da9b651b6c9, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c3b981a03df9296478649a461dcc7f04, type: 2}
+    - target: {fileID: 840353475596866441, guid: 480205804f0315f43be80da9b651b6c9, type: 3}
       propertyPath: 'm_BlendShapeWeights.Array.data[0]'
       value: 100
       objectReference: {fileID: 0}
@@ -1395,6 +1419,10 @@ PrefabInstance:
       propertyPath: m_UpdateWhenOffscreen
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 840353475596866441, guid: 480205804f0315f43be80da9b651b6c9, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c3b981a03df9296478649a461dcc7f04, type: 2}
     - target: {fileID: 7781362268607177237, guid: 480205804f0315f43be80da9b651b6c9, type: 3}
       propertyPath: m_RootOrder
       value: 0

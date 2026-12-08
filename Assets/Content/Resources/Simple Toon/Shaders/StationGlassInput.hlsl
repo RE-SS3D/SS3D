@@ -39,6 +39,21 @@ CBUFFER_START(UnityPerMaterial)
     float _EdgeLit;
 
     float4 _EmissionColor;
+    // Doorway Clip: the rows of world space to the door's box, set per door (DoorwayClip.cs).
+    float4 _DoorwayClipRow0;
+    float4 _DoorwayClipRow1;
+    float4 _DoorwayClipRow2;
 CBUFFER_END
+
+// Doorway Clip (_DOORWAY_CLIP): a door leaf's pane is kept only inside its doorway box, like the
+// leaf around it (Station_DoorwayClip in StationFlat.hlsl, which explains the box). Every pass clips.
+void Glass_DoorwayClip(float3 positionWS)
+{
+#if defined(_DOORWAY_CLIP)
+    float4 p = float4(positionWS, 1.0);
+    float3 inBox = abs(float3(dot(_DoorwayClipRow0, p), dot(_DoorwayClipRow1, p), dot(_DoorwayClipRow2, p)));
+    clip(0.5 - max(inBox.x, max(inBox.y, inBox.z)));
+#endif
+}
 
 #endif

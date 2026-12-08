@@ -10,6 +10,7 @@ using UnityEngine;
 using Coimbra;
 using SS3D.Core;
 using SS3D.Logging;
+using SS3D.Systems.Entities.Observing;
 
 namespace SS3D.Systems.Entities
 {
@@ -189,12 +190,16 @@ namespace SS3D.Systems.Entities
                 return;
             }
 
+            // The ghost takes the mind away, so the corpse keeps whose it was for the ghost jump list.
+            Player owner = Mind.player.Value;
+            string characterName = Mind.DisplayName;
             _spawnedGhost = Instantiate(Ghost);
 			EntitySubSystem entitySystem = SubSystems.Get<EntitySubSystem>();
 			if(entitySystem.TryTransferEntity(GetComponentInParent<Entity>(), _spawnedGhost.GetComponent<Entity>()))
             {
                 ServerManager.Spawn(_spawnedGhost);
                 BecomeGhost(gameObject, _spawnedGhost);
+                CorpseOwner.Mark(gameObject, owner, characterName);
                 entitySystem.RecordPlayerDeath(GetComponentInParent<Entity>(), _spawnedGhost.GetComponent<Entity>());
             }
             else

@@ -225,6 +225,7 @@
 .gp [data-dept="science"] { --cat: var(--ui-dept-science); }
 .gp [data-dept="cargo"] { --cat: var(--ui-dept-cargo); }
 .gp [data-dept="service"] { --cat: var(--ui-dept-service); }
+.gp [data-dept="civilian"] { --cat: var(--ui-dept-civilian); }
 .gp .id-console__level-name { column-gap: 7px; }
 .gp .id-console__level-name .gp-icon { width: 15px; height: 15px; color: var(--cat); }
 .gp .toggle-pill__button { column-gap: 4px; }

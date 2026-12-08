@@ -128,6 +128,7 @@ GameObject:
   - component: {fileID: 1034747657592807112}
   - component: {fileID: -8207281660736709934}
   - component: {fileID: 654089404784047599}
+  - component: {fileID: 8987659147852381084}
   m_Layer: 10
   m_Name: ElectricalCable
   m_TagString: Untagged
@@ -312,8 +313,8 @@ MonoBehaviour:
   AttachmentPointAlt: {fileID: 4075296331586609878}
   _restRotation: {x: 0, y: 0, z: 90}
   _restsUpright: 0
-  _overrideIconRotation: 0
-  _iconRotation: {x: 0, y: 0, z: 0}
+  _overrideIconRotation: 1
+  _iconRotation: {x: 7.05, y: 359.56, z: 82.89}
 --- !u!114 &1034747657592807112
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -352,6 +353,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.NoisyCollision
   _material: 4
+--- !u!114 &8987659147852381084
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 1.2599211
+  _offset: {x: 0.02, y: 0.04}
+  _fieldOfView: 0
 --- !u!1 &7223285356692542045
 GameObject:
   m_ObjectHideFlags: 0

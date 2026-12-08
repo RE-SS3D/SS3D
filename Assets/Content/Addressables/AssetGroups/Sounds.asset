@@ -15,13 +15,38 @@ MonoBehaviour:
   m_GroupName: Sounds
   m_GUID: 5a93ce093ec9bfc4aab900a7ff98e41a
   m_SerializeEntries:
+  - m_GUID: 00f48a67ad864deea7680ee1be4f4382
+    m_Address: FootstepWoodBarefoot4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 03651e6838974f8e7b66152682104269
     m_Address: NukeDisarmed
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0408b455421f4086b5fb72841edc3767
+    m_Address: FootstepGrass1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 04ede92dcec9390a7a7ed55931e847e0
     m_Address: NukeAlarm
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 04fec9698146478cacc61f44d81669f2
+    m_Address: FootstepAsteroid1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0636967a832145798efeec901f04ccae
+    m_Address: FootstepAsteroid2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0702e6490a794ddda8ae5c6c5897fd8c
+    m_Address: FootstepWood1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -50,8 +75,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 181e790bcb17466f8d2f552d36834144
+    m_Address: FootstepCatwalk3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1a34c805f84be3b4caac14d7de790607
     m_Address: Assets/Art/Sound/World/Collisions/can1.mp3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1b07a46cac7b43e4a7f564615918abd7
+    m_Address: FootstepCarpet3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -62,6 +97,41 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1def14b96f674142b91b19ef80f8936d
     m_Address: Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke3.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1e61693b03894454a6acea0fe0cbe289
+    m_Address: FootstepAsteroid3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 20802b6ab7584665836ceddcc49de44b
+    m_Address: FootstepFloor5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 23f36d84962c44b0bd8016a11d3486ce
+    m_Address: FootstepPlating2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 25fdf8aac0b3481a9870abda9b728b20
+    m_Address: FootstepAsteroid4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2b42c96505db4ce9aca30db8eb9c05d0
+    m_Address: FootstepGrass2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2cf172343fdc43e6b155067a33da4992
+    m_Address: FootstepCarpet5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 32238aa5df8c4f3b91abd97f3926549d
+    m_Address: FootstepWoodBarefoot2
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -100,8 +170,28 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3c87a4e61abe40feb9bc2ff712f42588
+    m_Address: FootstepPlating3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3f0988d7c2404b81bf59aacf888d8fa9
+    m_Address: FootstepPlating1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3f51862f0b88a5243a8cceb97147489d
     m_Address: Assets/Art/Sound/World/Music/title2.ogg
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 40e9a3aeede64c998e31d1834d8cf3d7
+    m_Address: FootstepCarpet1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 43b51a81ffbd41a7b8deec849312fba6
+    m_Address: FootstepCarpetBarefoot2
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -135,6 +225,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4e5d2f796073421e9afde147ebe63268
+    m_Address: FootstepGrass3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 507329d1ff02488e96d230a7d9c308af
+    m_Address: FootstepHeavy2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 50c0d1513489644d89165a0f5fe757a4
     m_Address: ChargeCountdown
     m_ReadOnly: 0
@@ -160,8 +260,28 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5f4ea82687314991ba0a68d18b1632c1
+    m_Address: FootstepPlating5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 61f20f2df1ed40f69c38499591122e0e
+    m_Address: FootstepCarpet2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 62c553d19d774207bfaccd70adc5ff2b
+    m_Address: FootstepHardBarefoot1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6872ad7ec96ede95e8374051180a5764
     m_Address: SmgCock
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6ec1ce0401fd4a60b99df6d5e84d3be4
+    m_Address: FootstepWood4
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -175,8 +295,23 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 72db844b14544e8cba6152a139dab0ce
+    m_Address: FootstepCatwalk1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 73aa17f9a2c947b786a4d553d5ef7ce8
+    m_Address: FootstepCatwalk5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 762218e71c4b4521936af533b2ee6998
     m_Address: Assets/Art/Sound/Entities/Humanoid/Footsteps/Shoes.mp3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7b010872376b4bd585a97c8adcf45ada
+    m_Address: FootstepPlating4
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -185,13 +320,33 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7e9aecbdf7aa4d3c9820a020ecdba92d
+    m_Address: FootstepWood3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 80949491490a41689ede28c4b665d95f
+    m_Address: FootstepCarpet4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 82588e82537544f59a9a0d330ff3d7ee
     m_Address: Assets/Art/Sound/Entities/Humanoid/Combat/Punch2.ogg
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8726ad0df5784cb390fd310b73546e27
+    m_Address: FootstepWood5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 874500d2c5d547f88cb670e0053e3074
     m_Address: Sparks2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 87976276ad9d40d8a211929157359e11
+    m_Address: FootstepCatwalk4
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -240,8 +395,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a0f2dbb7371042cdbeb202925d41ab58
+    m_Address: FootstepFloor2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a320b9fb4ed255f388a483ffff0c5ad6
     m_Address: ExplosionSmall2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a4419d0d4fad45fcaf0b6d153380cdab
+    m_Address: FootstepHardBarefoot4
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -275,8 +440,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: adedb6266ddd466f9b456ed9002ff8e6
+    m_Address: FootstepFloor4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: af894a169f7d4c48a994fb179522120a
     m_Address: Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke1.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b0fc40abcf2844399d8890a299d501bd
+    m_Address: FootstepCarpetBarefoot3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -296,12 +471,22 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bbc50505d2224753aabe5f1dc915dcb1
-    m_Address: Assets/Art/Sound/World/Fluids/Splat.ogg
+    m_Address: Splat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: be19bfd51e6d4c268a01205839206b58
+    m_Address: FootstepWoodBarefoot3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bfcb361d68ba498eade01a32f2ff5037
     m_Address: EnergyFleshHit2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c21b2de4a5874c4d99439ffa32ac224d
+    m_Address: FootstepCarpetBarefoot1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -315,8 +500,23 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c8678b54006c4d5785459d1db6f5b1ca
+    m_Address: FootstepHardBarefoot5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c9f3e332217448e499643a282d22563f
+    m_Address: FootstepHardBarefoot3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cddae0473d895fe0f9fe3abc25059a14
     m_Address: ExternalAirlockClose
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ce082926e70d4168b14661a558634bb1
+    m_Address: FootstepHeavy1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -330,8 +530,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d33116bd70f64ce48618ea34421d37ef
+    m_Address: FootstepGrass4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d592855338f1467d897447bbfee4dc11
     m_Address: Assets/Art/Sound/Entities/Humanoid/Combat/WeakHit1.ogg
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d5cbca659db1e9e42a0885af437e0513
+    m_Address: Slip
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -345,6 +555,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d777d59ecc3a4dc2a7a4369643033bdb
+    m_Address: FootstepWoodBarefoot5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: dbf6b684f1e247489f2e02739ac9c27b
     m_Address: Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Scream/MaleScream1.wav
     m_ReadOnly: 0
@@ -352,6 +567,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: dc8424675bcfc69d49b9f70bc131ab38
     m_Address: PistolMagOut
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: de8448d486884493af79cf2fdddfbeff
+    m_Address: FootstepAsteroid5
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -370,6 +590,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e2ba680916344029bdc1a66c9f35f626
+    m_Address: FootstepFloor1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e31a744c82a8ceb46a1e48519b860b29
     m_Address: AdminHelp
     m_ReadOnly: 0
@@ -385,8 +610,23 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e6cffe9191e5446c9fd5ec28ec58ac02
+    m_Address: FootstepWood2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e8824f8b66d84eb3b0bc9f80e333203b
+    m_Address: FootstepWoodBarefoot1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ec8b849764a7e9147b2a565f81a1ca42
     m_Address: Assets/Art/Sound/World/Music/title1.ogg
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ecc7e17aa2784c07b80235b5c93926bd
+    m_Address: FootstepFloor3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -405,6 +645,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f20f9b3773774ee1b29a59fb791e0580
+    m_Address: FootstepCatwalk2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f44e4865b10e49b3bcf7a96674abb6d0
+    m_Address: FootstepCarpetBarefoot4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fc2485e75c5d3ab4e86e814043c9e9cb
     m_Address: Assets/Art/Sound/World/Airlocks/AirlockClose.ogg
     m_ReadOnly: 0
@@ -412,6 +662,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fd331e360db5fbb448e66367e41d1893
     m_Address: Assets/Art/Sound/World/Music/title3.ogg
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fec3f8ed5d3e4b1e88c5c6a821eef6d6
+    m_Address: FootstepCarpetBarefoot5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fed19a541e274e3a98cabe25e0894f97
+    m_Address: FootstepHardBarefoot2
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

@@ -1075,7 +1075,7 @@ namespace SS3D.Systems.Interactions
 
             if (!TryValidateGameplayGates(interaction.Interaction, interactionEvent))
             {
-                Log.Warning(this, "Rejected interaction {genericName} due to gameplay gates", Logs.Generic, genericName);
+                InteractionRefusalLog.WriteGameplayGate(this, Owner, targetGameObject, null, id, interaction.Interaction, _currentIntent.Value);
                 TargetRejectInteraction(Owner);
                 return;
             }
@@ -1290,9 +1290,10 @@ namespace SS3D.Systems.Interactions
         [ServerRpc]
         private void CmdRunInventoryInteraction(GameObject target, GameObject sourceObject, string genericName, int targetComponentIndex)
         {
+            InteractionIdentifier id = new(genericName, targetComponentIndex);
             if (!TryValidateInventorySource(sourceObject))
             {
-                Log.Error(this, "Rejected inventory interaction from invalid source {source}", Logs.Generic, sourceObject);
+                InteractionRefusalLog.WriteInventory(this, Owner, target, sourceObject, id, InteractionRefusalLog.InvalidInventorySource);
                 TargetRejectInteraction(Owner);
                 return;
             }
@@ -1303,20 +1304,16 @@ namespace SS3D.Systems.Interactions
 
             List<InteractionEntry> entries = InteractionPipeline.GetViableInteractions(source, targets, interactionEvent, CurrentIntent);
 
-            InteractionIdentifier id = new(genericName, targetComponentIndex);
-
             if (!InteractionEntry.TryResolve(entries, id, out InteractionEntry chosenEntry))
             {
-                Log.Error(target, "Failed to resolve inventory interaction {genericName} at target index {targetIndex}",
-                    Logs.Generic, genericName, targetComponentIndex);
-
+                InteractionRefusalLog.WriteInventoryNotViable(this, Owner, target, sourceObject, id, targets, interactionEvent, CurrentIntent);
                 TargetRejectInteraction(Owner);
                 return;
             }
 
             if (!TryValidateGameplayGates(chosenEntry.Interaction, interactionEvent))
             {
-                Log.Warning(this, "Rejected inventory interaction {genericName} due to gameplay gates", Logs.Generic, genericName);
+                InteractionRefusalLog.WriteGameplayGate(this, Owner, target, sourceObject, id, chosenEntry.Interaction, _currentIntent.Value);
                 TargetRejectInteraction(Owner);
                 return;
             }

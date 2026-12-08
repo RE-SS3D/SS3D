@@ -895,7 +895,7 @@ namespace SS3D.Systems.Tile
                 SubSystems.TryGet(out Area.AreaSubSystem areas)) areas.ResetForMapClear();
             foreach (TileChunk chunk in _chunks.Values)
             {
-                chunk.Clear();
+                chunk.ClearAndDispose();
             }
 
             _chunks.Clear();

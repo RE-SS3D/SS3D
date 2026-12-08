@@ -270,7 +270,7 @@ namespace SS3D.Systems.Paper
 
         // ---------------------------------------------------------------- flight (server)
 
-        public void ServerOnThrown()
+        public void ServerOnThrown(string throwerCkey)
         {
             if (_body == null || _shape.Value == PaperShape.Crumpled)
             {

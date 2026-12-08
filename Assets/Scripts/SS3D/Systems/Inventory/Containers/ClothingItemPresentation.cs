@@ -1,5 +1,6 @@
 using UnityEngine;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Utils;
 
 namespace SS3D.Systems.Inventory.Containers
 {
@@ -61,7 +62,11 @@ namespace SS3D.Systems.Inventory.Containers
             }
         }
 
-        /// <summary>Only call on disposable icon clones: retain exactly one visual shape.</summary>
+        /// <summary>
+        /// Only call on disposable icon clones: retain exactly one visual shape. The worn shape also drops the icon
+        /// framing (<see cref="IconFraming"/>): the Item Icon Baker frames the folded pile, so the equipment doll's worn
+        /// icon keeps the plain fit, as it keeps the rest pose (<see cref="Item.GenerateIcon"/>).
+        /// </summary>
         public void PrepareIconPreview(bool worn)
         {
             GameObject excluded = worn ? _worldRoot : _wornShapedRoot;
@@ -69,6 +74,12 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 DestroyImmediate(excluded);
             }
+
+            if (worn && TryGetComponent(out IconFraming framing))
+            {
+                DestroyImmediate(framing);
+            }
+
             if (worn) ApplyWornShapedForm();
             else ApplyWorldForm();
         }

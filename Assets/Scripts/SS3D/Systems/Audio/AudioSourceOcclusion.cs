@@ -149,6 +149,26 @@ namespace SS3D.Systems.Audio
         }
 
         /// <summary>
+        /// <see cref="PrepareForPlayback"/> for a short clip such as a footstep: takes a wall's muffle at once instead of
+        /// easing into it, or the clip would be heard clear through the wall for most of its length.
+        /// </summary>
+        public void PrepareSettled(float volume)
+        {
+            PrepareForPlayback(volume);
+            if (!TryGetListenerPosition(out Vector3 listenerPosition))
+            {
+                return;
+            }
+
+            float distance = Vector3.Distance(listenerPosition, transform.position);
+            _isOccluded = SampleOccluded(listenerPosition, distance);
+            _nextSampleTime = Time.time + SampleInterval;
+            _cutoffCurrent = _isOccluded ? AudioOcclusionState.OccludedCutoffHz : AudioOcclusionState.ClearCutoffHz;
+            _volumeScaleCurrent = _isOccluded ? AudioOcclusionState.OccludedVolumeScale : 1f;
+            ApplyHearing(distance);
+        }
+
+        /// <summary>
         /// Keeps the listener's air as it is now for the rest of this clip, so the air leaving later doesn't muffle it.
         /// For a blast: its boom reaches the listener before the breach it made empties the room. Cleared on the next play.
         /// </summary>
@@ -196,29 +216,36 @@ namespace SS3D.Systems.Audio
             if (Time.time >= _nextSampleTime)
             {
                 _nextSampleTime = Time.time + SampleInterval;
-
-                // Own footsteps / point-blank sources: never occlude (ray length ~0 also false-hits
-                // nearby Default colliders on the body/tile).
-                if (IgnoresWalls || distance < 1.5f)
-                {
-                    _isOccluded = false;
-                }
-                else
-                {
-                    // Planar sample at chest height — walls still intersect; floors/plenums do not.
-                    Vector3 origin = listenerPosition;
-                    origin.y += OcclusionSampleHeight;
-                    Vector3 end = transform.position;
-                    end.y = origin.y;
-
-                    _isOccluded = !LineOfSight.HasLineOfSight(origin, end, OcclusionMask, out _);
-                }
+                _isOccluded = SampleOccluded(listenerPosition, distance);
             }
 
             float lerpFactor = Time.deltaTime * LerpSpeed;
             _cutoffCurrent = AudioOcclusionState.LerpCutoffHz(_cutoffCurrent, _isOccluded, lerpFactor);
             _volumeScaleCurrent = AudioOcclusionState.LerpVolumeScale(_volumeScaleCurrent, _isOccluded, lerpFactor);
+            ApplyHearing(distance);
+        }
 
+        private bool SampleOccluded(Vector3 listenerPosition, float distance)
+        {
+            // Own footsteps / point-blank sources: never occlude (ray length ~0 also false-hits
+            // nearby Default colliders on the body/tile).
+            if (IgnoresWalls || distance < 1.5f)
+            {
+                return false;
+            }
+
+            // Planar sample at chest height — walls still intersect; floors/plenums do not.
+            Vector3 origin = listenerPosition;
+            origin.y += OcclusionSampleHeight;
+            Vector3 end = transform.position;
+            end.y = origin.y;
+
+            return !LineOfSight.HasLineOfSight(origin, end, OcclusionMask, out _);
+        }
+
+        /// <summary>Sets the filter and volume from the eased wall muffle and the air between listener and source.</summary>
+        private void ApplyHearing(float distance)
+        {
             float hearing = AudioAirState.Hearing(Air, distance);
             float cutoff = Mathf.Min(_cutoffCurrent, AudioAirState.CutoffHz(hearing));
 

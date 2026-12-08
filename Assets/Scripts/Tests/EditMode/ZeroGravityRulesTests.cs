@@ -199,6 +199,13 @@ namespace EditorTests
         }
 
         [Test]
+        public void Wind_HoldsADownedBodyDownOnlyNearTheHole()
+        {
+            Assert.IsTrue(ZeroGravityRules.WindHoldsDown(AtmosWind.HoldDownSpeed));
+            Assert.IsFalse(ZeroGravityRules.WindHoldsDown(1f), "the mid-room tug lets a body get up");
+        }
+
+        [Test]
         public void FloatingWind_PushesAStillBodyAlongTheWind()
         {
             Vector3 impulse = ZeroGravityRules.FloatingWindImpulse(new Vector3(3f, 0f, 0f), Vector3.zero, 0.1f);

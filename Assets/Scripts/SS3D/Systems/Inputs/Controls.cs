@@ -1290,6 +1290,203 @@ namespace SS3D.Systems.Inputs
                     ""isPartOfComposite"": false
                 }
             ]
+        },
+        {
+            ""name"": ""Abilities"",
+            ""id"": ""f7358ded-457c-4357-81d9-f8ca1b57fe33"",
+            ""actions"": [
+                {
+                    ""name"": ""Ability 1"",
+                    ""type"": ""Button"",
+                    ""id"": ""215e1064-ebe0-4a9a-8e69-757f27e453df"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Ability 2"",
+                    ""type"": ""Button"",
+                    ""id"": ""01337875-a923-426c-8145-e681478a098e"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Ability 3"",
+                    ""type"": ""Button"",
+                    ""id"": ""64754660-b497-4222-bee4-a8de95db7ab7"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Ability 4"",
+                    ""type"": ""Button"",
+                    ""id"": ""bcdfb86a-9952-4fd5-87e3-499e2e6f8f29"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Ability 5"",
+                    ""type"": ""Button"",
+                    ""id"": ""e4a33a9a-68de-4773-9f3d-7835a4b8f1b1"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Ability 6"",
+                    ""type"": ""Button"",
+                    ""id"": ""a594ea8d-f535-4b1b-975b-e50d008327a4"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Ability 7"",
+                    ""type"": ""Button"",
+                    ""id"": ""16bb8572-595b-4eda-95e9-55b30a8c0eae"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Ability 8"",
+                    ""type"": ""Button"",
+                    ""id"": ""450566b1-ed4f-400f-af00-cb4062a570c7"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Ability 9"",
+                    ""type"": ""Button"",
+                    ""id"": ""6467ab15-3b99-41ad-bffd-cee89677dc9a"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                }
+            ],
+            ""bindings"": [
+                {
+                    ""name"": """",
+                    ""id"": ""d3d25a1b-c4a3-42ab-b761-dff06553c5a1"",
+                    ""path"": ""<Keyboard>/1"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Ability 1"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b9a2a951-c595-4111-805e-444abafb97c4"",
+                    ""path"": ""<Keyboard>/2"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Ability 2"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""0b320ccb-cfdd-47c1-a951-95a2079ad415"",
+                    ""path"": ""<Keyboard>/3"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Ability 3"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""f79c8eba-0259-4a3e-8262-c080e3e2959a"",
+                    ""path"": ""<Keyboard>/4"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Ability 4"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""49b0bde9-49ed-4d4a-b386-6a262723cce2"",
+                    ""path"": ""<Keyboard>/5"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Ability 5"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""67b66985-83b3-4832-a903-22a5012a5f7e"",
+                    ""path"": ""<Keyboard>/6"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Ability 6"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""8bca96cf-1fd8-4ba8-819d-4e4674d4a5f2"",
+                    ""path"": ""<Keyboard>/7"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Ability 7"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""2ec36069-80fa-460d-9ca8-2626ee1b4870"",
+                    ""path"": ""<Keyboard>/8"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Ability 8"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""bca9bb61-1e29-4ccf-b8dd-64d362ad30cb"",
+                    ""path"": ""<Keyboard>/9"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Ability 9"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                }
+            ]
         }
     ],
     ""controlSchemes"": []
@@ -1351,6 +1548,17 @@ namespace SS3D.Systems.Inputs
             m_Interactions_RunPrimary = m_Interactions.FindAction("Run Primary", throwIfNotFound: true);
             m_Interactions_ViewInteractions = m_Interactions.FindAction("View Interactions", throwIfNotFound: true);
             m_Interactions_CancelInteraction = m_Interactions.FindAction("Cancel Interaction", throwIfNotFound: true);
+            // Abilities
+            m_Abilities = asset.FindActionMap("Abilities", throwIfNotFound: true);
+            m_Abilities_Ability1 = m_Abilities.FindAction("Ability 1", throwIfNotFound: true);
+            m_Abilities_Ability2 = m_Abilities.FindAction("Ability 2", throwIfNotFound: true);
+            m_Abilities_Ability3 = m_Abilities.FindAction("Ability 3", throwIfNotFound: true);
+            m_Abilities_Ability4 = m_Abilities.FindAction("Ability 4", throwIfNotFound: true);
+            m_Abilities_Ability5 = m_Abilities.FindAction("Ability 5", throwIfNotFound: true);
+            m_Abilities_Ability6 = m_Abilities.FindAction("Ability 6", throwIfNotFound: true);
+            m_Abilities_Ability7 = m_Abilities.FindAction("Ability 7", throwIfNotFound: true);
+            m_Abilities_Ability8 = m_Abilities.FindAction("Ability 8", throwIfNotFound: true);
+            m_Abilities_Ability9 = m_Abilities.FindAction("Ability 9", throwIfNotFound: true);
         }
 
         ~@Controls()
@@ -1362,6 +1570,7 @@ namespace SS3D.Systems.Inputs
             UnityEngine.Debug.Assert(!m_Other.enabled, "This will cause a leak and performance issues, Controls.Other.Disable() has not been called.");
             UnityEngine.Debug.Assert(!m_TileCreator.enabled, "This will cause a leak and performance issues, Controls.TileCreator.Disable() has not been called.");
             UnityEngine.Debug.Assert(!m_Interactions.enabled, "This will cause a leak and performance issues, Controls.Interactions.Disable() has not been called.");
+            UnityEngine.Debug.Assert(!m_Abilities.enabled, "This will cause a leak and performance issues, Controls.Abilities.Disable() has not been called.");
         }
 
         /// <summary>
@@ -2501,6 +2710,190 @@ namespace SS3D.Systems.Inputs
         /// Provides a new <see cref="InteractionsActions" /> instance referencing this action map.
         /// </summary>
         public InteractionsActions @Interactions => new InteractionsActions(this);
+
+        // Abilities
+        private readonly InputActionMap m_Abilities;
+        private List<IAbilitiesActions> m_AbilitiesActionsCallbackInterfaces = new List<IAbilitiesActions>();
+        private readonly InputAction m_Abilities_Ability1;
+        private readonly InputAction m_Abilities_Ability2;
+        private readonly InputAction m_Abilities_Ability3;
+        private readonly InputAction m_Abilities_Ability4;
+        private readonly InputAction m_Abilities_Ability5;
+        private readonly InputAction m_Abilities_Ability6;
+        private readonly InputAction m_Abilities_Ability7;
+        private readonly InputAction m_Abilities_Ability8;
+        private readonly InputAction m_Abilities_Ability9;
+        /// <summary>
+        /// Provides access to input actions defined in input action map "Abilities".
+        /// </summary>
+        public struct AbilitiesActions
+        {
+            private @Controls m_Wrapper;
+
+            /// <summary>
+            /// Construct a new instance of the input action map wrapper class.
+            /// </summary>
+            public AbilitiesActions(@Controls wrapper) { m_Wrapper = wrapper; }
+            /// <summary>
+            /// Provides access to the underlying input action "Abilities/Ability1".
+            /// </summary>
+            public InputAction @Ability1 => m_Wrapper.m_Abilities_Ability1;
+            /// <summary>
+            /// Provides access to the underlying input action "Abilities/Ability2".
+            /// </summary>
+            public InputAction @Ability2 => m_Wrapper.m_Abilities_Ability2;
+            /// <summary>
+            /// Provides access to the underlying input action "Abilities/Ability3".
+            /// </summary>
+            public InputAction @Ability3 => m_Wrapper.m_Abilities_Ability3;
+            /// <summary>
+            /// Provides access to the underlying input action "Abilities/Ability4".
+            /// </summary>
+            public InputAction @Ability4 => m_Wrapper.m_Abilities_Ability4;
+            /// <summary>
+            /// Provides access to the underlying input action "Abilities/Ability5".
+            /// </summary>
+            public InputAction @Ability5 => m_Wrapper.m_Abilities_Ability5;
+            /// <summary>
+            /// Provides access to the underlying input action "Abilities/Ability6".
+            /// </summary>
+            public InputAction @Ability6 => m_Wrapper.m_Abilities_Ability6;
+            /// <summary>
+            /// Provides access to the underlying input action "Abilities/Ability7".
+            /// </summary>
+            public InputAction @Ability7 => m_Wrapper.m_Abilities_Ability7;
+            /// <summary>
+            /// Provides access to the underlying input action "Abilities/Ability8".
+            /// </summary>
+            public InputAction @Ability8 => m_Wrapper.m_Abilities_Ability8;
+            /// <summary>
+            /// Provides access to the underlying input action "Abilities/Ability9".
+            /// </summary>
+            public InputAction @Ability9 => m_Wrapper.m_Abilities_Ability9;
+            /// <summary>
+            /// Provides access to the underlying input action map instance.
+            /// </summary>
+            public InputActionMap Get() { return m_Wrapper.m_Abilities; }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
+            public void Enable() { Get().Enable(); }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
+            public void Disable() { Get().Disable(); }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
+            public bool enabled => Get().enabled;
+            /// <summary>
+            /// Implicitly converts an <see ref="AbilitiesActions" /> to an <see ref="InputActionMap" /> instance.
+            /// </summary>
+            public static implicit operator InputActionMap(AbilitiesActions set) { return set.Get(); }
+            /// <summary>
+            /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+            /// </summary>
+            /// <param name="instance">Callback instance.</param>
+            /// <remarks>
+            /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
+            /// </remarks>
+            /// <seealso cref="AbilitiesActions" />
+            public void AddCallbacks(IAbilitiesActions instance)
+            {
+                if (instance == null || m_Wrapper.m_AbilitiesActionsCallbackInterfaces.Contains(instance)) return;
+                m_Wrapper.m_AbilitiesActionsCallbackInterfaces.Add(instance);
+                @Ability1.started += instance.OnAbility1;
+                @Ability1.performed += instance.OnAbility1;
+                @Ability1.canceled += instance.OnAbility1;
+                @Ability2.started += instance.OnAbility2;
+                @Ability2.performed += instance.OnAbility2;
+                @Ability2.canceled += instance.OnAbility2;
+                @Ability3.started += instance.OnAbility3;
+                @Ability3.performed += instance.OnAbility3;
+                @Ability3.canceled += instance.OnAbility3;
+                @Ability4.started += instance.OnAbility4;
+                @Ability4.performed += instance.OnAbility4;
+                @Ability4.canceled += instance.OnAbility4;
+                @Ability5.started += instance.OnAbility5;
+                @Ability5.performed += instance.OnAbility5;
+                @Ability5.canceled += instance.OnAbility5;
+                @Ability6.started += instance.OnAbility6;
+                @Ability6.performed += instance.OnAbility6;
+                @Ability6.canceled += instance.OnAbility6;
+                @Ability7.started += instance.OnAbility7;
+                @Ability7.performed += instance.OnAbility7;
+                @Ability7.canceled += instance.OnAbility7;
+                @Ability8.started += instance.OnAbility8;
+                @Ability8.performed += instance.OnAbility8;
+                @Ability8.canceled += instance.OnAbility8;
+                @Ability9.started += instance.OnAbility9;
+                @Ability9.performed += instance.OnAbility9;
+                @Ability9.canceled += instance.OnAbility9;
+            }
+
+            /// <summary>
+            /// Removes <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+            /// </summary>
+            /// <remarks>
+            /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
+            /// </remarks>
+            /// <seealso cref="AbilitiesActions" />
+            private void UnregisterCallbacks(IAbilitiesActions instance)
+            {
+                @Ability1.started -= instance.OnAbility1;
+                @Ability1.performed -= instance.OnAbility1;
+                @Ability1.canceled -= instance.OnAbility1;
+                @Ability2.started -= instance.OnAbility2;
+                @Ability2.performed -= instance.OnAbility2;
+                @Ability2.canceled -= instance.OnAbility2;
+                @Ability3.started -= instance.OnAbility3;
+                @Ability3.performed -= instance.OnAbility3;
+                @Ability3.canceled -= instance.OnAbility3;
+                @Ability4.started -= instance.OnAbility4;
+                @Ability4.performed -= instance.OnAbility4;
+                @Ability4.canceled -= instance.OnAbility4;
+                @Ability5.started -= instance.OnAbility5;
+                @Ability5.performed -= instance.OnAbility5;
+                @Ability5.canceled -= instance.OnAbility5;
+                @Ability6.started -= instance.OnAbility6;
+                @Ability6.performed -= instance.OnAbility6;
+                @Ability6.canceled -= instance.OnAbility6;
+                @Ability7.started -= instance.OnAbility7;
+                @Ability7.performed -= instance.OnAbility7;
+                @Ability7.canceled -= instance.OnAbility7;
+                @Ability8.started -= instance.OnAbility8;
+                @Ability8.performed -= instance.OnAbility8;
+                @Ability8.canceled -= instance.OnAbility8;
+                @Ability9.started -= instance.OnAbility9;
+                @Ability9.performed -= instance.OnAbility9;
+                @Ability9.canceled -= instance.OnAbility9;
+            }
+
+            /// <summary>
+            /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="AbilitiesActions.UnregisterCallbacks(IAbilitiesActions)" />.
+            /// </summary>
+            /// <seealso cref="AbilitiesActions.UnregisterCallbacks(IAbilitiesActions)" />
+            public void RemoveCallbacks(IAbilitiesActions instance)
+            {
+                if (m_Wrapper.m_AbilitiesActionsCallbackInterfaces.Remove(instance))
+                    UnregisterCallbacks(instance);
+            }
+
+            /// <summary>
+            /// Replaces all existing callback instances and previously registered input action callbacks associated with them with callbacks provided via <param cref="instance" />.
+            /// </summary>
+            /// <remarks>
+            /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
+            /// </remarks>
+            /// <seealso cref="AbilitiesActions.AddCallbacks(IAbilitiesActions)" />
+            /// <seealso cref="AbilitiesActions.RemoveCallbacks(IAbilitiesActions)" />
+            /// <seealso cref="AbilitiesActions.UnregisterCallbacks(IAbilitiesActions)" />
+            public void SetCallbacks(IAbilitiesActions instance)
+            {
+                foreach (var item in m_Wrapper.m_AbilitiesActionsCallbackInterfaces)
+                    UnregisterCallbacks(item);
+                m_Wrapper.m_AbilitiesActionsCallbackInterfaces.Clear();
+                AddCallbacks(instance);
+            }
+        }
+        /// <summary>
+        /// Provides a new <see cref="AbilitiesActions" /> instance referencing this action map.
+        /// </summary>
+        public AbilitiesActions @Abilities => new AbilitiesActions(this);
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Camera" which allows adding and removing callbacks.
         /// </summary>
@@ -2857,6 +3250,77 @@ namespace SS3D.Systems.Inputs
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnCancelInteraction(InputAction.CallbackContext context);
+        }
+        /// <summary>
+        /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Abilities" which allows adding and removing callbacks.
+        /// </summary>
+        /// <seealso cref="AbilitiesActions.AddCallbacks(IAbilitiesActions)" />
+        /// <seealso cref="AbilitiesActions.RemoveCallbacks(IAbilitiesActions)" />
+        public interface IAbilitiesActions
+        {
+            /// <summary>
+            /// Method invoked when associated input action "Ability 1" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnAbility1(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Ability 2" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnAbility2(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Ability 3" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnAbility3(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Ability 4" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnAbility4(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Ability 5" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnAbility5(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Ability 6" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnAbility6(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Ability 7" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnAbility7(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Ability 8" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnAbility8(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Ability 9" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnAbility9(InputAction.CallbackContext context);
         }
     }
 }

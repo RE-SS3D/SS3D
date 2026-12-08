@@ -51,6 +51,7 @@ GameObject:
   - component: {fileID: 2132217192414121469}
   - component: {fileID: 9182736450123456802}
   - component: {fileID: 1329516731573887521}
+  - component: {fileID: 6830089524667639202}
   m_Layer: 10
   m_Name: Hatchet
   m_TagString: Untagged
@@ -312,7 +313,7 @@ MonoBehaviour:
   _restRotation: {x: 0, y: 0, z: 90}
   _restsUpright: 0
   _overrideIconRotation: 1
-  _iconRotation: {x: 0, y: 0, z: 0}
+  _iconRotation: {x: 36.16, y: 343.75, z: 39.18}
 --- !u!114 &8006545930481202674
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -373,3 +374,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.NoisyCollision
   _material: 0
+--- !u!114 &6830089524667639202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1cb403db6a7d445bf9193d6771dbe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
+  _zoom: 1.3348398
+  _offset: {x: -0.02, y: -0.07}
+  _fieldOfView: 0

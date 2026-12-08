@@ -25,6 +25,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public Vector3 PlantNormal { get; internal set; } = Vector3.up;
         /// <summary>Seconds since the foot last landed.</summary>
         public float PlantedTime { get; internal set; }
+        /// <summary>
+        /// A swing ended on the floor in the last tick: a footfall. False the rest of the time, and when the feet are placed
+        /// afresh (a reset, a hand-back from the floor), which are not steps.
+        /// </summary>
+        public bool Landed { get; internal set; }
+        /// <summary>The swing that just <see cref="Landed"/> was a stumble.</summary>
+        public bool LandedStumble { get; internal set; }
 
         internal Vector3 SwingFromPoint;
         internal float SwingFromYaw;

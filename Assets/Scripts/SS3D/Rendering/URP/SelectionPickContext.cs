@@ -47,6 +47,14 @@ namespace SS3D.Rendering.URP
 
             /// <summary>When set, use <c>DrawRenderer</c> (skinned) instead of <c>DrawMesh</c>.</summary>
             public Renderer SkinnedRenderer;
+
+            /// <summary>
+            /// The doorway box the source draws this slot in (an airlock leaf, <see cref="DoorwayClipShader"/>), so the
+            /// pick drops the same pixels; zero keeps everything.
+            /// </summary>
+            public Vector4 ClipRow0;
+            public Vector4 ClipRow1;
+            public Vector4 ClipRow2;
         }
 
         public interface ISelectionPickSource
@@ -84,6 +92,13 @@ namespace SS3D.Rendering.URP
         static bool HasPickRay;
         static Ray PickRay;
         static float PickBoundsExpand = DefaultPickBoundsExpand;
+
+        /// <summary>
+        /// Pixel size of the source camera's depth buffer, as the pick pass last saw it; zero before the first
+        /// pick frame. Below 100% render scale this is smaller than the camera's pixel rect, and the pick target
+        /// must match it to depth-test against the scene.
+        /// </summary>
+        public static Vector2Int RenderSize { get; set; }
 
         public static void SetRequest(Request request)
         {

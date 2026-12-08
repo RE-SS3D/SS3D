@@ -72,6 +72,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Raised once the body has its pose for the frame (end of LateUpdate): what rides on the bones can follow it.</summary>
         public event System.Action OnPosed;
 
+        /// <summary>
+        /// A foot came down at the end of a step (<see cref="FootState.Landed"/>), raised as the gait plans the frame: the
+        /// footfall's sound and anything else that lands with the foot. Not raised when the feet are placed afresh.
+        /// </summary>
+        public event System.Action<FootState> FootLanded;
+
         /// <summary>The foot planner; null until the animator has a rig and a stance.</summary>
         public GaitGenerator Gait => _frame.Gait;
 
@@ -488,8 +494,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 RightStretched = _legs.RightStretched,
             }, _probe);
 
+            RaiseLanding(_frame.Gait.Left);
+            RaiseLanding(_frame.Gait.Right);
             _frame.Blends.Update(_frame, _gait, _limp.Amount, _stances.CombatBlend, _limp.InjuredBlend, dt);
             _frame.Blends.TrackFloor(_frame, dt);
+        }
+
+        private void RaiseLanding(FootState foot)
+        {
+            if (foot.Landed)
+            {
+                FootLanded?.Invoke(foot);
+            }
         }
 
         /// <summary>The body over the feet: foot targets, pelvis, spine, legs and arms.</summary>

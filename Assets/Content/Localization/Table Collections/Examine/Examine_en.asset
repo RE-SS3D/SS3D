@@ -3054,6 +3054,50 @@ MonoBehaviour:
     m_Localized: He looks <k=warn>pale</k>.
     m_Metadata:
       m_Items: []
+  - m_Id: 307520688189591552
+    m_Localized: Banana
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520688227340288
+    m_Localized: A banana. Rich in potassium, and in comedic potential.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520690907500544
+    m_Localized: Banana Peel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520690907500545
+    m_Localized: A banana peel. Watch your step.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520719332298752
+    m_Localized: '{0} pries the {1} open.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520719332298753
+    m_Localized: '{0} forces the {1} shut.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520719332298754
+    m_Localized: '{0} was shocked by the {1}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520719332298755
+    m_Localized: You feel a powerful shock coursing through your body!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307520719332298756
+    m_Localized: '{0} slips on the {1}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307773910542426112
+    m_Localized: The {1} closes on {0}, crushing them!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307773910563397632
+    m_Localized: The door closes on you and crushes you!
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

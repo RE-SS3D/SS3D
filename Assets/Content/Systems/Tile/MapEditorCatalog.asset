@@ -294,6 +294,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: Banana
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: BananaPeel
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: BikeHorn
     Mode: 2
     Subcategory: 307

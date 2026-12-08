@@ -8,8 +8,9 @@
 # access here or is listed in .github/trusted-contributors. Every PR run, dispatched or not, reports the
 # required "EditMode" commit status on the PR head; editmode-docs-only.yml reports it for docs-only PRs.
 #
-# Runs on the self-hosted runner (labels self-hosted/linux/x64/unity); dispatch with runner=github
-# for GitHub-hosted ubuntu-latest. See
+# PRs and `pr` dispatches run on GitHub-hosted ubuntu-latest, where several run at once (a cold
+# import, ~10 min in all); the nightly and branch dispatches use the self-hosted runner (labels
+# self-hosted/linux/x64/unity) and its warm Library. `runner` on a dispatch overrides either. See
 # Documents/architecture/2026-07_multiplayer-testing-self-hosted-ci.md.
 #
 # One run per change (testing philosophy D12). Agents already ran compile + EditMode locally, so CI
@@ -18,8 +19,11 @@
 #   change); other edits (title, body) are ignored. A newer push cancels the PR's older run.
 # - Docs-only PRs skip Unity.
 # - No run per merge. A nightly run on develop catches PRs that pass alone but break together, and
-#   is skipped when develop has not moved since the last green nightly.
+#   is skipped when develop has not moved since the last green nightly. A dispatcher on the TomNAS host
+#   starts it at 02:30 UTC (`-f nightly=true`, run name "Nightly"): GitHub's `schedule` trigger started it
+#   8-11 hours late, in the middle of the day.
 name: Run Tests
+run-name: ${{ inputs.nightly && 'Nightly' || github.event.pull_request.title || github.workflow }}
 on:
   pull_request:
     branches: [develop]
@@ -27,30 +31,37 @@ on:
     paths-ignore:
       - "Documents/**"
       - "**/*.md"
-  schedule:
-    # Before the 04:00 smoke nightly, which shares the self-hosted runner.
-    - cron: "30 2 * * *"
   workflow_dispatch:
     inputs:
       runner:
-        description: "Runner (self-hosted by default; github = GitHub-hosted ubuntu-latest)"
+        description: "Runner (auto: GitHub-hosted for a `pr` dispatch, else self-hosted)"
         type: choice
         options:
+          - auto
           - self-hosted
           - github
-        default: self-hosted
+        default: auto
       pr:
         description: "PR number to test (a fork PR a maintainer has read); empty = the dispatched branch"
         type: string
         default: ""
+      nightly:
+        description: "The nightly run on develop (started by the TomNAS dispatcher); reports to the nightly issue"
+        type: boolean
+        default: false
 concurrency:
   # One group per PR, so a new push cancels the older run. An edit that is not a base change gets a
   # group of its own, so it cannot cancel a real run before its jobs are skipped. A `pr` dispatch joins
   # its PR's group: dispatches share github.ref (develop), and in one group a newer pending run cancels
-  # the older pending one, so several dispatched PRs would otherwise drop all but the last.
+  # the older pending one, so several dispatched PRs would otherwise drop all but the last. A fork PR's
+  # own run tests nothing (its tests come from the `pr` dispatch), so it gets a group of its own too:
+  # in the PR's group, marking the PR ready for review cancelled the dispatched run and nothing
+  # replaced it (#1687, 2026-12-08). A new fork push still cancels the old run through its new dispatch.
   group: >-
     run-tests-${{ github.event.pull_request.number || inputs.pr || github.ref }}${{
-    github.event.action == 'edited' && !github.event.changes.base && format('-edit-{0}', github.run_id) || '' }}
+    github.event.action == 'edited' && !github.event.changes.base && format('-edit-{0}', github.run_id) || '' }}${{
+    github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+    && format('-fork-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || inputs.pr != '' }}
 jobs:
   pick_runner:
@@ -72,22 +83,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" != "schedule" ]; then
+          if [ "${{ inputs.nightly }}" != "true" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          last=$(gh api "repos/${{ github.repository }}/actions/workflows/editmodetestrunner.yml/runs?event=schedule&status=success&per_page=1" \
-            --jq '.workflow_runs[0].head_sha // ""')
+          last=$(gh run list --repo "${{ github.repository }}" --workflow editmodetestrunner.yml --status success --limit 100 \
+            --json headSha,event,displayTitle --jq '[.[] | select(.event == "schedule" or (.event == "workflow_dispatch" and .displayTitle == "Nightly"))][0].headSha // ""')
           if [ "$last" = "${{ github.sha }}" ]; then
             echo "develop is still at $last, which the last green nightly tested. Skipping."
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Pick the self-hosted runner unless GitHub-hosted is requested
+      - name: Pick GitHub-hosted for PRs, self-hosted otherwise
         id: pick
         env:
-          RUNNER_PREF: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || 'self-hosted' }}
+          RUNNER_PREF: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || 'auto' }}
+          IS_PR: ${{ github.event_name == 'pull_request' || inputs.pr != '' }}
         run: |
           set -euo pipefail
           self_hosted_json='["self-hosted","linux","x64","unity"]'
@@ -104,14 +116,15 @@ jobs:
             echo "Selected ubuntu-latest (GitHub-hosted)"
           }
 
-          # Always self-hosted unless GitHub-hosted is asked for explicitly. There is no online check:
-          # github.token cannot list repo runners (HTTP 403), so an "auto" check always fell back.
-          # If the self-hosted runner is offline, the job queues until it is back.
-          if [ "$RUNNER_PREF" = "github" ]; then
-            pick_github
-          else
-            pick_self_hosted
-          fi
+          # PRs go to GitHub-hosted runners, which run in parallel, so a burst of PRs no longer queues
+          # behind the one self-hosted runner and its PlayMode, build and smoke jobs. The nightly keeps
+          # the self-hosted runner's warm Library. There is no online check: github.token cannot list
+          # repo runners (HTTP 403). If the self-hosted runner is offline, its jobs queue until it is back.
+          case "$RUNNER_PREF" in
+            github) pick_github ;;
+            self-hosted) pick_self_hosted ;;
+            *) if [ "$IS_PR" = "true" ]; then pick_github; else pick_self_hosted; fi ;;
+          esac
 
   fork_pr_notice:
     name: Unity tests wait for a maintainer (PR from a fork)
@@ -291,7 +304,7 @@ jobs:
           gh api -X POST "repos/${{ github.repository }}/statuses/$SHA" -f state="$state" \
             -f context="EditMode" -f description="$description" -f target_url="$RUN_URL" > /dev/null
       - name: Open or close the nightly failure issue (D9)
-        if: github.event_name == 'schedule' && (success() || failure())
+        if: inputs.nightly && (success() || failure())
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

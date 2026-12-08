@@ -268,7 +268,8 @@ namespace SS3D.Systems.Electricity
             if (!IsServerInitialized && (ClientManager == null || !ClientManager.Started)) return;
             using (TickPerformanceMarker.Auto())
             {
-                if (IsServerInitialized && _circuits != null)
+                // Tile changes spread over frames (a big blast's wreckage): hold power still, rebuild once.
+                if (IsServerInitialized && _circuits != null && !(_graphIsDirty && TileMutationBatch.IsOpen))
                 {
                     HandleCircuitsUpdate();
                     EnsureSystemsViewRegistered();

@@ -90,21 +90,18 @@ namespace SS3D.Systems.Selection
                 if (mesh == null)
                     continue;
 
-                bool transparent = IsTransparent(renderer);
+                Material[] materials = renderer.sharedMaterials;
+                bool transparent = IsTransparent(materials);
                 Matrix4x4 matrix = renderer.localToWorldMatrix;
-                int submeshCount = Mathf.Min(mesh.subMeshCount, renderer.sharedMaterials.Length);
+                int submeshCount = Mathf.Min(mesh.subMeshCount, materials.Length);
                 if (submeshCount <= 0)
                     submeshCount = mesh.subMeshCount;
 
                 for (int submesh = 0; submesh < submeshCount; submesh++)
                 {
-                    bool submeshTransparent = transparent;
-                    if (renderer.sharedMaterials != null
-                        && submesh < renderer.sharedMaterials.Length)
-                    {
-                        submeshTransparent = IsMaterialTransparent(renderer.sharedMaterials[submesh]);
-                    }
-
+                    Material material = submesh < materials.Length ? materials[submesh] : null;
+                    bool submeshTransparent = submesh < materials.Length ? IsMaterialTransparent(material) : transparent;
+                    DoorwayClipShader.TryGetRows(material, out Vector4 row0, out Vector4 row1, out Vector4 row2);
                     buffer.Add(new SelectionPickContext.PickDraw
                     {
                         Mesh = mesh,
@@ -113,6 +110,9 @@ namespace SS3D.Systems.Selection
                         SubmeshIndex = submesh,
                         Transparent = submeshTransparent,
                         SkinnedRenderer = null,
+                        ClipRow0 = row0,
+                        ClipRow1 = row1,
+                        ClipRow2 = row2,
                     });
                 }
             }
@@ -131,13 +131,17 @@ namespace SS3D.Systems.Selection
                     || !SelectionPickContext.IsNearPickCursor(bounds))
                     continue;
 
-                bool transparent = IsTransparent(renderer);
+                Material[] materials = renderer.sharedMaterials;
+                bool transparent = IsTransparent(materials);
                 int submeshCount = renderer.sharedMesh != null
-                    ? Mathf.Min(renderer.sharedMesh.subMeshCount, Mathf.Max(1, renderer.sharedMaterials.Length))
-                    : Mathf.Max(1, renderer.sharedMaterials.Length);
+                    ? Mathf.Min(renderer.sharedMesh.subMeshCount, Mathf.Max(1, materials.Length))
+                    : Mathf.Max(1, materials.Length);
                 SyncSkinnedSelectionColor(renderer, _selectionColor, submeshCount);
                 for (int submesh = 0; submesh < submeshCount; submesh++)
                 {
+                    // A secure airlock's leaves and frame share one skinned mesh: only the leaves' slots are clipped.
+                    DoorwayClipShader.TryGetRows(submesh < materials.Length ? materials[submesh] : null,
+                        out Vector4 row0, out Vector4 row1, out Vector4 row2);
                     buffer.Add(new SelectionPickContext.PickDraw
                     {
                         Mesh = null,
@@ -146,6 +150,9 @@ namespace SS3D.Systems.Selection
                         SubmeshIndex = submesh,
                         Transparent = transparent,
                         SkinnedRenderer = renderer,
+                        ClipRow0 = row0,
+                        ClipRow1 = row1,
+                        ClipRow2 = row2,
                     });
                 }
             }
@@ -256,9 +263,8 @@ namespace SS3D.Systems.Selection
             return (renderer.renderingLayerMask & SelectionRenderingLayers.ExcludeFromSelectionPick) != 0;
         }
 
-        static bool IsTransparent(Renderer renderer)
+        static bool IsTransparent(Material[] materials)
         {
-            Material[] materials = renderer.sharedMaterials;
             if (materials == null)
                 return false;
 

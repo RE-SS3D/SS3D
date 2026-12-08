@@ -20,6 +20,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             int storage = StorageContainerPrefabSetup.HookUpAll();
             int lockerDrag = LockerDragPrefabSetup.SetupAll();
             int pinpointer = PinpointerPrefabSetup.SetupAll();
+            int banana = BananaPrefabSetup.SetupAll();
             int sizeWeight = ItemSizeWeightRecipe.SetupAll();
             int restPose = ItemRestPoseRecipe.SetupAll();
             int lights = HandheldLightPrefabSetup.SetupAll();
@@ -30,6 +31,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 $"Storage hook-up: updated {storage} prefab(s).\n" +
                 $"Locker drag: updated {lockerDrag} prefab(s).\n" +
                 $"Pinpointer: updated {pinpointer} prefab(s).\n" +
+                $"Banana and peel: updated {banana} prefab(s).\n" +
                 $"Item size/weight: updated {sizeWeight} prefab(s).\n" +
                 $"Item rest pose: updated {restPose} prefab(s).\n" +
                 $"Handheld lights: updated {lights} prefab(s).",
@@ -45,11 +47,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             int storage = StorageContainerPrefabSetup.HookUpAll();
             int lockerDrag = LockerDragPrefabSetup.SetupAll();
             int pinpointer = PinpointerPrefabSetup.SetupAll();
+            int banana = BananaPrefabSetup.SetupAll();
             int sizeWeight = ItemSizeWeightRecipe.SetupAll();
             int restPose = ItemRestPoseRecipe.SetupAll();
             int lights = HandheldLightPrefabSetup.SetupAll();
             Debug.Log(
-                $"[InventoryContentPrefabRecipes] Clothing {clothing}; Storage {storage}; LockerDrag {lockerDrag}; Pinpointer {pinpointer}; SizeWeight {sizeWeight}; "
+                $"[InventoryContentPrefabRecipes] Clothing {clothing}; Storage {storage}; LockerDrag {lockerDrag}; Pinpointer {pinpointer}; Banana {banana}; SizeWeight {sizeWeight}; "
                 + $"RestPose {restPose}; HandheldLights {lights}.");
 
             if (UnityEngine.Application.isBatchMode)

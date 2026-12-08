@@ -2,7 +2,7 @@
 > Touches systems: networking-session, electricity, area, ingame-console, logging
 > Status: in-progress
 
-**Progress:** Phase 0 runner online; EditMode and develop-release default to the self-hosted runner; `runner: github` dispatches GitHub-hosted. Todos (folded in from the archived [self_hosted_ci_smoke plan](../archive/plans/self_hosted_ci_smoke.plan.md)):
+**Progress:** Phase 0 runner online; develop-release and the EditMode nightly default to the self-hosted runner; PR EditMode runs GitHub-hosted (2026-12-08), and `runner:` on a dispatch overrides either. Todos (folded in from the archived [self_hosted_ci_smoke plan](../archive/plans/self_hosted_ci_smoke.plan.md)):
 
 - [x] Register the runner, Library stash, pull the Unity image
 - [x] `multiplayer-smoke-test.yml` on self-hosted + Library stash + nightly
@@ -95,7 +95,7 @@ The changeset `c` is the hash in `m_EditorVersionWithRevision` in `ProjectSettin
   `runs-on: [self-hosted, linux, x64, unity]`; restore the Library stash with `cp -a` (shared
   [`restore-library-stash`](../../.github/actions/restore-library-stash/action.yml) action), save it with `mv` after a green job;
   **one** `unity-builder` step with `ClientAndServerBuildScript.BuildBothForCi`;
-  `runAsHostUser: true`; nightly `cron: "0 4 * * *"`.
+  `runAsHostUser: true`; nightly at 04:00 UTC, dispatched with `nightly: true` (see below).
 - [`.github/workflows/editmodetestrunner.yml`](../../.github/workflows/editmodetestrunner.yml):
   `run_tests` runs on `[self-hosted, linux, x64, unity]` + `Library-editmode` stash +
   `runAsHostUser: true`; `workflow_dispatch` input `runner: self-hosted|github` can pick
@@ -105,6 +105,10 @@ The changeset `c` is the hash in `m_EditorVersionWithRevision` in `ProjectSettin
   Triggers follow [testing D12](2026-11_testing-philosophy.md#harness-contracts): PRs into
   `develop` (not docs-only, newer push cancels the older run) and a 02:30 UTC nightly on
   `develop` that skips an unchanged `develop`; no run per merge.
+- Nightlies (EditMode 02:30, smoke 04:00, develop-release 05:17 UTC) are started by a dispatcher on the
+  TomNAS host with `workflow_dispatch` (`nightly: true`; the run is named "Nightly", which is how the
+  report jobs and the PlayMode plan find the previous one). GitHub's `schedule` trigger started them
+  8-11 hours late, so a self-hosted nightly ran through the afternoon (2026-12-05 to 12-08).
 - [`.github/workflows/develop-release.yml`](../../.github/workflows/develop-release.yml):
   same self-hosted default in `prepare`; Linux via **one** `BuildBothForCi` step; shares
   smoke’s `~/.cache/ss3d/Library` stash on self-hosted; nightly `workflow_dispatch`
