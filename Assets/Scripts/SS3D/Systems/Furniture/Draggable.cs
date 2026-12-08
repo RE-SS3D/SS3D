@@ -45,8 +45,16 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     private void OnDraggerObjectChanged(NetworkObject previous, NetworkObject next, bool asServer) =>
         DragRegistry.OnDraggerChanged(this, previous, next);
 
+    /// <summary>Listed so an airlock sees furniture left in its doorway (<see cref="SS3D.Systems.Furniture.AirlockDoorway"/>).</summary>
+    public override void OnStartNetwork()
+    {
+        base.OnStartNetwork();
+        SceneRegistry<Draggable>.Register(this);
+    }
+
     public override void OnStopNetwork()
     {
+        SceneRegistry<Draggable>.Unregister(this);
         DragRegistry.Forget(this);
         base.OnStopNetwork();
     }

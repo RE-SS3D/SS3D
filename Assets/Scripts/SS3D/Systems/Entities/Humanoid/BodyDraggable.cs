@@ -1,4 +1,5 @@
 using FishNet.Object;
+using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
@@ -135,6 +136,8 @@ namespace SS3D.Systems.Entities.Humanoid
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
+            // Listed so an airlock sees a body lying in its doorway, dragged or not (AirlockDoorway).
+            SceneRegistry<BodyDraggable>.Register(this);
             Cache();
             TimeManager.OnPreTick += DrawBones;
             TimeManager.OnUpdate += DrawBones;
@@ -144,6 +147,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             TimeManager.OnPreTick -= DrawBones;
             TimeManager.OnUpdate -= DrawBones;
+            SceneRegistry<BodyDraggable>.Unregister(this);
             DragRegistry.Forget(this);
             base.OnStopNetwork();
         }

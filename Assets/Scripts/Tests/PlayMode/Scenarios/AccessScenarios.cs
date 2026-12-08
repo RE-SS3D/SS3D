@@ -54,7 +54,7 @@ namespace SS3D.Tests
             // Leave the door shut for the next scenario: revoke, step back and let it close.
             yield return Console.Expect("accessrevoke me Security", "Revoked");
             Teleport(Body, BesideDoor(door, tiles: 3f));
-            yield return WaitFor(() => !door.IsOpen, "the door closes once nobody authorised stands at it", 6f);
+            yield return WaitFor(() => !door.IsOpen, "the door closes once nobody authorised stands at it", 8f);
         }
 
         // Playtest bug "Noclipping doors": clicking Close while standing in the doorway slid the
