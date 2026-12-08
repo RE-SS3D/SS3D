@@ -6,7 +6,8 @@ using UnityEngine;
 namespace SS3D.Systems.StructuralDamage
 {
     /// <summary>
-    /// Client-visible structural stage feedback: Steel wall overlays, fallback tint, and optional Cracked hiss.
+    /// Client-visible structural stage feedback: modelled damage pieces or a damage overlay, fallback tint, and optional
+    /// Cracked hiss.
     /// Driven by <see cref="PlacedTileObject"/> integrity SyncVar / local writes — no HUD. A glazed dual-grid window
     /// shows two stages: its own (the glass) as fractures on the pane, and its frame's
     /// (<see cref="WindowFrameIntegrity"/>, <see cref="ApplyFrame"/>) as dents on the rest.
@@ -22,6 +23,28 @@ namespace SS3D.Systems.StructuralDamage
         private static readonly Color CrackedTint = new Color(0.62f, 0.42f, 0.38f, 1f);
 
         [SerializeField]
+        [Tooltip("Meshes placed on the wall's faces at Damaged. With none, the wall takes the damage overlay instead.")]
+        private Mesh[] _damagedPieces;
+
+        [SerializeField]
+        private Mesh[] _crackedPieces;
+
+        [SerializeField]
+        [Min(0.1f)]
+        [Tooltip("Size of the damage pieces against their modelled size. Faces too narrow for it get a smaller one.")]
+        private float _pieceSize = 1f;
+
+        [SerializeField]
+        [Range(0f, 1f)]
+        [Tooltip("How dark the scorch round the pieces gets at Damaged.")]
+        private float _damagedScorchDarkness = 0.4f;
+
+        [SerializeField]
+        [Range(0f, 1f)]
+        [Tooltip("How dark the scorch round the pieces gets at Cracked.")]
+        private float _crackedScorchDarkness = 0.85f;
+
+        [SerializeField]
         private AudioClip _crackedHiss;
 
         [SerializeField]
@@ -33,6 +56,7 @@ namespace SS3D.Systems.StructuralDamage
         private AudioSource _hissSource;
         private List<(MeshRenderer Surface, MeshRenderer Overlay)> _wallOverlays;
         private List<(MeshRenderer Surface, MeshRenderer Overlay)> _frameOverlays;
+        private WallDamagePieces _pieces;
         private StructuralIntegrityStage _applied = StructuralIntegrityStage.Intact;
         private StructuralIntegrityStage _frameApplied = StructuralIntegrityStage.Intact;
 
@@ -70,6 +94,14 @@ namespace SS3D.Systems.StructuralDamage
 
             _applied = stage;
             UpdateOverlaySync();
+
+            if (_damagedPieces is { Length: > 0 } && _crackedPieces is { Length: > 0 }
+                && TryGetComponent(out MeshRenderer surface))
+            {
+                ApplyPieces(stage, surface);
+                UpdateHiss(stage);
+                return;
+            }
 
             if (TryGetComponent(out PlacedTileObject wall) && SteelWallDamageVfx.SupportsOverlay(wall))
             {
@@ -122,6 +154,26 @@ namespace SS3D.Systems.StructuralDamage
             RefreshOverlayMeshes(_frameOverlays, _frameApplied, glass: false);
         }
 
+        private void ApplyPieces(StructuralIntegrityStage stage, MeshRenderer surface)
+        {
+            if (stage is not (StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked))
+            {
+                _pieces?.Hide();
+                return;
+            }
+
+            if (_pieces == null)
+            {
+                // Picked by tile, so every client sees the same damage.
+                Vector2Int tile = TryGetComponent(out PlacedTileObject placed) ? placed.WorldOrigin : Vector2Int.zero;
+                _pieces = new WallDamagePieces(surface, Mathf.Abs(tile.x * 7 + tile.y * 13));
+            }
+
+            bool cracked = stage == StructuralIntegrityStage.Cracked;
+            _pieces.Show(cracked ? _crackedPieces : _damagedPieces, _pieceSize,
+                cracked ? _crackedScorchDarkness : _damagedScorchDarkness);
+        }
+
         private void ApplyWallOverlays(StructuralIntegrityStage stage)
         {
             ApplyOverlays(ref _wallOverlays, stage, frame: false);
@@ -156,6 +208,7 @@ namespace SS3D.Systems.StructuralDamage
 
         internal void RefreshWallOverlayMesh()
         {
+            _pieces?.Sync();
             bool split = TryGetComponent(out PlacedTileObject placed) && StructuralHitResolver.HasSeparateFrame(placed);
             RefreshOverlayMeshes(_wallOverlays, _applied, glass: split);
             RefreshOverlayMeshes(_frameOverlays, _frameApplied, glass: false);
@@ -188,12 +241,16 @@ namespace SS3D.Systems.StructuralDamage
             stage is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked or StructuralIntegrityStage.Destroyed;
 
         /// <summary>
-        /// Every wall carries a presenter, but only a marked one (dents) has overlays to keep in step with its
-        /// surfaces, so the rest stay disabled and cost no <see cref="LateUpdate"/>.
+        /// Every wall carries a presenter, but only a marked one (dents or damage pieces) has overlays to keep in step
+        /// with its surfaces, so the rest stay disabled and cost no <see cref="LateUpdate"/>.
         /// </summary>
         private void UpdateOverlaySync() => enabled = IsMarked(_applied) || IsMarked(_frameApplied);
 
-        private void LateUpdate() => SyncWallOverlayVisibility();
+        private void LateUpdate()
+        {
+            _pieces?.Sync();
+            SyncWallOverlayVisibility();
+        }
 
         private void SyncWallOverlayVisibility()
         {
