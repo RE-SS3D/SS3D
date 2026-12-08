@@ -2,6 +2,7 @@ using FishNet;
 using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Electricity.Events;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 
@@ -9,7 +10,8 @@ namespace SS3D.Systems.Electricity
 {
     /// <summary>
     /// /tg/'s <c>do_sparks</c>: a crackle, and heat that can set plasma alight (<see cref="ServerSparked"/>, which
-    /// atmospherics listens to). Callers draw their own spark particles.
+    /// atmospherics listens to). Pass the sparking component as sender so a wall mount's heat reaches the room it faces.
+    /// Callers draw their own spark particles.
     /// </summary>
     public static class Sparks
     {
@@ -39,7 +41,25 @@ namespace SS3D.Systems.Electricity
                 audio.PlayAudioSource(AudioType.Sfx, clip, position, null, false, 0.8f, Random.Range(0.92f, 1.08f), 1f, 12f);
             }
 
-            new ServerSparked(position, Temperature).Invoke(sender);
+            new ServerSparked(AirPosition(sender as Component, position), Temperature).Invoke(sender);
+        }
+
+        /// <summary>
+        /// Where a spark's heat lands: a wall mount (light fixture, APC) stands on its wall's tile, which holds no air,
+        /// so its sparks land on the tile it faces, as <c>AreaDeviceTileResolver.GetTileInFront</c> does for areas.
+        /// </summary>
+        public static Vector3 AirPosition(Component source, Vector3 position)
+        {
+            PlacedTileObject placed = source != null ? source.GetComponentInParent<PlacedTileObject>() : null;
+            bool wallMounted = placed != null && placed.Layer is TileLayer.WallMountHigh or TileLayer.WallMountLow;
+            return wallMounted ? AirPosition(position, placed.WorldOrigin, placed.Direction) : position;
+        }
+
+        /// <summary>The middle of the tile in front of a wall mount at <paramref name="origin"/> facing <paramref name="facing"/>.</summary>
+        public static Vector3 AirPosition(Vector3 position, Vector2Int origin, Direction facing)
+        {
+            Vector2Int front = origin + TileHelper.CoordinateDifferenceInFrontFacingDirection(facing);
+            return new Vector3(front.x, position.y, front.y);
         }
     }
 }

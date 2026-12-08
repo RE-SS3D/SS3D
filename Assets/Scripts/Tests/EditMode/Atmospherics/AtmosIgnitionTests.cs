@@ -4,6 +4,7 @@ using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Tile;
+using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -96,6 +97,45 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual(540f, LightBulbRules.BrokenSparkDelay(2f));
             Assert.IsTrue(LightBulbRules.SparksOnBreak(wasLit: true));
             Assert.IsFalse(LightBulbRules.SparksOnBreak(wasLit: false));
+        }
+
+        [Test]
+        public void WallMountedLight_SparksIntoTheTileItFaces()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Structures/WallMounts/Lights/LightBulbFixture.prefab");
+            var tile = AssetDatabase.LoadAssetAtPath<TileObjectSo>(
+                "Assets/Content/Data/TileMap/Resources/Structures/WallMounts/Lights/LightBulbFixture.asset");
+            GameObject fixture = Object.Instantiate(prefab);
+            _instantiated.Add(fixture);
+            PlacedTileObject placed = fixture.GetComponentInChildren<PlacedTileObject>();
+            SetField(placed, "_tileObjectSo", tile);
+            SetField(placed, "_worldOrigin", new Vector2Int(4, 7));
+            SetField(placed, "_dir", Direction.East);
+            LightFixtureBulb bulb = fixture.GetComponentInChildren<LightFixtureBulb>();
+
+            Vector3 heat = Sparks.AirPosition(bulb, new Vector3(4.3f, 2f, 7.1f));
+
+            Assert.AreEqual(5, Mathf.RoundToInt(heat.x), "a light on the wall's tile sparks into the room it faces");
+            Assert.AreEqual(7, Mathf.RoundToInt(heat.z));
+        }
+
+        [Test]
+        public void FloorSpark_StaysWhereItIs()
+        {
+            var body = new GameObject("body");
+            _instantiated.Add(body);
+            Vector3 at = new(3.2f, 1f, 2.9f);
+
+            Assert.AreEqual(at, Sparks.AirPosition(body.transform, at));
+        }
+
+        private static void SetField(object target, string name, object value)
+        {
+            System.Reflection.FieldInfo field = target.GetType().GetField(name,
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.IsNotNull(field, name);
+            field.SetValue(target, value);
         }
 
         private AtmosSimulation PlasmaRoom(float plasmaPerCell, out int mapId, out TileCoord center)
