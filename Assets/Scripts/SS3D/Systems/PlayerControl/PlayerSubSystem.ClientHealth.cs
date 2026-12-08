@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FishNet.Connection;
+using SS3D.Core;
 using SS3D.Logging;
+using SS3D.Systems.Entities;
 using SS3D.Systems.PlayerControl.Messages;
 using UnityEngine;
 using UnityEngine.Profiling;
@@ -12,7 +15,10 @@ namespace SS3D.Systems.PlayerControl
     /// <summary>
     /// Every remote client reports once a minute (<see cref="ClientHealthReport"/>): frame rate, hitches, round trip,
     /// exceptions, garbage collections, managed heap, and the player-loop phase its slowest frame spent longest in
-    /// (<see cref="ClientFrameProbe"/>). The server logs one <c>ClientHealth</c> line per report with the player's ckey.
+    /// (<see cref="ClientFrameProbe"/>), and the share of the minute it spent in the round. With the first report, and
+    /// again when it changes, it also sends its hardware and display settings (<see cref="ClientSystemReport"/>). The
+    /// server logs one <c>ClientHealth</c> line per report and one <c>ClientSystem</c> line per system report, with the
+    /// player's ckey.
     /// A player build also writes a <c>Client hitch</c> line to its own log for a frame of
     /// <see cref="ClientFrameWindow.HitchMs"/> or more, with its three slowest phases, at most one per
     /// <see cref="ClientHitchLogSeconds"/>.
@@ -20,10 +26,16 @@ namespace SS3D.Systems.PlayerControl
     public sealed partial class PlayerSubSystem
     {
         private const float ClientHealthIntervalSeconds = 60f;
+
+        /// <summary>How often the client checks whether it is in the round, for the report's in-round share.</summary>
+        private const float InRoundSampleSeconds = 1f;
         private const float ClientHitchLogSeconds = 5f;
 
         /// <summary>Longest phase name the server logs; the client sends it, so the server bounds it.</summary>
         private const int MaxPhaseNameLength = 96;
+
+        /// <summary>Longest hardware or setting name the server logs from a <see cref="ClientSystemReport"/>.</summary>
+        private const int MaxSystemFieldLength = 128;
 
         private readonly ClientFrameWindow _clientFrames = new();
         private CancellationTokenSource _clientHealthCts;
@@ -77,18 +89,38 @@ namespace SS3D.Systems.PlayerControl
         private async UniTaskVoid ClientHealthLoop(CancellationToken cancellationToken)
         {
             int exceptionsAtStart = RuntimeLogHandler.TotalExceptions;
+            ClientSystemReport? lastSystem = null;
 
             while (!cancellationToken.IsCancellationRequested)
             {
-                if (await UniTask.Delay(TimeSpan.FromSeconds(ClientHealthIntervalSeconds), DelayType.Realtime, PlayerLoopTiming.Update, cancellationToken)
-                        .SuppressCancellationThrow())
+                int samples = 0;
+                int inRoundSamples = 0;
+                float windowStart = Time.realtimeSinceStartup;
+                while (Time.realtimeSinceStartup - windowStart < ClientHealthIntervalSeconds)
                 {
-                    return;
+                    if (await UniTask.Delay(TimeSpan.FromSeconds(InRoundSampleSeconds), DelayType.Realtime, PlayerLoopTiming.Update, cancellationToken)
+                            .SuppressCancellationThrow())
+                    {
+                        return;
+                    }
+
+                    samples++;
+                    if (IsLocalPlayerInRound())
+                    {
+                        inRoundSamples++;
+                    }
                 }
 
                 if (!ClientManager.Started || _clientFrames.Frames == 0)
                 {
                     continue;
+                }
+
+                ClientSystemReport system = ClientSystemProbe.Read();
+                if (lastSystem == null || !EqualityComparer<ClientSystemReport>.Default.Equals(system, lastSystem.Value))
+                {
+                    ClientManager.Broadcast(system);
+                    lastSystem = system;
                 }
 
                 ClientFrameWindow.Summary frames = _clientFrames.Summarise();
@@ -106,6 +138,7 @@ namespace SS3D.Systems.PlayerControl
                     WorstPhase = frames.WorstPhase,
                     WorstPhaseMs = frames.WorstPhaseMs,
                     WorstGcCollections = frames.WorstGcCollections,
+                    InRound = samples > 0 ? (float)inRoundSamples / samples : 0f,
                 });
 
                 _clientFrames.Clear();
@@ -113,19 +146,41 @@ namespace SS3D.Systems.PlayerControl
             }
         }
 
+        /// <summary>
+        /// The local player controls an entity: a body, or a ghost after death or from Observe. Both render the
+        /// station; the lobby does not.
+        /// </summary>
+        private bool IsLocalPlayerInRound() =>
+            SubSystems.TryGet(out EntitySubSystem entities) && entities.TryGetSpawnedEntity(ClientManager.Connection, out _);
+
         private void ProcessClientHealthReport(NetworkConnection conn, ClientHealthReport report, FishNet.Transporting.Channel channel)
         {
-            string worstPhase = report.WorstPhase ?? string.Empty;
-            if (worstPhase.Length > MaxPhaseNameLength)
-            {
-                worstPhase = worstPhase.Substring(0, MaxPhaseNameLength);
-            }
-
+            string worstPhase = Clip(report.WorstPhase, MaxPhaseNameLength);
             Log.Information(this,
                 "ClientHealth {ckey} fps={fps:F1} p95Ms={p95Ms:F1} maxMs={maxMs:F0} hitches={hitches} rttMs={rttMs} exceptions={exceptions} " +
-                "gc={gc} heapMb={heapMb:F0} worstPhase={worstPhase} worstPhaseMs={worstPhaseMs:F0} worstGc={worstGc} client={clientId}",
+                "gc={gc} heapMb={heapMb:F0} worstPhase={worstPhase} worstPhaseMs={worstPhaseMs:F0} worstGc={worstGc} inRound={inRound:F2} client={clientId}",
                 Logs.ServerOnly, GetCkey(conn) ?? "?", report.Fps, report.P95FrameMs, report.MaxFrameMs, report.Hitches, report.RoundTripMs,
-                report.Exceptions, report.GcCollections, report.HeapMb, worstPhase, report.WorstPhaseMs, report.WorstGcCollections, conn.ClientId);
+                report.Exceptions, report.GcCollections, report.HeapMb, worstPhase, report.WorstPhaseMs, report.WorstGcCollections, Mathf.Clamp01(report.InRound), conn.ClientId);
+        }
+
+        private void ProcessClientSystemReport(NetworkConnection conn, ClientSystemReport report, FishNet.Transporting.Channel channel)
+        {
+            Log.Information(this,
+                "ClientSystem {ckey} gpu={gpu} vramMb={vramMb} api={api} cpu={cpu} cores={cores} ramMb={ramMb} os={os} " +
+                "screen={width}x{height} refreshHz={refreshHz:F0} window={window} quality={quality} vsync={vsync} frameCap={frameCap} " +
+                "renderScale={renderScale:F2} client={clientId}",
+                Logs.ServerOnly, GetCkey(conn) ?? "?", Clip(report.Gpu, MaxSystemFieldLength), report.VramMb,
+                Clip(report.GraphicsApi, MaxSystemFieldLength), Clip(report.Cpu, MaxSystemFieldLength), report.Cores, report.RamMb,
+                Clip(report.Os, MaxSystemFieldLength), report.ScreenWidth, report.ScreenHeight, report.RefreshHz,
+                Clip(report.WindowMode, MaxSystemFieldLength), Clip(report.Quality, MaxSystemFieldLength), report.VSyncCount,
+                report.FrameCap, report.RenderScale, conn.ClientId);
+        }
+
+        /// <summary>A client-sent string, cut to what the server is willing to log.</summary>
+        internal static string Clip(string value, int maxLength)
+        {
+            value ??= string.Empty;
+            return value.Length > maxLength ? value.Substring(0, maxLength) : value;
         }
     }
 }
