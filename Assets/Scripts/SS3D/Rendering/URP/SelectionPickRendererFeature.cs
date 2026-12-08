@@ -16,6 +16,9 @@ namespace SS3D.Rendering.URP
     public sealed class SelectionPickRendererFeature : ScriptableRendererFeature
     {
         static readonly int SelectionColorId = Shader.PropertyToID("_SelectionColor");
+        static readonly int ClipRow0Id = Shader.PropertyToID("_SelectionClipRow0");
+        static readonly int ClipRow1Id = Shader.PropertyToID("_SelectionClipRow1");
+        static readonly int ClipRow2Id = Shader.PropertyToID("_SelectionClipRow2");
 
         [SerializeField] private Shader _selectionShader;
 
@@ -241,6 +244,11 @@ namespace SS3D.Rendering.URP
                     for (int i = 0; i < draws.Count; i++)
                     {
                         SelectionPickContext.PickDraw draw = draws[i];
+
+                        // Globals, not the block: a skinned draw reads the renderer's own block. Only the pick shader reads them.
+                        context.cmd.SetGlobalVector(ClipRow0Id, draw.ClipRow0);
+                        context.cmd.SetGlobalVector(ClipRow1Id, draw.ClipRow1);
+                        context.cmd.SetGlobalVector(ClipRow2Id, draw.ClipRow2);
 
                         if (draw.SkinnedRenderer != null)
                         {

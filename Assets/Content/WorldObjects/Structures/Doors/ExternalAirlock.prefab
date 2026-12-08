@@ -819,6 +819,7 @@ GameObject:
   - component: {fileID: 5667631228056880714}
   - component: {fileID: 8623700785010756343}
   - component: {fileID: 451573788047820515}
+  - component: {fileID: 2537241331038772772}
   m_Layer: 0
   m_Name: ExternalAirlock
   m_TagString: Untagged
@@ -1229,6 +1230,22 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 7942135432533076774}
   _title: Airlock
   _deviceKind: Airlock
+--- !u!114 &2537241331038772772
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7133738675197207439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d45147097bfc2842aecc95fa78034fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.DoorwayClip
+  _center: {x: 0, y: 1.0159098, z: -0.00000035762787}
+  _size: {x: 1.0110981, y: 2.0418198, z: 1}
+  _renderers:
+  - {fileID: 5923567303053930974}
 --- !u!1001 &1537096896316433432
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1277,6 +1294,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -4080155260995365434, guid: 092167020e550664f8ccfd892b9e9e01, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 98d6fad7252970042a58bda8a89811b3, type: 2}
     - target: {fileID: 919132149155446097, guid: 092167020e550664f8ccfd892b9e9e01, type: 3}
       propertyPath: m_Name
       value: Model

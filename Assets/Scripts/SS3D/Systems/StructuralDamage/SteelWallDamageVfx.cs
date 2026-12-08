@@ -109,12 +109,27 @@ namespace SS3D.Systems.StructuralDamage
                 return;
 
             overlay.GetComponent<MeshFilter>().sharedMesh = mesh;
+            Material stage = cracked ? Crack : Dent;
+
+            // An airlock leaf's marks slide into the wall with it: drawn with its door's copy, they end at the doorway too.
+            SS3D.Systems.Furniture.DoorwayClip door = LeafDoor(overlay);
+            if (door != null)
+                stage = door.OwnCopy(stage);
+
             int slots = mesh.subMeshCount;
             Material[] materials = new Material[slots];
             for (int i = 0; i < slots; i++)
-                materials[i] = cracked ? Crack : Dent;
+                materials[i] = stage;
 
             overlay.sharedMaterials = materials;
+        }
+
+        /// <summary>The airlock whose leaf <paramref name="overlay"/> lies on (its parent, <see cref="CreateOverlay"/>); null elsewhere.</summary>
+        private static SS3D.Systems.Furniture.DoorwayClip LeafDoor(MeshRenderer overlay)
+        {
+            Transform surface = overlay.transform.parent;
+            SS3D.Systems.Furniture.DoorwayClip door = surface != null ? surface.GetComponentInParent<SS3D.Systems.Furniture.DoorwayClip>() : null;
+            return door != null && surface.TryGetComponent(out Renderer leaf) && door.Clips(leaf) ? door : null;
         }
 
         /// <param name="chunks">False for cues that only throw sparks (welding): no sprite fragments.</param>

@@ -15,6 +15,7 @@ namespace EditorTests
         private const string GlassShaderName = "SS3D/Station Glass";
 
         [TestCase("PaletteGlass")]
+        [TestCase("PaletteGlassDoorway")]
         public void GlassMaterial_UsesStationGlass(string materialName)
         {
             Material material = AssetDatabase.LoadAssetAtPath<Material>($"{Materials}{materialName}.mat");

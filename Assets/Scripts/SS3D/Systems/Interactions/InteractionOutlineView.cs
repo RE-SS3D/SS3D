@@ -62,6 +62,9 @@ namespace SS3D.Systems.Interactions
             public Renderer Renderer;
             public MaterialPropertyBlock PropertyBlock;
             public bool Fill;
+
+            /// <summary>The renderer the shell outlines, whose doorway box (an airlock leaf) the shell clips to.</summary>
+            public Renderer Source;
         }
 
         public void SetState(OutlineState state)
@@ -111,6 +114,12 @@ namespace SS3D.Systems.Interactions
                 }
 
                 entry.PropertyBlock.SetColor(OutlineColorId, entry.Fill ? new Color(color.r, color.g, color.b, FillAlpha) : color);
+
+                // A leaf's shell ends at the doorway like the leaf. The shell draws the mesh's first slot, so that
+                // slot's material holds the box; zero rows keep everything.
+                DoorwayClipShader.TryGetRows(entry.Source != null ? entry.Source.sharedMaterial : null,
+                    out Vector4 row0, out Vector4 row1, out Vector4 row2);
+                DoorwayClipShader.SetRows(entry.PropertyBlock, row0, row1, row2);
                 entry.Renderer.SetPropertyBlock(entry.PropertyBlock);
                 entry.Renderer.enabled = true;
             }
@@ -340,6 +349,7 @@ namespace SS3D.Systems.Interactions
                 Renderer = outlineRenderer,
                 PropertyBlock = new MaterialPropertyBlock(),
                 Fill = fill,
+                Source = source,
             });
         }
 
@@ -368,6 +378,7 @@ namespace SS3D.Systems.Interactions
             {
                 Renderer = outlineRenderer,
                 PropertyBlock = new MaterialPropertyBlock(),
+                Source = source,
             });
         }
 
