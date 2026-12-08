@@ -14,7 +14,7 @@ setup scripts were the approved escape hatch — but every script also got a per
 
 | Tier | When | Menu surface | Examples |
 |------|------|--------------|----------|
-| **A — Repeatable tools** | Humans run often in day-to-day work | Keep `[MenuItem]` under `SS3D/` (or `Tools/SS3D/`) | Build, Perf export, MI preview windows, animator rebuild/rebind, Auto-Bind Rig, `Rebuild NetworkSystemsHub Prefab`, RuleSetManager |
+| **A — Repeatable tools** | Humans run often in day-to-day work | Keep `[MenuItem]` under `SS3D/` (or `Tools/SS3D/`) | Build, Perf export, MI preview windows, animator rebuild/rebind, Auto-Bind Rig, `Rebuild NetworkSystemsHub Prefab`, RuleSetManager, [Code Entropy](../../Assets/Scripts/SS3D/Editor/CodeEntropy/README.md) |
 | **B — Idempotent recipes** | PrefabUtility / asset wiring that must stay re-runnable after merges or new content | **No individual MenuItem.** Public static `Run`/`Wire`/`SetupAll` + register in a domain **Run All …** aggregator (optional single menu). Prefer EditMode integrity tests where drift is checkable. BatchMode via `-executeMethod` on the aggregator. | `HumanPrefabRecipes`, `CombatContentPrefabRecipes`, `InventoryContentPrefabRecipes`, `StructuralDamageContentPrefabRecipes`; demoted atmos registry / GridCondition statics |
 | **C — Time-boxed migrations** | One-shot rewrites tied to an architecture effort | Prefer `-executeMethod` only during the effort. **Delete menus (and usually scripts) when Status ships.** | Finished URP Migration menus, Bootstrap Phase 3h strip menus, MI clear-host scene refs, one-shot localization key seeders |
 

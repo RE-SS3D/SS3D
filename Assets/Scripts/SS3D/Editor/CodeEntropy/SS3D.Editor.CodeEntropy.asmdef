@@ -1,0 +1,16 @@
+{
+    "name": "SS3D.Editor.CodeEntropy",
+    "rootNamespace": "SS3D.Editor.CodeEntropy",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
