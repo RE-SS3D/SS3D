@@ -10,9 +10,7 @@ using SS3D.Systems.Health;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
-using SS3D.Systems.Screens;
 using SS3D.Systems.Selection;
-using SS3D.Systems.Vision;
 using SS3D.UI.Shell;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -264,7 +262,7 @@ namespace SS3D.UI.Examine
 
             _currentExaminable = examinable;
             _wasDetailedExamineHeld = IsDetailedExamineHeld();
-            _hoveredCharacterInventory = ResolveCharacterInventory(examinable);
+            _hoveredCharacterInventory = ExamineHoverTarget.ResolveCharacterInventory(examinable);
 
             // Clothing pick under a human: still treat as character hover for name / Shift+Click.
             if (_hoveredCharacterInventory == null
@@ -306,7 +304,7 @@ namespace SS3D.UI.Examine
 
         private void HandleWindowRequested(IExaminable examinable)
         {
-            HumanInventory inventory = ResolveCharacterInventory(examinable);
+            HumanInventory inventory = ExamineHoverTarget.ResolveCharacterInventory(examinable);
             if (inventory == null || !EnsureViews())
             {
                 return;
@@ -486,22 +484,6 @@ namespace SS3D.UI.Examine
             _windowView.CloseRequested -= HandleCloseRequested;
             _windowView.TakeHoldStarted -= HandleTakeHoldStarted;
             _windowView.TakeHoldCancelled -= HandleTakeHoldCancelled;
-        }
-
-        private static HumanInventory ResolveCharacterInventory(IExaminable examinable)
-        {
-            if (examinable is not Component component)
-            {
-                return null;
-            }
-
-            ExamineData data = examinable.GetData();
-            if (data == null || data.Type != ExamineType.CHARACTER)
-            {
-                return null;
-            }
-
-            return component.TryGetComponent(out HumanInventory inventory) ? inventory : null;
         }
 
         private bool IsLocalPlayerInventory(HumanInventory inventory)
@@ -749,39 +731,10 @@ namespace SS3D.UI.Examine
             const float checkInterval = 0.1f;
             _nextVisibilityCheck = Time.unscaledTime + checkInterval;
 
-            bool hidden = IsHoverPointHiddenByVision();
+            bool hidden = _currentExaminable != null && ExamineHoverTarget.IsPointHiddenByVision();
             bool changed = hidden != _targetHidden;
             _targetHidden = hidden;
             return changed;
-        }
-
-        /// <summary>
-        /// Examine sees what the player sees (examine.md §2). Tests the point under the cursor, not
-        /// the object's center, so a long wall stays examinable where it shows. The pick pass does
-        /// not know about the FOV mask, so it still reports targets under the black.
-        /// </summary>
-        private bool IsHoverPointHiddenByVision()
-        {
-            if (_currentExaminable == null
-                || !SubSystems.TryGet(out VisionSubSystem vision)
-                || !SubSystems.TryGet(out SelectionSubSystem selection)
-                || !selection.TryGetCurrentSelectable(out Selectable selectable))
-            {
-                return false;
-            }
-
-            Camera camera = null;
-            if (SubSystems.TryGet(out CameraSubSystem cameras) && cameras.PlayerCamera != null)
-            {
-                camera = cameras.PlayerCamera.GetComponent<Camera>();
-            }
-
-            if (!SelectionTargetUtility.TryResolveInteractionPoint(camera, selectable, out Vector3 point, out _))
-            {
-                point = selectable.PickWorldCenter;
-            }
-
-            return !vision.IsVisible(point);
         }
 
         /// <summary>Fine print, the flavour line and the image show only inside the close band (examine.md §2).</summary>

@@ -646,7 +646,7 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
-            PushAlertState(ToAlertStackState(
+            PushAlertState(AlertStackMapping.ToAlertStackState(
                 HealthAlertStackMapper.Compute(_healthController.Snapshot),
                 AtmosAlertStackMapper.Compute(_healthController.Snapshot.Environment)));
         }
@@ -658,7 +658,7 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
-            PushAlertState(ToAlertStackState(
+            PushAlertState(AlertStackMapping.ToAlertStackState(
                 HealthAlertStackMapper.Compute(snapshot),
                 AtmosAlertStackMapper.Compute(snapshot.Environment)));
         }
@@ -678,51 +678,6 @@ namespace SS3D.UI.MainHud
             _lastAlertState = newState;
             _view?.SetAlertState(newState);
         }
-
-        /// <summary>
-        /// Merges health + atmos alert signals into one <see cref="AlertStackState"/>.
-        /// LowOxygen takes the worse of systemic oxy-debt and turf hypoxia.
-        /// </summary>
-        private static AlertStackState ToAlertStackState(
-            HealthAlertStackMapper.HealthAlertSignals health,
-            AtmosAlertStackMapper.AtmosAlertSignals atmos)
-        {
-            return new AlertStackState
-            {
-                Bleeding = ToAlertSeverity(health.Bleeding),
-                Dying = ToAlertSeverity(health.Dying),
-                CardiacArrest = ToAlertSeverity(health.CardiacArrest),
-                LowOxygen = MaxSeverity(
-                    ToAlertSeverity(health.LowOxygen),
-                    ToAlertSeverity(atmos.LowOxygen)),
-                Fire = ToAlertSeverity(atmos.Fire),
-                Hot = ToAlertSeverity(atmos.Hot),
-                Cold = ToAlertSeverity(atmos.Cold),
-                LowPressure = ToAlertSeverity(atmos.LowPressure),
-                HighPressure = ToAlertSeverity(atmos.HighPressure),
-                SealBreach = ToAlertSeverity(atmos.SealBreach),
-                Invincible = EntityInvincibility.LocalPlayerInvincible ? AlertSeverity.Warning : AlertSeverity.None,
-                TankLow = ToAlertSeverity(atmos.TankLow),
-                Shock = ToAlertSeverity(health.Shock),
-            };
-        }
-
-        private static AlertSeverity ToAlertSeverity(HealthAlertStackMapper.Severity severity) => severity switch
-        {
-            HealthAlertStackMapper.Severity.Warning => AlertSeverity.Warning,
-            HealthAlertStackMapper.Severity.Critical => AlertSeverity.Critical,
-            _ => AlertSeverity.None,
-        };
-
-        private static AlertSeverity ToAlertSeverity(AtmosAlertStackMapper.Severity severity) => severity switch
-        {
-            AtmosAlertStackMapper.Severity.Warning => AlertSeverity.Warning,
-            AtmosAlertStackMapper.Severity.Critical => AlertSeverity.Critical,
-            _ => AlertSeverity.None,
-        };
-
-        private static AlertSeverity MaxSeverity(AlertSeverity a, AlertSeverity b) =>
-            (AlertSeverity)Math.Max((int)a, (int)b);
 
         private void HandleLocalPlayerObjectChanged(ref EventContext context, in LocalPlayerObjectChanged e)
         {
