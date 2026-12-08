@@ -125,6 +125,8 @@ A and B can run in parallel. C, D, E and I can run in parallel once their depend
   - the scenarios that caught post-merge bugs since October (AttachedCharge, the container round trips, the hover test, MapRepair);
   - one host and one remote-client smoke test.
 
+  **Replaced 2026-12-08 (owner):** a fixed subset on every PR costs ~5 runner-hours a day on the one self-hosted runner. Instead, PR EditMode moved to GitHub-hosted runners and PlayMode runs by rule on PRs whose change crosses the wire, only the fixtures it reaches ([networking-session-testing](systems/networking-session-testing.md); `Tools/ci/playmode_plan.py`). It starts as an advisory `PlayMode` status for a week, then becomes required. Build + smoke stay nightly or label-only. The original B1 follows.
+
   It runs automatically on every non-draft PR (owner, 2026-12-04: contributors don't consistently test before opening a PR, so the extra runner time per PR is worth it). Same-repo PRs and trusted contributors' fork PRs get it without a maintainer, the way EditMode is dispatched for them today. Other fork PRs get it when the maintainer dispatches EditMode. The full set stays nightly.
 - **B2 — A headless player and server build on PRs.** A script-only build (`BuildOptions.BuildScriptsOnly`) for the Linux client and the dedicated server, as a required check. It catches editor-only code, `#if` mistakes and shader stripping that throws on the server.
 - **B3 — Fix the fork-PR workflows.** "EditMode for trusted fork PRs" and "EditMode for docs-only PRs" both ended in `startup_failure` on their first run (2026-12-03).
