@@ -19,6 +19,7 @@ using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Selection;
@@ -28,10 +29,6 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.Serialization;
 using SS3D.Core;
-#if UNITY_EDITOR
-using AssetDatabase = UnityEditor.AssetDatabase;
-using UnityEditor;
-#endif
 
 namespace SS3D.Systems.Inventory.Items
 {
@@ -43,7 +40,7 @@ namespace SS3D.Systems.Inventory.Items
     [RequireComponent(typeof(NetworkTransform))]
     [RequireComponent(typeof(Selectable))]
     [RequiredLayer("Items")]
-    public partial class Item : InteractionSource, IInteractionTarget, IWorldObjectAsset, ISetupRecordRoot
+    public class Item : InteractionSource, IInteractionTarget, IWorldObjectAsset, ISetupRecordRoot, IDragTarget
     {
         [SerializeField]
 #if UNITY_EDITOR
@@ -125,6 +122,12 @@ namespace SS3D.Systems.Inventory.Items
         /// Where the item is stored
         /// </summary>
         private readonly SyncVar<AttachedContainer> _container = new();
+
+        /// <summary>The body dragging this item on a rope, and the rope's hand: replicated so every peer's <see cref="DragRegistry"/> knows who drags what.</summary>
+        private readonly SyncVar<NetworkObject> _draggerObject = new();
+        private readonly SyncVar<HandSide> _draggerHand = new();
+        /// <summary>Dragging this item on a rope, on physics: <see cref="ItemDrag"/>, which the <see cref="IDragTarget"/> members forward to.</summary>
+        private readonly ItemDrag _drag = new();
 
         public string Name
         {
@@ -229,6 +232,19 @@ namespace SS3D.Systems.Inventory.Items
 
         public Item Prefab => Asset ? Assets.Get<Item>(Asset) : null;
 
+        // IDragTarget: a loose item is dragged on a rope (ItemDrag); the dragger and its hand are set by ItemDrag on the server.
+        public bool Dragged => _draggerObject.Value != null;
+        public NetworkObject DraggerObject { get => _draggerObject.Value; internal set => _draggerObject.Value = value; }
+        public HandSide DraggerHand { get => _draggerHand.Value; internal set => _draggerHand.Value = value; }
+        public GameObject GetGameObject() => gameObject;
+        public Vector3 FootprintPosition => transform.position;
+        public bool ReachedByHand => true;
+        public bool CanBeDraggedBy(Transform dragger) => _drag.CanBeDraggedBy(this, dragger, _rigidbody);
+        public bool IsInStartCone(Transform dragger) => dragger != null && DragRules.IsInDragCone(dragger.position, dragger.forward, transform.position);
+
+        [Server]
+        public void ServerSetDrag(bool drag, Transform dragger, HandSide hand = HandSide.Right) => _drag.ServerSetDrag(this, drag, dragger, hand, _rigidbody);
+
         /// <summary>
         /// The floor pose: authored pitch/roll at yaw 0 (e.g. -90° X so long items lie on their side). It is serialized
         /// on the item, so an instance reads it directly whatever its current rotation.
@@ -283,7 +299,7 @@ namespace SS3D.Systems.Inventory.Items
         {
             base.OnAwake();
             _restScale = transform.localScale;
-            AwakeDragging();
+            _draggerObject.OnChange += (previous, next, _) => DragRegistry.OnDraggerChanged(this, previous, next);
         }
 
         protected override void OnEnabled()
@@ -374,15 +390,20 @@ namespace SS3D.Systems.Inventory.Items
             base.OnStopServer();
         }
 
+        public override void OnStopNetwork()
+        {
+            DragRegistry.Forget(this);
+            base.OnStopNetwork();
+        }
+
+        private void FixedUpdate() => _drag.Pull(this, _rigidbody);
+
         public override void Update()
         {
             base.Update();
 
-            // A dragged item is an ordinary rigidbody pulled by its rope (Item.Dragging.cs), so the support checks below still apply.
-            if (IsServerInitialized && Dragged)
-            {
-                TickDrag(Time.deltaTime);
-            }
+            // A dragged item is an ordinary rigidbody pulled by its rope (ItemDrag), so the support checks below still apply.
+            _drag.Tick(this, Time.deltaTime);
 
             if (!IsServerInitialized || _rigidbody == null || _rigidbody.isKinematic)
             {
@@ -623,7 +644,7 @@ namespace SS3D.Systems.Inventory.Items
         {
             // Pickup needs an empty hand; Add to stack is for the matching stack already in hand. Drag (Ctrl+click) is
             // offered on a loose item, and Drop on your own drag, after those: a plain click still picks the item up.
-            IInteraction drag = CreateDragInteraction(interactionEvent);
+            IInteraction drag = _drag.CreateInteraction(this, interactionEvent);
             return drag == null
                 ? new IInteraction[] { new PickupInteraction { Icon = null }, new StackPickupInteraction() }
                 : new IInteraction[] { new PickupInteraction { Icon = null }, new StackPickupInteraction(), drag };
@@ -944,41 +965,8 @@ namespace SS3D.Systems.Inventory.Items
             _restRotation = transform.localEulerAngles;
         }
 
-        /// <summary>
-        /// The hold gizmo, in Prefab mode: the hand as it will meet this item (F out the knuckles, U toward the thumb,
-        /// D away). A held item's grip point (<see cref="AttachmentPoint"/>, the left hand's own
-        /// <see cref="AttachmentPointAlt"/> when set) lands exactly on the hand's hold bone
-        /// (<c>ContainerItemDisplay.PlaceAtDisplay</c>), so moving or turning it moves the item in the hand.
-        /// </summary>
-        private void OnDrawGizmos()
-        {
-            if (EditorApplication.isPlaying || UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage() == null)
-            {
-                return;
-            }
-
-            GameObject marker = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Models/Other/HoldGizmo.fbx");
-            Mesh mesh = marker != null ? marker.GetComponent<MeshFilter>().sharedMesh : null;
-            if (mesh == null)
-            {
-                return;
-            }
-
-            // F out the knuckles, U toward the thumb, D away: the hold bone has the knuckles along -X (the left's +X)
-            // and the thumb along +Z. The marker's own import turn keeps its labels readable.
-            Gizmos.color = new Color32(255, 120, 20, 170);
-            if (AttachmentPoint != null)
-            {
-                Gizmos.DrawWireMesh(mesh, AttachmentPoint.position,
-                    AttachmentPoint.rotation * Quaternion.AngleAxis(90f, Vector3.forward) * marker.transform.localRotation);
-            }
-
-            if (AttachmentPointAlt != null && AttachmentPointAlt != AttachmentPoint)
-            {
-                Gizmos.DrawWireMesh(mesh, AttachmentPointAlt.position,
-                    AttachmentPointAlt.rotation * Quaternion.AngleAxis(-90f, Vector3.forward) * marker.transform.localRotation);
-            }
-        }
+        /// <summary>The hold gizmo, in Prefab mode: <see cref="ItemHoldGizmo"/>.</summary>
+        private void OnDrawGizmos() => ItemHoldGizmo.Draw(this);
 #endif
         #endregion
     }
