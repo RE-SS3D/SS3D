@@ -54,8 +54,8 @@ todos:
     content: "Phase 2: port the HUD, storage, examine, the other overlays and the bug report dialog"
     status: pending
   - id: port-radial
-    content: "Phase 2: the in-game radial menu becomes the petal wheel (owner confirmed 2026-11-30, to be done later)"
-    status: pending
+    content: "Phase 2: the in-game radial menu becomes the petal wheel (owner confirmed 2026-11-30; ported 2026-12-05 with the right click opening it and staying up: RadialWheelRules, RadialWedgeElement, RadialInteractionMenuView; the in-game capture is still to take)"
+    status: completed
   - id: in-game-captures
     content: "Phase 2: capture each ported surface into references/in-game/gameplay/ (the cards' third image) and mark it ported, then verified"
     status: pending
