@@ -24,7 +24,7 @@ namespace SS3D.Systems.Interactions
     /// A click menu: a right click opens it and it stays up, so a left click picks the verb the pointer's angle from the wheel's
     /// centre points at, wherever the pointer is (the view takes the pointer), a left click in the hub closes it, and the right
     /// button pressed again cancels it
-    /// (<see cref="TryCancel"/>, from <see cref="InteractionController"/>'s right-press handler). The exception is a right
+    /// (<see cref="TryCancel"/>, from <see cref="InteractionController"/>'s right-press handler through <see cref="RadialMenuFlow"/>). The exception is a right
     /// press held past <see cref="RadialWheelRules.ClickSeconds"/>: that is the head look, which closes the menu again on release.
     /// While it is up the left button is suppressed, so a pick or a dismissal never also clicks the world.
     /// </para>

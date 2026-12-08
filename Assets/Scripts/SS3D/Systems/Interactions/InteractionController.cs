@@ -33,7 +33,7 @@ namespace SS3D.Systems.Interactions
     /// intent SyncVar, world/inventory/examine RPCs, and delayed-interaction tracking.
     /// Combat Harm primary lives on sibling <see cref="CombatInteractionNetwork"/>.
     /// Discovery/dispatch/outline helpers: <see cref="InteractionDiscovery"/>,
-    /// <see cref="InteractionDispatch"/>, <see cref="InteractionOutlineDriver"/>.
+    /// <see cref="InteractionDispatch"/>, <see cref="InteractionOutlineDriver"/>; the radial menu's open/pick/cancel: <see cref="RadialMenuFlow"/>.
     /// </summary>
     public sealed partial class InteractionController : NetworkActor, IIntentProvider
     {
@@ -44,8 +44,7 @@ namespace SS3D.Systems.Interactions
         private IInputHandle _gameplayHandle;
 
         private Camera _camera;
-        private RadialInteractionSubSystem _radialView;
-        private Action<IInteraction> _pendingRadialSelection;
+        private RadialMenuFlow _radialMenu;
         private ArmedInteractionSubSystem _armedSystem;
         private SelectionSubSystem _selectionSystem;
 
@@ -119,8 +118,8 @@ namespace SS3D.Systems.Interactions
             _hotkeysControls = controls.Hotkeys;
             _cancelInteractionAction = controls.Interactions.Get().FindAction("Cancel Interaction", throwIfNotFound: true);
 
-            _radialView = SubSystems.Get<RadialInteractionSubSystem>();
             _armedSystem = SubSystems.Get<ArmedInteractionSubSystem>();
+            _radialMenu = new RadialMenuFlow(SubSystems.Get<RadialInteractionSubSystem>(), _armedSystem);
             _selectionSystem = SubSystems.Get<SelectionSubSystem>();
 
             Actor playerCamera = SubSystems.GetOrNull<CameraSubSystem>()?.PlayerCamera;
@@ -243,11 +242,10 @@ namespace SS3D.Systems.Interactions
             _cancelInteractionAction.performed -= HandleCancelInteraction;
             _hotkeysControls.Use.performed -= HandleUse;
 
-            // The menu stays up until it is picked from or cancelled, and it is a full-screen overlay: one left open when the
-            // owner's body goes (a session ending) would sit over the main menu. Only the body that subscribed has a menu to close.
-            if (_gameplayHandle != null && _radialView != null)
+            // Only the body that subscribed has a wheel to close (RadialMenuFlow.Close).
+            if (_gameplayHandle != null)
             {
-                _radialView.Close();
+                _radialMenu.Close();
             }
 
             _gameplayHandle?.Dispose();
@@ -637,9 +635,8 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            // The menu is a click menu, like the armed cursor: the right button pressed again takes it down. This comes before
-            // the over-the-interface check, since the open menu covers the screen.
-            if (_radialView != null && _radialView.TryCancel())
+            // Cancel first: the open wheel covers the screen, so it would fail the over-the-interface check.
+            if (_radialMenu.TryCancel())
             {
                 return;
             }
@@ -648,30 +645,14 @@ namespace SS3D.Systems.Interactions
             {
                 return;
             }
+
             List<InteractionEntry> viableInteractions = FilterRadialInteractions(
                 GetViableInteractionsFromSelection(out InteractionEvent interactionEvent));
-
-            ViewTargetInteractions(viableInteractions, interactionEvent);
+            _radialMenu.Open(viableInteractions, interactionEvent, RunPickedTargetInteraction);
         }
 
         [Client]
         private void HandleUse(InputAction.CallbackContext callbackContext) => UseHeldItem();
-
-        /// <summary>
-        /// One pending radial selection at a time. A menu closed without a pick leaves its handler subscribed; drop it
-        /// before the next menu so a later pick can't also run against the old menu's entries.
-        /// </summary>
-        [Client]
-        private void SubscribeRadialSelection(Action<IInteraction> handler)
-        {
-            if (_pendingRadialSelection != null)
-            {
-                _radialView.OnInteractionSelected -= _pendingRadialSelection;
-            }
-
-            _pendingRadialSelection = handler;
-            _radialView.OnInteractionSelected += handler;
-        }
 
         /// <summary>
         /// The Use key (E): activates the item in the selected hand, running its highest-priority in-hand
@@ -715,7 +696,7 @@ namespace SS3D.Systems.Interactions
         public void ShowInventoryItemInteractions(Item item)
         {
             Hand hand = GetComponent<Hands>()?.SelectedHand;
-            if (item == null || hand == null || _radialView == null)
+            if (item == null || hand == null || !_radialMenu.IsAvailable)
             {
                 return;
             }
@@ -723,53 +704,25 @@ namespace SS3D.Systems.Interactions
             InteractInHand(item.gameObject, hand.gameObject, showMenu: true, includeSourceOnly: hand.ItemInHand == item);
         }
 
-        /// <summary>
-        /// Gets and opens the menu for a target's interactions
-        /// </summary>
-        /// <param name="viableInteractions"></param>
-        /// <param name="interactionEvent"></param>
+        /// <summary>Runs an instant verb picked from a world target's radial menu (<see cref="HandleView"/>).</summary>
         [Client]
-        private void ViewTargetInteractions(List<InteractionEntry> viableInteractions, InteractionEvent interactionEvent)
+        private void RunPickedTargetInteraction(InteractionEntry entry, InteractionEvent interactionEvent)
         {
-            List<IInteraction> interactions = viableInteractions.Select(entry => entry.Interaction).ToList();
+            interactionEvent.Target = entry.Target ?? ResolveFallbackTarget(interactionEvent, entry);
 
-            if (interactions.Count <= 0) { return; }
-
-            void handleInteractionSelected(IInteraction interaction)
+            if (!TryGetNetworkTargetForDispatch(entry, interactionEvent, out NetworkObject networkTarget))
             {
-                _radialView.OnInteractionSelected -= handleInteractionSelected;
-
-                if (!TryRouteRadialInteraction(interaction, interactionEvent, out _))
-                {
-                    return;
-                }
-
-                InteractionEntry entry = viableInteractions.Find(e => e.Interaction == interaction);
-                if (entry.Interaction == null)
-                {
-                    return;
-                }
-
-                interactionEvent.Target = entry.Target ?? ResolveFallbackTarget(interactionEvent, entry);
-
-                if (!TryGetNetworkTargetForDispatch(entry, interactionEvent, out NetworkObject networkTarget))
-                {
-                    return;
-                }
-
-                if (!BeginOwnerInteraction(entry.Interaction, interactionEvent))
-                {
-                    return;
-                }
-
-                InteractionOptimisticFeedback.TryBeginDelayed(entry.Interaction, interactionEvent);
-                InteractionOutlineView.TryBeginPending(entry.Interaction, interactionEvent);
-                SendRunInteraction(networkTarget, interactionEvent.Point, entry.Id.GenericName, entry.Id.TargetComponentIndex);
+                return;
             }
 
-            _radialView.SetInteractions(interactions, interactionEvent, Mouse.current.position.ReadValue());
-            SubscribeRadialSelection(handleInteractionSelected);
-            _radialView.ShowInteractionsMenu();
+            if (!BeginOwnerInteraction(entry.Interaction, interactionEvent))
+            {
+                return;
+            }
+
+            InteractionOptimisticFeedback.TryBeginDelayed(entry.Interaction, interactionEvent);
+            InteractionOutlineView.TryBeginPending(entry.Interaction, interactionEvent);
+            SendRunInteraction(networkTarget, interactionEvent.Point, entry.Id.GenericName, entry.Id.TargetComponentIndex);
         }
 
         /// <summary>
@@ -808,66 +761,32 @@ namespace SS3D.Systems.Interactions
             }
 
             interactionEvent.Target = entries[0].Target;
-            List<IInteraction> interactions = entries.Select(entry => entry.Interaction).ToList();
 
-            if (showMenu && interactions.Count > 0)
+            // Same click menu as the world radial (HandleView); the view keeps the wheel on screen (RadialInteractionMenuView.PositionAt).
+            if (showMenu)
             {
-                // The view keeps the wheel on screen (RadialInteractionMenuView.PositionAt).
-                Vector3 mousePosition = Mouse.current.position.ReadValue();
-
-                // Same click menu as the world radial (ViewTargetInteractions): a left click picks a verb.
-                _radialView.SetInteractions(interactions, interactionEvent, mousePosition);
-
-                void handleInteractionSelected(IInteraction interaction)
-                {
-                    _radialView.OnInteractionSelected -= handleInteractionSelected;
-
-                    if (!TryRouteRadialInteraction(interaction, interactionEvent, out _))
-                    {
-                        return;
-                    }
-
-                    InteractionEntry entry = entries.Find(x => x.Interaction == interaction);
-                    if (entry.Interaction == null)
-                    {
-                        return;
-                    }
-
-                    interactionEvent.Target = entry.Target;
-                    if (!BeginOwnerInteraction(entry.Interaction, interactionEvent))
-                    {
-                        return;
-                    }
-
-                    InteractionOptimisticFeedback.TryBeginDelayed(entry.Interaction, interactionEvent);
-                    InteractionOutlineView.TryBeginPending(entry.Interaction, interactionEvent);
-                    CmdRunInventoryInteraction(target, sourceObject, entry.Id.GenericName, entry.Id.TargetComponentIndex);
-                }
-
-                SubscribeRadialSelection(handleInteractionSelected);
-                _radialView.ShowInteractionsMenu();
-            }
-            else
-            {
-                // Menu-only interactions (crumpling paper) never run on a plain click.
-                int defaultIndex = InteractionPipeline.DefaultIndex(entries);
-                if (defaultIndex < 0)
-                {
-                    return false;
-                }
-
-                InteractionEntry firstEntry = entries[defaultIndex];
-                interactionEvent.Target = firstEntry.Target;
-                if (!BeginOwnerInteraction(firstEntry.Interaction, interactionEvent))
-                {
-                    return false;
-                }
-
-                InteractionOptimisticFeedback.TryBeginDelayed(firstEntry.Interaction, interactionEvent);
-                InteractionOutlineView.TryBeginPending(firstEntry.Interaction, interactionEvent);
-                CmdRunInventoryInteraction(target, sourceObject, firstEntry.Id.GenericName, firstEntry.Id.TargetComponentIndex);
+                _radialMenu.Open(entries, interactionEvent, (entry, pickEvent) => RunInHandInteraction(entry, pickEvent, target, sourceObject));
+                return true;
             }
 
+            // Menu-only interactions (crumpling paper) never run on a plain click.
+            int defaultIndex = InteractionPipeline.DefaultIndex(entries);
+            return defaultIndex >= 0 && RunInHandInteraction(entries[defaultIndex], interactionEvent, target, sourceObject);
+        }
+
+        /// <summary>Runs one <see cref="InteractInHand"/> entry, a click's or a radial pick's; false when the owner can't start it now.</summary>
+        [Client]
+        private bool RunInHandInteraction(InteractionEntry entry, InteractionEvent interactionEvent, GameObject target, GameObject sourceObject)
+        {
+            interactionEvent.Target = entry.Target;
+            if (!BeginOwnerInteraction(entry.Interaction, interactionEvent))
+            {
+                return false;
+            }
+
+            InteractionOptimisticFeedback.TryBeginDelayed(entry.Interaction, interactionEvent);
+            InteractionOutlineView.TryBeginPending(entry.Interaction, interactionEvent);
+            CmdRunInventoryInteraction(target, sourceObject, entry.Id.GenericName, entry.Id.TargetComponentIndex);
             return true;
         }
 
@@ -875,21 +794,6 @@ namespace SS3D.Systems.Interactions
         private void CmdSetIntent(IntentType intent)
         {
             _currentIntent.Value = intent;
-        }
-
-        [Client]
-        private bool TryRouteRadialInteraction(IInteraction interaction, InteractionEvent interactionEvent, out string interactionName)
-        {
-            interactionName = interaction.GetName(interactionEvent);
-            InteractionTier tier = interaction.GetInteractionTier(interactionEvent);
-
-            if (tier == InteractionTier.Instant)
-            {
-                return true;
-            }
-
-            _armedSystem.Arm(interaction, interactionEvent, tier, interactionName);
-            return false;
         }
 
         [Client]
