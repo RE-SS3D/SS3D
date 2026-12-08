@@ -70,9 +70,9 @@ namespace SS3D.Systems.Engineering
     /// The wires behind a machine's maintenance panel and what they do, after /tg/'s airlock and vending wires
     /// (code/datums/wires). Cutting, mending and pulsing run here on the server through a <see cref="WireBoard"/>, which
     /// holds the rules; the machine reads the results (<see cref="HasWirePower"/>, <see cref="Bolted"/>,
-    /// <see cref="AutoCloseEnabled"/>, <see cref="IdScanEnabled"/>...). First pass: backup power, bolts, open, timer and
-    /// shock act on an airlock; shock, ID check and the feed act on a vending machine. Safeties, AI control, the speaker
-    /// and extra stock have their wires and lamps but no effect yet.
+    /// <see cref="AutoCloseEnabled"/>, <see cref="IdScanEnabled"/>...). First pass: backup power, bolts, open, timer,
+    /// safeties and shock act on an airlock; shock, ID check and the feed act on a vending machine. AI control, the
+    /// speaker and extra stock have their wires and lamps but no effect yet.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MachineWiring : NetworkBehaviour, IWireBoardHost
@@ -162,6 +162,7 @@ namespace SS3D.Systems.Engineering
         /// <summary>Server: the timer wire pulsed into fast mode (/tg/ <c>normalspeed</c> off): an opened door shuts almost at once.</summary>
         public bool FastClose => Board.FastClose;
 
+        /// <summary>Server: the safety wire is whole (or pulsed back on): a closing door waits for its doorway to clear.</summary>
         public bool SafetiesOn => Board.SafetiesOn;
 
         public bool IdScanEnabled => Board.IdScanEnabled;

@@ -5,7 +5,7 @@ using SS3D.Systems.Engineering;
 
 namespace SS3D.Tests.EditMode
 {
-    // Guards: what cutting, mending and pulsing each wire does (hacking-interface.md wire panel, after /tg/'s airlock and vending wires): power and backup, bolts, shock and when a touch shocks, timer, safeties, open, the AI blink, the vending feed, speaker, stock and ID wires, pulses wearing off, the lamps and the state line · Not cheaper because: already the cheapest tier (plain C#, no scene)
+    // Guards: what cutting, mending and pulsing each wire does (hacking-interface.md wire panel, after /tg/'s airlock and vending wires): power and backup, bolts, shock and when a touch shocks, timer (a mend shuts the door), safeties, open, the AI blink, the vending feed, speaker, stock and ID wires, pulses wearing off, the lamps and the state line · Not cheaper because: already the cheapest tier (plain C#, no scene)
     public class WireBoardTests
     {
         // Airlock wire order (WireSets.For(Airlock)).
@@ -208,8 +208,13 @@ namespace SS3D.Tests.EditMode
 
             _board.Act(WireVerb.Cut, Timer, "green");
             Assert.That(_board.AutoCloseEnabled, Is.False);
-            _board.Act(WireVerb.Mend, Timer, "green");
+            Assert.That(_host.Shuts, Is.Zero, "Cutting the timer leaves the door as it is");
+
+            // /tg/: mending it turns the auto-close back on and shuts an open door.
+            WireBoardResult mend = _board.Act(WireVerb.Mend, Timer, "green");
             Assert.That(_board.AutoCloseEnabled, Is.True);
+            Assert.That(mend.Message, Does.EndWith(FakeHost.ShutLine));
+            Assert.That(_host.Shuts, Is.EqualTo(1));
         }
 
         [Test]
@@ -226,13 +231,18 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void TheLamps_FollowTheWires()
         {
-            Assert.That(_board.Lamps(), Is.EqualTo(new[] { WireLampTone.Ok, WireLampTone.Ok, WireLampTone.Off, WireLampTone.Ok, WireLampTone.Ok }));
+            Assert.That(_board.Lamps(), Is.EqualTo(new[] { WireLampTone.Ok, WireLampTone.Ok, WireLampTone.Off, WireLampTone.Ok, WireLampTone.Off }),
+                "An untouched door: Fast close is dark");
+
+            _board.Act(WireVerb.Pulse, Timer, "green");
+            Assert.That(_board.Lamps()[4], Is.EqualTo(WireLampTone.Warn), "Fast close lights in fast mode");
+            _board.Act(WireVerb.Pulse, Timer, "green");
 
             _board.Act(WireVerb.Cut, Power, "red");
             _board.Act(WireVerb.Cut, Safety, "purple");
             _board.Act(WireVerb.Cut, Timer, "green");
             _board.Act(WireVerb.Pulse, Ai, "orange");
-            Assert.That(_board.Lamps(), Is.EqualTo(new[] { WireLampTone.Warn, WireLampTone.Off, WireLampTone.Warn, WireLampTone.Off, WireLampTone.Ok }));
+            Assert.That(_board.Lamps(), Is.EqualTo(new[] { WireLampTone.Warn, WireLampTone.Off, WireLampTone.Warn, WireLampTone.Off, WireLampTone.Off }));
 
             _host.Elapse(WireBoard.AiPulseSeconds);
             Assert.That(_board.Lamps()[1], Is.EqualTo(WireLampTone.Ok));

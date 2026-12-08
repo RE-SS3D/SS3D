@@ -32,5 +32,11 @@ namespace SS3D.Systems.PlayerControl.Messages
 
         /// <summary>Garbage collections during the slowest frame.</summary>
         public int WorstGcCollections;
+
+        /// <summary>
+        /// Share of the minute, 0–1, the player controlled a body or ghost (sampled each second); the rest was the lobby.
+        /// Filter on 1 for frame rates from play alone.
+        /// </summary>
+        public float InRound;
     }
 }

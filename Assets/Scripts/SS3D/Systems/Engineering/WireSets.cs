@@ -104,7 +104,7 @@ namespace SS3D.Systems.Engineering
             new(WireColour.Brown, WireJob.Dud, string.Empty),
         };
 
-        private static readonly string[] AirlockLamps = { "Power", "AI link", "Check wiring", "Timer", "Speed" };
+        private static readonly string[] AirlockLamps = { "Power", "AI link", "Check wiring", "Timer", "Fast close" };
 
         private static readonly string[] VendingLamps = { "Charge", "Feed", "Extra stock", "ID check", "Speaker" };
 

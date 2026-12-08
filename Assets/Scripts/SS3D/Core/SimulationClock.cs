@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using FishNet;
 using FishNet.Managing.Timing;
 using Unity.Profiling;
@@ -130,6 +131,12 @@ namespace SS3D.Core
         /// <summary>Times this channel has fired.</summary>
         public long TickCount { get; private set; }
 
+        /// <summary>
+        /// Wall-clock milliseconds spent in this channel's fires since it was created. Release builds have no profiler, so the
+        /// server's <c>Server hitch</c> line diffs this per frame to name the channel a slow frame spent its time in.
+        /// </summary>
+        public double FireMs { get; private set; }
+
         /// <summary>Raised on the first advance after a world suspension that paused this channel closes, before it fires again.</summary>
         public event Action Resumed;
 
@@ -199,6 +206,7 @@ namespace SS3D.Core
         private void Fire()
         {
             using ProfilerMarker.AutoScope scope = _marker.Auto();
+            long start = Stopwatch.GetTimestamp();
             // Backwards, so a subscriber may unsubscribe itself (or others) mid-fire without a per-tick copy.
             for (int i = _subscribers.Count - 1; i >= 0; i--)
             {
@@ -207,6 +215,8 @@ namespace SS3D.Core
                     _subscribers[i].Invoke();
                 }
             }
+
+            FireMs += (Stopwatch.GetTimestamp() - start) * 1000d / Stopwatch.Frequency;
         }
     }
 }

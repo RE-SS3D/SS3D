@@ -18,7 +18,7 @@ namespace SS3D.Systems.Engineering
         /// <summary>The open wire was pulsed: opens an airlock; returns the panel line.</summary>
         string PulseOpen();
 
-        /// <summary>The safety wire was pulsed: an open airlock shuts; returns the panel line.</summary>
+        /// <summary>The safety wire was pulsed, or the timer wire mended: an open airlock shuts; returns the panel line.</summary>
         string PulseShut();
 
         /// <summary>A vending machine's feed wire started (true) or stopped (false) flinging its stock.</summary>
@@ -216,12 +216,14 @@ namespace SS3D.Systems.Engineering
             }
 
             // /tg/'s airlock lights (get_status): test, AI connection, check wiring, timer, speed. The bolts aren't a light:
-            // they're mechanical, so the state line says whether they're down, power or not.
+            // they're mechanical, so the state line says whether they're down, power or not. /tg/'s speed light is on at
+            // normal speed; here it reads "Fast close" and lights only in fast mode, like Check wiring for safeties off,
+            // because a lit "Speed" lamp on an untouched door read as already sped up (owner, 2026-12-08).
             lamps[0] = OnBackupOnly ? WireLampTone.Warn : WireLampTone.Ok;
             lamps[1] = AiLinked && _aiBlinks == 0 ? WireLampTone.Ok : WireLampTone.Off;
             lamps[2] = SafetiesOn ? WireLampTone.Off : WireLampTone.Warn;
             lamps[3] = AutoCloseEnabled ? WireLampTone.Ok : WireLampTone.Off;
-            lamps[4] = FastClose ? WireLampTone.Off : WireLampTone.Ok;
+            lamps[4] = FastClose ? WireLampTone.Warn : WireLampTone.Off;
             return lamps;
         }
 
@@ -318,8 +320,9 @@ namespace SS3D.Systems.Engineering
                     SafetiesOn = true;
                     return string.Empty;
                 case WireJob.Timer:
+                    // /tg/: mending the timer turns the auto-close back on, and an open door shuts.
                     AutoCloseEnabled = true;
-                    return string.Empty;
+                    return _host.PulseShut();
                 case WireJob.Ai:
                     AiLinked = true;
                     return string.Empty;

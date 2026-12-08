@@ -19,6 +19,10 @@
 #
 # The dispatched run reports back as the required "EditMode" commit status on the PR head. That status
 # also stops a second dispatch for the same commit (a reopen or ready_for_review).
+#
+# The same trust also plans PlayMode for a ready PR (Tools/ci/playmode_plan.py, from a checkout of develop,
+# never the PR) and dispatches multiplayer-smoke-test.yml with the chosen fixtures and no smoke set, or posts
+# an advisory "PlayMode: Not needed" status (owner, 2026-12-08). Its own "PlayMode" status stops a second dispatch.
 name: EditMode for trusted fork PRs
 on:
   pull_request_target:
@@ -38,8 +42,11 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write
+    outputs:
+      trusted: ${{ steps.dispatch.outputs.trusted }}
     steps:
       - name: Dispatch when the author has write access
+        id: dispatch
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -50,25 +57,34 @@ jobs:
           STATUS_CONTEXT: EditMode
         run: |
           set -euo pipefail
+          editmode_url="${{ github.server_url }}/$REPO/actions/workflows/editmodetestrunner.yml"
+          playmode_url="${{ github.server_url }}/$REPO/actions/workflows/multiplayer-smoke-test.yml"
+          # PlayMode's advisory status for heads this workflow won't dispatch, so every PR head carries one
+          # before it becomes required. Never over an existing one: a maintainer's run may have set it.
+          playmode_status() {
+            local count
+            count=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses" --jq '[.[] | select(.context == "PlayMode")] | length')
+            [ "$count" = "0" ] || return 0
+            gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state="$1" -f context=PlayMode \
+              -f description="$2" -f target_url="$playmode_url" > /dev/null
+          }
           # Run Tests' paths-ignore: editmode-docs-only.yml passes EditMode for these; keep the rules in step.
           code=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[].filename' \
             | grep -vE '^Documents/|\.md$' || true)
           if [ -z "$code" ]; then
             echo "PR #$pr changes only docs; editmode-docs-only.yml reports EditMode."
+            playmode_status success "Not needed: docs only"
             exit 0
           fi
 
           if [ "$author" != "$HEAD_OWNER" ]; then
             echo "PR #$pr is by $author but comes from $HEAD_OWNER's fork. A maintainer runs it by hand."
+            playmode_status pending "Waiting for a maintainer to run PlayMode (not the author's own fork)"
             exit 0
           fi
+          # EditMode already dispatched, or run by a maintainer, for this commit: a reopen, retarget or re-run.
           already=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses" \
             --jq '[.[] | select(.context == env.STATUS_CONTEXT and (.description | startswith("Waiting") | not))] | length')
-          if [ "$already" != "0" ]; then
-            echo "EditMode was already dispatched for $HEAD_SHA. Leaving it alone (a reopen, retarget or re-run)."
-            exit 0
-          fi
-
           # .permission is admin, write, read or none; maintain reports as write, triage as read.
           permission=$(gh api "repos/$REPO/collaborators/$author/permission" --jq .permission 2>/dev/null || echo none)
           case "$permission" in
@@ -80,17 +96,86 @@ jobs:
                 | sed 's/#.*//' | tr -d '[:blank:]' | grep -ixF -- "$author" || true)
               if [ -z "$listed" ]; then
                 echo "$author has '$permission' access and isn't in .github/trusted-contributors. PR #$pr waits for a maintainer's dispatch."
-                gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context="$STATUS_CONTEXT" \
-                  -f description="Waiting for a maintainer to run EditMode (outside contributor)" \
-                  -f target_url="${{ github.server_url }}/$REPO/actions/workflows/editmodetestrunner.yml" > /dev/null
+                # Not over a maintainer's dispatched run on an unchanged head (a reopen or ready_for_review).
+                if [ "$already" = "0" ]; then
+                  gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context="$STATUS_CONTEXT" \
+                    -f description="Waiting for a maintainer to run EditMode (outside contributor)" \
+                    -f target_url="$editmode_url" > /dev/null
+                fi
+                playmode_status pending "Waiting for a maintainer to run PlayMode (outside contributor)"
                 exit 0
               fi
               trusted_as="trusted-contributors"
               ;;
           esac
+          # PlayMode plans on its own (next job), also for a head whose EditMode already ran: a draft marked ready.
+          echo "trusted=true" >> "$GITHUB_OUTPUT"
+
+          if [ "$already" != "0" ]; then
+            echo "EditMode was already dispatched for $HEAD_SHA. Leaving it alone (a reopen, retarget or re-run)."
+            exit 0
+          fi
 
           gh workflow run editmodetestrunner.yml --repo "$REPO" --ref develop -f pr="$pr"
           gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context="$STATUS_CONTEXT" \
-            -f description="Queued: $author ($trusted_as)" \
-            -f target_url="${{ github.server_url }}/$REPO/actions/workflows/editmodetestrunner.yml" > /dev/null
+            -f description="Queued: $author ($trusted_as)" -f target_url="$editmode_url" > /dev/null
           echo "Dispatched EditMode for PR #$pr ($author, $trusted_as) at $HEAD_SHA."
+
+  playmode:
+    name: Plan and dispatch PlayMode for a trusted author
+    needs: dispatch
+    if: needs.dispatch.outputs.trusted == 'true' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # develop's code and the planner, never the PR's.
+          ref: develop
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Tools/ci/
+            /.github/actions/playmode-plan/
+            /Assets/Scripts/
+            /Assets/**/*.meta
+          persist-credentials: false
+      - name: Skip a commit that already has PlayMode
+        id: already
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/statuses" --jq '[.[] | select(.context == "PlayMode")] | length')
+          echo "done=$([ "$count" != "0" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          [ "$count" = "0" ] || echo "PlayMode was already planned for $HEAD_SHA (a reopen, retarget or re-run)."
+      - id: plan
+        if: steps.already.outputs.done != 'true'
+        uses: ./.github/actions/playmode-plan
+        with:
+          pr: ${{ github.event.pull_request.number }}
+          token: ${{ github.token }}
+          head-sha: ${{ github.event.pull_request.head.sha }}
+      - name: Dispatch PlayMode
+        if: steps.already.outputs.done != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          pr: ${{ github.event.pull_request.number }}
+          TIER: ${{ steps.plan.outputs.tier }}
+          FILTER: ${{ steps.plan.outputs.filter }}
+          SUMMARY: ${{ steps.plan.outputs.summary }}
+        run: |
+          set -euo pipefail
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          [ -n "$TIER" ] || { echo "::error::The PlayMode plan produced no tier"; exit 1; }
+          # The plan action already reported "Not needed".
+          [ "$TIER" != "none" ] || exit 0
+          gh workflow run multiplayer-smoke-test.yml --repo "$GITHUB_REPOSITORY" --ref develop \
+            -f pr="$pr" -f filter="$FILTER" -f smoke=false
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state=pending -f context=PlayMode \
+            -f description="Queued: ${SUMMARY:0:130}" -f target_url="$url" > /dev/null
+          echo "Dispatched PlayMode ($TIER) for PR #$pr at $HEAD_SHA."

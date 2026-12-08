@@ -997,7 +997,7 @@ namespace SS3D.Systems.Inventory.Containers
 		}
 	
 
-        /// <summary>The items of a container's <see cref="StoredItem"/> list, enumerated without allocating.</summary>
+        /// <summary>A container's items, enumerated without allocating. Walks the live list: copy it before deleting in a loop.</summary>
         public readonly struct ItemsView : IEnumerable<Item>
         {
             private readonly SyncList<StoredItem> _storedItems;

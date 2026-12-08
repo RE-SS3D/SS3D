@@ -149,11 +149,12 @@ a manual release check.
 ### Related workflow changes
 
 - `multiplayer-smoke-test.yml` — label-gated PR (branches of this repository only) + `workflow_dispatch`
-  (`pr: <number>` for a fork PR a maintainer has read) + nightly 04:00 UTC;
+  (`pr: <number>` for a fork PR a maintainer has read) + nightly 04:00 UTC (dispatched, `nightly: true`);
   self-hosted runner + `BuildBothForCi`. Prefer this (or `build_linux` + `run_smoke` on develop-release)
   when you need a smoke gate.
-- `editmodetestrunner.yml` — cheap PR/`develop` EditMode on the self-hosted runner (dispatch `runner: github`
-  for `ubuntu-latest`). PRs from forks only get a notice job; a maintainer runs them with `pr: <number>`, and `trusted-pr-editmode.yml` does that dispatch automatically when the author has write access here or is listed in `.github/trusted-contributors`. Every PR run reports the required `EditMode` status on the PR head; `editmode-docs-only.yml` passes it for docs-only PRs. Prefer this (or `run_editmode: true` on develop-release) when you
+- `editmodetestrunner.yml` — PR EditMode on GitHub-hosted `ubuntu-latest`, which runs several PRs at once (a cold
+  import, ~10 min in all, 2026-12-08); the nightly and branch dispatches on the self-hosted runner. `runner:` on a
+  dispatch overrides either. PRs from forks only get a notice job; a maintainer runs them with `pr: <number>`, and `trusted-pr-editmode.yml` does that dispatch automatically when the author has write access here or is listed in `.github/trusted-contributors`. Every PR run reports the required `EditMode` status on the PR head; `editmode-docs-only.yml` passes it for docs-only PRs. Prefer this (or `run_editmode: true` on develop-release) when you
   need an EditMode gate on a cut.
 - `main.yml` (Automated Build) — **removed**; Windows prereleases go through
   `develop-release.yml`. Upstream milestone/project YAML deleted (`23b75ad36`); ghost

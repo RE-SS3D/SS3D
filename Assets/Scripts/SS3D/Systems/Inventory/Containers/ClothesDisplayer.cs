@@ -47,6 +47,11 @@ namespace SS3D.Systems.Inventory.Containers
         private readonly Dictionary<SkinnedMeshRenderer, Mesh> _uncoveredMeshes = new();
 
         /// <summary>
+        /// The cloth each body part shows on this client, so a removal can find what to take off.
+        /// </summary>
+        private readonly Dictionary<ClothType, Item> _shownClothes = new();
+
+        /// <summary>
         /// Hides the renderers the worn clothing covers. Human calls it again after respawning the hair, which a hat hides.
         /// </summary>
         public void RefreshOcclusion()
@@ -129,6 +134,7 @@ namespace SS3D.Systems.Inventory.Containers
         public override void OnStopClient()
         {
             _clothedBodyParts.OnChange -= ClothedBodyPartsOnChange;
+            _shownClothes.Clear();
             RestoreOcclusion();
             base.OnStopClient();
         }
@@ -172,6 +178,7 @@ namespace SS3D.Systems.Inventory.Containers
                     }
 
                     newClothedBodyPart.gameObject.SetActive(true);
+                    _shownClothes[newData.Type] = newData.ClothToDisplay;
                     meshRenderer.sharedMesh = newCloth.GetClothMesh(newClothedBodyPart.Type);
                     newClothedBodyPart.ApplyMaterials(meshRenderer, newCloth.WornMaterials);
                     // A new sharedMesh starts with zero shape-key weights; keep it fitted to the body.
@@ -182,16 +189,34 @@ namespace SS3D.Systems.Inventory.Containers
 
                     break;
 
-                // Stop displaying cloth on the player
+                // Stop displaying cloth on the player. oldData is default on a host (FishNet only fills it when the
+                // client keeps its own copy of the list), and default is ShoeLeft, so read the list instead.
                 case SyncListOperation.RemoveAt:
-                    if (TryGetClothedBodyPart(oldData.Type, out ClothedBodyPart oldBodyPart))
-                    {
-                        oldBodyPart.gameObject.SetActive(false);
-                    }
+                    HideRemovedClothes();
 
                     break;
             }
             RefreshOcclusion();
+        }
+
+        /// <summary>
+        /// Takes off every shown cloth whose body part no longer has an entry in the synced list.
+        /// </summary>
+        private void HideRemovedClothes()
+        {
+            foreach (ClothType type in _shownClothes.Keys.ToList())
+            {
+                if (_clothedBodyParts.Any(data => data.Type == type))
+                {
+                    continue;
+                }
+
+                _shownClothes.Remove(type);
+                if (TryGetClothedBodyPart(type, out ClothedBodyPart bodyPart))
+                {
+                    bodyPart.gameObject.SetActive(false);
+                }
+            }
         }
 
         /// <summary>

@@ -3090,6 +3090,14 @@ MonoBehaviour:
     m_Localized: '{0} slips on the {1}!'
     m_Metadata:
       m_Items: []
+  - m_Id: 307773910542426112
+    m_Localized: The {1} closes on {0}, crushing them!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307773910563397632
+    m_Localized: The door closes on you and crushes you!
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
